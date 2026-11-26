@@ -11,9 +11,9 @@ public import KLRW.KLRWCategory
 /-!
 # Violated idempotents in the KLRW algebra
 
-We work inside the KLRW algebra $A$ = `KLRWAlg R parameters`. For an object $X$, write $e_X$ for
-the straight-line idempotent `idem_morph R X`. An object is *violated* if its leftmost or rightmost
-strand is black. The element
+We work inside the KLRW algebra $A$ = `KLRWAlg u ℏ P`, with coefficients in a commutative ring $S$
+and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-line idempotent
+`idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
 module $L_λ = eA/eAfA$, where $e$ is a specific idempotent.
@@ -66,68 +66,65 @@ two-sided ideal $AfA$.
 namespace KLRW
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
-variable {parameters : KLRWStructure V}
-variable {R : Type*} [CommRing R]
+variable {P : KLRWStructure V}
+variable {S : Type*} [CommRing S] {u ℏ : S}
 
 
 /-- An object is *right violated* if its rightmost strand is black. -/
-def IsRightViolated (X : KLRWObject parameters) : Prop :=
-  X.strandSeq.toList.getLast?.map StrandData.color = some .black
+def IsRightViolated (X : KLRWObject P) : Prop :=
+  ∃ h : 0 < P.numStrands, (X.strandSeq ⟨P.numStrands - 1, by omega⟩).color = .black
 
 /-- An object is *left violated* if its leftmost strand is black. `X` is left violated iff
-`idem_morph R X` is violated in the sense of Webster's Definition 4.3. -/
-def IsLeftViolated (X : KLRWObject parameters) : Prop :=
-  X.strandSeq.toList.head?.map StrandData.color = some .black
+`idemMorph u ℏ X` is violated in the sense of Webster's Definition 4.3. -/
+def IsLeftViolated (X : KLRWObject P) : Prop :=
+  ∃ h : 0 < P.numStrands, (X.strandSeq ⟨0, h⟩).color = .black
 
 /-- An object is *violated* if its rightmost or leftmost strand is black. -/
-def IsViolated (X : KLRWObject parameters) : Prop :=
+def IsViolated (X : KLRWObject P) : Prop :=
   IsRightViolated X ∨ IsLeftViolated X
 
-instance : DecidablePred (IsRightViolated (parameters := parameters)) := fun _ => decEq _ _
+instance : DecidablePred (IsRightViolated (P := P)) := fun _ => exists_prop_decidable _
 
-instance : DecidablePred (IsLeftViolated (parameters := parameters)) := fun _ => decEq _ _
+instance : DecidablePred (IsLeftViolated (P := P)) := fun _ => exists_prop_decidable _
 
-instance : DecidablePred (IsViolated (parameters := parameters)) := fun X =>
+instance : DecidablePred (IsViolated (P := P)) := fun X =>
   inferInstanceAs (Decidable (IsRightViolated X ∨ IsLeftViolated X))
 
-variable (R) in
+variable (u ℏ) in
 /-- The idempotent $f = \sum_{X \text{ violated}} e_X$, where $e_X$ is the straight-line
-idempotent `idem_morph R X`. -/
-noncomputable def violatedIdem (parameters : KLRWStructure V) : KLRWAlg R parameters :=
-  ∑ X ∈ Finset.univ.filter (IsViolated (parameters := parameters)), idem_morph R X
+idempotent `idemMorph u ℏ X`. -/
+noncomputable def violatedIdem (P : KLRWStructure V) : KLRWAlg u ℏ P :=
+  ∑ X ∈ Finset.univ.filter (IsViolated (P := P)), idemMorph u ℏ X
 
-variable (R) in
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
-lemma isIdempotentElem_violatedIdem (parameters : KLRWStructure V) :
-    IsIdempotentElem (violatedIdem R parameters) :=
-  (completeOrthogonalIdempotents_idem_morph R parameters).isIdempotentElem_sum
+lemma isIdempotentElem_violatedIdem : IsIdempotentElem (violatedIdem u ℏ P) :=
+  completeOrthogonalIdempotents_idemMorph.isIdempotentElem_sum
 
 /-- $f e_X = e_X$ if $X$ is violated and $0$ otherwise. -/
-lemma violatedIdem_mul_idem_morph (X : KLRWObject parameters) :
-    violatedIdem R parameters * idem_morph R X =
-      if IsViolated X then idem_morph R X else 0 := by
+lemma violatedIdem_mul_idemMorph (X : KLRWObject P) :
+    violatedIdem u ℏ P * idemMorph u ℏ X =
+      if IsViolated X then idemMorph u ℏ X else 0 := by
   classical
-  simp [violatedIdem, Finset.sum_mul,
-    (completeOrthogonalIdempotents_idem_morph R parameters).mul_eq]
+  simp [violatedIdem, Finset.sum_mul, completeOrthogonalIdempotents_idemMorph.mul_eq]
 
 /-- $f e_X = e_X$ when $X$ is violated. -/
-lemma violatedIdem_mul_idem_morph_of_isViolated {X : KLRWObject parameters}
-    (hX : IsViolated X) : violatedIdem R parameters * idem_morph R X = idem_morph R X := by
-  rw [violatedIdem_mul_idem_morph, ite_eq_left hX]
+lemma violatedIdem_mul_idemMorph_of_isViolated {X : KLRWObject P}
+    (hX : IsViolated X) : violatedIdem u ℏ P * idemMorph u ℏ X = idemMorph u ℏ X := by
+  rw [violatedIdem_mul_idemMorph, ite_eq_left hX]
 
 /-- $f e_X = 0$ when $X$ is not violated. -/
-lemma violatedIdem_mul_idem_morph_of_not_isViolated {X : KLRWObject parameters}
-    (hX : ¬IsViolated X) : violatedIdem R parameters * idem_morph R X = 0 := by
-  rw [violatedIdem_mul_idem_morph, ite_eq_right hX]
+lemma violatedIdem_mul_idemMorph_of_not_isViolated {X : KLRWObject P}
+    (hX : ¬IsViolated X) : violatedIdem u ℏ P * idemMorph u ℏ X = 0 := by
+  rw [violatedIdem_mul_idemMorph, ite_eq_right hX]
 
 /-- $e_X f = e_X$ when $X$ is violated. -/
-lemma idem_morph_mul_violatedIdem_of_isViolated {X : KLRWObject parameters}
-    (hX : IsViolated X) : idem_morph R X * violatedIdem R parameters = idem_morph R X :=
-  (completeOrthogonalIdempotents_idem_morph R parameters).mul_sum_of_mem (by simpa using hX)
+lemma idemMorph_mul_violatedIdem_of_isViolated {X : KLRWObject P}
+    (hX : IsViolated X) : idemMorph u ℏ X * violatedIdem u ℏ P = idemMorph u ℏ X :=
+  completeOrthogonalIdempotents_idemMorph.mul_sum_of_mem (by simpa using hX)
 
 /-- $e_X f = 0$ when $X$ is not violated. -/
-lemma idem_morph_mul_violatedIdem_of_not_isViolated {X : KLRWObject parameters}
-    (hX : ¬IsViolated X) : idem_morph R X * violatedIdem R parameters = 0 :=
-  (completeOrthogonalIdempotents_idem_morph R parameters).mul_sum_of_notMem (by simpa using hX)
+lemma idemMorph_mul_violatedIdem_of_not_isViolated {X : KLRWObject P}
+    (hX : ¬IsViolated X) : idemMorph u ℏ X * violatedIdem u ℏ P = 0 :=
+  completeOrthogonalIdempotents_idemMorph.mul_sum_of_notMem (by simpa using hX)
 
 end KLRW
