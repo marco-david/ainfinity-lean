@@ -19,7 +19,8 @@ project:
     on an earlier foundation. They are temporarily removed while they are ported
     to the current one.
     A second strand of the project formalizes the KLRW algebra of a loopless
-    quiver with prescribed black and red strands, and its R-linear KLRW category,
+    quiver with prescribed black and red strands, and its KLRW category, linear over
+    the coefficient ring,
     and builds computable categorical infrastructure (explicit biproducts, the
     additive completion CMat_, bounded cochain complexes) towards an
     A∞-endofunctor on a variant of the KLRW category that acts as a braid group
@@ -125,7 +126,7 @@ status:
     structure and the associativity and unit laws of composition), graded R-linear
     quivers, the Stasheff identities, A∞-categories, A∞-categories with vanishing
     higher operations, DG and linear categories as A∞-categories, A∞-functors with the
-    A∞-functor equations, and the general KLRW algebra with its R-linear KLRW
+    A∞-functor equations, and the general KLRW algebra with its linear KLRW
     category. In progress: the computable additive completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
     still partially stubbed with `sorry`. Also in progress: the modules L_λ (Webster,
@@ -179,9 +180,11 @@ fidelity:
     (−1)^(|a_{r+s+1}| + ⋯ + |a_n| − t). (4) No unitality is assumed.
     (5) The KLRW algebra is defined for an arbitrary loopless quiver on a finite
     vertex set, with prescribed numbers of black and red strands per vertex, over
-    the coefficient ring R[u, ℏ] (`MvPolynomial (Fin 2) R`), as the quotient of a
-    free algebra by the KLRW relations. The KLRW category has hom-modules
-    e_Y · A · e_X and is preadditive and R-linear. (6) The braiding
+    an arbitrary commutative coefficient ring S with parameters u, ℏ ∈ S
+    (`KLRW.KLRWAlg u ℏ P`), as the quotient of a free algebra by the KLRW relations;
+    the ring R[u, ℏ] with formal parameters is the special case `KLRW.KLRWAlgUniv`.
+    The KLRW category has hom-modules e_Y · A · e_X and is preadditive and S-linear.
+    (6) The braiding
     functor is still being developed on a separate computable model with one black
     strand and n red strands (`KLRW/OneBlackStrand.lean`), which was the project's
     first KLRW example, and its data assumes coefficients of characteristic 2.
@@ -340,10 +343,10 @@ alignment:
       module: "KLRW.KLRWAlgebra"
       status: "defined"
     - source: "LePage–Shende, KLRW category"
-      lean: "KLRW.KLRWObject.WithRing"
+      lean: "KLRW.KLRWCat"
       module: "KLRW.KLRWCategory"
       status: "defined"
-      note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear R` instances."
+      note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear S` instances over the coefficient ring `S`."
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.PModules"

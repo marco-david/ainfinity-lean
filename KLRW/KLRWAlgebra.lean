@@ -191,8 +191,9 @@ def adjSwap {n : ℕ} (i : Fin (n - 1)) : Equiv.Perm (Fin n) :=
   Equiv.swap (adjLeft i) (adjRight i)
 
 /-- `adjSwap i` on positions: it exchanges `i` and `i + 1` and fixes every other position.
-(Still used by the crossing-sequence lemmas in `UBranes.lean`; it can be removed once those go
-through `adjSwap_adjLeft`, `adjSwap_adjRight` and `adjSwap_apply_of_ne`.) -/
+(Not used on `master`. The crossing-sequence lemmas for U-branes in `KLRW/Ubranes` on the
+branch `Ubranes-and-KLRW-Complex` still use it; it can be removed once those go through
+`adjSwap_adjLeft`, `adjSwap_adjRight` and `adjSwap_apply_of_ne`.) -/
 lemma adjSwap_val {m : ℕ} (i : Fin (m - 1)) (r : Fin m) :
     (adjSwap i r).val =
       if r.val = i.val then i.val + 1 else if r.val = i.val + 1 then i.val else r.val := by
