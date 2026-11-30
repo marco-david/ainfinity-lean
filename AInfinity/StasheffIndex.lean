@@ -50,6 +50,9 @@ operations, their degrees, and the Koszul sign of the summand.
   inputs, the s inputs of the inner operation and the last t inputs make up all n inputs.
 * `AInfinityTheory.stasheffDegOut_sum`: the outer operation of the (r, s, t) summand has the
   degree of the arity-n Stasheff identity.
+* `AInfinityTheory.targetDeg_stasheffDegOut_of_add_eq`: more generally, a map of degree
+  (s - (r + 1 + t)) · 1 applied to the inputs of the outer operation has the degree of a map of
+  degree (s + 1 - n) · 1 applied to the original inputs.
 -/
 
 @[expose] public section
@@ -412,6 +415,14 @@ lemma stasheffDegOut_sum :
     stasheffDegIn, ← p.sum_leftIndex_add_sum_innerIndex_add_sum_rightIndex deg]
   rw [h]
   module
+
+/-- A map of degree (s - (r + 1 + t)) · 1 applied to the inputs of the outer operation of the
+(r, s, t) summand has the degree of a map of degree (s + 1 - n) · 1 applied to the original
+inputs. For `s = 2` this is `stasheffDegOut_sum`. -/
+lemma targetDeg_stasheffDegOut_of_add_eq {s u : ℤ} (h : s + 1 = u) :
+    targetDeg s (stasheffDegOut deg p) = targetDeg u deg := by
+  calc _ = targetDeg 2 (stasheffDegOut deg p) + (s - 2) • degOne := by module
+    _ = _ := by rw [stasheffDegOut_sum, ← h]; module
 
 /-- The Koszul sign of the Stasheff term indexed by p = (r, s, t): (-1) raised to the sum of
 the reduced degrees ‖a‖ = |a| - 1 of the last t inputs. -/

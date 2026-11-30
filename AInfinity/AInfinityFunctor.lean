@@ -87,10 +87,8 @@ variable (deg : Fin n → β)
 the functor component of arity r + 1 + t is applied to the inner output and the remaining
 inputs, has the degree of mₙ(a₁, …, aₙ). -/
 lemma targetDeg_stasheffDegOut (p : StasheffIndex n) :
-    targetDeg 1 (stasheffDegOut deg p) = targetDeg 2 deg := by
-  apply add_right_cancel (b := (degOne : β))
-  rw [← targetDeg_eq_targetDeg_add_degOne (s := 2) (t := 1) (by norm_num), stasheffDegOut_sum,
-    targetDeg_eq_targetDeg_add_degOne (s := 3) (t := 2) (by norm_num)]
+    targetDeg 1 (stasheffDegOut deg p) = targetDeg 2 deg :=
+  targetDeg_stasheffDegOut_of_add_eq deg p one_add_one_eq_two
 
 end Degrees
 

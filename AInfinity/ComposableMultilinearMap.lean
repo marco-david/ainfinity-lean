@@ -56,6 +56,9 @@ be fed to the same outer map, see `AInfinityTheory.ComposableMultilinearMap.comp
 * `AInfinityTheory.AInfinityCategoryStruct.toComposableMultilinearMap`: the operations mₙ of an
   A∞-category structure, as a composable multilinear map with `s = 2`.
 
+Composable multilinear maps over `obj` and `degMap` of a fixed degree `s` form an additive
+commutative group, with componentwise operations.
+
 ## Main results
 
 * `AInfinityTheory.ComposableMultilinearMap.total_map_congr`: congruence for the components of a
@@ -157,6 +160,78 @@ theorem total_map_congr (Φ : ComposableMultilinearMap R obj degMap s) {k k' : �
   exact Total.congr_composable (fun k _ Y δ b ↦ Total.of ((Φ.map Y).v δ _ rfl b)) e hb
 
 end Basic
+
+/-! ### The additive group of composable multilinear maps -/
+
+section AddCommGroup
+
+variable {obj : Obj → Obj'} {degMap : β →+ᵍ β'} {s : ℤ}
+
+/-- A composable multilinear map is determined by its family of components, indexed by the
+nonzero arities. The arities form a subtype, so that the family lives in a Pi type over a type,
+with Mathlib's componentwise algebraic structure. -/
+lemma map_injective : Function.Injective fun (Φ : ComposableMultilinearMap R obj degMap s)
+    (n : {n : ℕ // n ≠ 0}) (X : Fin (n + 1) → Obj) ↦ haveI := NeZero.mk n.2; Φ.map X := by
+  rintro ⟨Φ⟩ ⟨Ψ⟩ h
+  congr 1
+  funext n hn X
+  exact congrFun (congrFun h ⟨n, hn.ne⟩) X
+
+instance : Zero (ComposableMultilinearMap R obj degMap s) :=
+  ⟨⟨fun _ ↦ 0⟩⟩
+
+instance : Add (ComposableMultilinearMap R obj degMap s) :=
+  ⟨fun Φ Ψ ↦ ⟨fun X ↦ Φ.map X + Ψ.map X⟩⟩
+
+instance : Neg (ComposableMultilinearMap R obj degMap s) :=
+  ⟨fun Φ ↦ ⟨fun X ↦ -Φ.map X⟩⟩
+
+instance : Sub (ComposableMultilinearMap R obj degMap s) :=
+  ⟨fun Φ Ψ ↦ ⟨fun X ↦ Φ.map X - Ψ.map X⟩⟩
+
+instance : SMul ℕ (ComposableMultilinearMap R obj degMap s) :=
+  ⟨fun k Φ ↦ ⟨fun X ↦ k • Φ.map X⟩⟩
+
+instance : SMul ℤ (ComposableMultilinearMap R obj degMap s) :=
+  ⟨fun k Φ ↦ ⟨fun X ↦ k • Φ.map X⟩⟩
+
+/-- Composable multilinear maps over `obj` and `degMap` with a fixed degree `s` form an additive
+commutative group, with componentwise operations. -/
+instance : AddCommGroup (ComposableMultilinearMap R obj degMap s) :=
+  map_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+
+variable [NeZero n] (X : Fin (n + 1) → Obj)
+
+@[simp]
+lemma zero_map : (0 : ComposableMultilinearMap R obj degMap s).map X = 0 :=
+  rfl
+
+@[simp]
+lemma add_map (Φ Ψ : ComposableMultilinearMap R obj degMap s) :
+    (Φ + Ψ).map X = Φ.map X + Ψ.map X :=
+  rfl
+
+@[simp]
+lemma neg_map (Φ : ComposableMultilinearMap R obj degMap s) : (-Φ).map X = -Φ.map X :=
+  rfl
+
+@[simp]
+lemma sub_map (Φ Ψ : ComposableMultilinearMap R obj degMap s) :
+    (Φ - Ψ).map X = Φ.map X - Ψ.map X :=
+  rfl
+
+@[simp]
+lemma nsmul_map (k : ℕ) (Φ : ComposableMultilinearMap R obj degMap s) :
+    (k • Φ).map X = k • Φ.map X :=
+  rfl
+
+@[simp]
+lemma zsmul_map (k : ℤ) (Φ : ComposableMultilinearMap R obj degMap s) :
+    (k • Φ).map X = k • Φ.map X :=
+  rfl
+
+end AddCommGroup
 
 variable {f : Obj → Obj'} {φ : β →+ᵍ β'} {g : Obj' → Obj''} {ψ : β' →+ᵍ β''} {s t u : ℤ}
 
