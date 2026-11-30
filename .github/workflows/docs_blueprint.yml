@@ -19,11 +19,13 @@ name: Build Lean Docs and Blueprint
 #
 # Generating the API documentation of the dependencies (Mathlib and the others) takes between
 # one and two hours, so it is cached under a key derived from `lake-manifest.json`. A pull
-# request can read the cache of `master` but not that of another pull request, and GitHub
-# deletes a cache that nothing has read for 7 days. The `schedule` trigger therefore runs the
-# workflow on `master` twice a week, which reads the cache or, when it is gone, generates it
-# again before a pull request has to. Only a pull request that changes `lake-manifest.json`
-# (a Mathlib update) generates everything itself.
+# request can read the cache of `master` but not that of another pull request. The cache stops
+# being usable when GitHub deletes it (after 7 days in which nothing read it) and when GitHub
+# updates the runner image (about once a week; see the cache steps of `site`). The `schedule`
+# trigger therefore runs the workflow on `master` every day, which reads the cache or, when it
+# is gone or stale, generates it again, so that pull requests wait for at most a day. Only a
+# pull request that changes `lake-manifest.json` (a Mathlib update) always generates
+# everything itself.
 
 on:
   push:
@@ -33,7 +35,7 @@ on:
     branches:
       - master
   schedule:
-    - cron: "41 3 * * 1,4" # Mondays and Thursdays, 03:41 UTC
+    - cron: "41 3 * * *" # every day, 03:41 UTC
   # Allows you to run this workflow manually from the Actions tab. On `master` this also
   # publishes the website; on any other branch it only builds it.
   workflow_dispatch:
@@ -60,14 +62,9 @@ jobs:
     # See https://github.com/actions/runner-images/issues/14748.
     runs-on: ubuntu-24.04
     env:
-      # doc-gen4 and the packages that only it depends on; see the cache steps below. The list
-      # comes from the `lake-manifest.json` of doc-gen4 and may change with its version.
-      DOCGEN_PACKAGES: |
-        .lake/packages/doc-gen4
-        .lake/packages/leansqlite
-        .lake/packages/UnicodeBasic
-        .lake/packages/BibtexQuery
-        .lake/packages/MD4Lean
+      # Holds the hash of the doc-gen4 executable that produced the cached documentation; see
+      # the cache steps below.
+      DOCGEN_STAMP: docbuild/.lake/build/doc-gen4.sha256
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -117,47 +114,51 @@ jobs:
           INPUTS_HASH: ${{ hashFiles('lake-manifest.json', 'lean-toolchain', 'references.bib') }}
 
       # doc-gen4 notes for every module the hash of the `doc-gen4` executable that analysed it,
-      # and analyses the module again when the hash differs. The executable contains C code
-      # (SQLite and others) that Lake compiles with the `cc` of the runner, so a freshly built
-      # one can differ after GitHub updates the runner image. That happened on 2026-11-26: with
-      # only the documentation in the cache, every later run restored the cache and then
-      # regenerated all of Mathlib's documentation anyway (72 to 95 minutes instead of 5).
-      # Therefore:
+      # and analyses the module again when the hash differs. Lake builds the executable from
+      # source in every run, and the result is not the same on every runner image: since the
+      # image changed on 2026-11-26, every run restored the cache and then regenerated all of
+      # Mathlib's documentation anyway (72 to 95 minutes instead of 5), and because the cache
+      # key still matched, the stale cache was never replaced.
       #
-      #   * The cache also holds the packages in `DOCGEN_PACKAGES`, with their build output.
-      #     Lake then finds the executable up to date and does not compile it again, so the
-      #     cache stays valid on a new runner image.
-      #   * The cache is saved whenever the executable changed during the run, because that is
-      #     when the documentation of the dependencies was regenerated. For this to be possible
-      #     after a restore, every run has a key of its own and restores the most recent cache
-      #     with the same prefix. A stale cache thus costs one slow run, not every run.
+      # The cache therefore records the hash of the executable that produced it, in the file
+      # `DOCGEN_STAMP`, and the cache is saved whenever the executable of this run has a
+      # different hash, which is exactly when the documentation was regenerated. For that to be
+      # possible after a restore, every run has a key of its own and restores the most recent
+      # cache with the same prefix. A stale cache now costs one slow run in each of `master`
+      # and the pull requests that meet it first, instead of every run.
+      #
+      # Caching doc-gen4 itself, so that the executable is not rebuilt, was tried and does not
+      # work: after the restore Lake rebuilt the C library of its dependency UnicodeBasic, whose
+      # build script takes the C files in the order in which the directory lists them, and with
+      # it the executable (run 46522926306, second attempt).
       - name: Restore the API documentation of the dependencies
         id: docs-cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
             ${{ steps.metadata.outputs.cached_docbuild_dependencies }}
-            ${{ env.DOCGEN_PACKAGES }}
+            ${{ env.DOCGEN_STAMP }}
           key: ${{ steps.metadata.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ${{ steps.metadata.outputs.cache-prefix }}
       - name: Build the API documentation
         id: docs
         run: |
           exe=.lake/packages/doc-gen4/.lake/build/bin/doc-gen4
-          hash_of_exe() {
-            if [ -f "$exe" ]; then sha256sum "$exe" | cut -d ' ' -f 1; else echo none; fi
-          }
-          before=$(hash_of_exe)
+          cached=$(cat "$DOCGEN_STAMP" 2>/dev/null || echo none)
           .docgen-action/scripts/build_docs.sh
-          after=$(hash_of_exe)
-          echo "C compiler: $(cc --version | head -n 1)"
-          echo "doc-gen4 executable before the build: $before"
-          echo "doc-gen4 executable after the build:  $after"
-          if [ "$after" = none ]; then
+          if [ ! -f "$exe" ]; then
             echo "::error::No doc-gen4 executable at $exe; the docs cache depends on this path."
             exit 1
           fi
-          if [ "$before" != "$after" ]; then echo "exe-changed=true" >> "$GITHUB_OUTPUT"; fi
+          built=$(sha256sum "$exe" | cut -d ' ' -f 1)
+          echo "$built" > "$DOCGEN_STAMP"
+          echo "doc-gen4 executable of the restored cache: $cached"
+          echo "doc-gen4 executable built in this run:     $built"
+          # What the executable may depend on besides its sources, for the next diagnosis.
+          echo "C compiler: $(cc --version | head -n 1)"
+          c_lib=.lake/packages/UnicodeBasic/UnicodeCLib
+          echo "Directory order of $c_lib: $(ls -U "$c_lib" 2>/dev/null | tr '\n' ' ')"
+          if [ "$cached" != "$built" ]; then echo "exe-changed=true" >> "$GITHUB_OUTPUT"; fi
         env:
           NAME: ${{ steps.metadata.outputs.name }}
           DOCS_FACETS: ${{ steps.metadata.outputs.docs_facets }}
@@ -169,7 +170,7 @@ jobs:
         with:
           path: |
             ${{ steps.metadata.outputs.cached_docbuild_dependencies }}
-            ${{ env.DOCGEN_PACKAGES }}
+            ${{ env.DOCGEN_STAMP }}
           key: ${{ steps.docs-cache.outputs.cache-primary-key }}
 
       - name: Build the homepage with Jekyll
