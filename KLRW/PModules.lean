@@ -16,7 +16,7 @@ and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-l
 `idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
-module $L_λ = eA/eAfA$, where $e$ is a specific idempotent.
+module $L_λ = eA/eAfA$ (compare Webster's Lemma 7.3), where $e$ is a specific idempotent.
 
 ## Main definitions
 
@@ -24,6 +24,13 @@ module $L_λ = eA/eAfA$, where $e$ is a specific idempotent.
   leftmost (resp. rightmost) strand is black.
 * `KLRW.IsViolated`: an object is violated if it is left or right violated.
 * `KLRW.violatedIdem`: the idempotent $f = \sum_{X \text{ violated}} e_X$.
+
+## Main results
+
+* `KLRW.isIdempotentElem_violatedIdem`: $f$ is an idempotent.
+* `KLRW.violatedIdem_mul_of_mem`, `KLRW.mul_violatedIdem_of_mem`: for a morphism $a$ from $X$
+  to $Y$, $f a$ is $a$ if $Y$ is violated and $0$ otherwise, and $a f$ is $a$ if $X$ is
+  violated and $0$ otherwise.
 
 ## Implementation notes
 
@@ -84,24 +91,28 @@ variable {V : Type*} [DecidableEq V] [Fintype V]
 variable {P : KLRWStructure V}
 variable {S : Type*} [CommRing S] {u ℏ : S}
 
-
-/-- An object is *right violated* if its rightmost strand is black. -/
-def IsRightViolated (X : KLRWObject P) : Prop :=
-  ∃ h : 0 < P.numStrands, (X.strandSeq ⟨P.numStrands - 1, by omega⟩).color = .black
-
 /-- An object is *left violated* if its leftmost strand is black. `X` is left violated iff
 `idemMorph u ℏ X` is violated in the sense of Webster's Definition 4.3. -/
 def IsLeftViolated (X : KLRWObject P) : Prop :=
   ∃ h : 0 < P.numStrands, (X.strandSeq ⟨0, h⟩).color = .black
 
-/-- An object is *violated* if its rightmost or leftmost strand is black. -/
+/-- An object is *right violated* if its rightmost strand is black. This is the mirror image of
+`IsLeftViolated`. Webster's Definition 4.3 only concerns the left end; right violated diagrams
+enter in later constructions such as $L_λ$ (Webster's Lemma 7.3; see the implementation
+notes). -/
+def IsRightViolated (X : KLRWObject P) : Prop :=
+  ∃ h : 0 < P.numStrands, (X.strandSeq ⟨P.numStrands - 1, by omega⟩).color = .black
+
+/-- An object is *violated* if its rightmost or leftmost strand is black. Webster's notion of
+violated (Definition 4.3) is one-sided; we use this two-sided version because we work in the
+full KLRW algebra rather than in the cyclotomic quotient (see the implementation notes). -/
 def IsViolated (X : KLRWObject P) : Prop :=
   IsRightViolated X ∨ IsLeftViolated X
 
-instance : DecidablePred (IsRightViolated (P := P)) := fun _ =>
+instance : DecidablePred (IsLeftViolated (P := P)) := fun _ =>
   inferInstanceAs (Decidable (∃ _, _))
 
-instance : DecidablePred (IsLeftViolated (P := P)) := fun _ =>
+instance : DecidablePred (IsRightViolated (P := P)) := fun _ =>
   inferInstanceAs (Decidable (∃ _, _))
 
 instance : DecidablePred (IsViolated (P := P)) := fun X =>
@@ -149,10 +160,12 @@ lemma isRightViolated_afterCross_iff_of_eq (hi : i.val + 2 = P.numStrands) :
 
 end Crossings
 
-variable (u ℏ) in
+/-! ### The violated idempotent -/
+
 /-- The idempotent $f = \sum_{X \text{ violated}} e_X$, where $e_X$ is the straight-line
-idempotent `idemMorph u ℏ X`. -/
-noncomputable def violatedIdem (P : KLRWStructure V) : KLRWAlg u ℏ P :=
+idempotent `idemMorph u ℏ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
+violated objects only, to form the cyclotomic quotient $A/AgA$ (see the implementation notes). -/
+noncomputable def violatedIdem (u ℏ : S) (P : KLRWStructure V) : KLRWAlg u ℏ P :=
   ∑ X ∈ Finset.univ.filter (IsViolated (P := P)), idemMorph u ℏ X
 
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
