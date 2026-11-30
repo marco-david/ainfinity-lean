@@ -108,7 +108,7 @@ structure AInfinityFunctorData (β β' : Type*) [AddCommGroup β] [Grading β]
   /-- The action of the functor on hom spaces, i.e. the functor components φₙ, of
   degree 1 - n, landing in the hom spaces of the target in the translated degrees: a composable
   multilinear map with `s = 1` over `obj` and `degMap`. -/
-  toComposableMultilinearMap : ComposableMultilinearMap R obj degMap 1
+  homMap : ComposableMultilinearMap R obj degMap 1
 
 namespace AInfinityFunctorData
 
@@ -131,7 +131,7 @@ mₙ(a₁, …, aₙ). -/
 def mapCompTerm (p : StasheffIndex n) (d : β) (hd : targetDeg 2 deg = d) :
     (F.obj (X 0) →ᵍ[R] F.obj (X (Fin.last n))) (F.degMap d) :=
   homCongr R (by simp) (by simp) rfl
-    ((F.toComposableMultilinearMap.map (stasheffObjOut X p)).v (stasheffDegOut deg p) d
+    ((F.homMap.map (stasheffObjOut X p)).v (stasheffDegOut deg p) d
       ((targetDeg_stasheffDegOut deg p).trans hd) (stasheffInputsOut a p))
 
 /-- The left-hand side of the arity-n functor equation, with the Koszul signs of the Stasheff
@@ -149,7 +149,7 @@ mₙ(a₁, …, aₙ). It is the term of the composite m' ∘ F indexed by c. -/
 def compMapTerm [NeZero n] (c : Composition n) (d : β) (hd : targetDeg 2 deg = d) :
     (F.obj (X 0) →ᵍ[R] F.obj (X (Fin.last n))) (F.degMap d) :=
   (AInfinityCategoryStruct.toComposableMultilinearMap β' R Obj').compTerm a c
-    (fun _ ↦ ⟨1, F.toComposableMultilinearMap⟩) (F.degMap d)
+    (fun _ ↦ ⟨1, F.homMap⟩) (F.degMap d)
     (ComposableMultilinearMap.comp_deg F.degMap (GradingHom.id β') deg c hd)
 
 /-- The right-hand side of the arity-n functor equation, summed over all compositions of

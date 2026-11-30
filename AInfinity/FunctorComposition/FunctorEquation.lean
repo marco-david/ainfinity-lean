@@ -101,7 +101,7 @@ the operations of the target with `F`. -/
 theorem compMapSum_eq_comp_map_v (d : β) (hd : targetDeg 2 deg = d) :
     F.compMapSum a d hd =
       (((AInfinityCategoryStruct.toComposableMultilinearMap β' R Obj').comp
-        F.toComposableMultilinearMap).map X).v deg d hd a :=
+        F.homMap).map X).v deg d hd a :=
   (ComposableMultilinearMap.comp_map_v_apply _ _ a hd).symm
 
 end CompMap
@@ -151,10 +151,10 @@ variable [NeZero n]
 indexed by the outer composition of its index triple, with its marked block. -/
 lemma total_mapCompTerm (d : β) (hd : targetDeg 2 deg = d) (d' : β') (hd' : _) :
     Total.of (F.mapCompTerm a p d hd) =
-      Total.of (F.toComposableMultilinearMap.compTerm a p.outerComposition
+      Total.of (F.homMap.compTerm a p.outerComposition
         (fun l ↦ pick 𝟙 𝐦 (decide (l = p.outerMiddle))) d' hd') := by
   simp only [mapCompTerm, compTerm, applyBlocks, Total.of_homCongr]
-  refine F.toComposableMultilinearMap.total_map_congr p.length_outerComposition.symm _ _
+  refine F.homMap.total_map_congr p.length_outerComposition.symm _ _
     fun i ↦ ?_
   induction i using Fin.addCases with
   | left i =>
@@ -180,7 +180,7 @@ lemma total_mapCompTerm (d : β) (hd : targetDeg 2 deg = d) (d' : β') (hd' : _)
 composition of an index triple. -/
 lemma compTerm_pick_id_eq_zero (x : Σ c : Composition n, Fin c.length)
     (hx : x ∉ Set.range (StasheffIndex.outerMark (n := n))) (d' : β') (hd' : _) :
-    F.toComposableMultilinearMap.compTerm a x.1 (fun l ↦ pick 𝟙 𝐦 (decide (l = x.2))) d' hd' =
+    F.homMap.compTerm a x.1 (fun l ↦ pick 𝟙 𝐦 (decide (l = x.2))) d' hd' =
       0 := by
   obtain ⟨l, hl, hl'⟩ : ∃ l, l ≠ x.2 ∧ x.1.blocksFun l ≠ 1 := by
     by_contra hall
@@ -195,7 +195,7 @@ lemma signedStasheffSum_mapCompTerm (d : β) (hd : targetDeg 2 deg = d)
     (hd' : ∀ (c : Composition n) (_ : Fin c.length), _) :
     signedStasheffSum deg (fun p ↦ F.mapCompTerm a p d hd) =
       ∑ c : Composition n, ∑ m : Fin c.length, tailSign deg (c.sizeUpTo (m + 1)) •
-        F.toComposableMultilinearMap.compTerm a c (fun l ↦ pick 𝟙 𝐦 (decide (l = m)))
+        F.homMap.compTerm a c (fun l ↦ pick 𝟙 𝐦 (decide (l = m)))
           (F.degMap d) (hd' c m) := by
   rw [Finset.sum_sigma', Finset.univ_sigma_univ]
   refine Fintype.sum_of_injective StasheffIndex.outerMark StasheffIndex.outerMark_injective _ _
@@ -213,9 +213,9 @@ lemma signedStasheffSum_mapCompTerm (d : β) (hd : targetDeg 2 deg = d)
 of `F` with the identity, with one input replaced by the operations of the source. -/
 theorem mapCompSum_eq_compMarked_map_v (d : β) (hd : targetDeg 2 deg = d) :
     F.mapCompSum a d hd =
-      ((F.toComposableMultilinearMap.compMarked 𝟙 𝐦 one_add_one_eq_two).map X).v deg d hd a :=
+      ((F.homMap.compMarked 𝟙 𝐦 one_add_one_eq_two).map X).v deg d hd a :=
   (F.signedStasheffSum_mapCompTerm a d hd _).trans
-    (compMarked_map_v_apply F.toComposableMultilinearMap 𝟙 𝐦 a one_add_one_eq_two hd).symm
+    (compMarked_map_v_apply F.homMap 𝟙 𝐦 a one_add_one_eq_two hd).symm
 
 end MapComp
 

@@ -68,7 +68,7 @@ protected def comp (G : AInfinityFunctorData β' β'' R Obj' Obj'')
     (F : AInfinityFunctorData β β' R Obj Obj') : AInfinityFunctorData β β'' R Obj Obj'' where
   obj X := G.obj (F.obj X)
   degMap := G.degMap.comp F.degMap
-  toComposableMultilinearMap := G.toComposableMultilinearMap.comp F.toComposableMultilinearMap
+  homMap := G.homMap.comp F.homMap
 
 @[simp]
 lemma comp_obj (G : AInfinityFunctorData β' β'' R Obj' Obj'')
@@ -83,8 +83,8 @@ lemma comp_degMap (G : AInfinityFunctorData β' β'' R Obj' Obj'')
 @[simp]
 lemma comp_toComposableMultilinearMap (G : AInfinityFunctorData β' β'' R Obj' Obj'')
     (F : AInfinityFunctorData β β' R Obj Obj') :
-    (G.comp F).toComposableMultilinearMap =
-      G.toComposableMultilinearMap.comp F.toComposableMultilinearMap :=
+    (G.comp F).homMap =
+      G.homMap.comp F.homMap :=
   rfl
 
 /-- The composition of A∞-functor data is associative. -/
@@ -105,10 +105,10 @@ variable [AInfinityCategory β R Obj] [AInfinityCategory β' R Obj'] [AInfinityC
 /-- The A∞-functor equations of `F`, as an equality of composable multilinear maps:
 F ∘ (𝟙 | m) = m' ∘ F. -/
 theorem compMarked_id_eq_comp (F : AInfinityFunctor β β' R Obj Obj') :
-    F.toComposableMultilinearMap.compMarked (ComposableMultilinearMap.id β R Obj)
+    F.homMap.compMarked (ComposableMultilinearMap.id β R Obj)
         (AInfinityCategoryStruct.toComposableMultilinearMap β R Obj) one_add_one_eq_two =
       (AInfinityCategoryStruct.toComposableMultilinearMap β' R Obj').comp
-        F.toComposableMultilinearMap := by
+        F.homMap := by
   ext n _ X deg a j hj
   exact (F.toAInfinityFunctorData.mapCompSum_eq_compMarked_map_v a j hj).symm.trans
     ((F.mapCompSum_eq_compMapSum a hj).trans
@@ -121,18 +121,18 @@ variable (G : AInfinityFunctor β' β'' R Obj' Obj'') (F : AInfinityFunctor β �
 /-- The A∞-functor equations of a composite, as an equality of composable multilinear maps:
 (G ∘ F) ∘ (𝟙 | m) = m'' ∘ (G ∘ F). -/
 theorem comp_compMarked_id_eq_comp :
-    (G.toComposableMultilinearMap.comp F.toComposableMultilinearMap).compMarked
+    (G.homMap.comp F.homMap).compMarked
         (ComposableMultilinearMap.id β R Obj)
         (AInfinityCategoryStruct.toComposableMultilinearMap β R Obj) one_add_one_eq_two =
       (AInfinityCategoryStruct.toComposableMultilinearMap β'' R Obj'').comp
-        (G.toComposableMultilinearMap.comp F.toComposableMultilinearMap) := by
-  have h₁ := ComposableMultilinearMap.comp_compMarked G.toComposableMultilinearMap
-    F.toComposableMultilinearMap (ComposableMultilinearMap.id β R Obj)
+        (G.homMap.comp F.homMap) := by
+  have h₁ := ComposableMultilinearMap.comp_compMarked G.homMap
+    F.homMap (ComposableMultilinearMap.id β R Obj)
     (AInfinityCategoryStruct.toComposableMultilinearMap β R Obj) one_add_one_eq_two
   rw [ComposableMultilinearMap.comp_id, F.compMarked_id_eq_comp] at h₁
-  have h₂ := ComposableMultilinearMap.compMarked_comp G.toComposableMultilinearMap
+  have h₂ := ComposableMultilinearMap.compMarked_comp G.homMap
     (ComposableMultilinearMap.id β' R Obj')
-    (AInfinityCategoryStruct.toComposableMultilinearMap β' R Obj') F.toComposableMultilinearMap
+    (AInfinityCategoryStruct.toComposableMultilinearMap β' R Obj') F.homMap
     one_add_one_eq_two
   rw [ComposableMultilinearMap.id_comp, G.compMarked_id_eq_comp] at h₂
   exact h₁.trans (h₂.symm.trans (ComposableMultilinearMap.comp_assoc _ _ _))
