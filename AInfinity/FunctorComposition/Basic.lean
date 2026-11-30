@@ -81,10 +81,9 @@ lemma comp_degMap (G : AInfinityFunctorData β' β'' R Obj' Obj'')
   rfl
 
 @[simp]
-lemma comp_toComposableMultilinearMap (G : AInfinityFunctorData β' β'' R Obj' Obj'')
+lemma comp_homMap (G : AInfinityFunctorData β' β'' R Obj' Obj'')
     (F : AInfinityFunctorData β β' R Obj Obj') :
-    (G.comp F).homMap =
-      G.homMap.comp F.homMap :=
+    (G.comp F).homMap = G.homMap.comp F.homMap :=
   rfl
 
 /-- The composition of A∞-functor data is associative. -/

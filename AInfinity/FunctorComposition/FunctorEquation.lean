@@ -10,9 +10,9 @@ public import AInfinity.FunctorComposition.Assoc
 
 /-! # The two sides of the A∞-functor equation as composites
 
-Let `F` be A∞-functor data, with components the composable multilinear map
-`F.toComposableMultilinearMap` with `s = 1`. This file identifies the two sides of the A∞-functor
-equation of `F` with composites of composable multilinear maps:
+Let `F` be A∞-functor data, with components the composable multilinear map `F.homMap` with
+`s = 1`. This file identifies the two sides of the A∞-functor equation of `F` with composites of
+composable multilinear maps:
 
 * the right-hand side is the value of m' ∘ F, for the operations m' of the target;
 * the left-hand side, a signed sum over the index triples (r, s, t) of the Stasheff identities,

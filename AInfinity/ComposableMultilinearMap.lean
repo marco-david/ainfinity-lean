@@ -24,7 +24,7 @@ constructions, along the map `obj` on objects. The structure maps of A∞-theory
 
 * the components φₙ of an A∞-functor `F`, of degree 1 - n, are a composable multilinear map
   with `s = 1` over `F.obj` and `F.degMap`
-  (`AInfinityTheory.AInfinityFunctorData.toComposableMultilinearMap`);
+  (`AInfinityTheory.AInfinityFunctorData.homMap`);
 * the higher compositions mₙ of an A∞-category, of degree 2 - n, are a composable multilinear
   map with `s = 2` over the identity
   (`AInfinityTheory.AInfinityCategoryStruct.toComposableMultilinearMap`);
