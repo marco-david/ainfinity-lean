@@ -25,6 +25,8 @@ idempotent `e_X`.
 ## Main results
 
 * `KLRW.isIdempotentElem_idemMorph`: each `e_X` is idempotent.
+* `KLRW.completeOrthogonalIdempotents_idemMorph`: the `e_X` are pairwise orthogonal and sum
+  to `1`.
 * `KLRW.mem_klrwHom_iff`: `f` is a morphism from `X` to `Y` exactly when `e_Y * f * e_X = f`.
 * `KLRW.mul_mem_klrwHom`: morphisms compose.
 * `KLRW.generator_mem_klrwHom`: every strand generator is a morphism in klrwHom from its domain
