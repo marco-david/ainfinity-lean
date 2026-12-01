@@ -1,0 +1,57 @@
+name: TEMPORARY doc-gen4 executable probe
+
+# Temporary, to be deleted before this pull request is merged. It builds only the `doc-gen4`
+# executable, on several runners at once, and prints the hash of every native build product
+# next to the properties of the runner that might explain a difference. The question it
+# answers: which build product differs between two runners with the same image, and why?
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/tmp_docgen_exe_probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/lean-toolchain
+      - name: Describe the runner
+        run: |
+          echo "image: ${ImageOS:-?} ${ImageVersion:-?}, kernel $(uname -r)"
+          lscpu | grep -E 'Model name|^CPU\(s\)' || true
+          echo "C compiler: $(cc --version | head -n 1)"
+          dev=$(findmnt -n -T . -o SOURCE)
+          echo "workspace is on $dev ($(findmnt -n -T . -o FSTYPE))"
+          sudo tune2fs -l "$dev" 2>/dev/null \
+            | grep -i -E 'UUID|hash seed|directory hash|features' || true
+      - name: Build the doc-gen4 executable
+        run: |
+          mkdir probe && cd probe
+          cp ../lean-toolchain .
+          printf '%s\n' 'name = "probe"' '' '[[require]]' 'name = "doc-gen4"' \
+            'git = "https://github.com/leanprover/doc-gen4"' \
+            "rev = \"$(cut -d: -f2 lean-toolchain)\"" > lakefile.toml
+          cat lakefile.toml
+          ~/.elan/bin/lake update
+          ~/.elan/bin/lake build doc-gen4/doc-gen4
+      - name: Hash the build products
+        working-directory: probe
+        run: |
+          pk=.lake/packages
+          echo "directory order of UnicodeCLib: $(ls -U $pk/UnicodeBasic/UnicodeCLib | tr '\n' ' ')"
+          echo "--- native objects and libraries"
+          find $pk -path '*/.lake/build/*' -type f \
+            \( -name '*.o' -o -name '*.a' -o -name '*.so' \) -not -path '*/build/ir/*' \
+            | sort | xargs sha256sum
+          echo "--- objects compiled from Lean, all together"
+          find $pk -path '*/build/ir/*' -type f -name '*.o' | sort | xargs sha256sum | sha256sum
+          echo "--- executable"
+          sha256sum $pk/doc-gen4/.lake/build/bin/doc-gen4
