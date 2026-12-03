@@ -7,4 +7,6 @@ public import ComputableCochainComplex.ComputableCategories
 public import ComputableCochainComplex.Examples
 public import ComputableCochainComplex.FinCochain
 public import ComputableCochainComplex.FiniteFreeCochainComplex
+public import ComputableCochainComplex.IntModuleAlgorithms
 public import ComputableCochainComplex.ModuleAlgorithms
+public import ComputableCochainComplex.SmithNormalForm

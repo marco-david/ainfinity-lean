@@ -42,7 +42,7 @@ open CategoryTheory Limits
 
 namespace CochainComplex
 
-variable {V : Type*} [Category V] [HasZeroObject V] [Preadditive V]
+variable {V : Type*} [Category V] [Preadditive V]
 
 /-- Outside its support, a bounded cochain complex consists of zero objects. -/
 lemma isZero_X_of_not_mem_support (C : CochainComplex V ℤ) [BoundedComplex C] {p : ℤ}
