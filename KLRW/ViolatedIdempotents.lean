@@ -133,14 +133,14 @@ section Crossings
 variable (X : KLRWObject P) {i : Fin (P.numStrands - 1)}
 
 /-- A crossing away from the left end does not change whether an object is left violated. -/
-lemma isLeftViolated_afterCross_iff (hi : i.val ≠ 0) :
+lemma isLeftViolated_afterCross_iff_of_ne_zero (hi : i.val ≠ 0) :
     IsLeftViolated (X.afterCross i) ↔ IsLeftViolated X :=
   exists_congr fun h => by
     rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i (r := ⟨0, h⟩)
       (Fin.ne_of_val_ne hi.symm) (Fin.ne_of_val_ne (by simp))]
 
 /-- A crossing away from the right end does not change whether an object is right violated. -/
-lemma isRightViolated_afterCross_iff (hi : i.val + 2 ≠ P.numStrands) :
+lemma isRightViolated_afterCross_iff_of_add_two_ne (hi : i.val + 2 ≠ P.numStrands) :
     IsRightViolated (X.afterCross i) ↔ IsRightViolated X :=
   exists_congr fun h => by
     rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i
@@ -157,7 +157,7 @@ lemma isLeftViolated_afterCross_iff_of_eq_zero (hi : i.val = 0) :
 
 /-- After the crossing at the right end, an object is right violated iff the strand at position
 `P.numStrands - 2` was black. -/
-lemma isRightViolated_afterCross_iff_of_eq (hi : i.val + 2 = P.numStrands) :
+lemma isRightViolated_afterCross_iff_of_add_two_eq (hi : i.val + 2 = P.numStrands) :
     IsRightViolated (X.afterCross i) ↔ (X.strandSeq (adjLeft i)).color = .black := by
   rw [IsRightViolated, exists_prop_of_true (by omega), KLRWObject.afterCross_strandSeq,
     Function.comp_apply, show (⟨P.numStrands - 1, by omega⟩ : Fin P.numStrands) = adjRight i
