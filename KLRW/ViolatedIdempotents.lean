@@ -46,9 +46,10 @@ inside the full KLRW algebra $A$. For one black strand between two red strands, 
 $S_θ$ (Section 3, equation (13)) corresponds to our $L_λ$, up to exchanging left and right
 modules.
 For the constructions that later require quotienting by right violated diagrams inside the
-cyclotomic quotient (e.g. $L_λ$), we instead quotient by all violated diagrams in $A$. We expect
-that this results in an isomorphic module, but there are some nuances in this translation which are
-yet to be spelled out (see TODO).
+cyclotomic quotient (e.g. $L_λ$), we instead quotient by all violated diagrams in $A$. This gives
+the same module, since $AfA = AgA + Af_rA$ with $f_r$ the sum of the $e_X$ over right violated
+$X$. This is not yet formalized. What remains open is how projective resolutions over $A$ relate
+to those over $A/AgA$ (see TODO).
 
 Secondly, Webster defines violated to be a property of diagrams, whereas we define
 violated objects. A diagram $a$ is violated in Webster's sense iff it factors as
@@ -59,9 +60,9 @@ two-sided ideal $AfA$.
 ## TODO
 
 * Formalize the characterizations of violated diagrams above.
-* Prove that our $L_λ$ is isomorphic to Webster's.
-* Spell out nuances of transitioning from $A$-modules to $A/AgA$-modules. For example, the
-  transition from projective $A$-resolutions to projective $A/AgA$ resolutions.
+* Formalize the isomorphism with Webster's $L_λ$ described above.
+* Relate projective resolutions over $A$ to those over $A/AgA$ (e.g. whether $AgA$ is a
+  stratifying ideal).
 
 ## References
 
