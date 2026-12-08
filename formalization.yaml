@@ -94,7 +94,7 @@ sources:
     location: "Lemma 7.3 (the modules L_λ)"
     relationship: "adapts"
     note: >-
-      Source for the modules L_λ, which `KLRW/PModules.lean` works towards. We discussed
+      Source for the modules L_λ, which `KLRW/ViolatedIdempotents.lean` works towards. We discussed
       the planned implementation and his work with Ben Webster; he has not reviewed the
       implementation.
     author_endorsement: "other"
@@ -346,7 +346,7 @@ alignment:
       note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear R` instances."
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
-      module: "KLRW.PModules"
+      module: "KLRW.ViolatedIdempotents"
       status: "in-progress"
       note: >-
         Formalized so far: the violated idempotent `KLRW.violatedIdem` used in its
