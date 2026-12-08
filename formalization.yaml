@@ -91,7 +91,9 @@ sources:
       - "Ben Webster"
     id: "arXiv:1309.3796"
     type: "article"
-    location: "Lemma 7.3 (the modules L_λ)"
+    location: >-
+      Definitions 4.3 and 4.6 (violated diagrams and the cyclotomic quotient); Lemma 7.3
+      (the modules L_λ)
     relationship: "adapts"
     note: >-
       Source for the modules L_λ, which `KLRW/ViolatedIdempotents.lean` works towards. We discussed
