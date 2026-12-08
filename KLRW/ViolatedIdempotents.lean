@@ -93,8 +93,8 @@ lemma OrthogonalIdempotents.commute {R I : Type*} [Semiring R] {e : I → R}
 namespace KLRW
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
-variable {P : KLRWStructure V}
 variable {S : Type*} [CommRing S] {u ℏ : S}
+variable {P : KLRWStructure V}
 
 /-- An object is *left violated* if its leftmost strand is black. `X` is left violated iff
 `idemMorph u ℏ X` is violated in the sense of Webster's Definition 4.3. -/
@@ -167,10 +167,11 @@ end Crossings
 
 /-! ### The violated idempotent -/
 
+variable (u ℏ P) in
 /-- The idempotent $f = \sum_{X \text{ violated}} e_X$, where $e_X$ is the straight-line
 idempotent `idemMorph u ℏ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
 violated objects only, to form the cyclotomic quotient $A/AgA$ (see the implementation notes). -/
-noncomputable def violatedIdem (u ℏ : S) (P : KLRWStructure V) : KLRWAlg u ℏ P :=
+noncomputable def violatedIdem : KLRWAlg u ℏ P :=
   ∑ X ∈ Finset.univ.filter (IsViolated (P := P)), idemMorph u ℏ X
 
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
