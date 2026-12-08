@@ -16,7 +16,8 @@ and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-l
 `idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
-module $L_λ = eA/eAfA$ (compare Webster's Lemma 7.3), where $e$ is another specific idempotent.
+module $L_λ = eA/eAfA$, where $e$ is another specific idempotent (compare Webster's Lemma 7.3
+and the cup module $S_θ$ of LePage–Shende, Section 3).
 
 ## Main definitions
 
@@ -40,8 +41,10 @@ Definition 4.3. There are two main discrepancies.
 Firstly, Webster defines violated to only concern what we call left violated. This is to define the
 cyclotomic quotient $A/AgA$ with $g$ the sum of all idempotents of left violated objects
 (Definition 4.6).
-Following LePage–Shende (Section 2.1), who work with the KLRW category without passing to a
-cyclotomic quotient, this project works inside the full KLRW algebra $A$.
+Following LePage–Shende, who work with modules over the full KLRW category, this project works
+inside the full KLRW algebra $A$. For one black strand between two red strands, their cup module
+$S_θ$ (Section 3, equation (13)) corresponds to our $L_λ$, up to exchanging left and right
+modules.
 For the constructions that later require quotienting by right violated diagrams inside the
 cyclotomic quotient (e.g. $L_λ$), we instead quotient by all violated diagrams in $A$. We expect
 that this results in an isomorphic module, but there are some nuances in this translation which are
@@ -62,10 +65,12 @@ two-sided ideal $AfA$.
 
 ## References
 
-* [B. Webster, *Knot invariants and higher representation theory*, Mem. Amer. Math. Soc. 250
-  (2017), no. 1191](https://arxiv.org/abs/1309.3796)
-* [E. LePage and V. Shende, *Aganagic's invariant is Khovanov homology*
-  (2025)](https://arxiv.org/abs/2505.00327)
+* B. Webster, *Knot invariants and higher representation theory*,
+  [arXiv:1309.3796v3](https://arxiv.org/abs/1309.3796v3).
+* E. LePage and V. Shende, *Aganagic's invariant is Khovanov homology*,
+  [arXiv:2505.00327v1](https://arxiv.org/abs/2505.00327v1).
+
+Numbering follows arXiv:1309.3796v3 (Webster) and arXiv:2505.00327v1 (LePage–Shende).
 -/
 
 @[expose] public section
