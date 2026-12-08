@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Hallvard Hareide. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Hallvard Hareide
+Authors: Hallvard Hareide, Lillian Liu
 -/
 module
 
@@ -271,5 +271,63 @@ dominant as soon as `i` has a neighbour. -/
   Matrix.mulVec_single_one _ _
 
 end Lattices
+
+variable {V : Type*}
+
+/-! ### Height -/
+
+namespace Coords
+
+variable {k : CoordKind} {Γ : SimpleGraph V} {R : Type*} [Fintype V] [AddCommMonoid R]
+
+/-- The sum of the coefficients of `x`; for `ν ∈ Q⁺`, the height of `ν`. -/
+def height (x : Coords k Γ R) : R := ∑ i, x i
+
+@[simp] lemma height_zero : (0 : Coords k Γ R).height = 0 := by
+  simp [height]
+
+@[simp] lemma height_add (x y : Coords k Γ R) : (x + y).height = x.height + y.height := by
+  simp [height, Finset.sum_add_distrib]
+
+@[simp] lemma height_sum {ι : Type*} (s : Finset ι) (f : ι → Coords k Γ R) :
+    (∑ j ∈ s, f j).height = ∑ j ∈ s, (f j).height := by
+  simp only [height, sum_apply]
+  exact Finset.sum_comm
+
+end Coords
+
+@[simp] lemma height_simpleRoot [Fintype V] [DecidableEq V] (Γ : SimpleGraph V) {R : Type*}
+    [AddCommMonoid R] [One R] (i : V) : (simpleRoot Γ i : RootCoords Γ R).height = 1 := by
+  simp [Coords.height, Pi.single_apply]
+
+/-! ### Dynkin labels of fundamental weights -/
+
+variable (Γ : SimpleGraph V) {R : Type*} [DecidableEq V] [Zero R] [One R]
+
+lemma fundWeight_apply_self (i : V) : (fundWeight Γ i : WeightCoords Γ R) i = 1 := by
+  simp [fundWeight_apply]
+
+lemma fundWeight_apply_of_ne {i j : V} (h : j ≠ i) :
+    (fundWeight Γ i : WeightCoords Γ R) j = 0 := by
+  simp [fundWeight_apply, h]
+
+end FundWeight
+
+/-! ### The weight of a collection of strands -/
+
+section WeightOf
+
+variable {Γ : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableRel Γ.Adj]
+
+/-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
+def weightOf {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootCoords Γ ℕ) : WeightCoords Γ ℤ :=
+  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - Coords.toWeight (ν.map ((↑) : ℕ → ℤ))
+
+/-- The `i`-th Dynkin label of `weightOf reds ν` is `Σₘ ⟨αᵢ^∨, λₘ⟩ - (Cν)ᵢ`. -/
+lemma weightOf_apply {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootCoords Γ ℕ) (i : V) :
+    weightOf reds ν i =
+      ∑ m, ((reds m i : ℕ) : ℤ) - Γ.cartanMatrix.mulVec (fun j => (ν j : ℤ)) i := by
+  rw [weightOf, Coords.sub_apply, Coords.sum_apply, Coords.toWeight_apply]
+  rfl
 
 end KLRW
