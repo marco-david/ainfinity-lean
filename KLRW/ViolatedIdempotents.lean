@@ -172,7 +172,7 @@ variable (u ℏ P) in
 idempotent `idemMorph u ℏ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
 violated objects only, to form the cyclotomic quotient $A/AgA$ (see the implementation notes). -/
 noncomputable def violatedIdem : KLRWAlg u ℏ P :=
-  ∑ X ∈ Finset.univ.filter (IsViolated (P := P)), idemMorph u ℏ X
+  ∑ X with IsViolated X, idemMorph u ℏ X
 
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
 lemma isIdempotentElem_violatedIdem : IsIdempotentElem (violatedIdem u ℏ P) :=
