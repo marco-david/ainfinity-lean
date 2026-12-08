@@ -315,8 +315,6 @@ end FundWeight
 
 /-! ### The weight of a collection of strands -/
 
-section WeightOf
-
 variable {Γ : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableRel Γ.Adj]
 
 /-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
