@@ -21,45 +21,28 @@ variable {V : Type*}
 
 /-! ## Parameters -/
 
-/-- The parameters of the relations among black strands:
+/-- The parameters of the KLRW relations:
 * `r i`: a dot passing a crossing of two black strands labeled `i`;
 * `t d`: for adjacent vertices `d = (i, j)`, the coefficient of the dot on the strand labeled `i`
-  in the bigon of black strands labeled `i` and `j`. -/
-structure KLRParams (S : Type*) (Γ : SimpleGraph V) where
+  in the bigon of black strands labeled `i` and `j`;
+* `u i`: a black strand labeled `i` and a red strand labeled `λ` crossing twice is `(u i)ⁿ yⁿ`,
+  where `n = ⟨αᵢ^∨, λ⟩`. -/
+structure KLRWParams (S : Type*) (Γ : SimpleGraph V) where
   /-- A dot passing a crossing of two black strands labeled `i`. -/
   r : V → S
   /-- The bigon of two black strands with adjacent labels. -/
   t : Γ.Dart → S
-
-variable {Γ : SimpleGraph V} {numRed : ℕ}
-
-/-- A red strand `m` and a vertex `i` with `⟨αᵢ^∨, λₘ⟩ ≠ 0`. -/
-structure RedEdge (reds : Fin numRed → DominantWeight Γ) where
-  /-- The red strand. -/
-  red : Fin numRed
-  /-- The label of the black strand. -/
-  label : V
-  /-- `⟨αᵢ^∨, λₘ⟩ ≠ 0`, for `m = red` and `i = label`. -/
-  ne_zero : reds red label ≠ 0
-
-/-- The parameters of the KLRW relations for `P`: those of `KLRParams`, and the coefficient `u e`
-of the bigon of a black strand labeled `i` with red strand `m`, for `e = (m, i)`. -/
-structure KLRWParams (S : Type*) (P : KLRWStructure Γ numRed) extends KLRParams S Γ where
-  /-- The bigon of a black strand with a red strand. -/
-  u : RedEdge P.redStrands → S
+  /-- The bigon of a black strand labeled `i` with a red strand labeled `ωᵢ`. -/
+  u : V → S
 
 /-- Specializing the parameters along a ring homomorphism. -/
-def KLRWParams.map {S S' : Type*} [CommRing S] [CommRing S'] (f : S →+* S')
-    {P : KLRWStructure Γ numRed} (θ : KLRWParams S P) : KLRWParams S' P where
+def KLRWParams.map {S S' : Type*} [CommRing S] [CommRing S'] {Γ : SimpleGraph V} (f : S →+* S')
+    (θ : KLRWParams S Γ) : KLRWParams S' Γ where
   r i := f (θ.r i)
   t d := f (θ.t d)
-  u e := f (θ.u e)
+  u i := f (θ.u i)
 
-/-- The coefficient of the bigon of a black strand labeled `i` with red strand `m`: `u (m, i)`,
-and `1` if `⟨αᵢ^∨, λₘ⟩ = 0`. -/
-def KLRWParams.redCoeff {S : Type*} [CommRing S] {P : KLRWStructure Γ numRed}
-    (θ : KLRWParams S P) (m : Fin numRed) (i : V) : S :=
-  if h : P.redStrands m i = 0 then 1 else θ.u ⟨m, i, h⟩
+variable {Γ : SimpleGraph V} {numRed : ℕ}
 
 variable [DecidableEq V] [Fintype V]
 
@@ -144,7 +127,7 @@ inductive KLRWImplicitConRel : KLRWFreeAlg S P → KLRWFreeAlg S P → Prop wher
           .cross (braidCrossRight k)])
 
 /-- The KLRW relations with parameters. -/
-inductive KLRWExplicitConRel (θ : KLRWParams S P) : KLRWFreeAlg S P → KLRWFreeAlg S P → Prop
+inductive KLRWExplicitConRel (θ : KLRWParams S Γ) : KLRWFreeAlg S P → KLRWFreeAlg S P → Prop
     where
   /-- Two black strands with the same label crossing twice is zero. -/
   | bigon_same : ∀ (M : KLRWObject P) (k : Fin (P.numStrands - 1)) (i : V),
@@ -158,18 +141,18 @@ inductive KLRWExplicitConRel (θ : KLRWParams S P) : KLRWFreeAlg S P → KLRWFre
       KLRWExplicitConRel θ (strandGenSeq S M [.cross k, .cross k])
         (θ.t ⟨(i, j), h⟩ • strandGenSeq S M [.dot (adjLeft k)] +
           θ.t ⟨(j, i), h.symm⟩ • strandGenSeq S M [.dot (adjRight k)])
-  /-- Red strand `m` (left) and black strand `i` (right) crossing twice is `u yⁿ` on the black
+  /-- Red strand `m` (left) and black strand `i` (right) crossing twice is `(u i)ⁿ yⁿ` on the black
   strand, where `n = ⟨αᵢ^∨, λₘ⟩` (the identity if `n = 0`). -/
   | bigon_red_left : ∀ (M : KLRWObject P) (k : Fin (P.numStrands - 1)) (m : Fin numRed) (i : V),
       M.AtCross k (.red m) (.black i) →
       KLRWExplicitConRel θ (strandGenSeq S M [.cross k, .cross k])
-        (θ.redCoeff m i • dotPow S M (adjRight k) (P.redStrands m i))
-  /-- Black strand `i` (left) and red strand `m` (right) crossing twice is `u yⁿ` on the black
+        (θ.u i ^ P.redStrands m i • dotPow S M (adjRight k) (P.redStrands m i))
+  /-- Black strand `i` (left) and red strand `m` (right) crossing twice is `(u i)ⁿ yⁿ` on the black
   strand, where `n = ⟨αᵢ^∨, λₘ⟩` (the identity if `n = 0`). -/
   | bigon_red_right : ∀ (M : KLRWObject P) (k : Fin (P.numStrands - 1)) (m : Fin numRed) (i : V),
       M.AtCross k (.black i) (.red m) →
       KLRWExplicitConRel θ (strandGenSeq S M [.cross k, .cross k])
-        (θ.redCoeff m i • dotPow S M (adjLeft k) (P.redStrands m i))
+        (θ.u i ^ P.redStrands m i • dotPow S M (adjLeft k) (P.redStrands m i))
   /-- Braid of black strands `i`, `j`, `i` with `j` adjacent to `i`: the defect is
   `r_i t_{ij}`. -/
   | braid_adjacent : ∀ (M : KLRWObject P) (k : Fin (P.numStrands - 2)) (i j : V)
@@ -181,7 +164,7 @@ inductive KLRWExplicitConRel (θ : KLRWParams S P) : KLRWFreeAlg S P → KLRWFre
             .cross (braidCrossRight k)])
         ((θ.r i * θ.t ⟨(i, j), h.1⟩) • strandGenSeq S M [])
   /-- Braid of black strands `i` around red strand `m`, with `n = ⟨αᵢ^∨, λₘ⟩`: the defect is
-  `r_i u Σ_{a<n} y_left^a y_right^(n-1-a)` (zero if `n = 0`). -/
+  `r_i (u i)ⁿ Σ_{a<n} y_left^a y_right^(n-1-a)` (zero if `n = 0`). -/
   | braid_red : ∀ (M : KLRWObject P) (k : Fin (P.numStrands - 2)) (m : Fin numRed) (i : V),
       M.BraidRed k m i →
       KLRWExplicitConRel θ
@@ -189,7 +172,7 @@ inductive KLRWExplicitConRel (θ : KLRWParams S P) : KLRWFreeAlg S P → KLRWFre
             .cross (braidCrossLeft k)] -
           strandGenSeq S M [.cross (braidCrossRight k), .cross (braidCrossLeft k),
             .cross (braidCrossRight k)])
-        ((θ.r i * θ.redCoeff m i) •
+        ((θ.r i * θ.u i ^ P.redStrands m i) •
           ∑ a ∈ Finset.range (P.redStrands m i),
             dotMonomial S M (braidLeft k) a (braidRight k) (P.redStrands m i - 1 - a))
   /-- A crossing of two black strands labeled `i`, then a dot on the left strand, minus a dot on
@@ -217,22 +200,22 @@ end Relations
 
 section Algebra
 
-variable {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] (θ : KLRWParams S P)
+variable {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
 
-/-- The ring congruence generated by the KLRW relations. -/
-def klrwRel : RingCon (KLRWFreeAlg S P) :=
+/-- The ring congruence generated by the KLRW relations of `P`. -/
+def klrwRel (P : KLRWStructure Γ numRed) : RingCon (KLRWFreeAlg S P) :=
   ringConGen (fun x y => KLRWImplicitConRel x y ∨ KLRWExplicitConRel θ x y)
 
-/-- The KLRW algebra with parameters `θ`. -/
-abbrev KLRWAlg :=
-  (klrwRel θ).Quotient
+/-- The KLRW algebra of `P` with parameters `θ`. -/
+abbrev KLRWAlg (P : KLRWStructure Γ numRed) :=
+  (klrwRel θ P).Quotient
 
 /-- The idempotent `e_X` of the object `X`. -/
-def idemMorph (X : KLRWObject P) : KLRWAlg θ :=
-  (klrwRel θ).mk' (ι S (StrandGenerator.mk X .idem))
+def idemMorph (X : KLRWObject P) : KLRWAlg θ P :=
+  (klrwRel θ P).mk' (ι S (StrandGenerator.mk X .idem))
 
 /-- The morphisms from `X` to `Y`: the elements `e_Y * a * e_X`. -/
-def klrwHom (X Y : KLRWObject P) : Submodule S (KLRWAlg θ) :=
+def klrwHom (X Y : KLRWObject P) : Submodule S (KLRWAlg θ P) :=
   LinearMap.range ((LinearMap.mulLeft S (idemMorph θ Y)).comp
     (LinearMap.mulRight S (idemMorph θ X)))
 
@@ -244,23 +227,23 @@ Every choice of parameters should be a specialization (`KLRWParams.map`) of the 
 that is not proved here yet (see issue #75). -/
 
 /-- The parameters, as variables of the universal coefficient ring. -/
-inductive ParamIndex (P : KLRWStructure Γ numRed) where
+inductive ParamIndex (Γ : SimpleGraph V) where
   /-- The variable for `r i`. -/
-  | r : V → ParamIndex P
+  | r : V → ParamIndex Γ
   /-- The variable for `t d`. -/
-  | t : Γ.Dart → ParamIndex P
-  /-- The variable for `u e`. -/
-  | u : RedEdge P.redStrands → ParamIndex P
+  | t : Γ.Dart → ParamIndex Γ
+  /-- The variable for `u i`. -/
+  | u : V → ParamIndex Γ
 
-/-- The universal parameters: each parameter is a variable of `R[ParamIndex P]`. -/
-noncomputable def univParams (R : Type*) [CommRing R] (P : KLRWStructure Γ numRed) :
-    KLRWParams (MvPolynomial (ParamIndex P) R) P where
+/-- The universal parameters: each parameter is a variable of `R[ParamIndex Γ]`. -/
+noncomputable def univParams (R : Type*) [CommRing R] (Γ : SimpleGraph V) :
+    KLRWParams (MvPolynomial (ParamIndex Γ) R) Γ where
   r i := MvPolynomial.X (.r i)
   t d := MvPolynomial.X (.t d)
-  u e := MvPolynomial.X (.u e)
+  u i := MvPolynomial.X (.u i)
 
-/-- The universal KLRW algebra over `R`. -/
+/-- The universal KLRW algebra of `P` over `R`. -/
 abbrev KLRWAlgUniv (R : Type*) [CommRing R] (P : KLRWStructure Γ numRed) :=
-  KLRWAlg (univParams R P)
+  KLRWAlg (univParams R Γ) P
 
 end KLRW
