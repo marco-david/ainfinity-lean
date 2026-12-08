@@ -302,6 +302,8 @@ end Coords
 
 /-! ### Dynkin labels of fundamental weights -/
 
+section FundWeight
+
 variable (Γ : SimpleGraph V) {R : Type*} [DecidableEq V] [Zero R] [One R]
 
 lemma fundWeight_apply_self (i : V) : (fundWeight Γ i : WeightCoords Γ R) i = 1 := by
