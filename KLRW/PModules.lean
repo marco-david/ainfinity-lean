@@ -16,7 +16,7 @@ and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-l
 `idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
-module $L_λ = eA/eAfA$ (compare Webster's Lemma 7.3), where $e$ is a specific idempotent.
+module $L_λ = eA/eAfA$ (compare Webster's Lemma 7.3), where $e$ is another specific idempotent.
 
 ## Main definitions
 
