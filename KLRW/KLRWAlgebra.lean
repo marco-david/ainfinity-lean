@@ -6,7 +6,7 @@ Authors: Lillian Liu, Marco David
 
 module
 public import Mathlib
-public import KLRW.KLRWGenerators
+public import KLRW.KLRWStrandGens
 
 /-! # KLRW algebras
 Need to do: Add summary of file here -/
