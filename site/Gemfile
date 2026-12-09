@@ -1,5 +1,11 @@
 source "https://rubygems.org"
 
+# `Gemfile.lock` pins the version of every gem that the homepage build installs, so that a new
+# release of a gem cannot break the docs workflow. The workflow installs exactly those
+# versions and fails when this file and the lock disagree. So after changing this file, run
+# `bundle lock` in this folder and commit `Gemfile.lock` as well. To move all gems to their
+# newest versions, run `bundle lock --update`.
+
 gem "jekyll", "~> 4.3"
 gem "webrick", "~> 1.8"
 gem "sass-embedded", "< 1.89"
