@@ -16,7 +16,8 @@ and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-l
 `idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
-module $L_λ = eA/eAfA$ (compare Webster's Lemma 7.3), where $e$ is a specific idempotent.
+module $L_λ = eA/eAfA$, where $e$ is another specific idempotent (compare Webster's Lemma 7.3
+and the cup module $S_θ$ of LePage–Shende, Section 3).
 
 ## Main definitions
 
@@ -40,12 +41,15 @@ Definition 4.3. There are two main discrepancies.
 Firstly, Webster defines violated to only concern what we call left violated. This is to define the
 cyclotomic quotient $A/AgA$ with $g$ the sum of all idempotents of left violated objects
 (Definition 4.6).
-Following LePage–Shende (Section 2.1), who work with the KLRW category without passing to a
-cyclotomic quotient, this project works inside the full KLRW algebra $A$.
+Following LePage–Shende, who work with modules over the full KLRW category, this project works
+inside the full KLRW algebra $A$. For one black strand between two red strands, their cup module
+$S_θ$ (Section 3, equation (13)) corresponds to our $L_λ$, up to exchanging left and right
+modules.
 For the constructions that later require quotienting by right violated diagrams inside the
-cyclotomic quotient (e.g. $L_λ$), we instead quotient by all violated diagrams in $A$. We expect
-that this results in an isomorphic module, but there are some nuances in this translation which are
-yet to be spelled out (see TODO).
+cyclotomic quotient (e.g. $L_λ$), we instead quotient by all violated diagrams in $A$. This gives
+the same module, since $AfA = AgA + Af_rA$ with $f_r$ the sum of the $e_X$ over right violated
+$X$. This is not yet formalized. What remains open is how projective resolutions over $A$ relate
+to those over $A/AgA$ (see TODO).
 
 Secondly, Webster defines violated to be a property of diagrams, whereas we define
 violated objects. A diagram $a$ is violated in Webster's sense iff it factors as
@@ -56,16 +60,18 @@ two-sided ideal $AfA$.
 ## TODO
 
 * Formalize the characterizations of violated diagrams above.
-* Prove that our $L_λ$ is isomorphic to Webster's.
-* Spell out nuances of transitioning from $A$-modules to $A/AgA$-modules. For example, the
-  transition from projective $A$-resolutions to projective $A/AgA$ resolutions.
+* Formalize the isomorphism with Webster's $L_λ$ described above.
+* Relate projective resolutions over $A$ to those over $A/AgA$ (e.g. whether $AgA$ is a
+  stratifying ideal).
 
 ## References
 
-* [B. Webster, *Knot invariants and higher representation theory*, Mem. Amer. Math. Soc. 250
-  (2017), no. 1191](https://arxiv.org/abs/1309.3796)
-* [E. LePage and V. Shende, *Aganagic's invariant is Khovanov homology*
-  (2025)](https://arxiv.org/abs/2505.00327)
+* B. Webster, *Knot invariants and higher representation theory*,
+  [arXiv:1309.3796v3](https://arxiv.org/abs/1309.3796v3).
+* E. LePage and V. Shende, *Aganagic's invariant is Khovanov homology*,
+  [arXiv:2505.00327v1](https://arxiv.org/abs/2505.00327v1).
+
+Numbering follows arXiv:1309.3796v3 (Webster) and arXiv:2505.00327v1 (LePage–Shende).
 -/
 
 @[expose] public section
@@ -88,8 +94,8 @@ lemma OrthogonalIdempotents.commute {R I : Type*} [Semiring R] {e : I → R}
 namespace KLRW
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
-variable {P : KLRWStructure V}
 variable {S : Type*} [CommRing S] {u ℏ : S}
+variable {P : KLRWStructure V}
 
 /-- An object is *left violated* if its leftmost strand is black. `X` is left violated iff
 `idemMorph u ℏ X` is violated in the sense of Webster's Definition 4.3. -/
@@ -128,14 +134,14 @@ section Crossings
 variable (X : KLRWObject P) {i : Fin (P.numStrands - 1)}
 
 /-- A crossing away from the left end does not change whether an object is left violated. -/
-lemma isLeftViolated_afterCross_iff (hi : i.val ≠ 0) :
+lemma isLeftViolated_afterCross_iff_of_ne_zero (hi : i.val ≠ 0) :
     IsLeftViolated (X.afterCross i) ↔ IsLeftViolated X :=
   exists_congr fun h => by
     rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i (r := ⟨0, h⟩)
       (Fin.ne_of_val_ne hi.symm) (Fin.ne_of_val_ne (by simp))]
 
 /-- A crossing away from the right end does not change whether an object is right violated. -/
-lemma isRightViolated_afterCross_iff (hi : i.val + 2 ≠ P.numStrands) :
+lemma isRightViolated_afterCross_iff_of_add_two_ne (hi : i.val + 2 ≠ P.numStrands) :
     IsRightViolated (X.afterCross i) ↔ IsRightViolated X :=
   exists_congr fun h => by
     rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i
@@ -152,7 +158,7 @@ lemma isLeftViolated_afterCross_iff_of_eq_zero (hi : i.val = 0) :
 
 /-- After the crossing at the right end, an object is right violated iff the strand at position
 `P.numStrands - 2` was black. -/
-lemma isRightViolated_afterCross_iff_of_eq (hi : i.val + 2 = P.numStrands) :
+lemma isRightViolated_afterCross_iff_of_add_two_eq (hi : i.val + 2 = P.numStrands) :
     IsRightViolated (X.afterCross i) ↔ (X.strandSeq (adjLeft i)).color = .black := by
   rw [IsRightViolated, exists_prop_of_true (by omega), KLRWObject.afterCross_strandSeq,
     Function.comp_apply, show (⟨P.numStrands - 1, by omega⟩ : Fin P.numStrands) = adjRight i
@@ -162,11 +168,12 @@ end Crossings
 
 /-! ### The violated idempotent -/
 
+variable (u ℏ P) in
 /-- The idempotent $f = \sum_{X \text{ violated}} e_X$, where $e_X$ is the straight-line
 idempotent `idemMorph u ℏ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
 violated objects only, to form the cyclotomic quotient $A/AgA$ (see the implementation notes). -/
-noncomputable def violatedIdem (u ℏ : S) (P : KLRWStructure V) : KLRWAlg u ℏ P :=
-  ∑ X ∈ Finset.univ.filter (IsViolated (P := P)), idemMorph u ℏ X
+noncomputable def violatedIdem : KLRWAlg u ℏ P :=
+  ∑ X with IsViolated X, idemMorph u ℏ X
 
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
 lemma isIdempotentElem_violatedIdem : IsIdempotentElem (violatedIdem u ℏ P) :=
