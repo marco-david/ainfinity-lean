@@ -39,7 +39,7 @@ We use the standard notation $α_i$ and $ω_i$ for the simple roots and the fund
 weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References):
 * `V` is the index set $I$, and `Γ` is the graph of a simply laced Cartan datum $(I, ⋅)$
   (§2.1.3, §14.1.3); `Γ.cartanMatrix i j` is $i ⋅ j$.
-* `RootSpan Γ ℤ` is $ℤ[I]$ and `RootSpan Γ ℕ` is $ℕ[I]$ (§1.2.1);
+* If $I$ is finite, then `RootSpan Γ ℤ` is $ℤ[I]$ and `RootSpan Γ ℕ` is $ℕ[I]$ (§1.2.1);
   `simpleRoot Γ i` is $i$.
 * `WeightSpan Γ ℤ` is $X = \mathrm{Hom}(ℤ[I], ℤ)$ of the simply connected
   root datum (§2.2.2): for a weight `x : WeightSpan Γ ℤ`, the coefficient `x i` is
