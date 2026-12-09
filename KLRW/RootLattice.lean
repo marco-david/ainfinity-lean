@@ -20,16 +20,10 @@ fundamental weights $ω_i$.
 ## Main definitions
 
 * `SimpleGraph.cartanMatrix`: the Cartan matrix $2I - A$ of a simply-laced graph.
-* `KLRW.Coords k Γ R`: coordinate vectors for `Γ` with coefficients in `R`, in the basis selected
-  by `k : KLRW.CoordKind`. They form an `R`-module.
 * `KLRW.RootCoords`, `KLRW.WeightCoords`, `KLRW.DominantWeight`: the root lattice, the weight
   lattice and the dominant integral weights.
-* `KLRW.Coords.single i r`: the vector with coefficient `r` at `i` and `0` elsewhere.
 * `KLRW.simpleRoot Γ i`, `KLRW.fundamentalWeight Γ i`: the simple root $α_i$ and the
   fundamental weight $ω_i$, i.e. `single i 1` in the root and in the weight lattice.
-* `KLRW.Coords.basis k Γ R`: the basis of simple roots or of fundamental weights;
-  `KLRW.Coords.coe_basis` identifies its vectors with `single i 1`.
-* `KLRW.Coords.map`: apply a function to every coefficient, e.g. inclusion from `ℕ` to `ℤ`.
 * `KLRW.Coords.toWeight`: the linear map sending an element $β$ of the root lattice to its
   Dynkin labels $Cβ$.
 
