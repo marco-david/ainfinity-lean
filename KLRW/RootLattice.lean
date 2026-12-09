@@ -151,19 +151,27 @@ instance : FunLike (Coords k Γ R) V R where
 /-- The bijection between coordinate vectors and their coefficient functions `V → R`, which
 forgets the basis. The additive and module structures of `Coords k Γ R` are transferred from
 `V → R` along it. -/
-def equiv : Coords k Γ R ≃ (V → R) := ⟨coeff, mk, fun _ => rfl, fun _ => rfl⟩
+protected def equiv : Coords k Γ R ≃ (V → R) := ⟨coeff, mk, fun _ => rfl, fun _ => rfl⟩
 
-instance [AddCommMonoid R] : AddCommMonoid (Coords k Γ R) := Equiv.addCommMonoid equiv
-instance [AddCommGroup R] : AddCommGroup (Coords k Γ R) := Equiv.addCommGroup equiv
-/-- Coordinate vectors with coefficients in a semiring `R` form an `R`-module.
+instance [AddCommMonoid R] : AddCommMonoid (Coords k Γ R) := Equiv.addCommMonoid Coords.equiv
+instance [AddCommGroup R] : AddCommGroup (Coords k Γ R) := Equiv.addCommGroup Coords.equiv
 
-The additive equivalence is written out instead of using `equiv.addEquiv`, which is not
-reducible, so that for `R = ℕ` and `R = ℤ` this module structure agrees with the multiples coming
-from the additive structure. -/
-instance [Semiring R] : Module R (Coords k Γ R) :=
-  AddEquiv.module R { equiv with map_add' := fun _ _ => rfl }
+/-- `Coords.equiv` as an additive equivalence.
+
+It is an `abbrev` so that, for `R = ℕ` and `R = ℤ`, the module structure transferred along it
+agrees with the multiples coming from the additive structure. With a plain `def` it does not. -/
+protected abbrev addEquiv [AddCommMonoid R] : Coords k Γ R ≃+ (V → R) :=
+  { Coords.equiv with map_add' := fun _ _ => rfl }
+
+/-- Coordinate vectors with coefficients in a semiring `R` form an `R`-module. -/
+instance [Semiring R] : Module R (Coords k Γ R) := AddEquiv.module R Coords.addEquiv
+
+/-- `Coords.equiv` as an `R`-linear equivalence. -/
+protected def linearEquiv [Semiring R] : Coords k Γ R ≃ₗ[R] (V → R) :=
+  { Coords.addEquiv with map_smul' := fun _ _ => rfl }
+
 instance [Fintype V] [DecidableEq R] : DecidableEq (Coords k Γ R) :=
-  equiv.injective.decidableEq
+  Coords.equiv.injective.decidableEq
 
 /-! ### Coefficients of sums, differences and multiples
 
@@ -186,7 +194,7 @@ lemma nsmul_apply (n : ℕ) (x : Coords k Γ R) (i : V) : (n • x) i = n • x 
 
 @[simp, norm_cast] lemma coe_sum {ι : Type*} (s : Finset ι) (f : ι → Coords k Γ R) :
     ⇑(∑ j ∈ s, f j) = ∑ j ∈ s, ⇑(f j) :=
-  map_sum (equiv.addEquiv : Coords k Γ R ≃+ (V → R)) f s
+  map_sum Coords.addEquiv f s
 
 lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → Coords k Γ R) (i : V) :
     (∑ j ∈ s, f j) i = ∑ j ∈ s, f j i :=
@@ -291,7 +299,7 @@ $ℕ$-sums of simple roots and of the dominant weights. Like every Mathlib basis
 noncomputable (see the module docstring); `coe_basis` identifies its vectors with the computable
 `single i 1`. -/
 noncomputable def basis : Module.Basis V R (Coords k Γ R) :=
-  .ofEquivFun { equiv with map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+  .ofEquivFun Coords.linearEquiv
 
 @[simp] lemma basis_repr_apply (x : Coords k Γ R) (i : V) : (basis k Γ R).repr x i = x i :=
   rfl
