@@ -49,10 +49,12 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
 
 ## Implementation notes
 
-* `Coords k Γ R` is a structure wrapping a function `V → R` and tagged by the basis `k`, so that
-  coordinates in the basis of simple roots and in the basis of fundamental weights cannot be
-  confused; they are compared through `toWeight`. Both bases are indexed by the vertices of `Γ`.
-  The `i`-th coefficient of `x` is written `x i`, and the additive and module structures are
+* `Coords k Γ R` is a structure wrapping a function `V → R`: the coefficients in a basis indexed
+  by the vertices of `Γ`. Its parameters `k` and `Γ` are tags that no field uses. `k` records the
+  basis, so that coordinates in the basis of simple roots and in that of fundamental weights
+  cannot be confused; they are compared through `toWeight`. `Γ` keeps vectors for different
+  graphs on `V` apart, and lets `toWeight` infer the graph from its argument.
+* The `i`-th coefficient of `x` is written `x i`, and the additive and module structures are
   transferred from `V → R` along `Coords.equiv`.
 * A weight is recorded by its Dynkin labels, i.e. its coordinates in the basis of fundamental
   weights. This is faithful when $\det C ≠ 0$, which includes all types A, D and E. When
@@ -60,7 +62,7 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
   can have the same labels, and `toWeight` sends some nonzero elements of the root lattice to
   $0$, e.g. the null root $δ = 2α_{\mathrm{centre}} + ∑ α_{\mathrm{leaf}}$ of
   $\tilde D_4$.
-* $C$ is symmetric (`SimpleGraph.cartanMatrix_isSymm`), so the conventions
+* $C$ is symmetric (`SimpleGraph.isSymm_cartanMatrix`), so the conventions
   $a_{ij} = ⟨α_i^∨, α_j⟩$ and its transpose (used by Mathlib) give the
   same `toWeight`.
 * `Coords.basis` is noncomputable, like every Mathlib basis. It is meant for statements and
@@ -111,7 +113,7 @@ lemma _root_.SimpleGraph.cartanMatrix_apply (i j : V) :
     simp_all [SimpleGraph.cartanMatrix, Matrix.ofNat_apply]
 
 /-- The Cartan matrix of a simply-laced graph is symmetric. -/
-lemma _root_.SimpleGraph.cartanMatrix_isSymm : G.cartanMatrix.IsSymm :=
+lemma _root_.SimpleGraph.isSymm_cartanMatrix : G.cartanMatrix.IsSymm :=
   Matrix.IsSymm.ext fun i j => by simp only [G.cartanMatrix_apply, eq_comm, G.adj_comm]
 
 end CartanMatrix
