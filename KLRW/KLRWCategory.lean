@@ -25,9 +25,11 @@ idempotent `e_X`.
 ## Main results
 
 * `KLRW.isIdempotentElem_idemMorph`: each `e_X` is idempotent.
+* `KLRW.completeOrthogonalIdempotents_idemMorph`: the `e_X` are pairwise orthogonal and sum
+  to `1`.
 * `KLRW.mem_klrwHom_iff`: `f` is a morphism from `X` to `Y` exactly when `e_Y * f * e_X = f`.
 * `KLRW.mul_mem_klrwHom`: morphisms compose.
-* `KLRW.generator_mem_klrwHom`: every strand generator is a morphism in klrwHom from its domain 
+* `KLRW.generator_mem_klrwHom`: every strand generator is a morphism in klrwHom from its domain
     (starting object) to its codomain (ending object).
 * `KLRW.strandGenSeq_mem_klrwHom`: the product described by a list of strand operations is a
   morphism in klrwHom from its starting object to its end object.
@@ -107,6 +109,17 @@ lemma generator_mul_idemMorph (f : StrandGenerator P) :
 /-- The idempotent `e_X` is idempotent. -/
 lemma isIdempotentElem_idemMorph (X : KLRWObject P) : IsIdempotentElem (idemMorph u ℏ X) :=
   idemMorph_mul_generator (.idem X)
+
+/-- The straight-line idempotents are a complete orthogonal family of idempotents, i.e.
+the $e_X$ are pairwise orthogonal and sum to $1$. -/
+lemma completeOrthogonalIdempotents_idemMorph :
+    CompleteOrthogonalIdempotents (idemMorph u ℏ (P := P)) where
+  idem := isIdempotentElem_idemMorph
+  ortho X Y hXY := mk'_eq_of_implicit (KLRWImplicitConRel.bad_comp (.idem Y) (.idem X) hXY.symm)
+  complete := by
+    change ∑ X, (klrwRel u ℏ P).mk' (ι _ (.idem X)) = 1
+    rw [← map_sum]
+    exact mk'_eq_of_implicit KLRWImplicitConRel.id_sum
 
 /-! ## Hom-spaces -/
 
