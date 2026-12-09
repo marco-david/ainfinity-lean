@@ -56,6 +56,10 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
   graphs on `V` apart, and lets `toWeight` infer the graph from its argument.
 * The `i`-th coefficient of `x` is written `x i`, and the additive and module structures are
   transferred from `V → R` along `Coords.equiv`.
+* For infinite `V`, `RootCoords Γ R` contains all functions `V → R`, not only the finitely
+  supported ones, so `RootCoords Γ ℤ` and `RootCoords Γ ℕ` are larger than $ℤ[I]$ and $ℕ[I]$
+  (Lusztig's $I$ is finite). The declarations that need `V` to be finite, such as `basis`,
+  `sum_smul_single` and `toWeight`, assume it.
 * A weight is recorded by its Dynkin labels, i.e. its coordinates in the basis of fundamental
   weights. This is faithful when $\det C ≠ 0$, which includes all types A, D and E. When
   $\det C = 0$, as for the affine types, it is not: different weights of the Kac–Moody algebra
