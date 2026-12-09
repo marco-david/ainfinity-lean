@@ -269,12 +269,12 @@ def single (i : V) (r : R) : Coords k Γ R := ⟨Pi.single i r⟩
 
 @[simp] lemma coe_single (i : V) (r : R) : ⇑(single i r : Coords k Γ R) = Pi.single i r := rfl
 lemma single_apply (i : V) (r : R) (j : V) :
-    (single i r : Coords k Γ R) j = Pi.single (M := fun _ => R) i r j := rfl
+    (single i r : Coords k Γ R) j = if j = i then r else 0 := Pi.single_apply i r j
 
 /-- For `r ≠ 0`, distinct indices `i` give distinct vectors `single i r`. -/
 lemma single_left_injective {r : R} (hr : r ≠ 0) :
     Function.Injective fun i => (single i r : Coords k Γ R) :=
-  fun i j h => by simpa [Pi.single_apply, eq_comm, hr] using DFunLike.congr_fun h i
+  fun i j h => by simpa [single_apply, eq_comm, hr] using DFunLike.congr_fun h i
 
 end Single
 
@@ -347,7 +347,7 @@ lemma toWeight_apply (β : RootCoords Γ ℤ) (i : V) :
     toWeight β i = Γ.cartanMatrix.mulVec (⇑β) i := rfl
 
 /-- The Dynkin labels of the simple root $α_i$ are the `i`-th column of the Cartan matrix. -/
-@[simp] lemma coe_toWeight_simpleRoot (i : V) :
+lemma coe_toWeight_simpleRoot (i : V) :
     ⇑(toWeight (simpleRoot Γ i)) = Γ.cartanMatrix.col i :=
   Matrix.mulVec_single_one _ _
 
@@ -361,7 +361,7 @@ lemma toWeight_simpleRoot (i : V) :
   rcases eq_or_ne j i with rfl | h
   · simp [SimpleGraph.cartanMatrix_apply, Matrix.col]
   · by_cases hA : Γ.Adj i j <;>
-      simp [SimpleGraph.cartanMatrix_apply, Matrix.col, Pi.single_apply, h, hA, Γ.adj_comm]
+      simp [SimpleGraph.cartanMatrix_apply, Matrix.col, h, hA, Γ.adj_comm]
 
 /-- In the bases of simple roots and of fundamental weights, the matrix of `toWeight` is the
 Cartan matrix. -/
