@@ -74,7 +74,7 @@ lemma isIdempotentElem_idemMorph (X : KLRWObject P) : IsIdempotentElem (idemMorp
 /-- The straight-line idempotents are a complete orthogonal family of idempotents, i.e.
 the $e_X$ are pairwise orthogonal and sum to $1$. -/
 lemma completeOrthogonalIdempotents_idemMorph :
-    CompleteOrthogonalIdempotents (idemMorph u ℏ (P := P)) where
+    CompleteOrthogonalIdempotents (idemMorph θ) where
   idem := isIdempotentElem_idemMorph
   ortho X Y hXY := mk'_eq_of_implicit (KLRWImplicitConRel.bad_comp (.idem Y) (.idem X) hXY.symm)
   complete := by
