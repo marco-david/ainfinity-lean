@@ -38,7 +38,7 @@ In practice `Γ` is a Dynkin diagram of finite type, hence a tree; the definitio
 this, and the theorems that do assume it. -/
 structure KLRWStructure (Γ : SimpleGraph V) (numRed : ℕ) where
   /-- `ν ∈ Q⁺`: the sum of the simple roots labeling the black strands. -/
-  blackStrands : RootCoords Γ ℕ
+  blackStrands : RootSpan Γ ℕ
   /-- The labels of the red strands, from left to right. -/
   redStrands : Fin numRed → DominantWeight Γ
 
@@ -94,7 +94,7 @@ variable [DecidableEq V]
 
 /-- The contribution of a strand to the content: `αᵢ` for a black strand labeled `i`; a red
 strand has no black content. -/
-def StrandData.content (Γ : SimpleGraph V) {n : ℕ} : StrandData V n → RootCoords Γ ℕ
+def StrandData.content (Γ : SimpleGraph V) {n : ℕ} : StrandData V n → RootSpan Γ ℕ
   | .black i => simpleRoot Γ i
   | .red _ => 0
 
@@ -105,7 +105,7 @@ def StrandData.content (Γ : SimpleGraph V) {n : ℕ} : StrandData V n → RootC
     (StrandData.red m : StrandData V n).content Γ = 0 := rfl
 
 /-- The content of `s`: the sum of the simple roots labeling its black strands. -/
-def content (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandData V n) : RootCoords Γ ℕ :=
+def content (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandData V n) : RootSpan Γ ℕ :=
   ∑ p, (s p).content Γ
 
 /-- Rearranging the strands does not change the content. -/
@@ -118,9 +118,9 @@ variable [Fintype V]
 
 /-- The height of the content of `s` is its number of black strands. -/
 lemma height_content (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandData V n) :
-    Coords.height (content Γ s) =
+    BasisSpan.height (content Γ s) =
       (Finset.univ.filter fun p => (s p).color = .black).card := by
-  rw [content, Coords.height_sum, Finset.card_filter]
+  rw [content, BasisSpan.height_sum, Finset.card_filter]
   refine Finset.sum_congr rfl fun p _ => ?_
   cases s p <;> simp
 
@@ -128,7 +128,7 @@ variable {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 variable (P) in
 /-- The weight `Σₘ λₘ - ν` of `P`, the `μ` of the notation `T^λ_μ`. -/
-def KLRWStructure.weight [DecidableRel Γ.Adj] : WeightCoords Γ ℤ :=
+def KLRWStructure.weight [DecidableRel Γ.Adj] : WeightSpan Γ ℤ :=
   weightOf P.redStrands P.blackStrands
 
 /-! ### Objects -/
@@ -136,7 +136,7 @@ def KLRWStructure.weight [DecidableRel Γ.Adj] : WeightCoords Γ ℤ :=
 variable (P) in
 /-- The number of strands of every object of `P`: the height of `P.blackStrands` plus `numRed`. -/
 abbrev KLRWStructure.numStrands : ℕ :=
-  Coords.height P.blackStrands + numRed
+  BasisSpan.height P.blackStrands + numRed
 
 variable (P) in
 /-- An object of the KLRW category: a sequence of strands with content `P.blackStrands`, in which
@@ -173,7 +173,7 @@ lemma KLRWObject.card_red (M : KLRWObject P) :
   rw [hblack, Finset.card_univ, Fintype.card_fin] at htot
   have hb := height_content Γ M.strandSeq
   rw [M.content_eq] at hb
-  have hn : P.numStrands = Coords.height P.blackStrands + numRed := rfl
+  have hn : P.numStrands = BasisSpan.height P.blackStrands + numRed := rfl
   omega
 
 /-- Every red strand appears in an object. -/
@@ -218,15 +218,15 @@ variable (P) in
 weakly increasing function `κ`. -/
 structure StendhalTriple where
   /-- The labels of the black strands, from left to right. -/
-  labels : Fin (Coords.height P.blackStrands) → V
+  labels : Fin (BasisSpan.height P.blackStrands) → V
   /-- The number of black strands left of each red strand. -/
   kappa : Fin numRed → ℕ
   /-- A red strand further right has at least as many black strands to its left. -/
   kappa_mono : Monotone kappa
   /-- No red strand has more black strands to its left than there are black strands. -/
-  kappa_le : ∀ m, kappa m ≤ Coords.height P.blackStrands
+  kappa_le : ∀ m, kappa m ≤ BasisSpan.height P.blackStrands
   /-- The simple roots of the black labels add up to `P.blackStrands`. -/
-  labels_sum : ∑ b, (simpleRoot Γ (labels b) : RootCoords Γ ℕ) = P.blackStrands
+  labels_sum : ∑ b, (simpleRoot Γ (labels b) : RootSpan Γ ℕ) = P.blackStrands
 
 /-- The object with Stendhal triple `T`: red strand `m` is at position `κ m + m`.
 TODO: the definition and the proofs. -/
