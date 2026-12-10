@@ -4,3 +4,4 @@ import KLRW.KLRWObjects
 import KLRW.KLRWStrandGens
 import KLRW.OneBlackStrand
 import KLRW.RootLattice
+import KLRW.ViolatedIdempotents

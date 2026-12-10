@@ -19,7 +19,8 @@ project:
     on an earlier foundation. They are temporarily removed while they are ported
     to the current one.
     A second strand of the project formalizes the KLRW algebra of a loopless
-    quiver with prescribed black and red strands, and its R-linear KLRW category,
+    quiver with prescribed black and red strands, and its KLRW category, linear over
+    the coefficient ring,
     and builds computable categorical infrastructure (explicit biproducts, the
     additive completion CMat_, bounded cochain complexes) towards an
     A∞-endofunctor on a variant of the KLRW category that acts as a braid group
@@ -86,6 +87,20 @@ sources:
       `KLRW/KLRWAlgebra.lean` and `KLRW/KLRWCategory.lean`. The endorsement is from Elise
       LePage.
     author_endorsement: "endorsed"
+  - title: "Knot invariants and higher representation theory"
+    authors:
+      - "Ben Webster"
+    id: "arXiv:1309.3796"
+    type: "article"
+    location: >-
+      Definitions 4.3 and 4.6 (violated diagrams and the cyclotomic quotient); Lemma 7.3
+      (the modules L_λ)
+    relationship: "adapts"
+    note: >-
+      Source for the modules L_λ, which `KLRW/ViolatedIdempotents.lean` works towards. We discussed
+      the planned implementation and his work with Ben Webster; he has not reviewed the
+      implementation.
+    author_endorsement: "other"
 
 related_formalizations:
   - id: "https://github.com/leanprover-community/mathlib4"
@@ -113,10 +128,12 @@ status:
     structure and the associativity and unit laws of composition), graded R-linear
     quivers, the Stasheff identities, A∞-categories, A∞-categories with vanishing
     higher operations, DG and linear categories as A∞-categories, A∞-functors with the
-    A∞-functor equations, and the general KLRW algebra with its R-linear KLRW
+    A∞-functor equations, and the general KLRW algebra with its linear KLRW
     category. In progress: the computable additive completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
-    still partially stubbed with `sorry`. Temporarily removed: the composition of
+    still partially stubbed with `sorry`. Also in progress: the modules L_λ (Webster,
+    Lemma 7.3), of which the violated idempotent used in their construction is
+    formalized. Temporarily removed: the composition of
     A∞-functors, the identity A∞-functor and the A∞-functor examples. They were written
     for the earlier foundation (grading indices and `GradedObject`s in
     `ModuleCat`) and will be restored once ported. A∞-algebras (blueprint
@@ -165,9 +182,11 @@ fidelity:
     (−1)^(|a_{r+s+1}| + ⋯ + |a_n| − t). (4) No unitality is assumed.
     (5) The KLRW algebra is defined for an arbitrary loopless quiver on a finite
     vertex set, with prescribed numbers of black and red strands per vertex, over
-    the coefficient ring R[u, ℏ] (`MvPolynomial (Fin 2) R`), as the quotient of a
-    free algebra by the KLRW relations. The KLRW category has hom-modules
-    e_Y · A · e_X and is preadditive and R-linear. (6) The braiding
+    an arbitrary commutative coefficient ring S with parameters u, ℏ ∈ S
+    (`KLRW.KLRWAlg u ℏ P`), as the quotient of a free algebra by the KLRW relations;
+    the ring R[u, ℏ] with formal parameters is the special case `KLRW.KLRWAlgUniv`.
+    The KLRW category has hom-modules e_Y · A · e_X and is preadditive and S-linear.
+    (6) The braiding
     functor is still being developed on a separate computable model with one black
     strand and n red strands (`KLRW/OneBlackStrand.lean`), which was the project's
     first KLRW example, and its data assumes coefficients of characteristic 2.
@@ -185,7 +204,7 @@ review:
 alignment:
   namespace: "AInfinityTheory"
   # `source` entries prefixed "Blueprint" refer to the project blueprint, "Seidel" to
-  # Seidel's book, and "LePage–Shende" to arXiv:2505.00327.
+  # Seidel's book, "LePage–Shende" to arXiv:2505.00327, and "Webster" to arXiv:1309.3796.
   statements:
     - source: "Blueprint, Definition (Grading)"
       lean: "AInfinityTheory.Grading"
@@ -326,10 +345,17 @@ alignment:
       module: "KLRW.KLRWAlgebra"
       status: "defined"
     - source: "LePage–Shende, KLRW category"
-      lean: "KLRW.KLRWObject.WithRing"
+      lean: "KLRW.KLRWCat"
       module: "KLRW.KLRWCategory"
       status: "defined"
-      note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear R` instances."
+      note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear S` instances over the coefficient ring `S`."
+    - source: "Webster, Lemma 7.3 (the modules L_λ)"
+      lean: ""
+      module: "KLRW.ViolatedIdempotents"
+      status: "in-progress"
+      note: >-
+        Formalized so far: the violated idempotent `KLRW.violatedIdem` used in its
+        construction.
     - source: "Blueprint, Chapter 6 (braiding functor)"
       lean: "KLRW.Sl2.TBrane.BraidingFunctorData"
       module: "KLRW.OneBlackStrand"
