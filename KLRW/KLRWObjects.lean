@@ -7,7 +7,7 @@ module
 public import Mathlib
 public import KLRW.RootLattice
 
-/-! # KLRW structures and objects 
+/-! # KLRW structures and objects
 Need to do: Add summary about file -/
 
 @[expose] public section
@@ -62,11 +62,6 @@ def StrandData.color {n : ℕ} : StrandData V n → StrandColor
 
 @[simp] lemma StrandData.color_red {n : ℕ} (m : Fin n) :
     (StrandData.red m : StrandData V n).color = .red := rfl
-
-/-- The label of a black strand, and `none` for a red strand. -/
-def StrandData.blackLabel? {n : ℕ} : StrandData V n → Option V
-  | .black i => some i
-  | .red _ => none
 
 /-- The index of a strand known to be red. -/
 def StrandData.redIndex {n : ℕ} : (d : StrandData V n) → d.color = .red → Fin n
@@ -126,10 +121,29 @@ lemma height_content (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandData 
 
 variable {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
+/-! ### Weights -/
+
+section Weight
+
+variable [DecidableRel Γ.Adj]
+
+/-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
+def weightOf {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) : WeightSpan Γ ℤ :=
+  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - BasisSpan.toWeight (ν.map ((↑) : ℕ → ℤ))
+
+/-- The `i`-th Dynkin label of `weightOf reds ν` is `Σₘ ⟨αᵢ^∨, λₘ⟩ - (Cν)ᵢ`. -/
+lemma weightOf_apply {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) (i : V) :
+    weightOf reds ν i =
+      ∑ m, ((reds m i : ℕ) : ℤ) - Γ.cartanMatrix.mulVec (fun j => (ν j : ℤ)) i := by
+  rw [weightOf, BasisSpan.sub_apply, BasisSpan.sum_apply, BasisSpan.toWeight_apply]
+  rfl
+
 variable (P) in
 /-- The weight `Σₘ λₘ - ν` of `P`, the `μ` of the notation `T^λ_μ`. -/
-def KLRWStructure.weight [DecidableRel Γ.Adj] : WeightSpan Γ ℤ :=
+def KLRWStructure.weight : WeightSpan Γ ℤ :=
   weightOf P.redStrands P.blackStrands
+
+end Weight
 
 /-! ### Objects -/
 
@@ -155,10 +169,10 @@ structure KLRWObject where
 noncomputable instance : Fintype (KLRWObject P) :=
   Fintype.ofInjective KLRWObject.strandSeq fun _ _ => KLRWObject.ext
 
-/-! ### Every red strand appears
+/-! ### Each red strand appears exactly once
 
 The content fixes the number of black strands, so an object has `numRed` red strands; by
-`red_ordered` they carry distinct indices, so every index appears. -/
+`red_ordered` they carry distinct indices, so every index appears, at exactly one position. -/
 
 /-- An object has exactly `numRed` red strands. -/
 lemma KLRWObject.card_red (M : KLRWObject P) :
@@ -176,63 +190,24 @@ lemma KLRWObject.card_red (M : KLRWObject P) :
   have hn : P.numStrands = BasisSpan.height P.blackStrands + numRed := rfl
   omega
 
+/-- A red strand appears at most once in an object. -/
+lemma KLRWObject.eq_of_strandSeq_eq_red (M : KLRWObject P) {p q : Fin P.numStrands}
+    {m : Fin numRed} (hp : M.strandSeq p = .red m) (hq : M.strandSeq q = .red m) : p = q := by
+  rcases lt_trichotomy p q with h | h | h
+  · exact absurd (M.red_ordered hp hq h) (lt_irrefl _)
+  · exact h
+  · exact absurd (M.red_ordered hq hp h) (lt_irrefl _)
+
 /-- Every red strand appears in an object. -/
 lemma KLRWObject.red_mem (M : KLRWObject P) (m : Fin numRed) : ∃ p, M.strandSeq p = .red m := by
   let g : {p // (M.strandSeq p).color = .red} → Fin numRed := fun p =>
     (M.strandSeq p).redIndex p.2
-  have hg : Function.Injective g := by
-    intro p q hpq
-    have hp := StrandData.eq_red_redIndex _ p.2
-    have hq := StrandData.eq_red_redIndex _ q.2
-    rw [show (M.strandSeq q).redIndex q.2 = (M.strandSeq p).redIndex p.2 from hpq.symm] at hq
-    rcases lt_trichotomy p.1 q.1 with h | h | h
-    · exact absurd (M.red_ordered hp hq h) (lt_irrefl _)
-    · exact Subtype.ext h
-    · exact absurd (M.red_ordered hq hp h) (lt_irrefl _)
+  have hg : Function.Injective g := fun p q hpq => Subtype.ext <|
+    M.eq_of_strandSeq_eq_red (StrandData.eq_red_redIndex _ p.2)
+      ((StrandData.eq_red_redIndex _ q.2).trans (congrArg StrandData.red hpq.symm))
   have hcard : Fintype.card {p // (M.strandSeq p).color = .red} = Fintype.card (Fin numRed) := by
     rw [Fintype.card_subtype, Fintype.card_fin, M.card_red]
   obtain ⟨p, hp⟩ := ((Fintype.bijective_iff_injective_and_card g).mpr ⟨hg, hcard⟩).2 m
   exact ⟨p.1, (StrandData.eq_red_redIndex _ p.2).trans (congrArg StrandData.red hp)⟩
-
-/-! ### Stendhal triples
-
-For a KLRW structure `P` the red labels are fixed, so an object is the same as Webster's
-Stendhal triple `(𝐢, κ)`: the sequence `𝐢` of black labels and the function `κ` counting the
-black strands left of each red strand. -/
-
-namespace KLRWObject
-
-/-- The labels of the black strands of `M`, from left to right. -/
-def blackLabels (M : KLRWObject P) : List V :=
-  (List.ofFn M.strandSeq).filterMap StrandData.blackLabel?
-
-/-- `M.kappa m` is the number of black strands left of the red strand `m`. -/
-def kappa (M : KLRWObject P) (m : Fin numRed) : ℕ :=
-  (Finset.univ.filter fun p =>
-    (M.strandSeq p).color = .black ∧ ∀ q, M.strandSeq q = .red m → p < q).card
-
-end KLRWObject
-
-variable (P) in
-/-- A Stendhal triple with red labels `P.redStrands`: the labels of the black strands and the
-weakly increasing function `κ`. -/
-structure StendhalTriple where
-  /-- The labels of the black strands, from left to right. -/
-  labels : Fin (BasisSpan.height P.blackStrands) → V
-  /-- The number of black strands left of each red strand. -/
-  kappa : Fin numRed → ℕ
-  /-- A red strand further right has at least as many black strands to its left. -/
-  kappa_mono : Monotone kappa
-  /-- No red strand has more black strands to its left than there are black strands. -/
-  kappa_le : ∀ m, kappa m ≤ BasisSpan.height P.blackStrands
-  /-- The simple roots of the black labels add up to `P.blackStrands`. -/
-  labels_sum : ∑ b, (simpleRoot Γ (labels b) : RootSpan Γ ℕ) = P.blackStrands
-
-/-- The object with Stendhal triple `T`: red strand `m` is at position `κ m + m`.
-TODO: the definition and the proofs. -/
-noncomputable def KLRWObject.ofStendhal (T : StendhalTriple P) : KLRWObject P where
-  strandSeq := by sorry
-  content_eq := by sorry
-  red_ordered := by sorry
 
 end KLRW
