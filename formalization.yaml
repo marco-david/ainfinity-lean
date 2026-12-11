@@ -18,9 +18,9 @@ project:
     gradings. The composition of A∞-functors and the examples were developed
     on an earlier foundation. They are temporarily removed while they are ported
     to the current one.
-    A second strand of the project formalizes the KLRW algebra of a loopless
-    quiver with prescribed black and red strands, and its KLRW category, linear over
-    the coefficient ring,
+    A second strand of the project formalizes the KLRW algebra of a simply-laced graph
+    with black strands labeled by simple roots and red strands labeled by dominant 
+    weights, and its KLRW category, linear over the coefficient ring,
     and builds computable categorical infrastructure (explicit biproducts, the
     additive completion CMat_, bounded cochain complexes) towards an
     A∞-endofunctor on a variant of the KLRW category that acts as a braid group
@@ -180,11 +180,15 @@ fidelity:
     of objects. (3) Arguments are in diagrammatic (left-to-right) order, the reverse
     of Seidel's convention, so the Koszul sign of the (r, s, t) Stasheff term is
     (−1)^(|a_{r+s+1}| + ⋯ + |a_n| − t). (4) No unitality is assumed.
-    (5) The KLRW algebra is defined for an arbitrary loopless quiver on a finite
-    vertex set, with prescribed numbers of black and red strands per vertex, over
-    an arbitrary commutative coefficient ring S with parameters u, ℏ ∈ S
-    (`KLRW.KLRWAlg u ℏ P`), as the quotient of a free algebra by the KLRW relations;
-    the ring R[u, ℏ] with formal parameters is the special case `KLRW.KLRWAlgUniv`.
+    (5) The KLRW algebra is defined for an arbitrary simply-laced graph on a finite
+    vertex set, with black strands whose labels add up to a fixed sum of simple roots
+    and an ordered sequence of red strands labeled by dominant weights, over
+    an arbitrary commutative coefficient ring S with independent parameters in S (one 
+    per vertex for a dot passing a crossing, one per oriented edge for the bigon of 
+    adjacent labels, and one per vertex for the bigon with a red strand)
+    (`KLRW.KLRWAlg θ P`), as the quotient of a free algebra by the KLRW relations;
+    the ring MvPolynomial (ParamIndex Γ) R with formal parameters is the special case 
+    `KLRW.KLRWAlgUniv`.
     The KLRW category has hom-modules e_Y · A · e_X and is preadditive and S-linear.
     (6) The braiding
     functor is still being developed on a separate computable model with one black

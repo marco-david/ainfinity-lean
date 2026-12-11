@@ -11,9 +11,10 @@ public import KLRW.KLRWCategory
 /-!
 # Violated idempotents in the KLRW algebra
 
-We work inside the KLRW algebra $A$ = `KLRWAlg u ℏ P`, with coefficients in a commutative ring $S$
-and parameters $u, ℏ ∈ S$. For an object $X$, write $e_X$ for the straight-line idempotent
-`idemMorph u ℏ X`. An object is *violated* if its leftmost or rightmost strand is black. The element
+We work inside the KLRW algebra $A$ = `KLRWAlg θ P`, with coefficients in a commutative ring $S$
+and parameters `θ : KLRWParams S Γ`. For an object $X$, write $e_X$ for the straight-line
+idempotent `idemMorph θ X`. An object is *violated* if its leftmost or rightmost strand is black.
+The element
 $$f = \sum_{X \text{ violated}} e_X$$
 (`violatedIdem`) is an idempotent. It is the first ingredient in the construction of the
 module $L_λ = eA/eAfA$, where $e$ is another specific idempotent (compare Webster's Lemma 7.3
@@ -93,12 +94,12 @@ lemma OrthogonalIdempotents.commute {R I : Type*} [Semiring R] {e : I → R}
 
 namespace KLRW
 
-variable {V : Type*} [DecidableEq V] [Fintype V]
-variable {S : Type*} [CommRing S] {u ℏ : S}
-variable {P : KLRWStructure V}
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
+variable {P : KLRWStructure Γ numRed}
 
 /-- An object is *left violated* if its leftmost strand is black. `X` is left violated iff
-`idemMorph u ℏ X` is violated in the sense of Webster's Definition 4.3. -/
+`idemMorph θ X` is violated in the sense of Webster's Definition 4.3. -/
 def IsLeftViolated (X : KLRWObject P) : Prop :=
   ∃ h : 0 < P.numStrands, (X.strandSeq ⟨0, h⟩).color = .black
 
@@ -127,7 +128,9 @@ instance : DecidablePred (IsViolated (P := P)) := fun X =>
 /-! ### Violated objects and crossings
 
 A crossing at gap `i` swaps the strands at positions `i` and `i + 1`. It changes the leftmost
-(rightmost) strand only when it sits at the left (right) end. -/
+(rightmost) strand only when it sits at the left (right) end. At a crossing of two red strands
+`afterCross` does nothing (`KLRWObject.afterCross_of_bothRed`), so each proof splits on
+`X.BothRed i`. -/
 
 section Crossings
 
@@ -135,87 +138,98 @@ variable (X : KLRWObject P) {i : Fin (P.numStrands - 1)}
 
 /-- A crossing away from the left end does not change whether an object is left violated. -/
 lemma isLeftViolated_afterCross_iff_of_ne_zero (hi : i.val ≠ 0) :
-    IsLeftViolated (X.afterCross i) ↔ IsLeftViolated X :=
-  exists_congr fun h => by
-    rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i (r := ⟨0, h⟩)
-      (Fin.ne_of_val_ne hi.symm) (Fin.ne_of_val_ne (by simp))]
+    IsLeftViolated (X.afterCross i) ↔ IsLeftViolated X := by
+  by_cases hb : X.BothRed i
+  · rw [X.afterCross_of_bothRed hb]
+  · exact exists_congr fun h => by
+      rw [X.afterCross_strandSeq hb, Function.comp_apply, adjSwap_apply_of_ne i (p := ⟨0, h⟩)
+        (Fin.ne_of_val_ne hi.symm) (Fin.ne_of_val_ne (by simp))]
 
 /-- A crossing away from the right end does not change whether an object is right violated. -/
 lemma isRightViolated_afterCross_iff_of_add_two_ne (hi : i.val + 2 ≠ P.numStrands) :
-    IsRightViolated (X.afterCross i) ↔ IsRightViolated X :=
-  exists_congr fun h => by
-    rw [KLRWObject.afterCross_strandSeq, Function.comp_apply, adjSwap_apply_of_ne i
-      (r := ⟨_, Nat.sub_one_lt_of_lt h⟩) (Fin.ne_of_val_ne (Nat.ne_of_lt i.isLt).symm)
-      (Fin.ne_of_val_ne (by simp only [val_adjRight]; omega))]
+    IsRightViolated (X.afterCross i) ↔ IsRightViolated X := by
+  by_cases hb : X.BothRed i
+  · rw [X.afterCross_of_bothRed hb]
+  · exact exists_congr fun h => by
+      rw [X.afterCross_strandSeq hb, Function.comp_apply, adjSwap_apply_of_ne i
+        (p := ⟨_, Nat.sub_one_lt_of_lt h⟩) (Fin.ne_of_val_ne (Nat.ne_of_lt i.isLt).symm)
+        (Fin.ne_of_val_ne (by simp only [val_adjRight]; omega))]
 
 /-- After the crossing at the left end, an object is left violated iff the strand at position
 `1` was black. -/
 lemma isLeftViolated_afterCross_iff_of_eq_zero (hi : i.val = 0) :
     IsLeftViolated (X.afterCross i) ↔ (X.strandSeq (adjRight i)).color = .black := by
-  rw [IsLeftViolated, exists_prop_of_true (i.pos.trans_le (Nat.sub_le _ _)),
-    KLRWObject.afterCross_strandSeq, Function.comp_apply,
-    show (⟨0, by omega⟩ : Fin P.numStrands) = adjLeft i from Fin.ext hi.symm, adjSwap_adjLeft]
+  have hpos : 0 < P.numStrands := i.pos.trans_le (Nat.sub_le _ _)
+  have h0 : (⟨0, hpos⟩ : Fin P.numStrands) = adjLeft i := Fin.ext hi.symm
+  by_cases hb : X.BothRed i
+  · rw [X.afterCross_of_bothRed hb, IsLeftViolated, exists_prop_of_true hpos, h0, hb.1, hb.2]
+  · rw [IsLeftViolated, exists_prop_of_true hpos, X.afterCross_strandSeq hb,
+      Function.comp_apply, h0, adjSwap_adjLeft]
 
 /-- After the crossing at the right end, an object is right violated iff the strand at position
 `P.numStrands - 2` was black. -/
 lemma isRightViolated_afterCross_iff_of_add_two_eq (hi : i.val + 2 = P.numStrands) :
     IsRightViolated (X.afterCross i) ↔ (X.strandSeq (adjLeft i)).color = .black := by
-  rw [IsRightViolated, exists_prop_of_true (by omega), KLRWObject.afterCross_strandSeq,
-    Function.comp_apply, show (⟨P.numStrands - 1, by omega⟩ : Fin P.numStrands) = adjRight i
-      from Fin.ext (by simp only [val_adjRight]; omega), adjSwap_adjRight]
+  have hpos : 0 < P.numStrands := by omega
+  have hR : (⟨P.numStrands - 1, by omega⟩ : Fin P.numStrands) = adjRight i :=
+    Fin.ext (by simp only [val_adjRight]; omega)
+  by_cases hb : X.BothRed i
+  · rw [X.afterCross_of_bothRed hb, IsRightViolated, exists_prop_of_true hpos, hR, hb.1, hb.2]
+  · rw [IsRightViolated, exists_prop_of_true hpos, X.afterCross_strandSeq hb,
+      Function.comp_apply, hR, adjSwap_adjRight]
 
 end Crossings
 
 /-! ### The violated idempotent -/
 
-variable (u ℏ P) in
+variable (θ P) in
 /-- The idempotent $f = \sum_{X \text{ violated}} e_X$, where $e_X$ is the straight-line
-idempotent `idemMorph u ℏ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
+idempotent `idemMorph θ X`. Webster's Definition 4.6 instead uses the sum $g$ over left
 violated objects only, to form the cyclotomic quotient $A/AgA$ (see the implementation notes). -/
-noncomputable def violatedIdem : KLRWAlg u ℏ P :=
-  ∑ X with IsViolated X, idemMorph u ℏ X
+noncomputable def violatedIdem : KLRWAlg θ P :=
+  ∑ X with IsViolated X, idemMorph θ X
 
 /-- `violatedIdem` is idempotent, being a partial sum of orthogonal idempotents. -/
-lemma isIdempotentElem_violatedIdem : IsIdempotentElem (violatedIdem u ℏ P) :=
+lemma isIdempotentElem_violatedIdem : IsIdempotentElem (violatedIdem θ P) :=
   completeOrthogonalIdempotents_idemMorph.isIdempotentElem_sum
 
 /-- `violatedIdem` commutes with every straight-line idempotent $e_X$. -/
 lemma commute_idemMorph_violatedIdem (X : KLRWObject P) :
-    Commute (idemMorph u ℏ X) (violatedIdem u ℏ P) :=
+    Commute (idemMorph θ X) (violatedIdem θ P) :=
   .sum_right _ _ _ fun Y _ => completeOrthogonalIdempotents_idemMorph.commute X Y
 
 /-- $e_X f = e_X$ when $X$ is violated. -/
 lemma idemMorph_mul_violatedIdem_of_isViolated {X : KLRWObject P}
-    (hX : IsViolated X) : idemMorph u ℏ X * violatedIdem u ℏ P = idemMorph u ℏ X :=
+    (hX : IsViolated X) : idemMorph θ X * violatedIdem θ P = idemMorph θ X :=
   completeOrthogonalIdempotents_idemMorph.mul_sum_of_mem (by simpa using hX)
 
 /-- $e_X f = 0$ when $X$ is not violated. -/
 lemma idemMorph_mul_violatedIdem_of_not_isViolated {X : KLRWObject P}
-    (hX : ¬IsViolated X) : idemMorph u ℏ X * violatedIdem u ℏ P = 0 :=
+    (hX : ¬IsViolated X) : idemMorph θ X * violatedIdem θ P = 0 :=
   completeOrthogonalIdempotents_idemMorph.mul_sum_of_notMem (by simpa using hX)
 
 /-- $f e_X = e_X$ when $X$ is violated. -/
 lemma violatedIdem_mul_idemMorph_of_isViolated {X : KLRWObject P}
-    (hX : IsViolated X) : violatedIdem u ℏ P * idemMorph u ℏ X = idemMorph u ℏ X :=
+    (hX : IsViolated X) : violatedIdem θ P * idemMorph θ X = idemMorph θ X :=
   (commute_idemMorph_violatedIdem X).symm.eq.trans (idemMorph_mul_violatedIdem_of_isViolated hX)
 
 /-- $f e_X = 0$ when $X$ is not violated. -/
 lemma violatedIdem_mul_idemMorph_of_not_isViolated {X : KLRWObject P}
-    (hX : ¬IsViolated X) : violatedIdem u ℏ P * idemMorph u ℏ X = 0 :=
+    (hX : ¬IsViolated X) : violatedIdem θ P * idemMorph θ X = 0 :=
   (commute_idemMorph_violatedIdem X).symm.eq.trans
     (idemMorph_mul_violatedIdem_of_not_isViolated hX)
 
 /-- For a morphism $a$ from $X$ to $Y$: $f a = a$ if $Y$ is violated and $f a = 0$ otherwise. -/
-lemma violatedIdem_mul_of_mem {X Y : KLRWObject P} {a : KLRWAlg u ℏ P}
-    (ha : a ∈ klrwHom u ℏ X Y) : violatedIdem u ℏ P * a = if IsViolated Y then a else 0 := by
+lemma violatedIdem_mul_of_mem {X Y : KLRWObject P} {a : KLRWAlg θ P}
+    (ha : a ∈ klrwHom θ X Y) : violatedIdem θ P * a = if IsViolated Y then a else 0 := by
   rw [← idemMorph_mul_of_mem a ha, ← mul_assoc]
   split_ifs with hY
   · rw [violatedIdem_mul_idemMorph_of_isViolated hY]
   · rw [violatedIdem_mul_idemMorph_of_not_isViolated hY, zero_mul]
 
 /-- For a morphism $a$ from $X$ to $Y$: $a f = a$ if $X$ is violated and $a f = 0$ otherwise. -/
-lemma mul_violatedIdem_of_mem {X Y : KLRWObject P} {a : KLRWAlg u ℏ P}
-    (ha : a ∈ klrwHom u ℏ X Y) : a * violatedIdem u ℏ P = if IsViolated X then a else 0 := by
+lemma mul_violatedIdem_of_mem {X Y : KLRWObject P} {a : KLRWAlg θ P}
+    (ha : a ∈ klrwHom θ X Y) : a * violatedIdem θ P = if IsViolated X then a else 0 := by
   rw [← mul_idemMorph_of_mem a ha, mul_assoc]
   split_ifs with hX
   · rw [idemMorph_mul_violatedIdem_of_isViolated hX]

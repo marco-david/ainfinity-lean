@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Hallvard Hareide. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Hallvard Hareide
+Authors: Hallvard Hareide, Lillian Liu
 -/
 module
 
@@ -76,7 +76,6 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
 ## TODO
 * Orderings on `RootSpan` and `WeightSpan`
 * Dual weights with path from weight to its dual
-* Height function
 * Compatibility with mathlib's ADE Cartans
 * Consider upstreaming to Mathlib
 
@@ -384,6 +383,33 @@ lemma toMatrix_toWeight :
   simp [Matrix.col]
 
 end ToWeight
+
+/-! ### Height -/
+
+section Height
+
+variable {k : RootOrWeight} {Γ : SimpleGraph V} {R : Type*} [Fintype V] [AddCommMonoid R]
+
+/-- The sum of the coefficients of `x`; for `ν ∈ Q⁺`, the height of `ν`. -/
+def height (x : BasisSpan k Γ R) : R := ∑ i, x i
+
+@[simp] lemma height_zero : (0 : BasisSpan k Γ R).height = 0 := by
+  simp [height]
+
+@[simp] lemma height_add (x y : BasisSpan k Γ R) : (x + y).height = x.height + y.height := by
+  simp [height, Finset.sum_add_distrib]
+
+@[simp] lemma height_sum {ι : Type*} (s : Finset ι) (f : ι → BasisSpan k Γ R) :
+    (∑ j ∈ s, f j).height = ∑ j ∈ s, (f j).height := by
+  simp only [height, sum_apply]
+  exact Finset.sum_comm
+
+/-- The height of `single i r` is `r`; in particular the height of `αᵢ` is `1`. -/
+@[simp] lemma height_single [DecidableEq V] (i : V) (r : R) :
+    (single i r : BasisSpan k Γ R).height = r := by
+  simp [height]
+
+end Height
 
 end BasisSpan
 
