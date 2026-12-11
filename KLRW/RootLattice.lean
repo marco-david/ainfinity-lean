@@ -413,23 +413,4 @@ end Height
 
 end BasisSpan
 
-/-! ### The weight of a collection of strands -/
-
-section WeightOf
-
-variable {Γ : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableRel Γ.Adj]
-
-/-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
-def weightOf {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) : WeightSpan Γ ℤ :=
-  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - BasisSpan.toWeight (ν.map ((↑) : ℕ → ℤ))
-
-/-- The `i`-th Dynkin label of `weightOf reds ν` is `Σₘ ⟨αᵢ^∨, λₘ⟩ - (Cν)ᵢ`. -/
-lemma weightOf_apply {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) (i : V) :
-    weightOf reds ν i =
-      ∑ m, ((reds m i : ℕ) : ℤ) - Γ.cartanMatrix.mulVec (fun j => (ν j : ℤ)) i := by
-  rw [weightOf, BasisSpan.sub_apply, BasisSpan.sum_apply, BasisSpan.toWeight_apply]
-  rfl
-
-end WeightOf
-
 end KLRW
