@@ -49,7 +49,7 @@ variable [DecidableEq V] [Fintype V]
 /-! ## Relations
 
 The conditions on the strands at a crossing or a braid (`KLRWObject.AtCross`,
-`KLRWObject.SameBlack`, ...) are in `KLRWGenerators.lean`. -/
+`KLRWObject.SameBlack`, ...) are in `KLRWStrandGens.lean`. -/
 
 section Relations
 
