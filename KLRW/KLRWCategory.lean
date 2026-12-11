@@ -16,7 +16,7 @@ Need to do: Add summary of file here -/
 namespace KLRW
 open CategoryTheory FreeAlgebra
 
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} 
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
@@ -81,6 +81,7 @@ lemma completeOrthogonalIdempotents_idemMorph :
     change ∑ X, (klrwRel θ P).mk' (ι S (StrandGenerator.mk X .idem)) = 1
     rw [← map_sum]
     exact mk'_eq_of_implicit KLRWImplicitConRel.id_sum
+
 /-! ## Hom-spaces -/
 
 section HomSpaces
