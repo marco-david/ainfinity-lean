@@ -21,7 +21,7 @@ case) and a single black strand among `n` red strands, over `R`. It is determine
 *positioning* of the black strand, i.e. the number of red strands to its left. `TBrane n R`
 carries the category structure: the morphisms between any two T-branes form `StrandSpace R`, the
 free `R`-module on the number of dots on the black strand, and composition is convolution shifted
-by `compShift`. This is a computable special case of the general `KLRW.KLRWObject.WithRing`. -/
+by `compShift`. This is a computable special case of the general `KLRW.KLRWCat`. -/
 structure TBrane (n : ℕ) (R : Type u) where
   /-- The number of red strands to the left of the black strand. -/
   positioning : Fin (n + 1)
