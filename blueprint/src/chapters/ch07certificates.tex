@@ -1,0 +1,215 @@
+% !TEX root = ../print.tex
+
+\chapter{Certificates for complexes over the KLRW algebra}
+
+\section{Overview}
+
+Projective resolutions over the KLRW algebra are found by programs outside Lean, because the
+search is too expensive to run inside it. This chapter describes how the \emph{result} of such
+a computation becomes a theorem. The program exports a \emph{certificate}: a finite list of
+summands, each an object with an idempotent, and a finite list of components of a differential.
+Lean checks the certificate and concludes that it is a chain complex.
+
+The KLRW algebra $A = A_\theta(P)$ is defined as a quotient of a free algebra, and equality in
+it is not decidable by computation on its elements. The check therefore works on \emph{raw
+words}, which are plain lists, with a rewriting engine that is evaluated by the Lean kernel. The
+engine consists of a table of local rules, one for each defining relation, and a planner that
+chooses which rule to apply where. Only the rule table is proved correct. A wrong plan can make a
+check fail, but it cannot make a false statement pass.
+
+\section{Complexes of formal direct summands}
+
+\begin{definition}[Complex of formal direct summands]
+\lean{CategoryTheory.IdempotentSumComplex}
+\label{CategoryTheory.IdempotentSumComplex}
+\leanok
+Let $\C$ be a preadditive category. A \emph{complex of formal direct summands} of $\C$ consists of
+a finite set $I$, a homological degree $h_a \in \N$ and an object $X_a$ of $\C$ for each $a \in I$,
+an idempotent $e_a \colon X_a \to X_a$, and morphisms $d_{ab} \colon X_a \to X_b$ such that
+\begin{itemize}
+  \item $d_{ab} = 0$ unless $h_a = h_b + 1$;
+  \item $e_a \, d_{ab} = d_{ab} = d_{ab} \, e_b$ (in diagrammatic order);
+  \item $\sum_b d_{ab} \, d_{bc} = 0$ for all $a, c$.
+\end{itemize}
+\end{definition}
+
+\begin{proposition}[The chain complex of a complex of formal direct summands]
+\lean{CategoryTheory.IdempotentSumComplex.toChainComplex}
+\label{CategoryTheory.IdempotentSumComplex.toChainComplex}
+\leanok
+\uses{CategoryTheory.IdempotentSumComplex}
+A complex of formal direct summands of $\C$ defines a chain complex in the idempotent completion
+of the additive completion of $\C$, $\operatorname{Karoubi}(\Mat(\C))$. Its term in degree $h$ is
+the image of the diagonal idempotent $(e_a)_{h_a = h}$ on $\bigoplus_{h_a = h} X_a$, and its
+differential has the entries $d_{ab}$.
+\end{proposition}
+
+For $\C$ the KLRW category, the term in degree $h$ is the projective module
+$\bigoplus_{h_a = h} A e_a$.
+
+\section{Words and local rewriting}
+
+\begin{definition}[Words]
+\lean{KLRW.wordMorph}
+\label{KLRW.wordMorph}
+\leanok
+A \emph{word} is an object $M$ together with a list of moves, each a dot on a strand or a crossing
+of two neighbouring strands. Its value in $A$ is the product of the corresponding generators,
+started at $M$. A formal linear combination of words with a common start has a value in $A$ as
+well.
+\end{definition}
+
+\begin{proposition}[Rewriting inside a word]
+\lean{KLRW.WordRule.context}
+\label{KLRW.WordRule.context}
+\leanok
+\uses{KLRW.wordMorph}
+Suppose that a word $w$, started at an object $N$, equals a linear combination $\sum_i c_i w_i$ of
+words started at $N$ which all end at the same object as $w$. Then for all words $u$ and $v$ such
+that $v$ ends at $N$,
+\[
+  u \, w \, v = \sum_i c_i \, u \, w_i \, v .
+\]
+Every defining relation of the KLRW algebra is of this form: a dot on a red strand and a crossing
+of two red strands vanish; distant generators commute; a dot slides through a crossing, with a
+correction $\pm r_i$ if the two strands are black with the same label; a double crossing is $0$,
+the identity, $t_{ij} y_1 + t_{ji} y_2$ or $u_i^n y^n$; and the braid relation holds up to a
+correction when the outer strands are black with the same label.
+\end{proposition}
+
+\section{Raw words and straightening}
+
+\begin{definition}[Raw words and their interpretation]
+\lean{KLRW.Straightening.RawElt.interp}
+\label{KLRW.Straightening.RawElt.interp}
+\leanok
+\uses{KLRW.wordMorph}
+A \emph{raw state} is a list of strands. A \emph{raw word} is a raw state and a list of raw
+generators, each a dot or a crossing at a position given by a natural number. A \emph{raw element}
+is a list of pairs of a coefficient and a raw word. The interpretation of a raw word in $A$ is
+the value of the corresponding word if its state is an object and all its positions exist, and
+$0$ otherwise; the interpretation of a raw element is the corresponding linear combination.
+\end{definition}
+
+\begin{lemma}[Composition of raw elements]
+\lean{KLRW.Straightening.RawElt.interp_comp}
+\label{KLRW.Straightening.RawElt.interp_comp}
+\leanok
+\uses{KLRW.Straightening.RawElt.interp}
+The interpretation of the composite of two raw elements, which concatenates the pairs of words
+that fit together, is the product of their interpretations.
+\end{lemma}
+
+\begin{definition}[Local rules]
+\lean{KLRW.Straightening.LocalRule}
+\label{KLRW.Straightening.LocalRule}
+\leanok
+There are seventeen \emph{local rules}, one for each defining relation of the KLRW algebra other
+than those for idempotents. A rule, applied to a short raw word at a raw state, returns a raw
+linear combination, or fails if its side conditions do not hold.
+\end{definition}
+
+\begin{theorem}[The local rules are sound]
+\lean{KLRW.Straightening.applyAt_sound}
+\label{KLRW.Straightening.applyAt_sound}
+\leanok
+\uses{KLRW.Straightening.LocalRule, KLRW.WordRule.context, KLRW.Straightening.RawElt.interp}
+If a local rule applies to a sub-word of a raw word $w$ and gives the raw element $x$, then $x$
+and $w$ have the same interpretation in $A$.
+\end{theorem}
+
+\begin{theorem}[Soundness of straightening]
+\lean{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+\label{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+\leanok
+\uses{KLRW.Straightening.applyAt_sound}
+\emph{Straightening} applies local rules, chosen by a planner, until no rule is proposed or a
+given number of steps is used up, and collects equal words. It does not change the
+interpretation of a raw element. In particular, if a raw element straightens to an element all of
+whose coefficients are $0$, then its interpretation in $A$ is $0$.
+\end{theorem}
+
+The planner moves dots to the start of a word and reduces the word of crossings. Nothing is
+proved about it, and nothing needs to be: the theorem holds for every planner.
+
+\section{Certificates}
+
+\begin{definition}[Raw certificate and its check]
+\lean{KLRW.Certificate.RawCertificate.check}
+\label{KLRW.Certificate.RawCertificate.check}
+\leanok
+\uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+A \emph{raw certificate} is a list of summands, each a raw state with a raw idempotent $g_a$, a
+homological degree and a grading shift, and a list of components, each a raw element from the
+state of a summand $a$ to the state of a summand $b$. Its \emph{check} tests, by straightening,
+that
+\begin{itemize}
+  \item every state is an object, and $g_a g_a = g_a$;
+  \item every component $x \colon a \to b$ has $h_a = h_b + 1$ and satisfies $g_a x g_b = x$;
+  \item for all $a$ and $c$, the sum of the composites of the components $a \to b$ and $b \to c$
+  is $0$.
+\end{itemize}
+It also tests that idempotents and components are homogeneous of the expected degrees, as raw
+words.
+\end{definition}
+
+\begin{theorem}[A checked certificate is a complex]
+\lean{KLRW.Certificate.RawCertificate.toChainComplex}
+\label{KLRW.Certificate.RawCertificate.toChainComplex}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.check, CategoryTheory.IdempotentSumComplex.toChainComplex,
+  KLRW.Straightening.RawElt.interp_comp}
+A raw certificate that passes the check defines a complex of formal direct summands of the KLRW
+category, and hence a chain complex in $\operatorname{Karoubi}(\Mat(\KLRW))$. Its idempotents and
+the entries of its differential are the interpretations of the raw data.
+\end{theorem}
+
+\section{Base change}
+
+\begin{proposition}[Base change of the KLRW algebra]
+\lean{KLRW.KLRWAlg.baseChange}
+\label{KLRW.KLRWAlg.baseChange}
+\leanok
+A homomorphism $f \colon S \to T$ of commutative rings induces a ring homomorphism
+$A_\theta(P) \to A_{f(\theta)}(P)$ that fixes the generators and applies $f$ to coefficients, and
+an additive functor between the KLRW categories.
+\end{proposition}
+
+\begin{proposition}[Base change of a checked certificate]
+\lean{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+\label{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+\leanok
+\uses{KLRW.KLRWAlg.baseChange, KLRW.Certificate.RawCertificate.toChainComplex}
+The image under base change of the complex of a certificate checked over $S$ has the same
+summands, and its idempotents and differential are the interpretations over $T$ of the raw data
+with coefficients mapped by $f$. So a certificate with integer coefficients, checked over $\Z$,
+gives a complex over every commutative ring.
+\end{proposition}
+
+\section{An example}
+
+\begin{proposition}[A Koszul complex over the nilHecke algebra]
+\lean{KLRW.Certificate.NilHecke.complexOver}
+\label{KLRW.Certificate.NilHecke.complexOver}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+The KLRW algebra of type $A_1$ with two black strands and no red strand is the nilHecke algebra
+$NH_2$, with dots $y_1, y_2$ and crossing $\psi$. The element $e = \psi y_1$ is an idempotent, and
+$e_1 = y_1 + y_2$ and $e_2 = y_1 y_2$ are central. The Koszul complex
+\[
+  NH_2 \, e \xrightarrow{(-e_2,\; e_1)} NH_2 \, e \oplus NH_2 \, e
+  \xrightarrow{(e_1,\; e_2)} NH_2 \, e
+\]
+written by hand as a raw certificate, passes the check in the Lean kernel, and is therefore a
+chain complex over every commutative ring. The same certificate with one sign changed fails the
+check.
+\end{proposition}
+
+\section{What is not formalized yet}
+
+The check shows that the exported data form a complex of projective modules. It does not show
+that the complex is exact, nor that it resolves a given module. For that, the plan is a
+\emph{certificate theorem}: a complex of projectives with degree one components, with
+differential injective on generators, and with the right number of summands of each type is the
+minimal resolution. Its proof needs a grading on the KLRW algebra, graded modules, a basis
+theorem, and a structure theorem from the literature. None of these is formalized.

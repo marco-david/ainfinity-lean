@@ -24,7 +24,8 @@ project:
     and builds computable categorical infrastructure (explicit biproducts, the
     additive completion CMat_, bounded cochain complexes) towards an
     A∞-endofunctor on a variant of the KLRW category that acts as a braid group
-    invariant.
+    invariant. It also contains a verified checker for certificates of complexes of
+    projective modules over the KLRW algebra that are computed outside Lean.
   authors:
     - "Marco David"
     - "Jason Dong"
@@ -66,8 +67,9 @@ sources:
     id: "https://marcodavid.net/A∞/"
     type: "blueprint"
     location: >-
-      Chapters 2–6: gradings and graded linear maps, Stasheff data, A∞-categories
-      and A∞-functors, A∞-algebras, KLRW category
+      Chapters 2–7: gradings and graded linear maps, Stasheff data, A∞-categories
+      and A∞-functors, A∞-algebras, KLRW category, certificates for complexes over
+      the KLRW algebra
     relationship: "formalizes"
     note: >-
       The project's own leanblueprint, which fixes the precise statements and sign
@@ -128,8 +130,16 @@ status:
     structure and the associativity and unit laws of composition), graded R-linear
     quivers, the Stasheff identities, A∞-categories, A∞-categories with vanishing
     higher operations, DG and linear categories as A∞-categories, A∞-functors with the
-    A∞-functor equations, and the general KLRW algebra with its linear KLRW
-    category. In progress: the computable additive completion and
+    A∞-functor equations, the general KLRW algebra with its linear KLRW
+    category, base change of the KLRW algebra along a ring homomorphism, and the
+    certificate checker for complexes over the KLRW algebra: the defining relations
+    as rewriting rules inside words, a rewriting engine on raw words that the kernel
+    evaluates, its soundness proof, the chain complex of a checked certificate (in
+    the idempotent completion of the additive completion of the KLRW category), and
+    a hand-written example over the nilHecke algebra on two strands. Not formalized:
+    that such a complex is exact or resolves a given module, which needs a grading
+    on the KLRW algebra and graded modules. In progress: the computable additive
+    completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
     still partially stubbed with `sorry`. Also in progress: the modules L_λ (Webster,
     Lemma 7.3), of which the violated idempotent used in their construction is
@@ -353,6 +363,48 @@ alignment:
       module: "KLRW.KLRWCategory"
       status: "defined"
       note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear S` instances over the coefficient ring `S`."
+    - source: "Blueprint, Definition (Complex of formal direct summands)"
+      lean: "CategoryTheory.IdempotentSumComplex"
+      module: "KLRW.Certificate.IdempotentSumComplex"
+      status: "defined"
+      note: >-
+        Together with `CategoryTheory.IdempotentSumComplex.toChainComplex`, its chain
+        complex in `Karoubi (Mat_ C)`.
+    - source: "Blueprint, Proposition (Rewriting inside a word)"
+      lean: "KLRW.WordRule.context"
+      module: "KLRW.Straightening.WordRelations"
+      status: "proved"
+      note: >-
+        Together with one `KLRW.wordRule_*` lemma for each defining relation of the KLRW
+        algebra.
+    - source: "Blueprint, Theorem (Soundness of straightening)"
+      lean: "KLRW.Straightening.interp_eq_zero_of_isZero_normalize"
+      module: "KLRW.Straightening.Soundness"
+      status: "proved"
+      note: >-
+        The rewriting engine (`KLRW.Straightening.normalize`) is computable and is evaluated
+        by the kernel; its planner is not verified and does not need to be.
+    - source: "Blueprint, Theorem (A checked certificate is a complex)"
+      lean: "KLRW.Certificate.RawCertificate.toChainComplex"
+      module: "KLRW.Certificate.Soundness"
+      status: "proved"
+      note: >-
+        Together with `KLRW.Certificate.RawCertificate.toIdempotentSumComplex`. Exactness of
+        the complex is not formalized.
+    - source: "Blueprint, Proposition (Base change of the KLRW algebra)"
+      lean: "KLRW.KLRWAlg.baseChange"
+      module: "KLRW.BaseChange"
+      status: "proved"
+      note: >-
+        Together with the functor `KLRW.KLRWCat.baseChange` and
+        `KLRW.Certificate.RawCertificate.map_baseChange_d_val`, which identifies the base
+        change of the complex of a checked certificate.
+    - source: "Blueprint, Proposition (A Koszul complex over the nilHecke algebra)"
+      lean: "KLRW.Certificate.NilHecke.complexOver"
+      module: "KLRW.Certificate.NilHecke"
+      status: "proved"
+      note: >-
+        The certificate is checked in the kernel (`KLRW.Certificate.NilHecke.check_cert`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"
