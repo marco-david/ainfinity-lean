@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 Lillian Liu. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Lillian Liu, Marco David
+-/
+module
+
+public import KLRW.Straightening.Normalize
+
+/-! # Raw certificates for complexes over the KLRW algebra
+
+A raw certificate describes a complex of graded projective modules over the KLRW algebra
+(for instance a projective resolution computed by an external program): a list of summands
+`P_a = (KLRW algebra) g_a`, each given by a state, an idempotent `g_a` from that state to itself,
+a homological degree and a grading shift, and a list of components of the differential, each
+an element `x : a → b` of the KLRW category. The differential from `a` to `b` is the sum of all
+components with source `a` and target `b`.
+
+`RawCertificate.check` verifies, by straightening (`KLRW.Straightening.normalize`), everything
+that makes this a complex, with every check written so that it can be evaluated by the Lean
+kernel (`decide +kernel`). It is split into named sub-checks, which a soundness proof can consume
+one at a time and which can be evaluated in separate theorems.
+
+All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then `y`".
+
+## Soundness (to be proved)
+
+Write `interp` for the interpretation of raw elements in `KLRWAlg θ P` and `e_a` for
+`interp g_a`. The intended statements are:
+
+* `checkSummand θ P fuel s = true` → the state of `s` is a `KLRWObject P` `M`, the idempotent
+  `g` lies in `klrwHom θ M M`, is homogeneous of degree `0`, and `interp g * interp g = interp g`.
+* `checkComponent θ P fuel cert x = true` → the indices of `x` are in range, `x` lies in
+  `klrwHom θ M_a M_b`, `h_a = h_b + 1`, `x` is homogeneous of degree `1 + offset_a - offset_b`,
+  and `e_b * interp x * e_a = interp x`.
+* `checkRow θ P fuel cert a = true` → for every `c`,
+  `Σ_{x, y components, x.src = a, y.src = x.tgt, y.tgt = c} interp y * interp x = 0`,
+  i.e. the composite `d ≫ d` from `a` to `c` vanishes.
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate
+
+open KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ}
+
+variable (S V numRed) in
+/-- A summand of a raw certificate: the projective module of the idempotent `idem`, an element
+from `state` to itself, in homological degree `hdeg`, with grading shift `offset`. `label` is a
+free-form type label coming from the data (not checked). -/
+structure RawSummand where
+  /-- The state (object) of the summand. -/
+  state : List (StrandData V numRed)
+  /-- The idempotent, from `state` to `state`. -/
+  idem : RawElt S V numRed
+  /-- The homological degree. -/
+  hdeg : ℕ
+  /-- The grading shift. -/
+  offset : ℤ
+  /-- A type label from the data. -/
+  label : ℕ
+
+variable (S V numRed) in
+/-- A component of the differential of a raw certificate: an element from the state of the
+summand `src` to the state of the summand `tgt` (indices into `RawCertificate.summands`). -/
+structure RawComponent where
+  /-- The index of the source summand. -/
+  src : ℕ
+  /-- The index of the target summand. -/
+  tgt : ℕ
+  /-- The element, from the state of `src` to the state of `tgt`. -/
+  elt : RawElt S V numRed
+
+variable (S V numRed) in
+/-- A raw certificate: summands and the components of the differential. -/
+structure RawCertificate where
+  /-- The summands. -/
+  summands : List (RawSummand S V numRed)
+  /-- The components of the differential. -/
+  components : List (RawComponent S V numRed)
+
+/-- A raw element given by its terms `(coefficient, generators)`, all starting at `src`, with
+the coefficients mapped along `f`. -/
+def rawEltOfTerms {R : Type*} (f : R → S) (src : List (StrandData V numRed))
+    (terms : List (R × List RawGen)) : RawElt S V numRed :=
+  terms.map fun t => (f t.1, ⟨src, t.2⟩)
+
+/-- Build a raw certificate from compact data: summands as `(state, hdeg, offset, label,
+idempotent terms)` and components as `(src, tgt, terms)`, where the terms are pairs
+`(coefficient, generators)` whose words start at the state of the (source) summand, and the
+coefficients are mapped along `f`. -/
+def RawCertificate.ofCompact {R : Type*} (f : R → S)
+    (summands : List (List (StrandData V numRed) × ℕ × ℤ × ℕ × List (R × List RawGen)))
+    (components : List (ℕ × ℕ × List (R × List RawGen))) : RawCertificate S V numRed where
+  summands := summands.map fun s =>
+    { state := s.1, idem := rawEltOfTerms f s.1 s.2.2.2.2, hdeg := s.2.1, offset := s.2.2.1,
+      label := s.2.2.2.1 }
+  components := components.map fun c =>
+    { src := c.1, tgt := c.2.1,
+      elt := rawEltOfTerms f ((summands[c.1]?.map (·.1)).getD []) c.2.2 }
+
+/-- The components with source `a`. -/
+def RawCertificate.outgoing (cert : RawCertificate S V numRed) (a : ℕ) :
+    List (RawComponent S V numRed) :=
+  cert.components.filter fun x => x.src = a
+
+section Check
+
+variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable [CommRing S] [DecidableEq S]
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+
+/-- The check of a summand: its state is a valid object, its idempotent goes from the state to
+itself, uses only positions in range, is homogeneous of degree `0`, and is idempotent. -/
+def checkSummand (s : RawSummand S V numRed) : Bool :=
+  RawState.IsValid P s.state && s.idem.IsFromTo s.state s.state &&
+    s.idem.IsHomogeneous P 0 &&
+    (normalize θ P fuel ((s.idem.comp s.idem).sub s.idem)).IsZero
+
+/-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
+word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
+is homogeneous of degree `1 + offset_a - offset_b`, and `g_a ; x ; g_b = x`. -/
+def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numRed) : Bool :=
+  match cert.summands[x.src]?, cert.summands[x.tgt]? with
+  | some a, some b =>
+    a.hdeg = b.hdeg + 1 && x.elt.IsFromTo a.state b.state &&
+      x.elt.IsHomogeneous P (1 + a.offset - b.offset) &&
+      (normalize θ P fuel (((a.idem.comp x.elt).comp b.idem).sub x.elt)).IsZero
+  | _, _ => false
+
+/-- The composite `d ≫ d` from the summand `a` to the summand `c`: the sum of `x ; y` over all
+components `x` with source `a` and `y` with source `x.tgt` and target `c`. -/
+def RawCertificate.twoStep (cert : RawCertificate S V numRed) (a c : ℕ) : RawElt S V numRed :=
+  (cert.outgoing a).flatMap fun x =>
+    ((cert.outgoing x.tgt).filter fun y => y.tgt = c).flatMap fun y => x.elt.comp y.elt
+
+/-- The summands reachable from `a` in two steps of the differential (possibly with repeats).
+For every other `c`, `cert.twoStep a c` is the empty sum. -/
+def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) : List ℕ :=
+  (cert.outgoing a).flatMap fun x => (cert.outgoing x.tgt).map (·.tgt)
+
+/-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
+`cert.twoStep a c` straightens to zero. -/
+def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
+  (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).IsZero
+
+/-- The check of all summands. -/
+def checkSummands (cert : RawCertificate S V numRed) : Bool :=
+  cert.summands.all (checkSummand θ P fuel)
+
+/-- The check of all components. -/
+def checkComponents (cert : RawCertificate S V numRed) : Bool :=
+  cert.components.all (checkComponent θ P fuel cert)
+
+/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. -/
+def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
+  (List.range' lo n).all (checkRow θ P fuel cert)
+
+/-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`. -/
+def RawCertificate.check (cert : RawCertificate S V numRed) : Bool :=
+  checkSummands θ P fuel cert && checkComponents θ P fuel cert &&
+    checkRows θ P fuel cert 0 cert.summands.length
+
+end Check
+
+end KLRW.Certificate

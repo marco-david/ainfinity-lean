@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Turn a KLRW complex certificate (JSON, as produced by the klrw_project cup-brane scripts)
+into a Lean data file for `KLRW.Certificate.RawCertificate.ofCompact`.
+
+Usage:
+    python3 scripts/klrw_certificate_to_lean.py INPUT.json OUTPUT.lean NAMESPACE "SOURCE NOTE"
+
+Standard library only.
+
+Input format (see `scripts/klrw_reference_check.py` for a reference reader):
+* `summands`: list of `{id, type, h, state, idempotent}`; `state` is a string such as
+  `"W2 V2 V1 V3 V2 W2"`, where `Wc` is a red strand (red strands are numbered 0, 1, ... from the
+  left) and `Vc` a black strand of colour `c` (1-based; Lean colour `c - 1`).
+* `differential`: list of `{src, tgt, element}`.
+* An element is a list of terms `{right_state, word, dots, coeff, laurent}`: in TIME order, first
+  the dots (on the left = source state; `x_c_n: e` is `e` dots on the `n`-th strand of colour `c`
+  from the left, 1-based), then the crossings `word[0], word[1], ...` (1-based `k` crosses
+  positions `k`, `k + 1`). The left state is obtained by undoing the word from `right_state`.
+
+Output conventions (Lean): positions are 0-based, and the generators of a word are listed in the
+order of `KLRW.strandGenSeq`, i.e. REVERSED time order (the head is applied last).
+
+The `laurent` monomial in the parameters is DROPPED: the output is only valid for the parameters
+`r = t = u = 1`, where every such monomial is `1`. Coefficients must be integers.
+
+The grading shift (`offset`) of a summand is the sum, over the maximal runs of `k` equal adjacent
+black colours of its state, of `k (k - 1) / 2`.
+"""
+import json
+import sys
+from fractions import Fraction
+
+
+def parse_state(s):
+    """List of ('r', m) / ('b', colour) with 1-based colours as in the data."""
+    st, m = [], 0
+    for tok in s.split():
+        if tok[0] == 'W':
+            st.append(('r', m))
+            m += 1
+        elif tok[0] == 'V':
+            st.append(('b', int(tok[1:])))
+        else:
+            raise ValueError('bad strand token %r' % tok)
+    return st
+
+
+def lean_strand(d):
+    if d[0] == 'r':
+        return '.red %d' % d[1]
+    return '.black %d' % (d[1] - 1)
+
+
+def lean_state(st):
+    return '[' + ', '.join(lean_strand(d) for d in st) + ']'
+
+
+def offset(st):
+    total, run, prev = 0, 0, None
+    for d in st + [None]:
+        if d is not None and d[0] == 'b' and d == prev:
+            run += 1
+        else:
+            total += run * (run - 1) // 2
+            run = 1 if (d is not None and d[0] == 'b') else 0
+        prev = d
+    return total
+
+
+def term_to_lean(tm, left_expected, right_expected):
+    right = parse_state(tm['right_state'])
+    assert right == right_expected, (tm, right_expected)
+    word = [k - 1 for k in tm['word']]
+    st = list(right)
+    for k in reversed(word):
+        assert not (st[k][0] == 'r' and st[k + 1][0] == 'r'), 'crossing of two red strands'
+        st[k], st[k + 1] = st[k + 1], st[k]
+    assert st == left_expected, (tm, st, left_expected)
+    ops = []  # time order
+    for name, e in sorted(tm['dots'].items()):
+        _, col, idx = name.split('_')
+        pos = [p for p, s in enumerate(st) if s == ('b', int(col))][int(idx) - 1]
+        assert isinstance(e, int) and e >= 0
+        ops += [('dot', pos)] * e
+    ops += [('cross', k) for k in word]
+    c = Fraction(tm['coeff'])
+    assert c.denominator == 1, 'non-integer coefficient %s' % tm['coeff']
+    for e in tm['laurent'].values():
+        assert isinstance(e, int)
+    gens = ', '.join('.%s %d' % op for op in reversed(ops))
+    return '(%d, [%s])' % (c.numerator, gens)
+
+
+CHUNK = 25
+
+
+def emit_chunked(w, name, elem_type, entries, doc):
+    """Emit `entries` as several list definitions of at most `CHUNK` entries (large list literals
+    are slow to elaborate), and `name` as their concatenation."""
+    chunks = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)]
+    for j, ch in enumerate(chunks):
+        w('/-- Entries %d to %d of `%s`. -/' % (j * CHUNK, j * CHUNK + len(ch) - 1, name))
+        w('def %s%d : List (%s) := [' % (name, j, elem_type))
+        w(',\n'.join(ch) + ']')
+        w('')
+    w('/-- %s -/' % doc)
+    w('def %s : List (%s) :=' % (name, elem_type))
+    parts = ['%s%d' % (name, j) for j in range(len(chunks))]
+    line = '  '
+    for k, part in enumerate(parts):
+        piece = part + (' ++ ' if k + 1 < len(parts) else '')
+        if len(line) + len(piece) > 98:
+            w(line.rstrip())
+            line = '    '
+        line += piece
+    w(line.rstrip())
+    w('')
+
+
+def elt_to_lean(terms, left, right):
+    return '[' + ', '.join(term_to_lean(t, left, right) for t in terms) + ']'
+
+
+def main():
+    inp, out, namespace, note = sys.argv[1:5]
+    d = json.load(open(inp))
+    index = {s['id']: i for i, s in enumerate(d['summands'])}
+    states = [parse_state(s['state']) for s in d['summands']]
+    colours = sorted({x[1] for st in states for x in st if x[0] == 'b'})
+    num_red = sum(1 for x in states[0] if x[0] == 'r')
+    lines = []
+    w = lines.append
+    w('/-')
+    w('Copyright (c) 2026 Lillian Liu. All rights reserved.')
+    w('Released under Apache 2.0 license as described in the file LICENSE.')
+    w('Authors: Lillian Liu, Marco David')
+    w('-/')
+    w('module')
+    w('')
+    w('public import KLRW.Straightening.RawWord')
+    w('')
+    w('/-! # Generated certificate data')
+    w('')
+    w('GENERATED FILE, do not edit: produced by `scripts/klrw_certificate_to_lean.py` from')
+    for ln in note.split('\\n'):
+        w(ln)
+    w('')
+    w('%d summands, %d components; colours %s, %d red strands.' %
+      (len(states), len(d['differential']), colours, num_red))
+    w('Positions are `0`-based and words are in the list order of `KLRW.strandGenSeq` (head')
+    w('applied last). Colour `c` of the data is the label `c - 1`. Parameter monomials of the data')
+    w('are dropped, so the data is only meaningful at the parameters `r = t = u = 1`. -/')
+    w('')
+    w('@[expose] public section')
+    w('')
+    w('namespace %s' % namespace)
+    w('')
+    w('open KLRW KLRW.Straightening')
+    w('')
+    nV = max(colours)
+    summand_type = 'List (StrandData (Fin %d) %d) × ℕ × ℤ × ℕ × List (ℤ × List RawGen)' % (
+        nV, num_red)
+    entries = []
+    for i, s in enumerate(d['summands']):
+        st = states[i]
+        entries.append('  (%s, %d, %d, %d,\n    %s)' % (
+            lean_state(st), s['h'], offset(st), s['type'],
+            elt_to_lean(s['idempotent'], st, st)))
+    emit_chunked(w, 'summandData', summand_type, entries,
+                 'The summands: `(state, homological degree, grading shift, type label, '
+                 'idempotent terms)`.')
+    entries = []
+    for c in d['differential']:
+        a, b = index[c['src']], index[c['tgt']]
+        entries.append('  (%d, %d, %s)' % (a, b, elt_to_lean(c['element'], states[a], states[b])))
+    emit_chunked(w, 'componentData', 'ℕ × ℕ × List (ℤ × List RawGen)', entries,
+                 'The components of the differential: `(source, target, terms)`.')
+    w('end %s' % namespace)
+    text = '\n'.join(lines) + '\n'
+    for ln in text.split('\n'):
+        assert len(ln) <= 100, 'line too long: %r' % ln
+    open(out, 'w').write(text)
+
+
+if __name__ == '__main__':
+    main()
