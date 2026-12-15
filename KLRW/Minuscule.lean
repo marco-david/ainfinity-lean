@@ -75,7 +75,7 @@ notes).
   termination argument. If the `j`-th Dynkin label of a minuscule weight is `1`, then every
   complete minuscule word contains `j`, and the letters before the first `j` commute with `j`
   (`IsMinuscule.exists_eq_append_cons`).
-* The weights are integral (`WeightCoords Γ ℤ`): a word lowers a dominant weight out of the
+* The weights are integral (`WeightSpan Γ ℤ`): a word lowers a dominant weight out of the
   dominant cone.
 * The finite sets take the length `n` as an argument. Outside finite type, minuscule words can be
   arbitrarily long. In the KLRW algebra, `n` is the number of black strands.
@@ -86,7 +86,7 @@ notes).
 
 * For a minuscule dominant weight `μ` of finite type: every complete minuscule word for `μ` has
   length $⟨2ρ^∨, μ⟩$ and ends at $w_0 μ$.
-* `simpleReflection` and `Coords.toWeight_simpleRoot_apply` belong in `KLRW/RootLattice.lean`.
+* `simpleReflection` and `BasisSpan.toWeight_simpleRoot_apply` belong in `KLRW/RootLattice.lean`.
   Move them there once the branches that edit that file have been merged.
 
 ## References
@@ -161,36 +161,36 @@ section Minuscule
 
 /-- The Dynkin labels of the simple root $α_i$: $⟨α_j^∨, α_i⟩$ is `2` for `j = i`, `-1` for `j`
 adjacent to `i` and `0` otherwise. -/
-lemma Coords.toWeight_simpleRoot_apply (i j : V) :
-    Coords.toWeight (simpleRoot Γ i) j = if j = i then 2 else if Γ.Adj j i then -1 else 0 := by
+lemma BasisSpan.toWeight_simpleRoot_apply (i j : V) :
+    BasisSpan.toWeight (simpleRoot Γ i) j = if j = i then 2 else if Γ.Adj j i then -1 else 0 := by
   rw [← SimpleGraph.cartanMatrix_apply]
-  exact congrFun (Coords.coe_toWeight_simpleRoot i) j
+  exact congrFun (BasisSpan.coe_toWeight_simpleRoot i) j
 
 /-- Lowering a weight by $α_i$ does not change its Dynkin label at a vertex `j ≠ i` that is not
 adjacent to `i`. -/
-lemma sub_toWeight_simpleRoot_apply_of_ne_of_not_adj {μ : WeightCoords Γ ℤ} {i j : V}
-    (hij : i ≠ j) (hadj : ¬Γ.Adj i j) : (μ - Coords.toWeight (simpleRoot Γ i)) j = μ j := by
-  rw [Coords.sub_apply, Coords.toWeight_simpleRoot_apply, ite_eq_right hij.symm,
+lemma sub_toWeight_simpleRoot_apply_of_ne_of_not_adj {μ : WeightSpan Γ ℤ} {i j : V}
+    (hij : i ≠ j) (hadj : ¬Γ.Adj i j) : (μ - BasisSpan.toWeight (simpleRoot Γ i)) j = μ j := by
+  rw [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply, ite_eq_right hij.symm,
     ite_eq_right fun h => hadj h.symm, sub_zero]
 
 /-- The simple reflection $s_i μ = μ - ⟨α_i^∨, μ⟩ α_i$ of a weight `μ`. In the basis of
 fundamental weights, $⟨α_i^∨, μ⟩$ is the Dynkin label `μ i`. -/
-def simpleReflection (i : V) (μ : WeightCoords Γ ℤ) : WeightCoords Γ ℤ :=
-  μ - μ i • Coords.toWeight (simpleRoot Γ i)
+def simpleReflection (i : V) (μ : WeightSpan Γ ℤ) : WeightSpan Γ ℤ :=
+  μ - μ i • BasisSpan.toWeight (simpleRoot Γ i)
 
 /-- If the `i`-th Dynkin label of `μ` is `1`, the simple reflection $s_i$ lowers `μ` by
 $α_i$. -/
-lemma simpleReflection_of_apply_eq_one {μ : WeightCoords Γ ℤ} {i : V} (h : μ i = 1) :
-    simpleReflection i μ = μ - Coords.toWeight (simpleRoot Γ i) := by
+lemma simpleReflection_of_apply_eq_one {μ : WeightSpan Γ ℤ} {i : V} (h : μ i = 1) :
+    simpleReflection i μ = μ - BasisSpan.toWeight (simpleRoot Γ i) := by
   simp [simpleReflection, h]
 
 /-- A weight `μ` is *minuscule* if every weight obtained from `μ` by simple reflections has all its
 Dynkin labels in `{-1, 0, 1}`. Every real root is conjugate to a simple root, so this says that
 $⟨β^∨, μ⟩ ∈ \{-1, 0, 1\}$ for every real root $β$. -/
-def IsMinuscule (μ : WeightCoords Γ ℤ) : Prop :=
+def IsMinuscule (μ : WeightSpan Γ ℤ) : Prop :=
   ∀ (l : List V) (j : V), |(l.foldr simpleReflection μ) j| ≤ 1
 
-variable {μ : WeightCoords Γ ℤ}
+variable {μ : WeightSpan Γ ℤ}
 
 /-- The Dynkin labels of a minuscule weight lie in `{-1, 0, 1}`. -/
 lemma IsMinuscule.abs_apply_le_one (hμ : IsMinuscule μ) (j : V) : |μ j| ≤ 1 :=
@@ -204,7 +204,7 @@ lemma IsMinuscule.simpleReflection (hμ : IsMinuscule μ) (i : V) :
 /-- Lowering a minuscule weight `μ` by a simple root $α_i$ with `μ i = 1` gives a minuscule
 weight. -/
 lemma IsMinuscule.sub_simpleRoot (hμ : IsMinuscule μ) {i : V} (hi : μ i = 1) :
-    IsMinuscule (μ - Coords.toWeight (simpleRoot Γ i)) :=
+    IsMinuscule (μ - BasisSpan.toWeight (simpleRoot Γ i)) :=
   simpleReflection_of_apply_eq_one hi ▸ hμ.simpleReflection i
 
 /-- Two simple roots that can both lower a minuscule weight are not adjacent: otherwise lowering
@@ -212,8 +212,8 @@ by one of them would raise the Dynkin label of the other to `2`. -/
 lemma IsMinuscule.not_adj (hμ : IsMinuscule μ) {i j : V} (hi : μ i = 1) (hj : μ j = 1) :
     ¬Γ.Adj i j := fun h => by
   have := (hμ.sub_simpleRoot hi).abs_apply_le_one j
-  rw [Coords.sub_apply, Coords.toWeight_simpleRoot_apply, ite_eq_right h.ne', ite_eq_left h.symm,
-    hj] at this
+  rw [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply, ite_eq_right h.ne',
+    ite_eq_left h.symm, hj] at this
   norm_num at this
 
 end Minuscule
@@ -224,43 +224,43 @@ section Words
 
 /-- A word `[i₁, …, iₙ]` is *minuscule* for the weight `μ` if lowering `μ` by the simple roots
 $α_{i_1}, α_{i_2}, …$ in turn only ever lowers a weight along a Dynkin label equal to `1`. -/
-def IsMinusculeWord (μ : WeightCoords Γ ℤ) : List V → Prop
+def IsMinusculeWord (μ : WeightSpan Γ ℤ) : List V → Prop
   | [] => True
-  | i :: w => μ i = 1 ∧ IsMinusculeWord (μ - Coords.toWeight (simpleRoot Γ i)) w
+  | i :: w => μ i = 1 ∧ IsMinusculeWord (μ - BasisSpan.toWeight (simpleRoot Γ i)) w
 
-variable {μ : WeightCoords Γ ℤ}
+variable {μ : WeightSpan Γ ℤ}
 
 @[simp] lemma isMinusculeWord_nil : IsMinusculeWord μ ([] : List V) :=
   trivial
 
 @[simp] lemma isMinusculeWord_cons {i : V} {w : List V} :
     IsMinusculeWord μ (i :: w) ↔
-      μ i = 1 ∧ IsMinusculeWord (μ - Coords.toWeight (simpleRoot Γ i)) w :=
+      μ i = 1 ∧ IsMinusculeWord (μ - BasisSpan.toWeight (simpleRoot Γ i)) w :=
   Iff.rfl
 
 /-- Whether a word is minuscule is decidable, by checking its letters one at a time. -/
-instance decidableIsMinusculeWord (μ : WeightCoords Γ ℤ) :
+instance decidableIsMinusculeWord (μ : WeightSpan Γ ℤ) :
     ∀ w : List V, Decidable (IsMinusculeWord μ w)
   | [] => .isTrue trivial
   | i :: w =>
-    haveI := decidableIsMinusculeWord (μ - Coords.toWeight (simpleRoot Γ i)) w
+    haveI := decidableIsMinusculeWord (μ - BasisSpan.toWeight (simpleRoot Γ i)) w
     inferInstanceAs (Decidable (_ ∧ _))
 
 /-- A concatenation `w₁ ++ w₂` is minuscule for `μ` iff `w₁` is, and `w₂` is minuscule for the
 weight $μ - ∑_{i ∈ w_1} α_i$ reached after `w₁`. -/
 lemma isMinusculeWord_append {w₁ w₂ : List V} :
     IsMinusculeWord μ (w₁ ++ w₂) ↔ IsMinusculeWord μ w₁ ∧
-      IsMinusculeWord (μ - Coords.toWeight (w₁.map (simpleRoot Γ ·)).sum) w₂ := by
+      IsMinusculeWord (μ - BasisSpan.toWeight (w₁.map (simpleRoot Γ ·)).sum) w₂ := by
   induction w₁ generalizing μ with
   | nil => simp
   | cons i w₁ ih => simp [ih, sub_sub, and_assoc]
 
 /-- A word is a *complete* minuscule word for `μ` if it is minuscule and cannot be extended: no
 Dynkin label of the final weight $μ - ∑_{i ∈ w} α_i$ is `1`. -/
-def IsCompleteMinusculeWord (μ : WeightCoords Γ ℤ) (w : List V) : Prop :=
-  IsMinusculeWord μ w ∧ ∀ i, (μ - Coords.toWeight (w.map (simpleRoot Γ ·)).sum) i ≠ 1
+def IsCompleteMinusculeWord (μ : WeightSpan Γ ℤ) (w : List V) : Prop :=
+  IsMinusculeWord μ w ∧ ∀ i, (μ - BasisSpan.toWeight (w.map (simpleRoot Γ ·)).sum) i ≠ 1
 
-instance (μ : WeightCoords Γ ℤ) (w : List V) : Decidable (IsCompleteMinusculeWord μ w) :=
+instance (μ : WeightSpan Γ ℤ) (w : List V) : Decidable (IsCompleteMinusculeWord μ w) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
 lemma IsCompleteMinusculeWord.isMinusculeWord {w : List V} (h : IsCompleteMinusculeWord μ w) :
@@ -273,7 +273,7 @@ lemma IsCompleteMinusculeWord.isMinusculeWord {w : List V} (h : IsCompleteMinusc
 
 @[simp] lemma isCompleteMinusculeWord_cons {i : V} {w : List V} :
     IsCompleteMinusculeWord μ (i :: w) ↔
-      μ i = 1 ∧ IsCompleteMinusculeWord (μ - Coords.toWeight (simpleRoot Γ i)) w := by
+      μ i = 1 ∧ IsCompleteMinusculeWord (μ - BasisSpan.toWeight (simpleRoot Γ i)) w := by
   simp [IsCompleteMinusculeWord, sub_sub, and_assoc]
 
 /-- A minuscule word is complete iff no extension by one letter is minuscule. -/
@@ -294,7 +294,7 @@ end Words
 
 section CommutationEquivalence
 
-variable {μ : WeightCoords Γ ℤ} {w₁ w₂ : List V}
+variable {μ : WeightSpan Γ ℤ} {w₁ w₂ : List V}
 
 /-- A commutation move preserves minuscule words. -/
 lemma CommutationMove.isMinusculeWord_iff (h : CommutationMove Γ w₁ w₂) :
@@ -305,7 +305,7 @@ lemma CommutationMove.isMinusculeWord_iff (h : CommutationMove Γ w₁ w₂) :
     simp only [isMinusculeWord_append, isMinusculeWord_cons,
       sub_toWeight_simpleRoot_apply_of_ne_of_not_adj hij hadj,
       sub_toWeight_simpleRoot_apply_of_ne_of_not_adj hij.symm hji, sub_right_comm _
-        (Coords.toWeight (simpleRoot Γ i)) (Coords.toWeight (simpleRoot Γ j))]
+        (BasisSpan.toWeight (simpleRoot Γ i)) (BasisSpan.toWeight (simpleRoot Γ j))]
     exact and_congr_right fun _ => and_left_comm
 
 /-- A commutation move preserves complete minuscule words. -/
@@ -382,12 +382,12 @@ section FiniteSets
 
 /-- The minuscule words for `μ` of length `n`, computed by a depth-first search: the first letter
 is any `i` with `μ i = 1`, followed by a minuscule word for $μ - α_i$ of length `n - 1`. -/
-def minusculeWords (μ : WeightCoords Γ ℤ) : ℕ → Finset (List V)
+def minusculeWords (μ : WeightSpan Γ ℤ) : ℕ → Finset (List V)
   | 0 => {[]}
   | n + 1 => (Finset.univ.filter fun i => μ i = 1).biUnion fun i =>
-      (minusculeWords (μ - Coords.toWeight (simpleRoot Γ i)) n).image (i :: ·)
+      (minusculeWords (μ - BasisSpan.toWeight (simpleRoot Γ i)) n).image (i :: ·)
 
-variable {μ : WeightCoords Γ ℤ}
+variable {μ : WeightSpan Γ ℤ}
 
 /-- `minusculeWords μ n` consists of the minuscule words for `μ` of length `n`. -/
 @[simp] lemma mem_minusculeWords {n : ℕ} {w : List V} :
@@ -397,7 +397,7 @@ variable {μ : WeightCoords Γ ℤ}
   | succ n ih => cases w <;> simp [minusculeWords, ih, and_assoc]
 
 /-- The complete minuscule words for `μ` of length `n`. -/
-def completeMinusculeWords (μ : WeightCoords Γ ℤ) (n : ℕ) : Finset (List V) :=
+def completeMinusculeWords (μ : WeightSpan Γ ℤ) (n : ℕ) : Finset (List V) :=
   (minusculeWords μ n).filter (IsCompleteMinusculeWord μ)
 
 /-- `completeMinusculeWords μ n` consists of the complete minuscule words for `μ` of length
