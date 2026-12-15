@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Basic
+public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.TypeA
 
 /-! # A certificate over the nilHecke algebra on two strands
@@ -26,6 +26,10 @@ The example is small, but the check is not trivial: `d ≫ d = 0` holds because 
 commute past the crossing, which the straightening has to find from the relations between dots
 and crossings. `certWrongSign` changes one sign and fails the check.
 
+The checked certificate gives the chain complex `complex` of formal direct summands of the KLRW
+category over `ℤ`, and by base change the chain complex `complexOver S` over every commutative
+ring `S`.
+
 That the complex is exact except in degree `0` (it resolves the simple module of `NH₂`) is not
 proved here.
 -/
@@ -34,7 +38,7 @@ proved here.
 
 namespace KLRW.Certificate.NilHecke
 
-open KLRW KLRW.Straightening SimpleGraph
+open KLRW KLRW.Straightening SimpleGraph CategoryTheory
 
 /-- The KLRW structure of the nilHecke algebra on two strands: type `A₁`, black strands `2α`, no
 red strand. -/
@@ -78,6 +82,27 @@ def fuel : ℕ := 1000
 /-- The certificate passes the check: it describes a complex of graded projective modules. -/
 theorem check_cert : cert.check paramsOne structureNH2 fuel = true := by
   decide +kernel
+
+/-- The Koszul complex of `e₁`, `e₂` as a chain complex of formal direct summands of the KLRW
+category of `NH₂` over `ℤ`. -/
+noncomputable def complex :
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat paramsOne structureNH2))) ℕ :=
+  cert.toChainComplexOfCheck paramsOne structureNH2 fuel check_cert
+
+/-- The image of `paramsOne` in any commutative ring: all parameters are `1`. -/
+lemma paramsOne_map (S : Type*) [CommRing S] :
+    paramsOne.map (Int.castRingHom S) = ⟨fun _ => 1, fun _ => 1, fun _ => 1⟩ := by
+  ext <;> simp [paramsOne]
+
+/-- The Koszul complex of `e₁`, `e₂` over an arbitrary commutative ring `S`, with all parameters
+equal to `1` (`paramsOne_map`): the base change of the complex over `ℤ`. Its idempotents and
+differential are the interpretations of the raw data of `cert` in the KLRW algebra over `S`
+(`KLRW.Certificate.RawCertificate.map_baseChange_d_val`). -/
+noncomputable def complexOver (S : Type*) [CommRing S] :
+    ChainComplex (Idempotents.Karoubi
+      (Mat_ (KLRWCat (paramsOne.map (Int.castRingHom S)) structureNH2))) ℕ :=
+  ((cert.toIdempotentSumComplexOfCheck paramsOne structureNH2 fuel check_cert).map
+    (KLRWCat.baseChange (Int.castRingHom S) paramsOne)).toChainComplex
 
 /-- The certificate `cert` with the wrong sign on the component from summand `3` to summand `1`.
 It is not a complex. -/

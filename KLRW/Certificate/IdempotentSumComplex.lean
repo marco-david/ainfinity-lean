@@ -44,7 +44,7 @@ namespace CategoryTheory
 
 open Limits Idempotents
 
-universe v u u'
+universe v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
@@ -249,7 +249,7 @@ lemma toChainComplex_d_eq_zero {i j : ℕ} (hij : i ≠ j + 1) : S.toChainComple
 
 section map
 
-variable {D : Type u'} [Category.{v} D] [Preadditive D]
+variable {D : Type u'} [Category.{v'} D] [Preadditive D]
 
 /-- The image of the data `S` under an additive functor `F : C ⥤ D`: the summands, degrees
 and components are transported along `F`. -/

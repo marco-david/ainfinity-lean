@@ -671,6 +671,14 @@ lemma RawElt.interp_singleton (c : S) (w : RawWord V numRed) :
     RawElt.interp θ P (x ++ y) = RawElt.interp θ P x + RawElt.interp θ P y := by
   simp [RawElt.interp]
 
+/-- The interpretation of a concatenation of raw elements is the sum of their
+interpretations. -/
+lemma RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed) (l : List α) :
+    RawElt.interp θ P (l.flatMap g) = (l.map fun a => RawElt.interp θ P (g a)).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [ih]
+
 @[simp] lemma RawElt.interp_smul (c : S) (x : RawElt S V numRed) :
     RawElt.interp θ P (RawElt.smul c x) = c • RawElt.interp θ P x := by
   induction x with

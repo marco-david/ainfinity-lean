@@ -122,21 +122,12 @@ section Interp
 variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [CommRing S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
-/-- The interpretation of a concatenation of raw elements is the sum of their
-interpretations. -/
-lemma _root_.KLRW.Straightening.RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed)
-    (l : List α) :
-    RawElt.interp θ P (l.flatMap g) = (l.map fun a => RawElt.interp θ P (g a)).sum := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp [ih]
-
 /-- The entry of the differential from `a` to `b` is the sum of the components from `a` to
 `b`. -/
 lemma RawCertificate.interp_dElt (cert : RawCertificate S V numRed) (a b : ℕ) :
     RawElt.interp θ P (cert.dElt a b) =
       (((cert.outgoing a).filter fun x => x.tgt = b).map fun x => RawElt.interp θ P x.elt).sum :=
-  RawElt.interp_flatMap θ P _ _
+  RawElt.interp_flatMap θ _ _
 
 /-- The composite `d ≫ d` from `a` to `c` as a sum over the components `x` leaving `a` of the
 entry of the differential from the target of `x` to `c`, after `x`. -/

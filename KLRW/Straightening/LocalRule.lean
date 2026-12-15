@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Lillian Liu. All rights reserved.
+Copyright (c) 2026 Marco David. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Lillian Liu, Marco David
+Authors: Marco David
 -/
 module
 
@@ -23,12 +23,12 @@ replacement word starts and ends where `sub` does, so it is self-checking.
 All words are in the list order of `KLRW.strandGenSeq` (the head is applied last); see
 `KLRW.Straightening.RawWord`.
 
-## Soundness (to be proved)
+## Soundness
 
-Interpreting a raw word `w` as `strandGenSeq S M w.gens` in `KLRWAlg θ P` (with `M` the object
-of `w.src`), the intended theorem is: if `w.src` is a valid object, `w` is in range, and
-`applyAt θ P rule pos len w = some rhs`, then the sum of `c • interp w'` over `(c, w') ∈ rhs`
-equals `interp w`.
+`KLRW/Straightening/Soundness.lean` proves that every rule is an instance of the relation it is
+named after (`LocalRule.exists_wordRule`) and that `applyAt` preserves the value of a word in
+`KLRWAlg θ P` (`applyAt_sound`), for the interpretation `RawWord.interp` of
+`KLRW/Straightening/Interpretation.lean`.
 -/
 
 @[expose] public section

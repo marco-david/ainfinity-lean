@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Lillian Liu. All rights reserved.
+Copyright (c) 2026 Marco David. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Lillian Liu, Marco David
+Authors: Marco David
 -/
 module
 
@@ -39,12 +39,11 @@ result unchanged; if the fuel runs out, the remaining work list is appended to t
 cases keep the value of the element, and make `RawElt.IsZero` fail unless the coefficients
 vanish anyway.
 
-## Soundness (to be proved)
+## Soundness
 
-For the interpretation `interp` of raw elements in `KLRWAlg θ P` (on well-formed elements):
-`interp (applySteps θ P steps t) = t.1 • interp t.2` whenever it is `some`,
-`interp (normalize θ P fuel x) = interp x`, and hence `(normalize θ P fuel x).IsZero = true →
-interp x = 0`.
+`KLRW/Straightening/Soundness.lean` proves that normalization preserves the value of a raw element
+in `KLRWAlg θ P` (`interp_normalize`), whatever the planner does, and hence that an element which
+straightens to zero is zero (`interp_eq_zero_of_isZero_normalize`).
 -/
 
 @[expose] public section

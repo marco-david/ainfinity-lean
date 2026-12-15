@@ -143,6 +143,11 @@ def main():
     states = [parse_state(s['state']) for s in d['summands']]
     colours = sorted({x[1] for st in states for x in st if x[0] == 'b'})
     num_red = sum(1 for x in states[0] if x[0] == 'r')
+    red_labels = [tok[1:] for tok in d['summands'][0]['state'].split() if tok[0] == 'W']
+    content = sorted((c, states[0].count(('b', c))) for c in colours)
+    for s, st in zip(d['summands'], states):
+        assert [tok[1:] for tok in s['state'].split() if tok[0] == 'W'] == red_labels, s['id']
+        assert sorted((c, st.count(('b', c))) for c in colours) == content, s['id']
     lines = []
     w = lines.append
     w('/-')
@@ -162,6 +167,9 @@ def main():
     w('')
     w('%d summands, %d components; colours %s, %d red strands.' %
       (len(states), len(d['differential']), colours, num_red))
+    w('Red strands, from left to right, labeled by the fundamental weights of the colours %s.' %
+      ', '.join(red_labels))
+    w('Black strands: %s.' % ', '.join('%d of colour %d' % (n, c) for c, n in content))
     w('Positions are `0`-based and words are in the list order of `KLRW.strandGenSeq` (head')
     w('applied last). Colour `c` of the data is the label `c - 1`. Parameter monomials of the data')
     w('are dropped, so the data is only meaningful at the parameters `r = t = u = 1`. -/')

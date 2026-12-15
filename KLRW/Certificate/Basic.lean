@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Lillian Liu. All rights reserved.
+Copyright (c) 2026 Marco David. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Lillian Liu, Marco David
+Authors: Marco David
 -/
 module
 
@@ -23,19 +23,24 @@ one at a time and which can be evaluated in separate theorems.
 
 All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then `y`".
 
-## Soundness (to be proved)
+## Soundness
 
-Write `interp` for the interpretation of raw elements in `KLRWAlg θ P` and `e_a` for
-`interp g_a`. The intended statements are:
+`KLRW/Certificate/Soundness.lean` proves what the checks mean. Write `interp` for the
+interpretation of raw elements in `KLRWAlg θ P` and `e_a` for `interp g_a`.
 
 * `checkSummand θ P fuel s = true` → the state of `s` is a `KLRWObject P` `M`, the idempotent
-  `g` lies in `klrwHom θ M M`, is homogeneous of degree `0`, and `interp g * interp g = interp g`.
+  `g` lies in `klrwHom θ M M`, and `interp g * interp g = interp g`.
 * `checkComponent θ P fuel cert x = true` → the indices of `x` are in range, `x` lies in
-  `klrwHom θ M_a M_b`, `h_a = h_b + 1`, `x` is homogeneous of degree `1 + offset_a - offset_b`,
-  and `e_b * interp x * e_a = interp x`.
-* `checkRow θ P fuel cert a = true` → for every `c`,
-  `Σ_{x, y components, x.src = a, y.src = x.tgt, y.tgt = c} interp y * interp x = 0`,
-  i.e. the composite `d ≫ d` from `a` to `c` vanishes.
+  `klrwHom θ M_a M_b`, `h_a = h_b + 1`, and `e_b * interp x * e_a = interp x`.
+* `checkRow θ P fuel cert a = true` → for every `c`, the composite `d ≫ d` from `a` to `c`
+  vanishes.
+
+Hence a certificate that passes the check is a chain complex of formal direct summands of the
+KLRW category (`RawCertificate.toChainComplex`).
+
+The checks also test that idempotents are homogeneous of degree `0` and components of degree
+`1 + offset_a - offset_b`. This is a statement about raw words only: the KLRW algebra has no
+grading in Lean yet, so no theorem interprets it.
 -/
 
 @[expose] public section
