@@ -136,10 +136,10 @@ def RawCertificate.twoStep (cert : RawCertificate S V numRed) (a c : ℕ) : RawE
   (cert.outgoing a).flatMap fun x =>
     ((cert.outgoing x.tgt).filter fun y => y.tgt = c).flatMap fun y => x.elt.comp y.elt
 
-/-- The summands reachable from `a` in two steps of the differential (possibly with repeats).
-For every other `c`, `cert.twoStep a c` is the empty sum. -/
+/-- The summands reachable from `a` in two steps of the differential, without repeats. For every
+other `c`, `cert.twoStep a c` is the empty sum. -/
 def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) : List ℕ :=
-  (cert.outgoing a).flatMap fun x => (cert.outgoing x.tgt).map (·.tgt)
+  ((cert.outgoing a).flatMap fun x => (cert.outgoing x.tgt).map (·.tgt)).dedup
 
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
 `cert.twoStep a c` straightens to zero. -/
