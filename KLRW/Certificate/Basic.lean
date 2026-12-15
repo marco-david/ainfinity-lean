@@ -158,6 +158,13 @@ def checkComponents (cert : RawCertificate S V numRed) : Bool :=
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
   (List.range' lo n).all (checkRow θ P fuel cert)
 
+omit [Fintype V] in
+/-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/
+lemma checkRows_add (cert : RawCertificate S V numRed) (lo m n : ℕ) :
+    checkRows θ P fuel cert lo (m + n) =
+      (checkRows θ P fuel cert lo m && checkRows θ P fuel cert (lo + m) n) := by
+  simp [checkRows, ← List.range'_append_1, List.all_append]
+
 /-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`. -/
 def RawCertificate.check (cert : RawCertificate S V numRed) : Bool :=
   checkSummands θ P fuel cert && checkComponents θ P fuel cert &&
