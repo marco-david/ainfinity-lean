@@ -205,6 +205,16 @@ chain complex over every commutative ring. The same certificate with one sign ch
 check.
 \end{proposition}
 
+\begin{remark}
+Two complexes computed outside Lean have been checked in the same way: one for
+$\mathfrak{sl}_4$ and the weight $\omega_2$ (type $A_3$, black strands
+$\alpha_1 + 2 \alpha_2 + \alpha_3$, $100$ summands and $432$ components of the differential), in
+the Lean kernel, and one for $\mathfrak{sl}_5$ and the weight $\omega_2$ (type $A_4$, black
+strands $\alpha_1 + 2 \alpha_2 + 2 \alpha_3 + \alpha_4$, $692$ summands and $4847$ components),
+by compiled evaluation, which is outside the kernel. Their data files are generated from an
+external repository and are not part of this one; see \texttt{scripts/certificate\_examples}.
+\end{remark}
+
 \section{What is not formalized yet}
 
 The check shows that the exported data form a complex of projective modules. It does not show
