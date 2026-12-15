@@ -94,6 +94,21 @@ def term_to_lean(tm, left_expected, right_expected):
 CHUNK = 25
 
 
+def wrap(entry):
+    """Break the lines of `entry` longer than 98 characters after a comma (the caller appends up
+    to two characters to the last line)."""
+    out = []
+    for ln in entry.split('\n'):
+        indent = ' ' * (len(ln) - len(ln.lstrip()) + 4)
+        while len(ln) > 98:
+            cut = ln.rfind(', ', 0, 98)
+            assert cut > len(indent), 'cannot wrap %r' % ln
+            out.append(ln[:cut + 1])
+            ln = indent + ln[cut + 2:]
+        out.append(ln)
+    return '\n'.join(out)
+
+
 def emit_chunked(w, name, elem_type, entries, doc):
     """Emit `entries` as several list definitions of at most `CHUNK` entries (large list literals
     are slow to elaborate), and `name` as their concatenation."""
@@ -101,7 +116,7 @@ def emit_chunked(w, name, elem_type, entries, doc):
     for j, ch in enumerate(chunks):
         w('/-- Entries %d to %d of `%s`. -/' % (j * CHUNK, j * CHUNK + len(ch) - 1, name))
         w('def %s%d : List (%s) := [' % (name, j, elem_type))
-        w(',\n'.join(ch) + ']')
+        w(',\n'.join(wrap(e) for e in ch) + ']')
         w('')
     w('/-- %s -/' % doc)
     w('def %s : List (%s) :=' % (name, elem_type))
@@ -131,9 +146,9 @@ def main():
     lines = []
     w = lines.append
     w('/-')
-    w('Copyright (c) 2026 Lillian Liu. All rights reserved.')
+    w('Copyright (c) 2026 Marco David. All rights reserved.')
     w('Released under Apache 2.0 license as described in the file LICENSE.')
-    w('Authors: Lillian Liu, Marco David')
+    w('Authors: Marco David')
     w('-/')
     w('module')
     w('')

@@ -1,0 +1,444 @@
+/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+public import KLRW.Certificate.Basic
+public import KLRW.Certificate.IdempotentSumComplex
+public import KLRW.Straightening.Soundness
+
+/-! # Soundness of the certificate check
+
+A raw certificate (`KLRW.Certificate.RawCertificate`) that passes `RawCertificate.check`
+describes a chain complex of formal direct summands of objects of the KLRW category. This file
+proves it, by turning a successful check into an `IdempotentSumComplex (KLRWCat θ P)`.
+
+Write `e_a` for the interpretation of the idempotent of the summand `a`.
+
+## Main statements
+
+* `interp_idem_mem_klrwHom`, `interp_idem_mul_self`: a checked summand gives an idempotent
+  endomorphism of the object of its state.
+* `interp_elt_mem_klrwHom`, `idem_mul_interp_elt_mul_idem`: a checked component `x : a → b` is a
+  morphism, and `e_b * x * e_a = x`.
+* `interp_twoStep_eq_zero`: a checked row `a` gives `d ≫ d = 0` from `a` to every `c`.
+
+## Main definitions
+
+* `RawCertificate.dElt cert a b`: the raw element of the entry of the differential from the
+  summand `a` to the summand `b`, the concatenation of all components from `a` to `b`.
+* `RawCertificate.toIdempotentSumComplex`: the `IdempotentSumComplex (KLRWCat θ P)` of a checked
+  certificate, and `RawCertificate.toChainComplex` its chain complex in
+  `Karoubi (Mat_ (KLRWCat θ P))`. The variants `RawCertificate.toIdempotentSumComplexOfCheck` and
+  `RawCertificate.toChainComplexOfCheck` take the single hypothesis `cert.check θ P fuel = true`.
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate
+
+open CategoryTheory KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ}
+
+/-! ## List bookkeeping -/
+
+section Lists
+
+lemma sum_map_filter_cons_eq {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
+    (f : α → M) (y : α) (l : List α) (hy : t y < n) (b : Fin n) :
+    (((y :: l).filter fun x => t x = b).map f).sum =
+      (if (⟨t y, hy⟩ : Fin n) = b then f y else 0) +
+        ((l.filter fun x => t x = b).map f).sum := by
+  by_cases hb : t y = b <;> simp [hb, Fin.ext_iff]
+
+/-- Splitting a sum over a list according to the value `t x < n` of each element, and summing
+the pieces over `b : Fin n`, gives back the sum over the whole list. -/
+lemma sum_fin_sum_map_filter {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
+    (f : α → M) {l : List α} (ht : ∀ x ∈ l, t x < n) :
+    ∑ b : Fin n, ((l.filter fun x => t x = b).map f).sum = (l.map f).sum := by
+  induction l with
+  | nil => simp
+  | cons y l ih =>
+    simp only [sum_map_filter_cons_eq t f y l (ht y List.mem_cons_self),
+      Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, List.map_cons,
+      ih fun x hx => ht x (List.mem_cons_of_mem y hx), List.sum_cons]
+
+/-- If `f * g a * e = g a` for every element `a` of a list, the same holds for the sum of the
+`g a`. -/
+lemma mul_sum_map_mul_eq {α R : Type*} [NonUnitalSemiring R] {e f : R} (g : α → R) {l : List α}
+    (h : ∀ a ∈ l, f * g a * e = g a) : f * (l.map g).sum * e = (l.map g).sum := by
+  rw [← List.sum_map_mul_left, ← List.sum_map_mul_right]
+  exact congrArg List.sum (List.map_congr_left h)
+
+lemma mul_idem_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (he : e * e = e)
+    (h : f * x * e = x) : x * e = x := by
+  rw [← h, mul_assoc, he]
+
+lemma idem_mul_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (hf : f * f = f)
+    (h : f * x * e = x) : f * x = x := by
+  rw [← h, ← mul_assoc, ← mul_assoc, hf]
+
+end Lists
+
+/-! ## The entries of the differential -/
+
+section Entries
+
+/-- The raw element of the entry from the summand `a` to the summand `b` of the differential of
+a certificate: the concatenation of the raw elements of all components with source `a` and
+target `b`. Its interpretation is the sum of the interpretations of these components. -/
+def RawCertificate.dElt (cert : RawCertificate S V numRed) (a b : ℕ) : RawElt S V numRed :=
+  ((cert.outgoing a).filter fun x => x.tgt = b).flatMap (·.elt)
+
+lemma RawCertificate.mem_filter_outgoing {cert : RawCertificate S V numRed} {a b : ℕ}
+    {x : RawComponent S V numRed} :
+    x ∈ (cert.outgoing a).filter (fun y => y.tgt = b) ↔
+      x ∈ cert.components ∧ x.src = a ∧ x.tgt = b := by
+  simp only [RawCertificate.outgoing, List.mem_filter, decide_eq_true_eq]
+  tauto
+
+variable [DecidableEq V] [CommRing S]
+
+/-- The composite `d ≫ d` from `a` to `c` is the empty sum unless `c` is reachable from `a` in
+two steps. -/
+lemma RawCertificate.twoStep_eq_nil {cert : RawCertificate S V numRed} {a c : ℕ}
+    (hc : c ∉ cert.twoStepTargets a) : cert.twoStep a c = [] := by
+  simp only [RawCertificate.twoStepTargets, List.mem_dedup, List.mem_flatMap, List.mem_map,
+    not_exists, not_and] at hc
+  simp only [RawCertificate.twoStep, List.flatMap_eq_nil_iff, List.mem_filter,
+    decide_eq_true_eq, and_imp]
+  intro x hx y hy hyc
+  exact absurd hyc (hc x hx y hy)
+
+end Entries
+
+/-! ## Interpretation of sums of raw elements -/
+
+section Interp
+
+variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [CommRing S]
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
+
+/-- The interpretation of a concatenation of raw elements is the sum of their
+interpretations. -/
+lemma _root_.KLRW.Straightening.RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed)
+    (l : List α) :
+    RawElt.interp θ P (l.flatMap g) = (l.map fun a => RawElt.interp θ P (g a)).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [ih]
+
+/-- The entry of the differential from `a` to `b` is the sum of the components from `a` to
+`b`. -/
+lemma RawCertificate.interp_dElt (cert : RawCertificate S V numRed) (a b : ℕ) :
+    RawElt.interp θ P (cert.dElt a b) =
+      (((cert.outgoing a).filter fun x => x.tgt = b).map fun x => RawElt.interp θ P x.elt).sum :=
+  RawElt.interp_flatMap θ P _ _
+
+/-- The composite `d ≫ d` from `a` to `c` as a sum over the components `x` leaving `a` of the
+entry of the differential from the target of `x` to `c`, after `x`. -/
+lemma RawCertificate.interp_twoStep (cert : RawCertificate S V numRed) (a c : ℕ) :
+    RawElt.interp θ P (cert.twoStep a c) = ((cert.outgoing a).map fun x =>
+      RawElt.interp θ P (cert.dElt x.tgt c) * RawElt.interp θ P x.elt).sum := by
+  simp only [RawCertificate.twoStep, RawElt.interp_flatMap, RawElt.interp_comp,
+    RawCertificate.interp_dElt, List.sum_map_mul_right]
+
+/-- The sum over `b < n` of the products of the entries from `a` to `b` and from `b` to `c` is
+the composite `cert.twoStep a c`, if every component leaving `a` has its target below `n`. -/
+lemma RawCertificate.sum_interp_dElt_mul_interp_dElt (cert : RawCertificate S V numRed)
+    {n a : ℕ} (c : ℕ) (ht : ∀ x ∈ cert.outgoing a, x.tgt < n) :
+    ∑ b : Fin n, RawElt.interp θ P (cert.dElt b c) * RawElt.interp θ P (cert.dElt a b) =
+      RawElt.interp θ P (cert.twoStep a c) := by
+  rw [cert.interp_twoStep, ← sum_fin_sum_map_filter (·.tgt) _ ht]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [cert.interp_dElt θ P a, ← List.sum_map_mul_left]
+  refine congrArg List.sum (List.map_congr_left fun x hx => ?_)
+  rw [(RawCertificate.mem_filter_outgoing.1 hx).2.2]
+
+end Interp
+
+/-! ## Soundness of the individual checks -/
+
+section Check
+
+variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable [CommRing S] [DecidableEq S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+
+section Summand
+
+variable {s : RawSummand S V numRed} (h : checkSummand θ P fuel s = true)
+include h
+
+/-- The state of a checked summand is valid, i.e. the strands of an object. -/
+lemma isValid_of_checkSummand : RawState.IsValid P s.state = true := by
+  simp only [checkSummand, Bool.and_eq_true] at h
+  exact h.1.1.1
+
+lemma isFromTo_of_checkSummand : RawElt.IsFromTo s.state s.state s.idem = true := by
+  simp only [checkSummand, Bool.and_eq_true] at h
+  exact h.1.1.2
+
+/-- The idempotent of a checked summand is an endomorphism of the object of its state. -/
+theorem interp_idem_mem_klrwHom {M : KLRWObject P} (hM : M.toList = s.state) :
+    RawElt.interp θ P s.idem ∈ klrwHom θ M M :=
+  RawElt.interp_mem_klrwHom θ (by rw [hM]; exact isFromTo_of_checkSummand h)
+
+/-- The idempotent of a checked summand is idempotent in the KLRW algebra. -/
+theorem interp_idem_mul_self :
+    RawElt.interp θ P s.idem * RawElt.interp θ P s.idem = RawElt.interp θ P s.idem := by
+  simp only [checkSummand, Bool.and_eq_true] at h
+  have h0 := interp_eq_zero_of_isZero_normalize θ h.2
+  rwa [RawElt.interp_sub, RawElt.interp_comp, sub_eq_zero] at h0
+
+end Summand
+
+section Component
+
+variable {cert : RawCertificate S V numRed} {x : RawComponent S V numRed}
+  (h : checkComponent θ P fuel cert x = true)
+include h
+
+omit [Fintype V] in
+lemma checkComponent_spec {a b : RawSummand S V numRed} (ha : cert.summands[x.src]? = some a)
+    (hb : cert.summands[x.tgt]? = some b) :
+    a.hdeg = b.hdeg + 1 ∧ RawElt.IsFromTo a.state b.state x.elt = true ∧
+      RawElt.IsZero (normalize θ P fuel
+        (RawElt.sub (RawElt.comp (RawElt.comp a.idem x.elt) b.idem) x.elt)) = true := by
+  simp only [checkComponent, ha, hb, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.2⟩
+
+omit [Fintype V] in
+/-- The source of a checked component is a summand. -/
+theorem src_lt_of_checkComponent : x.src < cert.summands.length := by
+  by_contra hlt
+  rw [checkComponent, List.getElem?_eq_none (by omega)] at h
+  simp at h
+
+omit [Fintype V] in
+/-- The target of a checked component is a summand. -/
+theorem tgt_lt_of_checkComponent : x.tgt < cert.summands.length := by
+  by_contra hlt
+  rw [checkComponent, List.getElem?_eq_none (l := cert.summands) (i := x.tgt) (by omega)] at h
+  cases cert.summands[x.src]? <;> simp at h
+
+omit [Fintype V] in
+/-- A checked component lowers the homological degree by one. -/
+theorem hdeg_eq_of_checkComponent {a b : RawSummand S V numRed}
+    (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
+    a.hdeg = b.hdeg + 1 :=
+  (checkComponent_spec h ha hb).1
+
+/-- A checked component is a morphism from the object of its source to the object of its
+target. -/
+theorem interp_elt_mem_klrwHom {a b : RawSummand S V numRed}
+    (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b)
+    {M N : KLRWObject P} (hM : M.toList = a.state) (hN : N.toList = b.state) :
+    RawElt.interp θ P x.elt ∈ klrwHom θ M N :=
+  RawElt.interp_mem_klrwHom θ (by rw [hM, hN]; exact (checkComponent_spec h ha hb).2.1)
+
+/-- A checked component `x : a → b` satisfies `e_b * x * e_a = x`, where `e_a`, `e_b` are the
+idempotents of its source and target. -/
+theorem idem_mul_interp_elt_mul_idem {a b : RawSummand S V numRed}
+    (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
+    RawElt.interp θ P b.idem * RawElt.interp θ P x.elt * RawElt.interp θ P a.idem =
+      RawElt.interp θ P x.elt := by
+  have h0 := interp_eq_zero_of_isZero_normalize θ (checkComponent_spec h ha hb).2.2
+  rwa [RawElt.interp_sub, RawElt.interp_comp, RawElt.interp_comp, sub_eq_zero,
+    ← mul_assoc] at h0
+
+end Component
+
+section Row
+
+variable {cert : RawCertificate S V numRed}
+
+/-- A checked row `a` gives `d ≫ d = 0` from `a` to every `c`. -/
+theorem interp_twoStep_eq_zero {a : ℕ} (h : checkRow θ P fuel cert a = true) (c : ℕ) :
+    RawElt.interp θ P (cert.twoStep a c) = 0 := by
+  by_cases hc : c ∈ cert.twoStepTargets a
+  · exact interp_eq_zero_of_isZero_normalize θ (List.all_eq_true.1 h c hc)
+  · rw [RawCertificate.twoStep_eq_nil hc, RawElt.interp_nil]
+
+omit [Fintype V] in
+lemma checkRow_of_checkRows {lo n a : ℕ} (h : checkRows θ P fuel cert lo n = true)
+    (ha₁ : lo ≤ a) (ha₂ : a < lo + n) : checkRow θ P fuel cert a = true :=
+  List.all_eq_true.1 h a (List.mem_range'_1.2 ⟨ha₁, ha₂⟩)
+
+end Row
+
+section EntryChecks
+
+variable {cert : RawCertificate S V numRed}
+
+omit [Fintype V] in
+lemma checkComponent_of_mem (hc : checkComponents θ P fuel cert = true)
+    {x : RawComponent S V numRed} (hx : x ∈ cert.components) :
+    checkComponent θ P fuel cert x = true :=
+  List.all_eq_true.1 hc x hx
+
+omit [Fintype V] in
+lemma tgt_lt_of_mem_outgoing (hc : checkComponents θ P fuel cert = true) {a : ℕ}
+    {x : RawComponent S V numRed} (hx : x ∈ cert.outgoing a) : x.tgt < cert.summands.length :=
+  tgt_lt_of_checkComponent (checkComponent_of_mem hc (List.mem_filter.1 hx).1)
+
+omit [Fintype V] in
+/-- If the summands `a` and `b` are not in consecutive degrees, there is no component from `a`
+to `b`. -/
+lemma dElt_eq_nil (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
+    {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
+    (hb : cert.summands[b]? = some sb) (hdeg : sa.hdeg ≠ sb.hdeg + 1) : cert.dElt a b = [] := by
+  rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => hdeg ?_, List.flatMap_nil]
+  obtain ⟨hmem, rfl, rfl⟩ :=
+    RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
+  exact hdeg_eq_of_checkComponent (checkComponent_of_mem hc hmem) ha hb
+
+omit [Fintype V] in
+lemma isFromTo_dElt (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
+    {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
+    (hb : cert.summands[b]? = some sb) :
+    RawElt.IsFromTo sa.state sb.state (cert.dElt a b) = true := by
+  simp only [RawCertificate.dElt, RawElt.IsFromTo, List.all_flatMap, List.all_eq_true]
+  intro x hx
+  obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
+  exact List.all_eq_true.1 (checkComponent_spec (checkComponent_of_mem hc hmem) ha hb).2.1
+
+/-- The entry of the differential from `a` to `b` satisfies `e_b * d * e_a = d`. -/
+lemma idem_mul_interp_dElt_mul_idem (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
+    {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
+    (hb : cert.summands[b]? = some sb) :
+    RawElt.interp θ P sb.idem * RawElt.interp θ P (cert.dElt a b) * RawElt.interp θ P sa.idem =
+      RawElt.interp θ P (cert.dElt a b) := by
+  rw [cert.interp_dElt]
+  refine mul_sum_map_mul_eq _ fun x hx => ?_
+  obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
+  exact idem_mul_interp_elt_mul_idem (checkComponent_of_mem hc hmem) ha hb
+
+end EntryChecks
+
+/-! ## The complex of a checked certificate -/
+
+section Complex
+
+variable {cert : RawCertificate S V numRed}
+
+/-- The full check consists of the checks of the summands, the components and the rows. -/
+lemma RawCertificate.check_eq_true_iff : cert.check θ P fuel = true ↔
+    checkSummands θ P fuel cert = true ∧ checkComponents θ P fuel cert = true ∧
+      checkRows θ P fuel cert 0 cert.summands.length = true := by
+  simp only [RawCertificate.check, Bool.and_eq_true, and_assoc]
+
+lemma checkSummand_getElem (hs : checkSummands θ P fuel cert = true)
+    (a : Fin cert.summands.length) : checkSummand θ P fuel cert.summands[a.1] = true :=
+  List.all_eq_true.1 hs _ (List.getElem_mem _)
+
+lemma isValid_getElem (hs : checkSummands θ P fuel cert = true) (a : Fin cert.summands.length) :
+    RawState.IsValid P cert.summands[a.1].state = true :=
+  isValid_of_checkSummand (checkSummand_getElem hs a)
+
+variable (θ P fuel cert)
+
+/-- The `IdempotentSumComplex` of a checked certificate: its summands are the indices
+`a < cert.summands.length`, the summand `a` is the object of its state in the KLRW category with
+the idempotent `e_a`, in homological degree `hdeg`, and the entry of the differential from `a`
+to `b` is the sum of the components from `a` to `b`. -/
+noncomputable def RawCertificate.toIdempotentSumComplex (hs : checkSummands θ P fuel cert = true)
+    (hc : checkComponents θ P fuel cert = true)
+    (hr : checkRows θ P fuel cert 0 cert.summands.length = true) :
+    IdempotentSumComplex (KLRWCat θ P) where
+  ι := Fin cert.summands.length
+  deg a := cert.summands[a.1].hdeg
+  obj a := KLRWCat.of θ (KLRWObject.ofList cert.summands[a.1].state (isValid_getElem hs a))
+  idem a := ⟨RawElt.interp θ P cert.summands[a.1].idem, interp_idem_mem_klrwHom
+    (checkSummand_getElem hs a) (KLRWObject.toList_ofList _ (isValid_getElem hs a))⟩
+  idem_idem a := KLRWCat.hom_ext (interp_idem_mul_self (checkSummand_getElem hs a))
+  d a b := ⟨RawElt.interp θ P (cert.dElt a b), RawElt.interp_mem_klrwHom θ (by
+    rw [KLRWObject.toList_ofList, KLRWObject.toList_ofList]
+    exact isFromTo_dElt hc (List.getElem?_eq_getElem a.2) (List.getElem?_eq_getElem b.2))⟩
+  d_eq_zero a b h := KLRWCat.hom_ext (by
+    change RawElt.interp θ P (cert.dElt a b) = 0
+    rw [dElt_eq_nil hc (List.getElem?_eq_getElem a.2) (List.getElem?_eq_getElem b.2) h,
+      RawElt.interp_nil])
+  idem_comp_d a b := KLRWCat.hom_ext (mul_idem_eq_of_mul_mul_eq
+    (interp_idem_mul_self (checkSummand_getElem hs a))
+    (idem_mul_interp_dElt_mul_idem hc (List.getElem?_eq_getElem a.2)
+      (List.getElem?_eq_getElem b.2)))
+  d_comp_idem a b := KLRWCat.hom_ext (idem_mul_eq_of_mul_mul_eq
+    (interp_idem_mul_self (checkSummand_getElem hs b))
+    (idem_mul_interp_dElt_mul_idem hc (List.getElem?_eq_getElem a.2)
+      (List.getElem?_eq_getElem b.2)))
+  sum_d_comp_d a c := KLRWCat.hom_ext ((Submodule.coe_sum _ _ _).trans
+    ((cert.sum_interp_dElt_mul_interp_dElt θ P c fun _ hx => tgt_lt_of_mem_outgoing hc hx).trans
+      (interp_twoStep_eq_zero (checkRow_of_checkRows hr (Nat.zero_le _) (by simp)) c)))
+
+/-- The chain complex in `Karoubi (Mat_ (KLRWCat θ P))` of a checked certificate. -/
+noncomputable abbrev RawCertificate.toChainComplex (hs : checkSummands θ P fuel cert = true)
+    (hc : checkComponents θ P fuel cert = true)
+    (hr : checkRows θ P fuel cert 0 cert.summands.length = true) :
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ P))) ℕ :=
+  (cert.toIdempotentSumComplex θ P fuel hs hc hr).toChainComplex
+
+/-- The `IdempotentSumComplex` of a certificate that passes the full check
+`RawCertificate.check`. -/
+noncomputable abbrev RawCertificate.toIdempotentSumComplexOfCheck
+    (h : cert.check θ P fuel = true) : IdempotentSumComplex (KLRWCat θ P) :=
+  cert.toIdempotentSumComplex θ P fuel (RawCertificate.check_eq_true_iff.1 h).1
+    (RawCertificate.check_eq_true_iff.1 h).2.1 (RawCertificate.check_eq_true_iff.1 h).2.2
+
+/-- The chain complex in `Karoubi (Mat_ (KLRWCat θ P))` of a certificate that passes the full
+check `RawCertificate.check`. -/
+noncomputable abbrev RawCertificate.toChainComplexOfCheck (h : cert.check θ P fuel = true) :
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ P))) ℕ :=
+  (cert.toIdempotentSumComplexOfCheck θ P fuel h).toChainComplex
+
+variable (hs : checkSummands θ P fuel cert = true) (hc : checkComponents θ P fuel cert = true)
+  (hr : checkRows θ P fuel cert 0 cert.summands.length = true)
+
+/-! ### The data of the complex of a checked certificate -/
+
+lemma RawCertificate.toIdempotentSumComplex_ι :
+    (cert.toIdempotentSumComplex θ P fuel hs hc hr).ι = Fin cert.summands.length :=
+  rfl
+
+@[simp]
+lemma RawCertificate.toIdempotentSumComplex_deg (a : Fin cert.summands.length) :
+    (cert.toIdempotentSumComplex θ P fuel hs hc hr).deg a = cert.summands[a.1].hdeg :=
+  rfl
+
+@[simp]
+lemma RawCertificate.toIdempotentSumComplex_obj_toList (a : Fin cert.summands.length) :
+    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).obj a).toKLRWObject.toList =
+      cert.summands[a.1].state :=
+  KLRWObject.toList_ofList _ (isValid_getElem hs a)
+
+@[simp]
+lemma RawCertificate.toIdempotentSumComplex_idem_val (a : Fin cert.summands.length) :
+    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).idem a).val =
+      RawElt.interp θ P cert.summands[a.1].idem :=
+  rfl
+
+lemma RawCertificate.toIdempotentSumComplex_d_val_eq_interp_dElt
+    (a b : Fin cert.summands.length) :
+    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).d a b).val =
+      RawElt.interp θ P (cert.dElt a b) :=
+  rfl
+
+/-- The entry of the differential of the complex of a checked certificate from `a` to `b` is
+the sum of the components from `a` to `b`. -/
+@[simp]
+lemma RawCertificate.toIdempotentSumComplex_d_val (a b : Fin cert.summands.length) :
+    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).d a b).val =
+      ((cert.components.filter fun x => x.src = a.1 ∧ x.tgt = b.1).map fun x =>
+        RawElt.interp θ P x.elt).sum := by
+  rw [toIdempotentSumComplex_d_val_eq_interp_dElt, interp_dElt, RawCertificate.outgoing,
+    List.filter_filter]
+  simp only [Bool.and_comm, Bool.decide_and]
+
+end Complex
+
+end Check
+
+end KLRW.Certificate
