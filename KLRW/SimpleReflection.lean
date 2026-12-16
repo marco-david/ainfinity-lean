@@ -83,6 +83,13 @@ fundamental weights, $⟨α_i^∨, μ⟩$ is the Dynkin label `μ i`. -/
 def simpleReflection (i : V) (μ : WeightSpan Γ ℤ) : WeightSpan Γ ℤ :=
   μ - μ i • (simpleRoot Γ i).toWeight
 
+/-- The simple reflection $s_i$ negates the `i`-th Dynkin label: $⟨α_i^∨, s_i μ⟩ = -⟨α_i^∨, μ⟩$. -/
+@[simp] lemma simpleReflection_apply_self (i : V) (μ : WeightSpan Γ ℤ) :
+    simpleReflection i μ i = -μ i := by
+  rw [simpleReflection, BasisSpan.sub_apply, BasisSpan.smul_apply,
+    BasisSpan.toWeight_simpleRoot_apply, ite_eq_left rfl, smul_eq_mul]
+  ring
+
 /-- If the `i`-th Dynkin label of `μ` is `1`, the simple reflection $s_i$ lowers `μ` by
 $α_i$. -/
 lemma simpleReflection_of_apply_eq_one {μ : WeightSpan Γ ℤ} {i : V} (h : μ i = 1) :

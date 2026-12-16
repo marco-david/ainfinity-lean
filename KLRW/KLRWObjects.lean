@@ -8,7 +8,18 @@ public import Mathlib
 public import KLRW.RootLattice
 
 /-! # KLRW structures and objects
-Need to do: Add summary about file -/
+Need to do: Add summary about file
+
+## TODO
+
+* Relate `content` to `wordContent` (`KLRW/RootLattice.lean`): define the word of labels of the
+  black strands of a strand sequence `s`, from left to right, and prove that `content Γ s` is its
+  `wordContent`, so that results about words, such as the minuscule words of
+  `KLRW/Minuscule.lean`, apply to KLRW objects. Scope: only this bridge lemma; the definitions of
+  `StrandData.content` and `content` stay as they are. It is needed once the construction of
+  $F_λ$ relates complete minuscule words to KLRW objects. Replacing `content` by `wordContent`
+  altogether belongs to a redesign of `KLRWObject`, for example one that stores the black word.
+-/
 
 @[expose] public section
 

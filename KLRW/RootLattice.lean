@@ -26,6 +26,7 @@ fundamental weights $ω_i$.
   fundamental weight $ω_i$, i.e. `single i 1` in the root and in the weight lattice.
 * `KLRW.BasisSpan.toWeight`: the linear map sending an element $β$ of the root lattice to its
   Dynkin labels $Cβ$.
+* `KLRW.wordContent Γ w`: the content $α_{i_1} + ⋯ + α_{i_n}$ of a word `[i₁, …, iₙ]`.
 
 ## Main statements
 
@@ -413,13 +414,44 @@ def height : BasisSpan k Γ R →+ R where
     (single i r : BasisSpan k Γ R).height = r := by
   simp [height]
 
-/-- The height of a sum of simple roots $α_{i_1} + ⋯ + α_{i_n}$ is `n`. -/
-lemma height_sum_simpleRoot [DecidableEq V] {S : Type*} [AddCommMonoidWithOne S] (w : List V) :
-    (w.map (simpleRoot Γ (R := S) ·)).sum.height = w.length := by
-  simp [map_list_sum, Function.comp_def]
-
 end Height
 
 end BasisSpan
+
+/-! ### The content of a word -/
+
+section WordContent
+
+variable [DecidableEq V] {Γ : SimpleGraph V} {R : Type*} [AddCommMonoid R] [One R]
+
+variable (Γ) in
+/-- The content $α_{i_1} + ⋯ + α_{i_n}$ of a word `[i₁, …, iₙ]` of vertices of `Γ`: the sum of the
+simple roots of its letters. For black strands labeled `i₁, …, iₙ`, it is their content in
+$ℕ[I]$. -/
+def wordContent (w : List V) : RootSpan Γ R :=
+  (w.map (simpleRoot Γ ·)).sum
+
+@[simp] lemma wordContent_nil : wordContent Γ ([] : List V) = (0 : RootSpan Γ R) :=
+  rfl
+
+@[simp] lemma wordContent_cons (i : V) (w : List V) :
+    (wordContent Γ (i :: w) : RootSpan Γ R) = simpleRoot Γ i + wordContent Γ w := by
+  simp [wordContent]
+
+@[simp] lemma wordContent_append (w₁ w₂ : List V) :
+    (wordContent Γ (w₁ ++ w₂) : RootSpan Γ R) = wordContent Γ w₁ + wordContent Γ w₂ := by
+  simp [wordContent]
+
+/-- Permuting the letters of a word does not change its content. -/
+lemma _root_.List.Perm.wordContent_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) :
+    (wordContent Γ w₁ : RootSpan Γ R) = wordContent Γ w₂ :=
+  (h.map _).sum_eq
+
+/-- The height of the content of a word is its length. -/
+@[simp] lemma height_wordContent [Fintype V] {S : Type*} [AddCommMonoidWithOne S] (w : List V) :
+    (wordContent Γ w : RootSpan Γ S).height = w.length := by
+  simp [wordContent, map_list_sum, Function.comp_def]
+
+end WordContent
 
 end KLRW
