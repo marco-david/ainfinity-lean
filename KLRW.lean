@@ -1,4 +1,7 @@
 import KLRW.BaseChange
+import KLRW.Basis.LocalReduction
+import KLRW.Basis.NormalWord
+import KLRW.Basis.Spanning
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.Grading
@@ -22,6 +25,8 @@ import KLRW.KLRWCategory
 import KLRW.KLRWObjects
 import KLRW.KLRWStrandGens
 import KLRW.OneBlackStrand
+import KLRW.PolynomialRep.DividedDifference
+import KLRW.PolynomialRep.Operator
 import KLRW.RootLattice
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.Grading
