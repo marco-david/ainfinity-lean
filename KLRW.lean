@@ -3,8 +3,13 @@ import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.IdempotentSumComplex
 import KLRW.Certificate.NilHecke
+import KLRW.Certificate.Sl4Omega2
+import KLRW.Certificate.Sl4Omega2Data
+import KLRW.Certificate.Sl5Omega2
+import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
+import KLRW.Grading.WeightedFreeAlgebra
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
 import KLRW.KLRWObjects

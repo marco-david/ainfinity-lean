@@ -136,7 +136,10 @@ status:
     as rewriting rules inside words, a rewriting engine on raw words that the kernel
     evaluates, its soundness proof, the chain complex of a checked certificate (in
     the idempotent completion of the additive completion of the KLRW category), and
-    a hand-written example over the nilHecke algebra on two strands. Not formalized:
+    three examples: a hand-written complex over the nilHecke algebra on two strands,
+    and two complexes computed by the external `klrw_project` code, for sl₄ and sl₅
+    with the weight ω₂ (the second one is checked by compiled evaluation,
+    `native_decide`, because it is too large for the kernel). Not formalized:
     that such a complex is exact or resolves a given module, which needs a grading
     on the KLRW algebra and graded modules. In progress: the computable additive
     completion and
@@ -157,6 +160,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2)"
 
 automation:
   methods:
@@ -405,6 +409,21 @@ alignment:
       status: "proved"
       note: >-
         The certificate is checked in the kernel (`KLRW.Certificate.NilHecke.check_cert`).
+    - source: "Blueprint, Proposition (The complex for sl₄ and ω₂)"
+      lean: "KLRW.Certificate.Sl4Omega2.complexOver"
+      module: "KLRW.Certificate.Sl4Omega2"
+      status: "proved"
+      note: >-
+        The data (`KLRW.Certificate.Sl4Omega2Data`) is generated from the output of the
+        external `klrw_project` code. The certificate is checked in the kernel.
+    - source: "Blueprint, Proposition (The complex for sl₅ and ω₂)"
+      lean: "KLRW.Certificate.Sl5Omega2.complexOver"
+      module: "KLRW.Certificate.Sl5Omega2"
+      status: "proved"
+      note: >-
+        The data (`KLRW.Certificate.Sl5Omega2Data`) is generated from the output of the
+        external `klrw_project` code. The certificate is checked by compiled evaluation
+        (`native_decide`), so this result depends on the correctness of the Lean compiler.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

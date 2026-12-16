@@ -186,7 +186,7 @@ with coefficients mapped by $f$. So a certificate with integer coefficients, che
 gives a complex over every commutative ring.
 \end{proposition}
 
-\section{An example}
+\section{Examples}
 
 \begin{proposition}[A Koszul complex over the nilHecke algebra]
 \lean{KLRW.Certificate.NilHecke.complexOver}
@@ -205,15 +205,34 @@ chain complex over every commutative ring. The same certificate with one sign ch
 check.
 \end{proposition}
 
-\begin{remark}
-Two complexes computed outside Lean have been checked in the same way: one for
-$\mathfrak{sl}_4$ and the weight $\omega_2$ (type $A_3$, black strands
-$\alpha_1 + 2 \alpha_2 + \alpha_3$, $100$ summands and $432$ components of the differential), in
-the Lean kernel, and one for $\mathfrak{sl}_5$ and the weight $\omega_2$ (type $A_4$, black
-strands $\alpha_1 + 2 \alpha_2 + 2 \alpha_3 + \alpha_4$, $692$ summands and $4847$ components),
-by compiled evaluation, which is outside the kernel. Their data files are generated from an
-external repository and are not part of this one; see \texttt{scripts/certificate\_examples}.
-\end{remark}
+The next two complexes are not written by hand. They are computed by the Python code of
+\texttt{klrw\_project} for the cup module, exported as JSON, and turned into Lean lists by
+\texttt{scripts/klrw\_certificate\_to\_lean.py}. Lean does not trust the computation: it only
+checks the result.
+
+\begin{proposition}[The complex for $\mathfrak{sl}_4$ and $\omega_2$]
+\lean{KLRW.Certificate.Sl4Omega2.complexOver}
+\label{KLRW.Certificate.Sl4Omega2.complexOver}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+In type $A_3$ with black strands $\alpha_1 + 2 \alpha_2 + \alpha_3$ and two red strands labeled
+$\omega_2$, the exported complex ($100$ summands, $432$ components of the differential) passes
+the check in the Lean kernel, and is therefore a chain complex over every commutative ring, with
+all parameters equal to $1$. The same data with one component doubled fails the check.
+\end{proposition}
+
+\begin{proposition}[The complex for $\mathfrak{sl}_5$ and $\omega_2$]
+\lean{KLRW.Certificate.Sl5Omega2.complexOver}
+\label{KLRW.Certificate.Sl5Omega2.complexOver}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+In type $A_4$ with black strands $\alpha_1 + 2 \alpha_2 + 2 \alpha_3 + \alpha_4$ and two red
+strands labeled $\omega_2$ and $\omega_3$, the exported complex ($692$ summands, $4847$
+components of the differential) passes the check, and is therefore a chain complex over every
+commutative ring, with all parameters equal to $1$. This check is too large for the kernel: it is
+evaluated by compiled code (\texttt{native\_decide}), so the statement depends on the
+correctness of the Lean compiler.
+\end{proposition}
 
 \section{What is not formalized yet}
 

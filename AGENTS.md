@@ -94,7 +94,9 @@ Each file should open an appropriate namespace, introducing meaningful layers of
 * The code must be accepted by the kernel. Do not continue to later steps while the current
   tactic state has an error.
 * Use no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. Never use
-  `native_decide` or `bv_decide`, and never declare an `axiom`.
+  `native_decide` or `bv_decide`, and never declare an `axiom`. One exception: a certificate
+  check in `KLRW/Certificate/` that is too large for the kernel may use `native_decide`. The
+  module docstring and the docstring of every declaration that depends on it must then say so.
 * Do not introduce `sorry` or `admit` unless asked for a proof skeleton. Two exceptions:
   existing `sorry`s in work-in-progress files (`KLRW/`, parts of `ComputableCochainComplex/`)
   are tolerated, and when a refactor breaks a downstream proof you cannot fix, replace that

@@ -7,6 +7,12 @@ Usage:
 
 Standard library only.
 
+The two data files in the repository were produced from the `klrw_project` repository (branch
+`claude/youthful-ride-a6dudi`, commit `e476d20`), with `D = experiments/cup_brane/proofs/checks/26_data`:
+    ... $D/kosz26_A3_w2.json KLRW/Certificate/Sl4Omega2Data.lean KLRW.Certificate.Sl4Omega2 NOTE
+    ... $D/kosz26_A4_w2.json KLRW/Certificate/Sl5Omega2Data.lean KLRW.Certificate.Sl5Omega2 NOTE
+where NOTE is the description of the source that is copied into the header of the output.
+
 Input format (see `scripts/klrw_reference_check.py` for a reference reader):
 * `summands`: list of `{id, type, h, state, idempotent}`; `state` is a string such as
   `"W2 V2 V1 V3 V2 W2"`, where `Wc` is a red strand (red strands are numbered 0, 1, ... from the
