@@ -1,4 +1,7 @@
 import KLRW.BaseChange
+import KLRW.Basis.BaseChange
+import KLRW.Basis.Basic
+import KLRW.Basis.Independence
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
 import KLRW.Basis.Spanning
@@ -28,6 +31,7 @@ import KLRW.KLRWStrandGens
 import KLRW.OneBlackStrand
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
+import KLRW.PolynomialRep.Expansion
 import KLRW.PolynomialRep.Operator
 import KLRW.PolynomialRep.Relations
 import KLRW.RootLattice
