@@ -113,9 +113,9 @@ variable [Fintype V]
 
 /-- The height of the content of `s` is its number of black strands. -/
 lemma height_content (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandData V n) :
-    BasisSpan.height (content Γ s) =
+    (content Γ s).height =
       (Finset.univ.filter fun p => (s p).color = .black).card := by
-  rw [content, BasisSpan.height_sum, Finset.card_filter]
+  rw [content, map_sum, Finset.card_filter]
   refine Finset.sum_congr rfl fun p _ => ?_
   cases s p <;> simp
 
@@ -129,7 +129,7 @@ variable [DecidableRel Γ.Adj]
 
 /-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
 def weightOf {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) : WeightSpan Γ ℤ :=
-  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - BasisSpan.toWeight (ν.map ((↑) : ℕ → ℤ))
+  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - (ν.map ((↑) : ℕ → ℤ)).toWeight
 
 /-- The `i`-th Dynkin label of `weightOf reds ν` is `Σₘ ⟨αᵢ^∨, λₘ⟩ - (Cν)ᵢ`. -/
 lemma weightOf_apply {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) (i : V) :
@@ -150,7 +150,7 @@ end Weight
 variable (P) in
 /-- The number of strands of every object of `P`: the height of `P.blackStrands` plus `numRed`. -/
 abbrev KLRWStructure.numStrands : ℕ :=
-  BasisSpan.height P.blackStrands + numRed
+  P.blackStrands.height + numRed
 
 variable (P) in
 /-- An object of the KLRW category: a sequence of strands with content `P.blackStrands`, in which
@@ -187,7 +187,7 @@ lemma KLRWObject.card_red (M : KLRWObject P) :
   rw [hblack, Finset.card_univ, Fintype.card_fin] at htot
   have hb := height_content Γ M.strandSeq
   rw [M.content_eq] at hb
-  have hn : P.numStrands = BasisSpan.height P.blackStrands + numRed := rfl
+  have hn : P.numStrands = P.blackStrands.height + numRed := rfl
   omega
 
 /-- A red strand appears at most once in an object. -/

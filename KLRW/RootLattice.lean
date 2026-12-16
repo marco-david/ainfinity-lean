@@ -75,7 +75,6 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
 
 ## TODO
 * Orderings on `RootSpan` and `WeightSpan`
-* Dual weights with path from weight to its dual
 * Compatibility with mathlib's ADE Cartans
 * Consider upstreaming to Mathlib
 
@@ -352,21 +351,34 @@ def toWeight : RootSpan Γ ℤ →ₗ[ℤ] WeightSpan Γ ℤ where
   map_smul' _ _ := congrArg mk (Matrix.mulVec_smul _ _ _)
 
 @[simp] lemma coe_toWeight (β : RootSpan Γ ℤ) :
-    ⇑(toWeight β) = Γ.cartanMatrix.mulVec ⇑β := rfl
+    ⇑β.toWeight = Γ.cartanMatrix.mulVec ⇑β := rfl
 
 lemma toWeight_apply (β : RootSpan Γ ℤ) (i : V) :
-    toWeight β i = Γ.cartanMatrix.mulVec (⇑β) i := rfl
+    β.toWeight i = Γ.cartanMatrix.mulVec (⇑β) i := rfl
 
 /-- The Dynkin labels of the simple root $α_i$ are the `i`-th column of the Cartan matrix. -/
 lemma coe_toWeight_simpleRoot (i : V) :
-    ⇑(toWeight (simpleRoot Γ i)) = Γ.cartanMatrix.col i :=
+    ⇑(simpleRoot Γ i).toWeight = Γ.cartanMatrix.col i :=
   Matrix.mulVec_single_one _ _
+
+/-- The Dynkin labels of the simple root $α_i$: $⟨α_j^∨, α_i⟩$ is `2` for `j = i`, `-1` for `j`
+adjacent to `i` and `0` otherwise. -/
+lemma toWeight_simpleRoot_apply (i j : V) :
+    (simpleRoot Γ i).toWeight j = if j = i then 2 else if Γ.Adj j i then -1 else 0 := by
+  rw [← SimpleGraph.cartanMatrix_apply]
+  exact congrFun (coe_toWeight_simpleRoot i) j
+
+/-- The Dynkin label of the simple root $α_i$ at a vertex `j ≠ i` that is not adjacent to `i`
+is `0`. -/
+lemma toWeight_simpleRoot_apply_of_ne_of_not_adj {i j : V} (hij : i ≠ j) (hadj : ¬Γ.Adj i j) :
+    (simpleRoot Γ i).toWeight j = 0 := by
+  rw [toWeight_simpleRoot_apply, ite_eq_right hij.symm, ite_eq_right fun h => hadj h.symm]
 
 /-- The simple root $α_i$ in terms of the fundamental weights:
 $α_i = 2ω_i - ∑_{j ∼ i} ω_j$. In particular $α_i$ is not dominant as soon
 as `i` has a neighbour. -/
 lemma toWeight_simpleRoot (i : V) :
-    toWeight (simpleRoot Γ i) =
+    (simpleRoot Γ i).toWeight =
       2 • fundamentalWeight Γ i - ∑ j ∈ Γ.neighborFinset i, fundamentalWeight Γ j := by
   ext j
   rcases eq_or_ne j i with rfl | h
@@ -391,23 +403,20 @@ section Height
 variable {k : RootOrWeight} {Γ : SimpleGraph V} {R : Type*} [Fintype V] [AddCommMonoid R]
 
 /-- The sum of the coefficients of `x`; for `ν ∈ Q⁺`, the height of `ν`. -/
-def height (x : BasisSpan k Γ R) : R := ∑ i, x i
-
-@[simp] lemma height_zero : (0 : BasisSpan k Γ R).height = 0 := by
-  simp [height]
-
-@[simp] lemma height_add (x y : BasisSpan k Γ R) : (x + y).height = x.height + y.height := by
-  simp [height, Finset.sum_add_distrib]
-
-@[simp] lemma height_sum {ι : Type*} (s : Finset ι) (f : ι → BasisSpan k Γ R) :
-    (∑ j ∈ s, f j).height = ∑ j ∈ s, (f j).height := by
-  simp only [height, sum_apply]
-  exact Finset.sum_comm
+def height : BasisSpan k Γ R →+ R where
+  toFun x := ∑ i, x i
+  map_zero' := by simp
+  map_add' x y := by simp [Finset.sum_add_distrib]
 
 /-- The height of `single i r` is `r`; in particular the height of `αᵢ` is `1`. -/
 @[simp] lemma height_single [DecidableEq V] (i : V) (r : R) :
     (single i r : BasisSpan k Γ R).height = r := by
   simp [height]
+
+/-- The height of a sum of simple roots $α_{i_1} + ⋯ + α_{i_n}$ is `n`. -/
+lemma height_sum_simpleRoot [DecidableEq V] {S : Type*} [AddCommMonoidWithOne S] (w : List V) :
+    (w.map (simpleRoot Γ (R := S) ·)).sum.height = w.length := by
+  simp [map_list_sum, Function.comp_def]
 
 end Height
 
