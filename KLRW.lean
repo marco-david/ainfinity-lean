@@ -1,6 +1,7 @@
 import KLRW.BaseChange
 import KLRW.Basis.BaseChange
 import KLRW.Basis.Basic
+import KLRW.Basis.Conormal
 import KLRW.Basis.Independence
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
@@ -8,6 +9,7 @@ import KLRW.Basis.Spanning
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.Grading
+import KLRW.Certificate.Homotopy
 import KLRW.Certificate.IdempotentSumComplex
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Sl4Omega2
@@ -16,6 +18,8 @@ import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
+import KLRW.Exactness.HomFrom
+import KLRW.Exactness.Koszul
 import KLRW.Flip
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
@@ -36,6 +40,7 @@ import KLRW.PolynomialRep.Operator
 import KLRW.PolynomialRep.Relations
 import KLRW.RootLattice
 import KLRW.Straightening.BaseChange
+import KLRW.Straightening.BasisWords
 import KLRW.Straightening.Grading
 import KLRW.Straightening.Interpretation
 import KLRW.Straightening.LocalRule
