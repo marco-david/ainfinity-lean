@@ -9,6 +9,7 @@ import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
+import KLRW.Grading.Quotient
 import KLRW.Grading.WeightedFreeAlgebra
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
