@@ -279,6 +279,14 @@ labeled $\lambda$ has degree $\langle \alpha_i^\vee, \lambda \rangle$. The coeff
 degree $0$.
 \end{definition}
 
+This is the $J$-grading of LePage--Shende (arXiv:2505.00327, Section 2, ``Gradings''). They
+consider all gradings that rescale the dots and the crossings compatibly with the relations. For
+$\mathfrak{sl}_2$, rescaling the red--black crossing, the black--black crossing and the dot with
+weights $(1,0,0)$, $(0,1,0)$ and $(0,0,1)$ forces the parameters $u$ and $\hbar$ to have weights
+$(2,0,-1)$ and $(0,1,1)$. The $J$-grading is the combination $(1,-2,2)$, in which both parameters
+have degree $0$. In the other combinations the parameters have non-zero degree, so the coefficient
+ring is graded as well. Those gradings are not formalized.
+
 \begin{proposition}[The KLRW relations are homogeneous]
 \lean{KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule}
 \label{KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule}
@@ -294,7 +302,8 @@ By inspection of each relation. There is one exception to ``of the same degree''
 relation without correction term, at a red strand $\lambda$, a black strand $i$ and a red strand
 $\mu$. Its two sides have degrees $2 \langle \alpha_i^\vee, \lambda \rangle$ and
 $2 \langle \alpha_i^\vee, \mu \rangle$. Both sides contain a crossing of two red strands, so both
-are zero in the algebra.
+are zero in the algebra. The relation contains no parameter, so the exception is the same in every
+rescaling grading.
 \end{proof}
 
 \begin{theorem}[The KLRW algebra is graded]

@@ -22,8 +22,10 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
   scale to the large cases (`sl₇ ω₃`), which would stay conditional on the structure theorem.
 * Both routes need the same foundations: the grading (done), left modules and the cup module
   (your team), the polynomial representation and the basis theorem.
+* §5 is the shortest path I see to a command that produces a verified minimal linear resolution
+  of `L_λ` for a minuscule `λ`. Its one large prerequisite is the basis theorem (§5.2).
 
-The decision I need is in §7.
+The decisions I need are in §7.
 
 ## 2. What the structure theorem says, and where it is used
 
@@ -89,62 +91,86 @@ What is realistic is to make item 16 *unnecessary* for the statement you want do
 
 ### 5.1 Target
 
-For each imported case, a Lean theorem without hypotheses:
+A command that takes a simply-laced `g` and a minuscule weight `λ`, obtains certificates from
+untrusted code (Python), checks them, and adds to the environment
 
-> The complex of left `A`-modules given by the checked certificate is exact in positive degrees,
-> and its homology in degree 0 is the cup module `L`.
+* the complex `P_•` of projective left modules over `A = KLRWAlg θ P`, with `P_0 = A e`;
+* the augmentation `P_0 → L_λ`, where `L_λ = A e / A f A e` as in
+  `KLRW/ViolatedIdempotents.lean` (`e` the idempotent of the object `θ = (λ, w, λ*)` for a
+  complete minuscule word `w`, `f` the sum of the idempotents of the violated objects);
+* a proof that this is a projective resolution (`CategoryTheory.ProjectiveResolution`), that it
+  is *linear* (every component of the differential has degree 1, for the normalized grading
+  shifts of the summands) and *minimal* (no component of the differential is invertible).
 
-In Mathlib terms: a `CategoryTheory.ProjectiveResolution` of `L` in the category of left modules
-over `KLRWAlg θ P`. First over ℚ with all parameters 1; over any field of characteristic 0 by
-base change; at other non-zero parameters by rescaling (items 17, 18).
+Linearity and minimality are read off the checked certificate. They are already available as
+statements about the complex (`toIdempotentSumComplex_d_mem_grading`). The work is exactness.
 
-This is the property the braiding computations need (the complex represents `L` in the derived
-category). Minimality and linearity are not part of it. Minimality can be added per case later
-(every component acts by zero on `L`), if you need it.
+### 5.2 Why exactness needs the basis theorem
 
-### 5.2 The criterion (upstream `26_whole_states.md` §4, used there for `sl₄ ω₂`)
+A complex of projectives can only be shown exact if one knows when an element of `A` is zero.
+The rewriting procedure of `KLRW/Straightening/` is sound (what it rewrites to zero is zero), but
+soundness gives spanning sets only. The missing half, linear independence, is the *basis theorem*
+(Khovanov–Lauda, Rouquier, Webster): for objects `X`, `Y` the space `e_Y A e_X` is a free left
+module over the polynomial ring `Pol_Y` of the dots at `Y`, with one basis diagram for each
+bijection that matches the strands of `X` with those of `Y` (red strands keep their order). Its
+proof is the polynomial representation. This is the one large prerequisite, and nothing shorter
+replaces it: every exactness argument I know of uses it, including the structure theorem.
 
-Fix a state `s`. Let `Λ` be the symmetric polynomials in the dots of each colour. `Λ` is a
-polynomial ring, it is central in `A`, and by the basis theorem every `e(s) A e(t)` is a free
-`Λ`-module of finite rank. So `C = e(s) X` is a bounded complex of finitely generated free graded
-`Λ`-modules, and `X` is exact if and only if every `e(s) X` is.
+### 5.3 The criterion, state by state
 
-1. *States where `L` vanishes.* If the finite-dimensional complex `C ⊗_Λ κ` is exact, then `C`
-   is exact (graded Nakayama for complexes).
-2. *States in the support of `L`.* Here `C ⊗_Λ κ` is not exact, and its dimension pattern alone
-   does not suffice (upstream has a counterexample). Upstream's Lemma 26.R1 closes the gap with a
-   degree-by-degree check up to a bound, proved with a spectral sequence. An alternative that
-   avoids spectral sequences: give a chain map from a Koszul complex to `C` that becomes a
-   quasi-isomorphism after `⊗_Λ κ`, and apply step 1 to its cone. Which of the two to formalize
-   is an open design question.
-3. *Finite linear algebra.* Exactness of a finite-dimensional complex with `d² = 0` follows from
-   lower bounds on the ranks of its differentials. A lower bound on a rank over ℚ is certified by
-   a non-zero minor, or by the rank modulo a prime (item 9).
+Fix an object ("state") `Y`. The differential of `P_•` is right multiplication, so it commutes
+with left multiplication by the dots at `Y`. By the basis theorem, `e_Y P_•` is therefore a
+bounded complex of finitely generated free graded `Pol_Y`-modules, with explicit matrices, and
+`P_•` is exact where every `e_Y P_•` is.
 
-For `sl₄ ω₂` this is 180 states, with complexes of total dimension 400 per state (2 permutations
-times 2 from the coinvariants, times 100 summands). Small.
+1. *States where `L_λ` vanishes.* A bounded exact complex of free modules splits. So the
+   certificate is a `Pol_Y`-linear contracting homotopy `h` with `d h + h d = 1`: finitely many
+   matrices with polynomial entries. Lean checks the matrices of `d` with the existing zero test
+   and the identity `d h + h d = 1` by polynomial arithmetic.
+2. *The support states* (`Y = θ` and the objects obtained from it by commutation moves). Here
+   the homology in degree 0 is `Pol_Y / (y_1, …, y_n)`, so the complex does not split. The
+   certificate is a chain map `g` from the Koszul complex of `y_1, …, y_n` to `e_Y P_•`, and a
+   contracting homotopy of the cone of `g`. Then `g` is a quasi-isomorphism, and the Koszul
+   complex of the variables of a polynomial ring is exact in positive degrees.
+3. *Degree 0.* Every component of `d_1` factors through violated objects, so the image of `d_1`
+   lies in `A f A e`. The certificate gives the factorization and the zero test checks it. (In
+   `sl₄ ω₂`, five of the six summands of `P_1` sit at violated objects. The sixth sits at
+   `(λ, 1, 3, 2, 2, λ*)`, whose idempotent factors through a violated object because the strand
+   `1` passes the red strand freely.) Conversely `A f A e` is the sum of the `A e_X A e` over the
+   violated `X`, and step 1 at `X` gives `e_X A e ⊆ im d_1`. So `coker d_1 = L_λ`. Nothing about
+   the dimension of `L_λ` is needed; step 2 even proves that `e_θ L_λ` has rank one.
 
-### 5.3 What each side does
+The summands of the complex are `A g` for idempotents `g` that need not be of the form `e_X`
+(divided powers). Right multiplication by `g` is a `Pol_Y`-linear idempotent `G` on the free
+module `e_Y A e_X`, and the identity to check becomes `d h + h d = G` with `h = G h G`. So no
+basis of `e_Y A g` is needed.
 
-*Proved once in Lean:* the basis theorem; the functor from the certificate's complex to left
-modules; the two lemmas of commutative algebra (steps 1 and 2); the rank lemma (step 3).
+Objects that differ by a crossing of two strands that pass through each other freely
+(`ψ² = 1`: black strands with non-adjacent labels, or a black strand `i` and a red strand `λ`
+with `⟨αᵢ^∨, λ⟩ = 0`) are isomorphic in the KLRW category, so one state per class suffices.
 
-*Checked per case in Lean:* for every state, the matrices of the differential on `C ⊗_Λ κ` and
-the rank witnesses. Each matrix entry is an identity in the algebra, so the existing zero test
-(straightening) certifies it; no verified normal form is needed, only the independence statement
-of the basis theorem.
+Compared with the earlier draft of this section: no symmetric polynomials, no graded Nakayama
+lemma, no rank certificates, no spectral sequence.
 
-*Exported by the Python side (new):* per state, the bases, the matrices and the rank witnesses.
-Upstream's scripts `26_exactK.py` and `R26_exact.py` already compute what is needed for
-`sl₄ ω₂`; they would have to write it out.
+### 5.4 What each side does
 
-### 5.4 Limits
+*Proved once in Lean:* left modules `A e_X` and the complex of modules of a checked certificate;
+the basis theorem; soundness of the homotopy check; exactness of the Koszul complex of the
+variables of a polynomial ring (not in Mathlib; cones and their homology sequence are).
 
-The check runs over all states. `sl₄ ω₂` has 180 and `sl₅ ω₂` has 5040, which is fine with
-compiled evaluation. `D₄ ω₁` should be within reach. `sl₇ ω₃` is not: it has far too many states.
-For the large cases the result stays "a complex of projectives, which is the minimal resolution
-if item 16 holds", unless someone finds a certificate of exactness that does not go state by
-state. That is a question for Ivan (§7).
+*Checked per case in Lean:* per state, the matrices of `d` in the bases, and the homotopy
+identities. With `decide +kernel` for small cases and `native_decide` for large ones.
+
+*Exported by untrusted code (new):* per state, the homotopies. They are computed by linear
+algebra over a polynomial ring, degree by degree. This can be added to Ivan's code or written
+separately; nothing in it has to be trusted.
+
+### 5.5 Limits
+
+The check runs over the states up to isomorphism. `sl₄ ω₂` has 180 states before this
+identification and `sl₅ ω₂` has 5040. `D₄ ω₁` should be within reach. `sl₇ ω₃` is not. For
+the large cases the result stays "a linear complex of projectives", unless someone finds a
+certificate of exactness that does not go state by state.
 
 ## 6. Work packages
 
@@ -154,35 +180,33 @@ with real risk. They are not measured.
 
 | id | package | needs | size | status / who |
 |---|---|---|---|---|
-| F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components as a statement about the algebra | — | M | done on this branch (`KLRW/Grading/`, `KLRW/Certificate/Grading.lean`), with the coefficient ring in degree 0 |
-| F2 | Diagram-flip anti-involution of `KLRWAlg`; the functor from the KLRW category to left modules (`X ↦ A e_X`); projectivity of `A e` and `A g`; the complex of modules of a checked certificate | — | M | not started |
-| F3 | Polynomial representation (item 3) | F2 helps | L | not started |
-| F4 | Basis theorem (items 1 and 2 as a statement about bases; `A` free over `Λ`) | F3 | L–XL | not started |
-| F5 | Cup module `L` as a left module; `e(s) L` is one-dimensional at the support states and zero elsewhere | — | — | your team |
-| A1 | Graded Nakayama for bounded complexes of free modules over a graded polynomial ring | — | M–L | not started |
-| A2 | Closing lemma at the support states (§5.2, step 2) | A1 | L | design open |
-| A3 | Rank certificates over ℚ; exactness of finite-dimensional complexes | — | S–M | not started |
-| A4 | Exactness certificate format, importer, per-case check; `sl₄ ω₂` end to end | F2, F4, F5, A1–A3, Python export | L | not started |
-| A5 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
-| B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only needed for the large cases |
+| F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components | — | M | done on this branch (`KLRW/Grading/`, `KLRW/Certificate/Grading.lean`); this is LePage–Shende's J-grading (§8) |
+| F2 | Left modules `A e_X`, projectivity, the complex of modules of a checked certificate, the augmentation to `L_λ`, the reduction of exactness to states | F5 | M | not started |
+| F3 | Polynomial representation: operators on polynomial rings for the generators, all relations | — | L | not started |
+| F4 | Basis theorem: `e_Y A e_X` is free over `Pol_Y` on the matching diagrams. Independence from F3 (leading terms, Dedekind's lemma). Spanning either in general (induction over words, needs reduced words of permutations) or per case by a closure certificate | F3 | L–XL | not started |
+| F5 | `L_λ = A e / A f A e` as a left module | — | — | your team |
+| A1 | Koszul complex of the variables of a polynomial ring; "contractible cone ⇒ quasi-isomorphism" | — | M | not started |
+| A2 | Homotopy certificates per state: format, check, soundness (uses F4 as an interface) | F2 | M–L | not started |
+| A3 | The command (reads or generates the certificate files, checks them, adds the declarations); export of the homotopies; `sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂` end to end | all | M | not started |
+| A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
+| B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Suggested order: F2 and F3 in parallel, then F4; A1 and A3 can start any time
-(they do not touch KLRW); A2 and A4 once the Python export exists. B1 only if you want
-conditional statements for the large cases in Lean.
+Order: F2, A1, A2 and the command can be built against the *statement* of the basis theorem,
+so they do not wait for F3 and F4. Until F4 is proved, the generated theorem carries the basis
+theorem for its `P` as a hypothesis. F3 and F4 are the critical path.
 
 ## 7. Decisions and questions
 
 1. **Route.** Do you agree to aim for unconditional exactness per case (§5) and to leave item 16
    unformalized? The alternative is B1 with item 16 as a named hypothesis, for all cases.
-2. **Python export.** Route §5 needs new output from the Python side (§5.3). Is Ivan's session
-   able to add it, starting with `sl₄ ω₂`?
+2. **Export of the homotopies.** Route §5 needs new output from untrusted code (§5.4). Either
+   Ivan's session adds it, or I write it here.
 3. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
    state, for example exactness checked only at one idempotent per type, with a per-case proof
    that the `P(T)` generate? Without it the large cases stay conditional.
-4. **The cup module.** For A4 I need from your team's definition: `L` as a left module over
-   `KLRWAlg θ P`, and the lemma that `e(s) L` is one-dimensional at the support states and zero
-   at the other states.
+4. **The module `L_λ`.** For F2 I need from your team's definition only `L_λ = A e / A f A e`
+   as a left module over `KLRWAlg θ P`. Its dimensions are not needed (§5.3, step 3).
 
 ## 8. Conventions that are settled
 
@@ -194,7 +218,13 @@ conditional statements for the large cases in Lean.
   that act by zero on it, and the flip fixes every idempotent, so `L` corresponds to `L`.
 * **Grading.** Dots have degree 2; a crossing of black strands `i`, `j` has degree `-a_ij`
   (Cartan matrix); a crossing of a black strand `i` with a red strand labeled `λ` has degree
-  `⟨αᵢ^∨, λ⟩`. The coefficient ring is in degree 0.
+  `⟨αᵢ^∨, λ⟩`. The coefficient ring is in degree 0. This is the *J-grading* of LePage–Shende
+  (arXiv:2505.00327v1, §2, "Gradings"): of the gradings that rescale the dots and the crossings
+  compatibly with the relations, the one that does not rescale the parameters. For `sl₂` they
+  rescale the red–black crossing, the black–black crossing and the dot by `(1,0,0)`, `(0,1,0)`,
+  `(0,0,1)`; then `u` has degree `(2,0,-1)`, `ℏ` has degree `(0,1,1)`, and J is `(1,-2,2)`.
+  Their `u`- and `ℏ`-gradings, `(½,0,1)` and `(0,1,-1)`, give the parameters non-zero degree.
+  These need a graded coefficient ring and are not formalized (issue #75, item 3).
 * **Parameters.** The imported data is at `r = t = u = 1`, checked over ℤ and base-changed.
   The parameter monomials stored in the JSON files are dropped by the importer.
 * **Red labels.** For `sl₅ ω₂` the two red strands are labeled `ω₂` and `ω₃` (the dual weight).

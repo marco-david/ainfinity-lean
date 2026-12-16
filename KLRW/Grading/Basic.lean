@@ -14,6 +14,12 @@ The KLRW algebra `KLRWAlg θ P` is graded by `ℤ`: a dot has degree `2`, a cros
 `crossDegree` of the two strands it crosses, and an idempotent has degree `0`
 (`KLRW/Grading/Degree.lean`). The coefficient ring is in degree `0`.
 
+This is the grading that LePage–Shende call the *J-grading* (arXiv:2505.00327v1, Section 2,
+"Gradings"). They consider all gradings that rescale the dots and the crossings compatibly with
+the relations. The J-grading is the one among them that does not rescale the parameters. In the
+others, such as their `u`- and `ℏ`-gradings, the parameters have non-zero degree, so the
+coefficient ring is graded as well. Those gradings are not formalized here.
+
 ## Main definitions
 
 * `KLRW.KLRWAlg.grading θ P n`: the elements of degree `n`, the span of the images of the products
@@ -31,7 +37,11 @@ The KLRW algebra `KLRWAlg θ P` is graded by `ℤ`: a dot has degree `2`, a cros
 The grading comes from `FreeAlgebra.quotientGradedAlgebra`: every defining relation relates
 homogeneous elements, of the same degree unless both vanish in the algebra
 (`KLRW/Grading/Relations.lean`). The exception is needed for the braid relation at a red, a
-black and a red strand.
+black and a red strand. There the middle crossing is a crossing of two red strands, so both sides
+are zero, but one word crosses the black strand twice with the left red strand and the other
+twice with the right one. If the two red strands pair differently with the label of the black
+strand, the two words have different degrees. The relation contains no parameter, so this does
+not depend on the degrees of the parameters.
 -/
 
 @[expose] public section

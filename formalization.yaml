@@ -425,7 +425,9 @@ alignment:
       note: >-
         The q-grading by ℤ: dots have degree 2, crossings have the degree given by the
         Cartan pairing (`KLRW.crossDegree`), idempotents have degree 0, and the coefficient
-        ring is in degree 0. Homogeneity of the relations is
+        ring is in degree 0. This is the J-grading of LePage–Shende (Section 2, "Gradings");
+        their other rescaling gradings, in which the parameters have non-zero degree, are
+        not formalized. Homogeneity of the relations is
         `KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule`.
     - source: "Blueprint, Theorem (The complex of a checked certificate is graded)"
       lean: "KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading"
