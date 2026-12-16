@@ -8,7 +8,6 @@ module
 public import KLRW.Certificate.HomotopySoundness
 public import KLRW.Certificate.KoszulSoundness
 public import KLRW.Exactness.DegreeZero
-public import KLRW.Straightening.AllStates
 
 /-! # Certificates of projective resolutions
 
@@ -40,8 +39,9 @@ degree `0` and the violated idempotent `f`.
 * `KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy`: at a state with a checked contracting
   homotopy, the complex of morphisms into `T` is exact in every degree.
 * `KLRW.Certificate.isExactAt_of_checkStateWitness`: soundness of the check of a witness.
-* `KLRW.Certificate.isExactAt_of_forall_checkStateWitnesses`: exactness at every object, from
-  checked witnesses at all states (`KLRW.Straightening.allStates`).
+
+Exactness at every object, from checked witnesses at some of the states, is in
+`KLRW/Certificate/StateReduction.lean`.
 
 The checks are Boolean functions. This file does not evaluate them; a file that evaluates them
 with `native_decide` must say so (see `AGENTS.md`).
@@ -316,30 +316,26 @@ def checkStateWitness (cert : RawCertificate S V numRed) : RawStateWitness S V n
     (hom.entries.all fun e => e.defect.isEmpty) && checkStateHomotopy θ P fuel cert hom
   | .comparison c => !isViolatedRaw c.hom.state && checkKoszulComparison θ P fuel cert c
 
-variable (θ P fuel) in
-/-- Whether every state of the list `states` has a witness in the list `ws` that passes
-`checkStateWitness`. -/
-def checkStateWitnesses (cert : RawCertificate S V numRed)
-    (ws : List (RawStateWitness S V numRed)) (states : List (List (StrandData V numRed))) :
-    Bool :=
-  states.all fun st => ws.any fun w => decide (w.state = st) && checkStateWitness θ P fuel cert w
-
 variable (hcert : cert.check θ P fuel = true)
 
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 
 /-- The complex of the morphisms from the object `Y` into the complex of the certificate is
 exact in positive degrees, and also in degree `0` if `Y` is violated. Exactness is stated for
-the families in the image of the idempotent. -/
+the families in the image of the idempotent (`IdempotentSumComplex.IsExactInDegree`). -/
 def RawCertificate.IsExactAt (Y : KLRWObject P) : Prop :=
-  (∀ (n : ℕ) (z : (𝕋).HomFrom (KLRWCat.of θ Y)), (∀ a, (𝕋).deg a ≠ n + 1 → z a = 0) →
-    (𝕋).homIdem S _ z = z → (𝕋).homD S _ z = 0 →
-    ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ n + 1 + 1 → w a = 0) ∧
-      (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z) ∧
-  (IsViolated Y → ∀ z : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ 0 → z a = 0) →
-    (𝕋).homIdem S _ z = z →
-    ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ 1 → w a = 0) ∧
-      (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z)
+  (∀ n : ℕ, (𝕋).IsExactInDegree S (KLRWCat.of θ Y) (n + 1)) ∧
+    (IsViolated Y → (𝕋).IsExactInDegree S (KLRWCat.of θ Y) 0)
+
+/-- A contracting homotopy at the state of `Y` that passes `checkStateWitness` shows that the
+complex of morphisms from `Y` is exact in every degree. -/
+theorem isExactInDegree_of_checkStateWitness_homotopy {hom : RawStateHomotopy S V numRed}
+    {Y : KLRWObject P} (hY : Y.toList = hom.state)
+    (hw : checkStateWitness θ P fuel cert (.homotopy hom) = true) (n : ℕ) :
+    (𝕋).IsExactInDegree S (KLRWCat.of θ Y) n := by
+  rw [checkStateWitness, Bool.and_eq_true, List.all_eq_true] at hw
+  exact fun z hn hz hD => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2
+    (fun e he => List.isEmpty_iff.1 (hw.1 e he)) hn hz hD
 
 /-- **Soundness of the check of a witness.** A witness at the state of `Y` that passes
 `checkStateWitness` shows that the complex of morphisms from `Y` is exact. -/
@@ -348,11 +344,8 @@ theorem isExactAt_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLR
     cert.IsExactAt hcert Y := by
   cases w with
   | homotopy hom =>
-    rw [checkStateWitness, Bool.and_eq_true, List.all_eq_true] at hw
-    have hdef : ∀ e ∈ hom.entries, e.defect = [] := fun e he => List.isEmpty_iff.1 (hw.1 e he)
-    exact ⟨fun n z hn hz hD => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2 hdef hn hz hD,
-      fun _ z hn hz => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2 hdef hn hz
-        (homD_eq_zero_of_degree_zero hn)⟩
+    exact ⟨fun n => isExactInDegree_of_checkStateWitness_homotopy hcert hY hw (n + 1),
+      fun _ => isExactInDegree_of_checkStateWitness_homotopy hcert hY hw 0⟩
   | comparison c =>
     rw [checkStateWitness, Bool.and_eq_true, Bool.not_eq_true'] at hw
     change Y.toList = c.hom.state at hY
@@ -360,30 +353,6 @@ theorem isExactAt_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLR
       fun hv => ?_⟩
     rw [← isViolatedRaw_toList, hY, hw.1] at hv
     exact absurd hv Bool.false_ne_true
-
-/-- **Soundness of the check of a list of witnesses.** -/
-theorem isExactAt_of_checkStateWitnesses {ws : List (RawStateWitness S V numRed)}
-    {states : List (List (StrandData V numRed))}
-    (h : checkStateWitnesses θ P fuel cert ws states = true) {Y : KLRWObject P}
-    (hY : Y.toList ∈ states) : cert.IsExactAt hcert Y := by
-  obtain ⟨w, -, hw⟩ := List.any_eq_true.1 (List.all_eq_true.1 h _ hY)
-  rw [Bool.and_eq_true, decide_eq_true_eq] at hw
-  exact isExactAt_of_checkStateWitness hcert hw.1.symm hw.2
-
-/-- **Exactness at every object.** Let the witnesses come in several lists, each of which
-passes `checkStateWitnesses` at its own states. If these states cover the list `allStates` of
-all states with the strands of a valid state `st`, then the complexes of morphisms from all
-objects into the complex of the certificate are exact. -/
-theorem isExactAt_of_forall_checkStateWitnesses
-    {chunks : List (List (RawStateWitness S V numRed))}
-    (h : ∀ ws ∈ chunks, checkStateWitnesses θ P fuel cert ws (ws.map (·.state)) = true)
-    {st : List (StrandData V numRed)} (hst : RawState.IsValid P st = true)
-    (hcover : ((allStates P st).all fun s =>
-      chunks.any fun ws => (ws.map (·.state)).contains s) = true)
-    (Y : KLRWObject P) : cert.IsExactAt hcert Y := by
-  obtain ⟨ws, hws, hmem⟩ :=
-    List.any_eq_true.1 (List.all_eq_true.1 hcover _ (Y.toList_mem_allStates hst))
-  exact isExactAt_of_checkStateWitnesses hcert (h ws hws) (List.contains_iff_mem.1 hmem)
 
 /-- **The projective resolution of a certificate.** Let a certificate pass
 `RawCertificate.check` and `checkDegreeZero`, with first summand at the object `X`, and let the
@@ -400,7 +369,8 @@ noncomputable def RawCertificate.projectiveResolution
           (idemMorph θ ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
   leftProjectiveResolutionOfViolated (fun n Y => (hex Y).1 n)
-    (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert) (fun Z hZ => (hex Z).2 hZ)
+    (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert)
+    (fun Z hZ z hn hz => (hex Z).2 hZ z hn hz (homD_eq_zero_of_degree_zero hn))
     (fun a => hdeg_eq_zero_iff_of_checkDegreeZero hdz a) (idem_zero_of_checkDegreeZero hdz hcert)
 
 /-- The complex of the projective resolution of a certificate is its complex of projective left

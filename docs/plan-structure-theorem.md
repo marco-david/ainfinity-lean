@@ -171,39 +171,66 @@ identity is checked in the form `D h + h D = G`.
 
 *Proved once in Lean, with no axioms beyond the standard three:* the complex of left modules of
 a checked certificate and its projectivity; the reduction of exactness to states; the cokernel;
-the Koszul complex; soundness of the two checks; the resolution
+the Koszul complex; soundness of the two checks; the reduction of states to base states
+(`KLRW/Certificate/StateReduction.lean`, see below); the resolution
 `RawCertificate.projectiveResolution`.
 
-*Checked per case in Lean:* `RawCertificate.check`, `checkDegreeZero`, and
-`checkStateWitnesses` on the witnesses at all states, evaluated by `native_decide` (for
-`sl₄ ω₂`: 12 modules of 15 states, 22 CPU-minutes in total, about 8 seconds per state).
+*Checked per case in Lean:* `RawCertificate.check`, `checkDegreeZero`, `checkStateWitness` on
+the witnesses at the base states, `checkStateReduction` on the reductions of all other states,
+and the test that these are all the states, evaluated by `native_decide` (for `sl₄ ω₂`: 2
+modules with 28 base states, about 4 CPU-minutes, 8 seconds per witness; the 152 reductions
+take a few seconds together. Without the reductions it was 180 witnesses and 22 CPU-minutes).
+
+*Reduction of states.* If `e_Y = Σ c_i u_i v_i` with `v_i : Y → Z_i` and `u_i : Z_i → Y`, and
+the complexes of morphisms from the `Z_i` are exact in a degree, then so is the complex of
+morphisms from `Y` (`IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`): a cycle `z` at
+`Y` is `Σ c_i (z u_i) v_i`, and `z u_i` is a cycle at `Z_i`. So witnesses are needed at a set of
+base states only, and every other state needs a raw element that straightens to `e_Y`, each of
+whose words passes through a base state. A violated state must be reduced to base states with a
+contracting homotopy, because a Koszul comparison does not give exactness in degree 0. The
+simplest reductions cross two strands twice that pass through each other freely; the others
+use the relations of the algebra (for example `e_{(i,j,i)}` is a difference of two triple
+crossings, through `(j,i,i)` and `(i,i,j)`).
 
 *Computed by untrusted code:* `scripts/klrw_homotopy.py` (new, in this repository; it reuses the
 reference implementation of the algebra in `scripts/klrw_reference_check.py`). For each state it
 builds the homotopy by induction on the homological degree, solving integer linear systems on
 the pieces of fixed internal degree; at the cup states it builds the Koszul comparison in the
-same way; it also finds the factorizations through violated states. It writes JSON (9.6 MB for
-`sl₄ ω₂`, stored next to the Lean modules and read with `include_str`) and the Lean modules
-that check it. For all 180 states it takes about 25 seconds.
+same way; it also finds the factorizations through violated states. With `--reduce` it chooses
+the base states (greedily over several orderings of the states, then dropping base states that
+are not needed) and finds the reductions, by integer linear algebra in degree 0 of
+`e_Y A e_Y`. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
+with `include_str`; 9.6 MB without `--reduce`) and the Lean modules that check it. For
+`sl₄ ω₂` it takes about 3 minutes, most of it for the choice of the base states. Two runs give
+the same files.
 
 To reproduce the example (the input is the export of `klrw_project`):
 
 ```
-python3 scripts/klrw_homotopy.py kosz26_A3_w2.json --all --jobs 4 \
+python3 scripts/klrw_homotopy.py kosz26_A3_w2.json --all --reduce \
   --json-dir KLRW/Certificate/Sl4Omega2 --chunk 15 \
   --lean-prefix KLRW.Certificate.Sl4Omega2 --lean-structure structureA3 \
   --lean-title '`sl₄`, `ω₂`'
 ```
 
+Lake does not track the JSON files. Each generated module records the SHA-256 hash of its data
+in its docstring, so regenerated data changes the module and Lake rebuilds it.
+
 ### 5.5 Limits and next steps
 
-* **Number of states.** `sl₄ ω₂` has 180 states and `sl₅ ω₂` has 5040, each with a larger
-  complex. Checking every state does not scale. Two reductions are sound and not yet
-  formalized: (a) objects that differ by a crossing of two strands that pass through each other
-  freely are isomorphic, and exactness of `Q_Y` only depends on the isomorphism class of `Y`
-  (roughly a third of the 180 states for `sl₄ ω₂`, by my count; not verified in Lean); (b) more generally, if the identity of `Y` factors
-  through objects where `Q` is exact, then `Q_Y` is exact, and such a factorization is a small
-  certificate. With (b) only a few states per case may be needed.
+* **Number of states.** `sl₄ ω₂` has 180 states, of which 28 are base states with the
+  reduction of §5.4. This is more than I expected: only 2 states do not factor through the
+  others, but the factorizations form long cycles, and a base has to break them. 28 is what
+  the greedy choice finds; it is not known to be minimal.
+  `sl₅ ω₂` and `D₄ ω₁` have 5040 states each. The choice of base states alone, from the
+  algebra, gives 143 and 124 base states for them (one ordering, factorizations through nearby
+  states only, no pruning, about 10 minutes each; an upper bound for what the script can
+  reach). Their witnesses have not been computed: the complexes have 692 and 554 summands
+  instead of 100, and 8 strands, so each witness is much larger than for `sl₄`. Whether the
+  solver and the Lean check handle a witness of that size is the next thing to measure, on a
+  single base state. Each reduction in these cases is checked by one straightening and should
+  stay cheap, but its factorization is composed from several steps and the number of terms can
+  grow (up to 15 terms for `sl₄`).
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   in the same way; the two should be identified when that branch lands.
@@ -235,28 +262,29 @@ with real risk. They are not measured.
 | A1 | Koszul complex of the variables of a polynomial ring, exact in positive degrees | — | M | done (`KLRW/Exactness/Koszul.lean`), by an explicit contraction |
 | A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
 | A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
-| A5 | Fewer states: isomorphism classes, factorizations of identities (§5.5) | A2 | M | not started; needed beyond `sl₄ ω₂` |
+| A5 | Fewer states: factorizations of identities through base states (§5.4, §5.5) | A2 | M | done (`KLRW/Certificate/StateReduction.lean`, `--reduce`); `sl₄ ω₂` uses 28 of 180 states |
+| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | not started; size and time unknown |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: everything on the path to `sl₄ ω₂` is done. Next: A5 (to reach `sl₅ ω₂` and `D₄ ω₁`),
-the identification with `cupModule` once F5 lands, and the grading of the modules.
+Order: everything on the path to `sl₄ ω₂` is done, and A5. Next: A6 (to reach `sl₅ ω₂` and
+`D₄ ω₁`), the identification with `cupModule` once F5 lands, and the grading of the modules.
 
 ## 7. Decisions and questions
 
 1. **Route.** §5 is built. Item 16 stays unformalized. Is B1 (the certificate theorem with item
    16 as a named hypothesis) still wanted for the large cases?
-2. **Data in the repository.** The witnesses for `sl₄ ω₂` are 9.6 MB of JSON (about 1.2 MB
-   compressed) in `KLRW/Certificate/Sl4Omega2/`, and checking them adds about 22 CPU-minutes to
-   a clean build. Alternatives: keep the data outside the repository, or first build the
-   reduction A5 (about a third of the data and time for this case).
+2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON
+   in `KLRW/Certificate/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
+   and checking it adds about 4 CPU-minutes to a clean build (22 before). For the 8-strand
+   cases the data will be much larger; it may have to live outside the repository.
 3. **Who maintains the export.** `scripts/klrw_homotopy.py` is new code in this repository. It
    could move into `klrw_project`, next to the code that produces the complexes.
 4. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
    state, for example exactness checked only at one idempotent per type, with a per-case proof
-   that the `P(T)` generate? §5.5 (b) is my version of this. Without it the large cases stay
-   conditional.
+   that the `P(T)` generate? The reduction A5 is my version of this, and it still needs more
+   than a hundred witnesses for the 8-strand cases.
 5. **The module `L_λ`.** The resolved module has the form of `cupModule X` on the branch
    `L_lambda`. Should I build the identification on top of that branch, or wait until it lands?
 

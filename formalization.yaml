@@ -150,9 +150,10 @@ status:
     Also complete: certificates of projective resolutions. The complex of a checked
     certificate is a complex of projective left modules over the KLRW algebra A; it
     is exact where the complexes of morphisms from all objects are, which is
-    checked state by state, on a contracting homotopy or on a comparison with the
-    Koszul complex of the dots, and its cokernel is identified with A e_X / A f A e_X
-    for the violated idempotent f. The data is computed outside Lean
+    checked at a few base states, on a contracting homotopy or on a comparison with
+    the Koszul complex of the dots, and at every other state on a factorization of
+    its identity through base states; its cokernel is identified with
+    A e_X / A f A e_X for the violated idempotent f. The data is computed outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON. Example: the complex for sl₄
     and ω₂ is a projective resolution of A e_X / A f A e_X for the cup object X,
     over ℤ with all parameters 1 (checked by compiled evaluation, `native_decide`).
@@ -537,16 +538,26 @@ alignment:
       status: "proved"
       note: >-
         A certificate that passes `KLRW.Certificate.RawCertificate.check` and
-        `KLRW.Certificate.checkDegreeZero`, with checked witnesses of exactness at all
-        states (`KLRW.Certificate.isExactAt_of_forall_checkStateWitnesses`), is a projective
+        `KLRW.Certificate.checkDegreeZero`, with exactness at all states
+        (`KLRW.Certificate.isExactAt_of_checkStateReductions`), is a projective
         resolution of A e_X / A f A e_X. No axiom beyond the three standard ones.
+    - source: "Blueprint, Theorem (Soundness of the reduction check)"
+      lean: "KLRW.Certificate.isExactAt_of_checkStateReductions"
+      module: "KLRW.Certificate.StateReduction"
+      status: "proved"
+      note: >-
+        Exactness at every state, from checked witnesses at base states and, at every other
+        state, a checked factorization of its identity through base states
+        (`CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`). No axiom
+        beyond the three standard ones.
     - source: "Blueprint, Theorem (The resolution for sl₄ and ω₂)"
       lean: "KLRW.Certificate.Sl4Omega2.projectiveResolution"
       module: "KLRW.Certificate.Sl4Omega2.Resolution"
       status: "proved"
       note: >-
-        Over ℤ with all parameters 1. The witnesses (178 contracting homotopies, 2 comparisons
-        with the Koszul complex, 1 factorization through a violated state) are computed by
+        Over ℤ with all parameters 1. The data (27 contracting homotopies and 1 comparison
+        with the Koszul complex at 28 base states, reductions of the other 152 states to
+        these, 1 factorization through a violated state) is computed by
         `scripts/klrw_homotopy.py`, stored as JSON next to the Lean modules, and checked by
         compiled evaluation (`native_decide`), so this result depends on the correctness of
         the Lean compiler. The module is not yet identified with the cup module L_λ.

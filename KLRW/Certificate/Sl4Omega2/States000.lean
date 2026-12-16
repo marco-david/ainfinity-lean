@@ -17,6 +17,10 @@ at these states (contracting homotopies, or comparisons with the Koszul complex)
 the file `states_000.json`, next to this file, and checked in compiled code (`native_decide`): **the
 theorem of this file depends on an axiom that `native_decide` adds for it**, that is, on the
 correctness of the Lean compiler.
+
+Lake does not track the data file. Its SHA-256 hash at the time of generation is recorded here,
+so that this module is rebuilt when the data is regenerated:
+`7b582670b4ebaea22a7626262c681f5d943953ef18d4b10fe9c7a2d5acf82bf7`
 -/
 
 @[expose] public section
@@ -27,10 +31,10 @@ namespace KLRW.Certificate.Sl4Omega2.States000
 def witnesses : List (RawStateWitness ℤ (Fin 3) 2) :=
   witnessesOfString (finOfNat? 3) (include_str "states_000.json")
 
-/-- The witnesses pass `checkStateWitnesses` at their states. This is a compiled evaluation: it
-depends on an axiom that `native_decide` adds for it. -/
-theorem checkStateWitnesses_witnesses : checkStateWitnesses paramsOne structureA3 fuel cert
-    witnesses (witnesses.map (·.state)) = true := by
+/-- Every witness passes `checkStateWitness`. This is a compiled evaluation: it depends on an
+axiom that `native_decide` adds for it. -/
+theorem all_checkStateWitness_witnesses :
+    witnesses.all (checkStateWitness paramsOne structureA3 fuel cert) = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2.States000

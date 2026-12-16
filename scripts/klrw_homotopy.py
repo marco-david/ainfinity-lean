@@ -11,10 +11,13 @@ Usage:
     python3 scripts/klrw_homotopy.py INPUT.json --all [--json-out OUT.json] [--lean-dir DIR] \
         [--summary OUT.json] [--jobs N]
 
-With `--all --json-dir DIR --lean-prefix KLRW.Certificate.Sl4Omega2`, the script also writes into
-DIR the Lean modules `StatesNNN.lean` (one for each data file, checking its witnesses with
-`native_decide`) and `Resolution.lean` (the projective resolution); DIR must be the folder of
-the modules `PREFIX.*`.
+With `--all --json-dir DIR --lean-prefix KLRW.Certificate.Sl4Omega2`, with or without `--reduce`,
+the script also writes into DIR the Lean modules `StatesNNN.lean` (one for each data file,
+checking its witnesses with `native_decide`) and `Resolution.lean` (the checks of the reductions
+and the projective resolution); DIR must be the folder of the modules `PREFIX.*`.  Chunk files
+of an earlier run with more chunks are removed from DIR.  Lake does not track the data files, so
+every generated module records the SHA-256 hash of its data.  Without `--reduce`,
+`reductions.json` is the empty list and every state is a base state.
 
 `--lean` writes a Lean scratch file defining `hom` and evaluating `checkStateHomotopy` (for the
 `sl4 omega2` certificate `KLRW.Certificate.Sl4Omega2.cert`; contractible states only).
@@ -32,6 +35,17 @@ x0 of the homology in hdeg 0, a chain map g : K -> Q with g(e_[]) = x0, a chain 
 and h with D h + h D + g p = G, all by induction on hdeg with integer solves on slices, and
 asserts the three identities in Python before writing.  A state whose first or last strand is
 black is never given a comparison (kind `"error"` if it is not contractible).
+
+`--reduce` (with `--all`) computes witnesses only at a set B of base states.  For every other
+state Y it finds e_Y = sum_i c_i (v_i ; u_i), with v_i : Y -> Z_i and u_i : Z_i -> Y and Z_i in
+B, by integer linear algebra in degree 0 of e_Y A e_Y: kind A when every Z_i has a contracting
+homotopy, kind E (only for Y not violated) when some Z_i only has a Koszul comparison.  B is chosen
+greedily over several orderings of the states (closure under factorizations, which compose,
+then pruning), and the smallest is kept.  `reductions.json` holds `[strands, ELT]` for every
+non-base state, `ELT` a list of terms `[coeff, strands, gens]` (gens in Lean list order:
+crossing k -> k, dot p -> -(p + 1)).  `--reduce-estimate` runs only the selection, from the
+algebra alone, counting every state outside the free-crossing class of the first state as
+acyclic.
 
 A state is given either in Lean syntax (`red m` / `black i`, Lean labels `i = colour - 1`, comma
 separated, brackets and dots optional) or in the syntax of the data (`W2 V2 V1 V3 V2 W2`).
@@ -64,9 +78,11 @@ Conventions.
 * Parameters are all `1` (`load(..., params_one=True)`), as in the Lean data.
 """
 import argparse
+import hashlib
 import itertools
 import json
 import os
+import re
 import sys
 import time
 from collections import defaultdict
@@ -156,6 +172,31 @@ class Words:
                     groups[end_state_list(x, w)].append(tuple(w))
             self.cache[x] = groups
         return self.cache[x].get(y, [])
+
+
+class FastWords:
+    """`basisWords X Y` (in the order of `normalWordsNat`) through the permutations taking X to
+    Y, for many strands: each permutation has one normal word."""
+
+    def __init__(self, n):
+        self.n = n
+        self.all = normal_words(n)
+        self.word_of = {}
+        for idx, w in enumerate(self.all):
+            perm = list(range(n))
+            for k in reversed(w):
+                perm[k], perm[k + 1] = perm[k + 1], perm[k]
+            self.word_of[tuple(perm)] = (idx, tuple(w))
+
+    def basis(self, x, y):
+        choices = [[j for j in range(self.n) if x[j] == y[i]] for i in range(self.n)]
+        out = []
+        for p in itertools.product(*choices):
+            if len(set(p)) == self.n:
+                idx, w = self.word_of[p]
+                if is_crossable(x, list(w)):
+                    out.append((idx, w))
+        return [w for _, w in sorted(out)]
 
 
 def all_states(st):
@@ -859,6 +900,387 @@ def write_factorizations(path, facs):
 
 
 # ---------------------------------------------------------------------------------------------
+# Reduction of states: factorizations of identities through base states (`--reduce`)
+# ---------------------------------------------------------------------------------------------
+
+def dynkin_edges(typ, n):
+    """Bourbaki labelling (as in `klrw_project`, `03_lib.py`), 1-based colours."""
+    if typ == 'A':
+        edges = [(i, i + 1) for i in range(1, n)]
+    elif typ == 'D':
+        edges = [(i, i + 1) for i in range(1, n - 1)] + [(n - 2, n)]
+    else:
+        raise ValueError('unsupported type %s' % typ)
+    return {frozenset(e) for e in edges}
+
+
+class Algebra:
+    """The KLRW algebra of a certificate file alone (parameters 1), without the complex: the
+    reference algebra with the Dynkin diagram of the `case` field (type A or D), the first
+    state, normal words and degrees."""
+
+    def __init__(self, path):
+        data = json.load(open(path))
+        typ, rank = data['case'][0], int(data['case'][1:].split('_')[0])
+        adj = dynkin_edges(typ, rank)
+        one = Fraction(1)
+        tokens = data['summands'][0]['state'].split()
+        red_labels = [{int(tok[1:]): 1} for tok in tokens if tok[0] == 'W']
+        t = {}
+        for e in adj:
+            i, j = sorted(e)
+            t[(i, j)] = t[(j, i)] = one
+        self.A = ref.Alg(adj, red_labels, {i: one for i in range(1, rank + 1)}, t,
+                         {i: one for i in range(1, rank + 1)})
+        self.states = [ref.parse_state(data['summands'][0]['state'])]
+        self.words = FastWords(len(self.states[0]))
+
+    cross_degree = Certificate.cross_degree
+    word_degree = Certificate.word_degree
+
+
+def state_distance(alg, y, z):
+    """The length of a shortest crossing word between the states (None if there is none)."""
+    ws = alg.words.basis(z, y)
+    return min(len(w) for w in ws) if ws else None
+
+
+class Reducer:
+    """Factorizations `e_Y = sum_i c_i (v_i ; u_i)` through given states Z, by integer linear
+    algebra in degree 0 of `e_Y A e_Y` (normal forms of the reference normalizer).  A
+    factorization is a list of terms `(c, v, u, z)`: time-order words `v` from Y to Z and `u`
+    from Z back to Y."""
+
+    def __init__(self, alg):
+        self.alg, self.A = alg, alg.A
+        self.nf_cache, self.near_cache, self.factor_cache = {}, {}, {}
+
+    def nf(self, y, ops):
+        key = (y, ops)
+        if key not in self.nf_cache:
+            self.nf_cache[key] = {o: c for (_, o), c in
+                                  elt_to_int(self.A.normalize({(y, ops): Fraction(1)})).items()}
+        return self.nf_cache[key]
+
+    def words_with_dots(self, x, z, k):
+        """Time-order words from `x` to `z`: `k` dots at `x`, then a conormal crossing word;
+        with their degrees."""
+        black = [p for p, d in enumerate(x) if d[0] == 'b']
+        out = []
+        for w in self.alg.words.basis(z, x):
+            dw = self.alg.word_degree(x, w) + 2 * k
+            for e in monomials(black, len(x), k):
+                out.append((tuple(('d', p) for p in mono_dots(e)) + tuple(('c', q) for q in w),
+                            dw))
+        return out
+
+    def products(self, y, z):
+        """All pairs `(v, u)` (v : y -> z, u : z -> y, basis elements with dots) with
+        `deg v + deg u = 0`.  The number of dots is bounded by the degrees of the words."""
+        vw = self.alg.words.basis(z, y)
+        uw = self.alg.words.basis(y, z)
+        if not vw or not uw:
+            return []
+        dmin = (min(self.alg.word_degree(y, w) for w in vw)
+                + min(self.alg.word_degree(z, w) for w in uw))
+        out = []
+        for kv in range(max(0, -dmin // 2) + 1):
+            for ku in range(max(0, -dmin // 2) + 1 - kv):
+                us = self.words_with_dots(z, y, ku)
+                for v, dv in self.words_with_dots(y, z, kv):
+                    out += [(v, u) for u, du in us if dv + du == 0]
+        return out
+
+    def free_double_crossing(self, y, allowed):
+        """`psi_k psi_k = e_y` through an allowed neighbour, or None."""
+        for k in range(len(y) - 1):
+            z = cross_state(y, k)
+            if z != y and z in allowed and self.nf(y, (('c', k), ('c', k))) == {(): 1}:
+                return [(1, (('c', k),), (('c', k),), z)]
+        return None
+
+    def solve(self, y, zs):
+        prods = [(v, u, z) for z in zs for v, u in self.products(y, z)]
+        if not prods:
+            return None
+        solver = IntSolver([self.nf(y, v + u) for v, u, _ in prods])
+        sol = solver.solve({(): 1})
+        if sol is None:
+            return None
+        return sorted((c,) + prods[j] for j, c in sol.items())
+
+    def near_states(self, y, near):
+        """The states at distance 1 to `near` from y (adjacent swaps; cached)."""
+        key = (y, near)
+        if key not in self.near_cache:
+            seen, layer = {y}, {y}
+            for _ in range(near):
+                layer = {cross_state(x, k) for x in layer for k in range(len(x) - 1)} - seen
+                seen |= layer
+            self.near_cache[key] = frozenset(seen - {y})
+        return self.near_cache[key]
+
+    def factor(self, y, allowed, near=2, full=True):
+        """A factorization of e_y through the set `allowed`: a free double crossing, else a
+        solve over the allowed states at distance <= `near`, else (if `full`) over all of them.
+        Returns (terms, method) or None.  The first two stages are cached."""
+        allowed = set(allowed) - {y}
+        if not allowed:
+            return None
+        close = frozenset(allowed) & self.near_states(y, near)
+        key = (y, close)
+        if key not in self.factor_cache:
+            f = self.free_double_crossing(y, close)
+            if f:
+                f = (f, 'free double crossing')
+            elif close:
+                f = self.solve(y, sorted(close))
+                f = f and (f, 'solve, %d states at distance <= %d' % (len(close), near))
+            self.factor_cache[key] = f or None
+        f = self.factor_cache[key]
+        if f is None and full and len(close) < len(allowed):
+            zs = sorted(z for z in allowed if state_distance(self.alg, y, z) is not None)
+            f = self.solve(y, zs)
+            f = f and (f, 'solve, %d states' % len(zs))
+        return f or None
+
+    def verify(self, y, terms, allowed):
+        """Normal form of the sum is e_y; every word returns to y and passes through an allowed
+        state.  `terms` are pairs (c, time-order word)."""
+        acc = {}
+        for c, ops in terms:
+            assert self.A.end(y, ops) == y, 'word does not return'
+            st, seen = y, False
+            for op in ops:
+                st = self.A.after(st, op)
+                seen = seen or st in allowed
+            assert seen, 'word avoids the allowed states'
+            for o, c2 in self.nf(y, ops).items():
+                acc[o] = acc.get(o, 0) + c * c2
+        assert {o: c for o, c in acc.items() if c} == {(): 1}, 'not a factorization of e_y'
+
+
+def state_orders(states, seeds=(0, 1, 2)):
+    """Orderings of the states, in which candidates for new base states are taken."""
+    import random
+
+    def adjacent_equal(y):
+        return sum(1 for a, b in zip(y, y[1:]) if a[0] == 'b' and a == b)
+
+    def black_run(y):
+        best = run = 0
+        for d in y:
+            run = run + 1 if d[0] == 'b' else 0
+            best = max(best, run)
+        return best
+
+    orders = {'sorted': list(states),
+              'equal-adjacent-first': sorted(states, key=lambda y: -adjacent_equal(y)),
+              'one-side-first': sorted(states, key=lambda y: -black_run(y)),
+              'non-violated-first': sorted(states, key=is_violated)}
+    for seed in seeds:
+        sh = list(states)
+        random.Random(seed).shuffle(sh)
+        orders['random%d' % seed] = sh
+    return orders
+
+
+class Selection:
+    """Selection of base states.  A state is *resolved* when its identity factors through
+    resolved states (or it is a base state); since factorizations compose, it then factors
+    through base states.  Resolved acyclically (kind A): through acyclic resolved states, the
+    base states with a homotopy being acyclic.  Resolved exactly (kind E): the state is not
+    violated and factors through any resolved states.  A state whose resolution is exact can
+    later be upgraded to acyclic."""
+
+    def __init__(self, reducer, states, kind_of, near=2, full=True, log=None):
+        self.reducer, self.states, self.kind_of = reducer, states, kind_of
+        self.near, self.full, self.log = near, full, log
+        self.base = {}
+        self.acyc, self.exact = set(), set()
+        self.steps = {}
+
+    def add_base(self, y):
+        k = self.kind_of(y)
+        assert k in ('homotopy', 'comparison'), ('no witness at a base state', y)
+        self.base[y] = k
+        self.steps.pop(y, None)
+        if k == 'homotopy':
+            self.acyc.add(y)
+            self.exact.discard(y)
+        else:
+            self.exact.add(y)
+
+    def close_pass(self, full, deadline):
+        """One pass over the unresolved states.  Returns (changed, in time)."""
+        changed = False
+        for y in self.states:
+            if deadline is not None and time.time() > deadline:
+                return changed, False
+            if y in self.acyc:
+                continue
+            f = self.reducer.factor(y, self.acyc, self.near, full)
+            if f is not None:
+                self.steps[y] = ('A',) + f
+                self.acyc.add(y)
+                self.exact.discard(y)
+                changed = True
+            elif y not in self.exact and not is_violated(y):
+                f = self.reducer.factor(y, self.acyc | self.exact, self.near, full)
+                if f is not None:
+                    self.steps[y] = ('E',) + f
+                    self.exact.add(y)
+                    changed = True
+        return changed, True
+
+    def close(self, deadline=None):
+        """Resolve states until nothing changes: passes with the cached near solves, then a
+        pass with full solves (if enabled), repeated.  Returns False if the deadline passed."""
+        while True:
+            changed, ok = self.close_pass(False, deadline)
+            if not ok:
+                return False
+            if changed:
+                continue
+            if not self.full:
+                return True
+            changed, ok = self.close_pass(True, deadline)
+            if not ok:
+                return False
+            if not changed:
+                return True
+
+    def reset(self, base):
+        self.base, self.acyc, self.exact, self.steps = {}, set(), set(), {}
+        for y in base:
+            self.add_base(y)
+
+    def covers(self):
+        return len(self.acyc | self.exact) == len(self.states)
+
+    def prune(self):
+        """Drop base states (latest first) while the closure of the others still resolves every
+        state."""
+        for b in list(self.base)[::-1]:
+            keep = dict(self.base)
+            self.reset([z for z in keep if z != b])
+            self.close()
+            if self.covers():
+                if self.log:
+                    self.log('pruned %s (%d base states)' % (state_str(b), len(self.base)))
+            else:
+                self.reset(list(keep))
+                self.close()
+
+    def run(self, order, time_limit=None):
+        """Add base states from `order` until every state is resolved.  Returns whether it
+        finished within the time limit."""
+        deadline = None if time_limit is None else time.time() + time_limit
+        t0 = time.time()
+        for y in order:
+            if y in self.acyc or y in self.exact:
+                continue
+            self.add_base(y)
+            ok = self.close(deadline)
+            if self.log:
+                self.log('base %d: %-55s %-10s resolved %d/%d (%.0fs)' % (
+                    len(self.base), state_str(y), self.base[y],
+                    len(self.acyc | self.exact), len(self.states), time.time() - t0))
+            if not ok:
+                return False
+        return True
+
+    def expand(self, y, memo=None):
+        """The factorization of e_y through base states, by composing the resolution steps:
+        a dict (v, u) -> coeff with v from y to a base state and u back."""
+        memo = {} if memo is None else memo
+        if y not in memo:
+            out = defaultdict(int)
+            for c, v, u, z in self.steps[y][1]:
+                if z in self.base:
+                    out[(v, u)] += c
+                else:
+                    for (v2, u2), c2 in self.expand(z, memo).items():
+                        out[(v + v2, u2 + u)] += c * c2
+            memo[y] = {k: c for k, c in out.items() if c}
+        return memo[y]
+
+    def reductions(self):
+        """state -> (kind, terms (c, word), method) for every non-base state, verified."""
+        memo, out = {}, {}
+        for y in self.states:
+            if y in self.base:
+                continue
+            kind = self.steps[y][0]
+            terms = sorted((c, v + u) for (v, u), c in self.expand(y, memo).items())
+            allowed = {z for z, k in self.base.items() if kind == 'E' or k == 'homotopy'}
+            self.reducer.verify(y, terms, allowed)
+            out[y] = (kind, terms, self.steps[y][2])
+        return out
+
+
+def choose_base(reducer, states, kind_of, orders, near=2, full=True, prune=True,
+                time_limit=None, log=print):
+    """Run the selection for each ordering; keep the smallest base (then the fewest terms).
+    Returns (selection, reductions, table of (name, size before pruning, size, seconds,
+    finished))."""
+    best, table = None, []
+    for name, order in orders.items():
+        t0 = time.time()
+        sel = Selection(reducer, states, kind_of, near, full)
+        done = sel.run(order, time_limit)
+        n0 = len(sel.base)
+        if done and prune:
+            sel.prune()
+        table.append((name, n0, len(sel.base), round(time.time() - t0, 1), done))
+        log('ordering %-22s base %3d -> %3d  %6.1fs%s' % (
+            name, n0, len(sel.base), time.time() - t0, '' if done else
+            '  (time limit: %d of %d states resolved)' % (len(sel.acyc | sel.exact),
+                                                          len(states))))
+        if not done:
+            continue
+        reds = sel.reductions()
+        key = (len(sel.base), sum(len(r[1]) for r in reds.values()))
+        if best is None or key < best[0]:
+            best = (key, sel, reds)
+    if best is None:
+        return None, None, table
+    return best[1], best[2], table
+
+
+def reductions_json(states, reds):
+    out = []
+    for y in states:
+        if y in reds:
+            out.append([strands_json(y), sorted([c, strands_json(y), lean_gens(ops)]
+                                                for c, ops in reds[y][1])])
+    return out
+
+
+def write_reductions(path, states, reds):
+    with open(path, 'w') as f:
+        json.dump(dict(reductions=reductions_json(states, reds)), f, separators=(',', ':'),
+                  sort_keys=True)
+        f.write('\n')
+
+
+def cup_class(alg, y0):
+    """The states reachable from y0 by free double crossings (for the estimate mode)."""
+    A = alg.A
+    seen, todo = {y0}, [y0]
+    while todo:
+        y = todo.pop()
+        for k in range(len(y) - 1):
+            z = cross_state(y, k)
+            if z not in seen and z != y and not ref.sub(
+                    A.normalize({(y, (('c', k), ('c', k))): Fraction(1)}),
+                    {(y, ()): Fraction(1)}):
+                seen.add(z)
+                todo.append(z)
+    return seen
+
+
+# ---------------------------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------------------------
 
@@ -1017,7 +1439,14 @@ module
 """
 
 
-def lean_states_module(prefix, structure, title, nverts, nred, j):
+def file_digest(path):
+    """The SHA-256 hash of a file, for the generated modules: Lake does not track the data files,
+    so a generated module records their hashes and is rebuilt when they change."""
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def lean_states_module(prefix, structure, title, nverts, nred, j, digest):
     """The Lean module that reads `states_NNN.json` and checks its witnesses."""
     name, data = 'States%03d' % j, 'states_%03d.json' % j
     return LEAN_HEADER + """
@@ -1033,6 +1462,10 @@ at these states (contracting homotopies, or comparisons with the Koszul complex)
 the file `{data}`, next to this file, and checked in compiled code (`native_decide`): **the
 theorem of this file depends on an axiom that `native_decide` adds for it**, that is, on the
 correctness of the Lean compiler.
+
+Lake does not track the data file. Its SHA-256 hash at the time of generation is recorded here,
+so that this module is rebuilt when the data is regenerated:
+`{digest}`
 -/
 
 @[expose] public section
@@ -1043,22 +1476,24 @@ namespace {prefix}.{name}
 def witnesses : List (RawStateWitness ℤ (Fin {nverts}) {nred}) :=
   witnessesOfString (finOfNat? {nverts}) (include_str "{data}")
 
-/-- The witnesses pass `checkStateWitnesses` at their states. This is a compiled evaluation: it
-depends on an axiom that `native_decide` adds for it. -/
-theorem checkStateWitnesses_witnesses : checkStateWitnesses paramsOne {structure} fuel cert
-    witnesses (witnesses.map (·.state)) = true := by
+/-- Every witness passes `checkStateWitness`. This is a compiled evaluation: it depends on an
+axiom that `native_decide` adds for it. -/
+theorem all_checkStateWitness_witnesses :
+    witnesses.all (checkStateWitness paramsOne {structure} fuel cert) = true := by
   native_decide
 
 end {prefix}.{name}
 """.format(prefix=prefix, structure=structure, title=title, data=data, name=name,
-           nverts=nverts, nred=nred)
+           nverts=nverts, nred=nred, digest=digest)
 
 
-def lean_resolution_module(prefix, structure, title, nverts, nred, first_state, nchunks, nstates):
+def lean_resolution_module(prefix, structure, title, nverts, nred, first_state, nchunks, nstates,
+                           nbase, digests):
     """The Lean module that assembles the checks into the projective resolution."""
     mods = ['%s.States%03d' % (prefix, j) for j in range(nchunks)]
     chunks = c2l.wrap('  [' + ', '.join('States%03d.witnesses' % j for j in range(nchunks)) + ']')
-    thms = ',\n    '.join('States%03d.checkStateWitnesses_witnesses' % j for j in range(nchunks))
+    thms = ',\n    '.join('List.all_eq_true.1 States%03d.all_checkStateWitness_witnesses w hw' % j
+                          for j in range(nchunks))
     return LEAN_HEADER + """
 {imports}
 meta import KLRW.Certificate.Json
@@ -1075,12 +1510,23 @@ projective resolution of `A e_X / A f A e_X`, where `X` is the object of the fir
 (`cupObject`) and `f` is the violated idempotent: the left ideal generated by `e_X` in the
 quotient of `A` by the two-sided ideal of `f`.
 
+There are {nstates} states. The witnesses of exactness (contracting homotopies, or comparisons
+with the Koszul complex) are given at {nbase} base states only (in the modules `States000`,
+...). At every other state, the file `reductions.json` gives a factorization of the identity
+through base states (`KLRW/Certificate/StateReduction.lean`).
+
 The proof evaluates, in compiled code (`native_decide`), the check `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the checks of the witnesses of exactness at all
-{nstates} states (in the modules `States000`, ...), and the test that these states are all the
+factorizations of `factorizations.json`), the checks of the witnesses, the checks of the
+reductions, and the test that the states of the witnesses and of the reductions are all the
 states. **So `isExactAt_cert` and `projectiveResolution` depend on the axioms that
 `native_decide` adds for these evaluations**, that is, on the correctness of the Lean
 compiler.
+
+Lake does not track the data files. The SHA-256 hashes of `factorizations.json` and of
+`reductions.json` at the time of generation are recorded here, so that this module is rebuilt
+when the data is regenerated:
+`{digest_fac}`
+`{digest_red}`
 -/
 
 @[expose] public section
@@ -1109,32 +1555,48 @@ theorem checkDegreeZero_cert :
     checkDegreeZero paramsOne {structure} fuel cert factorizations = true := by
   native_decide
 
-/-- The lists of witnesses of exactness, one for each file of states. -/
+/-- The lists of witnesses of exactness at the base states, one for each file of states. -/
 def witnessChunks : List (List (RawStateWitness ℤ (Fin {nverts}) {nred})) :=
 {chunks}
 
-/-- Every state with the strands of `cupState` has a witness. This is a compiled evaluation: it
-depends on an axiom that `native_decide` adds for it. -/
-theorem all_allStates_witnessChunks : ((allStates {structure} cupState).all fun s =>
-    witnessChunks.any fun ws => (ws.map (·.state)).contains s) = true := by
-  native_decide
+/-- The witnesses of exactness at the base states. -/
+def witnesses : List (RawStateWitness ℤ (Fin {nverts}) {nred}) := witnessChunks.flatten
 
-/-- Every list of witnesses passes `checkStateWitnesses` at its states. This depends on the
-`native_decide` axioms of the modules `States000`, .... -/
-theorem checkStateWitnesses_of_mem_witnessChunks :
-    ∀ ws ∈ witnessChunks, checkStateWitnesses paramsOne {structure} fuel cert ws
-      (ws.map (·.state)) = true := by
-  intro ws hws
+/-- The reductions of the other states to the base states, read from the file
+`reductions.json`. -/
+def reductions : List (RawStateReduction ℤ (Fin {nverts}) {nred}) :=
+  reductionsOfString (finOfNat? {nverts}) (include_str "reductions.json")
+
+/-- Every witness passes `checkStateWitness`. This depends on the `native_decide` axioms of the
+modules `States000`, .... -/
+theorem checkStateWitness_of_mem_witnesses :
+    ∀ w ∈ witnesses, checkStateWitness paramsOne {structure} fuel cert w = true := by
+  intro w hw
+  obtain ⟨ws, hws, hw⟩ := List.mem_flatten.1 hw
   simp only [witnessChunks, List.mem_cons, List.not_mem_nil, or_false] at hws
   rcases hws with {rfls}
   exacts [{thms}]
+
+/-- Every reduction passes `checkStateReduction`, through the base states. This is a compiled
+evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem all_checkStateReduction_reductions :
+    reductions.all (checkStateReduction paramsOne {structure} fuel (acyclicStates witnesses)
+      (witnesses.map (·.state))) = true := by
+  native_decide
+
+/-- Every state with the strands of `cupState` has a witness or a reduction. This is a compiled
+evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem all_allStates_witnesses_reductions : ((allStates {structure} cupState).all fun s =>
+    (witnesses.map (·.state)).contains s || (reductions.map (·.state)).contains s) = true := by
+  native_decide
 
 /-- The complexes of morphisms from all objects into the complex of the certificate are exact
 in positive degrees, and in degree `0` at the violated objects. This depends on `native_decide`
 axioms (see the module docstring). -/
 theorem isExactAt_cert (Y : KLRWObject {structure}) : cert.IsExactAt check_cert Y :=
-  isExactAt_of_forall_checkStateWitnesses check_cert checkStateWitnesses_of_mem_witnessChunks
-    isValid_cupState all_allStates_witnessChunks Y
+  isExactAt_of_checkStateReductions check_cert checkStateWitness_of_mem_witnesses
+    (List.all_eq_true.1 all_checkStateReduction_reductions) isValid_cupState
+    all_allStates_witnesses_reductions Y
 
 /-- **The projective resolution of the certificate for {title}.** The complex of projective
 left modules of the certificate is a projective resolution of the left ideal generated by `e_X`
@@ -1161,21 +1623,42 @@ end {prefix}
            imports='\n'.join('public import ' + m for m in mods),
            meta_imports='\n'.join('meta import ' + m for m in mods),
            state=lean_state(first_state), chunks=chunks, thms=thms, nstates=nstates,
-           rfls=' | '.join(['rfl'] * nchunks))
+           nbase=nbase, rfls=' | '.join(['rfl'] * nchunks),
+           digest_fac=digests[0], digest_red=digests[1])
 
 
-def write_lean_modules(directory, prefix, structure, title, nverts, cert, nchunks, nstates):
-    """Write `StatesNNN.lean` for every chunk and `Resolution.lean` into `directory`."""
+def write_lean_modules(directory, prefix, structure, title, nverts, cert, nchunks, nstates,
+                       nbase):
+    """Write `StatesNNN.lean` for every chunk and `Resolution.lean` into `directory`, which
+    already holds the data files. Chunk files of an earlier run with more chunks are removed."""
     nred = sum(1 for d in cert.states[0] if d[0] == 'r')
+    for name in sorted(os.listdir(directory)):
+        m = re.fullmatch(r'(?:states_(\d{3})\.json|States(\d{3})\.lean)', name)
+        if m and int(m.group(1) or m.group(2)) >= nchunks:
+            os.remove(os.path.join(directory, name))
+            print('removed stale %s' % name)
     for j in range(nchunks):
+        digest = file_digest(os.path.join(directory, 'states_%03d.json' % j))
         with open(os.path.join(directory, 'States%03d.lean' % j), 'w') as f:
-            f.write(lean_states_module(prefix, structure, title, nverts, nred, j))
+            f.write(lean_states_module(prefix, structure, title, nverts, nred, j, digest))
+    digests = [file_digest(os.path.join(directory, name))
+               for name in ('factorizations.json', 'reductions.json')]
     text = lean_resolution_module(prefix, structure, title, nverts, nred, cert.states[0],
-                                  nchunks, nstates)
+                                  nchunks, nstates, nbase, digests)
     for ln in text.split('\n'):
         assert len(ln) <= 100, 'line too long: ' + ln
     with open(os.path.join(directory, 'Resolution.lean'), 'w') as f:
         f.write(text)
+
+
+def lean_modules_from_args(ap, args, cert, nbase, nstates):
+    """`--lean-prefix`: write the Lean modules for the data in `--json-dir`."""
+    if not args.json_dir:
+        ap.error('--lean-prefix needs --json-dir')
+    nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
+    write_lean_modules(args.json_dir, args.lean_prefix, args.lean_structure,
+                       args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
+                       (nbase + args.chunk - 1) // args.chunk, nstates, nbase)
 
 
 def validate_conversion(sc, samples=20, seed=0):
@@ -1205,6 +1688,92 @@ def _worker(args):
     return res
 
 
+def selected_orders(args, states):
+    orders = state_orders(states)
+    if args.orders:
+        orders = {k: orders[k] for k in args.orders.split(',')}
+    return orders
+
+
+def reduce_estimate(args):
+    """`--reduce-estimate`: the selection of base states from the algebra alone."""
+    t0 = time.time()
+    alg = Algebra(args.json)
+    states = all_states(alg.states[0])
+    cups = cup_class(alg, alg.states[0])
+    print('%d states; free-crossing class of the first state (counted as cup states): %d'
+          % (len(states), len(cups)), flush=True)
+
+    def kind_of(y):
+        return 'comparison' if y in cups else 'homotopy'
+
+    def log(msg):
+        print('  [%.0fs] %s' % (time.time() - t0, msg), flush=True)
+
+    reducer = Reducer(alg)
+    for name, order in selected_orders(args, states).items():
+        sel = Selection(reducer, states, kind_of, args.near, not args.near_only, log=log)
+        done = sel.run(order, args.time_limit)
+        print('ordering %s: %s, base %d, resolved %d of %d, %.0fs' % (
+            name, 'finished' if done else 'time limit', len(sel.base),
+            len(sel.acyc | sel.exact), len(states), time.time() - t0), flush=True)
+
+
+def reduce_main(ap, args, cert):
+    """`--reduce`: base states, their witnesses, and the reductions of all other states."""
+    if not args.all:
+        raise SystemExit('--reduce needs --all')
+    t0 = time.time()
+    alg = Algebra(args.json)
+    states = all_states(cert.states[0])
+    results = {}
+
+    def kind_of(y):
+        if y not in results:
+            results[y] = run_state(cert, y, homology=not args.no_homology)[0]
+        return results[y]['kind']
+
+    sel, reds, table = choose_base(Reducer(alg), states, kind_of, selected_orders(args, states),
+                                   args.near, not args.near_only, not args.no_prune,
+                                   args.time_limit)
+    if sel is None:
+        raise SystemExit('no ordering finished')
+    base = [y for y in states if y in sel.base]
+    print('base (%d states):' % len(base))
+    for y in base:
+        print('  %-55s %s' % (state_str(y), sel.base[y]))
+    kinds = defaultdict(int)
+    for k, _, _ in reds.values():
+        kinds[k] += 1
+    print('reductions: %s; terms max %d, words max %d; total %.1fs' % (
+        dict(kinds), max(len(r[1]) for r in reds.values()),
+        max(len(o) for r in reds.values() for _, o in r[1]), time.time() - t0))
+    source = os.path.basename(args.json)
+    base_results = [results[y] for y in base]
+    if args.reductions:
+        write_reductions(args.reductions, states, reds)
+    if args.json_out:
+        write_json(args.json_out, source, base_results)
+    if args.json_dir:
+        os.makedirs(args.json_dir, exist_ok=True)
+        write_factorizations(os.path.join(args.json_dir, 'factorizations.json'),
+                             factorizations(cert))
+        write_reductions(os.path.join(args.json_dir, 'reductions.json'), states, reds)
+        for j in range(0, len(base_results), args.chunk):
+            write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
+                       source, base_results[j:j + args.chunk])
+    if args.lean_prefix:
+        lean_modules_from_args(ap, args, cert, len(base_results), len(states))
+    if args.summary:
+        summ = dict(orderings=[list(t) for t in table],
+                    base=[[state_str(y), sel.base[y]] for y in base],
+                    reductions=[[state_str(y), reds[y][0], len(reds[y][1]), reds[y][2]]
+                                for y in states if y in reds],
+                    witnesses=[{k: v for k, v in r.items() if k not in DATA_KEYS}
+                               for r in base_results])
+        json.dump(summ, open(args.summary, 'w'), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('json')
@@ -1229,11 +1798,32 @@ def main():
     ap.add_argument('--lean-title', help='the case, for the docstrings, e.g. "`sl₄`, `ω₂`"')
     ap.add_argument('--lean-vertices', type=int, help='number of vertices of the Dynkin diagram '
                     '(default: the largest colour of a black strand)')
+    ap.add_argument('--reduce', action='store_true',
+                    help='with --all: select base states, compute witnesses only there, and '
+                    'write reductions.json (factorizations of the other identities)')
+    ap.add_argument('--reduce-estimate', action='store_true',
+                    help='only the selection of base states, without the complex: every state '
+                    'outside the free-crossing class of the first state counts as acyclic')
+    ap.add_argument('--orders', help='comma-separated orderings for --reduce (default: all of '
+                    'sorted, equal-adjacent-first, one-side-first, non-violated-first, '
+                    'random0, random1, random2)')
+    ap.add_argument('--near', type=int, default=2,
+                    help='--reduce: first try base states within this crossing distance')
+    ap.add_argument('--near-only', action='store_true',
+                    help='--reduce: never solve over all base states at once')
+    ap.add_argument('--no-prune', action='store_true', help='--reduce: skip pruning')
+    ap.add_argument('--time-limit', type=float, help='--reduce: seconds per ordering')
+    ap.add_argument('--reductions', help='JSON file for the reductions (also written as '
+                    'reductions.json in --json-dir)')
     ap.add_argument('--validate', action='store_true', help='validate the basis conversion')
     ap.add_argument('--no-homology', action='store_true')
     ap.add_argument('--jobs', type=int, default=1)
     args = ap.parse_args()
+    if args.reduce_estimate:
+        return reduce_estimate(args)
     cert = Certificate(args.json)
+    if args.reduce:
+        return reduce_main(ap, args, cert)
     if args.factorizations or args.json_dir:
         facs = factorizations(cert, args.force_general)
         for a, y, method in facs:
@@ -1288,13 +1878,12 @@ def main():
         for j in range(0, len(results), args.chunk):
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
                        source, results[j:j + args.chunk])
+        if args.all:
+            write_reductions(os.path.join(args.json_dir, 'reductions.json'), states, {})
         if args.lean_prefix:
             if not args.all or any(r['kind'] == 'error' for r in results):
                 ap.error('--lean-prefix needs --all and witnesses at all states')
-            nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
-            write_lean_modules(args.json_dir, args.lean_prefix, args.lean_structure,
-                               args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
-                               (len(results) + args.chunk - 1) // args.chunk, len(results))
+            lean_modules_from_args(ap, args, cert, len(results), len(results))
     if args.summary:
         summ = [{k: v for k, v in r.items() if k not in DATA_KEYS} for r in results]
         json.dump(summ, open(args.summary, 'w'), indent=1)

@@ -28,6 +28,8 @@ $D h + h D = G$ is a finite check. At most objects such a homotopy exists.
 $S$ on which the dots act by zero. There a comparison with the Koszul complex of the dots, which
 is exact, takes the place of the homotopy.
 \end{itemize}
+Homotopies and comparisons are needed at a few objects only: at the others, exactness follows
+from a factorization of the identity through these few.
 A last check identifies the cokernel of $P_1 \to P_0$ with $L_X$.
 
 \section{The complex of left modules}
@@ -228,29 +230,100 @@ not give exactness in degree $0$. The states of the objects are the valid permut
 valid state, a finite list.
 \end{definition}
 
+A witness is expensive to check, and there are many states. But most states do not need a
+witness of their own.
+
+\begin{theorem}[Exactness from a factorization of the identity]
+\lean{CategoryTheory.IdempotentSumComplex.IsExactInDegree,
+  CategoryTheory.IdempotentSumComplex.homologyAnnihilator,
+  CategoryTheory.IdempotentSumComplex.comp_mem_homologyAnnihilator,
+  CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id}
+\label{CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id}
+\leanok
+Let $T$ be a complex of formal direct summands in a linear category, and let $Y$ be an object
+whose identity is a linear combination
+\[
+  1_Y = \sum_i c_i \, u_i \circ v_i , \qquad v_i : Y \to Z_i , \quad u_i : Z_i \to Y ,
+\]
+of composites through objects $Z_i$. If the complexes of morphisms from the $Z_i$ into $T$ are
+exact in degree $n$, then so is the complex of morphisms from $Y$.
+\end{theorem}
+\begin{proof}
+\leanok
+The endomorphisms $e$ of $Y$ for which $z \circ e$ is a boundary for every cycle $z$ of degree
+$n$ form a submodule. It contains $u \circ v$ for $v : Y \to Z$ and $u : Z \to Y$ if the complex
+of morphisms from $Z$ is exact in degree $n$: the family $z \circ u$ is a cycle at $Z$, so
+$z \circ u = D w$, and $z \circ u \circ v = D (w \circ v)$. So it contains $1_Y$.
+\end{proof}
+
+For example, two neighbouring black strands whose labels are not joined by an edge can be crossed
+twice, so the identity of a state factors through the state with these strands exchanged. For
+labels $i$ and $j$ joined by an edge, the identity of $(i, j, i)$ is the difference of the two
+triple crossings, up to sign, and these factor through $(j, i, i)$ and $(i, i, j)$.
+
+\begin{definition}[Reductions of states]
+\lean{KLRW.Certificate.RawStateReduction, KLRW.Certificate.passesThrough,
+  KLRW.Certificate.checkStateReduction, KLRW.Certificate.acyclicStates}
+\label{KLRW.Certificate.checkStateReduction}
+\leanok
+\uses{KLRW.Certificate.checkStateWitness,
+  KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+A reduction of a state $Y$ is a raw element. Its check, relative to a list of \emph{base states}
+with witnesses: all its words go from $Y$ to $Y$; it straightens to $e_Y$; and each of its words
+passes through a base state, that is, the state reached after some of its first generators is
+in the list. If $Y$ is violated, only base states with a contracting homotopy are allowed,
+because a comparison with the Koszul complex does not give exactness in degree $0$.
+\end{definition}
+
+\begin{theorem}[Soundness of the reduction check]
+\lean{KLRW.Certificate.isExactInDegree_of_all_passesThrough,
+  KLRW.Certificate.isExactAt_of_checkStateReduction,
+  KLRW.Certificate.isExactAt_of_checkStateReductions}
+\label{KLRW.Certificate.isExactAt_of_checkStateReductions}
+\leanok
+\uses{KLRW.Certificate.checkStateReduction,
+  CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id,
+  KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
+  KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
+Let every witness of a list pass its check, and let every reduction of a second list pass its
+check relative to the states of the witnesses. If the states of the witnesses and of the
+reductions are all the states, then the complex of morphisms from every object into the complex
+of the certificate is exact in positive degrees, and in degree $0$ at the violated objects.
+\end{theorem}
+\begin{proof}
+\leanok
+A word that passes through a state $Z$ is a composite of a word from $Y$ to $Z$ and a word from
+$Z$ to $Y$. So a reduction that passes its check is a factorization of the identity as in
+Theorem~\ref{CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id}, in each
+degree in which the base states it uses are exact.
+\end{proof}
+
 \begin{theorem}[The projective resolution of a certificate]
 \lean{KLRW.Certificate.isExactAt_of_checkStateWitness,
-  KLRW.Certificate.isExactAt_of_forall_checkStateWitnesses,
   KLRW.Certificate.RawCertificate.projectiveResolution,
   KLRW.Certificate.RawCertificate.projectiveResolutionAt}
 \label{KLRW.Certificate.RawCertificate.projectiveResolution}
 \leanok
 \uses{KLRW.leftProjectiveResolutionOfViolated, KLRW.Certificate.checkDegreeZero,
   KLRW.Certificate.checkStateWitness, KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
-  KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
+  KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison,
+  KLRW.Certificate.isExactAt_of_checkStateReductions}
 Let a certificate pass the check of Chapter~7 and \texttt{checkDegreeZero}, and let every state
-have a witness that passes its check. Then the complex $P_\bullet$ of the certificate is a
-projective resolution of $A e_X / A f A e_X$, for the object $X$ of the first summand.
+have a witness that passes its check, or a reduction to states with such witnesses that passes
+its check. Then the complex $P_\bullet$ of the certificate is a projective resolution of
+$A e_X / A f A e_X$, for the object $X$ of the first summand.
 \end{theorem}
 \begin{proof}
 \leanok
-The witnesses give the hypothesis of Theorem~\ref{KLRW.leftProjectiveResolution} at every object,
-and hypothesis (2) of Theorem~\ref{KLRW.leftProjectiveResolutionOfViolated} at the violated
-objects, which have contracting homotopies. Hypothesis (1) is \texttt{checkDegreeZero}.
+The witnesses and the reductions give the hypothesis of
+Theorem~\ref{KLRW.leftProjectiveResolution} at every object, and hypothesis (2) of
+Theorem~\ref{KLRW.leftProjectiveResolutionOfViolated} at the violated objects. Hypothesis (1)
+is \texttt{checkDegreeZero}.
 \end{proof}
 
-The witnesses are computed by \texttt{scripts/klrw\_homotopy.py}, by integer linear algebra on
-the pieces of fixed degree of the complexes of morphisms, and written as JSON. Lean reads them
+The witnesses and the reductions are computed by \texttt{scripts/klrw\_homotopy.py}, by integer
+linear algebra on the pieces of fixed degree of the complexes of morphisms and of the algebra,
+and written as JSON. Lean reads them
 (\texttt{KLRW/Certificate/Json.lean}); the reader is not trusted either, since its output is
 checked.
 
@@ -265,13 +338,20 @@ checked.
 In type $A_3$ with black strands $\alpha_1 + 2 \alpha_2 + \alpha_3$ and two red strands labeled
 $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex of Chapter~7 ($100$
 summands) is a projective resolution of $A e_X / A f A e_X$ for the cup object
-$X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$. There are $180$ states. At
-$178$ of them the complex of morphisms has a contracting homotopy. The other two are $X$ and the
-state with $\alpha_1$ and $\alpha_3$ exchanged, where the complex is compared with the Koszul
-complex in four variables. One summand of degree $1$ sits at a state that is not violated; its
-component factors through a violated state. The checks are evaluated by compiled code
-(\texttt{native\_decide}), so the statement depends on the correctness of the Lean compiler.
+$X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$. There are $180$ states.
+Witnesses are given at $28$ base states: a contracting homotopy at $27$ of them, and at $X$ a
+comparison with the Koszul complex in four variables. The other $152$ states have reductions:
+$151$ through base states with a homotopy, and the state with $\alpha_1$ and $\alpha_3$
+exchanged through $X$, by a double crossing. One summand of degree $1$ sits at a state that is
+not violated; its component factors through a violated state. The checks are evaluated by
+compiled code (\texttt{native\_decide}), so the statement depends on the correctness of the
+Lean compiler.
 \end{theorem}
+
+Without the reductions, the complex of morphisms has a contracting homotopy at $178$ of the
+$180$ states, and a comparison with the Koszul complex is needed at the two others. Checking
+$28$ witnesses and $152$ reductions takes about a fifth of the time of checking $180$
+witnesses.
 
 \section{What is not formalized yet}
 
@@ -280,6 +360,7 @@ is not yet identified with the cup module of the project, which is being defined
 way. That the resolution is minimal and linear is not stated: the complex is graded
 (Chapter~7), but the grading of the modules $P_n$ is not formalized. The example is over
 $\mathbb{Z}$ with all parameters equal to $1$; for other parameters the data would have to be
-computed with parameters. The number of states grows quickly with the number of strands. To
-check larger cases, the witnesses should be given only at one object in each isomorphism class,
-or at a set of objects through which all identities factor; this reduction is not formalized.
+computed with parameters. The number of states grows quickly with the number of strands: the
+next cases, $\mathfrak{sl}_5$ with $\omega_2$ and $\mathfrak{so}_8$ with $\omega_1$, have
+$5040$ states. With the reductions, the script finds about $140$ and $120$ base states for
+them; their witnesses have not been computed or checked yet.

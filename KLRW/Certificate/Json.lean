@@ -5,18 +5,20 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Resolution
+public import KLRW.Certificate.StateReduction
 public import Lean.Data.Json
 
 /-! # Reading witnesses of exactness from JSON
 
 The witnesses of exactness at the states (`KLRW.Certificate.RawStateWitness`: a contracting
-homotopy or a comparison with the Koszul complex) and the factorizations through violated states
+homotopy or a comparison with the Koszul complex), the reductions of the other states
+(`KLRW.Certificate.RawStateReduction`) and the factorizations through violated states
 (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by `scripts/klrw_homotopy.py`, and
 written as JSON. This file reads them. The reader is not trusted and nothing is proved about it:
-the data it returns is checked by `KLRW.Certificate.checkStateWitnesses` and
-`KLRW.Certificate.checkDegreeZero`. Data that cannot be read gives the empty list, which fails
-these checks.
+the data it returns is checked by `KLRW.Certificate.checkStateWitness`,
+`KLRW.Certificate.checkStateReduction` and `KLRW.Certificate.checkDegreeZero`, and the states of
+the data that was read have to cover all states. Data that cannot be read gives the empty list,
+which fails these checks.
 
 ## Format of the witnesses
 
@@ -39,6 +41,11 @@ list of terms `[coeff, strands, gens]`: a coefficient, the source state of a raw
 generators, in the order of the Lean list (the head is applied last). A generator is an
 integer: `k ≥ 0` is the crossing at the position `k`, and `-(p + 1)` is the dot at the
 position `p`.
+
+## Format of the reductions
+
+A file is an object with a field `"reductions"`, a list of pairs `[strands, elt]`: a state, and
+a raw element in the format of the factorizations.
 -/
 
 @[expose] public section
@@ -166,6 +173,24 @@ def factorizationsOfString (decV : ℕ → Option V) (s : String) : List (RawElt
     let j ← Json.parse s
     (← (← j.getObjVal? "factorizations").getArr?).toList.mapM (rawEltOfJson? decV) :
       Except String (List (RawElt ℤ V numRed))) with
+  | .ok l => l
+  | .error _ => []
+
+/-- Read a reduction of a state: a pair `[strands, elt]`. -/
+def RawStateReduction.ofJson? (decV : ℕ → Option V) (j : Json) :
+    Except String (RawStateReduction ℤ V numRed) := do
+  match (← j.getArr?).toList with
+  | [strands, elt] => pure ⟨← stateOfJson? decV strands, ← rawEltOfJson? decV elt⟩
+  | _ => throw "a reduction is [strands, elt]"
+
+/-- The reductions in the field `"reductions"` of a JSON file. A file that cannot be read gives
+no data. -/
+def reductionsOfString (decV : ℕ → Option V) (s : String) :
+    List (RawStateReduction ℤ V numRed) :=
+  match (do
+    let j ← Json.parse s
+    (← (← j.getObjVal? "reductions").getArr?).toList.mapM (RawStateReduction.ofJson? decV) :
+      Except String (List (RawStateReduction ℤ V numRed))) with
   | .ok l => l
   | .error _ => []
 

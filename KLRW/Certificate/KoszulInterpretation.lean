@@ -51,18 +51,6 @@ precomposition with polynomials in the dots.
 
 @[expose] public section
 
-namespace CategoryTheory.IdempotentSumComplex
-
-variable {C : Type*} [Category C] [Preadditive C] {R : Type*} [Semiring R] [Linear R C]
-variable {T : IdempotentSumComplex C} {Y : C}
-
-lemma homPrecomp_add (u v : Y ⟶ Y) (z : T.HomFrom Y) :
-    homPrecomp R (u + v) z = homPrecomp R u z + homPrecomp R v z := by
-  ext a
-  simp only [homPrecomp_apply, Preadditive.add_comp, Pi.add_apply]
-
-end CategoryTheory.IdempotentSumComplex
-
 namespace KLRW.Certificate
 
 open CategoryTheory IdempotentSumComplex KLRW.Straightening MvPolynomial

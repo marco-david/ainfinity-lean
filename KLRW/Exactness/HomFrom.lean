@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.IdempotentSumComplex
+public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
 
 /-!
@@ -28,8 +29,12 @@ is.
 * `CategoryTheory.IdempotentSumComplex.HomFrom`: families of morphisms from `Y` to the summands.
 * `CategoryTheory.IdempotentSumComplex.homD`, `homIdem`: the differential and the idempotent.
 * `CategoryTheory.IdempotentSumComplex.homRestrict`: the part of a family in one degree.
-* `CategoryTheory.IdempotentSumComplex.homPrecomp`: precomposition with an endomorphism of `Y`,
+* `CategoryTheory.IdempotentSumComplex.homPrecomp`: precomposition with a morphism `Z ⟶ Y`,
   which commutes with the differential and the idempotent.
+* `CategoryTheory.IdempotentSumComplex.IsExactInDegree`: exactness of the complex of morphisms
+  from `Y` in one degree.
+* `CategoryTheory.IdempotentSumComplex.homologyAnnihilator`: the endomorphisms of `Y` that act
+  by zero on the homology in one degree.
 
 ## Main statements
 
@@ -37,6 +42,9 @@ is.
   `homD ∘ h + h ∘ homD = homIdem`, then every cycle in the image of `homIdem` is a boundary.
 * `CategoryTheory.IdempotentSumComplex.exists_homD_eq_of_degree`: the same in one degree, for a
   homotopy that contracts the degrees `n ≥ 1` only.
+* `CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`: if the identity of
+  `Y` is a linear combination of composites through objects at which the complex of morphisms is
+  exact in a degree, then the complex of morphisms from `Y` is exact in that degree.
 -/
 
 @[expose] public noncomputable section
@@ -188,14 +196,14 @@ end CategoryTheory.IdempotentSumComplex
 
 namespace CategoryTheory.IdempotentSumComplex
 
-/-! ### Precomposition with endomorphisms -/
+/-! ### Precomposition -/
 
 variable {C : Type*} [Category C] [Preadditive C] (R : Type*) [Semiring R] [Linear R C]
-variable {T : IdempotentSumComplex C} {Y : C}
+variable {T : IdempotentSumComplex C} {X Y Z : C}
 
-/-- Precomposition with an endomorphism `u` of `Y`, on the families of morphisms from `Y` into
-the summands of `T`: the family `z` becomes the family `u ≫ z a`. -/
-def homPrecomp (u : Y ⟶ Y) : T.HomFrom Y →ₗ[R] T.HomFrom Y where
+/-- Precomposition with a morphism `u : Z ⟶ Y`, from the families of morphisms from `Y` into the
+summands of `T` to those from `Z`: the family `z` becomes the family `u ≫ z a`. -/
+def homPrecomp (u : Z ⟶ Y) : T.HomFrom Y →ₗ[R] T.HomFrom Z where
   toFun z a := u ≫ z a
   map_add' z w := by
     ext a
@@ -206,22 +214,22 @@ def homPrecomp (u : Y ⟶ Y) : T.HomFrom Y →ₗ[R] T.HomFrom Y where
 
 variable {R}
 
-lemma homPrecomp_apply (u : Y ⟶ Y) (z : T.HomFrom Y) (a : T.ι) :
+lemma homPrecomp_apply (u : Z ⟶ Y) (z : T.HomFrom Y) (a : T.ι) :
     homPrecomp R u z a = u ≫ z a := rfl
 
 /-- Precomposition commutes with the differential. -/
-lemma homD_homPrecomp (u : Y ⟶ Y) (z : T.HomFrom Y) :
-    T.homD R Y (homPrecomp R u z) = homPrecomp R u (T.homD R Y z) := by
+lemma homD_homPrecomp (u : Z ⟶ Y) (z : T.HomFrom Y) :
+    T.homD R Z (homPrecomp R u z) = homPrecomp R u (T.homD R Y z) := by
   ext b
   simp only [homD_apply, homPrecomp_apply, Preadditive.comp_sum, Category.assoc]
 
 /-- Precomposition commutes with the idempotent. -/
-lemma homIdem_homPrecomp (u : Y ⟶ Y) (z : T.HomFrom Y) :
-    T.homIdem R Y (homPrecomp R u z) = homPrecomp R u (T.homIdem R Y z) := by
+lemma homIdem_homPrecomp (u : Z ⟶ Y) (z : T.HomFrom Y) :
+    T.homIdem R Z (homPrecomp R u z) = homPrecomp R u (T.homIdem R Y z) := by
   ext a
   simp only [homIdem_apply, homPrecomp_apply, Category.assoc]
 
-lemma homPrecomp_homPrecomp (u w : Y ⟶ Y) (z : T.HomFrom Y) :
+lemma homPrecomp_homPrecomp (u : X ⟶ Z) (w : Z ⟶ Y) (z : T.HomFrom Y) :
     homPrecomp R u (homPrecomp R w z) = homPrecomp R (u ≫ w) z := by
   ext a
   simp only [homPrecomp_apply, Category.assoc]
@@ -231,18 +239,93 @@ lemma homPrecomp_id (z : T.HomFrom Y) : homPrecomp R (𝟙 Y) z = z := by
   ext a
   simp only [homPrecomp_apply, Category.id_comp]
 
-lemma homPrecomp_smul (c : R) (u : Y ⟶ Y) (z : T.HomFrom Y) :
+@[simp]
+lemma homPrecomp_zero (z : T.HomFrom Y) : homPrecomp R (0 : Z ⟶ Y) z = 0 := by
+  ext a
+  simp only [homPrecomp_apply, Limits.zero_comp, Pi.zero_apply]
+
+lemma homPrecomp_add (u v : Z ⟶ Y) (z : T.HomFrom Y) :
+    homPrecomp R (u + v) z = homPrecomp R u z + homPrecomp R v z := by
+  ext a
+  simp only [homPrecomp_apply, Preadditive.add_comp, Pi.add_apply]
+
+lemma homPrecomp_smul (c : R) (u : Z ⟶ Y) (z : T.HomFrom Y) :
     homPrecomp R (c • u) z = c • homPrecomp R u z := by
   ext a
   simp only [homPrecomp_apply, Linear.smul_comp, Pi.smul_apply]
 
-lemma homPrecomp_single [DecidableEq T.ι] (u : Y ⟶ Y) (a : T.ι) (x : Y ⟶ T.obj a) :
+lemma homPrecomp_single [DecidableEq T.ι] (u : Z ⟶ Y) (a : T.ι) (x : Y ⟶ T.obj a) :
     homPrecomp R u (Pi.single (M := fun a => Y ⟶ T.obj a) a x) =
-      Pi.single (M := fun a => Y ⟶ T.obj a) a (u ≫ x) := by
+      Pi.single (M := fun a => Z ⟶ T.obj a) a (u ≫ x) := by
   ext b
   by_cases h : b = a
   · subst h
     simp only [homPrecomp_apply, Pi.single_eq_same]
   · simp only [homPrecomp_apply, Pi.single_eq_of_ne h, Limits.comp_zero]
+
+/-! ### Exactness in one degree, and factorizations of the identity -/
+
+variable (R T) in
+/-- The complex of morphisms from `Y` into `T` is exact in the degree `n`: every cycle of degree
+`n` in the image of the idempotent is the boundary of an element of degree `n + 1` of the
+image. -/
+def IsExactInDegree (Y : C) (n : ℕ) : Prop :=
+  ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ n → z a = 0) → T.homIdem R Y z = z → T.homD R Y z = 0 →
+    ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧ T.homIdem R Y w = w ∧
+      T.homD R Y w = z
+
+variable (R T) in
+/-- The endomorphisms of `Y` that act by zero on the homology in degree `n` of the complex of
+morphisms from `Y` into `T`: precomposition with such an endomorphism maps every cycle of degree
+`n` in the image of the idempotent to the boundary of an element of degree `n + 1` of the image.
+The complex is exact in degree `n` if and only if the identity of `Y` is one of them
+(`isExactInDegree_iff_id_mem`). -/
+def homologyAnnihilator (Y : C) (n : ℕ) : Submodule R (Y ⟶ Y) where
+  carrier := {e | ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ n → z a = 0) → T.homIdem R Y z = z →
+    T.homD R Y z = 0 → ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧
+      T.homIdem R Y w = w ∧ T.homD R Y w = homPrecomp R e z}
+  zero_mem' z _ _ _ := ⟨0, fun _ _ => rfl, map_zero _, by rw [map_zero, homPrecomp_zero]⟩
+  add_mem' {e f} he hf z hn hz hD := by
+    obtain ⟨w, hw, hwi, hwd⟩ := he z hn hz hD
+    obtain ⟨w', hw', hwi', hwd'⟩ := hf z hn hz hD
+    exact ⟨w + w', fun a ha => by rw [Pi.add_apply, hw a ha, hw' a ha, add_zero],
+      by rw [map_add, hwi, hwi'], by rw [map_add, hwd, hwd', homPrecomp_add]⟩
+  smul_mem' c e he z hn hz hD := by
+    obtain ⟨w, hw, hwi, hwd⟩ := he z hn hz hD
+    exact ⟨c • w, fun a ha => by rw [Pi.smul_apply, hw a ha, smul_zero],
+      by rw [map_smul, hwi], by rw [map_smul, hwd, homPrecomp_smul]⟩
+
+lemma mem_homologyAnnihilator_iff {n : ℕ} {e : Y ⟶ Y} : e ∈ T.homologyAnnihilator R Y n ↔
+    ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ n → z a = 0) → T.homIdem R Y z = z →
+      T.homD R Y z = 0 → ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧
+        T.homIdem R Y w = w ∧ T.homD R Y w = homPrecomp R e z :=
+  Iff.rfl
+
+/-- The complex of morphisms from `Y` is exact in degree `n` if and only if the identity of `Y`
+acts by zero on its homology in degree `n`. -/
+lemma isExactInDegree_iff_id_mem {n : ℕ} :
+    T.IsExactInDegree R Y n ↔ 𝟙 Y ∈ T.homologyAnnihilator R Y n := by
+  simp only [IsExactInDegree, mem_homologyAnnihilator_iff, homPrecomp_id]
+
+/-- A composite `Y ⟶ Z ⟶ Y` through an object `Z` at which the complex of morphisms is exact in
+degree `n` acts by zero on the homology in degree `n` of the complex of morphisms from `Y`. -/
+lemma comp_mem_homologyAnnihilator {n : ℕ} (hZ : T.IsExactInDegree R Z n) (v : Y ⟶ Z)
+    (u : Z ⟶ Y) : v ≫ u ∈ T.homologyAnnihilator R Y n := by
+  intro z hn hz hD
+  obtain ⟨w, hw, hwi, hwd⟩ := hZ (homPrecomp R u z)
+    (fun a ha => by rw [homPrecomp_apply, hn a ha, Limits.comp_zero])
+    (by rw [homIdem_homPrecomp, hz]) (by rw [homD_homPrecomp, hD, map_zero])
+  exact ⟨homPrecomp R v w, fun a ha => by rw [homPrecomp_apply, hw a ha, Limits.comp_zero],
+    by rw [homIdem_homPrecomp, hwi], by rw [homD_homPrecomp, hwd, homPrecomp_homPrecomp]⟩
+
+/-- **Exactness from a factorization of the identity.** If the identity of `Y` is a linear
+combination of composites `Y ⟶ Z i ⟶ Y` through objects `Z i` at which the complex of morphisms
+into `T` is exact in degree `n`, then the complex of morphisms from `Y` is exact in degree
+`n`. -/
+theorem IsExactInDegree.of_sum_comp_eq_id {ι : Type*} {s : Finset ι} {n : ℕ} {Z : ι → C}
+    (hZ : ∀ i ∈ s, T.IsExactInDegree R (Z i) n) (c : ι → R) (v : ∀ i, Y ⟶ Z i)
+    (u : ∀ i, Z i ⟶ Y) (h : ∑ i ∈ s, c i • (v i ≫ u i) = 𝟙 Y) : T.IsExactInDegree R Y n :=
+  isExactInDegree_iff_id_mem.2 (h ▸ Submodule.sum_mem _ fun i hi =>
+    Submodule.smul_mem _ _ (comp_mem_homologyAnnihilator (hZ i hi) _ _))
 
 end CategoryTheory.IdempotentSumComplex
