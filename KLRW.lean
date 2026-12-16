@@ -13,6 +13,7 @@ import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
+import KLRW.Flip
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree
