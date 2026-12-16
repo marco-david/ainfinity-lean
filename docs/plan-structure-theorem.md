@@ -226,9 +226,11 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
   algebra, gives 143 and 124 base states for them (one ordering, factorizations through nearby
   states only, no pruning, about 10 minutes each; an upper bound for what the script can
   reach). Their witnesses have not been computed: the complexes have 692 and 554 summands
-  instead of 100, and 8 strands, so each witness is much larger than for `sl₄`. Whether the
-  solver and the Lean check handle a witness of that size is the next thing to measure, on a
-  single base state. Each reduction in these cases is checked by one straightening and should
+  instead of 100, and 8 strands, so each witness is much larger than for `sl₄`. One trial: the
+  solver, on a single base state of `sl₅ ω₂`, did not finish within 15 minutes and was using
+  more than 5 GB of memory when it was stopped (a `sl₄` state takes under a second). So the
+  number of witnesses is no longer the obstacle for these cases; the cost of one witness is,
+  first in the solver and then, not yet measured, in the Lean check. Each reduction in these cases is checked by one straightening and should
   stay cheap, but its factorization is composed from several steps and the number of terms can
   grow (up to 15 terms for `sl₄`).
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
@@ -263,7 +265,7 @@ with real risk. They are not measured.
 | A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
 | A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
 | A5 | Fewer states: factorizations of identities through base states (§5.4, §5.5) | A2 | M | done (`KLRW/Certificate/StateReduction.lean`, `--reduce`); `sl₄ ω₂` uses 28 of 180 states |
-| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | not started; size and time unknown |
+| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | not started; a first trial of the solver on one state did not finish in 15 minutes (§5.5) |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
