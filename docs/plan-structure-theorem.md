@@ -7,8 +7,15 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 
 ## 1. Summary
 
-* Lean can now prove that an exported complex is a complex of projective modules. It cannot yet
-  prove that the complex is exact, that is, that it resolves the cup module `L`.
+*Status, 2026-12-16: the route of §5 is carried out for `sl₄ ω₂`.*
+`KLRW.Certificate.Sl4Omega2.projectiveResolution` is a `CategoryTheory.ProjectiveResolution` of
+the left module `A e_X / A f A e_X` over the KLRW algebra, for the cup object `X`, over `ℤ` with
+all parameters `1`. The general theorem behind it
+(`KLRW.Certificate.RawCertificate.projectiveResolution`) uses only the three standard axioms; the
+example evaluates its finite checks with `native_decide`. What is still open is in §5.5 and §7.
+
+* Lean can prove that an exported complex is a complex of projective modules, and now also that
+  it is exact and resolves `A e_X / A f A e_X`, from data computed by untrusted code.
 * Upstream gets exactness from the literature: the *structure theorem* (item 16) says that the
   minimal resolution of `L` is linear, and the *certificate theorem* (item 12) then identifies it
   with the exported complex by counting. So in the upstream plan the exported differential is
@@ -16,15 +23,13 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 * The structure theorem rests on results whose proofs use quantum groups, canonical bases and
   geometry (perverse sheaves on quiver varieties, Koszul duality). None of this is in Mathlib.
   Formalizing it is not a project of weeks or months. I do not recommend starting it now.
-* There is a second route that needs no literature: check exactness directly, case by case, by a
-  finite computation. Upstream already did this for `sl₄ ω₂` (all 180 states). I recommend
-  building this route first. It gives unconditional theorems for the small cases. It does not
-  scale to the large cases (`sl₇ ω₃`), which would stay conditional on the structure theorem.
-* Both routes need the same foundations: the grading (done), left modules and the cup module
-  (your team), the polynomial representation and the basis theorem (both done, §5.2).
-* §5 is the shortest path I see to a command that produces a verified minimal linear resolution
-  of `L_λ` for a minuscule `λ`. Its one large prerequisite was the basis theorem, which is now
-  proved. What remains is listed in §6.
+* The second route needs no literature: check exactness directly, case by case, by a finite
+  computation. It gives unconditional theorems for the small cases. As implemented it does not
+  scale to the large cases (`sl₇ ω₃`), which would stay conditional on the structure theorem;
+  §5.5 lists what would extend its reach.
+* The foundations it needed are done: the grading, the polynomial representation and the basis
+  theorem, left modules. The cup module is your team's (branch `L_lambda`); the resolved module
+  is stated in the same form and is not yet identified with it.
 
 The decisions I need are in §7.
 
@@ -126,76 +131,93 @@ at `Y` maps basis elements to basis elements, which is the statement over `Pol_Y
 that §5.3 uses. The files are `KLRW/PolynomialRep/` and `KLRW/Basis/`; the blueprint chapter is
 "The basis theorem for the KLRW algebra".
 
-### 5.3 The criterion, state by state
+### 5.3 The criterion, state by state (as implemented)
 
-Fix an object ("state") `Y`. The differential of `P_•` is right multiplication, so it commutes
-with left multiplication by the dots at `Y`. By the basis theorem, `e_Y P_•` is therefore a
-bounded complex of finitely generated free graded `Pol_Y`-modules, with explicit matrices, and
-`P_•` is exact where every `e_Y P_•` is.
+Blueprint chapter "Certificates of projective resolutions" has the statements; the Lean files
+are `KLRW/Exactness/` and `KLRW/Certificate/{Homotopy,HomotopySoundness,Koszul,KoszulSoundness,
+Resolution,Json}.lean`.
 
-1. *States where `L_λ` vanishes.* A bounded exact complex of free modules splits. So the
-   certificate is a `Pol_Y`-linear contracting homotopy `h` with `d h + h d = 1`: finitely many
-   matrices with polynomial entries. Lean checks the matrices of `d` with the existing zero test
-   and the identity `d h + h d = 1` by polynomial arithmetic.
-2. *The support states* (`Y = θ` and the objects obtained from it by commutation moves). Here
-   the homology in degree 0 is `Pol_Y / (y_1, …, y_n)`, so the complex does not split. The
-   certificate is a chain map `g` from the Koszul complex of `y_1, …, y_n` to `e_Y P_•`, and a
-   contracting homotopy of the cone of `g`. Then `g` is a quasi-isomorphism, and the Koszul
-   complex of the variables of a polynomial ring is exact in positive degrees.
-3. *Degree 0.* Every component of `d_1` factors through violated objects, so the image of `d_1`
-   lies in `A f A e`. The certificate gives the factorization and the zero test checks it. (In
-   `sl₄ ω₂`, five of the six summands of `P_1` sit at violated objects. The sixth sits at
-   `(λ, 1, 3, 2, 2, λ*)`, whose idempotent factors through a violated object because the strand
-   `1` passes the red strand freely.) Conversely `A f A e` is the sum of the `A e_X A e` over the
-   violated `X`, and step 1 at `X` gives `e_X A e ⊆ im d_1`. So `coker d_1 = L_λ`. Nothing about
-   the dimension of `L_λ` is needed; step 2 even proves that `e_θ L_λ` has rank one.
+The complex `P_•` of left modules is the direct sum over all objects ("states") `Y` of the
+complexes `Q_Y` of morphisms from `Y` into the certificate (families `z_a : Y ⟶ X_a`, with the
+differential `D` and the idempotent `G`). So `P_•` is exact where every `Q_Y` is
+(`KLRW.leftProjectiveResolution`). By the basis theorem, reflected, `Q_Y` is free over the
+polynomial ring `R_Y` in the dots at `Y`, with basis the pairs (summand `a`, normal word from `Y`
+to `X_a`), and `D`, `G` are `R_Y`-linear.
 
-The summands of the complex are `A g` for idempotents `g` that need not be of the form `e_X`
-(divided powers). Right multiplication by `g` is a `Pol_Y`-linear idempotent `G` on the free
-module `e_Y A e_X`, and the identity to check becomes `d h + h d = G` with `h = G h G`. So no
-basis of `e_Y A g` is needed.
+1. *Contractible states.* The witness gives, for every basis element `b` without dots, a raw
+   family `h(b)` and the expansion of `D b` in the basis. Lean checks, by straightening, the
+   expansion and `D(h b) + h(D b) = G b` (`checkStateHomotopy`). Then `D h + h D = G` for the
+   extension of `h` that commutes with the dots, and every cycle in the image of `G` is a
+   boundary, in every degree, also degree 0. In `sl₄ ω₂` this covers 178 of the 180 states.
+2. *The cup states* (`X` and the states obtained from it by commutation moves; 2 in `sl₄ ω₂`).
+   Here `Q_Y` has homology `R_Y / (y)` in degree 0, so there is no contracting homotopy. The
+   witness is a comparison with the Koszul complex `K` of the dots: chain maps `g : K → Q_Y` and
+   `p : Q_Y → K` and `h` with `D h + h D + g p = G` (`checkKoszulComparison`). The Koszul complex
+   is exact in positive degrees (`MvPolynomial.exists_koszulD_eq`, proved by an explicit
+   contraction; no cones), so `Q_Y` is. This is accepted only at states that are not violated.
+3. *Degree 0.* If the components from degree 1 to degree 0 lie in `A f A`, and `Q_Z` is exact in
+   degree 0 for the violated `Z` (step 1), then the image of `P_1 → P_0 = A e_X` is `A f A e_X`
+   and the cokernel is the left ideal generated by `e_X` in `A / A f A`
+   (`KLRW.leftProjectiveResolutionOfViolated`). Nothing about the dimension of the module is
+   needed. In `sl₄ ω₂`, five of the six summands of degree 1 sit at violated states. The sixth
+   sits at `(λ, 1, 3, 2, 2, λ*)`, which is not violated; its component equals itself precomposed
+   with the double crossing of the strand `1` over the red strand, a word through a violated
+   state. `checkDegreeZero` checks such factorizations on raw words.
 
-Objects that differ by a crossing of two strands that pass through each other freely
-(`ψ² = 1`: black strands with non-adjacent labels, or a black strand `i` and a red strand `λ`
-with `⟨αᵢ^∨, λ⟩ = 0`) are isomorphic in the KLRW category, so one state per class suffices.
-
-Compared with the earlier draft of this section: no symmetric polynomials, no graded Nakayama
-lemma, no rank certificates, no spectral sequence.
-
-*The check, concretely.* With the basis in hand, no matrices are needed. Write the term in
-degree `n` at the state `Y` as `⊕_s e_Y A e_{X_s}`, and let `D` be the differential of the
-certificate. The homotopy certificate gives, for each summand `s` and each normal word `v` from
-`X_s` to `Y`, an element `H_{s,v}` of the term in degree `n + 1` at `Y`, and an expansion
-`ψ_v · D = Σ q · y^a ψ_{v'}` in the normal basis. Lean defines `h` on the basis by
-`h (y^a ψ_v) = y^a H_{s,v}`, which is possible because the normal diagrams are linearly
-independent, and checks two identities in the algebra with the existing zero test: the
-expansion, and
-
-`H_{s,v} · D + Σ q · y^a H_{s',v'} = ψ_v`.
-
-Because the normal diagrams span, this gives `d h + h d = 1` on the whole term. For `sl₄ ω₂`
-this is of the order of 180 states × 100 summands × a few words, some tens of thousands of zero
-tests (an estimate, not measured), so probably `native_decide`.
+Idempotents that are not of the form `e_X` (divided powers) need no basis of `e_Y A g`: the
+identity is checked in the form `D h + h D = G`.
 
 ### 5.4 What each side does
 
-*Proved once in Lean:* left modules `A e_X` and the complex of modules of a checked certificate;
-the basis theorem; soundness of the homotopy check; exactness of the Koszul complex of the
-variables of a polynomial ring (not in Mathlib; cones and their homology sequence are).
+*Proved once in Lean, with no axioms beyond the standard three:* the complex of left modules of
+a checked certificate and its projectivity; the reduction of exactness to states; the cokernel;
+the Koszul complex; soundness of the two checks; the resolution
+`RawCertificate.projectiveResolution`.
 
-*Checked per case in Lean:* per state, the matrices of `d` in the bases, and the homotopy
-identities. With `decide +kernel` for small cases and `native_decide` for large ones.
+*Checked per case in Lean:* `RawCertificate.check`, `checkDegreeZero`, and
+`checkStateWitnesses` on the witnesses at all states, evaluated by `native_decide` (for
+`sl₄ ω₂`: 12 modules of 15 states, 22 CPU-minutes in total, about 8 seconds per state).
 
-*Exported by untrusted code (new):* per state, the homotopies. They are computed by linear
-algebra over a polynomial ring, degree by degree. This can be added to Ivan's code or written
-separately; nothing in it has to be trusted.
+*Computed by untrusted code:* `scripts/klrw_homotopy.py` (new, in this repository; it reuses the
+reference implementation of the algebra in `scripts/klrw_reference_check.py`). For each state it
+builds the homotopy by induction on the homological degree, solving integer linear systems on
+the pieces of fixed internal degree; at the cup states it builds the Koszul comparison in the
+same way; it also finds the factorizations through violated states. It writes JSON (9.6 MB for
+`sl₄ ω₂`, stored next to the Lean modules and read with `include_str`) and the Lean modules
+that check it. For all 180 states it takes about 25 seconds.
 
-### 5.5 Limits
+To reproduce the example (the input is the export of `klrw_project`):
 
-The check runs over the states up to isomorphism. `sl₄ ω₂` has 180 states before this
-identification and `sl₅ ω₂` has 5040. `D₄ ω₁` should be within reach. `sl₇ ω₃` is not. For
-the large cases the result stays "a linear complex of projectives", unless someone finds a
-certificate of exactness that does not go state by state.
+```
+python3 scripts/klrw_homotopy.py kosz26_A3_w2.json --all --jobs 4 \
+  --json-dir KLRW/Certificate/Sl4Omega2 --chunk 15 \
+  --lean-prefix KLRW.Certificate.Sl4Omega2 --lean-structure structureA3 \
+  --lean-title '`sl₄`, `ω₂`'
+```
+
+### 5.5 Limits and next steps
+
+* **Number of states.** `sl₄ ω₂` has 180 states and `sl₅ ω₂` has 5040, each with a larger
+  complex. Checking every state does not scale. Two reductions are sound and not yet
+  formalized: (a) objects that differ by a crossing of two strands that pass through each other
+  freely are isomorphic, and exactness of `Q_Y` only depends on the isomorphism class of `Y`
+  (roughly a third of the 180 states for `sl₄ ω₂`, by my count; not verified in Lean); (b) more generally, if the identity of `Y` factors
+  through objects where `Q` is exact, then `Q_Y` is exact, and such a factorization is a small
+  certificate. With (b) only a few states per case may be needed.
+* **The module.** The resolved module is `Submodule.span A {mk e_X}` in
+  `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
+  in the same way; the two should be identified when that branch lands.
+* **Minimal and linear.** The complex is graded with components of degree 1
+  (`toIdempotentSumComplex_d_mem_grading`). The grading of the modules `P_n`, and minimality as
+  a statement about the resolution, are not formalized.
+* **Parameters.** The data is at `r = t = u = 1` over `ℤ`. The complex has a base change to
+  every ring, but exactness is proved over `ℤ` only. Over a ring `S` it should follow from the
+  same witnesses, because the checked identities have integer coefficients; this is not
+  formalized.
+  Other parameters need data computed with parameters.
+* **A command.** The script generates the Lean modules; there is no Lean command yet that runs
+  it. This is deliberate for now: the checks take minutes and are better built by Lake in
+  parallel than inside one command.
 
 ## 6. Work packages
 
@@ -206,35 +228,37 @@ with real risk. They are not measured.
 | id | package | needs | size | status / who |
 |---|---|---|---|---|
 | F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components | — | M | done on this branch (`KLRW/Grading/`, `KLRW/Certificate/Grading.lean`); this is LePage–Shende's J-grading (§8) |
-| F2 | Left modules `A e_X`, projectivity, the complex of modules of a checked certificate, the augmentation to `L_λ`, the reduction of exactness to states | F5 | M | the diagram flip is done (`KLRW/Flip.lean`); the rest is not started |
+| F2 | Left modules `A e_X`, projectivity, the complex of modules of a checked certificate, the cokernel `A e_X / A f A e_X`, the reduction of exactness to states | — | M | done (`KLRW/Exactness/`); the identification with `cupModule` of F5 is open |
 | F3 | Polynomial representation: operators on polynomial rings for the generators, all relations | — | L | done (`KLRW/PolynomialRep/`) |
 | F4 | Basis theorem: `e_Y A e_X` is free on the normal diagrams. Independence from F3 (expansions over the field of fractions, Dedekind's lemma, specialization from the universal parameters). Spanning in general, by induction over words | F3 | L–XL | done (`KLRW/Basis/`), for every commutative ring and all parameters |
 | F5 | `L_λ = A e / A f A e` as a left module | — | — | your team; a sketch is on the branch `L_lambda` (`KLRW/CupModule.lean`, `KLRW/CupFunctor.lean`), with `sorry` |
-| A1 | Koszul complex of the variables of a polynomial ring; "contractible cone ⇒ quasi-isomorphism" | — | M | not started |
-| A2 | Homotopy certificates per state: format, check, soundness (uses F4 as an interface) | F2 | M–L | not started |
-| A3 | The command (reads or generates the certificate files, checks them, adds the declarations); export of the homotopies; `sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂` end to end | all | M | not started |
+| A1 | Koszul complex of the variables of a polynomial ring, exact in positive degrees | — | M | done (`KLRW/Exactness/Koszul.lean`), by an explicit contraction |
+| A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
+| A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
+| A5 | Fewer states: isomorphism classes, factorizations of identities (§5.5) | A2 | M | not started; needed beyond `sl₄ ω₂` |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: F3 and F4 were the critical path and are done. Next are F2 (against the definitions of
-the branch `L_lambda`: `projModule Y = A e_Y` and `cupModuleCat`), then A1 and A2, then the
-command A3.
+Order: everything on the path to `sl₄ ω₂` is done. Next: A5 (to reach `sl₅ ω₂` and `D₄ ω₁`),
+the identification with `cupModule` once F5 lands, and the grading of the modules.
 
 ## 7. Decisions and questions
 
-1. **Route.** Do you agree to aim for unconditional exactness per case (§5) and to leave item 16
-   unformalized? The alternative is B1 with item 16 as a named hypothesis, for all cases.
-2. **Export of the homotopies.** Route §5 needs new output from untrusted code (§5.4). Either
-   Ivan's session adds it, or I write it here.
-3. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
+1. **Route.** §5 is built. Item 16 stays unformalized. Is B1 (the certificate theorem with item
+   16 as a named hypothesis) still wanted for the large cases?
+2. **Data in the repository.** The witnesses for `sl₄ ω₂` are 9.6 MB of JSON (about 1.2 MB
+   compressed) in `KLRW/Certificate/Sl4Omega2/`, and checking them adds about 22 CPU-minutes to
+   a clean build. Alternatives: keep the data outside the repository, or first build the
+   reduction A5 (about a third of the data and time for this case).
+3. **Who maintains the export.** `scripts/klrw_homotopy.py` is new code in this repository. It
+   could move into `klrw_project`, next to the code that produces the complexes.
+4. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
    state, for example exactness checked only at one idempotent per type, with a per-case proof
-   that the `P(T)` generate? Without it the large cases stay conditional.
-4. **The module `L_λ`.** For F2 I need from your team's definition only `L_λ = A e / A f A e`
-   as a left module over `KLRWAlg θ P`. Its dimensions are not needed (§5.3, step 3). The
-   sketch on the branch `L_lambda` has this form (`cupModule X` is the left ideal generated by
-   the image of `e_X` in `A / A f A`), and its `projModule Y` is the module `A e_Y` that F2
-   needs. F2 should start once that branch has landed, or on top of it.
+   that the `P(T)` generate? §5.5 (b) is my version of this. Without it the large cases stay
+   conditional.
+5. **The module `L_λ`.** The resolved module has the form of `cupModule X` on the branch
+   `L_lambda`. Should I build the identification on top of that branch, or wait until it lands?
 
 ## 8. Conventions that are settled
 
