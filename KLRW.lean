@@ -1,6 +1,7 @@
 import KLRW.BaseChange
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
+import KLRW.Certificate.Grading
 import KLRW.Certificate.IdempotentSumComplex
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Sl4Omega2
@@ -23,6 +24,7 @@ import KLRW.KLRWStrandGens
 import KLRW.OneBlackStrand
 import KLRW.RootLattice
 import KLRW.Straightening.BaseChange
+import KLRW.Straightening.Grading
 import KLRW.Straightening.Interpretation
 import KLRW.Straightening.LocalRule
 import KLRW.Straightening.Normalize

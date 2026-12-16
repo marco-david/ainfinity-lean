@@ -24,6 +24,9 @@ Write `e_a` for the interpretation of the idempotent of the summand `a`.
 * `interp_elt_mem_klrwHom`, `idem_mul_interp_elt_mul_idem`: a checked component `x : a → b` is a
   morphism, and `e_b * x * e_a = x`.
 * `interp_twoStep_eq_zero`: a checked row `a` gives `d ≫ d = 0` from `a` to every `c`.
+* `isHomogeneous_of_checkSummand`, `isHomogeneous_of_checkComponent`, `isHomogeneous_dElt`: the
+  raw homogeneity tests passed by checked idempotents, components and entries of the
+  differential. `KLRW/Certificate/Grading.lean` turns them into statements about the grading.
 
 ## Main definitions
 
@@ -173,6 +176,11 @@ lemma isFromTo_of_checkSummand : RawElt.IsFromTo s.state s.state s.idem = true :
   simp only [checkSummand, Bool.and_eq_true] at h
   exact h.1.1.2
 
+/-- The idempotent of a checked summand passes the raw test of homogeneity of degree `0`. -/
+lemma isHomogeneous_of_checkSummand : RawElt.IsHomogeneous P 0 s.idem = true := by
+  simp only [checkSummand, Bool.and_eq_true] at h
+  exact h.1.2
+
 /-- The idempotent of a checked summand is an endomorphism of the object of its state. -/
 theorem interp_idem_mem_klrwHom {M : KLRWObject P} (hM : M.toList = s.state) :
     RawElt.interp θ P s.idem ∈ klrwHom θ M M :=
@@ -222,6 +230,15 @@ theorem hdeg_eq_of_checkComponent {a b : RawSummand S V numRed}
     (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
     a.hdeg = b.hdeg + 1 :=
   (checkComponent_spec h ha hb).1
+
+omit [Fintype V] in
+/-- A checked component `x : a → b` passes the raw test of homogeneity of degree
+`1 + offset_a - offset_b`. -/
+lemma isHomogeneous_of_checkComponent {a b : RawSummand S V numRed}
+    (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
+    RawElt.IsHomogeneous P (1 + a.offset - b.offset) x.elt = true := by
+  simp only [checkComponent, ha, hb, Bool.and_eq_true] at h
+  exact h.1.2
 
 /-- A checked component is a morphism from the object of its source to the object of its
 target. -/
@@ -296,6 +313,18 @@ lemma isFromTo_dElt (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
   intro x hx
   obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
   exact List.all_eq_true.1 (checkComponent_spec (checkComponent_of_mem hc hmem) ha hb).2.1
+
+omit [Fintype V] in
+/-- The entry of the differential from `a` to `b` passes the raw test of homogeneity of degree
+`1 + offset_a - offset_b` (trivially if there is no component from `a` to `b`). -/
+lemma isHomogeneous_dElt (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
+    {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
+    (hb : cert.summands[b]? = some sb) :
+    RawElt.IsHomogeneous P (1 + sa.offset - sb.offset) (cert.dElt a b) = true := by
+  simp only [RawCertificate.dElt, RawElt.IsHomogeneous, List.all_flatMap, List.all_eq_true]
+  intro x hx
+  obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
+  exact List.all_eq_true.1 (isHomogeneous_of_checkComponent (checkComponent_of_mem hc hmem) ha hb)
 
 /-- The entry of the differential from `a` to `b` satisfies `e_b * d * e_a = d`. -/
 lemma idem_mul_interp_dElt_mul_idem (hc : checkComponents θ P fuel cert = true) {a b : ℕ}

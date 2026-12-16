@@ -39,8 +39,8 @@ Hence a certificate that passes the check is a chain complex of formal direct su
 KLRW category (`RawCertificate.toChainComplex`).
 
 The checks also test that idempotents are homogeneous of degree `0` and components of degree
-`1 + offset_a - offset_b`. This is a statement about raw words only: the KLRW algebra has no
-grading in Lean yet, so no theorem interprets it.
+`1 + offset_a - offset_b`, on raw words. `KLRW/Certificate/Grading.lean` shows that these are
+then homogeneous elements of these degrees for the `q`-grading `KLRW.KLRWAlg.grading`.
 -/
 
 @[expose] public section

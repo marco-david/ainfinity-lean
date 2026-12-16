@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.KLRWObjects
+public import KLRW.Grading.Degree
 
 /-! # Raw words in the KLRW algebra
 
@@ -33,11 +33,11 @@ Composition is written in diagrammatic order: `RawElt.comp x y` is "first `x`, t
 
 ## Grading
 
-`RawWord.degree` is the syntactic `q`-degree of a word: a dot has degree `2`; a crossing of two
-black strands has degree `-2` (same label), `1` (adjacent labels) or `0` (other labels); a
-crossing of a black strand `i` with the red strand `m` has degree `⟨αᵢ^∨, λₘ⟩`; a crossing of
-two red strands (which is zero in the algebra) has degree `0`. These are the degrees of a simply
-laced Dynkin diagram.
+`RawWord.degree` is the syntactic `q`-degree of a word: a dot has degree `2` and a crossing of
+the strands `a` and `b` has degree `KLRW.crossDegree P a b` (see `KLRW.Grading.Degree`), the
+degrees of a simply laced Dynkin diagram. `KLRW.Straightening.RawWord.interp_mem_grading` (in
+`KLRW.Straightening.Grading`) shows that the interpretation of a raw word in `KLRW.KLRWAlg` lies in
+the graded piece of its degree.
 -/
 
 @[expose] public section
@@ -179,15 +179,8 @@ section Degree
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 
-/-- The `q`-degree of the crossing of the strands `a` (left) and `b` (right). -/
-def crossDegree (P : KLRWStructure Γ numRed) : StrandData V numRed → StrandData V numRed → ℤ
-  | .black i, .black j => if i = j then -2 else if Γ.Adj i j then 1 else 0
-  | .black i, .red m => P.redStrands m i
-  | .red m, .black i => P.redStrands m i
-  | .red _, .red _ => 0
-
-/-- The `q`-degree of the generator `g` applied at the state `st`: `2` for a dot, `crossDegree`
-of the two strands for a crossing (`0` if they do not exist). -/
+/-- The `q`-degree of the generator `g` applied at the state `st`: `2` for a dot,
+`KLRW.crossDegree` of the two strands for a crossing (`0` if they do not exist). -/
 def RawGen.degree (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed)) : RawGen → ℤ
   | .dot _ => 2
   | .cross k =>

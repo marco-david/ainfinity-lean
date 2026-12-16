@@ -20,7 +20,7 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
   finite computation. Upstream already did this for `sl₄ ω₂` (all 180 states). I recommend
   building this route first. It gives unconditional theorems for the small cases. It does not
   scale to the large cases (`sl₇ ω₃`), which would stay conditional on the structure theorem.
-* Both routes need the same foundations: the grading (started), left modules and the cup module
+* Both routes need the same foundations: the grading (done), left modules and the cup module
   (your team), the polynomial representation and the basis theorem.
 
 The decision I need is in §7.
@@ -154,7 +154,7 @@ with real risk. They are not measured.
 
 | id | package | needs | size | status / who |
 |---|---|---|---|---|
-| F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components as a statement about the algebra | — | M | in progress (this branch) |
+| F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components as a statement about the algebra | — | M | done on this branch (`KLRW/Grading/`, `KLRW/Certificate/Grading.lean`), with the coefficient ring in degree 0 |
 | F2 | Diagram-flip anti-involution of `KLRWAlg`; the functor from the KLRW category to left modules (`X ↦ A e_X`); projectivity of `A e` and `A g`; the complex of modules of a checked certificate | — | M | not started |
 | F3 | Polynomial representation (item 3) | F2 helps | L | not started |
 | F4 | Basis theorem (items 1 and 2 as a statement about bases; `A` free over `Λ`) | F3 | L–XL | not started |
@@ -167,7 +167,7 @@ with real risk. They are not measured.
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only needed for the large cases |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Suggested order: F1 (now), then F2 and F3 in parallel, then F4; A1 and A3 can start any time
+Suggested order: F2 and F3 in parallel, then F4; A1 and A3 can start any time
 (they do not touch KLRW); A2 and A4 once the Python export exists. B1 only if you want
 conditional statements for the large cases in Lean.
 

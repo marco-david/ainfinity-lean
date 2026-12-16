@@ -427,6 +427,14 @@ alignment:
         Cartan pairing (`KLRW.crossDegree`), idempotents have degree 0, and the coefficient
         ring is in degree 0. Homogeneity of the relations is
         `KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule`.
+    - source: "Blueprint, Theorem (The complex of a checked certificate is graded)"
+      lean: "KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading"
+      module: "KLRW.Certificate.Grading"
+      status: "proved"
+      note: >-
+        Together with `KLRW.Certificate.RawCertificate.toIdempotentSumComplex_idem_mem_grading`.
+        The differential of the complex has degree one after the grading shifts of the
+        summands.
     - source: "Blueprint, Proposition (The complex for sl₄ and ω₂)"
       lean: "KLRW.Certificate.Sl4Omega2.complexOver"
       module: "KLRW.Certificate.Sl4Omega2"

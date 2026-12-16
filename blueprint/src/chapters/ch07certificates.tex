@@ -307,6 +307,33 @@ generators is homogeneous, of degree the sum of the degrees of its generators, a
 have degree $0$.
 \end{theorem}
 
+\begin{proposition}[Morphism spaces and base change]
+\lean{KLRW.KLRWAlg.klrwHom_isHomogeneous, KLRW.KLRWAlg.baseChange_mem_grading}
+\label{KLRW.KLRWAlg.klrwHom_isHomogeneous}
+\leanok
+\uses{KLRW.KLRWAlg.gradedAlgebra, KLRW.KLRWAlg.baseChange}
+The homogeneous components of a morphism from $X$ to $Y$ of the KLRW category are morphisms
+from $X$ to $Y$. Base change along a ring homomorphism preserves degrees and commutes with
+taking homogeneous components.
+\end{proposition}
+
+\begin{theorem}[The complex of a checked certificate is graded]
+\lean{KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading,
+  KLRW.Certificate.RawCertificate.toIdempotentSumComplex_idem_mem_grading}
+\label{KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading}
+\leanok
+\uses{KLRW.KLRWAlg.gradedAlgebra, KLRW.Certificate.RawCertificate.toChainComplex}
+In the complex of a certificate that passes the check, the idempotent of every summand is
+homogeneous of degree $0$, and the entry of the differential from a summand with grading shift
+$o_a$ to a summand with grading shift $o_b$ is homogeneous of degree $1 + o_a - o_b$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The check computes the degree of every raw word. The interpretation of a raw word is a word in
+the generators, which is homogeneous of the computed degree.
+\end{proof}
+
 \section{What is not formalized yet}
 
 The check shows that the exported data form a complex of projective modules. It does not show
