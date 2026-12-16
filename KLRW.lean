@@ -14,6 +14,7 @@ import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopySoundness
 import KLRW.Certificate.IdempotentSumComplex
+import KLRW.Certificate.Koszul
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2Data
