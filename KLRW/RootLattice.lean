@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -24,9 +25,14 @@ fundamental weights $ω_i$.
   lattice and the dominant integral weights.
 * `KLRW.simpleRoot Γ i`, `KLRW.fundamentalWeight Γ i`: the simple root $α_i$ and the
   fundamental weight $ω_i$, i.e. `single i 1` in the root and in the weight lattice.
+* `KLRW.BasisSpan.toInt`: the coercion from natural to integer coefficients, e.g. from dominant
+  weights to weights.
+* `KLRW.BasisSpan.lapply i`: the `i`-th coefficient as a linear map; on weights, the pairing with
+  the simple coroot $α_i^∨$.
 * `KLRW.BasisSpan.toWeight`: the linear map sending an element $β$ of the root lattice to its
   Dynkin labels $Cβ$.
 * `KLRW.wordContent Γ w`: the content $α_{i_1} + ⋯ + α_{i_n}$ of a word `[i₁, …, iₙ]`.
+* `KLRW.BasisSpan.lowerAlong μ w`: the weight $μ - α_{i_1} - ⋯ - α_{i_n}$.
 
 ## Main statements
 
@@ -57,6 +63,10 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
   graphs on `V` apart, and lets `toWeight` infer the graph from its argument.
 * The `i`-th coefficient of `x` is written `x i`, and the additive and module structures are
   transferred from `V → R` along `BasisSpan.equiv`.
+* Operations defined only on roots or only on weights, such as `toWeight` and `lowerAlong`, live
+  in the namespace `BasisSpan` rather than `RootSpan` or `WeightSpan`. Dot notation finds
+  `BasisSpan.f` for a term of type `WeightSpan Γ ℤ`, but it does not find `WeightSpan.f` for a
+  term of type `BasisSpan .weight Γ ℤ`, the type of e.g. `x.map f` and `↑x`.
 * For infinite `V`, `RootSpan Γ R` contains all functions `V → R`, not only the finitely
   supported ones, so `RootSpan Γ ℤ` and `RootSpan Γ ℕ` are larger than $ℤ[I]$ and $ℕ[I]$
   (Lusztig's $I$ is finite). The declarations that need `V` to be finite, such as `basis`,
@@ -173,6 +183,14 @@ instance [Semiring R] : Module R (BasisSpan k Γ R) := AddEquiv.module R BasisSp
 protected def linearEquiv [Semiring R] : BasisSpan k Γ R ≃ₗ[R] (V → R) :=
   { BasisSpan.addEquiv with map_smul' := fun _ _ => rfl }
 
+/-- The `i`-th coefficient, as a linear map. On weights it is the Dynkin label
+$μ ↦ ⟨α_i^∨, μ⟩$, i.e. the pairing with the simple coroot $α_i^∨$. -/
+def lapply [Semiring R] (i : V) : BasisSpan k Γ R →ₗ[R] R :=
+  (LinearMap.proj i).comp BasisSpan.linearEquiv.toLinearMap
+
+@[simp] lemma lapply_apply [Semiring R] (i : V) (x : BasisSpan k Γ R) : lapply i x = x i :=
+  rfl
+
 instance [Fintype V] [DecidableEq R] : DecidableEq (BasisSpan k Γ R) :=
   BasisSpan.equiv.injective.decidableEq
 
@@ -235,9 +253,9 @@ section Map
 
 variable {S T : Type*}
 
-/-- Apply `f` to every coefficient, keeping the basis. For instance `x.map (↑)` views an
-$ℕ$-sum of simple roots (resp. a dominant weight) `x` as an element of the root lattice (resp.
-the weight lattice). -/
+/-- Apply `f` to every coefficient, keeping the basis. For instance `x.map (↑)` is `toInt x`, which
+views an $ℕ$-sum of simple roots (resp. a dominant weight) `x` as an element of the root lattice
+(resp. the weight lattice). -/
 def map (f : R → S) (x : BasisSpan k Γ R) : BasisSpan k Γ S := ⟨fun i => f (x i)⟩
 
 @[simp] lemma coe_map (f : R → S) (x : BasisSpan k Γ R) : ⇑(x.map f) = f ∘ ⇑x := rfl
@@ -249,24 +267,64 @@ lemma map_apply (f : R → S) (x : BasisSpan k Γ R) (i : V) : x.map f i = f (x 
     (x.map f).map g = x.map (g ∘ f) := rfl
 
 /-- Applying an injective map to the coefficients is injective. For instance `map (↑)` embeds the
-$ℕ$-sums of simple roots into the root lattice and the dominant weights into the weight lattice,
-by `map_injective Nat.cast_injective`. -/
+$ℕ$-sums of simple roots into the root lattice and the dominant weights into the weight lattice
+(`toInt_injective`). -/
 lemma map_injective {f : R → S} (hf : Function.Injective f) :
     Function.Injective (map f : BasisSpan k Γ R → BasisSpan k Γ S) :=
   fun _ _ h => ext fun i => hf (DFunLike.congr_fun h i)
 
-/-- Applying a map preserving zero to the coefficients of zero gives zero. -/
-protected lemma map_zero [AddCommMonoid R] [AddCommMonoid S] {f : R → S} (hf : f 0 = 0) :
-    (0 : BasisSpan k Γ R).map f = 0 :=
-  ext fun _ => by simp [hf]
+/-- Applying an additive map `f` to the coefficients, as an additive map. -/
+def mapAddMonoidHom [AddCommMonoid R] [AddCommMonoid S] (f : R →+ S) :
+    BasisSpan k Γ R →+ BasisSpan k Γ S where
+  toFun := map f
+  map_zero' := ext fun _ => f.map_zero
+  map_add' _ _ := ext fun _ => f.map_add _ _
 
-/-- Applying an additive map to the coefficients commutes with addition. -/
-protected lemma map_add [AddCommMonoid R] [AddCommMonoid S] {f : R → S}
-    (hf : ∀ a b, f (a + b) = f a + f b) (x y : BasisSpan k Γ R) :
-    (x + y).map f = x.map f + y.map f :=
-  ext fun i => by simp [hf]
+@[simp] lemma mapAddMonoidHom_apply [AddCommMonoid R] [AddCommMonoid S] (f : R →+ S)
+    (x : BasisSpan k Γ R) : mapAddMonoidHom f x = x.map f :=
+  rfl
 
 end Map
+
+/-! ### From natural to integer coefficients -/
+
+section ToInt
+
+/-- A vector with natural coefficients as one with integer coefficients: an $ℕ$-sum of simple
+roots as an element of the root lattice, or a dominant weight as a weight. It is the coercion
+`↑x`. -/
+@[coe] def toInt (x : BasisSpan k Γ ℕ) : BasisSpan k Γ ℤ :=
+  x.map (↑)
+
+instance : Coe (BasisSpan k Γ ℕ) (BasisSpan k Γ ℤ) :=
+  ⟨toInt⟩
+
+@[simp, norm_cast] lemma coe_toInt (x : BasisSpan k Γ ℕ) :
+    ⇑(x : BasisSpan k Γ ℤ) = ((↑) : ℕ → ℤ) ∘ ⇑x :=
+  rfl
+
+lemma toInt_apply (x : BasisSpan k Γ ℕ) (i : V) : (x : BasisSpan k Γ ℤ) i = x i :=
+  rfl
+
+@[simp, norm_cast] lemma toInt_zero : ((0 : BasisSpan k Γ ℕ) : BasisSpan k Γ ℤ) = 0 :=
+  map_zero (mapAddMonoidHom (Nat.castAddMonoidHom ℤ))
+
+@[simp, norm_cast] lemma toInt_add (x y : BasisSpan k Γ ℕ) :
+    ((x + y : BasisSpan k Γ ℕ) : BasisSpan k Γ ℤ) = x + y :=
+  map_add (mapAddMonoidHom (Nat.castAddMonoidHom ℤ)) x y
+
+@[simp, norm_cast] lemma toInt_sum {ι : Type*} (s : Finset ι) (f : ι → BasisSpan k Γ ℕ) :
+    ((∑ j ∈ s, f j : BasisSpan k Γ ℕ) : BasisSpan k Γ ℤ) = ∑ j ∈ s, (f j : BasisSpan k Γ ℤ) :=
+  map_sum (mapAddMonoidHom (Nat.castAddMonoidHom ℤ)) f s
+
+lemma toInt_injective : Function.Injective (toInt : BasisSpan k Γ ℕ → BasisSpan k Γ ℤ) :=
+  map_injective Nat.cast_injective
+
+@[simp, norm_cast] lemma toInt_inj {x y : BasisSpan k Γ ℕ} :
+    (x : BasisSpan k Γ ℤ) = y ↔ x = y :=
+  toInt_injective.eq_iff
+
+end ToInt
 
 /-! ### Basis vectors -/
 
@@ -369,10 +427,16 @@ lemma toWeight_simpleRoot_apply (i j : V) :
   rw [← SimpleGraph.cartanMatrix_apply]
   exact congrFun (coe_toWeight_simpleRoot i) j
 
-/-- The Dynkin label of the simple root $α_i$ at a vertex `j ≠ i` that is not adjacent to `i`
-is `0`. -/
-lemma toWeight_simpleRoot_apply_of_ne_of_not_adj {i j : V} (hij : i ≠ j) (hadj : ¬Γ.Adj i j) :
+/-- The `i`-th Dynkin label of the simple root $α_i$ is $⟨α_i^∨, α_i⟩ = 2$. -/
+lemma toWeight_simpleRoot_apply_self (i : V) : (simpleRoot Γ i).toWeight i = 2 := by
+  rw [toWeight_simpleRoot_apply, ite_eq_left rfl]
+
+/-- The Dynkin label of the simple root $α_i$ at a vertex `j` adjacent to `i` in the complement
+graph `Γᶜ`, i.e. with `j ≠ i` and `j` not adjacent to `i` in `Γ`, is `0`. These are the `j` whose
+simple reflection $s_j$ commutes with $s_i$. -/
+lemma toWeight_simpleRoot_apply_of_compl_adj {i j : V} (h : Γᶜ.Adj i j) :
     (simpleRoot Γ i).toWeight j = 0 := by
+  obtain ⟨hij, hadj⟩ := (Γ.compl_adj i j).mp h
   rw [toWeight_simpleRoot_apply, ite_eq_right hij.symm, ite_eq_right fun h => hadj h.symm]
 
 /-- The simple root $α_i$ in terms of the fundamental weights:
@@ -394,6 +458,13 @@ lemma toMatrix_toWeight :
   ext i j
   rw [LinearMap.toMatrix_apply]
   simp [Matrix.col]
+
+/-- If the Cartan matrix is nondegenerate, an element of the root lattice is determined by its
+Dynkin labels: `toWeight` is injective. -/
+lemma toWeight_injective (hΓ : Γ.cartanMatrix.det ≠ 0) :
+    Function.Injective (toWeight (Γ := Γ)) :=
+  (injective_iff_map_eq_zero _).mpr fun β hβ => DFunLike.coe_injective <|
+    Matrix.eq_zero_of_mulVec_eq_zero hΓ (by simpa using congrArg (⇑) hβ)
 
 end ToWeight
 
@@ -442,6 +513,11 @@ def wordContent (w : List V) : RootSpan Γ R :=
     (wordContent Γ (w₁ ++ w₂) : RootSpan Γ R) = wordContent Γ w₁ + wordContent Γ w₂ := by
   simp [wordContent]
 
+/-- The content of the word `[i, …, i]` of length `n` is $n α_i$. -/
+@[simp] lemma wordContent_replicate (n : ℕ) (i : V) :
+    (wordContent Γ (List.replicate n i) : RootSpan Γ R) = n • simpleRoot Γ i := by
+  simp [wordContent]
+
 /-- Permuting the letters of a word does not change its content. -/
 lemma _root_.List.Perm.wordContent_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) :
     (wordContent Γ w₁ : RootSpan Γ R) = wordContent Γ w₂ :=
@@ -453,5 +529,40 @@ lemma _root_.List.Perm.wordContent_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) 
   simp [wordContent, map_list_sum, Function.comp_def]
 
 end WordContent
+
+/-! ### Lowering a weight along a word -/
+
+namespace BasisSpan
+
+section LowerAlong
+
+variable [Fintype V] [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+
+/-- The weight $μ - α_{i_1} - ⋯ - α_{i_n}$ reached by lowering the weight `μ` along the word
+`[i₁, …, iₙ]`, by one simple root for each letter. -/
+def lowerAlong (μ : WeightSpan Γ ℤ) (w : List V) : WeightSpan Γ ℤ :=
+  μ - (wordContent Γ w).toWeight
+
+variable (μ : WeightSpan Γ ℤ)
+
+@[simp] lemma lowerAlong_nil : μ.lowerAlong [] = μ := by
+  simp [lowerAlong]
+
+@[simp] lemma lowerAlong_cons (i : V) (w : List V) :
+    μ.lowerAlong (i :: w) = (μ - (simpleRoot Γ i).toWeight).lowerAlong w := by
+  simp [lowerAlong, sub_sub]
+
+@[simp] lemma lowerAlong_append (w₁ w₂ : List V) :
+    μ.lowerAlong (w₁ ++ w₂) = (μ.lowerAlong w₁).lowerAlong w₂ := by
+  simp [lowerAlong, sub_sub]
+
+/-- Permuting the letters of a word does not change the weight reached along it. -/
+lemma _root_.List.Perm.lowerAlong_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) :
+    μ.lowerAlong w₁ = μ.lowerAlong w₂ := by
+  rw [lowerAlong, lowerAlong, h.wordContent_eq]
+
+end LowerAlong
+
+end BasisSpan
 
 end KLRW

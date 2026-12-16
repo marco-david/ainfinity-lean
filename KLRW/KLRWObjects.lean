@@ -140,7 +140,7 @@ variable [DecidableRel Γ.Adj]
 
 /-- The weight `Σₘ λₘ - ν` of red strands labeled `reds` and black strands with content `ν`. -/
 def weightOf {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) : WeightSpan Γ ℤ :=
-  ∑ m, (reds m).map ((↑) : ℕ → ℤ) - (ν.map ((↑) : ℕ → ℤ)).toWeight
+  ∑ m, (reds m : WeightSpan Γ ℤ) - (ν : RootSpan Γ ℤ).toWeight
 
 /-- The `i`-th Dynkin label of `weightOf reds ν` is `Σₘ ⟨αᵢ^∨, λₘ⟩ - (Cν)ᵢ`. -/
 lemma weightOf_apply {n : ℕ} (reds : Fin n → DominantWeight Γ) (ν : RootSpan Γ ℕ) (i : V) :
