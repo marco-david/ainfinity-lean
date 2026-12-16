@@ -131,7 +131,8 @@ status:
     quivers, the Stasheff identities, A∞-categories, A∞-categories with vanishing
     higher operations, DG and linear categories as A∞-categories, A∞-functors with the
     A∞-functor equations, the general KLRW algebra with its linear KLRW
-    category, base change of the KLRW algebra along a ring homomorphism, and the
+    category, its q-grading (as a graded algebra over the coefficient ring, which
+    sits in degree 0), base change of the KLRW algebra along a ring homomorphism, and the
     certificate checker for complexes over the KLRW algebra: the defining relations
     as rewriting rules inside words, a rewriting engine on raw words that the kernel
     evaluates, its soundness proof, the chain complex of a checked certificate (in
@@ -140,8 +141,9 @@ status:
     and two complexes computed by the external `klrw_project` code, for sl₄ and sl₅
     with the weight ω₂ (the second one is checked by compiled evaluation,
     `native_decide`, because it is too large for the kernel). Not formalized:
-    that such a complex is exact or resolves a given module, which needs a grading
-    on the KLRW algebra and graded modules. In progress: the computable additive
+    that such a complex is exact or resolves a given module, which needs modules
+    over the KLRW algebra and a basis theorem (see `docs/plan-structure-theorem.md`).
+    In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
     still partially stubbed with `sorry`. Also in progress: the modules L_λ (Webster,
@@ -409,6 +411,22 @@ alignment:
       status: "proved"
       note: >-
         The certificate is checked in the kernel (`KLRW.Certificate.NilHecke.check_cert`).
+    - source: "Blueprint, Theorem (Quotients by homogeneous relations are graded)"
+      lean: "FreeAlgebra.quotientGradedAlgebra"
+      module: "KLRW.Grading.Quotient"
+      status: "proved"
+      note: >-
+        A quotient of a free algebra with weighted generators by relations between
+        homogeneous elements is a graded algebra. Not specific to KLRW algebras.
+    - source: "Blueprint, Theorem (The KLRW algebra is graded)"
+      lean: "KLRW.KLRWAlg.gradedAlgebra"
+      module: "KLRW.Grading.Basic"
+      status: "proved"
+      note: >-
+        The q-grading by ℤ: dots have degree 2, crossings have the degree given by the
+        Cartan pairing (`KLRW.crossDegree`), idempotents have degree 0, and the coefficient
+        ring is in degree 0. Homogeneity of the relations is
+        `KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule`.
     - source: "Blueprint, Proposition (The complex for sl₄ and ω₂)"
       lean: "KLRW.Certificate.Sl4Omega2.complexOver"
       module: "KLRW.Certificate.Sl4Omega2"
