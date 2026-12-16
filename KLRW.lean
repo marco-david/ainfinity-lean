@@ -14,7 +14,10 @@ import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopySoundness
 import KLRW.Certificate.IdempotentSumComplex
+import KLRW.Certificate.Json
 import KLRW.Certificate.Koszul
+import KLRW.Certificate.KoszulInterpretation
+import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.Sl4Omega2

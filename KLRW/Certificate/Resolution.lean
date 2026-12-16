@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.HomotopySoundness
+public import KLRW.Certificate.KoszulSoundness
 public import KLRW.Exactness.DegreeZero
 public import KLRW.Straightening.AllStates
 
@@ -20,13 +21,30 @@ degree `0` and the violated idempotent `f`.
 ## Main definitions
 
 * `KLRW.Certificate.isViolatedRaw`: the test whether a raw state is violated.
+* `KLRW.Certificate.passesViolated`, `KLRW.Certificate.isViolatedElt`: tests that a raw word,
+  or a raw element, is in the two-sided ideal `A f A`.
 * `KLRW.Certificate.checkDegreeZero`: the first summand is the only one of degree `0` and has
-  the identity as idempotent, and the summands of degree `1` sit at violated states.
+  the identity as idempotent, and the components of the differential from degree `1` to
+  degree `0` are in `A f A`.
+
+* `KLRW.Certificate.RawStateWitness`, `KLRW.Certificate.checkStateWitness`: a witness of
+  exactness at a state, either a contracting homotopy (`KLRW/Certificate/Homotopy.lean`) or a
+  comparison with the Koszul complex of the dots (`KLRW/Certificate/Koszul.lean`), and its check.
+* `KLRW.Certificate.RawCertificate.IsExactAt`: the complex of morphisms from an object into `T`
+  is exact in positive degrees, and in degree `0` if the object is violated.
+* `KLRW.Certificate.RawCertificate.projectiveResolution`: the projective resolution of
+  `A e_X / A f A e_X` of a certificate that passes the checks.
 
 ## Main statements
 
 * `KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy`: at a state with a checked contracting
   homotopy, the complex of morphisms into `T` is exact in every degree.
+* `KLRW.Certificate.isExactAt_of_checkStateWitness`: soundness of the check of a witness.
+* `KLRW.Certificate.isExactAt_of_forall_checkStateWitnesses`: exactness at every object, from
+  checked witnesses at all states (`KLRW.Straightening.allStates`).
+
+The checks are Boolean functions. This file does not evaluate them; a file that evaluates them
+with `native_decide` must say so (see `AGENTS.md`).
 -/
 
 @[expose] public section
@@ -107,30 +125,107 @@ theorem exists_homD_eq_of_checkStateHomotopy {hom : RawStateHomotopy S V numRed}
 
 end Homotopy
 
+/-! ## Elements of the two-sided ideal of the violated idempotent -/
+
+section ViolatedIdeal
+
+/-- Whether a raw word passes through a violated state: the state reached after some of its
+first generators (none, or all of them, included) is violated. -/
+def passesViolated (w : RawWord V numRed) : Bool :=
+  w.gens.tails.any fun g => isViolatedRaw (endState w.src g)
+
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- A raw word that passes through a violated state is in the two-sided ideal `A f A` of the
+violated idempotent. -/
+theorem interp_mem_span_violatedIdem_of_passesViolated {w : RawWord V numRed}
+    (h : passesViolated w = true) :
+    w.interp θ P ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  by_cases hex : ∃ M : KLRWObject P, M.toList = w.src
+  · obtain ⟨M, hM⟩ := hex
+    obtain ⟨g, hg, hv⟩ := List.any_eq_true.1 h
+    obtain ⟨g', hg'⟩ := (List.mem_tails _ _).1 hg
+    rw [RawWord.interp_of_src_eq θ hM.symm, ← hg']
+    cases hops : toOps? P g with
+    | none =>
+      rw [interpGens_of_toOps?_eq_none θ (toOps?_append_eq_none_iff.2 (.inr hops))]
+      exact zero_mem _
+    | some ops =>
+      rw [← hM, endState_toList M hops, isViolatedRaw_toList] at hv
+      rw [interpGens_append θ hops, ← (violatedIdem_mul_of_mem
+        (interpGens_mem_klrwHom θ hops)).trans (ite_eq_left hv), ← mul_assoc]
+      exact TwoSidedIdeal.mul_mem_right _ _ _
+        (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl))
+  · rw [RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
+    exact zero_mem _
+
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- A raw element all of whose words pass through a violated state is in the two-sided ideal
+`A f A` of the violated idempotent. -/
+theorem interp_mem_span_violatedIdem_of_all_passesViolated {x : RawElt S V numRed}
+    (h : (x.all fun t => passesViolated t.2) = true) :
+    RawElt.interp θ P x ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  induction x with
+  | nil => exact zero_mem _
+  | cons t x ih =>
+    rw [List.all_cons, Bool.and_eq_true] at h
+    rw [RawElt.interp_cons, Algebra.smul_def]
+    exact add_mem (TwoSidedIdeal.mul_mem_left _ _ _
+      (interp_mem_span_violatedIdem_of_passesViolated h.1)) (ih h.2)
+
+variable (θ P fuel) in
+/-- A test that a raw element is in the two-sided ideal `A f A` of the violated idempotent: all
+its words pass through a violated state, or it straightens to the same element as one of the
+given raw elements `facs`, all of whose words pass through a violated state. -/
+def isViolatedElt (facs : List (RawElt S V numRed)) (x : RawElt S V numRed) : Bool :=
+  (x.all fun t => passesViolated t.2) || facs.any fun y =>
+    (y.all fun t => passesViolated t.2) && (normalize θ P fuel (x.sub y)).IsZero
+
+/-- A raw element that passes `isViolatedElt` is in the two-sided ideal `A f A` of the violated
+idempotent. -/
+theorem interp_mem_span_violatedIdem_of_isViolatedElt {facs : List (RawElt S V numRed)}
+    {x : RawElt S V numRed} (h : isViolatedElt θ P fuel facs x = true) :
+    RawElt.interp θ P x ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  rw [isViolatedElt, Bool.or_eq_true, List.any_eq_true] at h
+  obtain h | ⟨y, -, hy⟩ := h
+  · exact interp_mem_span_violatedIdem_of_all_passesViolated h
+  · rw [Bool.and_eq_true] at hy
+    have hxy := interp_eq_zero_of_isZero_normalize θ hy.2
+    rw [RawElt.interp_sub, sub_eq_zero] at hxy
+    exact hxy ▸ interp_mem_span_violatedIdem_of_all_passesViolated hy.1
+
+end ViolatedIdeal
+
 /-! ## The summands of degree `0` and `1` -/
 
 section DegreeZero
 
 variable (θ P fuel) in
 /-- The check on the summands of degree `0` and `1` of a certificate: the first summand has
-degree `0` and the identity as idempotent, no other summand has degree `0`, and the summands of
-degree `1` sit at violated states. -/
-def checkDegreeZero (cert : RawCertificate S V numRed) : Bool :=
+degree `0` and the identity as idempotent, no other summand has degree `0`, and the entries of
+the differential from the summands of degree `1` to the first summand pass `isViolatedElt`,
+with the raw elements `facs` as witnesses. -/
+def checkDegreeZero (cert : RawCertificate S V numRed) (facs : List (RawElt S V numRed)) :
+    Bool :=
   (cert.summands.head?.any fun s => decide (s.hdeg = 0) &&
       (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).IsZero) &&
     (cert.summands.tail.all fun t => decide (t.hdeg ≠ 0)) &&
-    cert.summands.all fun t => decide (t.hdeg ≠ 1) || isViolatedRaw t.state
+    (List.range cert.summands.length).all fun a =>
+      (cert.summands[a]?.all fun t => decide (t.hdeg ≠ 1)) ||
+        isViolatedElt θ P fuel facs (cert.dElt a 0)
+
+variable {facs : List (RawElt S V numRed)}
 
 omit [Fintype V] in
-lemma checkDegreeZero_eq_true_iff : checkDegreeZero θ P fuel cert = true ↔
+lemma checkDegreeZero_eq_true_iff : checkDegreeZero θ P fuel cert facs = true ↔
     (∃ s, cert.summands.head? = some s ∧ s.hdeg = 0 ∧
       (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).IsZero = true) ∧
     (∀ t ∈ cert.summands.tail, t.hdeg ≠ 0) ∧
-    ∀ t ∈ cert.summands, t.hdeg ≠ 1 ∨ isViolatedRaw t.state = true := by
+    ∀ a < cert.summands.length, (∀ t, cert.summands[a]? = some t → t.hdeg ≠ 1) ∨
+      isViolatedElt θ P fuel facs (cert.dElt a 0) = true := by
   simp only [checkDegreeZero, Bool.and_eq_true, Option.any_eq_true, decide_eq_true_eq,
-    List.all_eq_true, Bool.or_eq_true, and_assoc]
+    List.all_eq_true, Bool.or_eq_true, and_assoc, List.mem_range, Option.all_eq_true]
 
-variable (hdz : checkDegreeZero θ P fuel cert = true)
+variable (hdz : checkDegreeZero θ P fuel cert facs = true)
 
 include hdz in
 omit [Fintype V] in
@@ -183,14 +278,139 @@ lemma idem_zero_of_checkDegreeZero :
   exact h
 
 include hdz in
-/-- In a certificate that passes `checkDegreeZero`, the summands of degree `1` sit at violated
-objects. -/
-lemma isViolated_of_checkDegreeZero (a : (𝕋).ι) (ha : (𝕋).deg a = 1) :
-    IsViolated ((𝕋).obj a).toKLRWObject := by
+/-- In a certificate that passes `checkDegreeZero`, the components of the differential from
+degree `1` to degree `0` lie in the two-sided ideal `A f A` of the violated idempotent. -/
+lemma d_val_mem_span_violatedIdem_of_checkDegreeZero (a b : (𝕋).ι) (ha : (𝕋).deg a = 1)
+    (hb : (𝕋).deg b = 0) : ((𝕋).d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
   obtain ⟨-, -, hv⟩ := checkDegreeZero_eq_true_iff.1 hdz
-  rw [← isViolatedRaw_toList, obj_toList_of_check]
-  exact (hv _ (List.getElem_mem a.2)).resolve_left fun h => h ha
+  obtain rfl := (hdeg_eq_zero_iff_of_checkDegreeZero hdz b).1 hb
+  refine interp_mem_span_violatedIdem_of_isViolatedElt (facs := facs)
+    ((hv a.1 a.2).resolve_left fun h => h _ (List.getElem?_eq_getElem a.2) ha)
 
 end DegreeZero
+
+/-! ## Exactness at every object -/
+
+section Exactness
+
+variable (S V numRed) in
+/-- A witness of exactness of the complex of morphisms from a state into the complex of a
+certificate: a contracting homotopy, or a comparison with the Koszul complex of the dots. -/
+inductive RawStateWitness where
+  /-- A contracting homotopy: the complex of morphisms from the state is exact. -/
+  | homotopy (hom : RawStateHomotopy S V numRed)
+  /-- A comparison with the Koszul complex: the complex is exact in positive degrees. -/
+  | comparison (c : RawKoszulComparison S V numRed)
+
+/-- The state of a witness. -/
+def RawStateWitness.state : RawStateWitness S V numRed → List (StrandData V numRed)
+  | .homotopy hom => hom.state
+  | .comparison c => c.hom.state
+
+variable (θ P fuel) in
+/-- The check of a witness of exactness at a state. A contracting homotopy has no defects and
+passes `checkStateHomotopy`. A comparison with the Koszul complex passes
+`checkKoszulComparison`, and is accepted only at a state that is not violated. -/
+def checkStateWitness (cert : RawCertificate S V numRed) : RawStateWitness S V numRed → Bool
+  | .homotopy hom =>
+    (hom.entries.all fun e => e.defect.isEmpty) && checkStateHomotopy θ P fuel cert hom
+  | .comparison c => !isViolatedRaw c.hom.state && checkKoszulComparison θ P fuel cert c
+
+variable (θ P fuel) in
+/-- Whether every state of the list `states` has a witness in the list `ws` that passes
+`checkStateWitness`. -/
+def checkStateWitnesses (cert : RawCertificate S V numRed)
+    (ws : List (RawStateWitness S V numRed)) (states : List (List (StrandData V numRed))) :
+    Bool :=
+  states.all fun st => ws.any fun w => decide (w.state = st) && checkStateWitness θ P fuel cert w
+
+variable (hcert : cert.check θ P fuel = true)
+
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+
+/-- The complex of the morphisms from the object `Y` into the complex of the certificate is
+exact in positive degrees, and also in degree `0` if `Y` is violated. Exactness is stated for
+the families in the image of the idempotent. -/
+def RawCertificate.IsExactAt (Y : KLRWObject P) : Prop :=
+  (∀ (n : ℕ) (z : (𝕋).HomFrom (KLRWCat.of θ Y)), (∀ a, (𝕋).deg a ≠ n + 1 → z a = 0) →
+    (𝕋).homIdem S _ z = z → (𝕋).homD S _ z = 0 →
+    ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ n + 1 + 1 → w a = 0) ∧
+      (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z) ∧
+  (IsViolated Y → ∀ z : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ 0 → z a = 0) →
+    (𝕋).homIdem S _ z = z →
+    ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ 1 → w a = 0) ∧
+      (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z)
+
+/-- **Soundness of the check of a witness.** A witness at the state of `Y` that passes
+`checkStateWitness` shows that the complex of morphisms from `Y` is exact. -/
+theorem isExactAt_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLRWObject P}
+    (hY : Y.toList = w.state) (hw : checkStateWitness θ P fuel cert w = true) :
+    cert.IsExactAt hcert Y := by
+  cases w with
+  | homotopy hom =>
+    rw [checkStateWitness, Bool.and_eq_true, List.all_eq_true] at hw
+    have hdef : ∀ e ∈ hom.entries, e.defect = [] := fun e he => List.isEmpty_iff.1 (hw.1 e he)
+    exact ⟨fun n z hn hz hD => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2 hdef hn hz hD,
+      fun _ z hn hz => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2 hdef hn hz
+        (homD_eq_zero_of_degree_zero hn)⟩
+  | comparison c =>
+    rw [checkStateWitness, Bool.and_eq_true, Bool.not_eq_true'] at hw
+    change Y.toList = c.hom.state at hY
+    refine ⟨fun n z hn hz hD => exists_homD_eq_of_checkKoszulComparison hcert hY hw.2 hn hz hD,
+      fun hv => ?_⟩
+    rw [← isViolatedRaw_toList, hY, hw.1] at hv
+    exact absurd hv Bool.false_ne_true
+
+/-- **Soundness of the check of a list of witnesses.** -/
+theorem isExactAt_of_checkStateWitnesses {ws : List (RawStateWitness S V numRed)}
+    {states : List (List (StrandData V numRed))}
+    (h : checkStateWitnesses θ P fuel cert ws states = true) {Y : KLRWObject P}
+    (hY : Y.toList ∈ states) : cert.IsExactAt hcert Y := by
+  obtain ⟨w, -, hw⟩ := List.any_eq_true.1 (List.all_eq_true.1 h _ hY)
+  rw [Bool.and_eq_true, decide_eq_true_eq] at hw
+  exact isExactAt_of_checkStateWitness hcert hw.1.symm hw.2
+
+/-- **Exactness at every object.** Let the witnesses come in several lists, each of which
+passes `checkStateWitnesses` at its own states. If these states cover the list `allStates` of
+all states with the strands of a valid state `st`, then the complexes of morphisms from all
+objects into the complex of the certificate are exact. -/
+theorem isExactAt_of_forall_checkStateWitnesses
+    {chunks : List (List (RawStateWitness S V numRed))}
+    (h : ∀ ws ∈ chunks, checkStateWitnesses θ P fuel cert ws (ws.map (·.state)) = true)
+    {st : List (StrandData V numRed)} (hst : RawState.IsValid P st = true)
+    (hcover : ((allStates P st).all fun s =>
+      chunks.any fun ws => (ws.map (·.state)).contains s) = true)
+    (Y : KLRWObject P) : cert.IsExactAt hcert Y := by
+  obtain ⟨ws, hws, hmem⟩ :=
+    List.any_eq_true.1 (List.all_eq_true.1 hcover _ (Y.toList_mem_allStates hst))
+  exact isExactAt_of_checkStateWitnesses hcert (h ws hws) (List.contains_iff_mem.1 hmem)
+
+/-- **The projective resolution of a certificate.** Let a certificate pass
+`RawCertificate.check` and `checkDegreeZero`, with first summand at the object `X`, and let the
+complexes of morphisms from all objects into its complex be exact. Then its complex of
+projective left modules over the KLRW algebra `A` is a projective resolution of the left ideal
+generated by `e_X` in `A / A f A`, that is of the module `A e_X / A f A e_X`, where `f` is the
+violated idempotent. -/
+noncomputable def RawCertificate.projectiveResolution
+    {facs : List (RawElt S V numRed)}
+    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) :
+    ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+      {(Submodule.Quotient.mk
+          (idemMorph θ ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject) :
+        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
+  leftProjectiveResolutionOfViolated (fun n Y => (hex Y).1 n)
+    (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert) (fun Z hZ => (hex Z).2 hZ)
+    (fun a => hdeg_eq_zero_iff_of_checkDegreeZero hdz a) (idem_zero_of_checkDegreeZero hdz hcert)
+
+/-- The complex of the projective resolution of a certificate is its complex of projective left
+modules. -/
+lemma RawCertificate.projectiveResolution_complex {facs : List (RawElt S V numRed)}
+    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) :
+    (cert.projectiveResolution hcert hdz hex).complex = leftChainComplex (𝕋) :=
+  rfl
+
+end Exactness
 
 end KLRW.Certificate

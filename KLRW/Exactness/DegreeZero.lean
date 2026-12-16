@@ -18,8 +18,9 @@ violated idempotent (`KLRW/ViolatedIdempotents.lean`). This file identifies the 
 first differential `∂ : P_1 → P_0` with the part of `P_0` in the two-sided ideal `A f A`, under
 two hypotheses:
 
-* the summands of degree `1` sit at violated objects, so that every boundary factors through a
-  violated object;
+* the components of the differential from degree `1` to degree `0` lie in `A f A` (for example
+  because the summands of degree `1` sit at violated objects, or at objects isomorphic to
+  violated ones);
 * for every violated object `Z`, every family of morphisms from `Z` to the summands of degree
   `0` is a boundary in the complex of morphisms from `Z`.
 
@@ -61,22 +62,33 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : 
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {T : IdempotentSumComplex (KLRWCat θ P)}
 
-/-! ### Boundaries factor through violated objects -/
+/-! ### Boundaries lie in the ideal of the violated idempotent -/
 
-/-- If the summands of degree `1` sit at violated objects, the components of every boundary in
-`P_0` lie in the two-sided ideal `A f A`. -/
+/-- The reflection of diagrams preserves the two-sided ideal `A f A` of the violated
+idempotent. -/
+lemma unop_flip_mem_span_violatedIdem {x : KLRWAlg θ P}
+    (hx : x ∈ TwoSidedIdeal.span {violatedIdem θ P}) :
+    (KLRWAlg.flip θ x).unop ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  have h : TwoSidedIdeal.span {violatedIdem θ P} ≤
+      TwoSidedIdeal.comap (KLRWAlg.flip θ) (TwoSidedIdeal.span {violatedIdem θ P}).op :=
+    TwoSidedIdeal.span_le.2 (Set.singleton_subset_iff.2 ((TwoSidedIdeal.mem_comap _).2
+      (TwoSidedIdeal.mem_op_iff.2 (by
+        rw [KLRWAlg.flip_violatedIdem]
+        exact TwoSidedIdeal.subset_span rfl))))
+  exact TwoSidedIdeal.mem_op_iff.1 ((TwoSidedIdeal.mem_comap _).1 (h hx))
+
+/-- If the components of the differential from degree `1` to degree `0` lie in the two-sided
+ideal `A f A`, then so do the components of every boundary in `P_0`. -/
 theorem leftD_apply_mem_span_violatedIdem
-    (h1 : ∀ a, T.deg a = 1 → IsViolated (T.obj a).toKLRWObject)
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     {w : T.ι → KLRWAlg θ P} (hw : w ∈ leftModule T 1) (b : T.ι) :
     leftD T w b ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
   rw [leftD_apply]
   refine sum_mem fun a _ => ?_
-  by_cases ha : T.deg a = 1
-  · rw [← mul_idemMorph_of_mul_leftIdem (hw.1 a),
-      ← idemMorph_mul_violatedIdem_of_isViolated (θ := θ) (h1 a ha), ← mul_assoc]
-    exact TwoSidedIdeal.mul_mem_right _ _ _
-      (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl))
-  · rw [hw.2 a ha, zero_mul]
+  by_cases hab : T.deg a = 1 ∧ T.deg b = 0
+  · exact TwoSidedIdeal.mul_mem_left _ _ _ (unop_flip_mem_span_violatedIdem (h1 a b hab.1 hab.2))
+  · rw [mul_leftComponent_eq_zero hw (by omega)]
     exact zero_mem _
 
 /-! ### Morphisms through violated objects are boundaries -/
@@ -131,12 +143,13 @@ lemma single_mul_leftIdem_mem_map_leftD
   exact Submodule.smul_mem _ _ (sum_mem fun Z hZ =>
     single_idemMorph_mul_mem_map_leftD (h2 Z (Finset.mem_filter.1 hZ).2) ha t)
 
-/-- **The image of the first differential.** Suppose that the summands of degree `1` sit at
-violated objects and that, for every violated object `Z`, the complex of morphisms from `Z` has
-no homology in degree `0`. Then an element of `P_0` is a boundary if and only if its components
-lie in the two-sided ideal `A f A` of the violated idempotent `f`. -/
+/-- **The image of the first differential.** Suppose that the components of the differential
+from degree `1` to degree `0` lie in the two-sided ideal `A f A` and that, for every violated
+object `Z`, the complex of morphisms from `Z` has no homology in degree `0`. Then an element
+of `P_0` is a boundary if and only if its components lie in `A f A`. -/
 theorem exists_leftD_eq_iff_forall_mem_span_violatedIdem
-    (h1 : ∀ a, T.deg a = 1 → IsViolated (T.obj a).toKLRWObject)
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     (h2 : ∀ Z : KLRWObject P, IsViolated Z → ∀ z : T.HomFrom (KLRWCat.of θ Z),
       (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem S _ z = z →
       ∃ w : T.HomFrom (KLRWCat.of θ Z), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
@@ -177,7 +190,8 @@ lemma leftEvalMk_eq_zero_iff (a₀ : T.ι) (x : leftModule T 0) :
 /-- The kernel of `leftEvalMk` is the image of the first differential, if `a₀` is the only
 summand of degree `0`. -/
 theorem ker_leftEvalMk
-    (h1 : ∀ a, T.deg a = 1 → IsViolated (T.obj a).toKLRWObject)
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     (h2 : ∀ Z : KLRWObject P, IsViolated Z → ∀ z : T.HomFrom (KLRWCat.of θ Z),
       (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem S _ z = z →
       ∃ w : T.HomFrom (KLRWCat.of θ Z), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
@@ -221,12 +235,13 @@ theorem range_leftEvalMk {a₀ : T.ι} (ha₀ : T.deg a₀ = 0) (hid : T.idem a�
     exact ⟨⟨_, hx⟩, congrArg Submodule.Quotient.mk (Pi.single_eq_same a₀ _)⟩
 
 /-- **The cokernel of the first differential.** Suppose that `T` has a single summand of degree
-`0`, at the object `X` and with the identity as idempotent, that the summands of degree `1` sit
-at violated objects and that the complexes of morphisms from the violated objects have no
-homology in degree `0`. Then the cokernel of `∂ : P_1 → P_0` is the left ideal generated by
-`e_X` in `A / A f A`. -/
+`0`, at the object `X` and with the identity as idempotent, that the components of the
+differential from degree `1` to degree `0` lie in `A f A` and that the complexes of morphisms
+from the violated objects have no homology in degree `0`. Then the cokernel of `∂ : P_1 → P_0`
+is the left ideal generated by `e_X` in `A / A f A`. -/
 noncomputable def leftCokernelEquiv
-    (h1 : ∀ a, T.deg a = 1 → IsViolated (T.obj a).toKLRWObject)
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     (h2 : ∀ Z : KLRWObject P, IsViolated Z → ∀ z : T.HomFrom (KLRWCat.of θ Z),
       (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem S _ z = z →
       ∃ w : T.HomFrom (KLRWCat.of θ Z), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
@@ -242,16 +257,18 @@ noncomputable def leftCokernelEquiv
 
 /-- **The projective resolution of `A e_X / A f A e_X`.** Suppose that the complexes of
 morphisms from all objects into `T` are exact in positive degrees, that `T` has a single summand
-of degree `0`, at the object `X` and with the identity as idempotent, that the summands of
-degree `1` sit at violated objects and that the complexes of morphisms from the violated objects
-have no homology in degree `0`. Then the complex of projective left modules of `T` is a
-projective resolution of the left ideal generated by `e_X` in `A / A f A`. -/
+of degree `0`, at the object `X` and with the identity as idempotent, that the components of
+the differential from degree `1` to degree `0` lie in `A f A` and that the complexes of
+morphisms from the violated objects have no homology in degree `0`. Then the complex of
+projective left modules of `T` is a projective resolution of the left ideal generated by `e_X`
+in `A / A f A`. -/
 noncomputable def leftProjectiveResolutionOfViolated
     (h : ∀ (n : ℕ) (Y : KLRWObject P) (z : T.HomFrom (KLRWCat.of θ Y)),
       (∀ a, T.deg a ≠ n + 1 → z a = 0) → T.homIdem S _ z = z → T.homD S _ z = 0 →
       ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ n + 1 + 1 → w a = 0) ∧
         T.homIdem S _ w = w ∧ T.homD S _ w = z)
-    (h1 : ∀ a, T.deg a = 1 → IsViolated (T.obj a).toKLRWObject)
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     (h2 : ∀ Z : KLRWObject P, IsViolated Z → ∀ z : T.HomFrom (KLRWCat.of θ Z),
       (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem S _ z = z →
       ∃ w : T.HomFrom (KLRWCat.of θ Z), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
