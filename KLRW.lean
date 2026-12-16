@@ -26,8 +26,10 @@ import KLRW.KLRWCategory
 import KLRW.KLRWObjects
 import KLRW.KLRWStrandGens
 import KLRW.OneBlackStrand
+import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
 import KLRW.PolynomialRep.Operator
+import KLRW.PolynomialRep.Relations
 import KLRW.RootLattice
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.Grading
