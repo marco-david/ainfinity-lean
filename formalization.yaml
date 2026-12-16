@@ -67,9 +67,9 @@ sources:
     id: "https://marcodavid.net/A∞/"
     type: "blueprint"
     location: >-
-      Chapters 2–7: gradings and graded linear maps, Stasheff data, A∞-categories
+      Chapters 2–8: gradings and graded linear maps, Stasheff data, A∞-categories
       and A∞-functors, A∞-algebras, KLRW category, certificates for complexes over
-      the KLRW algebra
+      the KLRW algebra, the basis theorem for the KLRW algebra
     relationship: "formalizes"
     note: >-
       The project's own leanblueprint, which fixes the precise statements and sign
@@ -140,9 +140,15 @@ status:
     three examples: a hand-written complex over the nilHecke algebra on two strands,
     and two complexes computed by the external `klrw_project` code, for sl₄ and sl₅
     with the weight ω₂ (the second one is checked by compiled evaluation,
-    `native_decide`, because it is too large for the kernel). Not formalized:
-    that such a complex is exact or resolves a given module, which needs modules
-    over the KLRW algebra and a basis theorem (see `docs/plan-structure-theorem.md`).
+    `native_decide`, because it is too large for the kernel). Also complete: the
+    basis theorem for the KLRW algebra, for every commutative coefficient ring and
+    all parameters (the hom-modules e_Y · A · e_X are free with basis the normal
+    diagrams: dots on the black strands above a reduced crossing diagram in normal
+    form), with the faithful polynomial representation by divided differences used
+    in its proof, and the reflection anti-involution of the KLRW algebra.
+    Not formalized: that the complex of a certificate is exact or resolves a given
+    module, which needs modules over the KLRW algebra and a check of exactness
+    state by state (see `docs/plan-structure-theorem.md`).
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
@@ -452,6 +458,39 @@ alignment:
         The data (`KLRW.Certificate.Sl5Omega2Data`) is generated from the output of the
         external `klrw_project` code. The certificate is checked by compiled evaluation
         (`native_decide`), so this result depends on the correctness of the Lean compiler.
+    - source: "Blueprint, Theorem (Polynomial representation)"
+      lean: "KLRW.polyRep"
+      module: "KLRW.PolynomialRep.Relations"
+      status: "proved"
+      note: >-
+        The KLRW algebra acts on one polynomial ring per object: a dot multiplies by a
+        variable, a crossing of two black strands with the same label is a divided
+        difference (`MvPolynomial.divDiff`), and the other crossings exchange two variables
+        and multiply by a polynomial. The vertices are linearly ordered to orient the
+        pairs of adjacent labels. The action of a word is `KLRW.polyRep_wordMorph`.
+    - source: "Blueprint, Theorem (Normal diagrams span)"
+      lean: "KLRW.klrwHom_eq_span_normalMorph"
+      module: "KLRW.Basis.Spanning"
+      status: "proved"
+    - source: "Blueprint, Theorem (Basis theorem for the KLRW algebra)"
+      lean: "KLRW.normalBasis"
+      module: "KLRW.Basis.Basic"
+      status: "proved"
+      note: >-
+        For every commutative ring and all parameters. Linear independence
+        (`KLRW.linearIndependent_normalMorph`) is proved over a domain with invertible
+        parameters through the polynomial representation, for the universal parameters
+        over ℤ in particular, and transported to every specialization
+        (`KLRW.linearIndependent_normalMorph_map`, `KLRW.exists_map_univParams`). The
+        reduced words are the normal words of `KLRW.IsNormalWord`, one for each
+        permutation.
+    - source: "Blueprint, Proposition (Reflection)"
+      lean: "KLRW.KLRWAlg.flip"
+      module: "KLRW.Flip"
+      status: "proved"
+      note: >-
+        The anti-involution of the KLRW algebra that reflects diagrams in a horizontal
+        line. It exchanges left and right modules.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

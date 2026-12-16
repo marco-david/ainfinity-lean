@@ -223,8 +223,9 @@ end Algebra
 
 /-! ### The universal KLRW algebra
 
-Every choice of parameters should be a specialization (`KLRWParams.map`) of the universal one;
-that is not proved here yet (see issue #75). -/
+Every choice of parameters is a specialization (`KLRWParams.map`) of the universal one
+(`exists_map_univParams` in `KLRW/Basis/BaseChange.lean`). That the algebra is the corresponding
+base change of the universal algebra is not proved yet (see issue #75). -/
 
 /-- The parameters, as variables of the universal coefficient ring. -/
 inductive ParamIndex (Γ : SimpleGraph V) where

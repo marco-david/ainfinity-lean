@@ -21,9 +21,10 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
   building this route first. It gives unconditional theorems for the small cases. It does not
   scale to the large cases (`sl₇ ω₃`), which would stay conditional on the structure theorem.
 * Both routes need the same foundations: the grading (done), left modules and the cup module
-  (your team), the polynomial representation and the basis theorem.
+  (your team), the polynomial representation and the basis theorem (both done, §5.2).
 * §5 is the shortest path I see to a command that produces a verified minimal linear resolution
-  of `L_λ` for a minuscule `λ`. Its one large prerequisite is the basis theorem (§5.2).
+  of `L_λ` for a minuscule `λ`. Its one large prerequisite was the basis theorem, which is now
+  proved. What remains is listed in §6.
 
 The decisions I need are in §7.
 
@@ -113,8 +114,17 @@ soundness gives spanning sets only. The missing half, linear independence, is th
 (Khovanov–Lauda, Rouquier, Webster): for objects `X`, `Y` the space `e_Y A e_X` is a free left
 module over the polynomial ring `Pol_Y` of the dots at `Y`, with one basis diagram for each
 bijection that matches the strands of `X` with those of `Y` (red strands keep their order). Its
-proof is the polynomial representation. This is the one large prerequisite, and nothing shorter
+proof is the polynomial representation. This was the one large prerequisite, and nothing shorter
 replaces it: every exactness argument I know of uses it, including the structure theorem.
+
+*Status: proved*, for every commutative ring `S` and all parameters, with no axioms beyond the
+standard three. `KLRW.normalBasis θ X Y` is a basis of `e_Y A e_X = klrwHom θ X Y` over `S`,
+indexed by `normalIndexSet X Y`: an exponent vector `a` of dots at `Y` (zero on the red strands)
+and a normal word `v` of crossings from `X` to `Y`, one normal word for each permutation
+(`IsNormalWord`). The basis element is `y^a ψ_v` (`normalMorph`). Left multiplication by a dot
+at `Y` maps basis elements to basis elements, which is the statement over `Pol_Y` in the form
+that §5.3 uses. The files are `KLRW/PolynomialRep/` and `KLRW/Basis/`; the blueprint chapter is
+"The basis theorem for the KLRW algebra".
 
 ### 5.3 The criterion, state by state
 
@@ -152,6 +162,21 @@ with `⟨αᵢ^∨, λ⟩ = 0`) are isomorphic in the KLRW category, so one stat
 Compared with the earlier draft of this section: no symmetric polynomials, no graded Nakayama
 lemma, no rank certificates, no spectral sequence.
 
+*The check, concretely.* With the basis in hand, no matrices are needed. Write the term in
+degree `n` at the state `Y` as `⊕_s e_Y A e_{X_s}`, and let `D` be the differential of the
+certificate. The homotopy certificate gives, for each summand `s` and each normal word `v` from
+`X_s` to `Y`, an element `H_{s,v}` of the term in degree `n + 1` at `Y`, and an expansion
+`ψ_v · D = Σ q · y^a ψ_{v'}` in the normal basis. Lean defines `h` on the basis by
+`h (y^a ψ_v) = y^a H_{s,v}`, which is possible because the normal diagrams are linearly
+independent, and checks two identities in the algebra with the existing zero test: the
+expansion, and
+
+`H_{s,v} · D + Σ q · y^a H_{s',v'} = ψ_v`.
+
+Because the normal diagrams span, this gives `d h + h d = 1` on the whole term. For `sl₄ ω₂`
+this is of the order of 180 states × 100 summands × a few words, some tens of thousands of zero
+tests (an estimate, not measured), so probably `native_decide`.
+
 ### 5.4 What each side does
 
 *Proved once in Lean:* left modules `A e_X` and the complex of modules of a checked certificate;
@@ -181,10 +206,10 @@ with real risk. They are not measured.
 | id | package | needs | size | status / who |
 |---|---|---|---|---|
 | F1 | `q`-grading on `KLRWAlg` (issue #75); homogeneity of certificate components | — | M | done on this branch (`KLRW/Grading/`, `KLRW/Certificate/Grading.lean`); this is LePage–Shende's J-grading (§8) |
-| F2 | Left modules `A e_X`, projectivity, the complex of modules of a checked certificate, the augmentation to `L_λ`, the reduction of exactness to states | F5 | M | not started |
-| F3 | Polynomial representation: operators on polynomial rings for the generators, all relations | — | L | not started |
-| F4 | Basis theorem: `e_Y A e_X` is free over `Pol_Y` on the matching diagrams. Independence from F3 (leading terms, Dedekind's lemma). Spanning either in general (induction over words, needs reduced words of permutations) or per case by a closure certificate | F3 | L–XL | not started |
-| F5 | `L_λ = A e / A f A e` as a left module | — | — | your team |
+| F2 | Left modules `A e_X`, projectivity, the complex of modules of a checked certificate, the augmentation to `L_λ`, the reduction of exactness to states | F5 | M | the diagram flip is done (`KLRW/Flip.lean`); the rest is not started |
+| F3 | Polynomial representation: operators on polynomial rings for the generators, all relations | — | L | done (`KLRW/PolynomialRep/`) |
+| F4 | Basis theorem: `e_Y A e_X` is free on the normal diagrams. Independence from F3 (expansions over the field of fractions, Dedekind's lemma, specialization from the universal parameters). Spanning in general, by induction over words | F3 | L–XL | done (`KLRW/Basis/`), for every commutative ring and all parameters |
+| F5 | `L_λ = A e / A f A e` as a left module | — | — | your team; a sketch is on the branch `L_lambda` (`KLRW/CupModule.lean`, `KLRW/CupFunctor.lean`), with `sorry` |
 | A1 | Koszul complex of the variables of a polynomial ring; "contractible cone ⇒ quasi-isomorphism" | — | M | not started |
 | A2 | Homotopy certificates per state: format, check, soundness (uses F4 as an interface) | F2 | M–L | not started |
 | A3 | The command (reads or generates the certificate files, checks them, adds the declarations); export of the homotopies; `sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂` end to end | all | M | not started |
@@ -192,9 +217,9 @@ with real risk. They are not measured.
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: F2, A1, A2 and the command can be built against the *statement* of the basis theorem,
-so they do not wait for F3 and F4. Until F4 is proved, the generated theorem carries the basis
-theorem for its `P` as a hypothesis. F3 and F4 are the critical path.
+Order: F3 and F4 were the critical path and are done. Next are F2 (against the definitions of
+the branch `L_lambda`: `projModule Y = A e_Y` and `cupModuleCat`), then A1 and A2, then the
+command A3.
 
 ## 7. Decisions and questions
 
@@ -206,7 +231,10 @@ theorem for its `P` as a hypothesis. F3 and F4 are the critical path.
    state, for example exactness checked only at one idempotent per type, with a per-case proof
    that the `P(T)` generate? Without it the large cases stay conditional.
 4. **The module `L_λ`.** For F2 I need from your team's definition only `L_λ = A e / A f A e`
-   as a left module over `KLRWAlg θ P`. Its dimensions are not needed (§5.3, step 3).
+   as a left module over `KLRWAlg θ P`. Its dimensions are not needed (§5.3, step 3). The
+   sketch on the branch `L_lambda` has this form (`cupModule X` is the left ideal generated by
+   the image of `e_X` in `A / A f A`), and its `projModule Y` is the module `A e_Y` that F2
+   needs. F2 should start once that branch has landed, or on top of it.
 
 ## 8. Conventions that are settled
 

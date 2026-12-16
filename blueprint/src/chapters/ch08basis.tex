@@ -1,0 +1,301 @@
+% !TEX root = ../print.tex
+
+\chapter{The basis theorem for the KLRW algebra}
+
+\section{Overview}
+
+Let $A = A_\theta(P)$ be the KLRW algebra over a commutative ring $S$ with parameters
+$\theta = (r, t, u)$. For objects $X$ and $Y$ the morphisms $e_Y A e_X$ are spanned by diagrams.
+The basis theorem says that a specific set of diagrams is a basis: one \emph{normal} word of
+crossings for each way of matching the strands of $X$ with the strands of $Y$, with an arbitrary
+number of dots on each black strand at the top. It is the tool that turns statements about the
+algebra, which is defined as a quotient, into statements about free modules of known rank: every
+later computation of kernels and cokernels in $e_Y A e_X$ depends on it.
+
+The proof has three parts.
+\begin{itemize}
+\item \emph{Spanning} uses the relations to rewrite an arbitrary word into normal words, by
+induction on the number of crossings. It works for every ring and all parameters.
+\item \emph{Linear independence} is first proved for a domain $S$ and nonzero parameters. It
+uses a representation of $A$ on polynomial rings, in which crossings act by divided differences
+or by swapping variables.
+\item \emph{Base change} extends linear independence to every ring and all parameters: all
+parameters are specializations of the universal ones over $\mathbb{Z}[r, t, u]$.
+\end{itemize}
+The chapter ends with the anti-involution of $A$ that reflects diagrams, which exchanges left and
+right modules.
+
+\section{Divided differences}
+
+Let $R$ be a commutative ring and $R[x_p : p \in \sigma]$ a polynomial ring. For $p, q \in \sigma$
+let $s_{pq}$ be the automorphism that swaps $x_p$ and $x_q$.
+
+\begin{definition}[Divided difference]
+\lean{MvPolynomial.divDiff}
+\label{MvPolynomial.divDiff}
+\leanok
+For $p \neq q$ the polynomial $f - s_{pq} f$ is divisible by $x_p - x_q$, and $x_p - x_q$ is not
+a zero divisor. The \emph{divided difference} is the $R$-linear operator
+\[
+  \partial_{pq} f = \frac{f - s_{pq} f}{x_p - x_q} .
+\]
+\end{definition}
+
+\begin{proposition}[Rules for divided differences]
+\lean{MvPolynomial.divDiff_mul, MvPolynomial.divDiff_divDiff_self, MvPolynomial.divDiff_comm,
+  MvPolynomial.divDiff_divDiff_eq_add, MvPolynomial.divDiff_braid}
+\label{MvPolynomial.divDiff_braid}
+\leanok
+\uses{MvPolynomial.divDiff}
+The divided differences satisfy
+\begin{align*}
+  \partial_{pq}(fg) &= \partial_{pq}(f)\, g + s_{pq}(f)\, \partial_{pq}(g), &
+  \partial_{pq}^2 &= 0, \\
+  \partial_{pq} \partial_{p'q'} &= \partial_{p'q'} \partial_{pq}
+    \quad (\{p,q\} \cap \{p',q'\} = \emptyset), &
+  \partial_{pq} \partial_{qr} &= \partial_{pr} \partial_{pq} + \partial_{qr} \partial_{pr}, \\
+  \partial_{pq} \partial_{qr} \partial_{pq} &= \partial_{qr} \partial_{pq} \partial_{qr} .
+\end{align*}
+\end{proposition}
+\begin{proof}
+\leanok
+Each identity is checked after multiplying by the differences $x_p - x_q$ that occur, which are
+not zero divisors; it then becomes an identity between the polynomials $\tau f$ for permutations
+$\tau$ of the variables. The braid relation follows from the three-term relation and
+$\partial_{pq}^2 = 0$.
+\end{proof}
+
+\section{The polynomial representation}
+
+Fix a linear order on the labels. For each object $M$ let $\mathrm{Pol}_M = S[x_p]$ be the
+polynomial ring with one variable for each position $p$ of a strand.
+
+\begin{definition}[Operators of the generators]
+\lean{KLRW.crossFactor, KLRW.crossOp, KLRW.dotOp, KLRW.opAction, KLRW.wordAction}
+\label{KLRW.opAction}
+\leanok
+\uses{MvPolynomial.divDiff}
+A dot on a black strand at position $p$ acts on $\mathrm{Pol}_M$ by multiplication by $x_p$, and
+a dot on a red strand acts by zero. A crossing of the strands at the positions $p$ and
+$q = p + 1$ maps $\mathrm{Pol}_M$ to the polynomial ring of the object after the crossing:
+\begin{itemize}
+\item two black strands with the same label $i$: $f \mapsto r_i\, \partial_{pq} f$;
+\item black strands $i$ (left) and $j$ (right) with $i$, $j$ adjacent and $j < i$:
+  $f \mapsto (t_{ji} x_p + t_{ij} x_q)\, s_{pq} f$;
+\item a black strand $i$ (left) and a red strand $\lambda$ (right):
+  $f \mapsto (u_i x_q)^n\, s_{pq} f$ with $n = \langle \alpha_i^\vee, \lambda \rangle$;
+\item two red strands: $0$;
+\item all other pairs: $f \mapsto s_{pq} f$.
+\end{itemize}
+A word acts by the composition of the operators of its letters.
+\end{definition}
+
+\begin{theorem}[Polynomial representation]
+\lean{KLRW.polyRep, KLRW.polyRep_wordMorph}
+\label{KLRW.polyRep}
+\leanok
+\uses{KLRW.opAction, MvPolynomial.divDiff_braid, KLRW.wordMorph}
+The operators of the generators satisfy all defining relations of the KLRW algebra. So there is a
+homomorphism of $S$-algebras
+\[
+  \rho \colon A \longrightarrow \operatorname{End}_S \Bigl( \bigoplus_M \mathrm{Pol}_M \Bigr)
+\]
+under which a word that starts at $M$ and ends at $N$ maps $\mathrm{Pol}_M$ to $\mathrm{Pol}_N$
+by its operator and kills the other summands.
+\end{theorem}
+\begin{proof}
+\leanok
+The relations between dots and crossings are the rules
+$\partial_{pq}(x_p f) = f + x_q \partial_{pq} f$ and
+$\partial_{pq}(x_q f) = -f + x_p \partial_{pq} f$. For a double crossing of two different
+strands, the composite is multiplication by the product of the two factors, which is the
+polynomial on the right of the bigon relation; the linear order decides which of the two
+crossings carries the factor $t_{ij} x + t_{ji} x'$. For the braid relations write
+$Q_{ab}(x, x')$ for the factor of the crossing of the strands $a$ (left) and $b$ (right). If no
+two of the three strands are black with the same label, both sides of the braid relation are the
+same product of three factors times the same permutation of the variables. If the outer strands
+are black with the same label $i$ and the middle strand $b$ is different, the two sides are
+$r_i\, Q_{bi}(x_p, x_q)\, \partial_{pr}\bigl( Q_{ib}(x_q, x_p) f \bigr)$ and
+$r_i\, Q_{ib}(x_q, x_r)\, \partial_{pr}\bigl( Q_{bi}(x_r, x_q) f \bigr)$, and by the Leibniz rule
+their difference is multiplication by
+\[
+  r_i \bigl( Q_{bi}(x_p, x_q)\, \partial_{pr} Q_{ib}(x_q, x_p)
+     - Q_{ib}(x_q, x_r)\, \partial_{pr} Q_{bi}(x_r, x_q) \bigr),
+\]
+which is $r_i t_{ij}$ for a black strand $j$ adjacent to $i$, and
+$r_i u_i^n \sum_{a + b = n - 1} x_p^a x_r^b$ for a red strand. The remaining cases follow from the
+rules for divided differences.
+\end{proof}
+
+\section{Normal words}
+
+A \emph{crossing word} is a list of positions of crossings; like all words it is applied from
+right to left.
+
+\begin{definition}[Normal words]
+\lean{KLRW.cycleWord, KLRW.IsNormalWord, KLRW.normalMorph, KLRW.normalIndexSet}
+\label{KLRW.IsNormalWord}
+\leanok
+\uses{KLRW.wordMorph}
+The \emph{cycle word} $c_{j,m} = [j, j+1, \dots, m-1]$ moves the strand at position $m$ to
+position $j \le m$, across the strands in between. A \emph{normal word on the first $m + 1$
+strands} is $c_{j,m}$ followed (to the right) by a normal word on the first $m$ strands; the empty
+word is the normal word on no strands. So a normal word on $n$ strands is
+$c_{j_{n-1}, n-1} \cdots c_{j_1, 1}$ with $j_i \le i$: there are $n!$ of them, one reduced word
+for each permutation, and $(j_1, \dots, j_{n-1})$ is the Lehmer code of the permutation.
+
+For objects $X$, $Y$ the \emph{normal diagrams} from $X$ to $Y$ are the elements
+$y^a \psi_v e_X$, where $v$ is a normal word on all strands that takes $X$ to $Y$ and never
+crosses two red strands, and $y^a$ is a monomial in the dots on the black strands of $Y$.
+\end{definition}
+
+\section{Spanning}
+
+\begin{theorem}[Normal diagrams span]
+\lean{KLRW.klrwHom_eq_span_normalMorph, KLRW.wordMorph_mem_span_normalMorph}
+\label{KLRW.klrwHom_eq_span_normalMorph}
+\leanok
+\uses{KLRW.IsNormalWord, KLRW.WordRule.context}
+For every commutative ring $S$ and all parameters, the normal diagrams from $X$ to $Y$ span
+$e_Y A e_X$ over $S$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $N_c$ be the span of the elements $y^a \psi_v e_X$ with $v$ normal with at most $c$
+crossings. By induction on $c$ one shows that every word with at most $c$ crossings, in any
+order of dots and crossings, lies in $N_c$. Three local facts are used, each a consequence of the
+defining relations: a double crossing is a combination of words with no crossing; the two sides
+of a braid relation differ by a combination of words with no crossing; a dot moves through a
+crossing up to a word with no crossing. So modulo words with fewer crossings, dots can be moved
+to the top, and it remains to see that $\psi_k \psi_w$ is in $N_{c+1}$ for a normal word $w$ on
+$m + 1$ strands with $c$ crossings and $k < m$. This is an induction on $m$. Write
+$w = c_{j,m}\, w'$. If $k + 1 < j$ then $\psi_k$ commutes with $c_{j,m}$ and one continues with
+$\psi_k w'$ on $m$ strands. If $k + 1 = j$ then $\psi_k c_{j,m} = c_{k,m}$. If $k = j$ a double
+crossing appears. If $j < k$, one braid relation gives
+$\psi_k c_{j,m} = c_{j,m} \psi_{k-1}$ up to lower terms, and one continues with
+$\psi_{k-1} w'$ on $m$ strands.
+
+A normal diagram that crosses two red strands, or has a dot on a red strand, is zero, so the
+remaining normal diagrams span.
+\end{proof}
+
+\section{Linear independence}
+
+\begin{definition}[Nondegenerate parameters]
+\lean{KLRW.KLRWParams.IsNondegenerate}
+\label{KLRW.KLRWParams.IsNondegenerate}
+\leanok
+The parameters $\theta$ are \emph{nondegenerate} if all $r_i$, $t_{ij}$ and $u_i$ are nonzero.
+\end{definition}
+
+\begin{theorem}[Normal diagrams act independently]
+\lean{KLRW.linearIndependent_wordAction_normalIndexSet}
+\label{KLRW.linearIndependent_wordAction_normalIndexSet}
+\leanok
+\uses{KLRW.opAction, KLRW.IsNormalWord, KLRW.KLRWParams.IsNondegenerate}
+Let $S$ be a domain and $\theta$ nondegenerate. Then the operators
+$\mathrm{Pol}_X \to \mathrm{Pol}_Y$ of the normal diagrams from $X$ to $Y$ are linearly
+independent over $S$.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $K = S[x_1, \dots, x_n]$ and $D = \prod_{p \neq q} (x_p - x_q)$, which is invariant under all
+permutations of the variables. Every crossing operator $\psi$ at the positions $p$, $q$ satisfies
+$(x_p - x_q)\, \psi f = \alpha f + \beta\, s_{pq} f$ with $\alpha, \beta \in K$, and $\beta \neq 0$
+unless both strands are red. So for every word $w$ of crossings there are $N$ and coefficients
+$c_\tau \in K$ with
+\[
+  D^N \psi_w f = \sum_{\tau \in S_n} c_\tau \cdot \tau f \qquad \text{for all } f .
+\]
+By Dedekind's lemma on the independence of characters, the automorphisms $\tau$ of the domain
+$K$ are linearly independent over $K$, so the coefficients are determined by the operator.
+
+For a normal word $w = c_{j,m}\, v$ on $m + 1$ strands, every $\tau$ with $c_\tau \neq 0$ maps
+$m$ to a position $\ge j$; and the coefficients at the $\tau$ with $\tau(m) = j$ are, up to a
+nonzero factor and a renaming of the variables, the coefficients of $v$. So in a relation
+$\sum_w Q_w \psi_w = 0$ with $Q_w \in K$ between normal words on $m + 1$ strands, the words
+with the smallest $j$ give a relation between normal words on $m$ strands, and by induction on
+$m$ all $Q_w$ vanish. Finally, a relation between normal diagrams with
+coefficients in $S$ gives such a relation with $Q_w$ a combination of monomials in the dots.
+\end{proof}
+
+\section{Base change}
+
+\begin{proposition}[Universal parameters]
+\lean{KLRW.exists_map_univParams}
+\label{KLRW.exists_map_univParams}
+\leanok
+Every choice of parameters $\theta$ over a commutative ring $S$ is the image of the universal
+parameters over $\mathbb{Z}[r_i, t_{ij}, u_i]$ under a ring homomorphism to $S$.
+\end{proposition}
+
+\begin{proposition}[Independence is preserved by specialization]
+\lean{KLRW.linearIndependent_normalMorph_map}
+\label{KLRW.linearIndependent_normalMorph_map}
+\leanok
+\uses{KLRW.klrwHom_eq_span_normalMorph, KLRW.KLRWAlg.baseChange}
+Let $f \colon T \to S$ be a homomorphism of commutative rings and $\theta$ parameters over $T$.
+If the normal diagrams from $X$ to $Y$ are linearly independent in $A_\theta(P)$ over $T$, then
+they are linearly independent in $A_{f(\theta)}(P)$ over $S$.
+\end{proposition}
+\begin{proof}
+\leanok
+Every defining relation over $S$ is the image of a defining relation over $T$. So the
+generators define a homomorphism of $S$-algebras
+$A_{f(\theta)}(P) \to S \otimes_T A_\theta(P)$, which maps a word to $1 \otimes$ the same word.
+The normal diagrams over $T$ span $e_Y A_\theta(P) e_X$ and are independent, so they have
+coordinate functions on $e_Y A_\theta(P) e_X$, and, composed with $a \mapsto e_Y a e_X$, on
+$A_\theta(P)$. Their base change to $S$, composed with the homomorphism above, gives
+$S$-linear functions on $A_{f(\theta)}(P)$ that are dual to the normal diagrams.
+\end{proof}
+
+\section{The basis theorem}
+
+\begin{theorem}[Basis theorem]
+\lean{KLRW.normalBasis, KLRW.normalBasis_apply, KLRW.linearIndependent_normalMorph}
+\label{KLRW.normalBasis}
+\leanok
+\uses{KLRW.klrwHom_eq_span_normalMorph, KLRW.linearIndependent_wordAction_normalIndexSet,
+  KLRW.polyRep, KLRW.linearIndependent_normalMorph_map, KLRW.exists_map_univParams}
+For every commutative ring $S$ and all parameters $\theta$, the normal diagrams from $X$ to $Y$
+are a basis of $e_Y A e_X$ over $S$.
+\end{theorem}
+\begin{proof}
+\leanok
+The normal diagrams span. Over a domain with nondegenerate parameters, a linear relation between
+them gives, under the polynomial representation, the same relation between their operators
+$\mathrm{Pol}_X \to \mathrm{Pol}_Y$, which are independent. The universal parameters are
+nondegenerate, over a domain. All parameters are specializations of the universal ones, and
+independence is preserved by specialization. The polynomial representation needs a linear order
+on the labels; the statement does not, and a finite set of labels has one.
+\end{proof}
+
+\section{Reflection}
+
+\begin{theorem}[Reflection of diagrams]
+\lean{KLRW.KLRWAlg.flip, KLRW.KLRWAlg.flip_wordMorph, KLRW.KLRWAlg.unop_flip_mem_klrwHom}
+\label{KLRW.KLRWAlg.flip}
+\leanok
+\uses{KLRW.wordMorph}
+There is an isomorphism of $S$-algebras $A \to A^{\mathrm{op}}$ that reverses words: it maps a
+word from $M$ to $N$ to the reversed word from $N$ to $M$. It is an involution, fixes the
+idempotents $e_X$ and the violated idempotent, and maps $e_Y A e_X$ to $e_X A e_Y$.
+\end{theorem}
+\begin{proof}
+\leanok
+The reversal of each defining relation is a defining relation: the two relations for a dot
+sliding through a crossing are exchanged, as are the two unit laws for the idempotents; all
+other relations are reversed into themselves, at the object where their words end.
+\end{proof}
+
+The reflection exchanges left and right modules. A complex in the KLRW category, as produced by
+the certificate checker, is a complex of projective right modules $e_X A$. Its reflection is a
+complex of projective left modules $A e_X$. In the same way the basis theorem gives a basis of
+$e_Y A e_X$ with the dots at the bottom.
+
+\section{What is not formalized yet}
+
+That $e_Y A e_X$ is a free module over the polynomial ring in the dots at $Y$, with basis the
+normal words, is a reformulation of the basis theorem that is not stated in Lean. That the KLRW
+algebra over $S$ is the base change of the universal one is not formalized either; only the
+consequence for the normal diagrams is.
