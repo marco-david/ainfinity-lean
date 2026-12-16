@@ -2,6 +2,7 @@ import KLRW.BaseChange
 import KLRW.Basis.BaseChange
 import KLRW.Basis.Basic
 import KLRW.Basis.Conormal
+import KLRW.Basis.DotPolynomial
 import KLRW.Basis.Independence
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
@@ -20,6 +21,8 @@ import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul
+import KLRW.Exactness.LeftModule
+import KLRW.Exactness.ModuleComplex
 import KLRW.Flip
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
@@ -39,6 +42,7 @@ import KLRW.PolynomialRep.Expansion
 import KLRW.PolynomialRep.Operator
 import KLRW.PolynomialRep.Relations
 import KLRW.RootLattice
+import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords
 import KLRW.Straightening.Grading
