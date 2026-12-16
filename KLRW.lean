@@ -3,6 +3,7 @@ import KLRW.Basis.BaseChange
 import KLRW.Basis.Basic
 import KLRW.Basis.Conormal
 import KLRW.Basis.DotPolynomial
+import KLRW.Basis.Enumeration
 import KLRW.Basis.Independence
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
@@ -11,6 +12,7 @@ import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
+import KLRW.Certificate.HomotopySoundness
 import KLRW.Certificate.IdempotentSumComplex
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Sl4Omega2

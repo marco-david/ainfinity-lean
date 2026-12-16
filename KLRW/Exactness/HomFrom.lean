@@ -28,6 +28,8 @@ is.
 * `CategoryTheory.IdempotentSumComplex.HomFrom`: families of morphisms from `Y` to the summands.
 * `CategoryTheory.IdempotentSumComplex.homD`, `homIdem`: the differential and the idempotent.
 * `CategoryTheory.IdempotentSumComplex.homRestrict`: the part of a family in one degree.
+* `CategoryTheory.IdempotentSumComplex.homPrecomp`: precomposition with an endomorphism of `Y`,
+  which commutes with the differential and the idempotent.
 
 ## Main statements
 
@@ -181,5 +183,66 @@ theorem exists_homD_eq_of_degree {n : ℕ} (h : T.HomFrom Y →ₗ[R] T.HomFrom 
     have key := hh z hn
     rw [hD, map_zero, add_zero, hz] at key
     rw [key, homRestrict_eq_self hn]
+
+end CategoryTheory.IdempotentSumComplex
+
+namespace CategoryTheory.IdempotentSumComplex
+
+/-! ### Precomposition with endomorphisms -/
+
+variable {C : Type*} [Category C] [Preadditive C] (R : Type*) [Semiring R] [Linear R C]
+variable {T : IdempotentSumComplex C} {Y : C}
+
+/-- Precomposition with an endomorphism `u` of `Y`, on the families of morphisms from `Y` into
+the summands of `T`: the family `z` becomes the family `u ≫ z a`. -/
+def homPrecomp (u : Y ⟶ Y) : T.HomFrom Y →ₗ[R] T.HomFrom Y where
+  toFun z a := u ≫ z a
+  map_add' z w := by
+    ext a
+    simp only [Pi.add_apply, Preadditive.comp_add]
+  map_smul' c z := by
+    ext a
+    simp only [Pi.smul_apply, Linear.comp_smul, RingHom.id_apply]
+
+variable {R}
+
+lemma homPrecomp_apply (u : Y ⟶ Y) (z : T.HomFrom Y) (a : T.ι) :
+    homPrecomp R u z a = u ≫ z a := rfl
+
+/-- Precomposition commutes with the differential. -/
+lemma homD_homPrecomp (u : Y ⟶ Y) (z : T.HomFrom Y) :
+    T.homD R Y (homPrecomp R u z) = homPrecomp R u (T.homD R Y z) := by
+  ext b
+  simp only [homD_apply, homPrecomp_apply, Preadditive.comp_sum, Category.assoc]
+
+/-- Precomposition commutes with the idempotent. -/
+lemma homIdem_homPrecomp (u : Y ⟶ Y) (z : T.HomFrom Y) :
+    T.homIdem R Y (homPrecomp R u z) = homPrecomp R u (T.homIdem R Y z) := by
+  ext a
+  simp only [homIdem_apply, homPrecomp_apply, Category.assoc]
+
+lemma homPrecomp_homPrecomp (u w : Y ⟶ Y) (z : T.HomFrom Y) :
+    homPrecomp R u (homPrecomp R w z) = homPrecomp R (u ≫ w) z := by
+  ext a
+  simp only [homPrecomp_apply, Category.assoc]
+
+@[simp]
+lemma homPrecomp_id (z : T.HomFrom Y) : homPrecomp R (𝟙 Y) z = z := by
+  ext a
+  simp only [homPrecomp_apply, Category.id_comp]
+
+lemma homPrecomp_smul (c : R) (u : Y ⟶ Y) (z : T.HomFrom Y) :
+    homPrecomp R (c • u) z = c • homPrecomp R u z := by
+  ext a
+  simp only [homPrecomp_apply, Linear.smul_comp, Pi.smul_apply]
+
+lemma homPrecomp_single [DecidableEq T.ι] (u : Y ⟶ Y) (a : T.ι) (x : Y ⟶ T.obj a) :
+    homPrecomp R u (Pi.single (M := fun a => Y ⟶ T.obj a) a x) =
+      Pi.single (M := fun a => Y ⟶ T.obj a) a (u ≫ x) := by
+  ext b
+  by_cases h : b = a
+  · subst h
+    simp only [homPrecomp_apply, Pi.single_eq_same]
+  · simp only [homPrecomp_apply, Pi.single_eq_of_ne h, Limits.comp_zero]
 
 end CategoryTheory.IdempotentSumComplex
