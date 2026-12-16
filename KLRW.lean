@@ -19,6 +19,7 @@ import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.TypeA
+import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul
 import KLRW.Exactness.LeftModule
