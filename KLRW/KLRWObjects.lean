@@ -96,6 +96,12 @@ instance [Fintype V] {n : ℕ} : Fintype (StrandData V n) :=
 
 /-! ### Content -/
 
+/-- The black word of `s`: the labels of its black strands, from left to right. -/
+def blackWord {n m : ℕ} (s : Fin m → StrandData V n) : List V :=
+  (List.ofFn s).filterMap fun
+    | .black i => some i
+    | .red _ => none
+
 variable [DecidableEq V]
 
 /-- The contribution of a strand to the content: `αᵢ` for a black strand labeled `i`; a red
@@ -119,6 +125,18 @@ lemma content_comp_perm (Γ : SimpleGraph V) {n m : ℕ} (s : Fin m → StrandDa
     (e : Equiv.Perm (Fin m)) : content Γ (s ∘ e) = content Γ s := by
   simp only [content, Function.comp_apply]
   exact Equiv.sum_comp e (fun p => (s p).content Γ)
+
+/-- The content of `s` is the content of its black word, so results about words, such as the
+minuscule words of `KLRW/Minuscule.lean`, apply to strand sequences. -/
+lemma content_eq_wordContent_blackWord (Γ : SimpleGraph V) {n m : ℕ}
+    (s : Fin m → StrandData V n) : content Γ s = wordContent Γ (blackWord s) := by
+  induction m with
+  | zero => simp [content, blackWord]
+  | succ m ih =>
+    have h := ih (fun p => s p.succ)
+    rw [content, blackWord] at h
+    rw [content, Fin.sum_univ_succ, blackWord, List.ofFn_succ, List.filterMap_cons, h]
+    cases s 0 <;> simp
 
 variable [Fintype V]
 

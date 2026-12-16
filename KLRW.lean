@@ -1,3 +1,5 @@
+import KLRW.CupFunctor
+import KLRW.CupModule
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
 import KLRW.KLRWObjects
