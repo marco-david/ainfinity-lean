@@ -8,32 +8,29 @@ and is marked as one.
 ## 1. Summary
 
 * **The two cases with 10 strands are within reach of the present method.** They need no new
-  mathematics in Lean. They need four changes to the scripts and commands (§5), and a machine
-  with more cores than this one: my estimate is 500 to 700 CPU-hours for `sl₆ ω₂` and half
-  of that for `D₅ ω₁`, for the solver and the Lean check together, and 50 GB of data per
-  case, 2.5 GB compressed (§4). The Lean time of a witness at 10 strands is extrapolated:
-  its measurement was still running when this was written (§4).
-* **Measured today.** The generator of this repository computes the complex of `sl₆ ω₂`:
-  4273 summands, 42 373 components, 20 minutes, 2.9 GB. It also computes the complexes of
-  `D₅ ω₁` (2854 summands, 15 minutes) and `sl₈ ω₁` (1024 summands, 30 seconds), and Lean
-  has accepted all three as complexes of projective modules (`klrw_certificate`: 24 minutes
-  for `sl₆ ω₂`). The solver finds a witness at one state of `sl₆ ω₂` in 31 minutes and
-  4.1 GB: 60 to 90 times a witness at 8 strands. The number of base states
-  (the states that need a witness) is predicted by a count in representation theory that
-  equals the solver's number in ten of the eleven cases run so far: 561 for `sl₆ ω₂`, 449
-  for `D₅ ω₁`.
-* **First step I recommend: `sl₈ ω₁`** (9 strands). It has almost as many states (181 440)
-  as the cases with 10 strands, so it tests everything that depends on the number of states,
-  with a complex of about 1000 summands and 255 base states. It can run on a machine like
-  this one in about a day (estimate).
-* **A different kind of witness** (one witness for a family of states, §6) has 6 to 21 times
-  fewer rows to check for `sl₆ ω₂` and 15 to 44 times fewer for `D₅ ω₁`. What a row costs
-  is not known, so the gain is between nothing and these factors; a prototype in Python can
-  measure it. In Lean it needs a new basis statement (the Mackey decomposition, size M to
-  L). I would not start it before the prototype says that the gain is large.
-* **`E₆` is not on this path.** Its count of base states is 50 604, on a complex of about
-  2 million summands with 18 strands (§7). No method that proves exactness state by state,
-  or family by family, reaches it.
+  mathematics in Lean, and a machine with more cores than this one: my estimate is about
+  700 CPU-hours for `sl₆ ω₂` and half of that for `D₅ ω₁`, for the solver and the Lean
+  check together, and 50 GB of data per case, 2.5 GB compressed (§4).
+* **Measured.** The generator of this repository computes the complex of `sl₆ ω₂`: 4273
+  summands, 42 373 components, 20 minutes. It also computes the complexes of `D₅ ω₁` (2854
+  summands, 15 minutes) and `sl₈ ω₁` (1024 summands, 30 seconds), and Lean has accepted all
+  three as complexes of projective modules (`klrw_certificate`: 24 minutes for `sl₆ ω₂`).
+  The solver finds a witness at one state of `sl₆ ω₂` in 31 minutes and 4.1 GB, and Lean
+  checks it in 41 minutes and 4.7 GB: 60 to 90 times a witness at 8 strands. The number of
+  base states (the states that need a witness) is predicted by a count in representation
+  theory that equals the solver's number in eleven of the twelve cases run so far (255 for
+  `sl₈ ω₁`): 561 for `sl₆ ω₂`, 449 for `D₅ ω₁`.
+* **The scripts now work at 9 strands** (§5, items 1 and 2), and `sl₈ ω₁` is being run.
+* **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
+  the data of a witness by 16 to 20 (measured at 8 strands) and needs one lemma in Lean, of
+  size M. One witness for a family of states, linear over a subalgebra, has 53 times fewer
+  rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
+  (counted); what a row costs is being measured by a prototype, and in Lean it needs a new
+  basis statement, of size L.
+* **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
+  complex of about 2 million summands that has itself to be computed on a cluster. The
+  notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
+  the literature on canonical bases and Koszul duality, which Lean does not have.
 
 ## 2. The cases
 
@@ -46,14 +43,14 @@ is the number of summands of the complex.
 | --- | --- | --- | --- | --- | --- |
 | `sl₅ ω₂` | 8 | 5 040 | 143 (found: 143) | 692 | checked |
 | `so₈ ω₁` | 8 | 5 040 | 124 (found: 124) | 554 | checked |
-| `sl₈ ω₁` | 9 | 181 440 | 255 | 1024 (measured) | complex computed |
+| `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | being run |
 | `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex computed |
 | `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex computed |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times |
 | `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times |
 | `D₆ ω₁` | 12 | 14 968 800 | 1 624 | about 14 000 | not tried |
 | `sl₇ ω₂` | 12 | 14 968 800 | 2 122 | about 24 000 | not tried |
-| `E₆ ω₁` | 18 | 4.6 × 10¹¹ | 50 604 | about 2 million | out of reach |
+| `E₆ ω₁` | 18 | 4.6 × 10¹¹ | 50 604 | about 2 million | a cluster computation (§7) |
 
 * The cup states: `sl₈ ω₁` is `W1 V1 V2 V3 V4 V5 V6 V7 W7`, `sl₆ ω₂` is
   `W2 V2 V1 V3 V2 V4 V3 V5 V4 W4`, `D₅ ω₁` is `W1 V1 V2 V3 V4 V5 V3 V2 V1 W1`.
@@ -399,11 +396,11 @@ become cases for one machine with many cores, not for a cluster.
 
 ## 8. Decisions for you
 
-1. **Is a case with 10 strands worth about 600 CPU-hours and a larger machine?** It adds
-   `sl₆ ω₂` and `D₅ ω₁` to the list of checked cases; it does not bring `E₆` closer. If yes:
-   which machine can the run use, and where should 2.5 GB of compressed data per case be
-   stored?
-2. **`sl₈ ω₁` first?** I would do items 1 to 4 of stage A and run this case; it fits on a
-   machine like the present one.
-3. **The prototype for stage B** (two to three days, Python only): do you want the number before
-   deciding about the cases with 10 strands, or only if cases with 12 strands matter?
+1. **Is a case with 10 strands worth about 700 CPU-hours and a larger machine now?** Or
+   should the format of §6.1 come first, which makes the data 16 to 20 times smaller and
+   probably the Lean check faster? I would do §6.1 first.
+2. **The family witnesses of §6.2** decide whether cases with 11 and 12 strands, and in the
+   end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
+   Lean. I would decide after the prototype's numbers.
+3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
+   format does not belong in the repository.
