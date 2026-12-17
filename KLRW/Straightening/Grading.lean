@@ -12,7 +12,7 @@ public import KLRW.Straightening.Interpretation
 
 The raw model of `KLRW.Straightening.RawWord` has a syntactic `q`-degree: `RawWord.degree` (the
 sum of the degrees of the generators, each at the state where it is applied) and the test
-`RawElt.IsHomogeneous`. This file shows that they compute the `q`-grading of the KLRW algebra
+`RawElt.isHomogeneous`. This file shows that they compute the `q`-grading of the KLRW algebra
 `KLRW.KLRWAlg.grading`.
 
 ## Main statements
@@ -21,7 +21,7 @@ sum of the degrees of the generators, each at the state where it is applied) and
   the object `M`, have the degree `strandGenSeqDegree M ops` of the word of these moves.
 * `KLRW.Straightening.RawWord.interp_mem_grading`: a raw word is homogeneous of its raw degree.
 * `KLRW.Straightening.RawElt.interp_mem_grading`: a raw element that passes the test
-  `RawElt.IsHomogeneous P d` is homogeneous of degree `d`.
+  `RawElt.isHomogeneous P d` is homogeneous of degree `d`.
 
 No validity hypothesis is needed: a raw word that is not interpretable is `0`, which lies in
 every degree.
@@ -89,11 +89,11 @@ theorem RawWord.interp_mem_grading (w : RawWord V numRed) :
 /-- **The raw homogeneity test is sound.** A raw element all of whose words have raw degree `d`
 is homogeneous of degree `d` in the KLRW algebra. -/
 theorem RawElt.interp_mem_grading {x : RawElt S V numRed} {d : ℤ}
-    (h : RawElt.IsHomogeneous P d x = true) : RawElt.interp θ P x ∈ grading θ P d := by
+    (h : RawElt.isHomogeneous P d x = true) : RawElt.interp θ P x ∈ grading θ P d := by
   induction x with
   | nil => exact zero_mem _
   | cons t x ih =>
-    simp only [RawElt.IsHomogeneous, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [RawElt.isHomogeneous, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
     rw [RawElt.interp_cons]
     exact add_mem (Submodule.smul_mem _ _ (h.1 ▸ RawWord.interp_mem_grading θ t.2)) (ih h.2)
 

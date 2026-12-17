@@ -7,12 +7,16 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 
 ## 1. Summary
 
-*Status, 2026-12-16: the route of §5 is carried out for `sl₄ ω₂`.*
-`KLRW.Certificate.Sl4Omega2.projectiveResolution` is a `CategoryTheory.ProjectiveResolution` of
-the left module `A e_X / A f A e_X` over the KLRW algebra, for the cup object `X`, over `ℤ` with
-all parameters `1`. The general theorem behind it
-(`KLRW.Certificate.RawCertificate.projectiveResolution`) uses only the three standard axioms; the
-example evaluates its finite checks with `native_decide`. What is still open is in §5.5 and §7.
+*Status, 2026-12-17: the route of §5 is carried out for `sl₄ ω₂` in the build, and for
+`sl₅ ω₂` and `so₈ ω₁` (type `D₄`) outside the build.* The theorem for a case is
+`exists_projectiveResolution` (for example `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution`):
+the complex of projective left modules of the checked certificate is the complex of a
+`CategoryTheory.ProjectiveResolution` of the left module `A e_X / A f A e_X` over the KLRW
+algebra, for the cup object `X`, with all parameters `1`, over `ℤ` (over `ℚ` for `D₄`). The
+general theorem behind it (`KLRW.Certificate.RawCertificate.exists_projectiveResolution`) uses
+only the three standard axioms; a case evaluates its finite checks with `native_decide`. A case
+is one Lean command (§9). What is still open is in §5.5, §7 and §9.3; what was decided without
+you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
 * Lean can prove that an exported complex is a complex of projective modules, and now also that
   it is exact and resolves `A e_X / A f A e_X`, from data computed by untrusted code.
@@ -290,32 +294,41 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
     minutes on 4 cores (86 CPU-minutes): each witness in a module of its own, 25 to 59 seconds
     (median 36), and the final module in 79 seconds (the check in degree 0, the chain of
     reductions, and the test that the 5040 states are covered). The result there is
-    `KLRW.Certificate.Sl5Omega2.projectiveResolution`, a `ProjectiveResolution` of the same
-    form as for `sl₄ ω₂`, with the standard axioms and 436 `native_decide` axioms (three per
-    witness module, seven for the certificate and the final module). It is **not part of the
-    build**: the data is too large for it as it is, and without compiled modules the same
-    check is about 5.5 CPU-hours (2.3 minutes per witness; estimated, not run). The data and
-    the generated modules are stored compressed in `data/sl5_omega2.tar.xz` (22 MB; see
-    `data/README.md` for its contents, its hash and how to check it again). The command:
+    `KLRW.Certificate.Sl5Omega2.exists_projectiveResolution`, of the same form as for
+    `sl₄ ω₂`. It is **not part of the build**: the data is too large for it as it is, and
+    without compiled modules the same check is about 5.5 CPU-hours (2.3 minutes per witness;
+    estimated, not run). The data and the generated modules are stored compressed in
+    `data/sl5_omega2.tar.xz` (see `data/README.md` for its contents, its hash, the numbers of
+    the last check and how to run it again). The command that computed the data:
 
     ```
-    python3 scripts/klrw_homotopy.py kosz26_A4_w2.json --all --reduce --jobs 3 \
+    python3 -I scripts/klrw_homotopy.py data/kosz26_A4_w2.json --all --reduce --jobs 3 \
       --orders non-violated-first --near-only --no-prune \
       --json-dir KLRW/Certificate/Sl5Omega2 --chunk 1 \
-      --lean-prefix KLRW.Certificate.Sl5Omega2 --lean-structure structureA4 \
-      --lean-title '`sl₅`, `ω₂`'
+      --lean-prefix KLRW.Certificate.Sl5Omega2 --lean-title '`sl₅`, `ω₂`' --lean-vertices 4
     ```
   * *Two more steps that did not scale.* The reductions composed into factorizations through
     base states (now a chain, §5.4), and the factorizations in degree 0 through violated
     states: the general solver ran out of memory at 8 strands, and the script now factors the
     identity of the state through violated states nearby.
-  * *Not done.* `D₄ ω₁`: 60 of the 3888 components of the exported
-    complex have the coefficient `±1/2` (others have `±2` or `-4`), and no rescaling of the
-    summands by powers of 2 makes all coefficients `±1`. So this case lives over `ℤ[1/2]` or
-    `ℚ`. The Lean checks are stated for every commutative ring with decidable equality, but
-    the JSON readers and the solver are for `ℤ`, and there is no certificate module for this
-    case yet. The reference check of the complex passes (over `ℚ`, with the diagram read from
-    the case).
+  * *`D₄ ω₁` (`so₈`).* 60 of the 3888 components of the exported complex have the
+    coefficient `±1/2` (others have `±2` or `-4`), and no rescaling of the summands by powers
+    of 2 makes all coefficients `±1`. So this case lives over `ℤ[1/2]` or `ℚ`; it is done over
+    `ℚ`. For this the solver got exact rational arithmetic (it switches to it when the export
+    has a coefficient that is not an integer), and the JSON readers read every coefficient ring
+    with a `FromJson` instance. The solver finds 124 base states (123 contracting homotopies
+    and one comparison, at the cup state) and a chain of 4916 reductions, in 39 minutes with
+    `--jobs 3`; the data is 426 MB. As for `sl₅ ω₂`, Lean checks it in a copy of the repository
+    with compiled modules, one module per witness, and the result there is
+    `KLRW.Certificate.D4Omega1.exists_projectiveResolution`; data and modules are in
+    `data/d4_omega1.tar.xz`, and the numbers of the check are in `data/README.md`. In the build
+    is only the complex (`KLRW/Certificate/D4Omega1.lean`).
+    *The other minuscule weights of `D₄`.* `ω₃` and `ω₄` are exchanged with `ω₁` by the
+    automorphisms of the Dynkin diagram (triality), so their complexes are the complex of `ω₁`
+    with the colours renamed. I did not run them (upstream has no export for them, and
+    producing one needs Sage), and the symmetry is not formalized. If you want them as
+    separate theorems, the cheapest way is a renaming of the colours in the export, checked by
+    the same commands.
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   in the same way; the two should be identified when that branch lands.
@@ -347,16 +360,16 @@ with real risk. They are not measured.
 | F5 | `L_λ = A e / A f A e` as a left module | — | — | your team; a sketch is on the branch `L_lambda` (`KLRW/CupModule.lean`, `KLRW/CupFunctor.lean`), with `sorry` |
 | A1 | Koszul complex of the variables of a polynomial ring, exact in positive degrees | — | M | done (`KLRW/Exactness/Koszul.lean`), by an explicit contraction |
 | A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
-| A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
+| A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, Lean commands; `sl₄ ω₂` end to end | all | M | done: `sl₄ ω₂` is the one command `klrw_resolve` (§9) |
 | A5 | Fewer states: factorizations of identities through base states (§5.4, §5.5) | A2 | M | done (`KLRW/Certificate/StateReduction.lean`, `--reduce`); `sl₄ ω₂` uses 28 of 180 states |
-| A6 | Witnesses at 8 strands: all base states of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check | A5 | M–L | `sl₅ ω₂` works end to end in a copy with compiled modules: 143 witnesses, solver 80 min, Lean check 86 CPU-minutes, giving `projectiveResolution` (§5.5). Open: where the 348 MB of data lives and whether the modules are compiled (§7), before it can enter the repository; `D₄ ω₁` is not integral |
+| A6 | Witnesses at 8 strands: all base states of `sl₅ ω₂` and `D₄ ω₁` through the solver and the Lean check | A5 | M–L | done outside the build, in a copy with compiled modules: 143 and 124 witnesses, giving `exists_projectiveResolution` for both (§5.5); the data is in `data/` (decision 2 of §7) |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: everything on the path to `sl₄ ω₂` is done, and A5, and A6 for `sl₅ ω₂` outside the
-build, where it stays for now (decided, §7; the data is in `data/`). Next: the identification with `cupModule`
-once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients in `ℚ`.
+Order: everything on the path to `sl₄ ω₂` is done, and A5, and A6 for `sl₅ ω₂` and `D₄ ω₁`
+outside the build, where they stay for now (decided, §7; the data is in `data/`). Next: the
+identification with `cupModule` once F5 lands, and the rest of §9.3.
 
 ## 7. Decisions and questions
 
@@ -393,6 +406,38 @@ once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients i
    than a hundred witnesses for the 8-strand cases.
 6. **The module `L_λ`.** The resolved module has the form of `cupModule X` on the branch
    `L_lambda`. Should I build the identification on top of that branch, or wait until it lands?
+
+### 7.1 Decided without you, night of 2026-12-17
+
+You asked me to keep working while you were away. These are the choices I made alone; each can
+be reverted.
+
+1. **The exports of `klrw_project` are in this repository.** `data/kosz26_A3_w2.json`,
+   `kosz26_A4_w2.json` and `kosz26L_D4_w1.json` are copies of Ivan's files (5 MB together; the
+   commit and the hashes are in `data/README.md`). The build reads them, so the Lean terms
+   generated from them for `sl₅` and `D₄` (`Sl5Omega2Data.lean`, 0.6 MB) are gone. This is
+   third-party data in your repository: you said the licence is not an issue, but it is your
+   call whether the files belong here or should be fetched.
+2. **The theorem of a case is `exists_projectiveResolution`**, not a term of type
+   `ProjectiveResolution M`. A reviewer pointed out that the type alone says little
+   (`ProjectiveResolution.of M` exists for every module); the content was in the lemma
+   `projectiveResolution_complex`. The existence statement contains both.
+3. **`sl₄ ω₂` is one command.** `KLRW/Certificate/Sl4Omega2/Resolution.lean` is now
+   `klrw_resolve for check_cert at cupState in "." from "…/kosz26_A3_w2.json"`; the two
+   generated modules `States000`, `States001` are gone. The solver options that wrote Lean
+   structures (`--lean-structure` and others) are removed.
+4. **`D₄` is done over `ℚ`, for `ω₁` only**, and stays outside the build like `sl₅` (your
+   decision 2 above, applied to the new case): the archive `data/d4_omega1.tar.xz` is added,
+   nothing in the build reads it, `lakefile.toml` is unchanged.
+5. **Renames.** `paramsOne` is `KLRWParams.one`; `isExactAt_of_checkStateReductions` is in the
+   namespace `RawCertificate`; the Boolean tests `RawState.IsValid`, `RawElt.IsZero`,
+   `RawElt.IsFromTo`, `RawElt.IsHomogeneous` (and the like for families) are `isValid`,
+   `isZero`, `isFromTo`, `isHomogeneous`, since AGENTS.md reserves UpperCamelCase for
+   `Prop`-valued definitions.
+6. **Review.** Six read-only reviews of the code and five rounds of fixes (§10). Nothing in
+   your team's base files was changed.
+7. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
+   branch.
 
 ## 8. Conventions that are settled
 
@@ -544,6 +589,16 @@ or fewer and almost none over 30.)
   longer transports data along an equality of objects; the four longest proofs are split.
   Earlier the same night: `KLRWParams.one`, `RawCertificate.toChainComplexOver` and
   `RawCertificate.IsExactAtStates` replaced code that every case file repeated.
+* *Straightening.* `RawWord.interp` is defined with `KLRWObject.ofList` instead of a choice;
+  the statement that a raw combination names a combination of words has a name (`RawNames`,
+  `RawWordRule`), which shortens 19 statements; the case split "the state is the state of an
+  object, or it is not valid" is one lemma, used in 6 proofs; 15 unused lemmas and two general
+  lemmas about lists are gone; all non-terminal `simp`s are squeezed.
+* *Witnesses (homotopies, Koszul comparison).* A block of 5 lines that occurred in three proofs
+  is a definition with a lemma (`dotlessIndex`, `homBasis_eq_homPrecomp_dotlessIndex`); the two
+  entry loops of the checks share one soundness lemma; hand-made liftings of lists use the
+  `lift` tactic; `checkBoundaryTerm` has an `iff` lemma; the soundness theorem of a homotopy
+  is stated for an object with the given state.
 * *Commands and readers.* No way was found for a wrong data file to give a false theorem. The
   main finding was about the statement: a term of type `ProjectiveResolution M` says little,
   because every module has one. The commands now prove `exists_projectiveResolution`: the
@@ -572,10 +627,14 @@ or fewer and almost none over 30.)
 * *Two models of the complex.* The complex in `Karoubi (Mat_ C)` and the complex of left
   modules are not related by a theorem (the functor `X ↦ A e_X` extended to the Karoubi
   envelope). This is an addition of size M, not a cleanup.
-* *Names.* The Boolean tests `RawState.IsValid`, `RawElt.IsFromTo`, `RawElt.IsZero` and
-  `IsHomogeneous` should be lowerCamelCase by Mathlib's conventions, and the pairs
-  `toIdempotentSumComplex` / `toIdempotentSumComplexOfCheck` should be one function. Both
-  renames touch most files and the generated modules.
+* *Names.* The pairs `toIdempotentSumComplex` / `toIdempotentSumComplexOfCheck` (and
+  `toChainComplex` / `toChainComplexOfCheck`) should be one function each; this changes the
+  statements of most soundness lemmas. (The other finding about names, Boolean tests in
+  UpperCamelCase, is applied: §7.1.)
+* *Smaller ones.* `Straightening/Interpretation.lean` (900 lines) could be split in two; the
+  three proofs that the interpretation is linear repeat an argument about `wordSum`; one lemma
+  of the engine (`klrwRel_mk'_smul`) has a more general form that two other files would have
+  to follow.
 * *Error messages.* A data file that parses as JSON but has the wrong shape is reported as
   "`native_decide` evaluated the proposition to false", not with the reader's message.
 * Three structural suggestions in the basis proof (a structure for the cycle expansion, named

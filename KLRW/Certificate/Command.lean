@@ -311,7 +311,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
   let covers := mkIdent `coversAllStates_baseStates_reductions
   `(
     /-- The state of the first summand of the certificate is a state of the structure. -/
-    theorem $isValid : RawState.IsValid $P $st = true := by decide +kernel
+    theorem $isValid : RawState.isValid $P $st = true := by decide +kernel
 
     /-- The object of the first summand of the certificate. -/
     def $(mkIdent `cupObject) : KLRWObject $P := KLRWObject.ofList $st $isValid

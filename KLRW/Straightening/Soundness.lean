@@ -375,19 +375,19 @@ section IsZero
 variable [DecidableEq S]
 
 /-- A raw element all of whose coefficients vanish is zero. -/
-theorem RawElt.interp_eq_zero_of_isZero {x : RawElt S V numRed} (h : RawElt.IsZero x = true) :
+theorem RawElt.interp_eq_zero_of_isZero {x : RawElt S V numRed} (h : RawElt.isZero x = true) :
     RawElt.interp θ P x = 0 := by
   induction x with
   | nil => rfl
   | cons t x ih =>
-    simp only [RawElt.IsZero, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [RawElt.isZero, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
     rw [RawElt.interp_cons, h.1, zero_smul, zero_add, ih h.2]
 
 end IsZero
 
 /-- Raw words whose source is not valid are zero. -/
 lemma interp_map_of_isValid_eq_false {src : List (StrandData V numRed)}
-    (h : RawState.IsValid P src = false) (f : List RawGen → List RawGen)
+    (h : RawState.isValid P src = false) (f : List RawGen → List RawGen)
     (x : List (S × List RawGen)) : RawElt.interp θ P (x.map fun t => (t.1, ⟨src, f t.2⟩)) = 0 := by
   refine RawElt.interp_eq_zero θ fun t ht => RawWord.interp_of_isValid_eq_false θ ?_
   obtain ⟨u, -, rfl⟩ := List.mem_map.1 ht
@@ -484,7 +484,7 @@ theorem interp_normalize (fuel : ℕ) (x : RawElt S V numRed) :
 /-- **Soundness of straightening.** If the raw element `x` straightens to an element all of
 whose coefficients vanish, then `x` is zero in the KLRW algebra. -/
 theorem interp_eq_zero_of_isZero_normalize {x : RawElt S V numRed} {fuel : ℕ}
-    (h : RawElt.IsZero (normalize θ P fuel x) = true) : RawElt.interp θ P x = 0 := by
+    (h : RawElt.isZero (normalize θ P fuel x) = true) : RawElt.interp θ P x = 0 := by
   rw [← interp_normalize θ fuel x]
   exact RawElt.interp_eq_zero_of_isZero θ h
 

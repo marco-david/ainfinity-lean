@@ -76,7 +76,7 @@ def toElt (st : List (StrandData V numRed)) (f : RawPoly S) : RawElt S V numRed 
   f.map fun t => (t.1, ⟨st, t.2.map .dot⟩)
 
 /-- Whether all dots of the raw polynomial are on black strands of the state `st`. -/
-def IsValid (st : List (StrandData V numRed)) (f : RawPoly S) : Bool :=
+def isValid (st : List (StrandData V numRed)) (f : RawPoly S) : Bool :=
   f.all fun t => t.2.all fun p => (blackPositions st).contains p
 
 /-- The raw polynomial multiplied by the monomial with the coefficient `c` and dots at the
@@ -106,9 +106,9 @@ def sub (x y : RawKoszulVec S) : RawKoszulVec S :=
 
 /-- Whether every set is a strictly increasing list of black positions of the state `st`, and
 every polynomial has its dots on black strands. -/
-def IsValid (st : List (StrandData V numRed)) (x : RawKoszulVec S) : Bool :=
+def isValid (st : List (StrandData V numRed)) (x : RawKoszulVec S) : Bool :=
   x.all fun t => decide (t.1.Pairwise (· < ·)) &&
-    (t.1.all fun p => (blackPositions st).contains p) && t.2.IsValid st
+    (t.1.all fun p => (blackPositions st).contains p) && t.2.isValid st
 
 /-- The sign of $e_J$ in the differential of $e_{J ∪ \{i\}}$: `-1` to the number of elements of
 `J` below `i`. -/
@@ -124,9 +124,9 @@ variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] 
 
 /-- Whether every coefficient of the raw element of the Koszul complex straightens to zero, as
 an element of the KLRW algebra with straight strands at the state `st`. -/
-def IsZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
     (st : List (StrandData V numRed)) (x : RawKoszulVec S) : Bool :=
-  (x.map (·.1)).dedup.all fun J => (normalize θ P fuel ((x.component J).toElt st)).IsZero
+  (x.map (·.1)).dedup.all fun J => (normalize θ P fuel ((x.component J).toElt st)).isZero
 
 end RawKoszulVec
 
@@ -178,7 +178,7 @@ variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
 $\sum_{i ∈ J} ± g(e_{J ∖ \{i\}})\, y_i$. -/
 def checkLift (cert : RawCertificate S V numRed) (c : RawKoszulComparison S V numRed)
     (J : List ℕ) : Bool :=
-  RawVec.IsZero θ P fuel ((RawVec.applyD cert (c.liftAt J)).sub
+  RawVec.isZero θ P fuel ((RawVec.applyD cert (c.liftAt J)).sub
     (J.flatMap fun i => RawVec.precomp
       [(RawKoszulVec.koszulSign i (J.erase i), ⟨c.hom.state, [.dot i]⟩)] (c.liftAt (J.erase i))))
 
@@ -188,8 +188,8 @@ its Koszul differential is `p` of the expansion of the differential of the basis
 def checkProj (c : RawKoszulComparison S V numRed) (hdeg : ℕ)
     (e : RawHomotopyEntry S V numRed) : Bool :=
   let x := c.projAt e.src e.word
-  x.IsValid c.hom.state && (x.all fun t => t.1.length = hdeg) &&
-    RawKoszulVec.IsZero θ P fuel c.hom.state (x.applyD.sub (c.applyProj e.boundary))
+  x.isValid c.hom.state && (x.all fun t => t.1.length = hdeg) &&
+    RawKoszulVec.isZero θ P fuel c.hom.state (x.applyD.sub (c.applyProj e.boundary))
 
 end RawKoszulComparison
 

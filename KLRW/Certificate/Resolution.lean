@@ -94,7 +94,7 @@ with the raw elements `facs` as witnesses. -/
 def checkDegreeZero (cert : RawCertificate S V numRed) (facs : List (RawElt S V numRed)) :
     Bool :=
   (cert.summands.head?.any fun s => decide (s.hdeg = 0) &&
-      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).IsZero) &&
+      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero) &&
     (cert.summands.tail.all fun t => decide (t.hdeg ≠ 0)) &&
     (List.range cert.summands.length).all fun a =>
       (cert.summands[a]?.all fun t => decide (t.hdeg ≠ 1)) ||
@@ -105,7 +105,7 @@ variable {facs : List (RawElt S V numRed)}
 omit [Fintype V] in
 lemma checkDegreeZero_eq_true_iff : checkDegreeZero θ P fuel cert facs = true ↔
     (∃ s, cert.summands.head? = some s ∧ s.hdeg = 0 ∧
-      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).IsZero = true) ∧
+      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero = true) ∧
     (∀ t ∈ cert.summands.tail, t.hdeg ≠ 0) ∧
     ∀ a < cert.summands.length, (∀ t, cert.summands[a]? = some t → t.hdeg ≠ 1) ∨
       isViolatedElt θ P fuel facs (cert.dElt a 0) = true := by

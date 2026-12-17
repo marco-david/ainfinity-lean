@@ -17,7 +17,7 @@ KLRW algebra `KLRWAlg θ P`. It is the bridge used to prove the rewriting engine
 ## Main definitions
 
 * `KLRWObject.toList M`: the strands of `M`, from left to right, as a raw state.
-* `KLRWObject.ofList st h`: the object of a valid raw state (`RawState.IsValid`).
+* `KLRWObject.ofList st h`: the object of a valid raw state (`RawState.isValid`).
 * `RawGen.toOp? P g`, `toOps? P gens`: the move (moves) of `P` named by a raw generator (a list of
   raw generators), if every position used exists in an object of `P`.
 * `interpGens θ M gens`: the word `gens` started at `M`, as an element of the algebra
@@ -113,15 +113,15 @@ lemma length_eq_sum_count_add (st : List (StrandData V numRed)) :
     cases a <;> simp [List.count_cons, List.filterMap_cons, Finset.sum_add_distrib, redIndex?, ih]
       <;> omega
 
-/-- The two conditions of `RawState.IsValid`, as propositions. -/
+/-- The two conditions of `RawState.isValid`, as propositions. -/
 lemma RawState.isValid_iff (st : List (StrandData V numRed)) :
-    RawState.IsValid P st = true ↔
+    RawState.isValid P st = true ↔
       (∀ i, st.count (.black i) = P.blackStrands i) ∧ st.filterMap redIndex? = List.range numRed :=
-  by simp [RawState.IsValid]
+  by simp [RawState.isValid]
 
 /-- A valid raw state has `P.numStrands` strands. -/
 lemma RawState.length_eq_of_isValid {st : List (StrandData V numRed)}
-    (h : RawState.IsValid P st = true) : st.length = P.numStrands := by
+    (h : RawState.isValid P st = true) : st.length = P.numStrands := by
   obtain ⟨hc, hr⟩ := (RawState.isValid_iff st).1 h
   rw [length_eq_sum_count_add, hr, List.length_range, KLRWStructure.numStrands, BasisSpan.height]
   simp only [hc]
@@ -278,7 +278,7 @@ lemma toList_injective : Function.Injective (toList : KLRWObject P → List (Str
 
 /-- The object of a valid raw state: its strand at position `p` is the `p`-th entry of the
 state. -/
-def ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) :
+def ofList (st : List (StrandData V numRed)) (h : RawState.isValid P st = true) :
     KLRWObject P where
   strandSeq p := st[p.val]'(by have := RawState.length_eq_of_isValid h; omega)
   content_eq := by
@@ -292,11 +292,11 @@ def ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) 
       (((RawState.isValid_iff st).1 h).2 ▸ List.pairwise_lt_range)) p q (by omega) (by omega) hpq
     exact hpw m (by simp [hp, redIndex?]) m' (by simp [hq, redIndex?])
 
-@[simp] lemma toList_ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) :
+@[simp] lemma toList_ofList (st : List (StrandData V numRed)) (h : RawState.isValid P st = true) :
     (ofList st h).toList = st :=
   List.ext_getElem (by simp [RawState.length_eq_of_isValid h]) fun _ _ _ => by simp [toList, ofList]
 
-@[simp] lemma ofList_toList (h : RawState.IsValid P M.toList = true) : ofList M.toList h = M :=
+@[simp] lemma ofList_toList (h : RawState.isValid P M.toList = true) : ofList M.toList h = M :=
   toList_injective (toList_ofList _ h)
 
 /-- The red strands of an object, read from left to right, have increasing indices. -/
@@ -320,7 +320,7 @@ lemma mem_filterMap_redIndex?_toList (a : ℕ) :
     exact ⟨_, M.strandSeq_mem_toList p, ⟨a, ha⟩, hp, rfl⟩
 
 /-- The strands of an object form a valid raw state. -/
-lemma isValid_toList : RawState.IsValid P M.toList = true := by
+lemma isValid_toList : RawState.isValid P M.toList = true := by
   refine (RawState.isValid_iff _).2 ⟨fun i => ?_, ?_⟩
   · rw [toList, ← content_apply_eq_count, M.content_eq]
   · exact List.Pairwise.eq_of_mem_iff M.pairwise_filterMap_redIndex?_toList
@@ -328,14 +328,14 @@ lemma isValid_toList : RawState.IsValid P M.toList = true := by
 
 /-- The valid raw states are exactly the strands of the objects. -/
 lemma isValid_iff_exists_toList_eq (st : List (StrandData V numRed)) :
-    RawState.IsValid P st = true ↔ ∃ M : KLRWObject P, M.toList = st :=
+    RawState.isValid P st = true ↔ ∃ M : KLRWObject P, M.toList = st :=
   ⟨fun h => ⟨ofList st h, toList_ofList st h⟩, fun ⟨M, hM⟩ => hM ▸ M.isValid_toList⟩
 
 /-- A raw state is the list of strands of an object, or it is not valid. -/
 lemma exists_toList_eq_or_isValid_eq_false (st : List (StrandData V numRed)) :
-    (∃ M : KLRWObject P, M.toList = st) ∨ RawState.IsValid P st = false := by
+    (∃ M : KLRWObject P, M.toList = st) ∨ RawState.isValid P st = false := by
   rw [← isValid_iff_exists_toList_eq]
-  cases RawState.IsValid P st <;> simp
+  cases RawState.isValid P st <;> simp
 
 end KLRWObject
 
@@ -545,7 +545,7 @@ lemma interpGens_mem_klrwHom {gens : List RawGen} {ops : List (StrandGenOp P)}
 the object `M`, and `0` if it is not an object of `P`. -/
 noncomputable def RawWord.interp (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (w : RawWord V numRed) : KLRWAlg θ P :=
-  if h : RawState.IsValid P w.src then interpGens θ (ofList w.src h) w.gens else 0
+  if h : RawState.isValid P w.src then interpGens θ (ofList w.src h) w.gens else 0
 
 lemma RawWord.interp_of_src_eq {w : RawWord V numRed} (h : w.src = M.toList) :
     w.interp θ P = interpGens θ M w.gens := by
@@ -562,7 +562,7 @@ lemma RawWord.interp_of_forall_ne {w : RawWord V numRed}
 
 /-- A raw word whose source is not valid is zero. -/
 lemma RawWord.interp_of_isValid_eq_false {w : RawWord V numRed}
-    (h : RawState.IsValid P w.src = false) : w.interp θ P = 0 :=
+    (h : RawState.isValid P w.src = false) : w.interp θ P = 0 :=
   dite_eq_right fun hv => Bool.false_ne_true (h.symm.trans hv)
 
 /-- A raw word with an out-of-range generator is zero. -/
@@ -666,11 +666,11 @@ lemma RawElt.interp_eq_zero {x : RawElt S V numRed} (h : ∀ t ∈ x, t.2.interp
 
 /-- A raw element from `M.toList` to `N.toList` is a morphism from `M` to `N`. -/
 theorem RawElt.interp_mem_klrwHom {N : KLRWObject P} {x : RawElt S V numRed}
-    (h : RawElt.IsFromTo M.toList N.toList x = true) : RawElt.interp θ P x ∈ klrwHom θ M N := by
+    (h : RawElt.isFromTo M.toList N.toList x = true) : RawElt.interp θ P x ∈ klrwHom θ M N := by
   induction x with
   | nil => exact zero_mem _
   | cons t x ih =>
-    simp only [RawElt.IsFromTo, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [RawElt.isFromTo, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
     rw [RawElt.interp_cons]
     exact add_mem (Submodule.smul_mem _ _ (RawWord.interp_mem_klrwHom θ h.1.1 h.1.2)) (ih h.2)
 

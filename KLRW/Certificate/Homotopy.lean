@@ -112,19 +112,19 @@ def applyIdem (cert : RawCertificate S V numRed) (x : RawVec S V numRed) : RawVe
 
 /-- Whether every element of the raw family goes from the state `st` to the state of its
 summand, using only positions in range. -/
-def IsFrom (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
+def isFrom (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
     (x : RawVec S V numRed) : Bool :=
   x.all fun t =>
     match cert.summands[t.1]? with
-    | some s => t.2.IsFromTo st s.state
+    | some s => t.2.isFromTo st s.state
     | none => false
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- Whether every component of the raw family straightens to zero. -/
-def IsZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
     (x : RawVec S V numRed) : Bool :=
-  (x.map (·.1)).dedup.all fun c => (normalize θ P fuel (x.component c)).IsZero
+  (x.map (·.1)).dedup.all fun c => (normalize θ P fuel (x.component c)).isZero
 
 end RawVec
 
@@ -297,11 +297,11 @@ before it is straightened. -/
 def checkEntry (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
   let b : RawVec S V numRed := [(e.src, straightAt θ P fuel tbl hom.state e.word)]
-  e.image.all (checkBoundaryTerm cert hom.state) && RawVec.IsFrom cert hom.state e.defect &&
+  e.image.all (checkBoundaryTerm cert hom.state) && RawVec.isFrom cert hom.state e.defect &&
     e.boundary.all (checkBoundaryTerm cert hom.state) &&
-    RawVec.IsZero θ P fuel
+    RawVec.isZero θ P fuel
       ((RawVec.applyD cert b).sub (termsVec θ P fuel tbl hom.state e.boundary)) &&
-    RawVec.IsZero θ P fuel
+    RawVec.isZero θ P fuel
       ((termsVec θ P fuel tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
         dotsExtendTerms hom.imageTerms e.boundary)) ++ e.defect).sub (RawVec.applyIdem cert b))
 
@@ -324,7 +324,7 @@ word of the basis of the morphisms from the state to the summand there is an ent
 `checkEntry`. The basis elements of the entries are straightened once, in `straightTable`. -/
 def checkStateHomotopy (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed) :
     Bool :=
-  RawState.IsValid P hom.state &&
+  RawState.isValid P hom.state &&
     checkEntries θ P fuel cert hom (straightTable θ P fuel hom.state (hom.entries.map (·.word)))
 
 end Check

@@ -129,7 +129,7 @@ its words pass through a violated state, or it straightens to the same element a
 given raw elements `facs`, all of whose words pass through a violated state. -/
 def isViolatedElt (facs : List (RawElt S V numRed)) (x : RawElt S V numRed) : Bool :=
   (x.all fun t => passesViolated t.2) || facs.any fun y =>
-    (y.all fun t => passesViolated t.2) && (normalize θ P fuel (x.sub y)).IsZero
+    (y.all fun t => passesViolated t.2) && (normalize θ P fuel (x.sub y)).isZero
 
 /-- A raw element that passes `isViolatedElt` is in the two-sided ideal `A f A` of the violated
 idempotent. -/

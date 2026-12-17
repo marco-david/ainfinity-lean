@@ -81,9 +81,9 @@ lemma RawKoszulComparison.toStateHomotopy_defect {a : ℕ} {v : List ℕ}
 omit [Fintype V] in
 lemma RawKoszulComparison.checkProj_spec {hdeg : ℕ} {e : RawHomotopyEntry S V numRed}
     (h : c.checkProj θ P fuel hdeg e = true) :
-    (c.projAt e.src e.word).IsValid c.hom.state = true ∧
+    (c.projAt e.src e.word).isValid c.hom.state = true ∧
       (∀ t ∈ c.projAt e.src e.word, t.1.length = hdeg) ∧
-      RawKoszulVec.IsZero θ P fuel c.hom.state
+      RawKoszulVec.isZero θ P fuel c.hom.state
         (((c.projAt e.src e.word).applyD).sub (c.applyProj e.boundary)) = true := by
   simp only [RawKoszulComparison.checkProj, Bool.and_eq_true, List.all_eq_true,
     decide_eq_true_eq] at h
@@ -123,7 +123,7 @@ lemma exists_checkProj (hY : Y.toList = c.hom.state)
 lemma isValid_projAt (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
-    (c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))).IsValid Y.toList =
+    (c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))).isValid Y.toList =
       true := by
   obtain ⟨e, he, hchk⟩ := exists_checkProj hY hc a i
   obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec he
@@ -194,7 +194,7 @@ lemma koszulLift_smul (m : MvPolynomial 𝔹 S) (x : Finset 𝔹 → MvPolynomia
 
 /-- Composing a raw family after a valid raw polynomial in the dots is the action of its
 polynomial. -/
-lemma RawVec.toHomFrom_precomp_toElt {f : RawPoly S} (hf : f.IsValid Y.toList = true)
+lemma RawVec.toHomFrom_precomp_toElt {f : RawPoly S} (hf : f.isValid Y.toList = true)
     (x : RawVec S V numRed) :
     RawVec.toHomFrom hcert Y (RawVec.precomp (f.toElt Y.toList) x) =
       dotPolyAct θ Y 𝕋 (f.toPoly Y) (RawVec.toHomFrom hcert Y x) :=
@@ -202,7 +202,7 @@ lemma RawVec.toHomFrom_precomp_toElt {f : RawPoly S} (hf : f.IsValid Y.toList = 
 
 /-- `g` on the element of a valid raw element is the family of `applyLift`. -/
 lemma koszulLift_toKoszul (hY : Y.toList = c.hom.state) {x : RawKoszulVec S}
-    (hx : x.IsValid Y.toList = true) :
+    (hx : x.isValid Y.toList = true) :
     koszulLift hcert Y c (RawKoszulVec.toKoszul Y x) =
       RawVec.toHomFrom hcert Y (c.applyLift x) := by
   induction x with
@@ -275,7 +275,7 @@ lemma RawVec.toHomFrom_precomp_dot {st : List (StrandData V numRed)} (hY : Y.toL
     (q : 𝔹) (s : S) (x : RawVec S V numRed) :
     RawVec.toHomFrom hcert Y (RawVec.precomp [(s, ⟨st, [.dot q.1.1]⟩)] x) =
       s • dotPolyAct θ Y 𝕋 (X q) (RawVec.toHomFrom hcert Y x) := by
-  have hv : RawPoly.IsValid Y.toList [(s, [q.1.1])] = true :=
+  have hv : RawPoly.isValid Y.toList [(s, [q.1.1])] = true :=
     RawPoly.isValid_iff.2 (by simp [val_mem_blackPositions_toList q])
   subst hY
   refine (RawVec.toHomFrom_precomp_toElt hv x).trans ?_
@@ -351,7 +351,7 @@ include hcert in
 lemma isValid_applyProj (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P fuel cert c = true) {bd : List (RawBoundaryTerm S)}
     (hbd : ∀ t ∈ bd, checkBoundaryTerm cert c.hom.state t = true) :
-    (c.applyProj bd).IsValid Y.toList = true := by
+    (c.applyProj bd).isValid Y.toList = true := by
   rw [RawKoszulVec.isValid_iff]
   intro u hu
   obtain ⟨t, ht, hu⟩ := List.mem_flatMap.1 hu

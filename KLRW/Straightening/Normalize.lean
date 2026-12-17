@@ -10,7 +10,7 @@ public import KLRW.Straightening.LocalRule
 /-! # Straightening raw elements of the KLRW algebra
 
 `normalize` rewrites a raw element towards a normal form with the local rules of
-`KLRW.Straightening.LocalRule`, and `RawElt.IsZero` tests whether all coefficients vanish.
+`KLRW.Straightening.LocalRule`, and `RawElt.isZero` tests whether all coefficients vanish.
 
 ## Planner
 
@@ -36,7 +36,7 @@ in normal form is added to the result, collecting like terms; otherwise the step
 applied one after the other to the main term (`applySteps`), and the resulting terms (main term
 first, then the corrections) go back to the work list. If a step fails, the term is added to the
 result unchanged; if the fuel runs out, the remaining work list is appended to the result. Both
-cases keep the value of the element, and make `RawElt.IsZero` fail unless the coefficients
+cases keep the value of the element, and make `RawElt.isZero` fail unless the coefficients
 vanish anyway.
 
 ## Soundness
@@ -196,7 +196,7 @@ def normalize (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
 end Normalize
 
 /-- Whether all coefficients of the raw element `x` vanish (so that `x` is zero). -/
-def RawElt.IsZero {S : Type*} [Zero S] [DecidableEq S] (x : RawElt S V numRed) : Bool :=
+def RawElt.isZero {S : Type*} [Zero S] [DecidableEq S] (x : RawElt S V numRed) : Bool :=
   x.all fun t => t.1 = 0
 
 end KLRW.Straightening

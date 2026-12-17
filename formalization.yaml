@@ -138,10 +138,11 @@ status:
     as rewriting rules inside words, a rewriting engine on raw words that the kernel
     evaluates, its soundness proof, the chain complex of a checked certificate (in
     the idempotent completion of the additive completion of the KLRW category), and
-    three examples: a hand-written complex over the nilHecke algebra on two strands,
-    and two complexes computed by the external `klrw_project` code, for sl₄ and sl₅
-    with the weight ω₂ (the second one is checked by compiled evaluation,
-    `native_decide`, because it is too large for the kernel). Also complete: the
+    four examples: a hand-written complex over the nilHecke algebra on two strands,
+    and three complexes computed by the external `klrw_project` code, for sl₄ and sl₅
+    with the weight ω₂ and for so₈ with the weight ω₁ (the last two are read from the
+    exported JSON files in `data/` and checked by compiled evaluation,
+    `native_decide`, because they are too large for the kernel). Also complete: the
     basis theorem for the KLRW algebra, for every commutative coefficient ring and
     all parameters (the hom-modules e_Y · A · e_X are free with basis the normal
     diagrams: dots on the black strands above a reduced crossing diagram in normal
@@ -154,14 +155,19 @@ status:
     the Koszul complex of the dots, and at every other state on a factorization of
     its identity through base states and states reduced before; its cokernel is identified with
     A e_X / A f A e_X for the violated idempotent f. The data is computed outside Lean
-    (`scripts/klrw_homotopy.py`) and read from JSON. Example: the complex for sl₄
-    and ω₂ is a projective resolution of A e_X / A f A e_X for the cup object X,
-    over ℤ with all parameters 1 (checked by compiled evaluation, `native_decide`).
+    (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
+    (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
+    `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
+    missing, and state the theorems. Example: the complex for sl₄ and ω₂ is the complex
+    of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
+    parameters 1 (checked by compiled evaluation, `native_decide`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
-    the project, that the resolution is minimal and linear, other parameters, and
-    larger cases. For sl₅ and ω₂ the data (143 base states) is computed and passes the
-    same checks with compiled modules, but it is 348 MB and not part of the build; it is
-    stored compressed in `data/` (see `data/README.md` and `docs/plan-structure-theorem.md`).
+    the project, that the resolution is minimal and linear, other parameters, exactness
+    after base change, and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
+    states) and for so₈ with ω₁ (over ℚ, 124 base states) the data is computed and passes
+    the same checks with compiled modules, but it is 348 MB and 426 MB and not part of the
+    build; it is stored compressed in `data/` (see `data/README.md` and
+    `docs/plan-structure-theorem.md`).
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
@@ -181,7 +187,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2 and KLRW.Certificate.Sl4Omega2.*)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1 and KLRW.Certificate.Sl4Omega2.Resolution)"
 
 automation:
   methods:
@@ -468,9 +474,19 @@ alignment:
       module: "KLRW.Certificate.Sl5Omega2"
       status: "proved"
       note: >-
-        The data (`KLRW.Certificate.Sl5Omega2Data`) is generated from the output of the
-        external `klrw_project` code. The certificate is checked by compiled evaluation
-        (`native_decide`), so this result depends on the correctness of the Lean compiler.
+        The certificate is read from the export `data/kosz26_A4_w2.json` of the external
+        `klrw_project` code by the command `klrw_certificate`, and checked by compiled
+        evaluation (`native_decide`), so this result depends on the correctness of the Lean
+        compiler.
+    - source: "Blueprint, Proposition (The complex for so₈ and ω₁)"
+      lean: "KLRW.Certificate.D4Omega1.complex"
+      module: "KLRW.Certificate.D4Omega1"
+      status: "proved"
+      note: >-
+        Over ℚ (some coefficients of the complex are ±1/2). The certificate is read from the
+        export `data/kosz26L_D4_w1.json` of the external `klrw_project` code by the command
+        `klrw_certificate`, and checked by compiled evaluation (`native_decide`), so this
+        result depends on the correctness of the Lean compiler.
     - source: "Blueprint, Theorem (Polynomial representation)"
       lean: "KLRW.polyRep"
       module: "KLRW.PolynomialRep.Relations"
@@ -535,14 +551,16 @@ alignment:
       module: "KLRW.Certificate.KoszulSoundness"
       status: "proved"
     - source: "Blueprint, Theorem (The projective resolution of a certificate)"
-      lean: "KLRW.Certificate.RawCertificate.projectiveResolution"
+      lean: "KLRW.Certificate.RawCertificate.exists_projectiveResolution"
       module: "KLRW.Certificate.Resolution"
       status: "proved"
       note: >-
-        A certificate that passes `KLRW.Certificate.RawCertificate.check` and
+        The complex of a certificate that passes `KLRW.Certificate.RawCertificate.check` and
         `KLRW.Certificate.checkDegreeZero`, with exactness at all states
-        (`KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions`), is a projective
-        resolution of A e_X / A f A e_X. No axiom beyond the three standard ones.
+        (`KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions`), is the complex
+        of a projective resolution of A e_X / A f A e_X
+        (`KLRW.Certificate.RawCertificate.projectiveResolution`). No axiom beyond the three
+        standard ones.
     - source: "Blueprint, Theorem (Soundness of the reduction check)"
       lean: "KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions"
       module: "KLRW.Certificate.StateReduction"
@@ -555,16 +573,18 @@ alignment:
         `CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`). No axiom
         beyond the three standard ones.
     - source: "Blueprint, Theorem (The resolution for sl₄ and ω₂)"
-      lean: "KLRW.Certificate.Sl4Omega2.projectiveResolution"
+      lean: "KLRW.Certificate.Sl4Omega2.exists_projectiveResolution"
       module: "KLRW.Certificate.Sl4Omega2.Resolution"
       status: "proved"
       note: >-
-        Over ℤ with all parameters 1. The data (27 contracting homotopies and 1 comparison
-        with the Koszul complex at 28 base states, a chain of reductions of the other 152
-        states to these, 1 factorization through a violated state) is computed by
-        `scripts/klrw_homotopy.py`, stored as JSON next to the Lean modules, and checked by
-        compiled evaluation (`native_decide`), so this result depends on the correctness of
-        the Lean compiler. The module is not yet identified with the cup module L_λ.
+        Over ℤ with all parameters 1. The module is the one command `klrw_resolve`. The data
+        (27 contracting homotopies and 1 comparison with the Koszul complex at 28 base states,
+        a chain of reductions of the other 152 states to these, 1 factorization through a
+        violated state) is computed by `scripts/klrw_homotopy.py`, stored as JSON next to the
+        Lean module, and checked by compiled evaluation (`native_decide`), so this result
+        depends on the correctness of the Lean compiler. The module is not yet identified
+        with the cup module L_λ. The same statement for sl₅ with ω₂ and for so₈ with ω₁ is
+        checked outside the build (`data/README.md`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

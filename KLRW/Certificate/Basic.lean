@@ -120,9 +120,9 @@ variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
 /-- The check of a summand: its state is a valid object, its idempotent goes from the state to
 itself, uses only positions in range, is homogeneous of degree `0`, and is idempotent. -/
 def checkSummand (s : RawSummand S V numRed) : Bool :=
-  RawState.IsValid P s.state && s.idem.IsFromTo s.state s.state &&
-    s.idem.IsHomogeneous P 0 &&
-    (normalize θ P fuel ((s.idem.comp s.idem).sub s.idem)).IsZero
+  RawState.isValid P s.state && s.idem.isFromTo s.state s.state &&
+    s.idem.isHomogeneous P 0 &&
+    (normalize θ P fuel ((s.idem.comp s.idem).sub s.idem)).isZero
 
 /-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
 word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
@@ -130,9 +130,9 @@ is homogeneous of degree `1 + offset_a - offset_b`, and `g_a ; x ; g_b = x`. -/
 def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numRed) : Bool :=
   match cert.summands[x.src]?, cert.summands[x.tgt]? with
   | some a, some b =>
-    a.hdeg = b.hdeg + 1 && x.elt.IsFromTo a.state b.state &&
-      x.elt.IsHomogeneous P (1 + a.offset - b.offset) &&
-      (normalize θ P fuel (((a.idem.comp x.elt).comp b.idem).sub x.elt)).IsZero
+    a.hdeg = b.hdeg + 1 && x.elt.isFromTo a.state b.state &&
+      x.elt.isHomogeneous P (1 + a.offset - b.offset) &&
+      (normalize θ P fuel (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
   | _, _ => false
 
 /-- The composite `d ≫ d` from the summand `a` to the summand `c`: the sum of `x ; y` over all
@@ -149,7 +149,7 @@ def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) :
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
 `cert.twoStep a c` straightens to zero. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
-  (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).IsZero
+  (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).isZero
 
 /-- The check of all summands. -/
 def checkSummands (cert : RawCertificate S V numRed) : Bool :=

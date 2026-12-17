@@ -168,16 +168,16 @@ variable {s : RawSummand S V numRed} (h : checkSummand θ P fuel s = true)
 include h
 
 /-- The state of a checked summand is valid, i.e. the strands of an object. -/
-lemma isValid_of_checkSummand : RawState.IsValid P s.state = true := by
+lemma isValid_of_checkSummand : RawState.isValid P s.state = true := by
   simp only [checkSummand, Bool.and_eq_true] at h
   exact h.1.1.1
 
-lemma isFromTo_of_checkSummand : RawElt.IsFromTo s.state s.state s.idem = true := by
+lemma isFromTo_of_checkSummand : RawElt.isFromTo s.state s.state s.idem = true := by
   simp only [checkSummand, Bool.and_eq_true] at h
   exact h.1.1.2
 
 /-- The idempotent of a checked summand passes the raw test of homogeneity of degree `0`. -/
-lemma isHomogeneous_of_checkSummand : RawElt.IsHomogeneous P 0 s.idem = true := by
+lemma isHomogeneous_of_checkSummand : RawElt.isHomogeneous P 0 s.idem = true := by
   simp only [checkSummand, Bool.and_eq_true] at h
   exact h.1.2
 
@@ -204,8 +204,8 @@ include h
 omit [Fintype V] in
 lemma checkComponent_spec {a b : RawSummand S V numRed} (ha : cert.summands[x.src]? = some a)
     (hb : cert.summands[x.tgt]? = some b) :
-    a.hdeg = b.hdeg + 1 ∧ RawElt.IsFromTo a.state b.state x.elt = true ∧
-      RawElt.IsZero (normalize θ P fuel
+    a.hdeg = b.hdeg + 1 ∧ RawElt.isFromTo a.state b.state x.elt = true ∧
+      RawElt.isZero (normalize θ P fuel
         (RawElt.sub (RawElt.comp (RawElt.comp a.idem x.elt) b.idem) x.elt)) = true := by
   simp only [checkComponent, ha, hb, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨h.1.1.1, h.1.1.2, h.2⟩
@@ -236,7 +236,7 @@ omit [Fintype V] in
 `1 + offset_a - offset_b`. -/
 lemma isHomogeneous_of_checkComponent {a b : RawSummand S V numRed}
     (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
-    RawElt.IsHomogeneous P (1 + a.offset - b.offset) x.elt = true := by
+    RawElt.isHomogeneous P (1 + a.offset - b.offset) x.elt = true := by
   simp only [checkComponent, ha, hb, Bool.and_eq_true] at h
   exact h.1.2
 
@@ -308,8 +308,8 @@ omit [Fintype V] in
 lemma isFromTo_dElt (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
     {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
     (hb : cert.summands[b]? = some sb) :
-    RawElt.IsFromTo sa.state sb.state (cert.dElt a b) = true := by
-  simp only [RawCertificate.dElt, RawElt.IsFromTo, List.all_flatMap, List.all_eq_true]
+    RawElt.isFromTo sa.state sb.state (cert.dElt a b) = true := by
+  simp only [RawCertificate.dElt, RawElt.isFromTo, List.all_flatMap, List.all_eq_true]
   intro x hx
   obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
   exact List.all_eq_true.1 (checkComponent_spec (checkComponent_of_mem hc hmem) ha hb).2.1
@@ -320,8 +320,8 @@ omit [Fintype V] in
 lemma isHomogeneous_dElt (hc : checkComponents θ P fuel cert = true) {a b : ℕ}
     {sa sb : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
     (hb : cert.summands[b]? = some sb) :
-    RawElt.IsHomogeneous P (1 + sa.offset - sb.offset) (cert.dElt a b) = true := by
-  simp only [RawCertificate.dElt, RawElt.IsHomogeneous, List.all_flatMap, List.all_eq_true]
+    RawElt.isHomogeneous P (1 + sa.offset - sb.offset) (cert.dElt a b) = true := by
+  simp only [RawCertificate.dElt, RawElt.isHomogeneous, List.all_flatMap, List.all_eq_true]
   intro x hx
   obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
   exact List.all_eq_true.1 (isHomogeneous_of_checkComponent (checkComponent_of_mem hc hmem) ha hb)
@@ -356,7 +356,7 @@ lemma checkSummand_getElem (hs : checkSummands θ P fuel cert = true)
   List.all_eq_true.1 hs _ (List.getElem_mem _)
 
 lemma isValid_getElem (hs : checkSummands θ P fuel cert = true) (a : Fin cert.summands.length) :
-    RawState.IsValid P cert.summands[a.1].state = true :=
+    RawState.isValid P cert.summands[a.1].state = true :=
   isValid_of_checkSummand (checkSummand_getElem hs a)
 
 variable (θ P fuel cert)

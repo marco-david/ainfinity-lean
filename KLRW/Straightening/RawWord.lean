@@ -13,7 +13,7 @@ A computable, kernel-evaluable model of words in the generators of the KLRW alge
 (`KLRW.KLRWAlg`), used to check certificates (computed complexes) by straightening.
 
 * A *raw state* is a `List (StrandData V numRed)`: the strands from left to right. Nothing here
-  requires it to be a valid `KLRWObject`; `RawState.IsValid` checks that.
+  requires it to be a valid `KLRWObject`; `RawState.isValid` checks that.
 * A *raw generator* (`RawGen`) is a dot on, or a crossing at, a position given as a natural
   number (`0`-based), relative to the state at which the generator is applied.
 * A *raw word* (`RawWord`) is a source state and a list of raw generators.
@@ -273,7 +273,7 @@ def RawElt.mapCoeff {R : Type*} (f : R → S) (x : RawElt R V numRed) : RawElt S
   x.map fun t => (f t.1, t.2)
 
 /-- Whether every word of `x` starts at `a`, ends at `b` and uses only positions in range. -/
-def RawElt.IsFromTo [DecidableEq V] (a b : List (StrandData V numRed)) (x : RawElt S V numRed) :
+def RawElt.isFromTo [DecidableEq V] (a b : List (StrandData V numRed)) (x : RawElt S V numRed) :
     Bool :=
   x.all fun t => t.2.src = a && t.2.target? = some b
 
@@ -305,7 +305,7 @@ def RawWord.degree (P : KLRWStructure Γ numRed) (w : RawWord V numRed) : ℤ :=
   gensDegree P w.src w.gens
 
 /-- Whether every word of the raw element `x` has `q`-degree `d`. -/
-def RawElt.IsHomogeneous {S : Type*} (P : KLRWStructure Γ numRed) (d : ℤ)
+def RawElt.isHomogeneous {S : Type*} (P : KLRWStructure Γ numRed) (d : ℤ)
     (x : RawElt S V numRed) : Bool :=
   x.all fun t => t.2.degree P = d
 
@@ -321,7 +321,7 @@ def redIndex? : StrandData V numRed → Option ℕ
 /-- Whether the raw state `st` describes a `KLRWObject P`: for every label `i` it has exactly
 `P.blackStrands i` black strands labeled `i`, and its red strands are, from left to right, the red
 strands `0, 1, …, numRed - 1`. (Its length is then `P.numStrands`.) -/
-def RawState.IsValid [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+def RawState.isValid [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
     (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed)) : Bool :=
   decide (∀ i : V, st.count (.black i) = P.blackStrands i) &&
     st.filterMap redIndex? = List.range numRed

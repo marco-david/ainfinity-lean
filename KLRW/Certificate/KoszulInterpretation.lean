@@ -235,7 +235,7 @@ lemma prod_map_dotVar (l : List 𝔹) :
 
 variable (Y) in
 /-- The polynomial in the black dots of `Y` of a raw polynomial. Dots at positions that are not
-black positions of `Y` are sent to `0`; `RawPoly.IsValid` excludes them. -/
+black positions of `Y` are sent to `0`; `RawPoly.isValid` excludes them. -/
 noncomputable def RawPoly.toPoly (f : RawPoly S) : MvPolynomial 𝔹 S :=
   (f.map fun t => C t.1 * (t.2.map (dotVar S Y)).prod).sum
 
@@ -264,13 +264,13 @@ lemma RawPoly.toPoly_mulMonomial (c : S) (ds : List ℕ) (f : RawPoly S) :
 
 omit [DecidableEq V] [Fintype V] [CommRing S] in
 lemma RawPoly.isValid_iff {st : List (StrandData V numRed)} {f : RawPoly S} :
-    f.IsValid st = true ↔ ∀ t ∈ f, ∀ p ∈ t.2, p ∈ blackPositions st := by
-  simp [RawPoly.IsValid]
+    f.isValid st = true ↔ ∀ t ∈ f, ∀ p ∈ t.2, p ∈ blackPositions st := by
+  simp [RawPoly.isValid]
 
 omit [DecidableEq V] [Fintype V] in
 lemma RawPoly.isValid_mulMonomial {st : List (StrandData V numRed)} {f : RawPoly S} {c : S}
-    {ds : List ℕ} (hds : ∀ p ∈ ds, p ∈ blackPositions st) (hf : f.IsValid st = true) :
-    (f.mulMonomial c ds).IsValid st = true := by
+    {ds : List ℕ} (hds : ∀ p ∈ ds, p ∈ blackPositions st) (hf : f.isValid st = true) :
+    (f.mulMonomial c ds).isValid st = true := by
   simp only [RawPoly.isValid_iff, RawPoly.mulMonomial, List.mem_map] at hf ⊢
   rintro _ ⟨t, ht, rfl⟩ p hp
   rcases List.mem_append.1 hp with hp | hp
@@ -288,7 +288,7 @@ lemma interp_map_dot_blackPos (l : List 𝔹) :
 
 /-- **Raw polynomials.** A raw polynomial with its dots on black strands of `Y` is the polynomial
 `RawPoly.toPoly` in the dots. -/
-theorem RawPoly.interp_toElt {f : RawPoly S} (hf : f.IsValid Y.toList = true) :
+theorem RawPoly.interp_toElt {f : RawPoly S} (hf : f.isValid Y.toList = true) :
     RawElt.interp θ P (f.toElt Y.toList) = dotPoly θ Y (rename Subtype.val (f.toPoly Y)) := by
   induction f with
   | nil => simp [RawPoly.toElt]
@@ -302,8 +302,8 @@ theorem RawPoly.interp_toElt {f : RawPoly S} (hf : f.IsValid Y.toList = true) :
 /-- A raw polynomial with its dots on black strands of `Y` that straightens to zero is the zero
 polynomial. -/
 theorem RawPoly.toPoly_eq_zero_of_isZero [DecidableRel Γ.Adj] [DecidableEq S] {fuel : ℕ}
-    {f : RawPoly S} (hf : f.IsValid Y.toList = true)
-    (h : (normalize θ P fuel (f.toElt Y.toList)).IsZero = true) : f.toPoly Y = 0 := by
+    {f : RawPoly S} (hf : f.isValid Y.toList = true)
+    (h : (normalize θ P fuel (f.toElt Y.toList)).isZero = true) : f.toPoly Y = 0 := by
   have h0 := interp_eq_zero_of_isZero_normalize θ h
   rw [RawPoly.interp_toElt θ hf] at h0
   exact dotPoly_rename_injective θ Y (h0.trans (by simp))
@@ -364,9 +364,9 @@ lemma RawKoszulVec.toKoszul_sub (x y : RawKoszulVec S) :
 
 omit [DecidableEq V] [Fintype V] [CommRing S] in
 lemma RawKoszulVec.isValid_iff {st : List (StrandData V numRed)} {x : RawKoszulVec S} :
-    x.IsValid st = true ↔ ∀ t ∈ x, t.1.Pairwise (· < ·) ∧
-      (∀ p ∈ t.1, p ∈ blackPositions st) ∧ t.2.IsValid st = true := by
-  simp only [RawKoszulVec.IsValid, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    x.isValid st = true ↔ ∀ t ∈ x, t.1.Pairwise (· < ·) ∧
+      (∀ p ∈ t.1, p ∈ blackPositions st) ∧ t.2.isValid st = true := by
+  simp only [RawKoszulVec.isValid, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq,
     List.contains_iff_mem, and_assoc]
 
 omit [DecidableEq V] [Fintype V] [CommRing S] in
@@ -384,7 +384,7 @@ lemma RawKoszulVec.component_eq_nil {x : RawKoszulVec S} {J : List ℕ} (h : J �
 
 omit [DecidableEq V] [Fintype V] [CommRing S] in
 lemma RawKoszulVec.isValid_component {st : List (StrandData V numRed)} {x : RawKoszulVec S}
-    (hx : x.IsValid st = true) (J : List ℕ) : (x.component J).IsValid st = true := by
+    (hx : x.isValid st = true) (J : List ℕ) : (x.component J).isValid st = true := by
   rw [RawKoszulVec.isValid_iff] at hx
   rw [RawPoly.isValid_iff]
   intro t ht
@@ -395,7 +395,7 @@ lemma RawKoszulVec.isValid_component {st : List (StrandData V numRed)} {x : RawK
 
 /-- The coefficient of $e_F$ in the element of a valid raw element is the polynomial of the
 coefficient of the list of positions of `F`. -/
-lemma RawKoszulVec.toKoszul_apply {x : RawKoszulVec S} (hx : x.IsValid Y.toList = true)
+lemma RawKoszulVec.toKoszul_apply {x : RawKoszulVec S} (hx : x.isValid Y.toList = true)
     (F : Finset 𝔹) : RawKoszulVec.toKoszul Y x F = (x.component (positionsOf F)).toPoly Y := by
   induction x with
   | nil => rfl
@@ -411,7 +411,7 @@ lemma RawKoszulVec.toKoszul_apply {x : RawKoszulVec S} (hx : x.IsValid Y.toList 
 
 /-- The element of a valid raw element vanishes away from the sets with `k` elements, if all its
 sets have `k` elements. -/
-lemma RawKoszulVec.toKoszul_apply_eq_zero {x : RawKoszulVec S} (hx : x.IsValid Y.toList = true)
+lemma RawKoszulVec.toKoszul_apply_eq_zero {x : RawKoszulVec S} (hx : x.isValid Y.toList = true)
     {k : ℕ} (hk : ∀ t ∈ x, t.1.length = k) {F : Finset 𝔹} (hF : F.card ≠ k) :
     RawKoszulVec.toKoszul Y x F = 0 := by
   induction x with
@@ -444,7 +444,7 @@ lemma RawKoszulVec.toKoszul_applyD_singleton {J : List ℕ} (hJ : J.Pairwise (·
 
 /-- **The Koszul differential.** The raw Koszul differential of a valid raw element is the Koszul
 differential of its element. -/
-theorem RawKoszulVec.toKoszul_applyD {x : RawKoszulVec S} (hx : x.IsValid Y.toList = true) :
+theorem RawKoszulVec.toKoszul_applyD {x : RawKoszulVec S} (hx : x.isValid Y.toList = true) :
     RawKoszulVec.toKoszul Y x.applyD = koszulD (RawKoszulVec.toKoszul Y x) := by
   induction x with
   | nil => rw [RawKoszulVec.applyD, List.flatMap_nil, RawKoszulVec.toKoszul_nil, map_zero]
@@ -460,7 +460,7 @@ variable (θ : KLRWParams S Γ) [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- A valid raw element of the Koszul complex that straightens to zero is zero. -/
 theorem RawKoszulVec.toKoszul_eq_zero_of_isZero {fuel : ℕ} {x : RawKoszulVec S}
-    (hx : x.IsValid Y.toList = true) (h : RawKoszulVec.IsZero θ P fuel Y.toList x = true) :
+    (hx : x.isValid Y.toList = true) (h : RawKoszulVec.isZero θ P fuel Y.toList x = true) :
     RawKoszulVec.toKoszul Y x = 0 := by
   funext F
   rw [RawKoszulVec.toKoszul_apply hx, Pi.zero_apply]
@@ -471,15 +471,15 @@ theorem RawKoszulVec.toKoszul_eq_zero_of_isZero {fuel : ℕ} {x : RawKoszulVec S
 
 omit [DecidableEq V] [Fintype V] [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulVec.isValid_append {st : List (StrandData V numRed)} {x y : RawKoszulVec S}
-    (hx : x.IsValid st = true) (hy : y.IsValid st = true) : (x ++ y).IsValid st = true := by
+    (hx : x.isValid st = true) (hy : y.isValid st = true) : (x ++ y).isValid st = true := by
   rw [RawKoszulVec.isValid_iff] at hx hy ⊢
   exact List.forall_mem_append.2 ⟨hx, hy⟩
 
 omit [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulVec.isValid_map_mulMonomial {st : List (StrandData V numRed)}
-    {x : RawKoszulVec S} (hx : x.IsValid st = true) (c : S) {ds : List ℕ}
+    {x : RawKoszulVec S} (hx : x.isValid st = true) (c : S) {ds : List ℕ}
     (hds : ∀ p ∈ ds, p ∈ blackPositions st) :
-    RawKoszulVec.IsValid st (x.map fun u => (u.1, u.2.mulMonomial c ds)) = true := by
+    RawKoszulVec.isValid st (x.map fun u => (u.1, u.2.mulMonomial c ds)) = true := by
   rw [RawKoszulVec.isValid_iff] at hx ⊢
   simp only [List.mem_map]
   rintro _ ⟨t, ht, rfl⟩
@@ -487,12 +487,12 @@ lemma RawKoszulVec.isValid_map_mulMonomial {st : List (StrandData V numRed)}
 
 omit [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulVec.isValid_sub {st : List (StrandData V numRed)} {x y : RawKoszulVec S}
-    (hx : x.IsValid st = true) (hy : y.IsValid st = true) : (x.sub y).IsValid st = true :=
+    (hx : x.isValid st = true) (hy : y.isValid st = true) : (x.sub y).isValid st = true :=
   RawKoszulVec.isValid_append hx (RawKoszulVec.isValid_map_mulMonomial hy _ (by simp))
 
 omit [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulVec.isValid_applyD {st : List (StrandData V numRed)} {x : RawKoszulVec S}
-    (hx : x.IsValid st = true) : x.applyD.IsValid st = true := by
+    (hx : x.isValid st = true) : x.applyD.isValid st = true := by
   rw [RawKoszulVec.isValid_iff] at hx ⊢
   intro u hu
   obtain ⟨t, ht, hu⟩ := List.mem_flatMap.1 hu

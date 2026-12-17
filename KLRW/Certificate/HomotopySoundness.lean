@@ -279,7 +279,7 @@ lemma RawVec.toHomFrom_sub (x y : RawVec S V numRed) :
 
 /-- A raw family that straightens to zero gives the zero family. -/
 lemma RawVec.toHomFrom_eq_zero_of_isZero {x : RawVec S V numRed}
-    (h : RawVec.IsZero θ P fuel x = true) : RawVec.toHomFrom hcert Y x = 0 :=
+    (h : RawVec.isZero θ P fuel x = true) : RawVec.toHomFrom hcert Y x = 0 :=
   RawVec.homFrom_ext fun a => by
     have h0 : RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) = 0 := by
       by_cases ha : Fin.val (n := cert.summands.length) a ∈ (x.map (·.1)).dedup

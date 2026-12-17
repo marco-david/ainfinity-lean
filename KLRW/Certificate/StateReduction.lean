@@ -101,8 +101,8 @@ state that satisfies `acyclic`, or `Y` is not violated and all its words pass th
 that satisfies `base`. -/
 def checkStateReduction (acyclic base : List (StrandData V numRed) → Bool)
     (r : RawStateReduction S V numRed) : Bool :=
-  RawElt.IsFromTo r.state r.state r.fac &&
-    (normalize θ P fuel (r.fac.sub [(1, ⟨r.state, []⟩)])).IsZero &&
+  RawElt.isFromTo r.state r.state r.fac &&
+    (normalize θ P fuel (r.fac.sub [(1, ⟨r.state, []⟩)])).isZero &&
     ((r.fac.all fun t => passesThrough acyclic t.2) ||
       (!isViolatedRaw r.state && r.fac.all fun t => passesThrough base t.2))
 
@@ -145,13 +145,13 @@ of morphisms from `Y`. -/
 lemma exists_mem_homologyAnnihilator_of_all_passesThrough
     (hbase : ∀ Z : KLRWObject P, base Z.toList = true →
       (𝕋).IsExactInDegree S (KLRWCat.of θ Z) n)
-    {x : RawElt S V numRed} (hx : RawElt.IsFromTo Y.toList Y.toList x = true)
+    {x : RawElt S V numRed} (hx : RawElt.isFromTo Y.toList Y.toList x = true)
     (h : (x.all fun t => passesThrough base t.2) = true) :
     ∃ e ∈ (𝕋).homologyAnnihilator S (KLRWCat.of θ Y) n, e.val = RawElt.interp θ P x := by
   induction x with
   | nil => exact ⟨0, zero_mem _, KLRWCat.zero_val⟩
   | cons t x ih =>
-    simp only [RawElt.IsFromTo, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hx
+    simp only [RawElt.isFromTo, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hx
     rw [List.all_cons, Bool.and_eq_true] at h
     obtain ⟨e₁, he₁, hv₁⟩ :=
       exists_mem_homologyAnnihilator_of_passesThrough hcert hbase hx.1.1 hx.1.2 h.1
@@ -167,8 +167,8 @@ degree `n`. -/
 theorem isExactInDegree_of_all_passesThrough
     (hbase : ∀ Z : KLRWObject P, base Z.toList = true →
       (𝕋).IsExactInDegree S (KLRWCat.of θ Z) n)
-    {x : RawElt S V numRed} (hx : RawElt.IsFromTo Y.toList Y.toList x = true)
-    (hid : (normalize θ P fuel (x.sub [(1, ⟨Y.toList, []⟩)])).IsZero = true)
+    {x : RawElt S V numRed} (hx : RawElt.isFromTo Y.toList Y.toList x = true)
+    (hid : (normalize θ P fuel (x.sub [(1, ⟨Y.toList, []⟩)])).isZero = true)
     (h : (x.all fun t => passesThrough base t.2) = true) :
     (𝕋).IsExactInDegree S (KLRWCat.of θ Y) n := by
   obtain ⟨e, he, hv⟩ := exists_mem_homologyAnnihilator_of_all_passesThrough hcert hbase hx h
@@ -372,7 +372,7 @@ theorem RawCertificate.isExactAt_of_checkStateReductions [Hashable V]
     {reds : List (RawStateReduction S V numRed)}
     (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList acyclic)
       (Std.HashSet.ofList base) reds = true)
-    {st : List (StrandData V numRed)} (hst : RawState.IsValid P st = true)
+    {st : List (StrandData V numRed)} (hst : RawState.isValid P st = true)
     (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)
     (Y : KLRWObject P) : cert.IsExactAt hcert Y := by
   rcases List.mem_append.1 (Y.toList_mem_of_coversAllStates hst hcover) with hY | hY
