@@ -353,8 +353,9 @@ Witnesses are given at $28$ base states: a contracting homotopy at $27$ of them,
 comparison with the Koszul complex in four variables. The other $152$ states have reductions,
 in a chain: $151$ through states at which the complex is exact in every degree, and the state
 with $\alpha_1$ and $\alpha_3$ exchanged through $X$, by a double crossing. Of the $152$
-reductions, $124$ are a single double crossing, and none has more than $4$ terms. One summand of degree $1$ sits at a state that is
-not violated; its component factors through a violated state. The checks are evaluated by
+reductions, $124$ are a single double crossing, and none has more than $4$ terms. One summand
+of degree $1$ sits at a state that is not violated; its component factors through a violated
+state. The checks are evaluated by
 compiled code (\texttt{native\_decide}), so the statement depends on the correctness of the
 Lean compiler.
 \end{theorem}
@@ -373,5 +374,15 @@ way. That the resolution is minimal and linear is not stated: the complex is gra
 $\mathbb{Z}$ with all parameters equal to $1$; for other parameters the data would have to be
 computed with parameters. The number of states grows quickly with the number of strands: the
 next cases, $\mathfrak{sl}_5$ with $\omega_2$ and $\mathfrak{so}_8$ with $\omega_1$, have
-$5040$ states. With the reductions, the script finds about $140$ and $120$ base states for
-them; their witnesses have not been computed or checked yet.
+$5040$ states. With the reductions, the script finds $143$ and $124$ base states for them.
+
+For $\mathfrak{sl}_5$ with $\omega_2$ the witnesses at all $143$ base states ($142$ contracting
+homotopies and one comparison with the Koszul complex, at the cup state) and the chain of
+$4897$ reductions have been computed, and the checks of this chapter accept them. This was done
+in a copy of the project in which the checks run as compiled code; it gives a projective
+resolution in the same form as
+Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. It is not part of the project
+yet: the data is $348$ MB, and the check takes about $90$ minutes of computation with compiled
+code and several hours without. For $\mathfrak{so}_8$ with $\omega_1$ some components of the
+exported complex have the coefficient $\pm\frac12$, so this case is not defined over
+$\mathbb{Z}$; the script and the readers of the data work over $\mathbb{Z}$ only.

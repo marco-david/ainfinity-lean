@@ -264,18 +264,39 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
     If the files of the checker imported only what they use (about 1800 modules of Mathlib),
     and the checks were in a library of their own, it would be about 6 CPU-minutes (estimated
     from the number of modules). Neither is done (§7).
-  * *Not done.* The witnesses of all base states of `sl₅ ω₂` have not been checked in Lean:
-    at 2.3 minutes each this is several CPU-hours, and the data is too large for the
-    repository as it is (§7). `D₄ ω₁`: 60 of the 3888 components of the exported
+  * *All base states of `sl₅ ω₂`.* The script finds 143 base states (one ordering, reductions
+    through nearby states only, no pruning): 142 contracting homotopies and one comparison, at
+    the cup state. The run takes about 80 minutes on one core, 67 of them for the witnesses
+    (28 seconds each). The data is 348 MB of JSON: 2.4 MB per witness, and 0.3 MB for the 4897
+    reductions. In a copy of the repository with compiled modules, Lean checks all of it in 24
+    minutes on 4 cores (86 CPU-minutes): each witness in a module of its own, 25 to 59 seconds
+    (median 36), and the final module in 79 seconds (the check in degree 0, the chain of
+    reductions, and the test that the 5040 states are covered). The result there is
+    `KLRW.Certificate.Sl5Omega2.projectiveResolution`, a `ProjectiveResolution` of the same
+    form as for `sl₄ ω₂`, with the standard axioms and 436 `native_decide` axioms (three per
+    witness module, seven for the certificate and the final module). It is **not in this
+    repository**: the data is too large for it as it is, and without compiled modules the same
+    check is about 5.5 CPU-hours (2.3 minutes per witness; estimated, not run). Both are
+    decisions of §7. The command:
+
+    ```
+    python3 scripts/klrw_homotopy.py kosz26_A4_w2.json --all --reduce \
+      --orders non-violated-first --near-only --no-prune \
+      --json-dir KLRW/Certificate/Sl5Omega2 --chunk 1 \
+      --lean-prefix KLRW.Certificate.Sl5Omega2 --lean-structure structureA4 \
+      --lean-title '`sl₅`, `ω₂`'
+    ```
+  * *Two more steps that did not scale.* The reductions composed into factorizations through
+    base states (now a chain, §5.4), and the factorizations in degree 0 through violated
+    states: the general solver ran out of memory at 8 strands, and the script now factors the
+    identity of the state through violated states nearby.
+  * *Not done.* `D₄ ω₁`: 60 of the 3888 components of the exported
     complex have the coefficient `±1/2` (others have `±2` or `-4`), and no rescaling of the
     summands by powers of 2 makes all coefficients `±1`. So this case lives over `ℤ[1/2]` or
     `ℚ`. The Lean checks are stated for every commutative ring with decidable equality, but
     the JSON readers and the solver are for `ℤ`, and there is no certificate module for this
     case yet. The reference check of the complex passes (over `ℚ`, with the diagram read from
     the case).
-  Each reduction in these cases is checked by one straightening and should stay cheap, but its
-  factorization is composed from several steps and the number of terms can grow (up to 15
-  terms for `sl₄`).
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   in the same way; the two should be identified when that branch lands.
@@ -308,14 +329,15 @@ with real risk. They are not measured.
 | A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
 | A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
 | A5 | Fewer states: factorizations of identities through base states (§5.4, §5.5) | A2 | M | done (`KLRW/Certificate/StateReduction.lean`, `--reduce`); `sl₄ ω₂` uses 28 of 180 states |
-| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | one witness works: solver 20–35 s, Lean check 2 min 20 s, for a contractible state and the cup state of `sl₅ ω₂` (§5.5). Open: all base states (CPU-hours, and where the data lives, §7); `D₄ ω₁` is not integral |
+| A6 | Witnesses at 8 strands: all base states of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check | A5 | M–L | `sl₅ ω₂` works end to end in a copy with compiled modules: 143 witnesses, solver 80 min, Lean check 86 CPU-minutes, giving `projectiveResolution` (§5.5). Open: where the 348 MB of data lives and whether the modules are compiled (§7), before it can enter the repository; `D₄ ω₁` is not integral |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: everything on the path to `sl₄ ω₂` is done, and A5, and one witness of A6. Next: the
-rest of A6 after the decisions 2 and 3 of §7 (to reach `sl₅ ω₂`; `D₄ ω₁` needs more), the
-identification with `cupModule` once F5 lands, and the grading of the modules.
+Order: everything on the path to `sl₄ ω₂` is done, and A5, and A6 for `sl₅ ω₂` outside the
+repository. Next: bring `sl₅ ω₂` into the repository after the decisions 2 and 3 of §7
+(`D₄ ω₁` needs coefficients in `ℚ`), the identification with `cupModule` once F5 lands, and the
+grading of the modules.
 
 ## 7. Decisions and questions
 
@@ -325,14 +347,17 @@ identification with `cupModule` once F5 lands, and the grading of the modules.
    in `KLRW/Certificate/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
    and the two modules that check it take 23 and 20 seconds (187 and 216 seconds before the
    changes of §5.5; 22 CPU-minutes before the reduction). For
-   `sl₅ ω₂` the witnesses are about 2 MB per base state, 300 MB in all (30 MB with gzip), and
-   checking them takes several CPU-hours (§5.5). Options: keep the data outside the repository
+   `sl₅ ω₂` the data exists and is checked (§5.5), but it is 348 MB of JSON in 145 files, 2.4 MB
+   per base state (about 30 MB with gzip). Options: keep the data outside the repository
    (a release asset, or a second repository) and fetch it in a separate CI job; store it
    compressed and unpack it in a build step; or regenerate it in CI with the script, which
-   takes about as long as checking it. Which one do you want?
+   takes about as long as checking it. Which one do you want? (The script could also store
+   less: only the images of the homotopies, with the boundaries recomputed in Lean, would cut
+   the data by about 70%; not built.)
 3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4 times faster:
-   33 seconds per witness at 8 strands, so about 80 CPU-minutes for `sl₅ ω₂` instead of 5.5
-   CPU-hours; 32 CPU-minutes of C compilation of Mathlib per machine and per CI run without a cache)? The
+   33 seconds per witness at 8 strands, 86 CPU-minutes for all of `sl₅ ω₂` (measured) instead
+   of about 5.5 CPU-hours (estimated); 32 CPU-minutes of C compilation of Mathlib per machine
+   and per CI run without a cache)? The
    cheaper variant needs the base files `KLRW/KLRWObjects.lean`, `KLRW/KLRWStrandGens.lean` and
    `KLRW/KLRWAlgebra.lean` to import specific files instead of all of Mathlib, and the checks
    to move to a library of their own (§5.5); these are your team's files.

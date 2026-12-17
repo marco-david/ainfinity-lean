@@ -159,7 +159,9 @@ status:
     over ℤ with all parameters 1 (checked by compiled evaluation, `native_decide`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the resolution is minimal and linear, other parameters, and
-    larger cases (see `docs/plan-structure-theorem.md`).
+    larger cases. For sl₅ and ω₂ the data (143 base states) is computed and passes the
+    same checks with compiled modules, but it is 348 MB and not in the repository (see
+    `docs/plan-structure-theorem.md`).
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
