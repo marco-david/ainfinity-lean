@@ -378,7 +378,9 @@ def errorCount : CommandElabM ℕ :=
 
 /-- Elaborate the commands of `text` in place of the current command: every message and every
 declaration of these commands is located at the current command. It stops with an error after
-the first of these commands that reports an error, without running the others. -/
+the first of these commands that reports an error, without running the others. For this the
+commands are elaborated with `Elab.async false`: otherwise the error of a proof, such as a
+check that fails, is reported only later. -/
 partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
   let ref ← getRef
   let inputCtx := Parser.mkInputContext text "<generated commands>"
@@ -398,7 +400,10 @@ partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
         throwError "a generated command failed (see the other errors): the commands after \
           it were not run"
       loop parserState
-  loop {}
+  let async := Elab.async.get (← getOptions)
+  modifyScope fun scope => { scope with opts := Elab.async.set scope.opts false }
+  try loop {}
+  finally modifyScope fun scope => { scope with opts := Elab.async.set scope.opts async }
 
 /-- `klrw_cup_case "D4_w1" in "Dir"` is the whole case of a simply-laced type (`A` or `D`) and
 a minuscule fundamental weight, here `D₄` and `ω₁`, in one command: it runs the commands that

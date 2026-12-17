@@ -1035,7 +1035,10 @@ generated commands by parsing their text is what Lean core itself does for code 
 docstrings. Its findings are applied: an empty folder name made the paths absolute (now an
 error, also in `klrw_resolve`; absolute names and `..` are refused as well); a failing
 generated command did not stop the following ones, so that the solver could start on a file
-that had failed its check (now the command stops at the first error); the statement of the
+that had failed its check (now the command stops at the first error, and it elaborates the
+generated commands with `Elab.async false`, because the error of a failed check is otherwise
+reported only later: tested with a complex in which one coefficient is wrong, where the
+check now fails and the solver is not started); the statement of the
 theorems is no longer in the file and comes from code that nothing checks (now said in the
 docstrings, and `Sl2Omega1.lean` states its structure and state again, with `example … :=
 rfl`); `D_n` for `n < 4` and very large ranks were accepted (now `n ≥ 4` and rank at most 30);
