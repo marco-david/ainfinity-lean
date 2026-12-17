@@ -154,43 +154,44 @@ the form in which `LocalRule.rhs` tests them at the strands `N.toList` of an obj
 the matching `wordRule_*` lemma of `KLRW.Straightening.WordRelations`, together with the
 correspondence between the raw replacement words and its words of moves. -/
 
+/-- The raw combination `rhs` names the right-hand side of a defining relation of the KLRW
+algebra (a `WordRule`) whose left-hand side is the word of moves `osub` at the object `N`. -/
+def RawWordRule (N : KLRWObject P) (osub : List (StrandGenOp P)) (rhs : List (S × List RawGen)) :
+    Prop :=
+  ∃ y, WordRule θ N osub y ∧ RawNames P rhs y
+
 section Rules
 
 variable (N : KLRWObject P) {osub : List (StrandGenOp P)}
 
 lemma LocalRule.exists_wordRule_dotOnRed {p : ℕ} (hsub : toOps? P [.dot p] = some osub)
     (h : isRedAt N.toList p = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      ([] : List (S × List RawGen)) y := by
+    RawWordRule θ N osub [] := by
   obtain ⟨q, rfl, rfl⟩ := toOps?_dot_eq_some hsub
   exact ⟨[], wordRule_dot_on_red θ (by simpa [isRedAt_toList N _ q.2] using h), .nil⟩
 
 lemma LocalRule.exists_wordRule_crossTwoRed {k : ℕ} (hsub : toOps? P [.cross k] = some osub)
     (h : (isRedAt N.toList k && isRedAt N.toList (k + 1)) = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      ([] : List (S × List RawGen)) y := by
+    RawWordRule θ N osub [] := by
   obtain ⟨l, rfl, rfl⟩ := toOps?_cross_eq_some hsub
   exact ⟨[], wordRule_cross_two_red θ ((bothRed_iff_isRedAt N l).2 h), .nil⟩
 
 lemma LocalRule.exists_wordRule_dotDotComm {p q : ℕ}
     (hsub : toOps? P [.dot q, .dot p] = some osub) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.dot p, .dot q])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.dot p, .dot q])] := by
   obtain ⟨q', p', rfl, rfl, rfl⟩ := toOps?_dot_dot_eq_some hsub
   exact ⟨_, wordRule_dot_dot_comm θ N p' q', .cons ⟨rfl, by simp⟩ .nil⟩
 
 lemma LocalRule.exists_wordRule_crossCrossComm {k l : ℕ}
     (hsub : toOps? P [.cross l, .cross k] = some osub)
     (h : k + 1 < l ∨ l + 1 < k) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .cross l])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .cross l])] := by
   obtain ⟨l', k', rfl, rfl, rfl⟩ := toOps?_cross_cross_eq_some hsub
   exact ⟨_, wordRule_cross_cross_comm θ h, .cons ⟨rfl, by simp⟩ .nil⟩
 
 lemma LocalRule.exists_wordRule_crossDotFarComm {p k : ℕ}
     (hsub : toOps? P [.dot p, .cross k] = some osub) (h : p ≠ k ∧ p ≠ k + 1) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .dot p])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .dot p])] := by
   obtain ⟨q, l, rfl, rfl, rfl⟩ := toOps?_dot_cross_eq_some hsub
   refine ⟨_, wordRule_cross_dot_far_comm θ (p := q) (k := l) ?_ ?_, .cons ⟨rfl, by simp⟩ .nil⟩ <;>
     rintro rfl <;> simp at h
@@ -198,8 +199,7 @@ lemma LocalRule.exists_wordRule_crossDotFarComm {p k : ℕ}
 lemma LocalRule.exists_wordRule_dotSlideLeft {p k : ℕ}
     (hsub : toOps? P [.dot p, .cross k] = some osub)
     (h : p = k ∧ (sameBlackAt N.toList k).isNone = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .dot (k + 1)])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .dot (k + 1)])] := by
   obtain ⟨q, l, rfl, rfl, rfl⟩ := toOps?_dot_cross_eq_some hsub
   obtain rfl : q = adjLeft l := Fin.ext h.1
   exact ⟨_, wordRule_dot_slide_left θ ((isNone_sameBlackAt_toList_iff N l).1 h.2),
@@ -208,8 +208,7 @@ lemma LocalRule.exists_wordRule_dotSlideLeft {p k : ℕ}
 lemma LocalRule.exists_wordRule_dotSlideRight {p k : ℕ}
     (hsub : toOps? P [.dot p, .cross k] = some osub)
     (h : p = k + 1 ∧ (sameBlackAt N.toList k).isNone = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .dot k])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .dot k])] := by
   obtain ⟨q, l, rfl, rfl, rfl⟩ := toOps?_dot_cross_eq_some hsub
   obtain rfl : q = adjRight l := Fin.ext h.1
   exact ⟨_, wordRule_dot_slide_right θ ((isNone_sameBlackAt_toList_iff N l).1 h.2),
@@ -217,8 +216,7 @@ lemma LocalRule.exists_wordRule_dotSlideRight {p k : ℕ}
 
 lemma LocalRule.exists_wordRule_dotCrossLeft {k : ℕ} {i : V}
     (hsub : toOps? P [.dot k, .cross k] = some osub) (h : sameBlackAt N.toList k = some i) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .dot (k + 1)]), (θ.r i, [])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .dot (k + 1)]), (θ.r i, [])] := by
   obtain ⟨q, l, hq, rfl, rfl⟩ := toOps?_dot_cross_eq_some hsub
   obtain rfl : q = adjLeft l := Fin.ext hq
   exact ⟨_, wordRule_dot_cross_left θ ((sameBlackAt_toList_eq_some_iff N l i).1 h),
@@ -226,8 +224,7 @@ lemma LocalRule.exists_wordRule_dotCrossLeft {k : ℕ} {i : V}
 
 lemma LocalRule.exists_wordRule_dotCrossRight {k : ℕ} {i : V}
     (hsub : toOps? P [.dot (k + 1), .cross k] = some osub) (h : sameBlackAt N.toList k = some i) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .dot k]), (-θ.r i, [])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .dot k]), (-θ.r i, [])] := by
   obtain ⟨q, l, hq, rfl, rfl⟩ := toOps?_dot_cross_eq_some hsub
   obtain rfl : q = adjRight l := Fin.ext hq
   exact ⟨_, wordRule_dot_cross_right θ ((sameBlackAt_toList_eq_some_iff N l i).1 h),
@@ -236,8 +233,7 @@ lemma LocalRule.exists_wordRule_dotCrossRight {k : ℕ} {i : V}
 lemma LocalRule.exists_wordRule_bigonFar {k k' : ℕ} {i j : V}
     (hsub : toOps? P [.cross k, .cross k'] = some osub) (h : k' = k ∧ i ≠ j ∧ ¬ Γ.Adj i j)
     (hc : atCross N.toList k = some (.black i, .black j)) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), ([] : List RawGen))] y := by
+    RawWordRule θ N osub [((1 : S), ([] : List RawGen))] := by
   obtain ⟨rfl, hij, hadj⟩ := h
   obtain ⟨l, rfl, rfl⟩ := toOps?_bigon_eq_some hsub
   exact ⟨_, wordRule_bigon_far θ ((atCross_toList_eq_some_iff N l _ _).1 hc) hij hadj,
@@ -246,8 +242,7 @@ lemma LocalRule.exists_wordRule_bigonFar {k k' : ℕ} {i j : V}
 lemma LocalRule.exists_wordRule_bigonSame {k k' : ℕ}
     (hsub : toOps? P [.cross k, .cross k'] = some osub)
     (h : k' = k ∧ (sameBlackAt N.toList k).isSome = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      ([] : List (S × List RawGen)) y := by
+    RawWordRule θ N osub [] := by
   obtain ⟨rfl, h⟩ := h
   obtain ⟨l, rfl, rfl⟩ := toOps?_bigon_eq_some hsub
   obtain ⟨i, hi⟩ := (isSome_sameBlackAt_toList_iff N l).1 h
@@ -256,8 +251,8 @@ lemma LocalRule.exists_wordRule_bigonSame {k k' : ℕ}
 lemma LocalRule.exists_wordRule_bigonAdjacent {k k' : ℕ} {i j : V}
     (hsub : toOps? P [.cross k, .cross k'] = some osub) (h : k' = k ∧ Γ.Adj i j)
     (hc : atCross N.toList k = some (.black i, .black j)) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [(θ.t ⟨(i, j), h.2⟩, [RawGen.dot k]), (θ.t ⟨(j, i), h.2.symm⟩, [RawGen.dot (k + 1)])] y := by
+    RawWordRule θ N osub
+      [(θ.t ⟨(i, j), h.2⟩, [RawGen.dot k]), (θ.t ⟨(j, i), h.2.symm⟩, [RawGen.dot (k + 1)])] := by
   obtain ⟨rfl, hij⟩ := h
   obtain ⟨l, rfl, rfl⟩ := toOps?_bigon_eq_some hsub
   exact ⟨_, wordRule_bigon_adjacent θ hij ((atCross_toList_eq_some_iff N l _ _).1 hc),
@@ -266,8 +261,8 @@ lemma LocalRule.exists_wordRule_bigonAdjacent {k k' : ℕ} {i j : V}
 lemma LocalRule.exists_wordRule_bigonRedLeft {k : ℕ} {m : Fin numRed} {i : V}
     (hsub : toOps? P [.cross k, .cross k] = some osub)
     (hc : atCross N.toList k = some (.red m, .black i)) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [(θ.u i ^ P.redStrands m i, List.replicate (P.redStrands m i) (RawGen.dot (k + 1)))] y := by
+    RawWordRule θ N osub
+      [(θ.u i ^ P.redStrands m i, List.replicate (P.redStrands m i) (RawGen.dot (k + 1)))] := by
   obtain ⟨l, rfl, rfl⟩ := toOps?_bigon_eq_some hsub
   exact ⟨_, wordRule_bigon_red_left θ ((atCross_toList_eq_some_iff N l _ _).1 hc),
     .cons ⟨rfl, toOps?_replicate (RawGen.toOp?_dot_adjRight l) _⟩ .nil⟩
@@ -275,8 +270,8 @@ lemma LocalRule.exists_wordRule_bigonRedLeft {k : ℕ} {m : Fin numRed} {i : V}
 lemma LocalRule.exists_wordRule_bigonRedRight {k : ℕ} {m : Fin numRed} {i : V}
     (hsub : toOps? P [.cross k, .cross k] = some osub)
     (hc : atCross N.toList k = some (.black i, .red m)) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [(θ.u i ^ P.redStrands m i, List.replicate (P.redStrands m i) (RawGen.dot k))] y := by
+    RawWordRule θ N osub
+      [(θ.u i ^ P.redStrands m i, List.replicate (P.redStrands m i) (RawGen.dot k))] := by
   obtain ⟨l, rfl, rfl⟩ := toOps?_bigon_eq_some hsub
   exact ⟨_, wordRule_bigon_red_right θ ((atCross_toList_eq_some_iff N l _ _).1 hc),
     .cons ⟨rfl, toOps?_replicate (RawGen.toOp?_dot_adjLeft l) _⟩ .nil⟩
@@ -285,9 +280,9 @@ lemma LocalRule.exists_wordRule_braidAdjacent {a k b : ℕ} {i j i' : V}
     (hsub : toOps? P [.cross a, .cross k, .cross b] = some osub)
     (h : a = k + 1 ∧ b = k + 1 ∧ i' = i ∧ Γ.Adj i j)
     (hc : atBraid N.toList k = some (.black i, .black j, .black i')) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
+    RawWordRule θ N osub
       [((1 : S), [RawGen.cross k, .cross (k + 1), .cross k]),
-        (-(θ.r i * θ.t ⟨(i, j), h.2.2.2⟩), [])] y := by
+        (-(θ.r i * θ.t ⟨(i, j), h.2.2.2⟩), [])] := by
   obtain ⟨rfl, rfl, hi, hij⟩ := h
   subst i'
   obtain ⟨b, rfl, rfl⟩ := toOps?_braid_eq_some hsub
@@ -298,11 +293,11 @@ lemma LocalRule.exists_wordRule_braidRed {a k b : ℕ} {i i' : V} {m : Fin numRe
     (hsub : toOps? P [.cross a, .cross k, .cross b] = some osub)
     (h : a = k + 1 ∧ b = k + 1 ∧ i' = i)
     (hc : atBraid N.toList k = some (.black i, .red m, .black i')) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
+    RawWordRule θ N osub
       ((1, [RawGen.cross k, .cross (k + 1), .cross k]) ::
         (List.range (P.redStrands m i)).map fun e => (-(θ.r i * θ.u i ^ P.redStrands m i),
           List.replicate e (RawGen.dot k) ++
-            List.replicate (P.redStrands m i - 1 - e) (RawGen.dot (k + 2)))) y := by
+            List.replicate (P.redStrands m i - 1 - e) (RawGen.dot (k + 2)))) := by
   obtain ⟨rfl, rfl, hi⟩ := h
   subst i'
   obtain ⟨b, rfl, rfl⟩ := toOps?_braid_eq_some hsub
@@ -323,8 +318,7 @@ lemma braidHasCorrection_toList (M : KLRWObject P) (k : Fin (P.numStrands - 2)) 
 lemma LocalRule.exists_wordRule_braid {a k b : ℕ}
     (hsub : toOps? P [.cross a, .cross k, .cross b] = some osub)
     (h : a = k + 1 ∧ b = k + 1 ∧ (!braidHasCorrection (Γ := Γ) N.toList k) = true) :
-    ∃ y, WordRule θ N osub y ∧ List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2)
-      [((1 : S), [RawGen.cross k, .cross (k + 1), .cross k])] y := by
+    RawWordRule θ N osub [((1 : S), [RawGen.cross k, .cross (k + 1), .cross k])] := by
   obtain ⟨rfl, rfl, h⟩ := h
   obtain ⟨b, rfl, rfl⟩ := toOps?_braid_eq_some hsub
   refine ⟨_, wordRule_braid θ ?_, .cons ⟨rfl, by simp⟩ .nil⟩
@@ -336,8 +330,7 @@ for the moves of `sub`: an instance of a defining relation of the KLRW algebra. 
 theorem LocalRule.exists_wordRule (rule : LocalRule) {sub : List RawGen}
     {rhs : List (S × List RawGen)} (hsub : toOps? P sub = some osub)
     (h : rule.rhs θ P N.toList sub = some rhs) :
-    ∃ y, WordRule θ N osub y ∧
-      List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) rhs y := by
+    RawWordRule θ N osub rhs := by
   generalize hst : N.toList = st at h
   revert hsub h
   fun_cases LocalRule.rhs θ P rule st sub <;> intro hsub h <;>

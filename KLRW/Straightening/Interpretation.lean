@@ -746,6 +746,21 @@ theorem RawElt.interp_eq_wordSum (M : KLRWObject P) {x : RawElt S V numRed}
     rw [RawElt.interp_cons, wordSum_cons, ih, hr.1, RawWord.interp_of_src_eq θ hr.2.1,
       interpGens_of_toOps?_eq_some θ hr.2.2]
 
+/-- The raw combination `x` names the combination of words of moves `y`: term by term, the two
+have the same coefficient, and the raw word of `x` names (through `toOps?`) the word of `y`. -/
+def RawNames (P : KLRWStructure Γ numRed) (x : List (S × List RawGen))
+    (y : List (S × List (StrandGenOp P))) : Prop :=
+  List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) x y
+
+lemma RawNames.nil : RawNames P ([] : List (S × List RawGen)) [] :=
+  List.Forall₂.nil
+
+lemma RawNames.cons {t : S × List RawGen} {u : S × List (StrandGenOp P)}
+    {x : List (S × List RawGen)} {y : List (S × List (StrandGenOp P))}
+    (h : t.1 = u.1 ∧ toOps? P t.2 = some u.2) (hxy : RawNames P x y) :
+    RawNames P (t :: x) (u :: y) :=
+  List.Forall₂.cons h hxy
+
 /-- Raw replacement words, put in the context `pre ++ _ ++ post` and started at `M`, form the
 `wordSum` of the corresponding words of moves in the same context. This is the form in which
 `WordRule.context` applies. -/
@@ -753,11 +768,11 @@ theorem RawElt.interp_map_append_append (M : KLRWObject P) {pre post : List RawG
     {opre opost : List (StrandGenOp P)} (hpre : toOps? P pre = some opre)
     (hpost : toOps? P post = some opost) {x : List (S × List RawGen)}
     {y : List (S × List (StrandGenOp P))}
-    (h : List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) x y) :
+    (h : RawNames P x y) :
     RawElt.interp θ P (x.map fun t => (t.1, ⟨M.toList, pre ++ t.2 ++ post⟩)) =
       wordSum θ M (y.map fun u => (u.1, opre ++ u.2 ++ opost)) := by
   refine RawElt.interp_eq_wordSum θ M (List.forall₂_map_left_iff.2
-    (List.forall₂_map_right_iff.2 (h.imp fun t u hu => ⟨hu.1, rfl, ?_⟩)))
+    (List.forall₂_map_right_iff.2 (List.Forall₂.imp (fun t u hu => ⟨hu.1, rfl, ?_⟩) h)))
   exact toOps?_append_of_eq (toOps?_append_of_eq hpre hu.2) hpost
 
 /-- Raw replacement words in the context `pre ++ _ ++ post` are zero if `pre` or `post` is out of
@@ -779,7 +794,7 @@ theorem WordRule.interp_context {M : KLRWObject P} {pre sub post : List RawGen}
     (hsub : toOps? P sub = some osub) (hpost : toOps? P post = some opost)
     {x : List (S × List RawGen)} {y : List (S × List (StrandGenOp P))}
     (hrule : WordRule θ (strandGenSeqEnd M opost) osub y)
-    (h : List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) x y) :
+    (h : RawNames P x y) :
     RawElt.interp θ P (x.map fun t => (t.1, ⟨M.toList, pre ++ t.2 ++ post⟩)) =
       (⟨M.toList, pre ++ sub ++ post⟩ : RawWord V numRed).interp θ P := by
   rw [RawElt.interp_map_append_append θ M hpre hpost h, RawWord.interp_mk_toList,
