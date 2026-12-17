@@ -293,6 +293,11 @@ def baseChange : KLRWCat θ P ⥤ KLRWCat (θ.map f) P where
 instance : (baseChange (P := P) f θ).Additive where
   map_add {_ _ g h} := hom_ext (map_add _ g.val h.val)
 
+/-- The base change functor is semilinear over `f`. -/
+lemma baseChange_map_smul {X Y : KLRWCat θ P} (c : S) (g : X ⟶ Y) :
+    (baseChange f θ).map (c • g) = f c • (baseChange f θ).map g :=
+  hom_ext (KLRWAlg.baseChange_smul f θ c g.val)
+
 end KLRWCat
 
 end KLRW

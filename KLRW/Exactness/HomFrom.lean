@@ -347,3 +347,26 @@ theorem IsExactInDegree.of_sum_comp_eq_id {ι : Type*} {s : Finset ι} {n : ℕ}
     Submodule.smul_mem _ _ (comp_mem_homologyAnnihilator (hZ i hi) _ _))
 
 end CategoryTheory.IdempotentSumComplex
+
+namespace CategoryTheory.IdempotentSumComplex
+
+/-! ### Contracting homotopies -/
+
+variable {C : Type*} [Category C] [Preadditive C] (R : Type*) [Semiring R] [Linear R C]
+variable (T : IdempotentSumComplex C) (Y : C)
+
+/-- The complex of morphisms from `Y` into `T` has a contracting homotopy: a linear map `h` on
+the families of morphisms with `homD ∘ h + h ∘ homD = homIdem`. -/
+def HasContractingHomotopy : Prop :=
+  ∃ h : T.HomFrom Y →ₗ[R] T.HomFrom Y,
+    ∀ z, T.homD R Y (h z) + h (T.homD R Y z) = T.homIdem R Y z
+
+variable {R T Y}
+
+/-- A complex of morphisms with a contracting homotopy is exact in every degree. -/
+theorem HasContractingHomotopy.isExactInDegree (h : T.HasContractingHomotopy R Y) (n : ℕ) :
+    T.IsExactInDegree R Y n := by
+  obtain ⟨h, hh⟩ := h
+  exact fun z hn hz hD => exists_homD_eq_of_degree h (fun z _ => hh z) hn hz hD
+
+end CategoryTheory.IdempotentSumComplex

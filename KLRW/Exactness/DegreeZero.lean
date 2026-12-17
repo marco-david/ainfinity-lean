@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.KoszulComparison
 public import KLRW.Exactness.ModuleComplex
 public import KLRW.ViolatedIdempotents
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
@@ -255,5 +256,28 @@ noncomputable def leftProjectiveResolutionOfViolated
       {(Submodule.Quotient.mk (idemMorph θ (T.obj a₀).toKLRWObject) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
   (leftProjectiveResolution T h).ofIso (leftCokernelEquiv h1 h2 ha₀ hid).toModuleIso
+
+/-! ### Exactness at an object -/
+
+variable (T) in
+/-- The complex of the morphisms from the object `Y` into `T` is exact in positive degrees, and
+also in degree `0` if `Y` is violated. Exactness is stated for the families in the image of the
+idempotent (`IdempotentSumComplex.IsExactInDegree`). These are the hypotheses on exactness of
+`leftProjectiveResolutionOfViolated`, at one object. -/
+def IsExactAt (Y : KLRWObject P) : Prop :=
+  (∀ n : ℕ, T.IsExactInDegree S (KLRWCat.of θ Y) (n + 1)) ∧
+    (IsViolated Y → T.IsExactInDegree S (KLRWCat.of θ Y) 0)
+
+/-- A contracting homotopy of the complex of morphisms from `Y` shows exactness at `Y`. -/
+theorem IsExactAt.of_hasContractingHomotopy {Y : KLRWObject P}
+    (h : T.HasContractingHomotopy S (KLRWCat.of θ Y)) : IsExactAt T Y :=
+  ⟨fun n => h.isExactInDegree (n + 1), fun _ => h.isExactInDegree 0⟩
+
+/-- A comparison with a Koszul complex of the complex of morphisms from an object `Y` that is
+not violated shows exactness at `Y`. -/
+theorem IsExactAt.of_hasKoszulComparison {σ : Type*} [LinearOrder σ] [Fintype σ]
+    {Y : KLRWObject P} (hY : ¬IsViolated Y)
+    (h : T.HasKoszulComparison S (KLRWCat.of θ Y) σ) : IsExactAt T Y :=
+  ⟨h.isExactInDegree_succ, fun hv => absurd hv hY⟩
 
 end KLRW
