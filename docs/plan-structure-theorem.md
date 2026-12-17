@@ -193,10 +193,15 @@ use the relations of the algebra (for example `e_{(i,j,i)}` is a difference of t
 crossings, through `(j,i,i)` and `(i,i,j)`).
 
 *Computed by untrusted code:* `scripts/klrw_homotopy.py` (new, in this repository; it reuses the
-reference implementation of the algebra in `scripts/klrw_reference_check.py`). For each state it
-builds the homotopy by induction on the homological degree, solving integer linear systems on
-the pieces of fixed internal degree; at the cup states it builds the Koszul comparison in the
-same way; it also finds the factorizations through violated states. With `--reduce` it chooses
+reference implementation of the algebra in `scripts/klrw_reference_check.py`). The complex at a
+state is free over the polynomial ring of the dots at that state, and the script does all its
+linear algebra modulo the dots, where the complex is a complex of free abelian groups of small
+rank: it contracts that complex by integer solves (at a cup state, onto its homology) and lifts
+the result by a perturbation series, which needs only products of sparse matrices of
+polynomials. At a cup state this gives a comparison with a linear complex, which an integer
+change of basis identifies with the Koszul complex. (The first version solved integer systems
+on all elements of one degree, dots included; that works for 6 strands and not for 8, and is
+still available as `--echelon`.) It also finds the factorizations through violated states. With `--reduce` it chooses
 the base states (greedily over several orderings of the states, then dropping base states that
 are not needed) and finds the reductions, by integer linear algebra in degree 0 of
 `e_Y A e_Y`. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
@@ -225,14 +230,41 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
   `sl₅ ω₂` and `D₄ ω₁` have 5040 states each. The choice of base states alone, from the
   algebra, gives 143 and 124 base states for them (one ordering, factorizations through nearby
   states only, no pruning, about 10 minutes each; an upper bound for what the script can
-  reach). Their witnesses have not been computed: the complexes have 692 and 554 summands
-  instead of 100, and 8 strands, so each witness is much larger than for `sl₄`. One trial: the
-  solver, on a single base state of `sl₅ ω₂`, did not finish within 15 minutes and was using
-  more than 5 GB of memory when it was stopped (a `sl₄` state takes under a second). So the
-  number of witnesses is no longer the obstacle for these cases; the cost of one witness is,
-  first in the solver and then, not yet measured, in the Lean check. Each reduction in these cases is checked by one straightening and should
-  stay cheap, but its factorization is composed from several steps and the number of terms can
-  grow (up to 15 terms for `sl₄`).
+  reach).
+* **Witnesses at 8 strands.** The complexes of `sl₅ ω₂` and `D₄ ω₁` have 692 and 554 summands
+  instead of 100, and the basis at a state of `sl₅ ω₂` has 2768 elements instead of 200.
+  * *Solver.* With the method of §5.4 a base state of `sl₅ ω₂` takes 20 to 35 seconds and
+    0.1 GB, for a contractible state and for the cup state (where the homology modulo the dots
+    has rank 64). The first version did not finish one state in 15 minutes and used more than
+    5 GB. One witness is about 60 000 terms, 2 MB of JSON (0.2 MB compressed with gzip).
+  * *Lean check.* One witness takes 2 min 20 s on one core (a contractible state 2:21, the cup
+    state 2:24). Two changes were needed. The words of the basis are now found by a search
+    (`KLRW.Straightening.normalWordsTo`, proved equal to the filter that defines `basisWords`);
+    the filter alone did not finish in 12 minutes. And the check of a homotopy straightens every
+    basis element once and computes `D h + h D` in the basis (`KLRW/Certificate/Homotopy.lean`);
+    before that the check took 19 minutes. What remains is the first test, the straightening of
+    the composites of the basis elements with the components of the differential: 19 388
+    composites of about 60 rewriting steps each, about 110 of the 140 seconds. The time is
+    spread over the planner (about 40%) and the application of the rules, so a better planner
+    alone would give less than a factor 1.5.
+  * *Compiled checks.* `native_decide` runs the checker in the interpreter, because the modules
+    are not compiled. With `precompileModules = true` for the library `KLRW` the same check is
+    4.4 times faster (measured on the earlier checker: 258 s instead of 1137 s; the certificate
+    of `sl₅ ω₂` itself 23 s instead of 153 s). The price: Lake then compiles the C code of all
+    imported modules, and the base files of `KLRW` import all of Mathlib, so this is 9000
+    modules, 32 CPU-minutes and 0.6 GB once per machine and in every CI run without a cache.
+    If the files of the checker imported only what they use (about 1800 modules of Mathlib),
+    and the checks were in a library of their own, it would be about 6 CPU-minutes (estimated
+    from the number of modules). Neither is done (§7).
+  * *Not done.* The witnesses of all base states of `sl₅ ω₂` have not been checked in Lean:
+    at 2.3 minutes each this is several CPU-hours, and the data is too large for the
+    repository as it is (§7). `D₄ ω₁`: the exported complex has coefficients `±1/2`, so it is
+    not a complex over `ℤ`, and the solver and the certificate checker work over `ℤ`. The
+    reference check of the complex passes (over `ℚ`, with the diagram read from the case).
+    This case needs either a rescaled complex or a checker over `ℤ[1/2]`.
+  Each reduction in these cases is checked by one straightening and should stay cheap, but its
+  factorization is composed from several steps and the number of terms can grow (up to 15
+  terms for `sl₄`).
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   in the same way; the two should be identified when that branch lands.
@@ -265,13 +297,14 @@ with real risk. They are not measured.
 | A2 | Witnesses per state (homotopy, Koszul comparison): format, check, soundness | F2, F4 | M–L | done (`KLRW/Certificate/`) |
 | A3 | Export of the witnesses (`scripts/klrw_homotopy.py`), JSON reader, generated check modules; `sl₄ ω₂` end to end | all | M | done for `sl₄ ω₂`; a Lean command and the smaller cases are open |
 | A5 | Fewer states: factorizations of identities through base states (§5.4, §5.5) | A2 | M | done (`KLRW/Certificate/StateReduction.lean`, `--reduce`); `sl₄ ω₂` uses 28 of 180 states |
-| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | not started; a first trial of the solver on one state did not finish in 15 minutes (§5.5) |
+| A6 | Witnesses at 8 strands: one base state of `sl₅ ω₂` or `D₄ ω₁` through the solver and the Lean check, then all base states | A5 | M–L | one witness works: solver 20–35 s, Lean check 2 min 20 s, for a contractible state and the cup state of `sl₅ ω₂` (§5.5). Open: all base states (CPU-hours, and where the data lives, §7); `D₄ ω₁` is not integral |
 | A4 | Rescaling of parameters (items 17, 18) | F1 | M | not started |
 | B1 | Certificate theorem with item 16 as a hypothesis (items 12–15) | F1, F2, F5 | XL | not started; only for cases too large for §5 |
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
-Order: everything on the path to `sl₄ ω₂` is done, and A5. Next: A6 (to reach `sl₅ ω₂` and
-`D₄ ω₁`), the identification with `cupModule` once F5 lands, and the grading of the modules.
+Order: everything on the path to `sl₄ ω₂` is done, and A5, and one witness of A6. Next: the
+rest of A6 after the decisions 2 and 3 of §7 (to reach `sl₅ ω₂`; `D₄ ω₁` needs more), the
+identification with `cupModule` once F5 lands, and the grading of the modules.
 
 ## 7. Decisions and questions
 
@@ -279,15 +312,25 @@ Order: everything on the path to `sl₄ ω₂` is done, and A5. Next: A6 (to rea
    16 as a named hypothesis) still wanted for the large cases?
 2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON
    in `KLRW/Certificate/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
-   and checking it adds about 4 CPU-minutes to a clean build (22 before). For the 8-strand
-   cases the data will be much larger; it may have to live outside the repository.
-3. **Who maintains the export.** `scripts/klrw_homotopy.py` is new code in this repository. It
+   and the two modules that check it take 23 and 20 seconds (187 and 216 seconds before the
+   changes of §5.5; 22 CPU-minutes before the reduction). For
+   `sl₅ ω₂` the witnesses are about 2 MB per base state, 300 MB in all (30 MB with gzip), and
+   checking them takes several CPU-hours (§5.5). Options: keep the data outside the repository
+   (a release asset, or a second repository) and fetch it in a separate CI job; store it
+   compressed and unpack it in a build step; or regenerate it in CI with the script, which
+   takes about as long as checking it. Which one do you want?
+3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4.4 times faster;
+   32 CPU-minutes of C compilation of Mathlib per machine and per CI run without a cache)? The
+   cheaper variant needs the base files `KLRW/KLRWObjects.lean`, `KLRW/KLRWStrandGens.lean` and
+   `KLRW/KLRWAlgebra.lean` to import specific files instead of all of Mathlib, and the checks
+   to move to a library of their own (§5.5); these are your team's files.
+4. **Who maintains the export.** `scripts/klrw_homotopy.py` is new code in this repository. It
    could move into `klrw_project`, next to the code that produces the complexes.
-4. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
+5. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
    state, for example exactness checked only at one idempotent per type, with a per-case proof
    that the `P(T)` generate? The reduction A5 is my version of this, and it still needs more
    than a hundred witnesses for the 8-strand cases.
-5. **The module `L_λ`.** The resolved module has the form of `cupModule X` on the branch
+6. **The module `L_λ`.** The resolved module has the form of `cupModule X` on the branch
    `L_lambda`. Should I build the identification on top of that branch, or wait until it lands?
 
 ## 8. Conventions that are settled
