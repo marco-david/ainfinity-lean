@@ -14,7 +14,9 @@ Usage:
 
 The last form writes everything that the Lean commands of `KLRW/Certificate/Command.lean` read:
 the command `klrw_resolve`, in a Lean file next to DIR, checks the data and produces the
-projective resolution (and runs this script itself if DIR has no data).
+projective resolution (and runs this script itself if DIR has no data).  For a case with 1000
+states or more, `--reduce` chooses `--orders non-violated-first --near-only --no-prune` unless
+one of these options is given: its defaults do not finish for 8 strands.
 
 For a large case, the checks should be spread over many Lean modules, which Lake builds in
 parallel: with `--all --json-dir DIR --lean-prefix KLRW.Certificate.Sl5Omega2`, with or without
@@ -1408,10 +1410,11 @@ def write_factorizations(path, facs):
 class Algebra:
     """The KLRW algebra of a certificate file alone (parameters 1), without the complex: the
     reference algebra with the Dynkin diagram of the `case` field (type A or D), the first
-    state, normal words and degrees."""
+    state, normal words and degrees.  Without a file: the same from a case name such as
+    `A3_w2` and a first state in the syntax of the data (`scripts/klrw_complex.py`)."""
 
-    def __init__(self, path):
-        data = ref.read_json(path)
+    def __init__(self, path, case=None, state=None):
+        data = ref.read_json(path) if path else {'case': case, 'summands': [{'state': state}]}
         typ, rank = data['case'][0], int(data['case'][1:].split('_')[0])
         adj = ref.dynkin_edges(typ, rank)
         one = Fraction(1)
@@ -2112,7 +2115,22 @@ def _spill_worker(args):
     return {k: v for k, v in res.items() if k not in DATA_KEYS}
 
 
+LARGE_CASE_STATES = 1000
+
+
+def large_case_options(args, states):
+    """The defaults of `--reduce` (all orderings, solves over all base states, pruning) do not
+    finish for a case with 8 strands (5040 states).  Unless one of these options is given, a
+    large case gets the options that were used for `sl₅`, `ω₂` and `so₈`, `ω₁`: one ordering,
+    reductions through nearby base states only, no pruning."""
+    if len(states) >= LARGE_CASE_STATES and not (args.orders or args.near_only or args.no_prune):
+        args.orders, args.near_only, args.no_prune = 'non-violated-first', True, True
+        print('large case (%d states): --orders non-violated-first --near-only --no-prune'
+              % len(states), flush=True)
+
+
 def selected_orders(args, states):
+    large_case_options(args, states)
     orders = state_orders(states)
     if args.orders:
         orders = {k: orders[k] for k in args.orders.split(',')}
@@ -2150,6 +2168,7 @@ def reduce_main(ap, args, cert):
     t0 = time.time()
     alg = Algebra(args.json)
     states = all_states(cert.states[0])
+    large_case_options(args, states)
     # the data of a witness is large (megabytes at 8 strands): it is kept on disk
     spill = tempfile.mkdtemp(prefix='klrw_homotopy_')
     results = {}
@@ -2202,8 +2221,8 @@ def reduce_main(ap, args, cert):
     for k, _, _ in reds.values():
         kinds[k] += 1
     print('reductions: %s; terms max %d, words max %d; total %.1fs' % (
-        dict(kinds), max(len(r[1]) for r in reds.values()),
-        max(len(o) for r in reds.values() for _, o in r[1]), time.time() - t0))
+        dict(kinds), max((len(r[1]) for r in reds.values()), default=0),
+        max((len(o) for r in reds.values() for _, o in r[1]), default=0), time.time() - t0))
     source = os.path.basename(args.json)
     if args.reductions:
         write_reductions(args.reductions, reds)
