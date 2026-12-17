@@ -96,7 +96,9 @@ import itertools
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import time
 from collections import defaultdict
 from fractions import Fraction
@@ -1260,17 +1262,6 @@ def write_factorizations(path, facs):
 # Reduction of states: factorizations of identities through base states (`--reduce`)
 # ---------------------------------------------------------------------------------------------
 
-def dynkin_edges(typ, n):
-    """Bourbaki labelling (as in `klrw_project`, `03_lib.py`), 1-based colours."""
-    if typ == 'A':
-        edges = [(i, i + 1) for i in range(1, n)]
-    elif typ == 'D':
-        edges = [(i, i + 1) for i in range(1, n - 1)] + [(n - 2, n)]
-    else:
-        raise ValueError('unsupported type %s' % typ)
-    return {frozenset(e) for e in edges}
-
-
 class Algebra:
     """The KLRW algebra of a certificate file alone (parameters 1), without the complex: the
     reference algebra with the Dynkin diagram of the `case` field (type A or D), the first
@@ -1279,7 +1270,7 @@ class Algebra:
     def __init__(self, path):
         data = json.load(open(path))
         typ, rank = data['case'][0], int(data['case'][1:].split('_')[0])
-        adj = dynkin_edges(typ, rank)
+        adj = ref.dynkin_edges(typ, rank)
         one = Fraction(1)
         tokens = data['summands'][0]['state'].split()
         red_labels = [{int(tok[1:]): 1} for tok in tokens if tok[0] == 'W']
@@ -2088,13 +2079,24 @@ def reduce_main(ap, args, cert):
     t0 = time.time()
     alg = Algebra(args.json)
     states = all_states(cert.states[0])
+    # the data of a witness is large (megabytes at 8 strands): it is kept on disk
+    spill = tempfile.mkdtemp(prefix='klrw_homotopy_')
     results = {}
 
     def kind_of(y):
         if y not in results:
-            results[y] = run_state(cert, y, homology=args.homology,
-                                   echelon=args.echelon)[0]
-        return results[y]['kind']
+            res = run_state(cert, y, homology=args.homology, echelon=args.echelon)[0]
+            path = os.path.join(spill, '%d.json' % len(results))
+            with open(path, 'w') as f:
+                json.dump(res, f, separators=(',', ':'))
+            results[y] = ({k: v for k, v in res.items() if k not in DATA_KEYS}, path)
+            print('witness %d: %-55s %-10s %6.1fs' % (len(results), res['state'], res['kind'],
+                                                     res['seconds']), flush=True)
+        return results[y][0]['kind']
+
+    def data(y):
+        with open(results[y][1]) as f:
+            return json.load(f)
 
     sel, reds, table = choose_base(Reducer(alg), states, kind_of, selected_orders(args, states),
                                    args.near, not args.near_only, not args.no_prune,
@@ -2112,29 +2114,28 @@ def reduce_main(ap, args, cert):
         dict(kinds), max(len(r[1]) for r in reds.values()),
         max(len(o) for r in reds.values() for _, o in r[1]), time.time() - t0))
     source = os.path.basename(args.json)
-    base_results = [results[y] for y in base]
     if args.reductions:
         write_reductions(args.reductions, states, reds)
     if args.json_out:
-        write_json(args.json_out, source, base_results)
+        write_json(args.json_out, source, [data(y) for y in base])
     if args.json_dir:
         os.makedirs(args.json_dir, exist_ok=True)
         write_factorizations(os.path.join(args.json_dir, 'factorizations.json'),
                              factorizations(cert))
         write_reductions(os.path.join(args.json_dir, 'reductions.json'), states, reds)
-        for j in range(0, len(base_results), args.chunk):
+        for j in range(0, len(base), args.chunk):
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
-                       source, base_results[j:j + args.chunk])
+                       source, [data(y) for y in base[j:j + args.chunk]])
     if args.lean_prefix:
-        lean_modules_from_args(ap, args, cert, len(base_results), len(states))
+        lean_modules_from_args(ap, args, cert, len(base), len(states))
     if args.summary:
         summ = dict(orderings=[list(t) for t in table],
                     base=[[state_str(y), sel.base[y]] for y in base],
                     reductions=[[state_str(y), reds[y][0], len(reds[y][1]), reds[y][2]]
                                 for y in states if y in reds],
-                    witnesses=[{k: v for k, v in r.items() if k not in DATA_KEYS}
-                               for r in base_results])
+                    witnesses=[results[y][0] for y in base])
         json.dump(summ, open(args.summary, 'w'), indent=1)
+    shutil.rmtree(spill)
 
 
 def main():

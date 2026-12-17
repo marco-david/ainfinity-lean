@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.Basic
 public import KLRW.Straightening.BasisWords
+public import Std.Data.HashMap
 
 /-! # Raw certificates of contracting homotopies
 
@@ -30,7 +31,8 @@ dots, and the identity `D h + h D = G` only has to be checked on these. A
 For each summand `a` and each normal word `v` from the state of `a` to `Y`, an entry
 (`RawHomotopyEntry`) gives
 
-* `image`: the family `h (ψ_{\bar v})`;
+* `image`: the expansion of the family `h (ψ_{\bar v})` in the basis, as a list of terms
+  `coeff · ψ_{\bar w} y^{dots}` at the summand `tgt`;
 * `boundary`: the expansion of the family `D (ψ_{\bar v})` in the basis, as a list of terms
   `coeff · ψ_{\bar w} y^{dots}` at the summand `tgt`;
 * `defect`: a family `r (ψ_{\bar v})`, empty for a contracting homotopy. With defects the data
@@ -42,10 +44,24 @@ For each summand `a` and each normal word `v` from the state of `a` to `Y`, an e
 
 1. `D (ψ_{\bar v})` is the family given by `boundary`;
 2. `D (image) + h (boundary) + defect = G (ψ_{\bar v})`, where `h (boundary)` is computed from
-   the images of the other entries, composed with the dots.
+   the images of the other entries, composed with the dots, and `D (image)` from the
+   boundaries of the other entries, composed with the dots (`dotsExtendTerms`). The latter is
+   correct because every entry passes the first test.
 
 `checkStateHomotopy` runs `checkEntry` for all summands and all words of the basis
 (`KLRW.Straightening.basisWords`).
+
+## Straightening each basis element once
+
+The raw word `conormalWord` of a basis element is far from the normal form of
+`KLRW.Straightening.normalize`, and the same basis elements occur in many expansions. So
+`checkStateHomotopy` first straightens the basis element $ψ_{\bar v}$ of every entry, once
+(`straightTable`, a table indexed by the word `v`), and builds every family of an expansion from
+these straightened elements, composed with the dots in front (`termsVec`, through
+`straightAt`). The table is computed by the check, not read from the data; a word that is not in
+the table is straightened when it is needed. In the second test, the expansion of
+`D (image) + h (boundary)` is computed in the basis from the stored expansions and collected
+(`collectTerms`) before anything is straightened, so that its cancellations cost nothing.
 
 Families are raw (`RawVec`): lists of pairs of a summand index and a raw element. All composites
 are in diagrammatic order.
@@ -137,8 +153,8 @@ structure RawHomotopyEntry where
   src : ℕ
   /-- The crossing word `v`, a normal word from the state of the summand `src`. -/
   word : List ℕ
-  /-- The value of the homotopy on the basis element. -/
-  image : RawVec S V numRed
+  /-- The expansion of the value of the homotopy on the basis element in the basis. -/
+  image : List (RawBoundaryTerm S)
   /-- The expansion of the differential of the basis element in the basis. -/
   boundary : List (RawBoundaryTerm S)
   /-- The value of the defect on the basis element; empty for a contracting homotopy. -/
@@ -162,9 +178,10 @@ def RawStateHomotopy.entry? (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : L
     Option (RawHomotopyEntry S V numRed) :=
   hom.entries.find? fun e => e.src = a && e.word = v
 
-/-- The value of the homotopy on the basis element with the word `v` at the summand `a`. -/
-def RawStateHomotopy.image (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
-    RawVec S V numRed :=
+/-- The expansion in the basis of the value of the homotopy on the basis element with the word
+`v` at the summand `a`. -/
+def RawStateHomotopy.imageTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
+    List (RawBoundaryTerm S) :=
   ((hom.entry? a v).map (·.image)).getD []
 
 /-- The value of the defect on the basis element with the word `v` at the summand `a`. -/
@@ -177,12 +194,45 @@ def boundaryVec (st : List (StrandData V numRed)) (bd : List (RawBoundaryTerm S)
     RawVec S V numRed :=
   bd.map fun t => (t.tgt, [(t.coeff, conormalWord st t.dots t.word)])
 
-/-- The value of the homotopy on the family with the expansion `bd` in the basis: the homotopy
-commutes with dots at the state. -/
-def RawStateHomotopy.applyBoundary (hom : RawStateHomotopy S V numRed)
-    (bd : List (RawBoundaryTerm S)) : RawVec S V numRed :=
-  bd.flatMap fun t =>
-    RawVec.precomp [(t.coeff, ⟨hom.state, t.dots.map .dot⟩)] (hom.image t.tgt t.word)
+/-- The value of the homotopy on the basis element with the word `v` at the summand `a`. -/
+def RawStateHomotopy.image (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
+    RawVec S V numRed :=
+  boundaryVec hom.state (hom.imageTerms a v)
+
+/-- The expansion in the basis of the differential of the basis element with the word `v` at
+the summand `a`. -/
+def RawStateHomotopy.boundaryTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
+    List (RawBoundaryTerm S) :=
+  ((hom.entry? a v).map (·.boundary)).getD []
+
+/-- The expansion in the basis of the value, on the family with the expansion `bd`, of the map
+that commutes with dots at the state and has the expansion `f a v` on the basis element
+$ψ_{\bar v}$ at the summand `a`: the term `c · ψ_{\bar w} y^{ds}` at the summand `b` goes to
+`f b w`, multiplied by `c` and with the dots `ds` added. -/
+def dotsExtendTerms (f : ℕ → List ℕ → List (RawBoundaryTerm S))
+    (bd : List (RawBoundaryTerm S)) : List (RawBoundaryTerm S) :=
+  bd.flatMap fun t => (f t.tgt t.word).map fun u =>
+    ⟨u.tgt, t.coeff * u.coeff, u.dots ++ t.dots, u.word⟩
+
+/-- Merge neighbouring terms of the same basis element (the same summand, dots and word) of an
+expansion, adding up their coefficients. -/
+def mergeTerms : List (RawBoundaryTerm S) → List (RawBoundaryTerm S)
+  | [] => []
+  | t :: l =>
+    match mergeTerms l with
+    | [] => [t]
+    | u :: m =>
+      if t.tgt = u.tgt ∧ t.dots = u.dots ∧ t.word = u.word then
+        ⟨t.tgt, t.coeff + u.coeff, t.dots, t.word⟩ :: m
+      else t :: u :: m
+
+/-- Collect the terms of an expansion: sort the dots of each term, bring the terms of the same
+basis element next to each other (sorting by a hash), add up their coefficients, and drop the
+terms with coefficient `0`. The result has the same family (`RawVec.toHomFrom_collectTerms`). -/
+def collectTerms [DecidableEq S] (bd : List (RawBoundaryTerm S)) : List (RawBoundaryTerm S) :=
+  let ts := bd.map fun t => (⟨t.tgt, t.coeff, t.dots.mergeSort, t.word⟩ : RawBoundaryTerm S)
+  let hs := (ts.map fun t => (hash (t.tgt, t.dots, t.word), t)).mergeSort fun t u => t.1 ≤ u.1
+  (mergeTerms (hs.map (·.2))).filter fun t => t.coeff ≠ 0
 
 /-- Whether the term `t` is a multiple of a basis element of the morphisms from the state `st`:
 its summand exists, its word is a word of the basis, and its dots are on black strands of
@@ -203,41 +253,79 @@ def RawStateHomotopy.ofCompact (st : List (StrandData V numRed))
   entries := entries.map fun e =>
     { src := e.1
       word := e.2.1
-      image := boundaryVec st (e.2.2.1.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩)
+      image := e.2.2.1.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
       boundary := e.2.2.2.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
       defect := [] }
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
 
-/-- The check of one entry of a homotopy: the image and the defect are families of morphisms
-from the state, the boundary is a combination of basis elements and is the differential of the
-basis element, and `D (image) + h (boundary) + defect` is the basis element composed with the
-idempotent of its summand. -/
+/-- The table of the straightened basis elements without dots of the morphisms from the state
+`st`: for each word `v` of `ws`, the straightening of the raw element $ψ_{\bar v}$
+(`conormalWord st [] v`). Each word is straightened once. -/
+def straightTable (st : List (StrandData V numRed)) (ws : List (List ℕ)) :
+    Std.HashMap (List ℕ) (RawElt S V numRed) :=
+  ws.foldl (fun m v => if m.contains v then m
+    else m.insert v (normalize θ P fuel [(1, conormalWord st [] v)])) ∅
+
+/-- The straightened basis element $ψ_{\bar v}$ of the morphisms from `st`: the value of the
+table `tbl` at `v`, or, if `v` is not in the table, the straightening of `conormalWord st [] v`.
+For a table made by `straightTable`, it is always the latter
+(`KLRW.Certificate.straightAt_straightTable`). -/
+def straightAt (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
+    (v : List ℕ) : RawElt S V numRed :=
+  match tbl[v]? with
+  | some x => x
+  | none => normalize θ P fuel [(1, conormalWord st [] v)]
+
+/-- The raw family with the expansion `bd` in the basis of the morphisms from `st`, built from
+straightened basis elements: the term `c · ψ_{\bar w} y^{ds}` gives the dots `ds` at `st`, with
+the coefficient `c`, followed by the straightened `ψ_{\bar w}`. It has the same family of
+morphisms as `boundaryVec st bd`, and is much closer to the normal form. -/
+def termsVec (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
+    (bd : List (RawBoundaryTerm S)) : RawVec S V numRed :=
+  bd.map fun t =>
+    (t.tgt, RawElt.comp [(t.coeff, ⟨st, t.dots.map .dot⟩)] (straightAt θ P fuel tbl st t.word))
+
+/-- The check of one entry of a homotopy, with the table `tbl` of straightened basis elements:
+the image and the boundary are combinations of basis elements, the defect is a family of
+morphisms from the state, the boundary is the differential of the basis element, and
+`D (image) + h (boundary) + defect` is the basis element composed with the idempotent of its
+summand. Here `D (image)` is computed from the boundaries of the entries, which is correct when
+all entries pass the first test, and the expansion of `D (image) + h (boundary)` is collected
+before it is straightened. -/
 def checkEntry (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
-    (e : RawHomotopyEntry S V numRed) : Bool :=
-  let b : RawVec S V numRed := [(e.src, [(1, conormalWord hom.state [] e.word)])]
-  RawVec.IsFrom cert hom.state e.image && RawVec.IsFrom cert hom.state e.defect &&
+    (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
+  let b : RawVec S V numRed := [(e.src, straightAt θ P fuel tbl hom.state e.word)]
+  e.image.all (checkBoundaryTerm cert hom.state) && RawVec.IsFrom cert hom.state e.defect &&
     e.boundary.all (checkBoundaryTerm cert hom.state) &&
-    RawVec.IsZero θ P fuel ((RawVec.applyD cert b).sub (boundaryVec hom.state e.boundary)) &&
     RawVec.IsZero θ P fuel
-      ((RawVec.applyD cert e.image ++ hom.applyBoundary e.boundary ++ e.defect).sub
-        (RawVec.applyIdem cert b))
+      ((RawVec.applyD cert b).sub (termsVec θ P fuel tbl hom.state e.boundary)) &&
+    RawVec.IsZero θ P fuel
+      ((termsVec θ P fuel tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
+        dotsExtendTerms hom.imageTerms e.boundary)) ++ e.defect).sub (RawVec.applyIdem cert b))
+
+/-- The check of a homotopy at a state with the table `tbl` of straightened basis elements: for
+every summand and every word of the basis of the morphisms from the state to the summand there
+is an entry that passes `checkEntry`. -/
+def checkEntries (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
+    (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) : Bool :=
+  (List.range cert.summands.length).all fun a =>
+    match cert.summands[a]? with
+    | some s =>
+      (basisWords s.state hom.state).all fun v =>
+        match hom.entry? a v with
+        | some e => checkEntry θ P fuel cert hom tbl e
+        | none => false
+    | none => false
 
 /-- The check of a homotopy at a state: the state is an object, and for every summand and every
 word of the basis of the morphisms from the state to the summand there is an entry that passes
-`checkEntry`. -/
+`checkEntry`. The basis elements of the entries are straightened once, in `straightTable`. -/
 def checkStateHomotopy (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed) :
     Bool :=
   RawState.IsValid P hom.state &&
-    (List.range cert.summands.length).all fun a =>
-      match cert.summands[a]? with
-      | some s =>
-        (basisWords s.state hom.state).all fun v =>
-          match hom.entry? a v with
-          | some e => checkEntry θ P fuel cert hom e
-          | none => false
-      | none => false
+    checkEntries θ P fuel cert hom (straightTable θ P fuel hom.state (hom.entries.map (·.word)))
 
 end Check
 

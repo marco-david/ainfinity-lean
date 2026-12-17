@@ -159,25 +159,6 @@ lemma length_of_mem_projAt (hY : Y.toList = c.hom.state)
   rw [← hsrc, ← hword]
   exact (RawKoszulComparison.checkProj_spec hchk).2.1
 
-/-- The first test of `checkEntry`: the differential of a basis element without dots is the
-family of the boundary of its entry. -/
-lemma homD_homBasis_eq_toHomFrom_boundaryVec {hom : RawStateHomotopy S V numRed}
-    (hY : Y.toList = hom.state) {a : (𝕋).ι} {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y}
-    (hi : i.1.1 = 0) {en : RawHomotopyEntry S V numRed}
-    (hen : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en)
-    (hchk : checkEntry θ P fuel cert hom en = true) :
-    (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
-      RawVec.toHomFrom hcert Y (boundaryVec hom.state en.boundary) := by
-  obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec hen
-  simp only [checkEntry, Bool.and_eq_true] at hchk
-  have h0 : ∀ p, ([] : List (Fin P.numStrands)).count p = i.1.1 p := fun p => by simp [hi]
-  have hb : RawVec.toHomFrom hcert Y [(en.src, [(1, conormalWord hom.state [] en.word)])] =
-      homBasis Y (𝕋) ⟨a, i⟩ := by
-    rw [hsrc, hword, ← hY, ← List.map_nil (f := fun p : Fin P.numStrands => p.val),
-      RawVec.toHomFrom_conormalWord a i h0, one_smul]
-  have e1 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert) (Y := Y) hchk.1.2
-  rwa [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyD, hb, sub_eq_zero] at e1
-
 end Check
 
 /-! ## The maps `g` and `p` -/

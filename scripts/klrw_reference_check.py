@@ -214,12 +214,27 @@ def parse_state(s):
     return tuple(st)
 
 
+def dynkin_edges(typ, n):
+    """Edges of the Dynkin diagram of type A_n or D_n, Bourbaki labelling (as in `klrw_project`,
+    `03_lib.py`), 1-based colours."""
+    if typ == 'A':
+        edges = [(i, i + 1) for i in range(1, n)]
+    elif typ == 'D':
+        edges = [(i, i + 1) for i in range(1, n - 1)] + [(n - 2, n)]
+    else:
+        raise ValueError('unsupported type %s' % typ)
+    return {frozenset(e) for e in edges}
+
+
 def load(path, params_one=False, seed=1):
     d = json.load(open(path))
     rnd = random.Random(seed)
     colours = sorted({int(tok[1:]) for s in d['summands'] for tok in s['state'].split() if tok[0] == 'V'})
     n = max(colours)
-    adj = {frozenset((i, i + 1)) for i in range(1, n)}                 # type A only
+    # the Dynkin diagram: from the field `case` (e.g. `A3_w2`, `D4_w1`), else type A
+    case = d.get('case', '')
+    typ = case[0] if case[:1] in ('A', 'D') else 'A'
+    adj = dynkin_edges(typ, n)
     val = (lambda: Fraction(1)) if params_one else (lambda: Fraction(rnd.choice([2, 3, 5, 7, -2, -3, 11, 13]), rnd.choice([1, 3, 5, 7])))
     r = {i: val() for i in range(1, n + 1)}
     u = {i: val() for i in range(1, n + 1)}

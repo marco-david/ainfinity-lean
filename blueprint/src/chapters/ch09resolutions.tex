@@ -138,10 +138,12 @@ elements without dots extends uniquely to a map that commutes with the dots at $
 \label{KLRW.Certificate.checkStateHomotopy}
 \leanok
 \uses{KLRW.Certificate.homBasis}
-The data of a homotopy at $Y$ gives, for every basis element $b$ without dots, raw families
-$h(b)$ and $r(b)$, and the expansion of $D b$ in the basis. The check tests, by straightening,
-that the expansion is correct and that $D(h(b)) + h(D b) + r(b) = G b$, where $h(D b)$ is
-computed from the expansion and the values of $h$.
+The data of a homotopy at $Y$ gives, for every basis element $b$ without dots, the expansions
+of $h(b)$ and of $D b$ in the basis, and a raw family $r(b)$. The check tests, by straightening,
+that the expansion of $D b$ is correct and that $D(h(b)) + h(D b) + r(b) = G b$. Here $D(h(b))$
+and $h(D b)$ are computed in the basis from the expansions, since $D$ and $h$ commute with the
+dots at $Y$; for $D$ this is justified by the first test at all basis elements. The terms are
+collected before anything is straightened, and every basis element is straightened only once.
 \end{definition}
 
 \begin{theorem}[Soundness of the homotopy check]
