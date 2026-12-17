@@ -8,7 +8,7 @@ crossing of positions k, k+1.
 Architecture mirrors the planned Lean one: a small set of local rules (each one a relation
 constructor in context) and an unverified planner that picks which rule to apply where.
 """
-import gzip, json, sys, random, itertools
+import gzip, json, re, sys, random, itertools
 from fractions import Fraction
 from collections import defaultdict
 
@@ -215,14 +215,16 @@ def parse_state(s):
 
 
 def dynkin_edges(typ, n):
-    """Edges of the Dynkin diagram of type A_n or D_n, Bourbaki labelling (as in `klrw_project`,
-    `03_lib.py`), 1-based colours."""
+    """Edges of the Dynkin diagram of type A_n, D_n or E_n (n = 6, 7, 8), Bourbaki labelling
+    (for A and D as in `klrw_project`, `03_lib.py`), 1-based colours."""
     if typ == 'A':
         edges = [(i, i + 1) for i in range(1, n)]
     elif typ == 'D':
         edges = [(i, i + 1) for i in range(1, n - 1)] + [(n - 2, n)]
+    elif typ == 'E' and n in (6, 7, 8):
+        edges = [(1, 3), (2, 4)] + [(i, i + 1) for i in range(3, n)]
     else:
-        raise ValueError('unsupported type %s' % typ)
+        raise ValueError('unsupported type %s%d' % (typ, n))
     return {frozenset(e) for e in edges}
 
 
@@ -236,10 +238,15 @@ def load(path, params_one=False, seed=1):
     d = read_json(path)
     rnd = random.Random(seed)
     colours = sorted({int(tok[1:]) for s in d['summands'] for tok in s['state'].split() if tok[0] == 'V'})
-    n = max(colours)
-    # the Dynkin diagram: from the field `case` (e.g. `A3_w2`, `D4_w1`), else type A
-    case = d.get('case', '')
-    typ = case[0] if case[:1] in ('A', 'D') else 'A'
+    # the Dynkin diagram: the letter of the type and the rank in the field `case` (e.g.
+    # `A3_w2`, `D4_w1`, `E6_w1`), else type A on the colours that occur
+    typ, n = 'A', max(colours)
+    case = re.fullmatch(r'([ADE])([1-9][0-9]*)(_.*)?', d.get('case', ''))
+    if case:
+        typ, rank = case.group(1), int(case.group(2))
+        if rank < n:
+            raise ValueError('the colour %d is not a vertex of the diagram of %s' % (n, d['case']))
+        n = rank
     adj = dynkin_edges(typ, n)
     val = (lambda: Fraction(1)) if params_one else (lambda: Fraction(rnd.choice([2, 3, 5, 7, -2, -3, 11, 13]), rnd.choice([1, 3, 5, 7])))
     r = {i: val() for i in range(1, n + 1)}

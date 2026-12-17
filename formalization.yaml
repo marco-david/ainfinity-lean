@@ -167,7 +167,8 @@ status:
     and the script stops with an error at states that it cannot treat);
     `klrw_cup_case` computes the cup state of a minuscule fundamental weight of type A or
     D and runs all of these, so that a case is one command with the type and the weight
-    as its input (`KLRW/Certificate/Sl2Omega1.lean`). This
+    as its input (`KLRW/Certificate/Sl2Omega1.lean`); for E₆ and E₇ the cup state is
+    computed and shown (`klrw_cup_case?`), and no more: these cases are out of reach. This
     gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
     `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
     Example: the complex for sl₄ and ω₂ is the complex

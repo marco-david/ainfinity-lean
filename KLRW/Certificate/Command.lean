@@ -624,7 +624,7 @@ def exportCaseAndState (text : String) : Except String (String × String) := do
 `complex.json` (the name is relative to the Lean file) exists: if it does not, the command
 runs the script `scripts/klrw_complex.py` (with `python3`), which computes a complex of
 projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`; the types
-`A` and `D` are known) and the state `W1 V1 V2 W2` of the summand in degree `0`, and writes it
+`A`, `D` and `E` are known) and the state `W1 V1 V2 W2` of the summand in degree `0`, and writes it
 in the format of the exports of `klrw_project`. In a state, `Wc` is a red strand labeled by the
 fundamental weight `ω_c`, and `Vc` is a black strand of the colour `c`, counted from `1`. The
 script only treats states in which every colour occurs at most twice, and not all of them

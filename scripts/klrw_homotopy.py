@@ -1409,7 +1409,7 @@ def write_factorizations(path, facs):
 
 class Algebra:
     """The KLRW algebra of a certificate file alone (parameters 1), without the complex: the
-    reference algebra with the Dynkin diagram of the `case` field (type A or D), the first
+    reference algebra with the Dynkin diagram of the `case` field (type A, D or E), the first
     state, normal words and degrees.  Without a file: the same from a case name such as
     `A3_w2` and a first state in the syntax of the data (`scripts/klrw_complex.py`)."""
 

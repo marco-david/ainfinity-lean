@@ -390,7 +390,10 @@ exchanges of neighbouring steps with non-adjacent colours, so that the states di
 invertible crossings; this is not formalized, and the command takes one path.) So for
 these cases the type and the weight are the only input; the KLRW structure and the cup
 state, which are the statement of the theorem, are then written by this command, by code that
-nothing checks (\texttt{klrw\_cup\_case?} shows them). The commands
+nothing checks (\texttt{klrw\_cup\_case?} shows them). For the minuscule weights of $E_6$ and
+$E_7$ the command \texttt{klrw\_cup\_case?} computes the cup state in the same way, on the
+diagrams of \texttt{KLRW/Certificate/TypeE.lean}, but no more: these states have $18$ and $29$
+strands, and the scripts compute neither their complexes nor their witnesses. The commands
 only write
 definitions and proofs by evaluation of the checks
 of this chapter; a mistake in a command, in a script or in a data file can make a check fail,

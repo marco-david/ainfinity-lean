@@ -694,8 +694,16 @@ a third archive.
    state; and the complex itself is large (the number of summands is close to
    `dim V · 2^(black strands)` in the six cases computed, which would give about 1.8 million
    here; this is an extrapolation). It needs a proof of exactness that is not state by state
-   (§1, the structure theorem). The diagrams of type `E` and their cup states in
-   `klrw_cup_case?` would be a small addition, and prove nothing about `E₆`.
+   (§1, the structure theorem). Done on 2026-12-17, at your request: the diagrams of type
+   `E` (`KLRW/Certificate/TypeE.lean`) and the cup states of `E6_w1`, `E6_w6` and `E7_w7` in
+   `klrw_cup_case?`, which says under the suggested text that the scripts do not compute the
+   case. This proves nothing about `E₆`. The scripts know the diagrams too, and a small case
+   of type `E₆` was run end to end as a test (the strands `W1 V1 V3 V4 V2 W2` along the path
+   `1 — 3 — 4 — 2`, 80 summands as for `sl₅ ω₁`, theorem proved; not stored). The test found
+   that the solver read every type other than `A` and `D` as type `A`, and took the rank
+   from the largest colour of the complex, which is wrong for a state of type `D` that does
+   not use the last colour; both are corrected (`load` in `scripts/klrw_reference_check.py`).
+   No cup state was affected: a cup state uses every colour.
 6. **The complex for a repeated colour.** Done on 2026-12-17 for colours that occur at most
    twice (§9.6): `klrw_complex` now also gives the complexes of `sl₄ ω₂`, `sl₅ ω₂` and
    `so₈ ω₁`. Open: a colour that occurs three times or more (`sl₆ ω₃`, `sl₇ ω₃`). The summands

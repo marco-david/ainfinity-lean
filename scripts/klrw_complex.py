@@ -12,7 +12,7 @@ Usage:
     python3 -I scripts/klrw_complex.py --case A2_w1 --state "W1 V1 V2 W2" --out FILE.json
 
 `--case` is the Dynkin diagram and a name for the weight, as in the exports: `A2_w1` is type
-`A`, rank 2 (types `A` and `D`, Bourbaki labels; only the letter and the rank are used).
+`A`, rank 2 (types `A`, `D` and `E`, Bourbaki labels; only the letter and the rank are used).
 `--state` is the state `X` of the summand in degree 0, in the syntax of the exports: `Wc` is a
 red strand labeled by the fundamental weight `c`, and `Vc` a black strand of colour `c`.
 Standard library only; the algebra is the reference implementation
@@ -405,9 +405,11 @@ def main():
     tokens = args.state.split()
     if not tokens:
         sys.exit('the state is empty')
-    case = re.fullmatch(r'([AD])([1-9][0-9]*)(_\w*)?', args.case)
+    case = re.fullmatch(r'([ADE])([1-9][0-9]*)(_\w*)?', args.case)
     if not case:
-        sys.exit('the case %r is not of the form A2_w1 or D4_w1' % args.case)
+        sys.exit('the case %r is not of the form A2_w1, D4_w1 or E6_w1' % args.case)
+    if case.group(1) == 'E' and case.group(2) not in ('6', '7', '8'):
+        sys.exit('type E has the ranks 6, 7 and 8, not %s' % case.group(2))
     for tok in tokens:
         if not re.fullmatch(r'[WV][1-9][0-9]*', tok) or int(tok[1:]) > int(case.group(2)):
             sys.exit('the strand %r is not W or V with a number from 1 to the rank' % tok)

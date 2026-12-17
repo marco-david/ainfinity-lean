@@ -8,6 +8,7 @@ module
 public import KLRW.Certificate.Command
 public meta import KLRW.Certificate.TypeA
 public meta import KLRW.Certificate.TypeD
+public meta import KLRW.Certificate.TypeE
 public meta import Lean.Meta.Tactic.TryThis
 
 /-! # Writing the statement of a case, from an export or from the type and the weight
@@ -34,15 +35,19 @@ only through the relations. If the checks pass, the theorems are about the sugge
 whatever the export meant. The name of the case goes into a docstring, so it may only have
 letters, digits and `_`.
 
-The Dynkin diagram is read off the name of the case: `An` is `SimpleGraph.pathGraph n` and `Dn`
-is `KLRW.Certificate.dynkinD n`; the colour `c` of the export is the vertex `c - 1`. The ring is
-`ℤ` if all coefficients of the export are integers, and `ℚ` otherwise.
+The Dynkin diagram is read off the name of the case: `An` is `SimpleGraph.pathGraph n`, `Dn`
+is `KLRW.Certificate.dynkinD n` and `En` is `KLRW.Certificate.dynkinE n`; the colour `c` of the
+export is the vertex `c - 1`. The ring is `ℤ` if all coefficients of the export are integers,
+and `ℚ` otherwise.
 
 ## From the type and the weight
 
 For a minuscule fundamental weight of type `A` or `D` no export is needed: the name of the case
 determines the cup state (`KLRW.Certificate.cupStrands?`), and the command `klrw_complex`
-computes the complex of a state.
+computes the complex of a state. The cup states of the minuscule weights of `E₆` and `E₇` are
+computed in the same way (`E6_w1`, `E6_w6`, `E7_w7`), but only shown: they have 18 and 29
+strands, with colours that occur three times and more, and the scripts do not compute their
+complexes.
 
 ```
 klrw_cup_case? "D4_w1" in "D4Omega1Computed"
@@ -136,7 +141,8 @@ def ExportCase.ofString? (text : String) : Except String ExportCase := do
 
 /-- The Dynkin diagrams that the commands know, by the letter of the type and the rank: the
 Lean term of the diagram, and its adjacency on the vertices `0, …, rank - 1`, evaluated from
-that diagram (`SimpleGraph.pathGraph` for `A`, `KLRW.Certificate.dynkinD` for `D`). -/
+that diagram (`SimpleGraph.pathGraph` for `A`, `KLRW.Certificate.dynkinD` for `D`,
+`KLRW.Certificate.dynkinE` for `E`). -/
 def dynkinDiagram? (type : Char) (rank : ℕ) : Except String (String × (ℕ → ℕ → Bool)) :=
   match type with
   | 'A' => pure (s!"SimpleGraph.pathGraph {rank}", fun i j =>
@@ -144,7 +150,9 @@ def dynkinDiagram? (type : Char) (rank : ℕ) : Except String (String × (ℕ �
       else false)
   | 'D' => pure (s!"KLRW.Certificate.dynkinD {rank}", fun i j =>
       if h : i < rank ∧ j < rank then (dynkinD rank).Adj ⟨i, h.1⟩ ⟨j, h.2⟩ else false)
-  | type => throw s!"type {type}: only the types A and D have a Dynkin diagram here"
+  | 'E' => pure (s!"KLRW.Certificate.dynkinE {rank}", fun i j =>
+      if h : i < rank ∧ j < rank then (dynkinE rank).Adj ⟨i, h.1⟩ ⟨j, h.2⟩ else false)
+  | type => throw s!"type {type}: only the types A, D and E have a Dynkin diagram here"
 
 /-- The name of a data folder, relative to the Lean file, is not empty and not absolute, and
 does not leave the folder of the file through `..`: the commands of a case write there. -/
@@ -258,6 +266,19 @@ def text? (file dir : String) (jobs : Option ℕ := none) : Except String String
 def stateString : String :=
   " ".intercalate (c.strands.map fun s => s!"{if s.1 then "W" else "V"}{s.2 + 1}")
 
+/-- Why the scripts of this repository do not compute the complex of the first state, if they
+do not: `scripts/klrw_complex.py` treats the states in which every colour occurs at most
+twice, with at most `50000` arrangements of the strands (its option `--max-states`). -/
+def beyondScripts? : Option String :=
+  let counts := c.blackCounts.map (·.2)
+  let total := c.strands.length
+  let arrangements :=
+    counts.foldl (· / ·.factorial) (total.factorial / (total - counts.sum).factorial)
+  if counts.any (2 < ·) then some "a colour occurs three times or more"
+  else if 50000 < arrangements then
+    some s!"the strands have {arrangements} arrangements, more than 50000"
+  else none
+
 /-- The Lean text of a case whose complex is computed here: the command `klrw_complex` for
 the file `complex.json` of the folder `dir`, and then the text of `ExportCase.text?`. -/
 def computedText? (dir : String) (jobs : Option ℕ := none) : Except String String := do
@@ -295,27 +316,32 @@ def lowestWeightPath? (adj : ℕ → ℕ → Bool) :
       pure (i :: path, lowest)
 
 /-- The cup state of the minuscule fundamental weight `ω` of the vertex `k` (counted from `0`),
-in type `A` or `D`: a red strand labeled `ω`, then one black strand for each step of the path
+in type `A`, `D` or `E`: a red strand labeled `ω`, then one black strand for each step of the
+path
 of `lowestWeightPath?` from `ω` to the lowest weight `-ω*` of its representation, and a red
 strand labeled by the dual weight `ω*`. It is known that other paths give the same state up
 to crossings of strands whose colours are not adjacent in the Dynkin diagram; this is not
-proved here. -/
+proved here. The path has at most one step for each positive root, and the diagrams of these
+types with `rank` vertices have at most `2 * rank * rank` positive roots. -/
 def cupStrands? (type : Char) (rank k : ℕ) : Except String (List (Bool × ℕ)) := do
   let (_, adj) ← dynkinDiagram? type rank
   unless k < rank do throw s!"the diagram of rank {rank} has no vertex {k + 1}"
-  let (path, lowest) ← lowestWeightPath? adj (rank * rank + 1)
+  let (path, lowest) ← lowestWeightPath? adj (2 * rank * rank + 1)
     ((List.range rank).map fun i => if i = k then 1 else 0)
   match lowest.zipIdx.filter (·.1 ≠ 0) with
   | [(-1, dual)] => pure ((true, k) :: path.map (false, ·) ++ [(true, dual)])
   | _ => throw "the lowest weight is not the negative of a fundamental weight"
 
 /-- The case of the cup state of a minuscule fundamental weight, from its name: `D4_w1` is the
-type `D₄` and the weight `ω₁`. Its complex is computed over `ℤ`. The rank is at most `30`, and
-at least `4` in type `D` (`KLRW.Certificate.dynkinD` is the Dynkin diagram from there on). -/
+type `D₄` and the weight `ω₁`. Its complex is computed over `ℤ`. The rank is at most `30`, at
+least `4` in type `D` (`KLRW.Certificate.dynkinD` is the Dynkin diagram from there on), and
+`6`, `7` or `8` in type `E`. -/
 def ExportCase.ofCupName? (name : String) : Except String ExportCase := do
   let (type, rank) ← exportTypeAndRank? name
   unless rank ≤ 30 do throw s!"the rank {rank} is too large: at most 30"
   if type == 'D' && rank < 4 then throw s!"type D needs the rank 4 or more, not {rank}"
+  if type == 'E' && (rank < 6 || 8 < rank) then
+    throw s!"type E needs the rank 6, 7 or 8, not {rank}"
   let some k := (List.range rank).find? fun k => name == s!"{type}{rank}_w{k + 1}"
     | throw s!"the name of a case is like A3_w2 or D4_w1, with a vertex of the diagram, \
         not {name}"
@@ -330,8 +356,9 @@ the data folder `Dir`.
 The command declares nothing. The suggested structure is read off the export, which is not
 trusted, and it is the statement of the theorems of the other commands: read it before
 accepting it. The text is meant for a namespace under `KLRW.Certificate`, in a file that imports
-`KLRW.Certificate.Command` and the file of the Dynkin diagram (`KLRW.Certificate.TypeA` or
-`KLRW.Certificate.TypeD`), each with `public import` and with `meta import`. The command
+`KLRW.Certificate.Command` and the file of the Dynkin diagram (`KLRW.Certificate.TypeA`,
+`KLRW.Certificate.TypeD` or `KLRW.Certificate.TypeE`), each with `public import` and with
+`meta import`. The command
 `klrw_resolve` of the text starts the solver when the data folder has no data, which takes
 minutes for 6 strands and hours for 8. -/
 elab (name := klrwCase) "klrw_case? " file:str " in " dir:str : command => do
@@ -342,8 +369,8 @@ elab (name := klrwCase) "klrw_case? " file:str " in " dir:str : command => do
       you mean. Its last command starts the solver if the data folder has no data.")
 
 /-- `klrw_cup_case? "D4_w1" in "Dir"` suggests the Lean text of the case of a simply-laced type
-(`A` or `D`) and a minuscule fundamental weight, here `D₄` and `ω₁`, from the name alone: the
-command `klrw_complex`, which computes the complex of the cup state in the file
+(`A`, `D` or `E`) and a minuscule fundamental weight, here `D₄` and `ω₁`, from the name alone:
+the command `klrw_complex`, which computes the complex of the cup state in the file
 `Dir/complex.json`, and then the text of `klrw_case?`, that is, the definition of the KLRW
 structure, the command `klrw_certificate`, the definition `cupState`, and the command
 `klrw_resolve` with the data folder `Dir`. With this text the file needs no export of
@@ -358,7 +385,10 @@ suggested structure and state, which are the statement of the theorems and are w
 code that nothing checks. The text is meant for a namespace under `KLRW.Certificate`, with the
 imports that `klrw_case?` names. The script `klrw_complex.py` treats the cup states in which
 every colour occurs at most twice (all cases with at most 8 strands are among them), and
-`klrw_resolve` takes minutes for 6 strands and hours for 8. -/
+`klrw_resolve` takes minutes for 6 strands and hours for 8. For a case that the script does
+not treat, such as the cases of type `E`, the command says so under the suggested text
+(`ExportCase.beyondScripts?`): the text is then the statement of the case only, and its
+commands stop with the error of the script. -/
 syntax (name := klrwCupCase) "klrw_cup_case? " str " in " str (" using " num)? : command
 
 @[inherit_doc klrwCupCase]
@@ -367,10 +397,15 @@ elab_rules : command
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   let text ← ofReadResult case.getString
     (cupCase.computedText? dir.getString (jobs.map (·.getNat)))
-  liftCoreM <| Lean.Meta.Tactic.TryThis.addSuggestion (← getRef) (text : String)
-    (footer := "\n\nThis is the statement: check that it is the case you mean. Its first \
+  let footer := match cupCase.beyondScripts? with
+    | some reason => s!"\n\nThis is the statement: check that it is the case you mean. The \
+      scripts of this repository do not compute this case ({reason}), so its first command \
+      stops with an error unless the file of the complex is there."
+    | none => "\n\nThis is the statement: check that it is the case you mean. Its first \
       command computes the complex if the file is missing, and its last command starts the \
-      solver if the data folder has no data.")
+      solver if the data folder has no data."
+  liftCoreM <| Lean.Meta.Tactic.TryThis.addSuggestion (← getRef) (text : String)
+    (footer := footer)
 
 /-- The number of errors among the messages of the current command so far. -/
 def errorCount : CommandElabM ℕ :=
@@ -405,9 +440,10 @@ partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
   try loop {}
   finally modifyScope fun scope => { scope with opts := Elab.async.set scope.opts async }
 
-/-- `klrw_cup_case "D4_w1" in "Dir"` is the whole case of a simply-laced type (`A` or `D`) and
-a minuscule fundamental weight, here `D₄` and `ω₁`, in one command: it runs the commands that
-`klrw_cup_case? "D4_w1" in "Dir"` suggests. So it computes the complex of the cup state in the
+/-- `klrw_cup_case "D4_w1" in "Dir"` is the whole case of a simply-laced type (`A` or `D`; for
+`E` the script of the complex stops with an error) and a minuscule fundamental weight, here
+`D₄` and `ω₁`, in one command: it runs the commands that `klrw_cup_case? "D4_w1" in "Dir"`
+suggests. So it computes the complex of the cup state in the
 file `Dir/complex.json` if the file is missing (`klrw_complex`), defines the KLRW structure
 (`structureD4`: the letter of the type and the rank) and the state `cupState`, reads and
 checks the complex (`klrw_certificate`), computes the witnesses of exactness in the folder
