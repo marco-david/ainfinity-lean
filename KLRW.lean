@@ -10,6 +10,8 @@ import KLRW.Basis.NormalWord
 import KLRW.Basis.Spanning
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
+import KLRW.Certificate.D4Omega1
+import KLRW.Certificate.D4Omega1Data
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopySoundness
@@ -30,6 +32,7 @@ import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateReduction
 import KLRW.Certificate.TypeA
+import KLRW.Certificate.TypeD
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul

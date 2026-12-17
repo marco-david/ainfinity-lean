@@ -32,7 +32,10 @@ A file is an object with a field `"states"`, a list of objects with the fields
 * for a comparison, `"lift"`: a list of `[J, terms]`, and `"proj"`: a list of
   `[src, word, [[J, [[coeff, dots], ...]], ...]]`.
 
-Coefficients are integers.
+Coefficients are read with `Lean.FromJson S` for the coefficient ring `S`, which is determined by
+the expected type: for `ℤ`, a JSON integer (`Lean.Json.getInt?`). For `ℚ`, the scoped instance
+`KLRW.Certificate.instFromJsonRat` reads a JSON integer `n` or a pair `[p, q]` of integers with
+`q > 0`, meaning `p / q`.
 
 ## Format of the factorizations
 
@@ -55,8 +58,19 @@ namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
 
-/- The vertex type lives in `Type`: the `Except` monad cannot mix universes. -/
-variable {V : Type} {numRed : ℕ}
+/- The vertex type and the coefficient ring live in `Type`: the `Except` monad cannot mix
+universes. -/
+variable {S V : Type} [FromJson S] {numRed : ℕ}
+
+/-- Read a rational number: a JSON integer `n`, or a pair `[p, q]` of integers with `q > 0`,
+meaning `p / q`. -/
+scoped instance instFromJsonRat : FromJson ℚ where
+  fromJson?
+    | .arr #[p, q] => do
+      let p : ℤ ← p.getInt?
+      let q : ℤ ← q.getInt?
+      if 0 < q then pure (p / q) else throw "the denominator of a rational number must be positive"
+    | j => do pure ((← j.getInt?) : ℚ)
 
 /-- Read a list of natural numbers. -/
 def natListOfJson? (j : Json) : Except String (List ℕ) := do
@@ -79,19 +93,19 @@ def stateOfJson? (decV : ℕ → Option V) (j : Json) :
   (← j.getArr?).toList.mapM (strandOfJson? decV)
 
 /-- Read a term `[tgt, coeff, dots, word]` of an expansion in the basis. -/
-def termOfJson? (j : Json) : Except String (ℕ × ℤ × List ℕ × List ℕ) := do
+def termOfJson? (j : Json) : Except String (ℕ × S × List ℕ × List ℕ) := do
   match (← j.getArr?).toList with
   | [tgt, coeff, dots, word] =>
-    pure (← tgt.getNat?, ← coeff.getInt?, ← natListOfJson? dots, ← natListOfJson? word)
+    pure (← tgt.getNat?, ← fromJson? coeff, ← natListOfJson? dots, ← natListOfJson? word)
   | _ => throw "a term is [tgt, coeff, dots, word]"
 
 /-- Read a list of terms of an expansion in the basis. -/
-def termsOfJson? (j : Json) : Except String (List (ℕ × ℤ × List ℕ × List ℕ)) := do
+def termsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ × List ℕ)) := do
   (← j.getArr?).toList.mapM termOfJson?
 
 /-- Read an entry `[src, word, image, boundary]` of a homotopy. -/
 def entryOfJson? (j : Json) : Except String
-    (ℕ × List ℕ × List (ℕ × ℤ × List ℕ × List ℕ) × List (ℕ × ℤ × List ℕ × List ℕ)) := do
+    (ℕ × List ℕ × List (ℕ × S × List ℕ × List ℕ) × List (ℕ × S × List ℕ × List ℕ)) := do
   match (← j.getArr?).toList with
   | [src, word, image, boundary] =>
     pure (← src.getNat?, ← natListOfJson? word, ← termsOfJson? image, ← termsOfJson? boundary)
@@ -99,20 +113,20 @@ def entryOfJson? (j : Json) : Except String
 
 /-- Read the homotopy of a state object: its fields `"strands"` and `"entries"`. -/
 def RawStateHomotopy.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
-    Except String (RawStateHomotopy ℤ V numRed) := do
+    Except String (RawStateHomotopy S V numRed) := do
   let st ← stateOfJson? decV (← j.getObjVal? "strands")
   let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryOfJson?
   pure (RawStateHomotopy.ofCompact st entries)
 
 /-- Read a raw polynomial: a list of monomials `[coeff, dots]`. -/
-def rawPolyOfJson? (j : Json) : Except String (RawPoly ℤ) := do
+def rawPolyOfJson? (j : Json) : Except String (RawPoly S) := do
   (← j.getArr?).toList.mapM fun t => do
     match (← t.getArr?).toList with
-    | [coeff, dots] => pure (← coeff.getInt?, ← natListOfJson? dots)
+    | [coeff, dots] => pure (← fromJson? coeff, ← natListOfJson? dots)
     | _ => throw "a monomial is [coeff, dots]"
 
 /-- Read a raw element of the Koszul complex: a list of `[J, polynomial]`. -/
-def rawKoszulVecOfJson? (j : Json) : Except String (RawKoszulVec ℤ) := do
+def rawKoszulVecOfJson? (j : Json) : Except String (RawKoszulVec S) := do
   (← j.getArr?).toList.mapM fun t => do
     match (← t.getArr?).toList with
     | [J, f] => pure (← natListOfJson? J, ← rawPolyOfJson? f)
@@ -121,7 +135,7 @@ def rawKoszulVecOfJson? (j : Json) : Except String (RawKoszulVec ℤ) := do
 /-- Read the comparison with the Koszul complex of a state object: its fields `"strands"`,
 `"entries"`, `"lift"` and `"proj"`. -/
 def RawKoszulComparison.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
-    Except String (RawKoszulComparison ℤ V numRed) := do
+    Except String (RawKoszulComparison S V numRed) := do
   let hom ← RawStateHomotopy.ofJson? decV j
   let lift ← (← (← j.getObjVal? "lift").getArr?).toList.mapM fun t => do
     match (← t.getArr?).toList with
@@ -159,27 +173,27 @@ def rawGenOfJson? (j : Json) : Except String RawGen := do
   pure (if 0 ≤ i then .cross i.toNat else .dot (-i - 1).toNat)
 
 /-- Read a raw element: a list of terms `[coeff, strands, gens]`. -/
-def rawEltOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawElt ℤ V numRed) := do
+def rawEltOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawElt S V numRed) := do
   (← j.getArr?).toList.mapM fun t => do
     match (← t.getArr?).toList with
     | [coeff, strands, gens] =>
-      pure (← coeff.getInt?, ⟨← stateOfJson? decV strands,
+      pure (← fromJson? coeff, ⟨← stateOfJson? decV strands,
         ← (← gens.getArr?).toList.mapM rawGenOfJson?⟩)
     | _ => throw "a term is [coeff, strands, gens]"
 
 /-- The raw elements in the field `"factorizations"` of a JSON file. A file that cannot be read
 gives no data. -/
-def factorizationsOfString (decV : ℕ → Option V) (s : String) : List (RawElt ℤ V numRed) :=
+def factorizationsOfString (decV : ℕ → Option V) (s : String) : List (RawElt S V numRed) :=
   match (do
     let j ← Json.parse s
     (← (← j.getObjVal? "factorizations").getArr?).toList.mapM (rawEltOfJson? decV) :
-      Except String (List (RawElt ℤ V numRed))) with
+      Except String (List (RawElt S V numRed))) with
   | .ok l => l
   | .error _ => []
 
 /-- Read a reduction of a state: a pair `[strands, elt]`. -/
 def RawStateReduction.ofJson? (decV : ℕ → Option V) (j : Json) :
-    Except String (RawStateReduction ℤ V numRed) := do
+    Except String (RawStateReduction S V numRed) := do
   match (← j.getArr?).toList with
   | [strands, elt] => pure ⟨← stateOfJson? decV strands, ← rawEltOfJson? decV elt⟩
   | _ => throw "a reduction is [strands, elt]"
@@ -187,28 +201,28 @@ def RawStateReduction.ofJson? (decV : ℕ → Option V) (j : Json) :
 /-- The reductions in the field `"reductions"` of a JSON file. A file that cannot be read gives
 no data. -/
 def reductionsOfString (decV : ℕ → Option V) (s : String) :
-    List (RawStateReduction ℤ V numRed) :=
+    List (RawStateReduction S V numRed) :=
   match (do
     let j ← Json.parse s
     (← (← j.getObjVal? "reductions").getArr?).toList.mapM (RawStateReduction.ofJson? decV) :
-      Except String (List (RawStateReduction ℤ V numRed))) with
+      Except String (List (RawStateReduction S V numRed))) with
   | .ok l => l
   | .error _ => []
 
 /-- The homotopies in a JSON file. -/
 def homotopiesOfString [DecidableEq V] (decV : ℕ → Option V) (s : String) :
-    List (RawStateHomotopy ℤ V numRed) :=
+    List (RawStateHomotopy S V numRed) :=
   stateObjectsOfString "homotopy" (RawStateHomotopy.ofJson? decV) s
 
 /-- The comparisons with the Koszul complex in a JSON file. -/
 def koszulComparisonsOfString [DecidableEq V] (decV : ℕ → Option V) (s : String) :
-    List (RawKoszulComparison ℤ V numRed) :=
+    List (RawKoszulComparison S V numRed) :=
   stateObjectsOfString "comparison" (RawKoszulComparison.ofJson? decV) s
 
 /-- The witnesses of exactness in a JSON file: its homotopies and its comparisons with the
 Koszul complex. -/
 def witnessesOfString [DecidableEq V] (decV : ℕ → Option V) (s : String) :
-    List (RawStateWitness ℤ V numRed) :=
+    List (RawStateWitness S V numRed) :=
   (homotopiesOfString decV s).map .homotopy ++ (koszulComparisonsOfString decV s).map .comparison
 
 end KLRW.Certificate

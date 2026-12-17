@@ -3,14 +3,15 @@
 into a Lean data file for `KLRW.Certificate.RawCertificate.ofCompact`.
 
 Usage:
-    python3 scripts/klrw_certificate_to_lean.py INPUT.json OUTPUT.lean NAMESPACE "SOURCE NOTE"
+    python3 scripts/klrw_certificate_to_lean.py INPUT.json[.gz] OUTPUT.lean NAMESPACE "SOURCE NOTE"
 
 Standard library only.
 
-The two data files in the repository were produced from the `klrw_project` repository (branch
+The data files in the repository were produced from the `klrw_project` repository (branch
 `claude/youthful-ride-a6dudi`, commit `e476d20`), with `D = experiments/cup_brane/proofs/checks/26_data`:
     ... $D/kosz26_A3_w2.json KLRW/Certificate/Sl4Omega2Data.lean KLRW.Certificate.Sl4Omega2 NOTE
     ... $D/kosz26_A4_w2.json KLRW/Certificate/Sl5Omega2Data.lean KLRW.Certificate.Sl5Omega2 NOTE
+    ... $D/kosz26L_D4_w1.json.gz KLRW/Certificate/D4Omega1Data.lean KLRW.Certificate.D4Omega1 NOTE
 where NOTE is the description of the source that is copied into the header of the output.
 
 Input format (see `scripts/klrw_reference_check.py` for a reference reader):
@@ -27,12 +28,23 @@ Output conventions (Lean): positions are 0-based, and the generators of a word a
 order of `KLRW.strandGenSeq`, i.e. REVERSED time order (the head is applied last).
 
 The `laurent` monomial in the parameters is DROPPED: the output is only valid for the parameters
-`r = t = u = 1`, where every such monomial is `1`. Coefficients must be integers.
+`r = t = u = 1`, where every such monomial is `1`.
+
+Coefficients are rationals (strings such as `"-1/2"`). Let `den` be the least common denominator
+of all coefficients of the file. If `den = 1` the integer coefficients are written as they are.
+Otherwise every coefficient `c` is written as the integer `den * c`, and the output also defines
+`coeffDenominator : ℕ := den`; the coefficients are then recovered as
+`fun z : ℤ => (z : ℚ) / coeffDenominator` in `RawCertificate.ofCompact`.
+
+Nothing here depends on the Dynkin diagram (the type, `A` or `D`, is only in the field `case`);
+the Lean module that uses the data chooses the diagram.
 
 The grading shift (`offset`) of a summand is the sum, over the maximal runs of `k` equal adjacent
 black colours of its state, of `k (k - 1) / 2`.
 """
+import gzip
 import json
+import math
 import sys
 from fractions import Fraction
 
@@ -73,7 +85,7 @@ def offset(st):
     return total
 
 
-def term_to_lean(tm, left_expected, right_expected):
+def term_to_lean(tm, left_expected, right_expected, den):
     right = parse_state(tm['right_state'])
     assert right == right_expected, (tm, right_expected)
     word = [k - 1 for k in tm['word']]
@@ -89,8 +101,8 @@ def term_to_lean(tm, left_expected, right_expected):
         assert isinstance(e, int) and e >= 0
         ops += [('dot', pos)] * e
     ops += [('cross', k) for k in word]
-    c = Fraction(tm['coeff'])
-    assert c.denominator == 1, 'non-integer coefficient %s' % tm['coeff']
+    c = Fraction(tm['coeff']) * den
+    assert c.denominator == 1, 'coefficient %s, denominator %d' % (tm['coeff'], den)
     for e in tm['laurent'].values():
         assert isinstance(e, int)
     gens = ', '.join('.%s %d' % op for op in reversed(ops))
@@ -138,13 +150,26 @@ def emit_chunked(w, name, elem_type, entries, doc):
     w('')
 
 
-def elt_to_lean(terms, left, right):
-    return '[' + ', '.join(term_to_lean(t, left, right) for t in terms) + ']'
+def elt_to_lean(terms, left, right, den):
+    return '[' + ', '.join(term_to_lean(t, left, right, den) for t in terms) + ']'
+
+
+def common_denominator(d):
+    """The least common denominator of all coefficients of the certificate."""
+    den = 1
+    for s in d['summands']:
+        for tm in s['idempotent']:
+            den = math.lcm(den, Fraction(tm['coeff']).denominator)
+    for c in d['differential']:
+        for tm in c['element']:
+            den = math.lcm(den, Fraction(tm['coeff']).denominator)
+    return den
 
 
 def main():
     inp, out, namespace, note = sys.argv[1:5]
-    d = json.load(open(inp))
+    d = json.load(gzip.open(inp, 'rt') if inp.endswith('.gz') else open(inp))
+    den = common_denominator(d)
     index = {s['id']: i for i, s in enumerate(d['summands'])}
     states = [parse_state(s['state']) for s in d['summands']]
     colours = sorted({x[1] for st in states for x in st if x[0] == 'b'})
@@ -178,7 +203,14 @@ def main():
     w('Black strands: %s.' % ', '.join('%d of colour %d' % (n, c) for c, n in content))
     w('Positions are `0`-based and words are in the list order of `KLRW.strandGenSeq` (head')
     w('applied last). Colour `c` of the data is the label `c - 1`. Parameter monomials of the data')
-    w('are dropped, so the data is only meaningful at the parameters `r = t = u = 1`. -/')
+    if den == 1:
+        w('are dropped, so the data is only meaningful at the parameters `r = t = u = 1`. -/')
+    else:
+        w('are dropped, so the data is only meaningful at the parameters `r = t = u = 1`.')
+        w('The coefficients are rational: each coefficient `c` is stored as the integer')
+        w('`coeffDenominator * c`, where `coeffDenominator = %d` is the least common denominator'
+          % den)
+        w('of all of them. -/')
     w('')
     w('@[expose] public section')
     w('')
@@ -186,6 +218,11 @@ def main():
     w('')
     w('open KLRW KLRW.Straightening')
     w('')
+    if den != 1:
+        w('/-- The common denominator of the coefficients: the coefficient `c` of a term is stored')
+        w('as the integer `coeffDenominator * c`. -/')
+        w('def coeffDenominator : ℕ := %d' % den)
+        w('')
     nV = max(colours)
     summand_type = 'List (StrandData (Fin %d) %d) × ℕ × ℤ × ℕ × List (ℤ × List RawGen)' % (
         nV, num_red)
@@ -194,14 +231,15 @@ def main():
         st = states[i]
         entries.append('  (%s, %d, %d, %d,\n    %s)' % (
             lean_state(st), s['h'], offset(st), s['type'],
-            elt_to_lean(s['idempotent'], st, st)))
+            elt_to_lean(s['idempotent'], st, st, den)))
     emit_chunked(w, 'summandData', summand_type, entries,
                  'The summands: `(state, homological degree, grading shift, type label, '
                  'idempotent terms)`.')
     entries = []
     for c in d['differential']:
         a, b = index[c['src']], index[c['tgt']]
-        entries.append('  (%d, %d, %s)' % (a, b, elt_to_lean(c['element'], states[a], states[b])))
+        elt = elt_to_lean(c['element'], states[a], states[b], den)
+        entries.append('  (%d, %d, %s)' % (a, b, elt))
     emit_chunked(w, 'componentData', 'ℕ × ℕ × List (ℤ × List RawGen)', entries,
                  'The components of the differential: `(source, target, terms)`.')
     w('end %s' % namespace)
