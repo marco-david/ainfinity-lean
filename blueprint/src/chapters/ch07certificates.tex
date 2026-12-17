@@ -205,10 +205,10 @@ chain complex over every commutative ring. The same certificate with one sign ch
 check.
 \end{proposition}
 
-The next two complexes are not written by hand. They are computed by the Python code of
-\texttt{klrw\_project} for the cup module, exported as JSON, and turned into Lean lists by
-\texttt{scripts/klrw\_certificate\_to\_lean.py}. Lean does not trust the computation: it only
-checks the result.
+The next three complexes are not written by hand. They are computed by the Python code of
+\texttt{klrw\_project} for the cup module and exported as JSON. Lean does not trust the
+computation: it only checks the result. For the first one the export is turned into Lean lists
+by \texttt{scripts/klrw\_certificate\_to\_lean.py}, so that the kernel can evaluate the check.
 
 \begin{proposition}[The complex for $\mathfrak{sl}_4$ and $\omega_2$]
 \lean{KLRW.Certificate.Sl4Omega2.complexOver}
@@ -233,6 +233,23 @@ commutative ring, with all parameters equal to $1$. This check is too large for 
 evaluated by compiled code (\texttt{native\_decide}), so the statement depends on the
 correctness of the Lean compiler.
 \end{proposition}
+
+\begin{proposition}[The complex for $\mathfrak{so}_8$ and $\omega_1$]
+\lean{KLRW.Certificate.D4Omega1.complex}
+\label{KLRW.Certificate.D4Omega1.complex}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.toChainComplex}
+In type $D_4$ with black strands $2 \alpha_1 + 2 \alpha_2 + \alpha_3 + \alpha_4$ (in the
+labelling of Bourbaki, where $\alpha_2$ is the central node) and two red strands labeled
+$\omega_1$, the exported complex ($554$ summands, $3888$ components of the differential) passes
+the check over $\mathbb{Q}$, with all parameters equal to $1$. Some of its coefficients are
+$\pm\frac12$, so it is not defined over $\mathbb{Z}$. The check is evaluated by compiled code
+(\texttt{native\_decide}).
+\end{proposition}
+
+For the last two examples Lean reads the export of \texttt{klrw\_project} itself
+(\texttt{KLRW/Certificate/Export.lean}), and the command \texttt{klrw\_certificate} states and
+proves the check.
 
 \section{The \texorpdfstring{$q$}{q}-grading}
 
