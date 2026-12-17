@@ -74,7 +74,7 @@ variable {T S : Type*} [CommRing T] [CommRing S] (f : T →+* S) {x y : KLRWFree
 /-- Every relation without parameters over `S` is the base change of one over `T`. -/
 lemma KLRWImplicitConRel.exists_map_eq (h : KLRWImplicitConRel x y) :
     ∃ x' y' : KLRWFreeAlg T P, KLRWImplicitConRel x' y' ∧
-      KLRWFreeAlg.map f x' = x ∧ KLRWFreeAlg.map f y' = y := by
+      FreeAlgebra.map f x' = x ∧ FreeAlgebra.map f y' = y := by
   cases h with
   | dot_on_red M p hp => exact ⟨_, _, .dot_on_red M p hp, by simp, by simp⟩
   | cross_two_red M k hk => exact ⟨_, _, .cross_two_red M k hk, by simp, by simp⟩
@@ -96,7 +96,7 @@ relation with parameters `θ` over `T`. -/
 lemma KLRWExplicitConRel.exists_map_eq {θ : KLRWParams T Γ}
     (h : KLRWExplicitConRel (θ.map f) x y) :
     ∃ x' y' : KLRWFreeAlg T P, KLRWExplicitConRel θ x' y' ∧
-      KLRWFreeAlg.map f x' = x ∧ KLRWFreeAlg.map f y' = y := by
+      FreeAlgebra.map f x' = x ∧ FreeAlgebra.map f y' = y := by
   cases h with
   | bigon_same M k i hk => exact ⟨_, _, .bigon_same M k i hk, by simp, by simp⟩
   | bigon_adjacent M k i j hij hk => exact ⟨_, _, .bigon_adjacent M k i j hij hk, by simp, by simp⟩
@@ -112,7 +112,7 @@ change of a pair related by the KLRW congruence with parameters `θ`. -/
 lemma exists_klrwRel_map_eq {θ : KLRWParams T Γ}
     (h : KLRWImplicitConRel x y ∨ KLRWExplicitConRel (θ.map f) x y) :
     ∃ x' y' : KLRWFreeAlg T P, klrwRel θ P x' y' ∧
-      KLRWFreeAlg.map f x' = x ∧ KLRWFreeAlg.map f y' = y := by
+      FreeAlgebra.map f x' = x ∧ FreeAlgebra.map f y' = y := by
   rcases h with h | h
   · obtain ⟨x', y', h, hx, hy⟩ := h.exists_map_eq f
     exact ⟨x', y', klrwRel_of_implicit h, hx, hy⟩
@@ -127,7 +127,8 @@ section Tensor
 
 variable {T S : Type*} [CommRing T] [CommRing S] [Algebra T S] (θ : KLRWParams T Γ)
 
-open KLRWFreeAlg (map map_strandGenSeq)
+open FreeAlgebra (map)
+open KLRWFreeAlg (map_strandGenSeq)
 
 /-- The `S`-algebra homomorphism from the free algebra over `S` to `S ⊗[T] KLRWAlg θ P` that
 sends each strand generator `g` to `1 ⊗ₜ g`. -/
@@ -138,7 +139,7 @@ def KLRWFreeAlg.toTensor : KLRWFreeAlg S P →ₐ[S] S ⊗[T] KLRWAlg θ P :=
 lemma KLRWFreeAlg.toTensor_comp_map :
     (toTensor (S := S) θ).toRingHom.comp (map (algebraMap T S)) =
       Algebra.TensorProduct.includeRight.toRingHom.comp (klrwRel θ P).mk' := by
-  refine KLRWFreeAlg.ringHom_ext (fun c => ?_) (fun g => ?_)
+  refine FreeAlgebra.ringHom_ext (fun c => ?_) (fun g => ?_)
   · simp [IsScalarTower.algebraMap_apply T S (S ⊗[T] KLRWAlg θ P)]
   · simp [toTensor]
 

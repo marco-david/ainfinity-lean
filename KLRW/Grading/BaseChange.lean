@@ -15,8 +15,8 @@ homomorphism `f : S →+* T` fixes the generators, so it preserves the `q`-degre
 
 ## Main results
 
-* `KLRW.KLRWFreeAlg.map_mem_weightedHomogeneousSubmodule`: base change of the free algebra sends
-  homogeneous elements of degree `n` to homogeneous elements of degree `n`.
+* `FreeAlgebra.map_mem_weightedHomogeneousSubmodule`: change of coefficients of a free algebra
+  sends weighted homogeneous elements of degree `n` to weighted homogeneous elements of degree `n`.
 * `KLRW.KLRWAlg.baseChange_mem_grading`: the same for the KLRW algebra.
 * `KLRW.KLRWAlg.coe_decompose_baseChange`: base change commutes with taking homogeneous
   components.
@@ -24,27 +24,20 @@ homomorphism `f : S →+* T` fixes the generators, so it preserves the `q`-degre
 
 @[expose] public section
 
-namespace KLRW
+namespace FreeAlgebra
 
-open DirectSum FreeAlgebra
+variable {R S X M : Type*} [CommSemiring R] [CommSemiring S] [AddMonoid M] (f : R →+* S)
+  {deg : X → M}
 
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
-  {numRed : ℕ} {P : KLRWStructure Γ numRed} {S T : Type*} [CommRing S] [CommRing T]
-  (f : S →+* T)
-
-namespace KLRWFreeAlg
-
-omit [DecidableRel Γ.Adj] in
-/-- Base change sends a product of generators to the same product of generators. -/
-lemma map_prod_map_ι (l : List (StrandGenerator P)) :
-    map f (l.map (ι S)).prod = (l.map (ι T)).prod := by
+/-- Change of coefficients sends a product of generators to the same product of generators. -/
+lemma map_prod_map_ι (l : List X) : map f (l.map (ι R)).prod = (l.map (ι S)).prod := by
   rw [map_list_prod, List.map_map]
-  exact congrArg List.prod (List.map_congr_left fun g _ => map_ι f g)
+  exact congrArg List.prod (List.map_congr_left fun x _ => map_ι f x)
 
-/-- Base change of the free algebra preserves homogeneous elements and their degrees. -/
-lemma map_mem_weightedHomogeneousSubmodule {n : ℤ} {x : KLRWFreeAlg S P}
-    (hx : x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n) :
-    map f x ∈ weightedHomogeneousSubmodule T StrandGenerator.degree n := by
+/-- Change of coefficients preserves weighted homogeneous elements and their degrees. -/
+lemma map_mem_weightedHomogeneousSubmodule {n : M} {x : FreeAlgebra R X}
+    (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
+    map f x ∈ weightedHomogeneousSubmodule S deg n := by
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨l, rfl, rfl⟩ := hx
@@ -54,7 +47,15 @@ lemma map_mem_weightedHomogeneousSubmodule {n : ℤ} {x : KLRWFreeAlg S P}
   | add x y _ _ hx hy => simpa only [_root_.map_add] using add_mem hx hy
   | smul c x _ hx => simpa only [map_smul] using Submodule.smul_mem _ (f c) hx
 
-end KLRWFreeAlg
+end FreeAlgebra
+
+namespace KLRW
+
+open DirectSum FreeAlgebra
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+  {numRed : ℕ} {P : KLRWStructure Γ numRed} {S T : Type*} [CommRing S] [CommRing T]
+  (f : S →+* T)
 
 namespace KLRWAlg
 
@@ -65,7 +66,7 @@ theorem baseChange_mem_grading {a : KLRWAlg θ P} {n : ℤ} (ha : a ∈ grading 
     baseChange f θ a ∈ grading (θ.map f) P n := by
   obtain ⟨x, hx, rfl⟩ := mem_grading_iff.1 ha
   rw [baseChange_mk']
-  exact mk'_mem_grading (KLRWFreeAlg.map_mem_weightedHomogeneousSubmodule f hx)
+  exact mk'_mem_grading (map_mem_weightedHomogeneousSubmodule f hx)
 
 variable (f θ)
 
