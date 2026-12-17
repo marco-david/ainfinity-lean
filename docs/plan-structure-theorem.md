@@ -24,9 +24,11 @@ ring with a homomorphism from that ring, so in all cases over every commutative 
 (§9.4). The general theorems behind them
 (`KLRW.Certificate.RawCertificate.exists_projectiveResolution` and
 `…exists_projectiveResolution_baseChange`) use only the three standard axioms; a case evaluates
-its finite checks with `native_decide`, once. A case is one Lean command (§9): for a
+its finite checks with `native_decide`, once. A case can be one Lean command (§9.1): for a
 minuscule fundamental weight of type `A` or `D` with at most 8 strands,
-`klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else.
+`klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else (run
+for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and once at 8
+strands, for `so₈ ω₃`, with compiled modules).
 What is still open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
@@ -549,6 +551,16 @@ same commands as text instead of running them, so that the statement stands in t
 is proved, and the files are those of `Sl3Omega1/` and `Sl4Omega2Computed/`, byte for byte.
 The cup states that it computes for `sl₄ ω₂`, `sl₅ ω₂` and `so₈ ω₁` are the first states of
 the exports.
+
+*At 8 strands (tested 2026-12-17).* In the copy of the repository with compiled modules, a
+file with the one command `klrw_cup_case "D4_w3" in "D4Omega3" using 3` and an empty folder
+gave `exists_projectiveResolution` and `…_baseChange` for `so₈ ω₃` in 85 minutes (117
+CPU-minutes): the complex in 12 seconds (554 summands, `1, 9, 26, 35, 83, 76, 94, 76, 83, 35,
+26, 9, 1`, as for `ω₁`, and 3874 components), the solver in 28 minutes (124 base states, 4916
+reductions, 262 MB in 9 files of witnesses), and the rest for the checks in one Lean process
+(4 GB of memory). The axioms are the three standard ones and 14 of `native_decide`. This was
+with the Lean code of commit `9f1e40b`; the data is not stored.
+
 `using n` at the end lets the solver use `n` processes. If one of the commands that it runs
 fails, the others are not run.
 The limits are those of the scripts: every colour at most twice and at most 50000
