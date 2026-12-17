@@ -229,6 +229,18 @@ lemma exists_wordRule_braid (b : Fin (P.numStrands - 2)) :
     · exact ⟨_, wordRule_braid_red θ h, by simp⟩
   · exact ⟨[], wordRule_braid θ h, by simp⟩
 
+/-- **Braid**, for the crossings at two adjacent positions `k'` and `k = k' + 1`. -/
+lemma exists_wordRule_braid_of_succ_eq {k' k : Fin (P.numStrands - 1)}
+    (hk : k'.val + 1 = k.val) :
+    ∃ rest : List (S × List (StrandGenOp P)),
+      WordRule θ N [.cross k, .cross k', .cross k] ((1, [.cross k', .cross k, .cross k']) :: rest) ∧
+      ∀ t ∈ rest, crossCount t.2 = 0 := by
+  have := k.isLt
+  have hL : braidCrossLeft (⟨k'.val, by omega⟩ : Fin (P.numStrands - 2)) = k' := Fin.ext rfl
+  have hR : braidCrossRight (⟨k'.val, by omega⟩ : Fin (P.numStrands - 2)) = k :=
+    Fin.ext (by simp [hk])
+  simpa only [hL, hR] using exists_wordRule_braid θ N ⟨k'.val, by omega⟩
+
 /-- A dot on the left strand of a crossing, applied before it, is applied on the right strand
 after it, up to a multiple of the idempotent. -/
 lemma exists_wordRule_cross_dot_left (k : Fin (P.numStrands - 1)) :
