@@ -28,5 +28,7 @@ __pycache__/
 # unpacked archives of data/ (see data/README.md)
 /KLRW/Certificate/Sl5Omega2/
 /KLRW/Certificate/D4Omega1/
+/KLRW/Certificate/D4Omega1Computed/*
+!/KLRW/Certificate/D4Omega1Computed/complex.json
 # working directories of the solver (KLRW/Certificate/Command.lean)
 .klrw-solver-*/

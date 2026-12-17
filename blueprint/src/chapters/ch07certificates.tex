@@ -251,6 +251,23 @@ For the last two examples Lean reads the export of \texttt{klrw\_project} itself
 (\texttt{KLRW/Certificate/Export.lean}), and the command \texttt{klrw\_certificate} states and
 proves the check.
 
+The complex of a case can also be computed in this project, from the type and the state alone
+(Chapter~9, the linear strand). For $\mathfrak{so}_8$ and $\omega_1$ this gives another complex
+than the export, and it is defined over $\mathbb{Z}$.
+
+\begin{proposition}[A complex for $\mathfrak{so}_8$ and $\omega_1$ over $\mathbb{Z}$]
+\lean{KLRW.Certificate.D4Omega1Computed.complexOver}
+\label{KLRW.Certificate.D4Omega1Computed.complexOver}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+In type $D_4$ with black strands $2 \alpha_1 + 2 \alpha_2 + \alpha_3 + \alpha_4$ and two red
+strands labeled $\omega_1$, the complex computed by \texttt{scripts/klrw\_complex.py} ($554$
+summands, the same number in every degree as the export, and $3770$ components of the
+differential) passes the check over $\mathbb{Z}$, and is therefore a chain complex over every
+commutative ring, with all parameters equal to $1$. Its coefficients are $\pm 1$, and $\pm 2$
+in $26$ components. The check is evaluated by compiled code (\texttt{native\_decide}).
+\end{proposition}
+
 \section{The \texorpdfstring{$q$}{q}-grading}
 
 The check of a certificate tests that every component of the differential is homogeneous. For

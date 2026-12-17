@@ -173,8 +173,10 @@ status:
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the resolution is minimal and linear, generic parameters, and
     larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
-    states) and for so₈ with ω₁ (over ℚ, 124 base states) the data is computed and passes
-    the same checks with compiled modules, but it is 348 MB and 426 MB and not part of the
+    states) and for so₈ with ω₁ (over ℚ for the exported complex, and over ℤ for the
+    complex computed in this repository, `KLRW/Certificate/D4Omega1Computed.lean`; 124
+    base states each) the data is computed and passes the same checks with compiled
+    modules, but it is 348 MB, 426 MB and 287 MB and not part of the
     build; it is stored compressed in `data/` (see `data/README.md` and
     `docs/plan-structure-theorem.md`).
     In progress: the computable additive
@@ -196,7 +198,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution and KLRW.Certificate.Sl2Omega1 to Sl5Omega1)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl4Omega2Computed and KLRW.Certificate.D4Omega1Computed)"
 
 automation:
   methods:
@@ -496,6 +498,17 @@ alignment:
         export `data/kosz26L_D4_w1.json` of the external `klrw_project` code by the command
         `klrw_certificate`, and checked by compiled evaluation (`native_decide`), so this
         result depends on the correctness of the Lean compiler.
+    - source: "Blueprint, Proposition (A complex for so₈ and ω₁ over ℤ)"
+      lean: "KLRW.Certificate.D4Omega1Computed.complexOver"
+      module: "KLRW.Certificate.D4Omega1Computed"
+      status: "proved"
+      note: >-
+        Over ℤ, hence over every commutative ring. The complex is not the export of
+        `klrw_project`: it is computed in this repository by `scripts/klrw_complex.py`
+        (command `klrw_complex`), has integer coefficients, and is checked by compiled
+        evaluation (`native_decide`), so this result depends on the correctness of the Lean
+        compiler. That it is a projective resolution is checked outside the build
+        (`data/d4_omega1_computed.tar.xz`, `data/README.md`).
     - source: "Blueprint, Theorem (Polynomial representation)"
       lean: "KLRW.polyRep"
       module: "KLRW.PolynomialRep.Relations"

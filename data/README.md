@@ -101,4 +101,58 @@ the modules to `KLRW.lean` and so to the default build. If the commands of
 the command above with `--modules-only` in place of `--all --reduce --jobs 3` and the options
 of the second line.
 
-More on the method and the numbers: `docs/plan-structure-theorem.md`, §5.4 and §5.5.
+## `d4_omega1_computed.tar.xz`: `so₈`, `ω₁` over `ℤ`, from a complex computed here
+
+The export of `klrw_project` for `so₈` and `ω₁` has coefficients `±1/2`, so the archive
+`d4_omega1.tar.xz` gives the resolution over `ℚ` only. The complex that
+`scripts/klrw_complex.py` computes for the same case has integer coefficients, and for it the
+solver finds witnesses and reductions over `ℤ`. In this case nothing comes from
+`klrw_project`: the input is the type and the state.
+
+| | `d4_omega1_computed.tar.xz` |
+| --- | --- |
+| Case | `so₈` (type `D₄`), `ω₁`, over `ℤ` |
+| Case file (in the build) | `KLRW/Certificate/D4Omega1Computed.lean` |
+| Complex (in the repository, not in the archive) | `KLRW/Certificate/D4Omega1Computed/complex.json`: 554 summands, 3770 components |
+| Size | 18 486 572 bytes |
+| SHA-256 | `3ff5b36dc47e4f53f5f6730bf25e84c5f1bdf4932400fc976321e5d3b166e138` |
+| Contents | folder `D4Omega1Computed/`, 251 files, 287 MB |
+| `states_NNN.json` | witnesses at 124 base states: 123 contracting homotopies, one comparison with the Koszul complex (at the cup state) |
+| `reductions.json` | the chain of 4916 reductions of the other states |
+| `factorizations.json` | the factorization through a violated state for the check in degree 0 |
+| `StatesNNN.lean`, `Resolution.lean` | generated modules `KLRW.Certificate.D4Omega1Computed.*` |
+
+The result is `KLRW.Certificate.D4Omega1Computed.exists_projectiveResolution`, over `ℤ`, and
+`exists_projectiveResolution_baseChange`, over every commutative ring.
+
+The complex is written by the command `klrw_complex` of the case file (17 seconds; it is the
+output of `python3 -I scripts/klrw_complex.py --case D4_w1 --state "W1 V1 V2 V3 V4 V2 V1 W1"
+--out FILE`), and the data by the solver (33 minutes on 4 cores; for a case of this size the script chooses
+the options `--orders non-violated-first --near-only --no-prune` itself):
+
+```
+python3 -I scripts/klrw_homotopy.py KLRW/Certificate/D4Omega1Computed/complex.json \
+  --all --reduce --jobs 3 --json-dir KLRW/Certificate/D4Omega1Computed --chunk 1 \
+  --lean-prefix KLRW.Certificate.D4Omega1Computed --lean-title '`so₈`, `ω₁`' --lean-vertices 4
+```
+
+**Status of the check.** The archive was built once, with the Lean code of commit `b5d94c0`
+and the case file `KLRW/Certificate/D4Omega1Computed.lean`, in the copy of the repository
+with `precompileModules = true`, on 4 cores: 125 modules, 25 minutes (86 CPU-minutes), no
+`sorry`. The axioms of `exists_projectiveResolution` and of
+`exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound` and
+129 axioms of `native_decide` (one for each of the 124 modules of witnesses, and five for the
+other checks). The check is faster than the one over `ℚ` (73 minutes) because the arithmetic
+is in `ℤ`. It is **not** part of the build or of CI.
+
+**To check it again.**
+
+```
+tar -xJf data/d4_omega1_computed.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.D4Omega1Computed.Resolution
+```
+
+with the same remarks as above. The file `complex.json` of the folder is tracked by git and
+is not in the archive; the other files of the folder are ignored.
+
+More on the method and the numbers: `docs/plan-structure-theorem.md`, §5.4, §5.5 and §9.6.
