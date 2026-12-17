@@ -31,6 +31,7 @@ import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateReduction
 import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
+import KLRW.Certificate.Violated
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul
