@@ -271,10 +271,10 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
   diagrams. If its Grothendieck group is the weight-zero space of `U⁻ ⊗ V(ω) ⊗ V(ω*)`, as I
   understand Webster, there are 34 indecomposable projectives for `sl₄ ω₂` and 143 for
   `sl₅ ω₂` (6 and 10 of them for the quotient by the violated diagrams). This count is mine
-  and is not checked. (Corrected on 2026-12-17: this paragraph said 125 for `sl₅ ω₂`, which
-  was the count for `V(ω₂) ⊗ V(ω₂)` instead of `V(ω₂) ⊗ V(ω₃)`. With the right factor the
-  count equals the number of base states that the solver found for `sl₅ ω₂`, and in ten of
-  the eleven cases run so far; the exception is `sl₄ ω₂`, with 28 base states against 34:
+  and is not checked. (Corrected on 2026-12-17: this paragraph said 125 for `sl₅ ω₂`, a
+  count that took both red strands to be `ω₂`; the second one is `ω₃`. The corrected count
+  equals the number of base states that the solver found for `sl₅ ω₂`, and in ten of the
+  eleven cases run so far; the exception is `sl₄ ω₂`, with 28 base states against 34:
   `docs/plan-ten-strands.md`, §3.)
   So a better choice of base states can save some of the 143 witnesses, not most of them; a
   certificate that treats the violated states together would (§7, question 5).
