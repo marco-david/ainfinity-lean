@@ -216,8 +216,11 @@ cores, with no `sorry`:
 `exists_projectiveResolution_baseChange` has the same axioms. For `ω₄` the commands that the
 modules use have not changed since that commit. For `ω₃` the command `klrw_cup_case` has
 changed once since (commit `2f650e1`: it now waits for the proofs of each command that it
-generates, so that it stops at the first error); the check of `ω₃` has not been repeated
-with the later code. These checks are **not** part of the build or of CI.
+generates, so that it stops at the first error). The check of `ω₃` was therefore repeated
+on the same day with the commands of commit `0cc7d35`, on the files of the archive: the
+build succeeded in 65 minutes (one process, on a machine that ran other programs), both
+theorems have the same axioms as before, and the command left the data files unchanged.
+These checks are **not** part of the build or of CI.
 
 **To check them again.**
 

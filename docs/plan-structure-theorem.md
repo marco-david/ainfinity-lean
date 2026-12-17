@@ -268,11 +268,16 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
   reach). These numbers are probably close to what a certificate state by state needs. The
   projectives of the base states must contain every indecomposable projective of the algebra
   as a summand, and the algebra here is the one without the quotient by the violated
-  diagrams. If its Grothendieck group is the weight space of `U⁻ ⊗ V(ω₂) ⊗ V(ω₂)`, as I
-  understand Webster, there are 34 indecomposable projectives for `sl₄ ω₂` and 125 for
-  `sl₅ ω₂` (6 of them not violated in both cases). This count is mine and is not checked.
-  So a better choice of base states can save a fraction of the 143 witnesses, not most of
-  them; a certificate that treats the violated states together would (§7, question 5).
+  diagrams. If its Grothendieck group is the weight-zero space of `U⁻ ⊗ V(ω) ⊗ V(ω*)`, as I
+  understand Webster, there are 34 indecomposable projectives for `sl₄ ω₂` and 143 for
+  `sl₅ ω₂` (6 and 10 of them for the quotient by the violated diagrams). This count is mine
+  and is not checked. (Corrected on 2026-12-17: this paragraph said 125 for `sl₅ ω₂`, which
+  was the count for `V(ω₂) ⊗ V(ω₂)` instead of `V(ω₂) ⊗ V(ω₃)`. With the right factor the
+  count equals the number of base states that the solver found for `sl₅ ω₂`, and in ten of
+  the eleven cases run so far; the exception is `sl₄ ω₂`, with 28 base states against 34:
+  `docs/plan-ten-strands.md`, §3.)
+  So a better choice of base states can save some of the 143 witnesses, not most of them; a
+  certificate that treats the violated states together would (§7, question 5).
 * **Witnesses at 8 strands.** The complexes of `sl₅ ω₂` and `D₄ ω₁` have 692 and 554 summands
   instead of 100, and the basis at a state of `sl₅ ω₂` has 2768 elements instead of 200.
   * *Solver.* With the method of §5.4 a base state of `sl₅ ω₂` takes 20 to 35 seconds and
@@ -684,26 +689,28 @@ a third archive.
    ones are `sl₈ ω₁` (9 strands, 181 440 states; not tried), `sl₆ ω₂` and `D₅ ω₁` (10
    strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
    4 989 600); the method state by state does not reach the cases with 10 strands or more
-   (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for `n ≤ 5`, from complexes computed
-   here (§9.6).
-   *Type `E₆`* (your question of 2026-12-17). The cup state of `ω₁` is
-   `W1 V1 V3 V4 V2 V5 V4 V3 V1 V6 V5 V4 V2 V3 V4 V5 V6 W6`: 16 black strands, the colours 2,
-   2, 3, 4, 3, 2 times, and 4.6 × 10¹¹ states (`ω₆` is its mirror image). This is out of
-   reach for three reasons: the generator does not treat a colour three or four times
-   (item 6) and lists all states; exactness is checked with one witness or one reduction per
-   state; and the complex itself is large (the number of summands is close to
-   `dim V · 2^(black strands)` in the six cases computed, which would give about 1.8 million
-   here; this is an extrapolation). It needs a proof of exactness that is not state by state
-   (§1, the structure theorem). Done on 2026-12-17, at your request: the diagrams of type
-   `E` (`KLRW/Certificate/TypeE.lean`) and the cup states of `E6_w1`, `E6_w6` and `E7_w7` in
-   `klrw_cup_case?`, which says under the suggested text that the scripts do not compute the
-   case. This proves nothing about `E₆`. The scripts know the diagrams too, and a small case
-   of type `E₆` was run end to end as a test (the strands `W1 V1 V3 V4 V2 W2` along the path
-   `1 — 3 — 4 — 2`, 80 summands as for `sl₅ ω₁`, theorem proved; not stored). The test found
-   that the solver read every type other than `A` and `D` as type `A`, and took the rank
-   from the largest colour of the complex, which is wrong for a state of type `D` that does
-   not use the last colour; both are corrected (`load` in `scripts/klrw_reference_check.py`).
-   No cup state was affected: a cup state uses every colour.
+   on one machine in a day (§7, question 5). What these cases would take, with measurements
+   of 2026-12-17 (the complexes of `sl₈ ω₁`, `sl₆ ω₂` and `D₅ ω₁`, and one witness at 10
+   strands), is in a plan of its own: `docs/plan-ten-strands.md`. Added on 2026-12-17:
+   `sl_n ω₁` for `n ≤ 5`, from complexes computed here (§9.6).
+   *Type `E₆`* (your question of 2026-12-17). The cup state of `ω₁` is `W1 V1 V3 V4 V2 V5 V4 V3 V1
+   V6 V5 V4 V2 V3 V4 V5 V6 W6`: 16 black strands, the colours 2, 2, 3, 4, 3, 2 times, and 4.6 × 10¹¹
+   states (`ω₆` is its mirror image). This is out of reach for three reasons: the generator does not
+   treat a colour three or four times (item 6) and lists all states; exactness is checked with one
+   witness or one reduction per state; and the complex itself is large (the number of summands is
+   close to `dim V · 2^(black strands)` in the six cases computed, which would give about 1.8
+   million here; this is an extrapolation). The count that predicts the number of base states gives
+   50 604 for it (`docs/plan-ten-strands.md`, §3 and §7). It needs a proof of exactness that is not
+   state by state (§1, the structure theorem). Done on 2026-12-17, at your request: the diagrams of
+   type `E` (`KLRW/Certificate/TypeE.lean`) and the cup states of `E6_w1`, `E6_w6` and `E7_w7` in
+   `klrw_cup_case?`, which says under the suggested text that the scripts do not compute the case.
+   This proves nothing about `E₆`. The scripts know the diagrams too, and a small case of type `E₆`
+   was run end to end as a test (the strands `W1 V1 V3 V4 V2 W2` along the path `1 — 3 — 4 — 2`, 80
+   summands as for `sl₅ ω₁`, theorem proved; not stored). The test found that the solver read every
+   type other than `A` and `D` as type `A`, and took the rank from the largest colour of the
+   complex, which is wrong for a state of type `D` that does not use the last colour; both are
+   corrected (`load` in `scripts/klrw_reference_check.py`). No cup state was affected: a cup state
+   uses every colour.
 6. **The complex for a repeated colour.** Done on 2026-12-17 for colours that occur at most
    twice (§9.6): `klrw_complex` now also gives the complexes of `sl₄ ω₂`, `sl₅ ω₂` and
    `so₈ ω₁`. Open: a colour that occurs three times or more (`sl₆ ω₃`, `sl₇ ω₃`). The summands
