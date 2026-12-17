@@ -667,6 +667,16 @@ lemma exists_map_val_eq_of_forall_lt {n : ℕ} {l : List ℕ} (h : ∀ p ∈ l, 
     ∃ l' : List (Fin n), l'.map (·.val) = l :=
   ⟨l.attach.map fun p => ⟨p.1, h p.1 p.2⟩, by simp⟩
 
+omit [Fintype V] [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
+/-- A term passes `checkBoundaryTerm` if and only if its target is a summand, its word is a basis
+word from the state of the summand, and its dots are at black positions. -/
+lemma checkBoundaryTerm_eq_true_iff {st : List (StrandData V numRed)} {t : RawBoundaryTerm S} :
+    checkBoundaryTerm cert st t = true ↔ ∃ s, cert.summands[t.tgt]? = some s ∧
+      isBasisWord s.state st t.word = true ∧
+        ∀ p ∈ t.dots, p < st.length ∧ isRedAt st p = false := by
+  unfold checkBoundaryTerm
+  cases cert.summands[t.tgt]? <;> simp
+
 variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
@@ -701,28 +711,22 @@ lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawB
       Fin.val (n := cert.summands.length) a = t.tgt ∧ j.1.2.map (·.val) = t.word ∧
         ds.map (·.val) = t.dots ∧ ∀ p, ds.count p = j.1.1 p := by
   obtain ⟨tgt, coeff, dots, word⟩ := t
-  unfold checkBoundaryTerm at ht
-  dsimp only at ht ⊢
-  cases hs : cert.summands[tgt]? with
-  | none => simp [hs] at ht
-  | some s =>
-    simp only [hs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, Bool.not_eq_true']
-      at ht
-    obtain ⟨hw, hd⟩ := ht
-    obtain ⟨htgt, rfl⟩ := List.getElem?_eq_some_iff.1 hs
-    obtain ⟨a, rfl⟩ : ∃ a : (𝕋).ι, Fin.val (n := cert.summands.length) a = tgt :=
-      ⟨⟨tgt, htgt⟩, rfl⟩
-    rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY,
-      mem_basisWords_toList_iff] at hw
-    obtain ⟨w, hw, hn, hc, he⟩ := hw
-    obtain ⟨ds, hds⟩ := exists_map_val_eq_of_forall_lt fun p hp =>
-      (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1
-    refine ⟨a, ⟨(fun p => ds.count p, w), hn, hc, he, fun p hp => ?_⟩, ds, rfl, hw, hds,
-      fun p => rfl⟩
-    refine List.count_eq_zero_of_not_mem fun hm => ?_
-    have hr := (hd p.val (hds ▸ List.mem_map_of_mem hm)).2
-    rw [← hY, isRedAt_toList Y p p.2, hp] at hr
-    simp at hr
+  obtain ⟨s, hs, hw, hd⟩ := checkBoundaryTerm_eq_true_iff.1 ht
+  dsimp only at hs hw hd ⊢
+  obtain ⟨htgt, rfl⟩ := List.getElem?_eq_some_iff.1 hs
+  obtain ⟨a, rfl⟩ : ∃ a : (𝕋).ι, Fin.val (n := cert.summands.length) a = tgt :=
+    ⟨⟨tgt, htgt⟩, rfl⟩
+  rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY,
+    mem_basisWords_toList_iff] at hw
+  obtain ⟨w, hw, hn, hc, he⟩ := hw
+  obtain ⟨ds, hds⟩ := exists_map_val_eq_of_forall_lt fun p hp =>
+    (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1
+  refine ⟨a, ⟨(fun p => ds.count p, w), hn, hc, he, fun p hp => ?_⟩, ds, rfl, hw, hds,
+    fun p => rfl⟩
+  refine List.count_eq_zero_of_not_mem fun hm => ?_
+  have hr := (hd p.val (hds ▸ List.mem_map_of_mem hm)).2
+  rw [← hY, isRedAt_toList Y p p.2, hp] at hr
+  simp at hr
 
 end Check
 

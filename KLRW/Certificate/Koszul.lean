@@ -57,6 +57,10 @@ variable {S V : Type*} {numRed : ℕ}
 def blackPositions (st : List (StrandData V numRed)) : List ℕ :=
   (List.range st.length).filter fun p => !isRedAt st p
 
+lemma mem_blackPositions {st : List (StrandData V numRed)} {p : ℕ} :
+    p ∈ blackPositions st ↔ p < st.length ∧ isRedAt st p = false := by
+  simp [blackPositions]
+
 variable (S) in
 /-- A raw polynomial in the dots on the strands of a state: a list of monomials, each a
 coefficient and the list of the positions of its dots. -/

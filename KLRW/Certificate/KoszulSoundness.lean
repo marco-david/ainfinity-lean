@@ -56,21 +56,12 @@ section Check
 
 variable {c : RawKoszulComparison S V numRed}
 
-omit [CommRing S] [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
-lemma mem_blackPositions {st : List (StrandData V numRed)} {p : ℕ} :
-    p ∈ blackPositions st ↔ p < st.length ∧ isRedAt st p = false := by
-  simp [blackPositions]
-
 omit [CommRing S] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma mem_blackPositions_of_checkBoundaryTerm {st : List (StrandData V numRed)}
     {t : RawBoundaryTerm S} (ht : checkBoundaryTerm cert st t = true) {p : ℕ} (hp : p ∈ t.dots) :
     p ∈ blackPositions st := by
-  unfold checkBoundaryTerm at ht
-  cases hs : cert.summands[t.tgt]? with
-  | none => simp [hs] at ht
-  | some s =>
-    simp only [hs, Bool.and_eq_true, List.all_eq_true] at ht
-    simpa [mem_blackPositions] using ht.2 p hp
+  obtain ⟨-, -, -, hd⟩ := checkBoundaryTerm_eq_true_iff.1 ht
+  exact mem_blackPositions.2 (hd p hp)
 
 omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulComparison.toStateHomotopy_entry? (a : ℕ) (v : List ℕ) :
