@@ -598,8 +598,7 @@ theorem klrwRel_le_ker_polyRepFree :
 /-- The polynomial representation of the KLRW algebra. -/
 noncomputable def polyRep :
     KLRWAlg θ P →ₐ[S] Module.End S (KLRWObject P → MvPolynomial (Fin P.numStrands) S) :=
-  { (klrwRel θ P).lift (polyRepFree θ).toRingHom (klrwRel_le_ker_polyRepFree θ) with
-    commutes' := (polyRepFree θ).commutes }
+  (klrwRel θ P).liftₐ (polyRepFree θ) (klrwRel_le_ker_polyRepFree θ)
 
 @[simp] lemma polyRep_mk' (x : KLRWFreeAlg S P) :
     polyRep θ ((klrwRel θ P).mk' x) = polyRepFree θ x :=
