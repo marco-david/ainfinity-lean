@@ -466,7 +466,8 @@ be reverted.
 ### 9.1 What exists
 
 A case is a Lean file with the statement and two commands
-(`KLRW/Certificate/Command.lean`):
+(`KLRW/Certificate/Command.lean`); a third command, `klrw_case?`, writes this text for an
+export (§9.2):
 
 ```lean
 /-- The KLRW structure: Dynkin diagram, black strands, labels of the red strands. -/
@@ -517,10 +518,13 @@ per witness and `klrw_resolution` (not part of the build).
 * **The export.** Step 1 needs Sage and `klrw_project`; Lean does not start it. If
   `klrw_project` gets a command line entry "type, weight ↦ export", `klrw_resolve` can call it
   in the same way as the solver.
-* **The statement.** The KLRW structure and the cup state are written by hand. They could be
-  read from the export (its field `case`, and the state of the summand in degree 0). I kept
-  them explicit, because they are the statement of the theorem and the export is not trusted;
-  a command that prints them for a new export would be a small addition.
+* **The statement.** The KLRW structure and the cup state stay in the Lean file: they are the
+  statement of the theorem, and the export is not trusted. But they need not be typed: the
+  command `klrw_case? "export.json" in "Dir"` (`KLRW/Certificate/CaseCommand.lean`) reads the
+  name of the case, the first state and the coefficients of the export and suggests ("Try
+  this") the whole text above, structure, state and the two commands. For the three exports it
+  gives the structures of the case files that were written by hand; its text for `sl₄ ω₂` was
+  compiled once as a file (1 minute, the theorem `exists_projectiveResolution`).
 * **Large cases.** For 8 strands the solver options (`--orders non-violated-first --near-only
   --no-prune --chunk 1 --jobs N`) and the compiled build are chosen by hand (§5.5,
   `data/README.md`).

@@ -345,7 +345,9 @@ checked. Three commands (\texttt{KLRW/Certificate/Command.lean}) do the steps:
 in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
 \texttt{klrw\_resolution} reads the reductions and states the theorem. A fourth,
 \texttt{klrw\_resolve}, does all of this for a folder of data, and first runs the script if the
-folder has no data. The commands only write definitions and proofs by evaluation of the checks
+folder has no data. A fifth, \texttt{klrw\_case?}, reads an export and suggests the Lean text
+of its case: the KLRW structure, the first state and the commands. The commands only write
+definitions and proofs by evaluation of the checks
 of this chapter; a mistake in a command, in the script or in a data file can make a check fail,
 but cannot make a false statement pass.
 

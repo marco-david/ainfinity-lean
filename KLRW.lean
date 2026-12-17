@@ -10,6 +10,7 @@ import KLRW.Basis.NormalWord
 import KLRW.Basis.Spanning
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
+import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.Export

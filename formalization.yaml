@@ -158,7 +158,8 @@ status:
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
-    missing, and state the theorems. Example: the complex for sl₄ and ω₂ is the complex
+    missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
+    suggests the Lean text of a case from an export. Example: the complex for sl₄ and ω₂ is the complex
     of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
     parameters 1 (checked by compiled evaluation, `native_decide`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
