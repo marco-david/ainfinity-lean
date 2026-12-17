@@ -71,13 +71,13 @@ lemma StrandColor.eq_black_or_eq_red (c : StrandColor) : c = .black ∨ c = .red
 
 lemma adjSwap_adjLeft_of_far {n : ℕ} {k l : Fin (n - 1)}
     (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) : adjSwap l (adjLeft k) = adjLeft k :=
-  adjSwap_apply_of_ne l (fun e => by have := congrArg Fin.val e; simp at this; omega)
-    (fun e => by have := congrArg Fin.val e; simp at this; omega)
+  adjSwap_apply_of_ne l (by simp only [ne_eq, Fin.ext_iff, val_adjLeft]; omega)
+    (by simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight]; omega)
 
 lemma adjSwap_adjRight_of_far {n : ℕ} {k l : Fin (n - 1)}
     (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) : adjSwap l (adjRight k) = adjRight k :=
-  adjSwap_apply_of_ne l (fun e => by have := congrArg Fin.val e; simp at this; omega)
-    (fun e => by have := congrArg Fin.val e; simp at this; omega)
+  adjSwap_apply_of_ne l (by simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight]; omega)
+    (by simp only [ne_eq, Fin.ext_iff, val_adjRight]; omega)
 
 /-- Swaps at distant crossings commute. -/
 lemma adjSwap_comm_of_far {n : ℕ} {k l : Fin (n - 1)} (h : k.val + 1 < l.val ∨ l.val + 1 < k.val)
@@ -103,7 +103,10 @@ lemma adjSwap_braid_of_ne {n : ℕ} (k : Fin (n - 2)) {p : Fin n}
     (h : p.val ≠ k ∧ p.val ≠ k + 1 ∧ p.val ≠ k + 2) :
     adjSwap (braidCrossLeft k) p = p ∧ adjSwap (braidCrossRight k) p = p := by
   refine ⟨adjSwap_apply_of_ne _ ?_ ?_, adjSwap_apply_of_ne _ ?_ ?_⟩ <;>
-    exact fun e => by simp [Fin.ext_iff] at e; omega
+    exact fun e => by
+      simp only [Fin.ext_iff, adjLeft_braidCrossLeft, adjRight_braidCrossLeft, val_braidLeft,
+        adjLeft_braidCrossRight, adjRight_braidCrossRight, val_braidMid, val_braidRight] at e
+      omega
 
 /-- A position of a braid is one of its three strands, or outside the braid. -/
 lemma braid_cases {n : ℕ} (k : Fin (n - 2)) (p : Fin n) :

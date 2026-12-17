@@ -74,7 +74,7 @@ lemma redIndex?_eq_some_iff {d : StrandData V numRed} {b : ℕ} :
 lemma swapAdj_ofFn {α : Type*} {n : ℕ} (k : Fin (n - 1)) (f : Fin n → α) :
     swapAdj k (List.ofFn f) = List.ofFn (f ∘ adjSwap k) := by
   refine List.ext_getElem? fun i => ?_
-  rw [getElem?_swapAdj _ _ _ (by simp; omega)]
+  rw [getElem?_swapAdj _ _ _ (by simp only [List.length_ofFn]; omega)]
   simp only [List.getElem?_ofFn, Function.comp_apply]
   by_cases hi : i < n
   · have hv : (adjSwap k ⟨i, hi⟩).val =
@@ -385,7 +385,9 @@ lemma _root_.KLRW.KLRWObject.bothRed_iff_isRedAt (k : Fin (P.numStrands - 1)) :
 lemma sameBlackAt_toList_eq_some_iff (k : Fin (P.numStrands - 1)) (i : V) :
     sameBlackAt M.toList k = some i ↔ M.SameBlack k i := by
   simp only [sameBlackAt, atCross_toList, SameBlack, AtCross]
-  cases M.strandSeq (adjLeft k) <;> cases M.strandSeq (adjRight k) <;> simp
+  cases M.strandSeq (adjLeft k) <;> cases M.strandSeq (adjRight k) <;>
+    simp only [Option.ite_none_right_eq_some, Option.some.injEq, StrandData.black.injEq,
+      reduceCtorEq, and_false, false_and, and_self]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> subst_vars <;> simp
 
 lemma sameBlackAt_toList_eq_none_iff (k : Fin (P.numStrands - 1)) :

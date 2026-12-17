@@ -77,7 +77,7 @@ lemma getElem?_swapAdj {α : Type*} (k : ℕ) (l : List α) (i : ℕ) (h : k + 1
     | a :: t, h =>
       rcases i with _ | i
       · simp [swapAdj]
-      · simp only [swapAdj, List.getElem?_cons_succ, ih t i (by simp at h; omega)]
+      · simp only [swapAdj, List.getElem?_cons_succ, ih t i (Nat.lt_of_succ_lt_succ h)]
         simp
 
 /-- `swapAdj k` is the identity on a list without the position `k + 1`. -/

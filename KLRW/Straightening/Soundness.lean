@@ -318,7 +318,7 @@ lemma braidHasCorrection_toList (M : KLRWObject P) (k : Fin (P.numStrands - 2)) 
     braidHasCorrection (Γ := Γ) M.toList k = true ↔ M.BraidHasCorrection k := by
   rw [KLRWObject.braidHasCorrection_iff, braidHasCorrection, atBraid_toList]
   rcases M.strandSeq (braidLeft k) with i | _ <;> rcases M.strandSeq (braidMid k) with j | _ <;>
-    rcases M.strandSeq (braidRight k) with i' | _ <;> simp <;> grind
+    rcases M.strandSeq (braidRight k) with i' | _ <;> grind
 
 lemma LocalRule.exists_wordRule_braid {a k b : ℕ}
     (hsub : toOps? P [.cross a, .cross k, .cross b] = some osub)
