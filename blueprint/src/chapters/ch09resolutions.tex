@@ -286,9 +286,9 @@ into a factorization through base states alone it would be long.
 \lean{KLRW.Certificate.isExactInDegree_of_all_passesThrough,
   KLRW.Certificate.isExactAt_of_checkStateReduction,
   KLRW.Certificate.isExactAt_of_checkStateReductionChain,
-  KLRW.Certificate.isExactAt_of_checkStateReductions,
+  KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions,
   KLRW.KLRWObject.toList_mem_of_coversAllStates}
-\label{KLRW.Certificate.isExactAt_of_checkStateReductions}
+\label{KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
 \leanok
 \uses{KLRW.Certificate.checkStateReduction,
   CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id,
@@ -309,7 +309,8 @@ on the chain.
 \end{proof}
 
 \begin{theorem}[The projective resolution of a certificate]
-\lean{KLRW.Certificate.isExactAt_of_checkStateWitness,
+\lean{KLRW.Certificate.RawCertificate.exists_projectiveResolution,
+  KLRW.Certificate.isExactAt_of_checkStateWitness,
   KLRW.Certificate.RawCertificate.projectiveResolution,
   KLRW.Certificate.RawCertificate.projectiveResolutionAt}
 \label{KLRW.Certificate.RawCertificate.projectiveResolution}
@@ -317,7 +318,7 @@ on the chain.
 \uses{KLRW.leftProjectiveResolutionOfViolated, KLRW.Certificate.checkDegreeZero,
   KLRW.Certificate.checkStateWitness, KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
   KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison,
-  KLRW.Certificate.isExactAt_of_checkStateReductions}
+  KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
 Let a certificate pass the check of Chapter~7 and \texttt{checkDegreeZero}, and let every state
 have a witness that passes its check, or a reduction to states with such witnesses that passes
 its check. Then the complex $P_\bullet$ of the certificate is a projective resolution of
@@ -331,14 +332,26 @@ Theorem~\ref{KLRW.leftProjectiveResolutionOfViolated} at the violated objects. H
 is \texttt{checkDegreeZero}.
 \end{proof}
 
-The witnesses and the reductions are computed by \texttt{scripts/klrw\_homotopy.py}, by integer
-linear algebra on the pieces of fixed degree of the complexes of morphisms and of the algebra,
-and written as JSON. Lean reads them
+In Lean the conclusion reads: there is a projective resolution of $A e_X / A f A e_X$ whose
+complex is $P_\bullet$. (The type of projective resolutions of a module says nothing about the
+complex: every module has a projective resolution.)
+
+The witnesses and the reductions are computed by \texttt{scripts/klrw\_homotopy.py}, by linear
+algebra over $\mathbb{Z}$ or $\mathbb{Q}$ on the pieces of fixed degree of the complexes of
+morphisms and of the algebra, and written as JSON. Lean reads them
 (\texttt{KLRW/Certificate/Json.lean}); the reader is not trusted either, since its output is
-checked.
+checked. Three commands (\texttt{KLRW/Certificate/Command.lean}) do the steps:
+\texttt{klrw\_certificate} reads a complex exported by \texttt{klrw\_project} and checks it as
+in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
+\texttt{klrw\_resolution} reads the reductions and states the theorem. A fourth,
+\texttt{klrw\_resolve}, does all of this for a folder of data, and first runs the script if the
+folder has no data. The commands only write definitions and proofs by evaluation of the checks
+of this chapter; a mistake in a command, in the script or in a data file can make a check fail,
+but cannot make a false statement pass.
 
 \begin{theorem}[The resolution for $\mathfrak{sl}_4$ and $\omega_2$]
-\lean{KLRW.Certificate.Sl4Omega2.projectiveResolution,
+\lean{KLRW.Certificate.Sl4Omega2.exists_projectiveResolution,
+  KLRW.Certificate.Sl4Omega2.projectiveResolution,
   KLRW.Certificate.Sl4Omega2.isExactAt_cert,
   KLRW.Certificate.Sl4Omega2.projectiveResolution_complex}
 \label{KLRW.Certificate.Sl4Omega2.projectiveResolution}
@@ -365,25 +378,39 @@ $180$ states, and a comparison with the Koszul complex is needed at the two othe
 $28$ witnesses and $152$ reductions takes about a fifth of the time of checking $180$
 witnesses.
 
+\section{Larger cases, outside the build}
+
+The number of states grows quickly with the number of strands: the next cases,
+$\mathfrak{sl}_5$ with $\omega_2$ and $\mathfrak{so}_8$ with $\omega_1$, have $5040$ states.
+For both, the complex is checked in the build (Chapter~7), and the witnesses and reductions
+have been computed and pass the checks of this chapter, which gives a projective resolution in
+the same form as Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. These checks
+are not part of the build: the data is several hundred MB, and the checks were run in a copy of
+the project in which the code of the checks is compiled (with the Lake option
+\texttt{precompileModules}); without it they take several hours. The data and the modules that
+check it are stored compressed in the repository (\texttt{data/README.md} has the commands and
+the numbers).
+
+\begin{itemize}
+\item $\mathfrak{sl}_5$ with $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$
+($692$ summands, $4847$ components): witnesses at $143$ base states ($142$ contracting homotopies and one
+comparison with the Koszul complex, at the cup state) and a chain of $4897$ reductions.
+\item $\mathfrak{so}_8$ with $\omega_1$, over $\mathbb{Q}$ with all parameters equal to $1$
+($554$ summands, $3888$ components): witnesses at $124$ base states ($123$ contracting
+homotopies and one comparison with the Koszul complex, at the cup state) and a chain of $4916$
+reductions. Some components of the complex have the coefficient $\pm\frac12$, so this complex
+is not defined over $\mathbb{Z}$. The other two minuscule weights of $D_4$, $\omega_3$ and
+$\omega_4$, are exchanged with $\omega_1$ by the automorphisms of the Dynkin diagram, so they
+give the same computation up to renaming the colours; this symmetry is not formalized.
+\end{itemize}
+
 \section{What is not formalized yet}
 
 The module $A e_X / A f A e_X$ is stated as the left ideal generated by $e_X$ in $A / A f A$; it
 is not yet identified with the cup module of the project, which is being defined in the same
 way. That the resolution is minimal and linear is not stated: the complex is graded
-(Chapter~7), but the grading of the modules $P_n$ is not formalized. The example is over
-$\mathbb{Z}$ with all parameters equal to $1$; for other parameters the data would have to be
-computed with parameters. The number of states grows quickly with the number of strands: the
-next cases, $\mathfrak{sl}_5$ with $\omega_2$ and $\mathfrak{so}_8$ with $\omega_1$, have
-$5040$ states. With the reductions, the script finds $143$ and $124$ base states for them.
-
-For $\mathfrak{sl}_5$ with $\omega_2$ the witnesses at all $143$ base states ($142$ contracting
-homotopies and one comparison with the Koszul complex, at the cup state) and the chain of
-$4897$ reductions have been computed, and the checks of this chapter accept them. This was done
-in a copy of the project in which the checks run as compiled code; it gives a projective
-resolution in the same form as
-Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. It is not part of the
-build: the data is $348$ MB, and the check takes about $90$ minutes of computation with compiled
-code and several hours without. The data and the modules that check it are stored compressed
-in the repository (\texttt{data/sl5\_omega2.tar.xz}). For $\mathfrak{so}_8$ with $\omega_1$
-some components of the exported complex have the coefficient $\pm\frac12$, so this case is not
-defined over $\mathbb{Z}$; the script and the readers of the data work over $\mathbb{Z}$ only.
+(Chapter~7), but the grading of the modules $P_n$ is not formalized. The examples have all
+parameters equal to $1$; for other parameters the data would have to be computed with
+parameters. Exactness is proved over the ring of the data ($\mathbb{Z}$ or $\mathbb{Q}$); the
+complex itself has a base change to every ring (Chapter~7), but that the base change is still
+a resolution is not formalized.

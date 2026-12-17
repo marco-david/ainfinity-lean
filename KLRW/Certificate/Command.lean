@@ -369,7 +369,8 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     `native_decide` axioms: those of the witnesses, of the chain of reductions and of the test
     that all states are covered. -/
     theorem $(mkIdent `isExactAt_cert) (Y : KLRWObject $P) : RawCertificate.IsExactAt $hc Y :=
-      isExactAt_of_checkStateReductions $isExactAtStates $checkChain $isValid $covers Y)
+      RawCertificate.isExactAt_of_checkStateReductions $isExactAtStates $checkChain $isValid
+        $covers Y)
 
 /-- The declaration `cupObject_toList` of `klrw_resolution`: the first summand of the
 certificate sits at the state of `cupObject`. The kernel evaluates this if it can evaluate the
@@ -429,7 +430,8 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
     certificate, if they have any. -/
     theorem $(mkIdent `exists_projectiveResolution) :
         ∃ R : ProjectiveResolution $module, R.complex = $leftComplex :=
-      ⟨$resolution, $complex⟩)
+      RawCertificate.exists_projectiveResolution $hc $checkDegreeZero $isExactAt
+        $(mkIdent `cupObject_toList))
 
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
 shows that the complex of the certificate of the proof `hc : cert.check θ P fuel = true` is a

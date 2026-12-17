@@ -541,10 +541,10 @@ alignment:
       note: >-
         A certificate that passes `KLRW.Certificate.RawCertificate.check` and
         `KLRW.Certificate.checkDegreeZero`, with exactness at all states
-        (`KLRW.Certificate.isExactAt_of_checkStateReductions`), is a projective
+        (`KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions`), is a projective
         resolution of A e_X / A f A e_X. No axiom beyond the three standard ones.
     - source: "Blueprint, Theorem (Soundness of the reduction check)"
-      lean: "KLRW.Certificate.isExactAt_of_checkStateReductions"
+      lean: "KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions"
       module: "KLRW.Certificate.StateReduction"
       status: "proved"
       note: >-

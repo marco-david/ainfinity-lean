@@ -45,9 +45,9 @@ through arbitrary earlier states, for a state that is not violated (where exactn
 
 * `KLRW.Certificate.isExactAt_of_checkStateReduction`: soundness of the check of a reduction.
 * `KLRW.Certificate.isExactAt_of_checkStateReductionChain`: soundness of the check of a chain.
-* `KLRW.Certificate.isExactAt_of_checkStateReductions`: exactness at every object, from checked
-  witnesses at the base states and a checked chain of reductions of all other states
-  (`KLRW.Straightening.coversAllStates`).
+* `KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions`: exactness at every
+  object, from checked witnesses at the base states and a checked chain of reductions of all
+  other states (`KLRW.Straightening.coversAllStates`).
 
 The checks are Boolean functions. This file does not evaluate them; a file that evaluates them
 with `native_decide` must say so (see `AGENTS.md`).
@@ -58,6 +58,11 @@ with `native_decide` must say so (see `AGENTS.md`).
 namespace KLRW.Certificate
 
 open CategoryTheory CategoryTheory.IdempotentSumComplex KLRW.Straightening
+
+/-- An element of the table made from a list is in the list. -/
+lemma _root_.Std.HashSet.mem_of_mem_ofList {α : Type*} [BEq α] [LawfulBEq α] [Hashable α]
+    {l : List α} {a : α} (h : a ∈ Std.HashSet.ofList l) : a ∈ l :=
+  List.contains_iff_mem.1 (Std.HashSet.mem_ofList.1 h)
 
 variable {S V : Type*} {numRed : ℕ}
 
@@ -78,11 +83,6 @@ def acyclicStates (ws : List (RawStateWitness S V numRed)) : List (List (StrandD
     match w with
     | .homotopy hom => some hom.state
     | .comparison _ => none
-
-/-- The acyclic states of a list of lists of witnesses. -/
-lemma acyclicStates_flatten (wss : List (List (RawStateWitness S V numRed))) :
-    acyclicStates wss.flatten = (wss.map acyclicStates).flatten :=
-  List.filterMap_flatten
 
 /-- Whether a raw word passes through a state that satisfies the test `base`: the state reached
 after some of its first generators (none, or all of them, included) does. -/
@@ -281,7 +281,7 @@ theorem isExactAt_of_checkStateReductionChain {reds : List (RawStateReduction S 
 
 end Chain
 
-section Reduction
+section Witnesses
 
 variable {ws : List (RawStateWitness S V numRed)}
   (hws : ∀ w ∈ ws, checkStateWitness θ P fuel cert w = true)
@@ -305,7 +305,7 @@ lemma isExactAt_of_mem_map_state {Z : KLRWObject P} (hZ : Z.toList ∈ ws.map (�
   obtain ⟨w, hw, hwZ⟩ := List.mem_map.1 hZ
   exact isExactAt_of_checkStateWitness hcert hwZ.symm (hws w hw)
 
-end Reduction
+end Witnesses
 
 section States
 
@@ -366,7 +366,7 @@ reductions `reds` pass `checkStateReductionChain`, starting from these states. I
 states and the states of the reductions are all the states with the strands of a valid state
 `st` (`coversAllStates`), then the complexes of morphisms from all objects into the complex of
 the certificate are exact. -/
-theorem isExactAt_of_checkStateReductions [Hashable V]
+theorem RawCertificate.isExactAt_of_checkStateReductions [Hashable V]
     {base acyclic : List (List (StrandData V numRed))}
     (hbase : cert.IsExactAtStates hcert base acyclic)
     {reds : List (RawStateReduction S V numRed)}
@@ -375,15 +375,12 @@ theorem isExactAt_of_checkStateReductions [Hashable V]
     {st : List (StrandData V numRed)} (hst : RawState.IsValid P st = true)
     (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)
     (Y : KLRWObject P) : cert.IsExactAt hcert Y := by
-  have hmem := fun {l : List (List (StrandData V numRed))} {Z : KLRWObject P}
-      (hZ : Z.toList ∈ Std.HashSet.ofList l) =>
-    List.contains_iff_mem.1 (Std.HashSet.mem_ofList.1 hZ)
   rcases List.mem_append.1 (Y.toList_mem_of_coversAllStates hst hcover) with hY | hY
   · exact hbase.isExactAt Y hY
   · obtain ⟨r, hr, hrY⟩ := List.mem_map.1 hY
     exact isExactAt_of_checkStateReductionChain hcert hreds
-      (fun Z hZ n => hbase.isExactInDegree Z (hmem hZ) n)
-      (fun Z hZ n => (hbase.isExactAt Z (hmem hZ)).1 n) hr hrY.symm
+      (fun Z hZ n => hbase.isExactInDegree Z (Std.HashSet.mem_of_mem_ofList hZ) n)
+      (fun Z hZ n => (hbase.isExactAt Z (Std.HashSet.mem_of_mem_ofList hZ)).1 n) hr hrY.symm
 
 end States
 
