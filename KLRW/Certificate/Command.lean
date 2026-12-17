@@ -6,9 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Export
-public import Lean.Elab.Command
-public import Lean.Elab.BuiltinNotation
-public import Lean.PrettyPrinter
+public meta import Lean.Elab.Command
+public meta import Lean.PrettyPrinter
 
 /-! # Commands that assemble the projective resolution of a certificate
 
@@ -26,14 +25,16 @@ The other commands take such a proof `hc`, and read the certificate, the paramet
 structure and the fuel from its type.
 
 * `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs the
-  solver if the directory `Dir` has no data yet, and then uses the next two commands. It
-  defines the projective resolution `projectiveResolution`.
+  solver if the directory `Dir` has no data yet, and then uses the next two commands. Its
+  result is the theorem `exists_projectiveResolution`: the complex of projective left modules
+  of the certificate is a projective resolution.
 * `klrw_witnesses "states.json" for hc` reads a file of witnesses. It defines `witnesses`, the
   lists `states` and `acyclic` of their states, and proves
   `isExactAtStates : cert.IsExactAtStates hc states acyclic`.
 * `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
   takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` and the state `st` of the first
-  summand. It defines, among others, `isExactAt_cert` and `projectiveResolution`.
+  summand. It defines, among others, `isExactAt_cert`, `projectiveResolution` and
+  `exists_projectiveResolution`.
 
 A small case needs `klrw_resolve` only (`KLRW/Certificate/Sl4Omega2/Resolution.lean`). For a
 large one, each file of witnesses gets a module of its own with `klrw_witnesses`, so that Lake
@@ -43,17 +44,31 @@ modules (`--lean-prefix`). File names are relative to the Lean file.
 The commands declare their names in the current namespace, so each use needs a namespace of its
 own.
 
+## What is trusted
+
+Nothing about the files: every theorem is about the data that Lean read, and that data passes a
+check whose soundness is proved. A file that cannot be read gives empty data, which fails a
+check (for a certificate: `cert_summands_length`, which states the number of summands that the
+command counted in the file).
+
 **The checks are evaluated in compiled code** (`native_decide`): every theorem that these
 commands prove, and every declaration that depends on one, depends on an axiom that
-`native_decide` adds for it, that is, on the correctness of the Lean compiler. The module that
-uses the commands needs `meta import`s of this file and of the files that define the
-certificate, the parameters and the structure.
+`native_decide` adds for it, that is, on the correctness of the Lean compiler.
+
+## Imports
+
+A module that uses the commands needs `meta import KLRW.Certificate.Command`, which makes the
+compiled code of the checks available, and a `meta import` of every module that defines a
+constant or an instance of its own that the checks evaluate: the Dynkin diagram and its
+decidable adjacency (`KLRW.Certificate.TypeA`, `KLRW.Certificate.TypeD`), and the module of the
+certificate and of the KLRW structure, if they are not defined in the same module. A missing
+one shows as "... is not accessible here" or "could not find native implementation".
 
 Lake does not track the data files: a module is rebuilt when its source changes, not when its
 data does. The modules that the solver writes record a hash of their data for this reason.
 -/
 
-public section
+public meta section
 
 namespace KLRW.Certificate
 
@@ -61,7 +76,7 @@ open Lean Elab Command Meta KLRW.Straightening CategoryTheory
 
 /-- The parts of the type `cert.check θ P fuel = true` of a proof, as syntax for the
 declarations that the commands generate. -/
-meta structure CheckSyntax where
+structure CheckSyntax where
   /-- The coefficient ring. -/
   ring : Term
   /-- The number `n` of vertices: the type of vertices is `Fin n`. -/
@@ -76,38 +91,59 @@ meta structure CheckSyntax where
   fuel : Term
   /-- The certificate. -/
   cert : Term
+  /-- Whether the kernel can evaluate the certificate: not if it is read from a file
+  (`certificateOfExport`), and not if its definition is not visible. -/
+  kernelCert : Bool
 
-/-- Syntax for an expression: a constant by its name, and any other expression with its type,
-so that the syntax elaborates to the expression again. -/
-meta def termOfExpr (e : Expr) : MetaM Term := do
+/-- Syntax for an expression: a constant by its name, and any other expression printed with its
+type, in full (`pp.all`) or, if that fails, as usual. The syntax is tested: it elaborates to
+the expression again, up to definitional equality. -/
+def termOfExpr (e : Expr) : TermElabM Term := do
   if let .const n _ := e then return mkCIdent n
-  `(($(← PrettyPrinter.delab e) : $(← PrettyPrinter.delab (← inferType e))))
+  let type ← inferType e
+  for full in [true, false] do
+    let stx ← withOptions (·.setBool `pp.all full) do
+      `(($(← PrettyPrinter.delab e) : $(← PrettyPrinter.delab type)))
+    let same ← try withoutModifyingState <| Term.withoutErrToSorry do
+        isDefEq (← Term.elabTermAndSynthesize stx none) e
+      catch _ => pure false
+    if same then return stx
+  throwError "cannot write{indentExpr e}\nas syntax: define it as a constant, and use the constant"
 
 /-- A natural number literal as a number. -/
-meta def natOfExpr (e : Expr) : MetaM ℕ := do
+def natOfExpr (e : Expr) : MetaM ℕ := do
   let e ← instantiateMVars e
   if let some n := e.nat? then return n
   let some n := (← whnf e).rawNatLit? | throwError "{e} is not a numeral"
   return n
 
+/-- The number `n`, for a type of vertices `Fin n`. -/
+def numVerticesOfType (V : Expr) : MetaM ℕ := do
+  let some n := (← whnfR V).app1? ``Fin | throwError "the type {V} of vertices is not `Fin n`"
+  natOfExpr n
+
+/-- Whether the kernel can evaluate a certificate: it is a constant whose definition is visible
+and does not read a file with `certificateOfExport`. -/
+def isKernelCertificate (cert : Expr) : MetaM Bool := do
+  let .const n _ := cert | return false
+  let some value := (← getConstInfo n).value? | return false
+  return (value.find? (·.isConstOf ``certificateOfExport)).isNone
+
 /-- Read the parts of the type of a proof of `cert.check θ P fuel = true`. -/
-meta def CheckSyntax.ofProof (hc : Term) : TermElabM CheckSyntax := do
+def CheckSyntax.ofProof (hc : Term) : TermElabM CheckSyntax := do
   let e ← Term.elabTerm hc none
   Term.synthesizeSyntheticMVarsNoPostponing
   let type ← instantiateMVars (← inferType e)
   let some (_, lhs, _) := type.eq? | throwError "{hc} does not prove an equation"
   let (``RawCertificate.check, #[S, V, numRed, _, _, _, _, _, _, θ, P, fuel, cert]) :=
     lhs.getAppFnArgs | throwError "{hc} does not prove `cert.check θ P fuel = true`"
-  let some n := (← whnfR V).app1? ``Fin | throwError "the type {V} of vertices is not `Fin n`"
-  let numVertices ← natOfExpr n
-  let numRed ← natOfExpr numRed
-  return ⟨← PrettyPrinter.delab S, numVertices, numRed, ← termOfExpr θ, ← termOfExpr P,
-    ← termOfExpr fuel, ← termOfExpr cert⟩
+  return ⟨← termOfExpr S, ← numVerticesOfType V, ← natOfExpr numRed, ← termOfExpr θ,
+    ← termOfExpr P, ← termOfExpr fuel, ← termOfExpr cert, ← isKernelCertificate cert⟩
 
 /-- The coefficient ring, the number `n` of vertices (the type of vertices is `Fin n`) and the
 number of red strands of parameters `θ : KLRWParams S Γ` and a structure
 `P : KLRWStructure Γ numRed`. -/
-meta def ringAndSizes (θ P : Term) : TermElabM (Term × ℕ × ℕ) := do
+def ringAndSizes (θ P : Term) : TermElabM (Term × ℕ × ℕ) := do
   let eθ ← Term.elabTerm θ none
   let eP ← Term.elabTerm P none
   Term.synthesizeSyntheticMVarsNoPostponing
@@ -116,11 +152,21 @@ meta def ringAndSizes (θ P : Term) : TermElabM (Term × ℕ × ℕ) := do
   let (``KLRWStructure, #[V, _, numRed]) :=
     (← whnfR (← instantiateMVars (← inferType eP))).getAppFnArgs
     | throwError "{P} is not of type `KLRWStructure Γ numRed`"
-  let some n := (← whnfR V).app1? ``Fin | throwError "the type {V} of vertices is not `Fin n`"
-  return (← PrettyPrinter.delab S, ← natOfExpr n, ← natOfExpr numRed)
+  return (← termOfExpr S, ← numVerticesOfType V, ← natOfExpr numRed)
+
+/-- The text of the file `file`, whose name is relative to the directory of the Lean file. -/
+def readDataFile (file : String) : CommandElabM String := do
+  let some dir := (System.FilePath.mk (← getFileName)).parent
+    | throwError "cannot find the directory of the source file"
+  try IO.FS.readFile (dir / file) catch e => throwError "cannot read {file}: {e.toMessageData}"
+
+/-- The result of reading the file `file`, or an error that names the file. -/
+def ofReadResult {α : Type} (file : String) : Except String α → CommandElabM α
+  | .ok a => pure a
+  | .error e => throwError "{file}: {e}"
 
 /-- The number of summands of the complex of an export of `klrw_project`. -/
-meta def exportSummandCount (text : String) : Except String ℕ := do
+def exportSummandCount (text : String) : Except String ℕ := do
   return (← (← (← Json.parse text).getObjVal? "summands").getArr?).size
 
 /-- `klrw_certificate "export.json" for P with θ` reads the complex of the export
@@ -130,17 +176,22 @@ for the KLRW structure `P` and the parameters `θ`, and checks it. The type of v
 current namespace:
 
 * `cert`: the certificate (`certificateOfExport`), and `fuel`, the fuel of the straightening;
-* `cert_summands_length`: the number of summands of the certificate;
+* `cert_summands_length`: the certificate has as many summands as the file. An export that
+  cannot be read gives the empty certificate, which passes the check, so this theorem is what
+  shows that the export was read;
 * `check_cert : cert.check θ P fuel = true`;
 * `complex`: the chain complex of formal direct summands of the KLRW category.
+
+The export gives the parameters of each term as a monomial, which is not read: the certificate
+is the complex at the parameters `1` (`KLRW/Certificate/Export.lean`), and the check is
+meaningful for `θ = KLRWParams.one S Γ`. The export does not say which structure it is for:
+the check shows that the states of the summands are states of `P`.
 
 The two theorems are compiled evaluations: each depends on an axiom that `native_decide` adds
 for it, and so does `complex`. -/
 elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => do
   let (ring, numVertices, numRed) ← liftTermElabM (ringAndSizes θ P)
-  let some dir := (System.FilePath.mk (← getFileName)).parent
-    | throwError "cannot find the directory of the source file"
-  let count ← IO.ofExcept (exportSummandCount (← IO.FS.readFile (dir / file.getString)))
+  let count ← ofReadResult file.getString (exportSummandCount (← readDataFile file.getString))
   let n := Syntax.mkNatLit numVertices
   let numRed := Syntax.mkNatLit numRed
   let cert := mkIdent `cert
@@ -154,8 +205,8 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
     /-- The fuel for each straightening. -/
     def $fuel : ℕ := 100000
 
-    /-- The number of summands of the certificate. This is a compiled evaluation: it depends on
-    an axiom that `native_decide` adds for it. -/
+    /-- The certificate has as many summands as the export, so the export was read. This is a
+    compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
     theorem $(mkIdent `cert_summands_length) :
         ($cert).summands.length = $(Syntax.mkNatLit count) := by
       native_decide
@@ -172,21 +223,26 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
       RawCertificate.toChainComplexOfCheck $θ $P $fuel $cert $check))
 
 /-- The states of the witnesses of a JSON file of witnesses (`KLRW/Certificate/Json.lean`), as
-lists of integers: the states of the contracting homotopies, and the states of the comparisons
-with the Koszul complex. -/
-meta def witnessStrands (text : String) : Except String (List (List ℤ) × List (List ℤ)) := do
+lists of integers, in the order of the file: the states of all witnesses, and the states of the
+contracting homotopies. -/
+def witnessStrands (text : String) : Except String (List (List ℤ) × List (List ℤ)) := do
   let objects ← (← (← Json.parse text).getObjVal? "states").getArr?
-  let strands (kind : String) : Except String (List (List ℤ)) :=
-    (objects.toList.filter fun o => (o.getObjVal? "kind" >>= Json.getStr?) == .ok kind).mapM
-      fun o => do (← (← o.getObjVal? "strands").getArr?).toList.mapM Json.getInt?
-  return (← strands "homotopy", ← strands "comparison")
+  let states ← objects.toList.mapM fun o => do
+    let strands : List ℤ ← fromJson? (← o.getObjVal? "strands")
+    pure (← (← o.getObjVal? "kind").getStr?, strands)
+  return (states.map (·.2), (states.filter (·.1 == "homotopy")).map (·.2))
 
-/-- Syntax for a list of states, each a list of integers: `i ≥ 0` is the black strand labeled by
-the vertex `i`, and `-(m + 1)` is the red strand `m`. -/
-meta def stateListTerm (states : List (List ℤ)) : CommandElabM Term := do
-  let strand (i : ℤ) : CommandElabM Term :=
-    if 0 ≤ i then `(StrandData.black $(Syntax.mkNatLit i.toNat))
-    else `(StrandData.red $(Syntax.mkNatLit (-i - 1).toNat))
+/-- Syntax for a list of states of `numRed` red strands and black strands labeled in `Fin n`,
+each a list of integers: `i ≥ 0` is the black strand labeled by the vertex `i`, and `-(m + 1)`
+is the red strand `m`. -/
+def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Term := do
+  let strand (i : ℤ) : CommandElabM Term := do
+    if 0 ≤ i then
+      unless i.toNat < n do throwError "the data has a black strand labeled {i}, not in `Fin {n}`"
+      `(StrandData.black $(Syntax.mkNatLit i.toNat))
+    else
+      unless (-i - 1).toNat < numRed do throwError "the data has the red strand {-i - 1}"
+      `(StrandData.red $(Syntax.mkNatLit (-i - 1).toNat))
   let states ← states.toArray.mapM fun st => do `([$(← st.toArray.mapM strand),*])
   `([$states,*])
 
@@ -200,13 +256,12 @@ meta def stateListTerm (states : List (List ℤ)) : CommandElabM Term := do
 * `isExactAtStates : cert.IsExactAtStates hc states acyclic`.
 
 The theorem evaluates `checkStateWitnesses` in compiled code: it depends on an axiom that
-`native_decide` adds for it. -/
+`native_decide` adds for it. This check includes that the two explicit lists are the lists of
+states of `witnesses`. -/
 elab "klrw_witnesses " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
-  let some dir := (System.FilePath.mk (← getFileName)).parent
-    | throwError "cannot find the directory of the source file"
-  let (homotopies, comparisons) ←
-    IO.ofExcept (witnessStrands (← IO.FS.readFile (dir / file.getString)))
+  let (all, homotopies) ←
+    ofReadResult file.getString (witnessStrands (← readDataFile file.getString))
   let ring := ctx.ring
   let n := Syntax.mkNatLit ctx.numVertices
   let numRed := Syntax.mkNatLit ctx.numRed
@@ -220,10 +275,11 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
 
     /-- The states of the witnesses. -/
     def $states : List (List (StrandData (Fin $n) $numRed)) :=
-      $(← stateListTerm (homotopies ++ comparisons))
+      $(← stateListTerm ctx.numVertices ctx.numRed all)
 
     /-- The states of the witnesses that are contracting homotopies. -/
-    def $acyclic : List (List (StrandData (Fin $n) $numRed)) := $(← stateListTerm homotopies)
+    def $acyclic : List (List (StrandData (Fin $n) $numRed)) :=
+      $(← stateListTerm ctx.numVertices ctx.numRed homotopies)
 
     /-- The complexes of morphisms are exact at the states of the witnesses. The check of the
     witnesses is a compiled evaluation: this depends on an axiom that `native_decide` adds for
@@ -233,55 +289,32 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
       RawCertificate.isExactAtStates_of_checkStateWitnesses $hc (ws := $witnesses)
         (by native_decide)))
 
-/-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
-assembles the projective resolution of the certificate of the proof
-`hc : cert.check θ P fuel = true`. Here `st` is the state of the first summand of the
-certificate, the `Mᵢ` are the namespaces of uses of `klrw_witnesses`, and the two JSON files,
-next to the Lean file, hold the reductions of the other states and the factorizations of the
-differential in degree `0`. It declares, in the current namespace:
-
-* `cupObject`: the object of the state `st`, and `cupObject_toList`: it is the object of the
-  first summand;
-* `factorizations`, `reductions`: the data of the two files;
-* `baseStates`, `acyclicBaseStates`: the states of all witnesses;
-* `isExactAt_cert`: the complexes of morphisms from all objects are exact;
-* `projectiveResolution`: the complex of projective left modules of the certificate is a
-  projective resolution of the left ideal generated by `e_X` in `A / A f A`, where `X` is
-  `cupObject` and `f` is the violated idempotent; and `projectiveResolution_complex`.
-
-The checks `checkDegreeZero`, `checkStateReductionChain` and `coversAllStates` are evaluated in
-compiled code: the theorems depend on the axioms that `native_decide` adds for them, and on
-those of the witnesses. -/
-elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,* "]"
-    " with " reductionFile:str factorizationFile:str : command => do
-  let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
+/-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
+check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
+def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident)
+    (reductionFile factorizationFile : StrLit) : CommandElabM Command := do
   let (ring, θ, P, fuel, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.fuel, ctx.cert)
   let n := Syntax.mkNatLit ctx.numVertices
   let numRed := Syntax.mkNatLit ctx.numRed
   let field (c : Ident) (x : Name) : Ident := mkIdentFrom c (c.getId ++ x)
-  let pairs ← chunks.getElems.mapM fun c => `(($(field c `states), $(field c `acyclic)))
-  let exact ← chunks.getElems.foldrM (init := ← `(fun _ h => nomatch h)) fun c proof =>
+  let pairs ← chunks.mapM fun c => `(($(field c `states), $(field c `acyclic)))
+  let exact ← chunks.foldrM (init := ← `(fun _ h => nomatch h)) fun c proof =>
     `(List.forall_mem_cons.2 ⟨$(field c `isExactAtStates), $proof⟩)
   let isValid := mkIdent `isValid_cupState
-  let cupObject := mkIdent `cupObject
   let factorizations := mkIdent `factorizations
   let reductions := mkIdent `reductions
   let baseChunks := mkIdent `baseChunks
   let baseStates := mkIdent `baseStates
   let acyclicBaseStates := mkIdent `acyclicBaseStates
-  let checkDegreeZero := mkIdent `checkDegreeZero_cert
   let isExactAtStates := mkIdent `isExactAtStates_baseStates
   let checkChain := mkIdent `checkStateReductionChain_reductions
   let covers := mkIdent `coversAllStates_baseStates_reductions
-  let isExactAt := mkIdent `isExactAt_cert
-  let toList := mkIdent `cupObject_toList
-  let resolution := mkIdent `projectiveResolution
-  elabCommand (← `(
+  `(
     /-- The state of the first summand of the certificate is a state of the structure. -/
     theorem $isValid : RawState.IsValid $P $st = true := by decide +kernel
 
     /-- The object of the first summand of the certificate. -/
-    def $cupObject : KLRWObject $P := KLRWObject.ofList $st $isValid
+    def $(mkIdent `cupObject) : KLRWObject $P := KLRWObject.ofList $st $isValid
 
     /-- The factorizations through violated states of the entries of the differential from
     degree `1` to degree `0`, read from the data file. -/
@@ -290,7 +323,8 @@ elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,
 
     /-- The certificate passes `checkDegreeZero`. This is a compiled evaluation: it depends on
     an axiom that `native_decide` adds for it. -/
-    theorem $checkDegreeZero : checkDegreeZero $θ $P $fuel $cert $factorizations = true := by
+    theorem $(mkIdent `checkDegreeZero_cert) :
+        checkDegreeZero $θ $P $fuel $cert $factorizations = true := by
       native_decide
 
     /-- The reductions of the other states to the base states, read from the data file. -/
@@ -334,78 +368,168 @@ elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,
     exact in positive degrees, and in degree `0` at the violated objects. This depends on
     `native_decide` axioms: those of the witnesses, of the chain of reductions and of the test
     that all states are covered. -/
-    theorem $isExactAt (Y : KLRWObject $P) : RawCertificate.IsExactAt $hc Y :=
-      isExactAt_of_checkStateReductions $isExactAtStates $checkChain $isValid $covers Y
+    theorem $(mkIdent `isExactAt_cert) (Y : KLRWObject $P) : RawCertificate.IsExactAt $hc Y :=
+      isExactAt_of_checkStateReductions $isExactAtStates $checkChain $isValid $covers Y)
 
-    /-- The first summand of the certificate sits at the state `st`. If the kernel cannot
-    evaluate the certificate (one that is read from a file), this is a compiled evaluation, and
-    depends on an axiom that `native_decide` adds for it. -/
-    theorem $toList : ($cupObject).toList =
-        (($cert).summands[0]'(length_pos_of_checkDegreeZero $checkDegreeZero)).state := by
+/-- The declaration `cupObject_toList` of `klrw_resolution`: the first summand of the
+certificate sits at the state of `cupObject`. The kernel evaluates this if it can evaluate the
+certificate. -/
+def resolutionFirstSummand (ctx : CheckSyntax) : CommandElabM Command := do
+  let name := mkIdent `cupObject_toList
+  let cupObject := mkIdent `cupObject
+  let statement ← `(($cupObject).toList = (($(ctx.cert)).summands[0]'(length_pos_of_checkDegreeZero
+    $(mkIdent `checkDegreeZero_cert))).state)
+  if ctx.kernelCert then `(
+    /-- The first summand of the certificate sits at the state of `cupObject` (evaluated by the
+    kernel). -/
+    theorem $name : $statement := by
       rw [$cupObject:ident, KLRWObject.toList_ofList]
-      first | decide +kernel | native_decide
+      decide +kernel)
+  else `(
+    /-- The first summand of the certificate sits at the state of `cupObject`. The kernel cannot
+    evaluate this certificate, so this is a compiled evaluation: it depends on an axiom that
+    `native_decide` adds for it. -/
+    theorem $name : $statement := by
+      rw [$cupObject:ident, KLRWObject.toList_ofList]
+      native_decide)
 
-    /-- **The projective resolution of the certificate.** The complex of projective left
-    modules of the certificate is a projective resolution of the left ideal generated by `e_X`
-    in `A / A f A`, for the object `X = cupObject` and the violated idempotent `f`. This depends
-    on `native_decide` axioms: those of `isExactAt_cert` and of `checkDegreeZero_cert`, and
-    those of `cupObject_toList` and of the check of the certificate, if they have any. -/
-    noncomputable def $resolution :
-        ProjectiveResolution (ModuleCat.of (KLRWAlg $θ $P)
-          (Submodule.span (KLRWAlg $θ $P)
-            {(Submodule.Quotient.mk (idemMorph $θ $cupObject) :
-              KLRWAlg $θ $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ:term $P:term}).asIdeal)})) :=
-      RawCertificate.projectiveResolutionAt $hc $checkDegreeZero $isExactAt $toList
+/-- The last declarations of `klrw_resolution`: the projective resolution, and the theorem that
+the complex of the certificate is a projective resolution. -/
+def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (θ, P, fuel, cert) := (ctx.params, ctx.struct, ctx.fuel, ctx.cert)
+  let checkDegreeZero := mkIdent `checkDegreeZero_cert
+  let isExactAt := mkIdent `isExactAt_cert
+  let resolution := mkIdent `projectiveResolution
+  let complex := mkIdent `projectiveResolution_complex
+  let module ← `(ModuleCat.of (KLRWAlg $θ $P) (Submodule.span (KLRWAlg $θ $P)
+    {(Submodule.Quotient.mk (idemMorph $θ $(mkIdent `cupObject)) :
+      KLRWAlg $θ $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ:term $P:term}).asIdeal)}))
+  let leftComplex ←
+    `(leftChainComplex (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc))
+  `(
+    /-- A projective resolution of the left ideal generated by `e_X` in `A / A f A`, for the
+    object `X = cupObject` and the violated idempotent `f`, whose complex is the complex of
+    projective left modules of the certificate (`projectiveResolution_complex`). Its type alone
+    says little, since every module has a projective resolution: the result is
+    `exists_projectiveResolution`. This depends on `native_decide` axioms: see there. -/
+    noncomputable def $resolution : ProjectiveResolution $module :=
+      RawCertificate.projectiveResolutionAt $hc $checkDegreeZero $isExactAt
+        $(mkIdent `cupObject_toList)
 
     /-- The complex of `projectiveResolution` is the complex of projective left modules of the
     certificate. -/
-    theorem $(mkIdent `projectiveResolution_complex) : ($resolution).complex =
-        leftChainComplex (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc) :=
-      RawCertificate.projectiveResolutionAt_complex $hc $checkDegreeZero $isExactAt _))
+    theorem $complex : ($resolution).complex = $leftComplex :=
+      RawCertificate.projectiveResolutionAt_complex $hc $checkDegreeZero $isExactAt _
+
+    /-- **The complex of the certificate is a projective resolution.** The complex of
+    projective left modules of the certificate is the complex of a projective resolution of
+    the left ideal generated by `e_X` in `A / A f A`, for the object `X = cupObject` and the
+    violated idempotent `f`. This depends on `native_decide` axioms: those of `isExactAt_cert`
+    and of `checkDegreeZero_cert`, and those of `cupObject_toList` and of the check of the
+    certificate, if they have any. -/
+    theorem $(mkIdent `exists_projectiveResolution) :
+        ∃ R : ProjectiveResolution $module, R.complex = $leftComplex :=
+      ⟨$resolution, $complex⟩)
+
+/-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
+shows that the complex of the certificate of the proof `hc : cert.check θ P fuel = true` is a
+projective resolution. Here `st` is the state of the first summand of the certificate, the `Mᵢ`
+are the namespaces of uses of `klrw_witnesses`, and the two JSON files, next to the Lean file,
+hold the reductions of the other states and the factorizations of the differential in degree
+`0`. It declares, in the current namespace:
+
+* `cupObject`: the object of the state `st`, and `cupObject_toList`: it is the object of the
+  first summand;
+* `factorizations`, `reductions`: the data of the two files;
+* `baseStates`, `acyclicBaseStates`: the states of all witnesses;
+* `isExactAt_cert`: the complexes of morphisms from all objects are exact;
+* `exists_projectiveResolution`: the complex of projective left modules of the certificate is
+  the complex of a projective resolution of the left ideal generated by `e_X` in `A / A f A`,
+  where `X` is `cupObject` and `f` is the violated idempotent. This is the result. The
+  resolution itself is `projectiveResolution`, with `projectiveResolution_complex`.
+
+The checks `checkDegreeZero`, `checkStateReductionChain` and `coversAllStates` are evaluated in
+compiled code: the theorems depend on the axioms that `native_decide` adds for them, and on
+those of the witnesses. So is `cupObject_toList`, unless the kernel can evaluate the
+certificate. -/
+elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,* "]"
+    " with " reductionFile:str factorizationFile:str : command => do
+  let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
+  elabCommand (← resolutionExactness ctx hc st chunks.getElems reductionFile factorizationFile)
+  elabCommand (← resolutionFirstSummand ctx)
+  elabCommand (← resolutionStatement ctx hc)
 
 /-- The script of the solver, `scripts/klrw_homotopy.py`, in the directory `dir` or one of its
 parents. -/
-meta partial def findSolver (dir : System.FilePath) : IO System.FilePath := do
+partial def findSolver (dir : System.FilePath) : IO System.FilePath := do
   let script := dir / "scripts" / "klrw_homotopy.py"
   if ← script.pathExists then return script
   match dir.parent with
-  | some parent => if parent == dir then throw (.userError "no solver") else findSolver parent
-  | none => throw (IO.userError "cannot find scripts/klrw_homotopy.py")
+  | some parent => if parent != dir then return ← findSolver parent
+  | none => pure ()
+  throw (IO.userError "cannot find scripts/klrw_homotopy.py in a parent directory")
 
-/-- Run the solver `scripts/klrw_homotopy.py` on the export `source` of a complex. It writes the
-witnesses at the base states, the reductions and the factorizations into the directory `dir`.
-The solver is not trusted: its output is data for the checks. -/
-meta def runSolver (source dir : System.FilePath) (jobs : ℕ) : IO String := do
-  let script ← findSolver (← IO.FS.realPath (dir.parent.getD "."))
-  let out ← IO.Process.output { cmd := "python3", args := #["-I", script.toString,
-    source.toString, "--all", "--reduce", "--jobs", toString jobs, "--json-dir", dir.toString,
-    "--chunk", "15"] }
-  if out.exitCode != 0 then
-    throw (IO.userError s!"the solver failed with exit code {out.exitCode}:\n{out.stderr}")
-  return out.stdout
+/-- The files `states_NNN.json` in a list of file names, in order. -/
+def witnessFiles (names : Array String) : Array String :=
+  (names.filter fun f => f.length == 15 && f.startsWith "states_" && f.endsWith ".json" &&
+    ((f.toList.drop 7).take 3).all Char.isDigit).qsort (· < ·)
 
-/-- The files `states_NNN.json` of a directory, in order. -/
-meta def witnessFiles (dir : System.FilePath) : IO (Array String) := do
-  let names := (← dir.readDir).map (·.fileName)
-  return (names.filter fun f => f.startsWith "states_" && f.endsWith ".json").qsort (· < ·)
+/-- Run the solver `scripts/klrw_homotopy.py` on the export `source` of a complex, for the data
+directory `dir`: the witnesses at the base states, the reductions and the factorizations. The
+solver is not trusted: its output is data for the checks.
 
-/-- `klrw_resolve for hc at st in "Dir" from "export.json"` produces the projective resolution of
-the certificate of the proof `hc : cert.check θ P fuel = true`, where `st` is the state of its
-first summand, from the data of the directory `Dir`, next to the Lean file.
+The solver writes into a new directory inside `dir`. Only when it has finished are its files
+moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
+data is complete. The solver is stopped if the elaboration is interrupted. -/
+def runSolver (source dir : System.FilePath) (jobs : ℕ) : CommandElabM String := do
+  let script ← findSolver (← IO.FS.realPath dir)
+  let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
+  IO.FS.createDirAll tmp
+  let args := #["-I", script.toString, source.toString, "--all", "--reduce", "--jobs",
+    toString jobs, "--json-dir", tmp.toString, "--chunk", "15"]
+  let child ← IO.Process.spawn
+    { cmd := "python3", args, stdin := .null, stdout := .piped, stderr := .piped, setsid := true }
+  let out ← IO.asTask child.stdout.readToEnd .dedicated
+  let err ← IO.asTask child.stderr.readToEnd .dedicated
+  let exitCode ← IO.mkRef (none : Option UInt32)
+  try
+    while (← exitCode.get).isNone do
+      liftCoreM Core.checkInterrupted
+      IO.sleep 200
+      exitCode.set (← child.tryWait)
+    if (← exitCode.get) != some 0 then
+      let message ← IO.ofExcept err.get
+      throwError "the solver failed:\n{message}"
+    let names := (← tmp.readDir).map (·.fileName)
+    unless names.contains "reductions.json" && names.contains "factorizations.json" do
+      throwError "the solver wrote no reductions or no factorizations"
+    for f in witnessFiles ((← dir.readDir).map (·.fileName)) do IO.FS.removeFile (dir / f)
+    for f in witnessFiles names ++ #["factorizations.json", "reductions.json"] do
+      IO.FS.rename (tmp / f) (dir / f)
+    IO.ofExcept out.get
+  finally
+    if (← exitCode.get).isNone then child.kill
+    IO.FS.removeDirAll tmp
+
+/-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
+certificate of the proof `hc : cert.check θ P fuel = true` is a projective resolution, where
+`st` is the state of its first summand, from the data of the directory `Dir`, next to the Lean
+file.
 
 If the directory has no file `reductions.json`, the command first runs the solver
 `scripts/klrw_homotopy.py` (with `python3`) on `export.json`, the export of the same complex
 by `klrw_project`; this can take long, and `from "export.json" using n` lets it use `n`
-processes. The part `from "export.json"` can be left out when the data exist. The solver is not
-trusted.
+processes. The part `from "export.json"` can be left out when the data exist, and then the
+command never starts the solver. The solver is not trusted.
 
 The command then uses `klrw_witnesses` for each file `states_NNN.json` of the directory, in the
-namespace `StatesNNN`, and `klrw_resolution`: see there for the declarations and for the
-`native_decide` axioms that they depend on. -/
-syntax "klrw_resolve " "for " term " at " term " in " str (" from " str (" using " num)?)? :
-  command
+namespace `StatesNNN`, and `klrw_resolution`: see there for the declarations, of which
+`exists_projectiveResolution` is the result, and for the `native_decide` axioms that they
+depend on. -/
+syntax (name := klrwResolve)
+  "klrw_resolve " "for " term " at " term " in " str (" from " str (" using " num)?)? : command
 
-@[inherit_doc commandKlrw_resolveFor_At_In_From_Using_]
+@[inherit_doc klrwResolve]
 elab_rules : command
   | `(klrw_resolve for $hc at $st in $dir $[from $source $[using $jobs]?]?) => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent
@@ -414,9 +538,8 @@ elab_rules : command
   unless ← (path / "reductions.json").pathExists do
     let some source := source | throwError "no data in {path}: give the export with `from`"
     IO.FS.createDirAll path
-    let jobs := ((jobs.getD none).map (·.getNat)).getD 1
-    logInfo (← runSolver (srcDir / source.getString) path jobs)
-  let files ← witnessFiles path
+    logInfo (← runSolver (srcDir / source.getString) path ((jobs.join.map (·.getNat)).getD 1))
+  let files := witnessFiles ((← path.readDir).map (·.fileName))
   let chunks := files.map fun f =>
     mkIdent (.mkSimple ("States" ++ String.ofList ((f.toList.drop 7).take 3)))
   for f in files, c in chunks do

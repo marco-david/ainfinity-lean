@@ -17,8 +17,10 @@ The complexes of this project come from the scripts of `klrw_project`, which exp
 
 Nothing here is trusted or needs to be: the certificate that is read is checked by
 `RawCertificate.check`, and all theorems are about the certificate that was read. An export that
-cannot be read gives the empty certificate, which is not a resolution of anything
-(`KLRW.Certificate.checkDegreeZero` fails on it).
+cannot be read gives the empty certificate. The empty certificate passes
+`RawCertificate.check`, so a user of `certificateOfExport` should also state how many summands
+the certificate has, as the command `klrw_certificate` does (`cert_summands_length`); it is not
+a resolution of anything (`KLRW.Certificate.checkDegreeZero` fails on it).
 
 ## Format of an export
 
@@ -46,15 +48,19 @@ Positions are counted from `0` in Lean, and the generators of a raw word are lis
 of `KLRW.strandGenSeq`: the head is applied last.
 -/
 
-@[expose] public section
+public section
 
 namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
 
-/- The vertex type and the coefficient ring live in `Type`: the `Except` monad cannot mix
-universes. -/
+/- The vertex type and the coefficient ring live in `Type`, which is all that the data needs:
+the readers run in `Except String`, at one universe. -/
 variable {S V : Type} [FromJson S] [DecidableEq V] {numRed : ℕ}
+
+/-- The vertex of a colour `c ≥ 1` of an export: `decV (c - 1)`. -/
+def exportVertex? (decV : ℕ → Option V) (colour : String) : Option V :=
+  colour.toNat? >>= fun c => if c = 0 then none else decV (c - 1)
 
 /-- Read a state of an export, such as `"W2 V2 V1 V3 V2 W2"`: `Wc` is the next red strand from
 the left, and `Vc` is the black strand labeled by the vertex `decV (c - 1)`. -/
@@ -69,7 +75,7 @@ def exportStateOfString? (decV : ℕ → Option V) (s : String) :
       else throw s!"more than {numRed} red strands in {s}"
       reds := reds + 1
     | 'V' :: colour =>
-      match (String.ofList colour).toNat? >>= fun c => decV (c - 1) with
+      match exportVertex? decV (String.ofList colour) with
       | some v => state := state.push (.black v)
       | none => throw s!"unknown colour in the strand {token}"
     | _ => throw s!"unknown strand {token}"
@@ -95,9 +101,10 @@ def exportDotsOfJson? (decV : ℕ → Option V) (state : List (StrandData V numR
   let mut gens := []
   for (name, e) in (← j.getObj?).toArray do
     let [_, colour, index] := name.splitOn "_" | throw s!"unknown variable {name}"
-    let some v := colour.toNat? >>= fun c => decV (c - 1) | throw s!"unknown colour in {name}"
+    let some v := exportVertex? decV colour | throw s!"unknown colour in {name}"
     let positions := (List.range state.length).filter fun p => state[p]? = some (.black v)
-    let some p := index.toNat? >>= fun n => positions[n - 1]? | throw s!"no strand for {name}"
+    let some p := index.toNat? >>= fun n => if n = 0 then none else positions[n - 1]?
+      | throw s!"no strand for {name}"
     gens := gens ++ List.replicate (← e.getNat?) (RawGen.dot p)
   return gens
 
@@ -107,7 +114,9 @@ dots, which sit at the left state of the term. -/
 def exportTermOfJson? (decV : ℕ → Option V) (j : Json) : Except String (S × List RawGen) := do
   let right : List (StrandData V numRed) ←
     exportStateOfString? decV (← (← j.getObjVal? "right_state").getStr?)
-  let word ← (← (← j.getObjVal? "word").getArr?).toList.mapM fun k => do pure ((← k.getNat?) - 1)
+  let word ← (← (← j.getObjVal? "word").getArr?).toList.mapM fun k => do
+    let k ← k.getNat?
+    if k = 0 then throw "crossings are counted from 1" else pure (k - 1)
   let dots ← exportDotsOfJson? decV (word.foldr swapAdj right) (← j.getObjVal? "dots")
   let coeff ← fromJson? (← exportCoeffJson? (← (← j.getObjVal? "coeff").getStr?))
   return (coeff, (word.map RawGen.cross).reverse ++ dots.reverse)
@@ -140,8 +149,6 @@ def certificateOfExport? (decV : ℕ → Option V) (s : String) :
 /-- The raw certificate of an export of `klrw_project`. An export that cannot be read gives the
 empty certificate. -/
 def certificateOfExport (decV : ℕ → Option V) (s : String) : RawCertificate S V numRed :=
-  match certificateOfExport? decV s with
-  | .ok cert => cert
-  | .error _ => ⟨[], []⟩
+  (certificateOfExport? decV s).toOption.getD ⟨[], []⟩
 
 end KLRW.Certificate

@@ -437,11 +437,15 @@ def cupState : List (StrandData (Fin 3) 2) :=
 klrw_resolve for check_cert at cupState in "Sl4Omega2" from "../../data/kosz26_A3_w2.json"
 ```
 
-After this, `projectiveResolution` is a `CategoryTheory.ProjectiveResolution` of the left module
-`A e_X / A f A e_X`, and `#print axioms` lists what it depends on. (This file was checked once
-as written, with the data of `KLRW/Certificate/Sl4Omega2/` present: 1 minute, 7 `native_decide`
-axioms. It is not in the repository, where the certificate of `sl₄ ω₂` is checked by the
-kernel instead, from a generated Lean term.)
+After this, the theorem `exists_projectiveResolution` says that the complex of projective left
+modules of the certificate is the complex of a `CategoryTheory.ProjectiveResolution` of the left
+module `A e_X / A f A e_X`, and `#print axioms exists_projectiveResolution` lists what it
+depends on. (The resolution itself is the definition `projectiveResolution`. Its type alone
+says little, because every module has some projective resolution; the content is that its
+complex is the given one.) This file was checked once as written, with the data of
+`KLRW/Certificate/Sl4Omega2/` present: 1 minute, 7 `native_decide` axioms. It is not in the
+repository, where the certificate of `sl₄ ω₂` is checked by the kernel instead, from a
+generated Lean term.
 
 | step | done by | trusted? |
 |---|---|---|
@@ -451,7 +455,10 @@ kernel instead, from a generated Lean term.)
 | 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` for each file + `klrw_resolution` | checked |
 
 "Checked" means: evaluated by `native_decide` (compiled code; one axiom per evaluation), and
-turned into the theorem by proofs that use the three standard axioms only. For `sl₄ ω₂` the
+turned into the theorem by proofs that use the three standard axioms only. No file is trusted:
+a file that cannot be read gives empty data, which fails a check (for the complex, the theorem
+`cert_summands_length`, which states the number of summands that the command counted in the
+file). For `sl₄ ω₂` the
 certificate itself is checked by the kernel (`decide +kernel`, from a generated Lean term), and
 the resolution depends on 5 `native_decide` axioms. Coefficients are in `ℤ` or `ℚ`
 (any commutative ring with decidable equality and a JSON reader, for the Lean side).
@@ -495,3 +502,83 @@ per witness and `klrw_resolution` (not part of the build).
    `sl₅ ω₂`, `D₄ ω₁`; `D₄ ω₃` and `ω₄` are `ω₁` up to a diagram automorphism). The next ones
    (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
    state by state does not reach them (§7, question 5).
+
+## 10. Review of the Lean code (2026-12-17)
+
+Six reviewers (subagents, read-only) went through the Lean code of this branch, about 17 000
+lines, with three questions: are the proofs short and the names meaningful; does anything
+duplicate Mathlib or Tau Ceti; are the layers of abstraction right. Each measured the lengths of
+all proofs with a script. Their findings were then applied by other agents, one area at a time,
+each with a full build. (Tau Ceti targets a newer Lean and is not a dependency; it was searched
+for overlaps only.)
+
+| area | lines | lemmas | proofs of ≤ 5 lines | over 30 lines |
+|---|---|---|---|---|
+| `KLRW/Straightening/` | 3 200 | 249 | 82% | 0 |
+| certificate core, `KLRW/Exactness/` (modules, cokernel) | 3 100 | 201 | 88% | 0 |
+| witnesses: `Homotopy*`, `Koszul*`, `StateReduction` | 3 500 | 211 | 67% | 0 |
+| `KLRW/PolynomialRep/`, `KLRW/Basis/` | 4 200 | 300 | 69% | 0 |
+| `KLRW/Grading/`, base change, flip | 2 000 | 162 | 87% | 3 |
+| commands and JSON readers | 900 | (meta code) | | |
+
+(The numbers are from before the fixes; AGENTS.md asks for at least half of the proofs at 5 lines
+or fewer and almost none over 30.)
+
+**Applied.**
+
+* *Grading, base change.* The base change of a free algebra is stated generally
+  (`FreeAlgebra.map` and eight lemmas, in the namespace of Mathlib's `FreeAlgebra`); base change
+  is a graded homomorphism (`KLRWAlg.baseChangeGraded`); the hypothesis that the relations are
+  homogeneous has a name (`FreeAlgebra.IsHomogeneousRelPair`); the three proofs over 30 lines
+  are split.
+* *Polynomial representation, basis.* `polyRep` is defined with Mathlib's `RingCon.liftₐ`; six
+  lemmas about `MvPolynomial.rename` and swaps were Mathlib facts and are gone; general facts
+  about polynomials moved to the namespace `MvPolynomial`; the pieces of the filtration in the
+  spanning proof have a name (`normalSpan`); linear independence is stated with Mathlib's
+  `LinearIndependent` over the polynomial ring; duplicated arguments about normal words are
+  lemmas in `Basis/NormalWord.lean`.
+* *Certificate core.* The hypothesis "the complexes of morphisms are exact" was written out in
+  12 statements; they now use `IdempotentSumComplex.IsExactInDegree`. A duplicate lemma and an
+  unused constructor are gone; two exactness proofs use Mathlib's lemmas; the raw violation
+  tests have a file of their own (`Certificate/Violated.lean`); `projectiveResolutionAt` no
+  longer transports data along an equality of objects; the four longest proofs are split.
+  Earlier the same night: `KLRWParams.one`, `RawCertificate.toChainComplexOver` and
+  `RawCertificate.IsExactAtStates` replaced code that every case file repeated.
+* *Commands and readers.* No way was found for a wrong data file to give a false theorem. The
+  main finding was about the statement: a term of type `ProjectiveResolution M` says little,
+  because every module has one. The commands now prove `exists_projectiveResolution`: the
+  complex of the certificate is the complex of a projective resolution. Also: the syntax that
+  the commands generate from the type of `check_cert` is tested to elaborate to the same term;
+  the kernel or compiled evaluation is chosen when the command runs, and the docstring says
+  which; strands out of range in the data are an error; the witness files are parsed once;
+  three hand-written JSON readers were instances of core Lean; the solver writes into a
+  temporary folder, its files are moved in when it has finished, and it is stopped when the
+  elaboration is interrupted.
+
+**Deferred, with the reason.**
+
+* *A folder for general mathematics.* `IdempotentSumComplex`, `HomFrom`, the Koszul complex of
+  a polynomial ring, `ProjectiveResolution.ofIso`, and some lemmas about lists are not about
+  KLRW algebras and are candidates for Mathlib. Moving them is a decision about the layout of
+  the library, which is yours.
+* *The team's base files.* Several findings want lemmas next to the definitions in
+  `KLRW/KLRWObjects.lean`, `KLRWCategory.lean` and `KLRWAlgebra.lean` (for example
+  `StrandColor.ne_red_iff`, `KLRWCat.sum_val`, a derived `Hashable` instance). These files are
+  being refactored on `L_lambda`, so nothing was moved into them.
+* *Definitions that the checks evaluate.* `swapAdj` is Batteries' `List.swap`, `toOps?` is
+  `List.mapM`, `runGens` is `List.foldrM`, and two loops of the checks are the same function.
+  Changing them changes what the kernel and the compiler run on 150 MB of data, so they were
+  left alone; the lemmas about them were cleaned up.
+* *Two models of the complex.* The complex in `Karoubi (Mat_ C)` and the complex of left
+  modules are not related by a theorem (the functor `X ↦ A e_X` extended to the Karoubi
+  envelope). This is an addition of size M, not a cleanup.
+* *Names.* The Boolean tests `RawState.IsValid`, `RawElt.IsFromTo`, `RawElt.IsZero` and
+  `IsHomogeneous` should be lowerCamelCase by Mathlib's conventions, and the pairs
+  `toIdempotentSumComplex` / `toIdempotentSumComplexOfCheck` should be one function. Both
+  renames touch most files and the generated modules.
+* *Error messages.* A data file that parses as JSON but has the wrong shape is reported as
+  "`native_decide` evaluated the proposition to false", not with the reader's message.
+* Three structural suggestions in the basis proof (a structure for the cycle expansion, named
+  projections for the index set of the basis, a general base change lemma for coordinates).
+
+The reports are not in the repository; their findings are summarized here.

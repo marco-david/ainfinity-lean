@@ -8,8 +8,6 @@ module
 public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.Command
 public import KLRW.Certificate.TypeD
-meta import KLRW.BaseChange
-meta import KLRW.Certificate.Basic
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.TypeD
 
