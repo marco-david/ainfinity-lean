@@ -201,8 +201,8 @@ the result by a perturbation series, which needs only products of sparse matrice
 polynomials. At a cup state this gives a comparison with a linear complex, which an integer
 change of basis identifies with the Koszul complex. (The first version solved integer systems
 on all elements of one degree, dots included; that works for 6 strands and not for 8, and is
-still available as `--echelon`.) It also finds the factorizations through violated states. With `--reduce` it chooses
-the base states (greedily over several orderings of the states, then dropping base states that
+still available as `--echelon`.) It also finds the factorizations through violated states.
+With `--reduce` it chooses the base states (greedily over several orderings of the states, then dropping base states that
 are not needed) and finds the reductions, by integer linear algebra in degree 0 of
 `e_Y A e_Y`. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
 with `include_str`; 9.6 MB without `--reduce`) and the Lean modules that check it. For
@@ -248,9 +248,9 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
     spread over the planner (about 40%) and the application of the rules, so a better planner
     alone would give less than a factor 1.5.
   * *Compiled checks.* `native_decide` runs the checker in the interpreter, because the modules
-    are not compiled. With `precompileModules = true` for the library `KLRW` the same check is
-    4.4 times faster (measured on the earlier checker: 258 s instead of 1137 s; the certificate
-    of `sl₅ ω₂` itself 23 s instead of 153 s). The price: Lake then compiles the C code of all
+    are not compiled. With `precompileModules = true` for the library `KLRW` the same check
+    takes 33 seconds instead of 140 (both witnesses; measured in a copy of the repository), and
+    the check of the certificate of `sl₅ ω₂` itself 23 seconds instead of 153. The price: Lake then compiles the C code of all
     imported modules, and the base files of `KLRW` import all of Mathlib, so this is 9000
     modules, 32 CPU-minutes and 0.6 GB once per machine and in every CI run without a cache.
     If the files of the checker imported only what they use (about 1800 modules of Mathlib),
@@ -319,8 +319,9 @@ identification with `cupModule` once F5 lands, and the grading of the modules.
    (a release asset, or a second repository) and fetch it in a separate CI job; store it
    compressed and unpack it in a build step; or regenerate it in CI with the script, which
    takes about as long as checking it. Which one do you want?
-3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4.4 times faster;
-   32 CPU-minutes of C compilation of Mathlib per machine and per CI run without a cache)? The
+3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4 times faster:
+   33 seconds per witness at 8 strands, so about 80 CPU-minutes for `sl₅ ω₂` instead of 5.5
+   CPU-hours; 32 CPU-minutes of C compilation of Mathlib per machine and per CI run without a cache)? The
    cheaper variant needs the base files `KLRW/KLRWObjects.lean`, `KLRW/KLRWStrandGens.lean` and
    `KLRW/KLRWAlgebra.lean` to import specific files instead of all of Mathlib, and the checks
    to move to a library of their own (§5.5); these are your team's files.
