@@ -597,15 +597,20 @@ exactness", and proving the second half over `T`: this would have rewritten 2 00
 route taken reuses them unchanged.
 
 Changes to existing statements: `RawCertificate.IsExactAt hc Y` is now `IsExactAt 𝕋 Y`
-(`KLRW.IsExactAt`, for any complex); `RawCertificate.IsExactAtStates` keeps the witnesses (a
+(`KLRW.IsExactAt`, for any complex); `RawCertificate.IsExactAtStates` is now
+`RawCertificate.HasWitnessesAtStates` and keeps the witnesses (`KLRW.HasExactnessWitness`: a
 contracting homotopy, or a comparison at a state that is not violated) instead of exactness
-alone; `exists_homotopy_of_checkStateHomotopy` and `exists_homD_eq_of_checkKoszulComparison` are
+alone, and the theorem that `klrw_witnesses` states is `hasWitnessesAtStates`;
+`exists_homotopy_of_checkStateHomotopy` and `exists_homD_eq_of_checkKoszulComparison` are
 `hasContractingHomotopy_of_checkStateHomotopy` and `hasKoszulComparison_of_checkKoszulComparison`.
+
+A reviewer read this work with one question first, whether the new theorems say what is
+claimed (§10, "Review of the base change").
 
 ## 10. Review of the Lean code (2026-12-17)
 
-Six reviewers (subagents, read-only) went through the Lean code of this branch, about 17 000
-lines, with three questions: are the proofs short and the names meaningful; does anything
+Six reviewers (subagents, read-only; later two more, for the commands and for the base change)
+went through the Lean code of this branch, about 17 000 lines, with three questions: are the proofs short and the names meaningful; does anything
 duplicate Mathlib or Tau Ceti; are the layers of abstraction right. Each measured the lengths of
 all proofs with a script. Their findings were then applied by other agents, one area at a time,
 each with a full build. (Tau Ceti targets a newer Lean and is not a dependency; it was searched
@@ -642,7 +647,8 @@ or fewer and almost none over 30.)
   tests have a file of their own (`Certificate/Violated.lean`); `projectiveResolutionAt` no
   longer transports data along an equality of objects; the four longest proofs are split.
   Earlier the same night: `KLRWParams.one`, `RawCertificate.toChainComplexOver` and
-  `RawCertificate.IsExactAtStates` replaced code that every case file repeated.
+  `RawCertificate.HasWitnessesAtStates` (first named `IsExactAtStates`) replaced code that every
+  case file repeated.
 * *Straightening.* `RawWord.interp` is defined with `KLRWObject.ofList` instead of a choice;
   the statement that a raw combination names a combination of words has a name (`RawNames`,
   `RawWordRule`), which shortens 19 statements; the case split "the state is the state of an
@@ -663,6 +669,37 @@ or fewer and almost none over 30.)
   three hand-written JSON readers were instances of core Lean; the solver writes into a
   temporary folder, its files are moved in when it has finished, and it is stopped when the
   elaboration is interrupted.
+
+**Second review of the commands.** After `klrw_resolve` and `klrw_case?` were written, a seventh
+reviewer read the commands again, with one question first: can anything a command reads (an
+export, a witness file, the output of the solver) lead to a false theorem? It found no way:
+every generated statement is about the certificate that Lean read, and each is proved by
+evaluating a check. Two findings concerned `klrw_case?`, which proves nothing but prints text to
+paste: the name of the case in the export went into the suggested text unchecked (now only
+letters, digits and `_` are accepted), and the suggested docstring said more than the commands
+check (reworded). Also applied: the solver is waited for after it is stopped; a temporary
+folder that cannot be removed is not an error; an export with no red strands gives valid text.
+Not applied: see "Deferred" below.
+
+**Review of the base change.** An eighth reviewer read the work of §9.4 (830 new lines), first
+for the statements. It found no way in which they claim more than is proved or are vacuous: the
+module is `A_T e_X / A_T f A_T e_X` for the parameters `θ.map f` (all three families are
+mapped); the complex is the base change of the whole complex; the hypotheses are satisfiable
+(the theorem is instantiated at `Int.castRingHom (ZMod 2)`, at the identity and at the zero
+ring, where it is true and trivial); a homomorphism that is not injective is covered, because
+the basis theorem has no hypothesis on the ring; the general theorems use the three standard
+axioms only. Of the 45 new or changed proofs, 30 have at most 5 lines and none more than 30.
+Mathlib has no lemma for extending linear maps along a semilinear map of bases, and no
+semilinear functors, so nothing is duplicated (Tau Ceti has the dual construction,
+`Module.Basis.semilinearMap`). Applied: a predicate for "a contracting homotopy, or a
+comparison at a state that is not violated" (`KLRW.HasExactnessWitness`, which was written out
+three times), with the structure renamed to `HasWitnessesAtStates`; an argument that two proofs
+shared is a lemma (`exists_homD_eq_of_homD_eq`) and an unused theorem is gone; three general
+facts moved out of the certificate file (`KLRWAlg.baseChange_violatedIdem`,
+`baseChange_conormalBasis`, and `TwoSidedIdeal.apply_mem_span_image_of_mem_span`, which Mathlib
+does not have); the docstrings no longer use `f` for both the ring homomorphism and the
+violated idempotent. Not applied: a general semilinear `MvPolynomial.map`; another name for
+`KLRW.IsExactAt`, which is specific to KLRW (it mentions violated objects) but sounds general.
 
 **Overlap with Tau Ceti.** Tau Ceti targets Lean 4.37 and cannot be imported here, so nothing
 was replaced; this is what the reviewers found by reading it, for your decision. The paths are
@@ -727,5 +764,13 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
   "`native_decide` evaluated the proposition to false", not with the reader's message.
 * Three structural suggestions in the basis proof (a structure for the cycle expansion, named
   projections for the index set of the basis, a general base change lemma for coordinates).
+* *Commands, from the second review.* If Lean itself is killed while `klrw_resolve` runs the
+  solver, the solver keeps running (it would have to watch its standard input). `klrw_case?`
+  has no test of its printed text (`#guard_msgs`). The two readers of strand names (in
+  `Json.lean` and `CaseCommand.lean`) should be one; the reader of Dynkin types accepts `D2`,
+  `D3` and `A0`, for which the check then fails instead of the reader; two summands with the
+  same id in an export are read without a warning (the check decides); the names that the
+  commands generate (`cert`, `check_cert`, ...) are resolved in the current namespace, so a
+  case belongs in a namespace of its own, as `klrw_case?` suggests.
 
 The reports are not in the repository; their findings are summarized here.

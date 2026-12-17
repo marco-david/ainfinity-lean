@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Straightening.WordRelations
+public import KLRW.ViolatedIdempotents
 
 /-! # Base change of the KLRW algebra
 
@@ -30,6 +31,9 @@ pushed forward along `f` (`KLRWParams.map f θ`).
   base change fixes idempotents and words, and maps the coefficients of a combination of words
   by `f`.
 * `KLRWAlg.baseChange_mem_klrwHom`: base change preserves the hom-spaces `klrwHom θ X Y`.
+* `KLRWAlg.baseChange_violatedIdem`, `KLRWAlg.baseChange_mem_span_violatedIdem`: base change
+  maps the violated idempotent to the violated idempotent, and its two-sided ideal into its
+  two-sided ideal.
 * `KLRWAlg.baseChange_id`, `KLRWAlg.baseChange_comp`: functoriality in the ring homomorphism.
 
 A typical use is to check an identity in the KLRW algebra over `ℤ` with all parameters `1`, and
@@ -86,6 +90,14 @@ lemma map_comp (g : S →+* T) : map (X := X) (g.comp f) = (map g).comp (map f) 
   ringHom_ext (fun c => by simp) (fun x => by simp)
 
 end FreeAlgebra
+
+/-- A ring homomorphism maps the two-sided ideal spanned by a set into the two-sided ideal
+spanned by the image of the set. -/
+lemma TwoSidedIdeal.apply_mem_span_image_of_mem_span {R S F : Type*} [NonUnitalNonAssocRing R]
+    [NonUnitalNonAssocRing S] [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F) {s : Set R}
+    {x : R} (hx : x ∈ span s) : f x ∈ span (f '' s) :=
+  (mem_comap f).1 (span_le.2
+    (fun _ hy => (mem_comap f).2 (subset_span (Set.mem_image_of_mem f hy))) hx)
 
 namespace KLRW
 
@@ -249,6 +261,20 @@ lemma baseChange_mem_klrwHom {X Y : KLRWObject P} {a : KLRWAlg θ P} (ha : a ∈
     baseChange f θ a ∈ klrwHom (θ.map f) X Y := by
   rw [mem_klrwHom_iff] at ha ⊢
   rw [← baseChange_idemMorph, ← baseChange_idemMorph, ← map_mul, ← map_mul, ha]
+
+/-- Base change maps the violated idempotent to the violated idempotent. -/
+@[simp] lemma baseChange_violatedIdem :
+    baseChange f θ (violatedIdem θ P) = violatedIdem (θ.map f) P := by
+  simp only [violatedIdem, map_sum, baseChange_idemMorph]
+
+variable {θ} in
+/-- Base change maps the two-sided ideal of the violated idempotent into the two-sided ideal of
+the violated idempotent. -/
+lemma baseChange_mem_span_violatedIdem {x : KLRWAlg θ P}
+    (hx : x ∈ TwoSidedIdeal.span {violatedIdem θ P}) :
+    baseChange f θ x ∈ TwoSidedIdeal.span {violatedIdem (θ.map f) P} := by
+  have h := TwoSidedIdeal.apply_mem_span_image_of_mem_span (baseChange f θ) hx
+  rwa [Set.image_singleton, baseChange_violatedIdem] at h
 
 /-- Base change along the identity is the identity. (The parameters `θ.map (RingHom.id S)` and
 `θ` are equal by definition.) -/

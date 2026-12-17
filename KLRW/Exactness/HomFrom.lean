@@ -38,10 +38,11 @@ is.
 
 ## Main statements
 
-* `CategoryTheory.IdempotentSumComplex.exists_homD_eq`: if `h` is a contracting homotopy,
-  `homD ∘ h + h ∘ homD = homIdem`, then every cycle in the image of `homIdem` is a boundary.
-* `CategoryTheory.IdempotentSumComplex.exists_homD_eq_of_degree`: the same in one degree, for a
-  homotopy that contracts the degrees `n ≥ 1` only.
+* `CategoryTheory.IdempotentSumComplex.exists_homD_eq_of_degree`: if `homD ∘ h + h ∘ homD`
+  agrees with `homIdem` on the families of degree `n`, then every cycle of degree `n` in the
+  image of `homIdem` is a boundary.
+* `CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree`: a complex of
+  morphisms with a contracting homotopy is exact in every degree.
 * `CategoryTheory.IdempotentSumComplex.isExactInDegree_zero_iff`: in degree `0` every family is
   a cycle, so exactness says that every family in the image of the idempotent is a boundary.
 * `CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`: if the identity of
@@ -126,17 +127,6 @@ lemma homD_eq_zero_of_degree_zero {z : T.HomFrom Y} (hn : ∀ a, T.deg a ≠ 0 �
   · rw [T.d_eq_zero a b (by omega), comp_zero]
   · rw [hn a ha, zero_comp]
 
-/-- **A contracting homotopy gives exactness.** If `homD ∘ h + h ∘ homD = homIdem`, then every
-cycle in the image of the idempotent is the boundary of an element of the image. -/
-theorem exists_homD_eq (h : T.HomFrom Y →ₗ[R] T.HomFrom Y)
-    (hh : ∀ z, T.homD R Y (h z) + h (T.homD R Y z) = T.homIdem R Y z) {z : T.HomFrom Y}
-    (hz : T.homIdem R Y z = z) (hD : T.homD R Y z = 0) :
-    ∃ w, T.homIdem R Y w = w ∧ T.homD R Y w = z := by
-  refine ⟨T.homIdem R Y (h z), homIdem_homIdem _, ?_⟩
-  have key := hh z
-  rw [hD, map_zero, add_zero, hz] at key
-  rw [homD_homIdem, key]
-
 /-! ### Degrees -/
 
 variable (R T Y) in
@@ -184,6 +174,16 @@ lemma homIdem_homRestrict (n : ℕ) (z : T.HomFrom Y) :
   ext a
   by_cases h : T.deg a = n <;> simp [homIdem_apply, homRestrict_apply, h]
 
+/-- A family of degree `n` that is a boundary is the boundary of a family of degree `n + 1` in
+the image of the idempotent. -/
+lemma exists_homD_eq_of_homD_eq {n : ℕ} {z v : T.HomFrom Y} (hn : ∀ a, T.deg a ≠ n → z a = 0)
+    (hv : T.homD R Y v = z) :
+    ∃ w, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧ T.homIdem R Y w = w ∧ T.homD R Y w = z := by
+  refine ⟨T.homRestrict R Y (n + 1) (T.homIdem R Y v),
+    fun a ha => homRestrict_apply_of_ne _ ha, ?_, ?_⟩
+  · rw [homIdem_homRestrict, homIdem_homIdem]
+  · rw [homD_homRestrict_succ, homD_homIdem, hv, homRestrict_eq_self hn]
+
 /-- **Exactness in one degree.** If `homD ∘ h + h ∘ homD` agrees with `homIdem` on the families
 of degree `n`, then every cycle of degree `n` in the image of the idempotent is the boundary of
 an element of degree `n + 1` of the image. -/
@@ -193,13 +193,9 @@ theorem exists_homD_eq_of_degree {n : ℕ} (h : T.HomFrom Y →ₗ[R] T.HomFrom 
     {z : T.HomFrom Y} (hn : ∀ a, T.deg a ≠ n → z a = 0) (hz : T.homIdem R Y z = z)
     (hD : T.homD R Y z = 0) :
     ∃ w, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧ T.homIdem R Y w = w ∧ T.homD R Y w = z := by
-  refine ⟨T.homRestrict R Y (n + 1) (T.homIdem R Y (h z)),
-    fun a ha => homRestrict_apply_of_ne _ ha, ?_, ?_⟩
-  · rw [homIdem_homRestrict, homIdem_homIdem]
-  · rw [homD_homRestrict_succ, homD_homIdem]
-    have key := hh z hn
-    rw [hD, map_zero, add_zero, hz] at key
-    rw [key, homRestrict_eq_self hn]
+  have key := hh z hn
+  rw [hD, map_zero, add_zero, hz] at key
+  exact exists_homD_eq_of_homD_eq hn key
 
 end CategoryTheory.IdempotentSumComplex
 

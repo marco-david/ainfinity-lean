@@ -107,4 +107,14 @@ lemma coe_conormalBasis {X Y : KLRWObject P} (i : normalIndexSet X Y)
   rw [conormalMorph_eq_unop_flip ds i.2.2.2.1, funext hds]
   simp [conormalBasis]
 
+/-- Base change along a homomorphism `f` of the rings of coefficients carries the reflected
+basis to the reflected basis: the basis does not depend on the coefficients. -/
+lemma baseChange_conormalBasis {T : Type*} [CommRing T] (f : S →+* T) {X Y : KLRWObject P}
+    (i : normalIndexSet X Y) :
+    KLRWAlg.baseChange f θ (conormalBasis θ Y X i : KLRWAlg θ P) =
+      (conormalBasis (θ.map f) Y X i : KLRWAlg (θ.map f) P) := by
+  have hL := count_flatMap_finRange_replicate i.1.1
+  rw [coe_conormalBasis i hL, coe_conormalBasis i hL, conormalMorph, conormalMorph,
+    KLRWAlg.baseChange_wordMorph]
+
 end KLRW

@@ -111,11 +111,7 @@ theorem HasKoszulComparison.isExactInDegree_succ (h : T.HasKoszulComparison R Y 
     rw [← homRestrict_eq_self (R := R) hn]
     exact hdeg (n + 1) ∅ (by simp) z
   obtain ⟨y, hy⟩ := exists_koszulD_eq _ (by rw [← hp, hD, map_zero]) hp0
-  have hw : T.homD R Y (h z + g y) = z := by rw [map_add, hg, hy, key]
-  refine ⟨T.homRestrict R Y (n + 1 + 1) (T.homIdem R Y (h z + g y)),
-    fun a ha => homRestrict_apply_of_ne _ ha, ?_, ?_⟩
-  · rw [homIdem_homRestrict, homIdem_homIdem]
-  · rw [homD_homRestrict_succ, homD_homIdem, hw, homRestrict_eq_self hn]
+  exact exists_homD_eq_of_homD_eq (v := h z + g y) hn (by rw [map_add, hg, hy, key])
 
 variable {D : Type*} [Category D] [Preadditive D] {S : Type*} [CommRing S] [Linear S D]
 variable {f : R →+* S} {F : C ⥤ D} [F.Additive]

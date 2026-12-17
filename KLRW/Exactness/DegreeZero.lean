@@ -280,4 +280,20 @@ theorem IsExactAt.of_hasKoszulComparison {σ : Type*} [LinearOrder σ] [Fintype 
     (h : T.HasKoszulComparison S (KLRWCat.of θ Y) σ) : IsExactAt T Y :=
   ⟨h.isExactInDegree_succ, fun hv => absurd hv hY⟩
 
+variable (T) in
+/-- A witness of exactness at the object `Y`: the complex of morphisms from `Y` into `T` has a
+contracting homotopy, or `Y` is not violated and it has a comparison with the Koszul complex of
+the black dots of `Y`. A witness shows exactness at `Y`. Unlike exactness, it has a base change
+along a homomorphism of the rings of coefficients
+(`KLRW/Certificate/ResolutionBaseChange.lean`). -/
+def HasExactnessWitness (Y : KLRWObject P) : Prop :=
+  T.HasContractingHomotopy S (KLRWCat.of θ Y) ∨ ¬IsViolated Y ∧
+    T.HasKoszulComparison S (KLRWCat.of θ Y)
+      {p : Fin P.numStrands // (Y.strandSeq p).color = .black}
+
+/-- A witness of exactness at `Y` shows exactness at `Y`. -/
+theorem HasExactnessWitness.isExactAt {Y : KLRWObject P} (h : HasExactnessWitness T Y) :
+    IsExactAt T Y :=
+  h.elim .of_hasContractingHomotopy fun hc => .of_hasKoszulComparison hc.1 hc.2
+
 end KLRW

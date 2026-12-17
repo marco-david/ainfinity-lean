@@ -350,22 +350,20 @@ local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 section States
 
 variable (cert) in
-/-- Witnesses of exactness at the states of two lists. From every object `Y` with a state in
-`states`, the complex of morphisms into the complex of the certificate has a contracting
-homotopy, or `Y` is not violated and it has a comparison with the Koszul complex of the black
-dots of `Y`. From every object with a state in `acyclic`, it has a contracting homotopy.
+/-- Witnesses of exactness at the states of two lists. Every object `Y` with a state in `states`
+has a witness of exactness for the complex of the certificate (`KLRW.HasExactnessWitness`): a
+contracting homotopy of the complex of morphisms from `Y`, or a comparison with the Koszul
+complex of the black dots of `Y`, which is then not violated. From every object with a state in
+`acyclic`, the complex of morphisms has a contracting homotopy.
 
 So the complexes of morphisms are exact at the states of `states` (`KLRW.IsExactAt`), and in
 every degree at the states of `acyclic`. The structure keeps the witnesses, not only exactness,
-because they survive a change of the coefficients
+because they have a base change along a homomorphism of the rings of coefficients
 (`KLRW/Certificate/ResolutionBaseChange.lean`). -/
-structure RawCertificate.IsExactAtStates (states acyclic : List (List (StrandData V numRed))) :
-    Prop where
+structure RawCertificate.HasWitnessesAtStates
+    (states acyclic : List (List (StrandData V numRed))) : Prop where
   /-- A witness of exactness at the states of the first list. -/
-  hasWitness (Y : KLRWObject P) (hY : Y.toList ∈ states) :
-    (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) ∨ ¬IsViolated Y ∧
-      (𝕋).HasKoszulComparison S (KLRWCat.of θ Y)
-        {p : Fin P.numStrands // (Y.strandSeq p).color = .black}
+  hasExactnessWitness (Y : KLRWObject P) (hY : Y.toList ∈ states) : HasExactnessWitness (𝕋) Y
   /-- A contracting homotopy at the states of the second list. -/
   hasContractingHomotopy (Y : KLRWObject P) (hY : Y.toList ∈ acyclic) :
     (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y)
@@ -373,21 +371,21 @@ structure RawCertificate.IsExactAtStates (states acyclic : List (List (StrandDat
 variable {hcert}
 
 /-- The complexes of morphisms are exact at the states of the first list. -/
-lemma RawCertificate.IsExactAtStates.isExactAt
+lemma RawCertificate.HasWitnessesAtStates.isExactAt
     {states acyclic : List (List (StrandData V numRed))}
-    (h : cert.IsExactAtStates hcert states acyclic) (Y : KLRWObject P)
+    (h : cert.HasWitnessesAtStates hcert states acyclic) (Y : KLRWObject P)
     (hY : Y.toList ∈ states) : IsExactAt (𝕋) Y :=
-  (h.hasWitness Y hY).elim .of_hasContractingHomotopy fun hc => .of_hasKoszulComparison hc.1 hc.2
+  (h.hasExactnessWitness Y hY).isExactAt
 
 /-- Witnesses at the states of several pairs of lists are witnesses at the states of their
 concatenations. -/
-lemma RawCertificate.IsExactAtStates.flatMap
+lemma RawCertificate.HasWitnessesAtStates.flatMap
     {chunks : List (List (List (StrandData V numRed)) × List (List (StrandData V numRed)))}
-    (h : ∀ c ∈ chunks, cert.IsExactAtStates hcert c.1 c.2) :
-    cert.IsExactAtStates hcert (chunks.flatMap (·.1)) (chunks.flatMap (·.2)) where
-  hasWitness Y hY := by
+    (h : ∀ c ∈ chunks, cert.HasWitnessesAtStates hcert c.1 c.2) :
+    cert.HasWitnessesAtStates hcert (chunks.flatMap (·.1)) (chunks.flatMap (·.2)) where
+  hasExactnessWitness Y hY := by
     obtain ⟨c, hc, hYc⟩ := List.mem_flatMap.1 hY
-    exact (h c hc).hasWitness Y hYc
+    exact (h c hc).hasExactnessWitness Y hYc
   hasContractingHomotopy Y hY := by
     obtain ⟨c, hc, hYc⟩ := List.mem_flatMap.1 hY
     exact (h c hc).hasContractingHomotopy Y hYc
@@ -406,15 +404,15 @@ variable (hcert) in
 /-- **Soundness of the check of a list of witnesses.** If the witnesses `ws` pass
 `checkStateWitnesses` with the lists `states` and `acyclic`, then they are witnesses of
 exactness of the complexes of morphisms at the states of these lists. -/
-theorem RawCertificate.isExactAtStates_of_checkStateWitnesses
+theorem RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses
     {ws : List (RawStateWitness S V numRed)} {states acyclic : List (List (StrandData V numRed))}
     (h : checkStateWitnesses θ P fuel cert ws states acyclic = true) :
-    cert.IsExactAtStates hcert states acyclic := by
+    cert.HasWitnessesAtStates hcert states acyclic := by
   simp only [checkStateWitnesses, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hws, rfl⟩, rfl⟩ := h
   refine ⟨fun Y hY => ?_, fun Y hY => ?_⟩
   · obtain ⟨w, hw, hwY⟩ := List.mem_map.1 hY
-    exact hasWitness_of_checkStateWitness hcert hwY.symm (hws w hw)
+    exact hasExactnessWitness_of_checkStateWitness hcert hwY.symm (hws w hw)
   · obtain ⟨w, hw, hwY⟩ := List.mem_filterMap.1 hY
     cases w with
     | homotopy hom =>
@@ -423,14 +421,14 @@ theorem RawCertificate.isExactAtStates_of_checkStateWitnesses
     | comparison c => exact absurd hwY (Option.some_ne_none _).symm
 
 /-- **Exactness at every object.** Let the base states of the lists `base` and `acyclic` have
-witnesses of exactness (`RawCertificate.IsExactAtStates`), and let the chain of reductions
+witnesses of exactness (`RawCertificate.HasWitnessesAtStates`), and let the chain of reductions
 `reds` pass `checkStateReductionChain`, starting from these states. If the base states and the
 states of the reductions are all the states with the strands of a valid state `st`
 (`coversAllStates`), then the complexes of morphisms from all objects into the complex of the
 certificate are exact. -/
 theorem RawCertificate.isExactAt_of_checkStateReductions [Hashable V]
     {base acyclic : List (List (StrandData V numRed))}
-    (hbase : cert.IsExactAtStates hcert base acyclic)
+    (hbase : cert.HasWitnessesAtStates hcert base acyclic)
     {reds : List (RawStateReduction S V numRed)}
     (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList acyclic)
       (Std.HashSet.ofList base) reds = true)

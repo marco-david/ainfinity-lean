@@ -227,15 +227,13 @@ theorem hasKoszulComparison_of_checkStateWitness {c : RawKoszulComparison S V nu
   rw [← isViolatedRaw_toList, hY, hw.1] at hv
   exact absurd hv Bool.false_ne_true
 
-/-- A witness at the state of `Y` that passes `checkStateWitness` is a contracting homotopy of
-the complex of morphisms from `Y` into the complex of the certificate, or a comparison with the
-Koszul complex of the black dots of `Y`, which is then not violated. Both survive a change of
-the coefficients (`KLRW/Certificate/ResolutionBaseChange.lean`). -/
-theorem hasWitness_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLRWObject P}
-    (hY : Y.toList = w.state) (hw : checkStateWitness θ P fuel cert w = true) :
-    (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) ∨ ¬IsViolated Y ∧
-      (𝕋).HasKoszulComparison S (KLRWCat.of θ Y)
-        {p : Fin P.numStrands // (Y.strandSeq p).color = .black} := by
+/-- **Soundness of the check of a witness.** A witness at the state of `Y` that passes
+`checkStateWitness` is a witness of exactness at `Y` for the complex of the certificate
+(`KLRW.HasExactnessWitness`): a contracting homotopy of the complex of morphisms from `Y`, or a
+comparison with the Koszul complex of the black dots of `Y`, which is then not violated. -/
+theorem hasExactnessWitness_of_checkStateWitness {w : RawStateWitness S V numRed}
+    {Y : KLRWObject P} (hY : Y.toList = w.state)
+    (hw : checkStateWitness θ P fuel cert w = true) : HasExactnessWitness (𝕋) Y := by
   cases w with
   | homotopy hom => exact .inl (hasContractingHomotopy_of_checkStateWitness hcert hY hw)
   | comparison c => exact .inr (hasKoszulComparison_of_checkStateWitness hcert hY hw)

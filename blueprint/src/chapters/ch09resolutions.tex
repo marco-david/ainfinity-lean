@@ -295,8 +295,9 @@ into a factorization through base states alone it would be long.
   KLRW.Certificate.isExactAt_of_checkStateReduction,
   KLRW.Certificate.isExactAt_of_checkStateReductionChain,
   KLRW.Certificate.isExactAt_of_coversAllStates,
-  KLRW.Certificate.RawCertificate.IsExactAtStates,
-  KLRW.Certificate.RawCertificate.isExactAtStates_of_checkStateWitnesses,
+  KLRW.HasExactnessWitness, KLRW.HasExactnessWitness.isExactAt,
+  KLRW.Certificate.RawCertificate.HasWitnessesAtStates,
+  KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses,
   KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions,
   KLRW.KLRWObject.toList_mem_of_coversAllStates}
 \label{KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
@@ -321,7 +322,7 @@ on the chain.
 
 \begin{theorem}[The projective resolution of a certificate]
 \lean{KLRW.Certificate.RawCertificate.exists_projectiveResolution,
-  KLRW.Certificate.hasWitness_of_checkStateWitness,
+  KLRW.Certificate.hasExactnessWitness_of_checkStateWitness,
   KLRW.Certificate.RawCertificate.projectiveResolution,
   KLRW.Certificate.RawCertificate.projectiveResolutionAt}
 \label{KLRW.Certificate.RawCertificate.projectiveResolution}
@@ -395,7 +396,8 @@ witnesses.
 \section{Other rings of coefficients}
 
 The checks are evaluated over one ring $S$, where equality is decidable: $\mathbb{Z}$ or
-$\mathbb{Q}$. Let $f : S \to T$ be a homomorphism of commutative rings. The complex of a
+$\mathbb{Q}$. Let $\rho : S \to T$ be a homomorphism of commutative rings (in this chapter
+$f$ is the violated idempotent). The complex of a
 certificate has a base change to the KLRW category over $T$ (Chapter~7). Exactness of a complex
 of morphisms does not survive a base change in general, but the witnesses of exactness of this
 chapter do, and no check has to be evaluated again.
@@ -404,8 +406,8 @@ chapter do, and no check has to be evaluated again.
 \lean{Module.Basis.exists_linearMap_apply_eq, Module.Basis.linearMap_ext_of_apply_eq}
 \label{Module.Basis.exists_linearMap_apply_eq}
 \leanok
-Let $\varphi : M \to M'$ be $f$-semilinear, from an $S$-module to a $T$-module, and carry a
-basis of $M$ to a basis of $M'$. For an $S$-linear map $u : M \to N$ and an $f$-semilinear map
+Let $\varphi : M \to M'$ be $\rho$-semilinear, from an $S$-module to a $T$-module, and carry a
+basis of $M$ to a basis of $M'$. For an $S$-linear map $u : M \to N$ and a $\rho$-semilinear map
 $\psi : N \to N'$ there is a $T$-linear map $u' : M' \to N'$ with
 $u' \circ \varphi = \psi \circ u$. Two $T$-linear maps on $M'$ that agree on the image of
 $\varphi$ are equal.
@@ -417,8 +419,10 @@ $\varphi$ are equal.
   MvPolynomial.koszulMap, MvPolynomial.koszulD_koszulMap,
   CategoryTheory.IdempotentSumComplex.HasKoszulComparison.map,
   KLRW.Certificate.homMap_baseChange_homBasis,
+  KLRW.baseChange_conormalBasis,
   KLRW.Certificate.hasContractingHomotopy_map_baseChange,
-  KLRW.Certificate.hasKoszulComparison_map_baseChange}
+  KLRW.Certificate.hasKoszulComparison_map_baseChange,
+  KLRW.HasExactnessWitness.map_baseChange}
 \label{KLRW.Certificate.hasContractingHomotopy_map_baseChange}
 \leanok
 \uses{Module.Basis.exists_linearMap_apply_eq, KLRW.Certificate.homBasis,
@@ -432,7 +436,7 @@ over the KLRW category over $T$. The same holds for a comparison with a Koszul c
 \begin{proof}
 \leanok
 The base change functor maps the families of morphisms over $S$ to the families over $T$, by an
-$f$-semilinear map $\varphi$ that commutes with $D$ and $G$. By the basis theorem (Chapter~8),
+$\rho$-semilinear map $\varphi$ that commutes with $D$ and $G$. By the basis theorem (Chapter~8),
 which holds over every ring, $\varphi$ carries the basis of the diagrams
 $\psi_{\bar v} \, y^e$ to the basis of the same diagrams. So $h$ extends to a $T$-linear map
 $h'$ with $h' \varphi = \varphi h$, and $D h' + h' D = G$ holds on the image of $\varphi$, hence
@@ -450,7 +454,8 @@ above.
 \begin{theorem}[The projective resolution over another ring]
 \lean{KLRW.Certificate.RawCertificate.exists_projectiveResolution_baseChange,
   KLRW.Certificate.RawCertificate.isExactAt_map_of_checkStateReductions,
-  KLRW.Certificate.RawCertificate.IsExactAtStates.isExactAt_map,
+  KLRW.Certificate.RawCertificate.HasWitnessesAtStates.isExactAt_map,
+  TwoSidedIdeal.apply_mem_span_image_of_mem_span,
   KLRW.KLRWAlg.baseChange_mem_span_violatedIdem,
   KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange}
 \label{KLRW.Certificate.RawCertificate.exists_projectiveResolution_baseChange}
@@ -459,7 +464,7 @@ above.
   KLRW.Certificate.hasContractingHomotopy_map_baseChange,
   KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
 Under the hypotheses of Theorem~\ref{KLRW.Certificate.RawCertificate.projectiveResolution},
-checked over $S$, let $A_T$ be the KLRW algebra over $T$ with the parameters $f(\theta)$. The
+checked over $S$, let $A_T$ be the KLRW algebra over $T$ with the parameters $\rho(\theta)$. The
 base change of the complex of the certificate gives a complex of projective left
 $A_T$-modules, and it is a projective resolution of $A_T e_X / A_T f A_T e_X$. In particular the
 complex of $\mathfrak{sl}_4$ and $\omega_2$ below is a projective resolution over every

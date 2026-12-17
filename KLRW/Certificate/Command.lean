@@ -31,7 +31,7 @@ structure and the fuel from its type.
   of the certificate is a projective resolution.
 * `klrw_witnesses "states.json" for hc` reads a file of witnesses. It defines `witnesses`, the
   lists `states` and `acyclic` of their states, and proves
-  `isExactAtStates : cert.IsExactAtStates hc states acyclic`.
+  `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
 * `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
   takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` and the state `st` of the first
   summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
@@ -255,7 +255,7 @@ def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Ter
 * `witnesses`: the witnesses of the file;
 * `states`, `acyclic`: the states of the witnesses, and the states of those that are
   contracting homotopies, as explicit lists;
-* `isExactAtStates : cert.IsExactAtStates hc states acyclic`.
+* `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
 
 The theorem evaluates `checkStateWitnesses` in compiled code: it depends on an axiom that
 `native_decide` adds for it. This check includes that the two explicit lists are the lists of
@@ -283,12 +283,12 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
     def $acyclic : List (List (StrandData (Fin $n) $numRed)) :=
       $(← stateListTerm ctx.numVertices ctx.numRed homotopies)
 
-    /-- The complexes of morphisms are exact at the states of the witnesses. The check of the
-    witnesses is a compiled evaluation: this depends on an axiom that `native_decide` adds for
-    it. -/
-    theorem $(mkIdent `isExactAtStates) :
-        RawCertificate.IsExactAtStates _ $hc $states $acyclic :=
-      RawCertificate.isExactAtStates_of_checkStateWitnesses $hc (ws := $witnesses)
+    /-- The states of the witnesses have witnesses of exactness of the complexes of morphisms.
+    The check of the witnesses is a compiled evaluation: this depends on an axiom that
+    `native_decide` adds for it. -/
+    theorem $(mkIdent `hasWitnessesAtStates) :
+        RawCertificate.HasWitnessesAtStates _ $hc $states $acyclic :=
+      RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses $hc (ws := $witnesses)
         (by native_decide)))
 
 /-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
@@ -301,14 +301,14 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
   let field (c : Ident) (x : Name) : Ident := mkIdentFrom c (c.getId ++ x)
   let pairs ← chunks.mapM fun c => `(($(field c `states), $(field c `acyclic)))
   let exact ← chunks.foldrM (init := ← `(fun _ h => nomatch h)) fun c proof =>
-    `(List.forall_mem_cons.2 ⟨$(field c `isExactAtStates), $proof⟩)
+    `(List.forall_mem_cons.2 ⟨$(field c `hasWitnessesAtStates), $proof⟩)
   let isValid := mkIdent `isValid_cupState
   let factorizations := mkIdent `factorizations
   let reductions := mkIdent `reductions
   let baseChunks := mkIdent `baseChunks
   let baseStates := mkIdent `baseStates
   let acyclicBaseStates := mkIdent `acyclicBaseStates
-  let isExactAtStates := mkIdent `isExactAtStates_baseStates
+  let hasWitnesses := mkIdent `hasWitnessesAtStates_baseStates
   let checkChain := mkIdent `checkStateReductionChain_reductions
   let covers := mkIdent `coversAllStates_baseStates_reductions
   `(
@@ -346,11 +346,11 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     def $acyclicBaseStates : List (List (StrandData (Fin $n) $numRed)) :=
       ($baseChunks).flatMap (·.2)
 
-    /-- The complexes of morphisms are exact at the base states. This depends on the
-    `native_decide` axioms of the modules of witnesses. -/
-    theorem $isExactAtStates :
-        RawCertificate.IsExactAtStates _ $hc $baseStates $acyclicBaseStates :=
-      RawCertificate.IsExactAtStates.flatMap (chunks := $baseChunks) $exact
+    /-- The base states have witnesses of exactness of the complexes of morphisms. This
+    depends on the `native_decide` axioms of the modules of witnesses. -/
+    theorem $hasWitnesses :
+        RawCertificate.HasWitnessesAtStates _ $hc $baseStates $acyclicBaseStates :=
+      RawCertificate.HasWitnessesAtStates.flatMap (chunks := $baseChunks) $exact
 
     /-- The chain of reductions passes `checkStateReductionChain`, starting from the base
     states. This is a compiled evaluation: it depends on an axiom that `native_decide` adds for
@@ -372,7 +372,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     that all states are covered. -/
     theorem $(mkIdent `isExactAt_cert) (Y : KLRWObject $P) :
         IsExactAt (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc) Y :=
-      RawCertificate.isExactAt_of_checkStateReductions $isExactAtStates $checkChain $isValid
+      RawCertificate.isExactAt_of_checkStateReductions $hasWitnesses $checkChain $isValid
         $covers Y
 
     /-- The same over every commutative ring `T` with a homomorphism `f` from the ring of the
@@ -383,7 +383,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
         (Y : KLRWObject $P) :
         IsExactAt ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc).map
           (KLRWCat.baseChange f $θ)) Y :=
-      RawCertificate.isExactAt_map_of_checkStateReductions f $isExactAtStates $checkChain
+      RawCertificate.isExactAt_map_of_checkStateReductions f $hasWitnesses $checkChain
         $isValid $covers Y)
 
 /-- The declaration `cupObject_toList` of `klrw_resolution`: the first summand of the
@@ -453,8 +453,8 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
     checks, let `A` be the KLRW algebra over `T` with the parameters `θ.map f`. The base change
     along `f` of the complex of the certificate gives a complex of projective left `A`-modules,
     and this is the complex of a projective resolution of the left ideal generated by `e_X` in
-    `A / A f A`, for the object `X = cupObject` and the violated idempotent `f`. No check is
-    evaluated again: this depends on the `native_decide` axioms of
+    the quotient of `A` by the two-sided ideal of the violated idempotent, for the object
+    `X = cupObject`. No check is evaluated again: this depends on the `native_decide` axioms of
     `exists_projectiveResolution`. -/
     theorem $(mkIdent `exists_projectiveResolution_baseChange) {T : Type*} [CommRing T]
         (f : $ring →+* T) :
