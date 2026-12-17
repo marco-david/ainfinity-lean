@@ -578,12 +578,17 @@ per witness and `klrw_resolution` (not part of the build). `sl_n ω₁`, `n = 2,
    state by state does not reach them (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for
    `n ≤ 5`, from complexes computed here (§9.6).
 6. **The complex for a repeated colour.** `klrw_complex` stops when a colour is repeated
-   (`sl_n ω_k` with `2 ≤ k ≤ n - 2`, type `D`): the minimal resolution then has summands `A g`
-   for idempotents `g` that are not of the form `e_Y` (in `sl₄ ω₂`, a dot and a crossing on two
-   neighbouring strands of the same colour), and crossings of negative degree. Computing these
-   is what `klrw_project` does; doing it here means finding primitive idempotents at the
-   states with neighbouring equal colours and a kernel computation in several degrees.
-   Size M–L, and only worth it if the dependence on Sage is a problem in practice.
+   (`sl_n ω_k` with `2 ≤ k ≤ n - 2`, type `D`). There are then crossings of negative degree,
+   and the summands are `A g` for idempotents `g` other than the `e_Y`. In the three exports
+   these idempotents are all of one kind: at a state with pairs of neighbouring strands of the
+   same colour, the product over the pairs of "a dot, then the crossing of the pair" (40 of
+   the 100 summands of `sl₄ ω₂` have one pair; `sl₅ ω₂` and `D₄ ω₁` also have summands with
+   two pairs). So the candidates for the summands are known. What is missing is the choice of
+   a minimal set of generators of each kernel: with a repeated colour there are morphisms of
+   degree 0 between these projectives that are not isomorphisms, so "one state in each class"
+   is not enough, and a set that is not minimal leaves relations of degree 0 that the linear
+   strand does not see. This is what `klrw_project` solves. Size M–L, and only worth it if
+   the dependence on Sage is a problem in practice.
 
 ### 9.4 Other coefficient rings (done 2026-12-17)
 
@@ -692,6 +697,11 @@ resolution of its cup module `L_{ω₂}`, with the 5 `native_decide` axioms of
 `sorry`s are in theorems about the cup module, which this does not use). The command
 `klrw_resolution` should then state the theorem in this form, and `klrw_case?` can suggest the
 proof of `IsCupObject`. I did not do this here because the names do not exist on this branch.
+
+The same was tested, in the same merge, for the cases of §9.6: the objects of `sl_n ω₁`,
+`n = 2, …, 5`, are cup objects for `ω₁` (`IsCupObject (fundamentalWeight (pathGraph (n - 1)) 0)
+cupObject`, by `decide`), and the theorem for `cupModuleCat` holds for `sl₃ ω₁` with the proof
+above.
 
 ### 9.6 Complexes computed in this repository: `klrw_complex` (2026-12-17)
 
