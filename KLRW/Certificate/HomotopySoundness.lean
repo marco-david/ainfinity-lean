@@ -1060,6 +1060,14 @@ lemma RawStateHomotopy.defect_eq_nil {hom : RawStateHomotopy S V numRed}
   | some en =>
     rw [RawStateHomotopy.defect_eq_of_entry? h, hdef en (RawStateHomotopy.entry?_spec h).1]
 
+/-- If all defects of a homotopy are empty, the map `r` of its defects is zero. -/
+lemma dotsExtension_defect_eq_zero {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
+    {hom : RawStateHomotopy S V numRed} (hdef : ∀ e ∈ hom.entries, e.defect = []) :
+    dotsExtension hcert Y hom.defect = 0 :=
+  (homBasis Y _).ext fun ⟨a, i⟩ => by
+    rw [dotsExtension_homBasis _ a i (count_flatMap_finRange_replicate i.1.1),
+      RawStateHomotopy.defect_eq_nil hdef, RawVec.toHomFrom_nil, map_zero, LinearMap.zero_apply]
+
 /-- **Soundness of the homotopy check, with defects.** If a homotopy at the state `Y` passes
 `checkStateHomotopy`, there are `S`-linear maps `h` and `r` on the families of morphisms from
 `Y` into the complex of the certificate with `D h + h D + r = G`. On the basis element
@@ -1093,24 +1101,16 @@ passes `checkStateHomotopy`, then the complex of the morphisms from `Y` into the
 certificate has a contracting homotopy: an `S`-linear `h` with `D h + h D = G`. Hence it is exact
 (`CategoryTheory.IdempotentSumComplex.exists_homD_eq`). -/
 theorem exists_homotopy_of_checkStateHomotopy (hcert : cert.check θ P fuel = true)
-    {hom : RawStateHomotopy S V numRed} (hst : RawState.IsValid P hom.state = true)
+    {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopy θ P fuel cert hom = true)
     (hdef : ∀ e ∈ hom.entries, e.defect = []) :
-    ∃ h : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom
-          (KLRWCat.of θ (KLRWObject.ofList hom.state hst)) →ₗ[S]
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom
-          (KLRWCat.of θ (KLRWObject.ofList hom.state hst)),
+    ∃ h : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y) →ₗ[S]
+        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y),
       ∀ z, (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ (h z) +
           h ((cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ z) =
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ z := by
-  obtain ⟨h, r, hh, hb⟩ := exists_homotopy_add_defect_of_checkStateHomotopy hcert
-    (KLRWObject.toList_ofList _ hst) hhom
-  have hr : r = 0 := (homBasis _ _).ext fun ⟨a, i⟩ => by
-    rw [(hb a i _ (count_flatMap_finRange_replicate i.1.1)).2,
-      RawStateHomotopy.defect_eq_nil hdef, RawVec.precomp, List.map_nil, RawVec.toHomFrom_nil,
-      LinearMap.zero_apply]
-  refine ⟨h, fun z => ?_⟩
-  simpa [hr] using hh z
+        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ z :=
+  ⟨dotsExtension hcert Y hom.image, fun z => by
+    simpa [dotsExtension_defect_eq_zero hdef] using homotopy_dotsExtension hY hhom z⟩
 
 end Soundness
 

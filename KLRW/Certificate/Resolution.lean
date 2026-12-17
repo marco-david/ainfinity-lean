@@ -74,12 +74,8 @@ theorem exists_homD_eq_of_checkStateHomotopy {hom : RawStateHomotopy S V numRed}
     (hD : (𝕋).homD S _ z = 0) :
     ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ n + 1 → w a = 0) ∧
       (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z := by
-  have hr : dotsExtension hcert Y hom.defect = 0 := (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => by
-    rw [dotsExtension_homBasis _ a i (count_flatMap_finRange_replicate i.1.1),
-      RawStateHomotopy.defect_eq_nil hdef, RawVec.toHomFrom_nil, map_zero,
-      LinearMap.zero_apply]
-  refine exists_homD_eq_of_degree (dotsExtension hcert Y hom.image) (fun z _ => ?_) hn hz hD
-  simpa [hr] using homotopy_dotsExtension hY hhom z
+  obtain ⟨h, hh⟩ := exists_homotopy_of_checkStateHomotopy hcert hY hhom hdef
+  exact exists_homD_eq_of_degree h (fun z _ => hh z) hn hz hD
 
 end Homotopy
 
