@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.Koszul
 public import KLRW.Certificate.HomotopySoundness
+public import KLRW.Certificate.Violated
 public import KLRW.Exactness.Koszul
 
 /-! # Interpretation of raw polynomials and raw elements of the Koszul complex
@@ -68,19 +69,13 @@ variable {Y : KLRWObject P}
 local notation "𝔹" =>
   {p : Fin P.numStrands // StrandData.color (KLRWObject.strandSeq Y p) = StrandColor.black}
 
-lemma color_eq_black_of_ne_red {p : Fin P.numStrands} (h : (Y.strandSeq p).color ≠ .red) :
-    (Y.strandSeq p).color = .black := by
-  cases hc : (Y.strandSeq p).color
-  · rfl
-  · exact absurd hc h
-
 lemma mem_blackPositions_toList {p : ℕ} :
     p ∈ blackPositions Y.toList ↔
       ∃ hp : p < P.numStrands, (Y.strandSeq ⟨p, hp⟩).color = .black := by
   rw [blackPositions, List.mem_filter, List.mem_range, KLRWObject.length_toList]
-  refine ⟨fun ⟨hp, hr⟩ => ⟨hp, color_eq_black_of_ne_red fun h => ?_⟩, fun ⟨hp, hb⟩ => ⟨hp, ?_⟩⟩
-  · rw [isRedAt_toList Y p hp, h] at hr
-    simp at hr
+  refine ⟨fun ⟨hp, hr⟩ => ⟨hp, ?_⟩, fun ⟨hp, hb⟩ => ⟨hp, ?_⟩⟩
+  · rw [isRedAt_toList Y p hp] at hr
+    simpa [strandColor_ne_red_iff] using hr
   · rw [isRedAt_toList Y p hp, hb]
     rfl
 
@@ -591,7 +586,7 @@ lemma dotMono_count {ds : List (Fin P.numStrands)}
   induction ds with
   | nil => simp [dotMono]
   | cons p ds ih =>
-    have hp := color_eq_black_of_ne_red (hds p List.mem_cons_self)
+    have hp := (strandColor_ne_red_iff _).1 (hds p List.mem_cons_self)
     have he : (fun q => (p :: ds).count q) =
         (fun q => if q = p then 1 else 0) + fun q => ds.count q := by
       funext q
@@ -607,7 +602,7 @@ of the monomial of their numbers. -/
 theorem dotPolyHom_dotMono {ds : List (Fin P.numStrands)}
     (hds : ∀ p ∈ ds, (Y.strandSeq p).color ≠ .red) :
     dotPolyHom θ Y (dotMono S Y fun p => ds.count p) = dotsHom θ Y ds := by
-  lift ds to List 𝔹 using fun p hp => color_eq_black_of_ne_red (hds p hp) with l
+  lift ds to List 𝔹 using fun p hp => (strandColor_ne_red_iff _).1 (hds p hp) with l
   refine KLRWCat.hom_ext ?_
   rw [dotPolyHom_val, dotMono_count hds, dotsHom_val, wordMorph_map_dot_eq_dotPoly, map_list_prod]
   simp only [List.map_map]
