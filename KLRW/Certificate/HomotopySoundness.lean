@@ -29,6 +29,9 @@ from `Y` into the complex `T` of the certificate.
 * `KLRW.Certificate.dotsHom`: the endomorphism $y^{ds}$ of `Y` given by dots.
 * `KLRW.Certificate.homBasis`: the basis of the families of morphisms from `Y` into the summands
   of `T`, made of the bases `KLRW.conormalBasis` of the summands.
+* `KLRW.Certificate.dotlessIndex`: the index of the basis element without dots under a basis
+  element; `homBasis_eq_homPrecomp_dotlessIndex` writes a basis element as this one, composed
+  with dots.
 * `KLRW.Certificate.dotsExtension`: the linear map given on the basis elements without dots by
   raw families, extended to the other basis elements by composing with the dots.
 
@@ -702,7 +705,8 @@ variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 basis word from the state of the summand to the state `Y`. -/
 lemma map_val_mem_basisWords {st : List (StrandData V numRed)} (hY : Y.toList = st) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
-    i.1.2.map (·.val) ∈ basisWords cert.summands[Fin.val (n := cert.summands.length) a].state st := by
+    i.1.2.map (·.val) ∈
+      basisWords cert.summands[Fin.val (n := cert.summands.length) a].state st := by
   rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
   exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
 
