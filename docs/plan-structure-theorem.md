@@ -8,7 +8,9 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 ## 1. Summary
 
 *Status, 2026-12-17: the route of §5 is carried out for `sl₄ ω₂` in the build, and for
-`sl₅ ω₂` and `so₈ ω₁` (type `D₄`) outside the build.* The theorem for a case is
+`sl₅ ω₂` and `so₈ ω₁` (type `D₄`) outside the build. For `sl_n ω₁`, `n ≤ 5`, it is carried
+out in the build without `klrw_project`: the complex is computed in this repository (§9.6).*
+The theorem for a case is
 `exists_projectiveResolution` (for example
 `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution`): the complex of projective left
 modules of the checked certificate is the complex of a
@@ -449,7 +451,18 @@ be reverted.
 7. **Other coefficient rings** (§9.4): I took the next open item of §9.3 that was not blocked,
    since it makes the result usable over `ℂ` or a field of positive characteristic. It
    changed the statements of some soundness theorems (listed in §9.4).
-8. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
+8. **A generator for the complex** (§9.6): new untrusted code in this repository,
+   `scripts/klrw_complex.py`, the command `klrw_complex`, and four new cases in the build
+   (`sl_n ω₁`, `n ≤ 5`; together 40 seconds of build time and 0.6 MB of JSON). Your first
+   message allowed a reimplementation of the Python side; I did it only for the cases where it
+   is short (different colours), and the question whether to go further is §9.3, item 6.
+9. **Smaller things.** The theorem that the command `klrw_witnesses` states is now called
+   `hasWitnessesAtStates` (it was `isExactAtStates`; §10). `KLRW/BaseChange.lean` imports
+   `KLRW/ViolatedIdempotents.lean`, one of your team's files, without changing it. The archive
+   of `sl₅ ω₂` was rebuilt and the archive of `D₄ ω₁` added, both checked again with the
+   sources of the commit named in `data/README.md`. The solver chooses its options for large
+   cases (§9.2). The test merge with `L_lambda` (§9.5) exists only in my working copy.
+10. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
    branch.
 
 ## 8. Conventions that are settled
@@ -508,7 +521,7 @@ generated Lean term.
 
 | step | done by | trusted? |
 |---|---|---|
-| 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/` | no |
+| 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/`; or `klrw_complex` = `scripts/klrw_complex.py`, for black strands of pairwise different colours (§9.6) | no |
 | 2. Read the export, check that it is a complex of projectives | `klrw_certificate` (Lean: `certificateOfExport`, `RawCertificate.check`) | checked |
 | 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing | no |
 | 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` for each file + `klrw_resolution` | checked |
@@ -524,13 +537,16 @@ the resolution depends on 5 `native_decide` axioms. Coefficients are in `ℤ` or
 
 In the repository: `sl₄ ω₂` uses `klrw_resolve` (part of the build), `sl₅ ω₂` and `D₄ ω₁` use
 `klrw_certificate` (part of the build) and, in the archives of `data/`, one `klrw_witnesses`
-per witness and `klrw_resolution` (not part of the build).
+per witness and `klrw_resolution` (not part of the build). `sl_n ω₁`, `n = 2, …, 5`, use
+`klrw_complex`, `klrw_certificate` and `klrw_resolve` (part of the build, §9.6).
 
 ### 9.2 What is still done by hand
 
-* **The export.** Step 1 needs Sage and `klrw_project`; Lean does not start it. If
-  `klrw_project` gets a command line entry "type, weight ↦ export", `klrw_resolve` can call it
-  in the same way as the solver.
+* **The export.** Step 1 needs Sage and `klrw_project` whenever a colour is repeated among
+  the black strands; Lean does not start it. If `klrw_project` gets a command line entry
+  "type, weight ↦ export", a command can call it in the same way as the solver. When all
+  black strands have different colours, the command `klrw_complex` computes the complex here
+  (§9.6), and nothing is done by hand.
 * **The statement.** The KLRW structure and the cup state stay in the Lean file: they are the
   statement of the theorem, and the export is not trusted. But they need not be typed: the
   command `klrw_case? "export.json" in "Dir"` (`KLRW/Certificate/CaseCommand.lean`) reads the
@@ -538,9 +554,12 @@ per witness and `klrw_resolution` (not part of the build).
   this") the whole text above, structure, state and the two commands. For the three exports it
   gives the structures of the case files that were written by hand; its text for `sl₄ ω₂` was
   compiled once as a file (1 minute, the theorem `exists_projectiveResolution`).
-* **Large cases.** For 8 strands the solver options (`--orders non-violated-first --near-only
-  --no-prune --chunk 1 --jobs N`) and the compiled build are chosen by hand (§5.5,
-  `data/README.md`).
+* **Large cases.** For 8 strands the compiled build is set up by hand (§5.5,
+  `data/README.md`). The solver now chooses its options for a large case itself: with 1000
+  states or more, `--reduce` uses `--orders non-violated-first --near-only --no-prune` unless
+  one of these is given (tested on the selection alone, `--reduce-estimate`: 143 base states
+  for `sl₅ ω₂`, as with the options given by hand; not tested by a full run). `--chunk 1` and
+  `--jobs N` are still given by hand.
 
 ### 9.3 Next steps, in the order I would take them
 
@@ -556,7 +575,15 @@ per witness and `klrw_resolution` (not part of the build).
 5. **More cases.** All exports of `klrw_project` with at most 8 strands are done (`sl₄ ω₂`,
    `sl₅ ω₂`, `D₄ ω₁`; `D₄ ω₃` and `ω₄` are `ω₁` up to a diagram automorphism). The next ones
    (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
-   state by state does not reach them (§7, question 5).
+   state by state does not reach them (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for
+   `n ≤ 5`, from complexes computed here (§9.6).
+6. **The complex for a repeated colour.** `klrw_complex` stops when a colour is repeated
+   (`sl_n ω_k` with `2 ≤ k ≤ n - 2`, type `D`): the minimal resolution then has summands `A g`
+   for idempotents `g` that are not of the form `e_Y` (in `sl₄ ω₂`, a dot and a crossing on two
+   neighbouring strands of the same colour), and crossings of negative degree. Computing these
+   is what `klrw_project` does; doing it here means finding primitive idempotents at the
+   states with neighbouring equal colours and a kernel computation in several degrees.
+   Size M–L, and only worth it if the dependence on Sage is a problem in practice.
 
 ### 9.4 Other coefficient rings (done 2026-12-17)
 
@@ -665,6 +692,73 @@ resolution of its cup module `L_{ω₂}`, with the 5 `native_decide` axioms of
 `sorry`s are in theorems about the cup module, which this does not use). The command
 `klrw_resolution` should then state the theorem in this form, and `klrw_case?` can suggest the
 proof of `IsCupObject`. I did not do this here because the names do not exist on this branch.
+
+### 9.6 Complexes computed in this repository: `klrw_complex` (2026-12-17)
+
+The one step that Lean could not start was the first: the complex came from `klrw_project`,
+which needs Sage, and only three exports with at most 8 strands exist. For states whose black
+strands have pairwise different colours this step is now here.
+
+* **The script.** `scripts/klrw_complex.py --case A2_w1 --state "W1 V1 V2 W2" --out FILE`
+  (Python, standard library, on top of the algebra of `scripts/klrw_reference_check.py` and the
+  integer linear algebra of the solver) writes a complex in the format of the exports. It
+  computes the *linear strand*: `P_0 = A e_X`; the summands of `P_1` are a basis of the
+  morphisms `Y → X` of degree 1 in the ideal of the violated idempotents; the summands of
+  `P_(n+1)` are a basis of the families of morphisms of degree 1 from `Y` to the summands of
+  `P_n` that compose to zero with the differential; in both cases for one state `Y` in each
+  class of states under crossings that are invertible. It stops when there is nothing more.
+  With different colours no crossing has negative degree and every `A e_Y` is indecomposable,
+  which is what makes this simple.
+* **What it does not know.** The linear strand is a resolution exactly when the kernels are
+  generated in degree 1 (when the module is Koszul). The script does not decide this, and it
+  is not trusted. The solver and the Lean checks decide it, as for an export.
+* **The command.** `klrw_complex "Dir/complex.json" for "A2_w1" at "W1 V1 V2 W2"`
+  (`KLRW/Certificate/Command.lean`) runs the script if the file is missing. After it,
+  `klrw_case? "Dir/complex.json" in "Dir"` suggests the rest of the file. So a new case is
+  two lines typed and one suggestion accepted:
+
+  ```lean
+  klrw_complex "Sl3Omega1/complex.json" for "A2_w1" at "W1 V1 V2 W2"
+  klrw_case? "Sl3Omega1/complex.json" in "Sl3Omega1"
+  ```
+* **The cases.** `sl_n ω₁` for `n = 2, 3, 4, 5`, with the state
+  `(ω₁, α₁, …, α_(n-1), ω_(n-1))`: `KLRW/Certificate/Sl2Omega1.lean` to `Sl5Omega1.lean`, each
+  with its data folder, all in the build. In every case the linear strand is a projective
+  resolution (theorem `exists_projectiveResolution`, and `…_baseChange` over every commutative
+  ring).
+
+  | case | strands | states | summands, by degree | base states | data | Lean check |
+  |---|---|---|---|---|---|---|
+  | `sl₂ ω₁` | 3 | 3 | 4: 1, 2, 1 | 3 | 4 kB | 8 s |
+  | `sl₃ ω₁` | 4 | 12 | 12: 1, 3, 4, 3, 1 | 7 | 16 kB | 8 s |
+  | `sl₄ ω₁` | 5 | 60 | 32: 1, 4, 7, 8, 7, 4, 1 | 15 | 80 kB | 9 s |
+  | `sl₅ ω₁` | 6 | 360 | 80: 1, 5, 11, 15, 16, 15, 11, 5, 1 | 31 | 0.5 MB | 20 s |
+
+  The script takes less than a second for each of these, and the solver 5 minutes for
+  `sl₅ ω₁` (almost all of it for choosing the base states over seven orderings) and seconds
+  for the others. The numbers suggest `n 2^(n-1)` summands and `2^n - 1` base states (also
+  for `n = 6`, below).
+* **Checks of the script itself.** For `sl₄ ω₂` the solver with the changes of this night
+  writes the same four data files as before, byte for byte. The script has no test of its own
+  beyond the four cases: its output is checked each time it is used.
+* **`sl₆ ω₁`, tested and left out of the build.** 7 strands, 2520 states. The script takes
+  5 seconds (192 summands, `1, 6, 16, 26, 31, 32, 31, 26, 16, 6, 1`), the solver 32 seconds
+  (63 base states and 2457 reductions; it chooses the options for large cases itself, §9.2),
+  and the Lean file of the same three commands checks in 2 min 52 s: the linear strand is a
+  projective resolution here too. The data is 3.2 MB. I left it out because it would add
+  three minutes to every build (CI takes 6 to 10 minutes now); nothing is stored, since the
+  file below reproduces all of it in four minutes. It is `KLRW/Certificate/Sl5Omega1.lean`
+  with `Sl6Omega1`, `A5_w1`, `pathGraph 5`, `Fin 5` and one more strand:
+
+  ```lean
+  klrw_complex "Sl6Omega1/complex.json" for "A5_w1" at "W1 V1 V2 V3 V4 V5 W5"
+  klrw_case? "Sl6Omega1/complex.json" in "Sl6Omega1"
+  ```
+* **Not done.** `sl₇ ω₁` has 8 strands and 20160 states: four times the states of the cases
+  that were done outside the build, so it needs the compiled setup of `data/README.md` and
+  probably a day of computation. The canonical state of a weight is not computed: the state
+  is part of the statement, and on the branch `L_lambda` the predicate `IsCupObject` says
+  which states are cup objects.
 
 ## 10. Review of the Lean code (2026-12-17)
 
