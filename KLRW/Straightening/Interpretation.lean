@@ -79,19 +79,6 @@ lemma swapAdj_ofFn {α : Type*} {n : ℕ} (k : Fin (n - 1)) (f : Fin n → α) :
   · rw [dite_eq_right hi]
     split_ifs <;> first | omega | rfl
 
-/-- When raw generators run, they end at their end state. -/
-lemma endState_eq_of_runGens_eq_some {src st : List (StrandData V numRed)} {gens : List RawGen}
-    (h : runGens src gens = some st) : endState src gens = st := by
-  induction gens generalizing st with
-  | nil => exact Option.some.inj h
-  | cons g gs ih =>
-    simp only [runGens] at h
-    split at h
-    · split_ifs at h
-      cases h
-      exact congrArg g.apply (ih (by assumption))
-    · cases h
-
 section Content
 
 variable [DecidableEq V]
@@ -231,6 +218,21 @@ lemma toOps?_replicate {g : RawGen} {op : StrandGenOp P} (h : g.toOp? P = some o
   | zero => rfl
   | succ n ih => simp [List.replicate_succ, h, ih]
 
+/-- The raw combination `x` names the combination of words of moves `y`: term by term, the two
+have the same coefficient, and the raw word of `x` names (through `toOps?`) the word of `y`. -/
+def RawNames {S : Type*} (P : KLRWStructure Γ numRed) (x : List (S × List RawGen))
+    (y : List (S × List (StrandGenOp P))) : Prop :=
+  List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) x y
+
+lemma RawNames.nil {S : Type*} : RawNames P ([] : List (S × List RawGen)) [] :=
+  List.Forall₂.nil
+
+lemma RawNames.cons {S : Type*} {t : S × List RawGen} {u : S × List (StrandGenOp P)}
+    {x : List (S × List RawGen)} {y : List (S × List (StrandGenOp P))}
+    (h : t.1 = u.1 ∧ toOps? P t.2 = some u.2) (hxy : RawNames P x y) :
+    RawNames P (t :: x) (u :: y) :=
+  List.Forall₂.cons h hxy
+
 end Ops
 
 end Straightening
@@ -356,22 +358,12 @@ lemma isRedAt_toList (p : ℕ) (h : p < P.numStrands) :
 lemma isRedAt_toList_of_le {p : ℕ} (h : P.numStrands ≤ p) : isRedAt M.toList p = false := by
   simp only [isRedAt, getElem?_toList_of_le M h]
 
-lemma isRedAt_toList_iff (p : ℕ) :
-    isRedAt M.toList p = true ↔ ∃ h : p < P.numStrands, (M.strandSeq ⟨p, h⟩).color = .red := by
-  by_cases h : p < P.numStrands
-  · simp [isRedAt_toList M p h, h]
-  · simp [isRedAt_toList_of_le M (Nat.not_lt.1 h), h]
-
 /-- The strands met by an existing crossing. -/
 lemma atCross_toList (k : Fin (P.numStrands - 1)) :
     atCross M.toList k = some (M.strandSeq (adjLeft k), M.strandSeq (adjRight k)) := by
   simp only [atCross, getElem?_toList, dite_eq_left (show k.val < P.numStrands by omega),
     dite_eq_left (show k.val + 1 < P.numStrands by omega)]
   rfl
-
-lemma atCross_toList_of_le {k : ℕ} (h : P.numStrands ≤ k + 1) : atCross M.toList k = none := by
-  simp only [atCross, getElem?_toList_of_le M h]
-  split <;> simp_all
 
 lemma atCross_toList_eq_some_iff (k : Fin (P.numStrands - 1)) (d d' : StrandData V numRed) :
     atCross M.toList k = some (d, d') ↔ M.AtCross k d d' := by
@@ -411,10 +403,6 @@ lemma atBraid_toList (k : Fin (P.numStrands - 2)) :
     dite_eq_left (show k.val + 1 < P.numStrands by omega),
     dite_eq_left (show k.val + 2 < P.numStrands by omega)]
   rfl
-
-lemma atBraid_toList_of_le {k : ℕ} (h : P.numStrands ≤ k + 2) : atBraid M.toList k = none := by
-  simp only [atBraid, getElem?_toList_of_le M h]
-  split <;> simp_all
 
 lemma atBraid_toList_eq_some_iff (k : Fin (P.numStrands - 2)) (d₁ d₂ d₃ : StrandData V numRed) :
     atBraid M.toList k = some (d₁, d₂, d₃) ↔ M.AtBraid k d₁ d₂ d₃ := by
@@ -486,15 +474,6 @@ lemma runGens_toList_eq_some_iff (gens : List RawGen) (st : List (StrandData V n
     runGens M.toList gens = some st ↔
       ∃ ops, toOps? P gens = some ops ∧ (strandGenSeqEnd M ops).toList = st := by
   simp [runGens_toList]
-
-lemma runGens_toList_eq_none_iff (gens : List RawGen) :
-    runGens M.toList gens = none ↔ toOps? P gens = none := by
-  simp [runGens_toList]
-
-lemma runGens_toList_of_toOps? {gens : List RawGen} {ops : List (StrandGenOp P)}
-    (h : toOps? P gens = some ops) :
-    runGens M.toList gens = some (strandGenSeqEnd M ops).toList := by
-  simp [runGens_toList, h]
 
 /-- The end state of in-range raw generators, from an object, is the object reached by the moves
 they name. -/
@@ -676,15 +655,6 @@ lemma RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed) (l : Lis
     | cons t y ih => simp [ih, neg_smul, add_comm]
   rw [RawElt.sub, RawElt.interp_append, hneg, sub_eq_add_neg]
 
-@[simp] lemma RawElt.interp_mapCoeff_intCast (x : RawElt ℤ V numRed) :
-    RawElt.interp θ P (RawElt.mapCoeff (Int.cast : ℤ → S) x) =
-      (x.map fun t => t.1 • t.2.interp θ P).sum := by
-  induction x with
-  | nil => rfl
-  | cons t x ih =>
-    simp only [RawElt.mapCoeff, List.map_cons, RawElt.interp_cons, List.sum_cons] at ih ⊢
-    rw [ih, Int.cast_smul_eq_zsmul]
-
 /-- A raw element all of whose words are zero is zero. -/
 lemma RawElt.interp_eq_zero {x : RawElt S V numRed} (h : ∀ t ∈ x, t.2.interp θ P = 0) :
     RawElt.interp θ P x = 0 := by
@@ -745,21 +715,6 @@ theorem RawElt.interp_eq_wordSum (M : KLRWObject P) {x : RawElt S V numRed}
   | cons hr _ ih =>
     rw [RawElt.interp_cons, wordSum_cons, ih, hr.1, RawWord.interp_of_src_eq θ hr.2.1,
       interpGens_of_toOps?_eq_some θ hr.2.2]
-
-/-- The raw combination `x` names the combination of words of moves `y`: term by term, the two
-have the same coefficient, and the raw word of `x` names (through `toOps?`) the word of `y`. -/
-def RawNames (P : KLRWStructure Γ numRed) (x : List (S × List RawGen))
-    (y : List (S × List (StrandGenOp P))) : Prop :=
-  List.Forall₂ (fun t u => t.1 = u.1 ∧ toOps? P t.2 = some u.2) x y
-
-lemma RawNames.nil : RawNames P ([] : List (S × List RawGen)) [] :=
-  List.Forall₂.nil
-
-lemma RawNames.cons {t : S × List RawGen} {u : S × List (StrandGenOp P)}
-    {x : List (S × List RawGen)} {y : List (S × List (StrandGenOp P))}
-    (h : t.1 = u.1 ∧ toOps? P t.2 = some u.2) (hxy : RawNames P x y) :
-    RawNames P (t :: x) (u :: y) :=
-  List.Forall₂.cons h hxy
 
 /-- Raw replacement words, put in the context `pre ++ _ ++ post` and started at `M`, form the
 `wordSum` of the corresponding words of moves in the same context. This is the form in which

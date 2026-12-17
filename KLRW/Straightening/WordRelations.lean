@@ -38,8 +38,7 @@ proves that one rewriting step is sound:
   meet at a crossing) and never has to compare objects. The end objects are compared here, once
   and for all (`KLRWObject.afterCross_afterCross`, `KLRWObject.afterCross_braid`, ...).
 * Every rule has the form `WordRule θ N lhs rhs` with `rhs` an explicit list of pairs
-  `(coefficient, word)`, even for an exact commutation (`[(1, word)]`); `WordRule.swap` reverses
-  a rule with one term.
+  `(coefficient, word)`, even for an exact commutation (`[(1, word)]`).
 * The braid relations are solved for the word `[ψ_{k+1}, ψ_k, ψ_{k+1}]` (in list notation, with
   `ψ_k = .cross (braidCrossLeft k)` and `ψ_{k+1} = .cross (braidCrossRight k)`), which is
   rewritten to `[ψ_k, ψ_{k+1}, ψ_k]` plus a defect; the other orientation is the primed lemma.
@@ -234,10 +233,6 @@ generators of the moves of `ops`, the last move applied first. It is a morphism 
 def wordMorph (ops : List (StrandGenOp P)) : KLRWAlg θ P :=
   (klrwRel θ P).mk' (strandGenSeq S M ops)
 
-lemma mk'_strandGenSeq (ops : List (StrandGenOp P)) :
-    (klrwRel θ P).mk' (strandGenSeq S M ops) = wordMorph θ M ops :=
-  rfl
-
 /-- Scalars pass through the quotient map onto the KLRW algebra. -/
 lemma klrwRel_mk'_smul (c : S) (x : KLRWFreeAlg S P) :
     (klrwRel θ P).mk' (c • x) = c • (klrwRel θ P).mk' x :=
@@ -290,12 +285,6 @@ lemma wordMorph_mul_wordMorph_of_ne {ops₁ ops₂ : List (StrandGenOp P)}
     ← mul_assoc (idemMorph θ N), completeOrthogonalIdempotents_idemMorph.ortho h.symm, zero_mul,
     mul_zero]
 
-/-- The morphism of the KLRW category given by a word is the value of the word. -/
-lemma KLRWCat.homOfOps_val_eq_wordMorph {X Y : KLRWCat θ P} (ops : List (StrandGenOp P))
-    (h : strandGenSeqEnd X.toKLRWObject ops = Y.toKLRWObject) :
-    (KLRWCat.homOfOps ops h).val = wordMorph θ X.toKLRWObject ops :=
-  rfl
-
 end Words
 
 /-! ## Linear combinations of words -/
@@ -324,20 +313,6 @@ lemma wordSum_singleton (c : S) (ops : List (StrandGenOp P)) :
     wordSum θ M [(c, ops)] = c • wordMorph θ M ops := by
   simp
 
-/-- Multiplying every coefficient by `c` multiplies the value by `c`. -/
-lemma wordSum_map_smul (c : S) (x : List (S × List (StrandGenOp P))) :
-    wordSum θ M (x.map fun t => (c * t.1, t.2)) = c • wordSum θ M x := by
-  induction x with
-  | nil => simp
-  | cons t x ih => simp [ih, mul_smul]
-
-/-- Negating every coefficient negates the value. -/
-lemma wordSum_map_neg (x : List (S × List (StrandGenOp P))) :
-    wordSum θ M (x.map fun t => (-t.1, t.2)) = -wordSum θ M x := by
-  induction x with
-  | nil => simp
-  | cons t x ih => simp [ih, neg_add_rev, add_comm]
-
 /-- A combination indexed by `List.range n` is a sum over `Finset.range n`. -/
 lemma wordSum_map_range (n : ℕ) (c : ℕ → S) (f : ℕ → List (StrandGenOp P)) :
     wordSum θ M ((List.range n).map fun a => (c a, f a)) =
@@ -345,16 +320,6 @@ lemma wordSum_map_range (n : ℕ) (c : ℕ → S) (f : ℕ → List (StrandGenOp
   induction n with
   | zero => simp
   | succ n ih => simp [List.range_succ, ih, Finset.sum_range_succ]
-
-/-- A combination of words ending at `N` is a morphism from `M` to `N`. -/
-lemma wordSum_mem_klrwHom {N : KLRWObject P} {x : List (S × List (StrandGenOp P))}
-    (h : ∀ t ∈ x, strandGenSeqEnd M t.2 = N) : wordSum θ M x ∈ klrwHom θ M N := by
-  induction x with
-  | nil => exact zero_mem _
-  | cons t x ih =>
-      rw [wordSum_cons]
-      refine add_mem (Submodule.smul_mem _ _ ?_) (ih fun s hs => h s (List.mem_cons_of_mem _ hs))
-      exact h t List.mem_cons_self ▸ wordMorph_mem_klrwHom θ M t.2
 
 /-- Putting every word of a combination in the context `pre ++ _ ++ post` multiplies the value by
 the words `pre` and `post`, provided all the words end at the same object `N'`. -/
@@ -428,11 +393,6 @@ lemma WordRule.single {N : KLRWObject P} {lhs rhs : List (StrandGenOp P)}
     (h : wordMorph θ N lhs = wordMorph θ N rhs)
     (hend : strandGenSeqEnd N rhs = strandGenSeqEnd N lhs) : WordRule θ N lhs [(1, rhs)] :=
   ⟨by simp [h], by simp [hend]⟩
-
-/-- A rule with one term can be reversed. -/
-lemma WordRule.swap {N : KLRWObject P} {lhs rhs : List (StrandGenOp P)}
-    (h : WordRule θ N lhs [(1, rhs)]) : WordRule θ N rhs [(1, lhs)] :=
-  .single (by simpa using h.wordMorph_eq.symm) (h.strandGenSeqEnd_eq _ List.mem_cons_self).symm
 
 end Context
 
@@ -676,13 +636,6 @@ lemma wordRule_braid_adjacent {k : Fin (P.numStrands - 2)} {i j : V} (h : N.Brai
   ⟨by simp [wordMorph_braid_adjacent θ h, sub_eq_add_neg],
     by simp [← N.afterCross_braid, N.afterCross_braid_eq_self h.2]⟩
 
-lemma wordRule_braid_adjacent' {k : Fin (P.numStrands - 2)} {i j : V} (h : N.BraidAdjacent k i j) :
-    WordRule θ N [.cross (braidCrossLeft k), .cross (braidCrossRight k), .cross (braidCrossLeft k)]
-      [(1, [.cross (braidCrossRight k), .cross (braidCrossLeft k), .cross (braidCrossRight k)]),
-        (θ.r i * θ.t ⟨(i, j), h.1⟩, [])] :=
-  ⟨by simp [wordMorph_braid_adjacent' θ h],
-    by simp [← N.afterCross_braid, N.afterCross_braid_eq_self h.2]⟩
-
 lemma wordRule_braid_red {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}
     (h : N.BraidRed k m i) :
     WordRule θ N [.cross (braidCrossRight k), .cross (braidCrossLeft k), .cross (braidCrossRight k)]
@@ -693,16 +646,6 @@ lemma wordRule_braid_red {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}
   ⟨by simp [wordMorph_braid_red θ h, wordSum_map_range, sub_eq_add_neg,
       Finset.smul_sum],
     by simp [strandGenSeqEnd_append, ← N.afterCross_braid, N.afterCross_braid_eq_self h]⟩
-
-lemma wordRule_braid_red' {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}
-    (h : N.BraidRed k m i) :
-    WordRule θ N [.cross (braidCrossLeft k), .cross (braidCrossRight k), .cross (braidCrossLeft k)]
-      ((1, [.cross (braidCrossRight k), .cross (braidCrossLeft k), .cross (braidCrossRight k)]) ::
-        (List.range (P.redStrands m i)).map fun a => (θ.r i * θ.u i ^ P.redStrands m i,
-          List.replicate a (.dot (braidLeft k)) ++
-            List.replicate (P.redStrands m i - 1 - a) (.dot (braidRight k)))) :=
-  ⟨by simp [wordMorph_braid_red' θ h, wordSum_map_range, Finset.smul_sum],
-    by simp [strandGenSeqEnd_append, N.afterCross_braid_eq_self h, ← N.afterCross_braid]⟩
 
 lemma wordRule_dot_cross_left {k : Fin (P.numStrands - 1)} {i : V} (h : N.SameBlack k i) :
     WordRule θ N [.dot (adjLeft k), .cross k]
