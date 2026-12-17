@@ -20,10 +20,13 @@ Standard library only; the algebra is the reference implementation
 
 Scope.  Every colour occurs at most twice among the black strands of the state (for example
 `sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is repeated, or `sl_4`
-with `omega_2`, `W2 V2 V1 V3 V2 W2`).
+with `omega_2`, `W2 V2 V1 V3 V2 W2`).  The script stops with an error if the endomorphisms
+of `A e_X` of degree at most 0 are more than the multiples of the identity (for example if
+`X` has a pair, see below), or if the module is zero.
 
-The summands.  A crossing is "free" if it is invertible: two black strands of colours that are
-not adjacent, or a black strand `i` and a red strand whose label pairs to 0 with `i`.  States
+The summands.  A crossing is "free" if it is invertible: two black strands of different
+colours that are not adjacent, or a black strand `i` and a red strand whose label pairs to 0
+with `i`.  States
 in one class under free crossings have isomorphic projectives `A e_Y`.  A "pair" of a state is
 two neighbouring black strands of the same colour; the crossing of a pair has degree -2, and
 "a dot on the first strand, then the crossing" is an idempotent of degree 0.  The candidates
@@ -39,21 +42,24 @@ Method: the linear strand.  `P_0 = A e_X`.  The summands of `P_1` are a basis of
 of degree 1 to `P_0` from each candidate that is a summand of the projective of a violated
 state; these candidates are found from the violated states by free crossings, by the moves
 `i s i -> i i s, s i i` for a strand `s` whose crossing with the colour `i` has degree 1
-(`A e_(i s i)` is the sum of `A g_(i i s)` and `A g_(s i i)`), and by the isomorphisms of
-candidates.  The summands of `P_(n+1)` are a basis of the families `(z_a)`, `a` in `P_n`, of
-morphisms of degree 1 from a candidate to the summands of `P_n` with `sum_a z_a ; d_ab = 0`
-for all `b`; the component from the new summand to `a` is `z_a`.  All of this is integer
-linear algebra in the bases of the reference normalizer (`IntSolver` of
-`scripts/klrw_homotopy.py`): the morphisms between two candidates are a lattice `g_Y A_d g_Z`,
-spanned by the products of the elements `g_Y ; x^e ; psi_w ; g_Z` (`w` a crossing word, a dot
-or none on the first strand of each pair of `Y`) with the polynomials in the dots of `Y` that
-are symmetric in the two dots of each pair.  The process stops when there are no solutions
-(and gives up, with an error, after `4 m` steps for `m` strands).
+(`A e_(i s i)` is the sum of the candidates of `i i s` and of `s i i`), and by the
+isomorphisms of candidates.  The summands of `P_(n+1)` are a basis of the families `(z_a)`,
+`a` in `P_n`, of morphisms of degree 1 from a candidate to the summands of `P_n` with
+`sum_a z_a ; d_ab = 0` for all `b`; the component from the new summand to `a` is `z_a`.  All
+of this is integer linear algebra in the bases of the reference normalizer (`IntSolver` of
+`scripts/klrw_homotopy.py`): the morphisms between two candidates are a lattice
+`g_Y A_d g_Z`, spanned by the products of the elements `g_Y ; x^e ; psi_w ; g_Z` (`w` a
+crossing word, a dot or none on the first strand of each pair of `Y`) with the polynomials in
+the dots of `Y` that are symmetric in the two dots of each pair.  The process stops when
+there are no solutions (and gives up, with an error, after `4 m` steps for `m` strands).
 
-The result is a resolution if the candidates are all the indecomposable projectives that
-occur, the candidates of violated states are found, and the kernels, that of `P_0 -> L`
-included, are generated in degree 1 (the module has a linear resolution).  None of this is
-proved here; it is what the Lean check decides.
+One expects a resolution when the candidates are all the indecomposable projectives that
+occur, there are no morphisms of degree 0 or less between different ones, the candidates of
+violated states are found, and the kernels, that of `P_0 -> L` included, are generated in
+degree 1 (the module has a linear resolution).  Degrees are counted with the shifts: a
+morphism of degree 1 from the candidate of `Y` to that of `Z` is an element of `g_Y A_d g_Z`
+with `d = 1 + pairs(Y) - pairs(Z)`.  None of this is proved here; whether the output is a
+resolution is what the Lean check decides.
 
 Conventions: as in the exports ("products first-then, dots at the source, a component `a -> b`
 is right multiplication `P_a -> P_b`"); an element is a list of terms, each a coefficient,
@@ -261,7 +267,7 @@ class Summands:
     def summands_of_violated(self, states):
         """The states reached from the violated states by free crossings and by the moves
         `i s i -> i i s, s i i` for a strand `s` whose crossing with the colour `i` has
-        degree 1: `A e_(i s i)` is the sum of `A g_(i i s)` and `A g_(s i i)`."""
+        degree 1: `A e_(i s i)` is the sum of the candidates of `i i s` and of `s i i`."""
         alg = self.alg
         seen = {z for z in states if hm.is_violated(z)}
         todo = list(seen)
@@ -319,7 +325,9 @@ def linear_strand(alg, x, log=print):
     `{(src, tgt): {word: integer}}`, and the candidates (`Summands`)."""
     sm = Summands(alg, x)
     if sm.rep[x] not in sm.local or pairs(sm.rep[x]):
-        sys.exit('the projective of the state is decomposable: this is not treated')
+        sys.exit('the projective of the state has endomorphisms of degree at most 0 other '
+                 'than the multiples of the identity (for example, it is decomposable): '
+                 'this is not treated')
     if sm.iso[sm.rep[x]] in sm.violated:
         sys.exit('the module is zero: the projective of the state is a summand of the '
                  'projective of a violated state')
@@ -391,6 +399,8 @@ def main():
     ap.add_argument('--out', required=True, help='the JSON file to write')
     args = ap.parse_args()
     tokens = args.state.split()
+    if not tokens:
+        sys.exit('the state is empty')
     case = re.fullmatch(r'([AD])([1-9][0-9]*)(_\w*)?', args.case)
     if not case:
         sys.exit('the case %r is not of the form A2_w1 or D4_w1' % args.case)
@@ -412,6 +422,8 @@ def main():
             json.dump(data, f, sort_keys=True, separators=(',', ':'))
             f.write('\n')
         os.replace(tmp, args.out)
+    except OSError as err:
+        sys.exit('cannot write %s: %s' % (args.out, err))
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)

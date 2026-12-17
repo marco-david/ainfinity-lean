@@ -417,16 +417,18 @@ witnesses.
 \subsection{Complexes computed in this project: the linear strand}
 
 The script \texttt{scripts/klrw\_complex.py} computes a complex for a state $X$ from the
-Dynkin diagram and $X$ alone, when every colour occurs at most twice among the black strands.
-Call a crossing \emph{free} if it is invertible (two black strands of colours that are not
-adjacent, or a black strand and a red strand whose label pairs to $0$ with its colour); states
-related by free crossings have isomorphic projectives $A e_Y$.
+Dynkin diagram and $X$ alone, when every colour occurs at most twice among the black strands
+and $A e_X$ is one of the candidates below (otherwise it stops with an error). All parameters
+are $1$ here. Call a crossing \emph{free} if it is invertible (two black strands of different
+colours that are not adjacent, or a black strand and a red strand whose label pairs to $0$
+with its colour); states related by free crossings have isomorphic projectives $A e_Y$.
 
 \emph{No colour is repeated.} Then no crossing has negative degree, and every morphism of
 degree $0$ is a combination of products of free crossings. The script computes the
 \emph{linear strand} at $X$: $P_0 = A e_X$; the summands of $P_1$ are a basis of the morphisms
-$Y \to X$ of degree $1$, for the states $Y$ related to a violated state by free crossings (these
-are the morphisms of degree $1$ in the two-sided ideal of the violated idempotents); and the
+$Y \to X$ of degree $1$, for one state $Y$ in each class of states related by free crossings
+to a violated state (these are the morphisms of degree $1$ in the two-sided ideal of the
+violated idempotents); and the
 summands of $P_{n+1}$ are a basis of the families of morphisms of degree $1$ from $Y$ to the
 states of the summands of $P_n$ that compose to zero with the differential, each for one state
 $Y$ in every class of states related by free crossings. The bases are bases of lattices of
@@ -435,21 +437,24 @@ integer solutions.
 \emph{A colour occurs twice.} The crossing of two neighbouring strands of the same colour (a
 \emph{pair}) has degree $-2$, and ``a dot on the first strand, then the crossing'' is an
 idempotent of degree $0$. The projective $A e_Y$ of a state with a pair is then a sum of two
-shifted copies of $A g$ for this idempotent $g$, and the minimal resolution has summands of
-this kind. The candidates for the summands are the modules $A g_Y$, where $Y$ has the largest
-number of pairs in its class under free crossings and $g_Y$ is the product of these idempotents
-over the pairs of $Y$, shifted by the number of pairs. A candidate is used if its endomorphisms
-of degree at most $0$ are the multiples of the identity, and of isomorphic candidates one is
-used. The linear strand is formed as before, with the candidates in place of the states, the
-lattices $g_Y A_d g_Z$ in place of the morphisms $Y \to Z$, and, for $P_1$, the candidates that
+shifted copies of $A g$ for this idempotent $g$, so the summands of a minimal resolution are in
+general not of the form $A e_Y$. The candidates for the summands are the modules $A g_Y$, where
+$Y$ has the largest number of pairs in its class under free crossings and $g_Y$ is the product
+of these idempotents over the pairs of $Y$, shifted by the number of pairs. A candidate is used
+if its endomorphisms of degree at most $0$ are the multiples of the identity, and of isomorphic
+candidates one is used. The linear strand is formed as before, with the candidates in place of
+the states, the lattices $g_Y A_d g_Z$ with $d = 1 + p(Y) - p(Z)$, where $p$ is the number of
+pairs, in place of the morphisms $Y \to Z$ of degree $1$, and, for $P_1$, the candidates that
 are summands of projectives of violated states: besides free crossings, these are found by the
 decomposition of $A e_Y$ for a state $Y = (\dots, i, s, i, \dots)$, where the crossing of $s$
 with the colour $i$ has degree $1$, into the candidates of $(\dots, i, i, s, \dots)$ and
 $(\dots, s, i, i, \dots)$.
 
-The linear strand is a resolution when the kernels, that of $P_0 \to A e_X / A f A e_X$
-included, are generated in degree $1$ and, with a repeated colour, the candidates are all the
-indecomposable projectives that occur. The script does not decide this, and it is not trusted:
+One expects a resolution when the kernels, that of $P_0 \to A e_X / A f A e_X$ included, are
+generated in degree $1$ (counted with the shifts of the candidates) and, with a repeated
+colour, the candidates are all the indecomposable projectives that occur, with no morphisms of
+degree $0$ or less between different ones. None of this is proved; the script does not decide
+whether its output is a resolution, and it is not trusted:
 the commands above check its output like an export, and what they prove is about the complex
 that they read, whether or not it is the linear strand. For the three cases with an export of
 \texttt{klrw\_project} ($\mathfrak{sl}_4$ and $\mathfrak{sl}_5$ with $\omega_2$,
@@ -489,7 +494,8 @@ $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex that
 $X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$ is a projective resolution of
 $A e_X / A f A e_X$. It has $100$ summands, $1, 6, 10, 24, 18, 24, 10, 6, 1$ in the degrees $0$
 to $8$: $60$ of the form $A e_Y$ and $40$ of the form $A g$ for the idempotent $g$ of a pair of
-strands of colour $2$; these are the numbers of the complex of Chapter~7, which is the export of
+strands of colour $2$; these are the numbers of summands of the complex of Chapter~7, which is
+the export of
 \texttt{klrw\_project}. Witnesses are given at $28$ base states, one of them a comparison with
 the Koszul complex, at $X$. The Lean file is three commands, and no file of
 \texttt{klrw\_project} is used. The checks are evaluated by compiled code

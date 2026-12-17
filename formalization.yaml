@@ -160,8 +160,9 @@ status:
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
     missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
     suggests the Lean text of a case from an export, and `klrw_complex` computes the
-    complex itself, without external code, when every colour occurs at most twice among
-    the black strands of the state (`scripts/klrw_complex.py`, the linear strand); this
+    complex itself, without external code, for the states that `scripts/klrw_complex.py`
+    treats (the linear strand; every colour occurs at most twice among the black strands,
+    and the script stops with an error at states that it cannot treat); this
     gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
     `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
     Example: the complex for sl₄ and ω₂ is the complex

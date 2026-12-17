@@ -21,8 +21,9 @@ The commands of this file read these files and state and prove the theorems that
 vertices is `Fin n` throughout.
 
 * `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` computes a complex, in the format
-  of the exports, for a state in which every colour occurs at most twice, if the file does not
-  exist yet (`scripts/klrw_complex.py`). It declares nothing.
+  of the exports, if the file does not exist yet (`scripts/klrw_complex.py`, which treats
+  states in which every colour occurs at most twice, and stops with an error at those of them
+  that it cannot treat). It declares nothing.
 * `klrw_certificate "export.json" for P with θ` reads the complex. It defines `cert` and proves
   `check_cert : cert.check θ P fuel = true`.
 
@@ -620,8 +621,10 @@ projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2
 `A` and `D` are known) and the state `W1 V1 V2 W2` of the summand in degree `0`, and writes it
 in the format of the exports of `klrw_project`. In a state, `Wc` is a red strand labeled by the
 fundamental weight `ω_c`, and `Vc` is a black strand of the colour `c`, counted from `1`. The
-script only treats states in which every colour occurs at most twice. If the file exists, it
-must be the complex of this case at this state, and it is left as it is.
+script only treats states in which every colour occurs at most twice, and not all of them
+(not a state with two neighbouring strands of the same colour, for example): otherwise it
+stops, and its message is the error of this command. If the file exists, it must be the
+complex of this case at this state, and it is left as it is.
 
 The command declares nothing and proves nothing, and the script is not trusted: the file is
 read and checked by `klrw_certificate`, and that its complex is a projective resolution is
