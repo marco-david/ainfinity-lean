@@ -379,7 +379,16 @@ in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
 folder has no data. A fifth, \texttt{klrw\_case?}, reads an export and suggests the Lean text
 of its case: the KLRW structure, the first state and the commands. A sixth,
 \texttt{klrw\_complex}, computes the complex itself, without \texttt{klrw\_project}, when
-every colour occurs at most twice among the black strands of the state (see below). The commands
+every colour occurs at most twice among the black strands of the state (see below). A seventh,
+\texttt{klrw\_cup\_case}, takes a type $A_n$ or $D_n$ and a minuscule fundamental weight
+$\omega$, and runs the others for the \emph{cup state} of $\omega$: a red strand labeled
+$\omega$, a black strand of colour $i_k$ for each step of a path
+$\omega, \ \omega - \alpha_{i_1}, \ \omega - \alpha_{i_1} - \alpha_{i_2}, \ \dots$ through the
+weights of the representation of highest weight $\omega$ down to its lowest weight
+$-\omega^*$, and a red strand labeled $\omega^*$. (It is known that two such paths differ by
+exchanges of neighbouring steps with non-adjacent colours, so that the states differ by
+invertible crossings; this is not formalized, and the command takes one path.) So for
+these cases the type and the weight are the only input. The commands
 only write
 definitions and proofs by evaluation of the checks
 of this chapter; a mistake in a command, in a script or in a data file can make a check fail,
@@ -478,9 +487,10 @@ $A e_X / A f A e_X$. It has length $2 (n - 1)$ and $n 2^{n-1}$ summands: $1, 2, 
 $1, 3, 4, 3, 1$ for $n = 3$; $1, 4, 7, 8, 7, 4, 1$ for $n = 4$; and
 $1, 5, 11, 15, 16, 15, 11, 5, 1$ for $n = 5$. There are $3$, $12$, $60$ and $360$ states, and
 witnesses are given at $3$, $7$, $15$ and $31$ base states, one of them a comparison with the
-Koszul complex, at $X$. Each case is a Lean file of three commands and takes less than a
-minute to check. The checks are evaluated by compiled code (\texttt{native\_decide}), so the
-statements depend on the correctness of the Lean compiler.
+Koszul complex, at $X$. Each case is a Lean file of three commands (for $n = 2$ of one
+command, \texttt{klrw\_cup\_case}) and takes less than a minute to check. The checks are
+evaluated by compiled code (\texttt{native\_decide}), so the statements depend on the
+correctness of the Lean compiler.
 \end{theorem}
 
 \begin{theorem}[The resolution for $\mathfrak{sl}_4$ and $\omega_2$, from a complex computed here]

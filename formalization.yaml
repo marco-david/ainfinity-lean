@@ -162,7 +162,10 @@ status:
     suggests the Lean text of a case from an export, and `klrw_complex` computes the
     complex itself, without external code, for the states that `scripts/klrw_complex.py`
     treats (the linear strand; every colour occurs at most twice among the black strands,
-    and the script stops with an error at states that it cannot treat); this
+    and the script stops with an error at states that it cannot treat);
+    `klrw_cup_case` computes the cup state of a minuscule fundamental weight of type A or
+    D and runs all of these, so that a case is one command with the type and the weight
+    as its input (`KLRW/Certificate/Sl2Omega1.lean`). This
     gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
     `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
     Example: the complex for sl₄ and ω₂ is the complex

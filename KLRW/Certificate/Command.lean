@@ -43,6 +43,10 @@ structure and the fuel from its type.
   `exists_projectiveResolution` and, for every other ring of coefficients,
   `exists_projectiveResolution_baseChange`.
 
+For a minuscule fundamental weight of type `A` or `D`, the command `klrw_cup_case`
+(`KLRW/Certificate/CaseCommand.lean`) runs `klrw_complex`, `klrw_certificate` and `klrw_resolve`
+for the cup state, with the definitions that they need: its input is the type and the weight.
+
 A small case needs `klrw_resolve` only (`KLRW/Certificate/Sl4Omega2/Resolution.lean`). For a
 large one, each file of witnesses gets a module of its own with `klrw_witnesses`, so that Lake
 checks them in parallel, and a last module uses `klrw_resolution`; the solver writes these
@@ -591,6 +595,8 @@ elab_rules : command
   | `(klrw_resolve for $hc at $st in $dir $[from $source $[using $jobs]?]?) => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent
     | throwError "cannot find the directory of the source file"
+  if dir.getString.isEmpty then
+    throwError "the data folder has no name: write \".\" for the folder of the Lean file"
   let path := srcDir / dir.getString
   unless ← (path / "reductions.json").pathExists do
     let some source := source | throwError "no data in {path}: give the export with `from`"
@@ -622,9 +628,10 @@ projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2
 in the format of the exports of `klrw_project`. In a state, `Wc` is a red strand labeled by the
 fundamental weight `ω_c`, and `Vc` is a black strand of the colour `c`, counted from `1`. The
 script only treats states in which every colour occurs at most twice, and not all of them
-(not a state with two neighbouring strands of the same colour, for example): otherwise it
-stops, and its message is the error of this command. If the file exists, it must be the
-complex of this case at this state, and it is left as it is.
+(not a state with two neighbouring strands of the same colour, for example, and not a state
+whose strands have more than 50000 arrangements, which leaves all states with at most 8
+strands): otherwise it stops, and its message is the error of this command. If the file
+exists, it must be the complex of this case at this state, and it is left as it is.
 
 The command declares nothing and proves nothing, and the script is not trusted: the file is
 read and checked by `klrw_certificate`, and that its complex is a projective resolution is

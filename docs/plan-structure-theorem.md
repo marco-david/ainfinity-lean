@@ -24,8 +24,10 @@ ring with a homomorphism from that ring, so in all cases over every commutative 
 (§9.4). The general theorems behind them
 (`KLRW.Certificate.RawCertificate.exists_projectiveResolution` and
 `…exists_projectiveResolution_baseChange`) use only the three standard axioms; a case evaluates
-its finite checks with `native_decide`, once. A case is one Lean command (§9). What is still
-open is in §5.5, §7 and §9.3; what was decided without
+its finite checks with `native_decide`, once. A case is one Lean command (§9): for a
+minuscule fundamental weight of type `A` or `D` with at most 8 strands,
+`klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else.
+What is still open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
 * Lean can prove that an exported complex is a complex of projective modules, and now also that
@@ -482,7 +484,12 @@ be reverted.
    of `sl₅ ω₂` was rebuilt and the archive of `D₄ ω₁` added, both checked again with the
    sources of the commit named in `data/README.md`. The solver chooses its options for large
    cases (§9.2). The test merge with `L_lambda` (§9.5) exists only in my working copy.
-10. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
+10. **One command for a case** (§9.1): `klrw_cup_case` computes the cup state from the type
+   and the weight and runs the other commands. `KLRW/Certificate/Sl2Omega1.lean` now consists
+   of this command, as a test in the build; its declarations and data files are unchanged. The
+   statement of such a case (structure and state) is then not visible in the file, which is
+   why `klrw_cup_case?` exists and why the other cases keep their text.
+11. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
    branch.
 
 ## 8. Conventions that are settled
@@ -511,7 +518,36 @@ be reverted.
 
 ### 9.1 What exists
 
-A case is a Lean file with the statement and two commands
+**From the type and the weight (added 2026-12-17).** For a minuscule fundamental weight of
+type `A` or `D`, a case is one command (`KLRW/Certificate/CaseCommand.lean`):
+
+```lean
+namespace KLRW.Certificate.Sl2Omega1
+
+klrw_cup_case "A1_w1" in "Sl2Omega1"
+```
+
+It computes the cup state of the weight (a path from `ω` to the lowest weight of its
+representation, in Lean), computes the complex (`klrw_complex`), defines the structure and
+the state, checks the complex (`klrw_certificate`), computes the witnesses and checks them
+(`klrw_resolve`), and so proves `exists_projectiveResolution` and
+`exists_projectiveResolution_baseChange`. `klrw_cup_case? "A1_w1" in "Sl2Omega1"` suggests the
+same commands as text instead of running them, so that the statement stands in the file.
+`KLRW/Certificate/Sl2Omega1.lean` is this one command. Tested from an empty folder for
+`sl₃ ω₁` (9 seconds) and for `sl₄ ω₂` (3.5 minutes, almost all of it the solver): the theorem
+is proved, and the files are those of `Sl3Omega1/` and `Sl4Omega2Computed/`, byte for byte.
+The cup states that it computes for `sl₄ ω₂`, `sl₅ ω₂` and `so₈ ω₁` are the first states of
+the exports.
+`using n` at the end lets the solver use `n` processes. If one of the commands that it runs
+fails, the others are not run.
+The limits are those of the scripts: every colour at most twice and at most 50000
+arrangements of the strands (all cases with at most 8 strands are within both), and the time
+of the solver, which for 8 strands is half an hour, and of the checks, which for 8 strands
+need compiled modules (§5.5). The statement of such a case is written by Lean code that
+nothing checks (`cupStrands?`, `ExportCase.text?`), so it should be read: `Sl2Omega1.lean`
+states its structure and its state again after the command.
+
+**The commands that it runs.** A case is a Lean file with the statement and two commands
 (`KLRW/Certificate/Command.lean`); a third command, `klrw_case?`, writes this text for an
 export (§9.2):
 
@@ -569,7 +605,8 @@ of the build), with its witnesses in a third archive.
   If `klrw_project` gets a command line entry "type, weight ↦ export", a command can call it
   in the same way as the solver. When every colour occurs at most twice, the command
   `klrw_complex` computes the complex here (§9.6), and nothing is done by hand.
-* **The statement.** The KLRW structure and the cup state stay in the Lean file: they are the
+* **The statement.** For a cup state of type `A` or `D`, nothing: `klrw_cup_case` computes it
+  (§9.1). For an export, the KLRW structure and the cup state stay in the Lean file: they are the
   statement of the theorem, and the export is not trusted. But they need not be typed: the
   command `klrw_case? "export.json" in "Dir"` (`KLRW/Certificate/CaseCommand.lean`) reads the
   name of the case, the first state and the coefficients of the export and suggests ("Try
@@ -988,6 +1025,26 @@ did not say that the script stops at states it cannot treat, such as states with
 "numbers of the complex" where only the numbers of summands agree with the export. Two small
 fixes in the script: an empty state and a missing output folder give messages, not
 tracebacks.
+
+**Review of the command from type and weight.** An eleventh reviewer read `klrw_cup_case` and
+`klrw_cup_case?` (§9.1), read-only. It confirmed the mathematics of the cup state (the path
+for every `A_n` and `D_n`, the duals of the spin weights, the bound on the number of steps,
+and that all pairings on the path are `1` exactly for minuscule weights), that a name cannot
+put text into the generated Lean code or into the arguments of a script, and that running
+generated commands by parsing their text is what Lean core itself does for code in
+docstrings. Its findings are applied: an empty folder name made the paths absolute (now an
+error, also in `klrw_resolve`; absolute names and `..` are refused as well); a failing
+generated command did not stop the following ones, so that the solver could start on a file
+that had failed its check (now the command stops at the first error); the statement of the
+theorems is no longer in the file and comes from code that nothing checks (now said in the
+docstrings, and `Sl2Omega1.lean` states its structure and state again, with `example … :=
+rfl`); `D_n` for `n < 4` and very large ranks were accepted (now `n ≥ 4` and rank at most 30);
+the adjacency of the diagrams was written twice (now it is evaluated from the Lean diagrams);
+a parse error lost the message of the parser. Testing the second point turned up a bug in the
+script: for `sl₆ ω₃`, where a colour occurs three times, it listed all 831600
+arrangements of the strands before it looked at the colours, and was stopped by the system
+for lack of memory after a minute. The two tests on the state now come first, and a state
+whose strands have more than 50000 arrangements is refused (8 strands have at most 20160).
 
 **Overlap with Tau Ceti.** Tau Ceti targets Lean 4.37 and cannot be imported here, so nothing
 was replaced; this is what the reviewers found by reading it, for your decision. The paths are

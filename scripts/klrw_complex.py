@@ -20,7 +20,9 @@ Standard library only; the algebra is the reference implementation
 
 Scope.  Every colour occurs at most twice among the black strands of the state (for example
 `sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is repeated, or `sl_4`
-with `omega_2`, `W2 V2 V1 V3 V2 W2`).  The script stops with an error if the endomorphisms
+with `omega_2`, `W2 V2 V1 V3 V2 W2`), and the strands have at most `--max-states` arrangements
+(50000 if it is not given; 8 strands have at most 20160).  The script stops with an error
+otherwise, and also if the endomorphisms
 of `A e_X` of degree at most 0 are more than the multiples of the identity (for example if
 `X` has a pair, see below), or if the module is zero.
 
@@ -397,6 +399,8 @@ def main():
     ap.add_argument('--case', required=True, help='for example A2_w1: type A, rank 2')
     ap.add_argument('--state', required=True, help='for example "W1 V1 V2 W2"')
     ap.add_argument('--out', required=True, help='the JSON file to write')
+    ap.add_argument('--max-states', type=int, default=50000,
+                    help='stop if the strands have more arrangements than this')
     args = ap.parse_args()
     tokens = args.state.split()
     if not tokens:
@@ -407,12 +411,19 @@ def main():
     for tok in tokens:
         if not re.fullmatch(r'[WV][1-9][0-9]*', tok) or int(tok[1:]) > int(case.group(2)):
             sys.exit('the strand %r is not W or V with a number from 1 to the rank' % tok)
-    alg = hm.Algebra(None, case=args.case, state=args.state)
-    x = alg.states[0]
-    blacks = [d for d in x if d[0] == 'b']
-    if any(blacks.count(d) > 2 for d in blacks):
+    # these two tests come before the algebra, which lists all arrangements of the strands
+    blacks = [tok for tok in tokens if tok[0] == 'V']
+    if any(blacks.count(tok) > 2 for tok in blacks):
         sys.exit('a colour occurs three times: this script only treats states in which every '
                  'colour occurs at most twice')
+    count = math.factorial(len(tokens)) // math.factorial(len(tokens) - len(blacks))
+    for tok in set(blacks):
+        count //= math.factorial(blacks.count(tok))
+    if count > args.max_states:
+        sys.exit('the strands have %d arrangements, more than %d (--max-states): the '
+                 'computation would need too much time and memory' % (count, args.max_states))
+    alg = hm.Algebra(None, case=args.case, state=args.state)
+    x = alg.states[0]
     summands, comps, sm = linear_strand(alg, x)
     reds = [tok for tok in tokens if tok[0] == 'W']
     data = export_json(args.case, reds, summands, comps, sm)
