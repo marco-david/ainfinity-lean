@@ -160,10 +160,11 @@ status:
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
     missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
     suggests the Lean text of a case from an export, and `klrw_complex` computes the
-    complex itself, without external code, when the black strands of the state have
-    pairwise different colours (`scripts/klrw_complex.py`, the linear strand); this gives
-    the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
-    `Sl5Omega1.lean`). Example: the complex for sl₄ and ω₂ is the complex
+    complex itself, without external code, when every colour occurs at most twice among
+    the black strands of the state (`scripts/klrw_complex.py`, the linear strand); this
+    gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
+    `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
+    Example: the complex for sl₄ and ω₂ is the complex
     of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
     parameters 1 (checked by compiled evaluation, `native_decide`), and hence over every
     commutative ring: the witnesses of exactness survive a change of the coefficients
@@ -632,11 +633,22 @@ alignment:
         `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`. Over ℤ
         with all parameters 1, hence over every commutative ring. The complexes are not
         exports of `klrw_project`: they are computed in this repository, by
-        `scripts/klrw_complex.py` (the linear strand at a state whose black strands have
-        pairwise different colours; command `klrw_complex`), and the witnesses by
+        `scripts/klrw_complex.py` (the linear strand at the state; command
+        `klrw_complex`), and the witnesses by
         `scripts/klrw_homotopy.py`. Neither script is trusted. All data is stored as JSON
         next to the Lean modules and checked by compiled evaluation (`native_decide`), so
         these results depend on the correctness of the Lean compiler.
+    - source: "Blueprint, Theorem (The resolution for sl₄ and ω₂, from a complex computed here)"
+      lean: "KLRW.Certificate.Sl4Omega2Computed.exists_projectiveResolution"
+      module: "KLRW.Certificate.Sl4Omega2Computed"
+      status: "proved"
+      note: >-
+        The statement of `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution` for a
+        complex computed in this repository (`scripts/klrw_complex.py`) instead of the
+        export of `klrw_project`: 100 summands, 40 of them `A g` for the idempotent of two
+        neighbouring strands of the same colour. Also
+        `exists_projectiveResolution_baseChange`. Checked by compiled evaluation
+        (`native_decide`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

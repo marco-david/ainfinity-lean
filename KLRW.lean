@@ -30,6 +30,7 @@ import KLRW.Certificate.Sl3Omega1
 import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
+import KLRW.Certificate.Sl4Omega2Computed
 import KLRW.Certificate.Sl4Omega2Data
 import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega2
