@@ -161,10 +161,12 @@ status:
     missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
     suggests the Lean text of a case from an export. Example: the complex for sl₄ and ω₂ is the complex
     of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
-    parameters 1 (checked by compiled evaluation, `native_decide`).
+    parameters 1 (checked by compiled evaluation, `native_decide`), and hence over every
+    commutative ring: the witnesses of exactness survive a change of the coefficients
+    (`KLRW/Certificate/ResolutionBaseChange.lean`), so no check is evaluated again.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
-    the project, that the resolution is minimal and linear, other parameters, exactness
-    after base change, and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
+    the project, that the resolution is minimal and linear, generic parameters, and
+    larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
     states) and for so₈ with ω₁ (over ℚ, 124 base states) the data is computed and passes
     the same checks with compiled modules, but it is 348 MB and 426 MB and not part of the
     build; it is stored compressed in `data/` (see `data/README.md` and
@@ -541,16 +543,41 @@ alignment:
       module: "KLRW.Exactness.Koszul"
       status: "proved"
     - source: "Blueprint, Theorem (Soundness of the homotopy check)"
-      lean: "KLRW.Certificate.exists_homotopy_of_checkStateHomotopy"
+      lean: "KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy"
       module: "KLRW.Certificate.HomotopySoundness"
       status: "proved"
       note: >-
-        With `KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy`. Uses the basis theorem
-        in its reflected form (`KLRW.conormalBasis`).
+        A checked homotopy is a contracting homotopy of the complex of morphisms
+        (`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy`). Uses the basis
+        theorem in its reflected form (`KLRW.conormalBasis`).
     - source: "Blueprint, Theorem (Soundness of the comparison check)"
-      lean: "KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison"
+      lean: "KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison"
       module: "KLRW.Certificate.KoszulSoundness"
       status: "proved"
+      note: >-
+        A checked comparison is a comparison with a Koszul complex
+        (`CategoryTheory.IdempotentSumComplex.HasKoszulComparison`), which gives exactness
+        in positive degrees.
+    - source: "Blueprint, Theorem (Base change of the witnesses of exactness)"
+      lean: "KLRW.Certificate.hasContractingHomotopy_map_baseChange"
+      module: "KLRW.Certificate.ResolutionBaseChange"
+      status: "proved"
+      note: >-
+        With `KLRW.Certificate.hasKoszulComparison_map_baseChange`. The general statements
+        are `CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.map` and
+        `CategoryTheory.IdempotentSumComplex.HasKoszulComparison.map`, for a semilinear
+        functor that carries a basis of the families of morphisms to a basis
+        (`KLRW/Exactness/BaseChange.lean`, `KLRW/Exactness/KoszulComparison.lean`).
+    - source: "Blueprint, Theorem (The projective resolution over another ring)"
+      lean: "KLRW.Certificate.RawCertificate.exists_projectiveResolution_baseChange"
+      module: "KLRW.Certificate.ResolutionBaseChange"
+      status: "proved"
+      note: >-
+        For a certificate checked over S and a ring homomorphism f : S → T, the base change
+        of its complex is the complex of a projective resolution of A e_X / A f A e_X over
+        the KLRW algebra over T with the parameters f(θ). No check is evaluated again, and
+        no axiom beyond the three standard ones is used. The commands state it for each case
+        (`KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange`).
     - source: "Blueprint, Theorem (The projective resolution of a certificate)"
       lean: "KLRW.Certificate.RawCertificate.exists_projectiveResolution"
       module: "KLRW.Certificate.Resolution"
@@ -584,8 +611,10 @@ alignment:
         violated state) is computed by `scripts/klrw_homotopy.py`, stored as JSON next to the
         Lean module, and checked by compiled evaluation (`native_decide`), so this result
         depends on the correctness of the Lean compiler. The module is not yet identified
-        with the cup module L_λ. The same statement for sl₅ with ω₂ and for so₈ with ω₁ is
-        checked outside the build (`data/README.md`).
+        with the cup module L_λ. The same holds over every commutative ring
+        (`KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange`), from the same
+        checks. The same statements for sl₅ with ω₂ and for so₈ with ω₁ are checked outside
+        the build (`data/README.md`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

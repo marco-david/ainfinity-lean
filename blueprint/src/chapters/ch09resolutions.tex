@@ -148,14 +148,16 @@ collected before anything is straightened, and every basis element is straighten
 
 \begin{theorem}[Soundness of the homotopy check]
 \lean{KLRW.Certificate.exists_homotopy_add_defect_of_checkStateHomotopy,
-  KLRW.Certificate.exists_homotopy_of_checkStateHomotopy,
-  KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy}
-\label{KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy}
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy,
+  CategoryTheory.IdempotentSumComplex.HasContractingHomotopy,
+  CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree}
+\label{KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy}
 \leanok
 \uses{KLRW.Certificate.checkStateHomotopy}
 If the data passes the check, there are $S$-linear maps $h$ and $r$ on the families of morphisms
-from $Y$ with $D h + h D + r = G$. If moreover all $r(b)$ are empty, then $r = 0$ and every
-cycle in the image of $G$ is a boundary, in every degree.
+from $Y$ with $D h + h D + r = G$. If moreover all $r(b)$ are empty, then $r = 0$: the map $h$
+is a contracting homotopy, $D h + h D = G$, and every cycle in the image of $G$ is a boundary,
+in every degree.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -201,18 +203,24 @@ that $D h + h D + g p = G$ on the basis elements without dots.
 \end{definition}
 
 \begin{theorem}[Soundness of the comparison check]
-\lean{KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
-\label{KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
+\lean{KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison,
+  CategoryTheory.IdempotentSumComplex.HasKoszulComparison,
+  CategoryTheory.IdempotentSumComplex.HasKoszulComparison.isExactInDegree_succ}
+\label{KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison}
 \leanok
 \uses{KLRW.Certificate.checkKoszulComparison,
-  KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy}
-If the data passes the check, every cycle of degree $n + 1 \geq 1$ in the image of $G$, in the
-complex of morphisms from $Y$, is the boundary of a family of degree $n + 2$ in the image of $G$.
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy}
+If the data passes the check, it defines a \emph{comparison} of the complex of morphisms from
+$Y$ with the Koszul complex $K$: $S$-linear maps $h$, $g : K \to Q$ and $p : Q \to K$, where
+$Q$ is the module of families, such that $g$ and $p$ commute with the differentials, $p$ maps
+the degree $n$ to the exterior degree $n$, and $D h + h D + g p = G$. Whenever such maps exist,
+every cycle of degree $n + 1 \geq 1$ in the image of $G$ is the boundary of a family of degree
+$n + 2$ in the image of $G$.
 \end{theorem}
 \begin{proof}
 \leanok
-The data defines maps $g : K \to Q$ and $p : Q \to K$ that commute with the differentials, where
-$Q$ is the module of families. For a cycle $z = G z$ of degree $n + 1$ one has
+The maps are the extensions of the data that commute with the dots. For a cycle $z = G z$ of
+degree $n + 1$ one has
 $z = D(h z) + g(p z)$. The element $p z$ is a cycle of $K$ in degree $n + 1 \geq 1$, so it is
 $d y$, and $g(p z) = D(g y)$.
 \end{proof}
@@ -221,7 +229,7 @@ $d y$, and $g(p z) = D(g y)$.
 
 \begin{definition}[Witnesses of exactness]
 \lean{KLRW.Certificate.RawStateWitness, KLRW.Certificate.checkStateWitness,
-  KLRW.Certificate.RawCertificate.IsExactAt, KLRW.Straightening.allStates,
+  KLRW.IsExactAt, KLRW.Straightening.allStates,
   KLRW.KLRWObject.toList_mem_allStates}
 \label{KLRW.Certificate.checkStateWitness}
 \leanok
@@ -286,14 +294,17 @@ into a factorization through base states alone it would be long.
 \lean{KLRW.Certificate.isExactInDegree_of_all_passesThrough,
   KLRW.Certificate.isExactAt_of_checkStateReduction,
   KLRW.Certificate.isExactAt_of_checkStateReductionChain,
+  KLRW.Certificate.isExactAt_of_coversAllStates,
+  KLRW.Certificate.RawCertificate.IsExactAtStates,
+  KLRW.Certificate.RawCertificate.isExactAtStates_of_checkStateWitnesses,
   KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions,
   KLRW.KLRWObject.toList_mem_of_coversAllStates}
 \label{KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
 \leanok
 \uses{KLRW.Certificate.checkStateReduction,
   CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id,
-  KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
-  KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy,
+  KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison}
 Let every witness of a list pass its check, and let a chain of reductions pass its check,
 starting from the states of the witnesses. If the states of the witnesses and of the
 reductions are all the states, then the complex of morphisms from every object into the complex
@@ -310,14 +321,15 @@ on the chain.
 
 \begin{theorem}[The projective resolution of a certificate]
 \lean{KLRW.Certificate.RawCertificate.exists_projectiveResolution,
-  KLRW.Certificate.isExactAt_of_checkStateWitness,
+  KLRW.Certificate.hasWitness_of_checkStateWitness,
   KLRW.Certificate.RawCertificate.projectiveResolution,
   KLRW.Certificate.RawCertificate.projectiveResolutionAt}
 \label{KLRW.Certificate.RawCertificate.projectiveResolution}
 \leanok
 \uses{KLRW.leftProjectiveResolutionOfViolated, KLRW.Certificate.checkDegreeZero,
-  KLRW.Certificate.checkStateWitness, KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
-  KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison,
+  KLRW.Certificate.checkStateWitness,
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy,
+  KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison,
   KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
 Let a certificate pass the check of Chapter~7 and \texttt{checkDegreeZero}, and let every state
 have a witness that passes its check, or a reduction to states with such witnesses that passes
@@ -380,6 +392,88 @@ $180$ states, and a comparison with the Koszul complex is needed at the two othe
 $28$ witnesses and $152$ reductions takes about a fifth of the time of checking $180$
 witnesses.
 
+\section{Other rings of coefficients}
+
+The checks are evaluated over one ring $S$, where equality is decidable: $\mathbb{Z}$ or
+$\mathbb{Q}$. Let $f : S \to T$ be a homomorphism of commutative rings. The complex of a
+certificate has a base change to the KLRW category over $T$ (Chapter~7). Exactness of a complex
+of morphisms does not survive a base change in general, but the witnesses of exactness of this
+chapter do, and no check has to be evaluated again.
+
+\begin{lemma}[Linear maps extend along a map of bases]
+\lean{Module.Basis.exists_linearMap_apply_eq, Module.Basis.linearMap_ext_of_apply_eq}
+\label{Module.Basis.exists_linearMap_apply_eq}
+\leanok
+Let $\varphi : M \to M'$ be $f$-semilinear, from an $S$-module to a $T$-module, and carry a
+basis of $M$ to a basis of $M'$. For an $S$-linear map $u : M \to N$ and an $f$-semilinear map
+$\psi : N \to N'$ there is a $T$-linear map $u' : M' \to N'$ with
+$u' \circ \varphi = \psi \circ u$. Two $T$-linear maps on $M'$ that agree on the image of
+$\varphi$ are equal.
+\end{lemma}
+
+\begin{theorem}[Base change of the witnesses of exactness]
+\lean{CategoryTheory.IdempotentSumComplex.homMap,
+  CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.map,
+  MvPolynomial.koszulMap, MvPolynomial.koszulD_koszulMap,
+  CategoryTheory.IdempotentSumComplex.HasKoszulComparison.map,
+  KLRW.Certificate.homMap_baseChange_homBasis,
+  KLRW.Certificate.hasContractingHomotopy_map_baseChange,
+  KLRW.Certificate.hasKoszulComparison_map_baseChange}
+\label{KLRW.Certificate.hasContractingHomotopy_map_baseChange}
+\leanok
+\uses{Module.Basis.exists_linearMap_apply_eq, KLRW.Certificate.homBasis,
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy,
+  KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison}
+Let $T_\bullet$ be a complex of formal direct summands of the KLRW category over $S$, and $Y$ an
+object. A contracting homotopy of the complex of morphisms from $Y$ into $T_\bullet$ gives a
+contracting homotopy of the complex of morphisms from $Y$ into the base change of $T_\bullet$,
+over the KLRW category over $T$. The same holds for a comparison with a Koszul complex.
+\end{theorem}
+\begin{proof}
+\leanok
+The base change functor maps the families of morphisms over $S$ to the families over $T$, by an
+$f$-semilinear map $\varphi$ that commutes with $D$ and $G$. By the basis theorem (Chapter~8),
+which holds over every ring, $\varphi$ carries the basis of the diagrams
+$\psi_{\bar v} \, y^e$ to the basis of the same diagrams. So $h$ extends to a $T$-linear map
+$h'$ with $h' \varphi = \varphi h$, and $D h' + h' D = G$ holds on the image of $\varphi$, hence
+everywhere. For a comparison, $g$ and $p$ are extended in the same way; the Koszul complex over
+$S$ has the basis of the monomials, which the map of the coefficients carries to the monomials
+over $T$ and which commutes with $d$.
+\end{proof}
+
+A reduction is a factorization of an identity $e_Y$ in the KLRW algebra over $S$. The base
+change of algebras maps it to a factorization of $e_Y$ over $T$, so the soundness of the
+reduction check (Theorem~\ref{KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions})
+is proved for every complex over the KLRW category over $T$; the case $T = S$ is the statement
+above.
+
+\begin{theorem}[The projective resolution over another ring]
+\lean{KLRW.Certificate.RawCertificate.exists_projectiveResolution_baseChange,
+  KLRW.Certificate.RawCertificate.isExactAt_map_of_checkStateReductions,
+  KLRW.Certificate.RawCertificate.IsExactAtStates.isExactAt_map,
+  KLRW.KLRWAlg.baseChange_mem_span_violatedIdem,
+  KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange}
+\label{KLRW.Certificate.RawCertificate.exists_projectiveResolution_baseChange}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.projectiveResolution,
+  KLRW.Certificate.hasContractingHomotopy_map_baseChange,
+  KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
+Under the hypotheses of Theorem~\ref{KLRW.Certificate.RawCertificate.projectiveResolution},
+checked over $S$, let $A_T$ be the KLRW algebra over $T$ with the parameters $f(\theta)$. The
+base change of the complex of the certificate gives a complex of projective left
+$A_T$-modules, and it is a projective resolution of $A_T e_X / A_T f A_T e_X$. In particular the
+complex of $\mathfrak{sl}_4$ and $\omega_2$ below is a projective resolution over every
+commutative ring.
+\end{theorem}
+\begin{proof}
+\leanok
+Exactness at the base states holds over $T$ by the base change of the witnesses, and at the
+other states by the reductions. The base change of algebras maps $A f A$ into $A_T f A_T$ and
+the identity idempotent of the first summand to the identity.
+\end{proof}
+
+The commands state this theorem for each case, next to the theorem over $S$.
+
 \section{Larger cases, outside the build}
 
 The number of states grows quickly with the number of strands: the next cases,
@@ -395,8 +489,9 @@ the numbers).
 
 \begin{itemize}
 \item $\mathfrak{sl}_5$ with $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$
-($692$ summands, $4847$ components): witnesses at $143$ base states ($142$ contracting homotopies and one
-comparison with the Koszul complex, at the cup state) and a chain of $4897$ reductions.
+($692$ summands, $4847$ components): witnesses at $143$ base states ($142$ contracting
+homotopies and one comparison with the Koszul complex, at the cup state) and a chain of $4897$
+reductions.
 \item $\mathfrak{so}_8$ with $\omega_1$, over $\mathbb{Q}$ with all parameters equal to $1$
 ($554$ summands, $3888$ components): witnesses at $124$ base states ($123$ contracting
 homotopies and one comparison with the Koszul complex, at the cup state) and a chain of $4916$
@@ -412,7 +507,6 @@ The module $A e_X / A f A e_X$ is stated as the left ideal generated by $e_X$ in
 is not yet identified with the cup module of the project, which is being defined in the same
 way. That the resolution is minimal and linear is not stated: the complex is graded
 (Chapter~7), but the grading of the modules $P_n$ is not formalized. The examples have all
-parameters equal to $1$; for other parameters the data would have to be computed with
-parameters. Exactness is proved over the ring of the data ($\mathbb{Z}$ or $\mathbb{Q}$); the
-complex itself has a base change to every ring (Chapter~7), but that the base change is still
-a resolution is not formalized.
+parameters equal to $1$ over the ring of the data ($\mathbb{Z}$ or $\mathbb{Q}$), hence over
+every ring with a homomorphism from it; for parameters that are not in the image, the data
+would have to be computed with generic parameters.

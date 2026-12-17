@@ -12,10 +12,14 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 `exists_projectiveResolution` (for example `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution`):
 the complex of projective left modules of the checked certificate is the complex of a
 `CategoryTheory.ProjectiveResolution` of the left module `A e_X / A f A e_X` over the KLRW
-algebra, for the cup object `X`, with all parameters `1`, over `ℤ` (over `ℚ` for `D₄`). The
-general theorem behind it (`KLRW.Certificate.RawCertificate.exists_projectiveResolution`) uses
-only the three standard axioms; a case evaluates its finite checks with `native_decide`. A case
-is one Lean command (§9). What is still open is in §5.5, §7 and §9.3; what was decided without
+algebra, for the cup object `X`, with all parameters `1`, over `ℤ` (over `ℚ` for `D₄`). A
+second theorem, `exists_projectiveResolution_baseChange`, says the same over every commutative
+ring with a homomorphism from that ring, so for `sl₄` and `sl₅` over every commutative ring
+(§9.4). The general theorems behind them
+(`KLRW.Certificate.RawCertificate.exists_projectiveResolution` and
+`…exists_projectiveResolution_baseChange`) use only the three standard axioms; a case evaluates
+its finite checks with `native_decide`, once. A case is one Lean command (§9). What is still
+open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
 * Lean can prove that an exported complex is a complex of projective modules, and now also that
@@ -335,11 +339,10 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
 * **Minimal and linear.** The complex is graded with components of degree 1
   (`toIdempotentSumComplex_d_mem_grading`). The grading of the modules `P_n`, and minimality as
   a statement about the resolution, are not formalized.
-* **Parameters.** The data is at `r = t = u = 1` over `ℤ`. The complex has a base change to
-  every ring, but exactness is proved over `ℤ` only. Over a ring `S` it should follow from the
-  same witnesses, because the checked identities have integer coefficients; this is not
-  formalized.
-  Other parameters need data computed with parameters.
+* **Parameters.** The data is at `r = t = u = 1` over `ℤ`. Done since: the complex is a
+  projective resolution over every ring with a homomorphism from the ring of the checks, with
+  the parameters in the image (§9.4). Parameters that are not in the image of `ℤ` need data
+  computed with generic parameters.
 * **A command.** Done: `klrw_certificate`, `klrw_resolve` and the two commands it is made of
   (§9). For the cases with 8 strands the checks are still better built by Lake in parallel, one
   module per witness; the script writes these modules (`--lean-prefix`), each of them one
@@ -436,7 +439,10 @@ be reverted.
    `Prop`-valued definitions.
 6. **Review.** Six read-only reviews of the code and five rounds of fixes (§10). Nothing in
    your team's base files was changed.
-7. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
+7. **Other coefficient rings** (§9.4): I took the next open item of §9.3 that was not blocked,
+   since it makes the result usable over `ℂ` or a field of positive characteristic. It
+   changed the statements of some soundness theorems (listed in §9.4).
+8. **Nothing outward.** No pull request, no release, no comment on GitHub; only pushes to this
    branch.
 
 ## 8. Conventions that are settled
@@ -534,14 +540,7 @@ per witness and `klrw_resolution` (not part of the build).
 1. **The module is `cupModule`.** Identify `A e_X / A f A e_X` with `cupModule X` of the branch
    `L_lambda`, once that branch lands (§7, question 6). Until then the theorem is about a module
    that only this development names.
-2. **Other coefficient rings.** The theorem holds over the ring in which the checks ran (`ℤ`
-   or `ℚ`), with all parameters `1`. For a ring without decidable equality (`ℂ`) one needs:
-   exactness over `ℤ` gives exactness over every `ℤ`-algebra. The proof I would try: the checks
-   establish identities `D h + h D = 1` on the normal words; `KLRWCat.baseChange` maps them to
-   the same identities over `S`; and by the basis theorem (which holds over every ring) the
-   normal words are a basis there too, so the soundness proofs apply. This needs the
-   soundness theorems of `HomotopySoundness.lean` and `KoszulSoundness.lean` restated with the
-   identities as hypotheses. Size M. Not started.
+2. **Other coefficient rings.** Done on 2026-12-17: §9.4.
 3. **Parameters.** The exports carry the parameters as Laurent monomials (the importer drops
    them). Checking with generic parameters needs a computable ring of Laurent polynomials in
    Lean with decidable equality, and solver runs over it. Size M–L.
@@ -551,6 +550,57 @@ per witness and `klrw_resolution` (not part of the build).
    `sl₅ ω₂`, `D₄ ω₁`; `D₄ ω₃` and `ω₄` are `ω₁` up to a diagram automorphism). The next ones
    (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
    state by state does not reach them (§7, question 5).
+
+### 9.4 Other coefficient rings (done 2026-12-17)
+
+The checks run over a ring with decidable equality (`ℤ` or `ℚ`). For a ring without it, such as
+`ℂ`, nothing can be evaluated, and exactness over `ℤ` alone does not imply exactness after a
+change of the coefficients. The witnesses do: for every commutative ring `T` and
+`f : S →+* T`, each case now has
+
+```lean
+theorem exists_projectiveResolution_baseChange {T : Type*} [CommRing T] (f : ℤ →+* T) :
+    ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg (θ.map f) P) …),   -- A e_X / A f A e_X over T
+      R.complex = leftChainComplex ((𝕋).map (KLRWCat.baseChange f θ))
+```
+
+with the same `native_decide` axioms as `exists_projectiveResolution`: no check is evaluated
+again. For `sl₄` and `sl₅` (checked over `ℤ`) this is every commutative ring; for `D₄`
+(checked over `ℚ`) every `ℚ`-algebra.
+
+How it is proved (about 600 lines, three new files; the general parts are not about KLRW):
+
+* `KLRW/Exactness/BaseChange.lean`. If a semilinear map `φ : M → M'` carries a basis to a
+  basis, linear maps extend along it, and identities between the extensions can be tested on
+  the image of `φ` (`Module.Basis.exists_linearMap_apply_eq`, `linearMap_ext_of_apply_eq`). A
+  semilinear functor maps the families of morphisms (`IdempotentSumComplex.homMap`), so a
+  contracting homotopy `D h + h D = G` over `S` gives one over `T`
+  (`HasContractingHomotopy.map`).
+* `KLRW/Exactness/KoszulComparison.lean`. The argument of the comparison with the Koszul
+  complex, which was inside the soundness proof of the check, is now a statement about any
+  complex: `HasKoszulComparison` (maps `h`, `g`, `p` with four identities) implies exactness in
+  positive degrees, and it has a base change too (`HasKoszulComparison.map`; the Koszul
+  complex has the basis of the monomials).
+* `KLRW/Certificate/ResolutionBaseChange.lean`. For the KLRW category the hypothesis holds: by
+  the basis theorem, base change carries the basis `ψ_v̄ y^e` to the basis
+  (`homMap_baseChange_homBasis`). The rest is assembly.
+* `KLRW/Certificate/StateReduction.lean` is restated for an arbitrary complex over the KLRW
+  category over `T`: a checked reduction is a factorization of `e_Y` in the algebra over `S`,
+  and `KLRWAlg.baseChange` maps it to one over `T`. The case `T = S` is `f = RingHom.id S`
+  (`KLRWParams.map_id` holds by `rfl`), so nothing is proved twice.
+
+Two routes that I did not take. (a) Showing that straightening commutes with the map of the
+coefficients, so that the Boolean checks themselves transfer: this fails for a map that is not
+injective, because the engine drops terms with coefficient `0` and its fuel depends on them.
+(b) Splitting each soundness proof into "the check gives identities" and "the identities give
+exactness", and proving the second half over `T`: this would have rewritten 2 000 lines; the
+route taken reuses them unchanged.
+
+Changes to existing statements: `RawCertificate.IsExactAt hc Y` is now `IsExactAt 𝕋 Y`
+(`KLRW.IsExactAt`, for any complex); `RawCertificate.IsExactAtStates` keeps the witnesses (a
+contracting homotopy, or a comparison at a state that is not violated) instead of exactness
+alone; `exists_homotopy_of_checkStateHomotopy` and `exists_homD_eq_of_checkKoszulComparison` are
+`hasContractingHomotopy_of_checkStateHomotopy` and `hasKoszulComparison_of_checkKoszulComparison`.
 
 ## 10. Review of the Lean code (2026-12-17)
 
