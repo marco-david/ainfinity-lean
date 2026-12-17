@@ -115,17 +115,9 @@ lemma exists_checkProj (hY : Y.toList = c.hom.state)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∃ e, c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e ∧
       c.checkProj θ P fuel cert.summands[Fin.val (n := cert.summands.length) a].hdeg e = true := by
-  have hv : i.1.2.map (·.val) ∈
-      basisWords cert.summands[Fin.val (n := cert.summands.length) a].state c.hom.state := by
-    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
-    exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
-  simp only [checkKoszulComparison, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
-  have h := hc.2 _ a.2
-  rw [List.getElem?_eq_getElem a.2, List.all_eq_true] at h
-  have h2 := h _ hv
-  cases he : c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) with
-  | none => simp [he] at h2
-  | some en => exact ⟨en, rfl, by simpa [he] using h2⟩
+  simp only [checkKoszulComparison, Bool.and_eq_true] at hc
+  exact exists_entry_of_all_basisWords (test := fun s e => c.checkProj θ P fuel s.hdeg e) hY
+    hc.2 a i
 
 /-- The image under `p` of a basis element without dots is valid. -/
 lemma isValid_projAt (hY : Y.toList = c.hom.state)

@@ -698,6 +698,35 @@ local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 
 variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 
+/-- The crossing word of an index of the basis of the morphisms from `Y` to a summand is a
+basis word from the state of the summand to the state `Y`. -/
+lemma map_val_mem_basisWords {st : List (StrandData V numRed)} (hY : Y.toList = st) (a : (𝕋).ι)
+    (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
+    i.1.2.map (·.val) ∈ basisWords cert.summands[Fin.val (n := cert.summands.length) a].state st := by
+  rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
+  exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
+
+/-- The loop of `checkEntries` and `checkKoszulComparison`: if every basis word from the state
+of a summand to the state of `hom` has an entry that passes the test `test`, then every basis
+element without dots has an entry that passes `test`. -/
+lemma exists_entry_of_all_basisWords (hY : Y.toList = hom.state)
+    {test : RawSummand S V numRed → RawHomotopyEntry S V numRed → Bool}
+    (h : ((List.range cert.summands.length).all fun a =>
+      match cert.summands[a]? with
+      | some s => (basisWords s.state hom.state).all fun v =>
+          match hom.entry? a v with
+          | some e => test s e
+          | none => false
+      | none => false) = true) (a : (𝕋).ι) (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
+    ∃ e, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e ∧
+      test cert.summands[Fin.val (n := cert.summands.length) a] e = true := by
+  have h1 := List.all_eq_true.1 h _ (List.mem_range.2 a.2)
+  rw [List.getElem?_eq_getElem a.2, List.all_eq_true] at h1
+  have h2 := h1 _ (map_val_mem_basisWords hY a i)
+  cases he : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) with
+  | none => simp [he] at h2
+  | some en => exact ⟨en, rfl, by simpa [he] using h2⟩
+
 /-- A checked homotopy has a checked entry for every basis element without dots. -/
 lemma exists_checkEntry (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopy θ P fuel cert hom = true) (a : (𝕋).ι)
@@ -705,18 +734,9 @@ lemma exists_checkEntry (hY : Y.toList = hom.state)
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
       checkEntry θ P fuel cert hom
         (straightTable θ P fuel hom.state (hom.entries.map (·.word))) en = true := by
-  have hv : i.1.2.map (·.val) ∈
-      basisWords cert.summands[Fin.val (n := cert.summands.length) a].state hom.state := by
-    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
-    exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
-  simp only [checkStateHomotopy, checkEntries, Bool.and_eq_true, List.all_eq_true,
-    List.mem_range] at hhom
-  have h := hhom.2 _ a.2
-  rw [List.getElem?_eq_getElem a.2, List.all_eq_true] at h
-  have h2 := h _ hv
-  cases he : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) with
-  | none => simp [he] at h2
-  | some en => exact ⟨en, rfl, by simpa [he] using h2⟩
+  simp only [checkStateHomotopy, Bool.and_eq_true] at hhom
+  exact exists_entry_of_all_basisWords (test := fun _ e => checkEntry θ P fuel cert hom _ e) hY
+    hhom.2 a i
 
 /-- A checked term of a boundary is a multiple of a basis element. -/
 lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawBoundaryTerm S}
