@@ -71,15 +71,11 @@ lemma leftChainComplex_d (n : ℕ) :
 instance instProjectiveLeftChainComplexX (n : ℕ) : Projective ((leftChainComplex T).X n) :=
   (IsProjective.iff_projective (leftModule T n)).1 inferInstance
 
-/-- **Exactness in degree `n + 1`.** If, for every object `Y`, every cycle of degree `n + 1` in
-the image of `homIdem` in the complex of morphisms from `Y` is the boundary of an element of
-degree `n + 2` of the image, then the complex of projective left modules is exact in degree
-`n + 1`. -/
+/-- **Exactness in degree `n + 1`.** If, for every object `Y`, the complex of morphisms from `Y`
+into `T` is exact in degree `n + 1` (`IdempotentSumComplex.IsExactInDegree`), then the complex
+of projective left modules is exact in degree `n + 1`. -/
 theorem leftChainComplex_exactAt_succ {n : ℕ}
-    (h : ∀ (Y : KLRWObject P) (z : T.HomFrom (KLRWCat.of θ Y)),
-      (∀ a, T.deg a ≠ n + 1 → z a = 0) → T.homIdem S _ z = z → T.homD S _ z = 0 →
-      ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ n + 1 + 1 → w a = 0) ∧
-        T.homIdem S _ w = w ∧ T.homD S _ w = z) :
+    (h : ∀ Y : KLRWObject P, T.IsExactInDegree S (KLRWCat.of θ Y) (n + 1)) :
     (leftChainComplex T).ExactAt (n + 1) := by
   rw [HomologicalComplex.exactAt_iff' _ (n + 1 + 1) (n + 1) n (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
@@ -113,16 +109,12 @@ lemma exact_leftDRestrict_and_epi_mkQ :
   obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).1 hx
   exact ⟨y, hy⟩
 
-/-- **The projective resolution.** If, for every `n` and every object `Y`, every cycle of
-degree `n + 1` in the image of `homIdem` in the complex of morphisms from `Y` is the boundary of
-an element of degree `n + 2` of the image, then the complex of projective left modules of `T`,
-augmented by the quotient map, is a projective resolution of the cokernel `P_0 ⧸ ∂ P_1` of its
-first differential. -/
+/-- **The projective resolution.** If, for every object `Y`, the complex of morphisms from `Y`
+into `T` is exact in all positive degrees (`IdempotentSumComplex.IsExactInDegree`), then the
+complex of projective left modules of `T`, augmented by the quotient map, is a projective
+resolution of the cokernel `P_0 ⧸ ∂ P_1` of its first differential. -/
 noncomputable def leftProjectiveResolution
-    (h : ∀ (n : ℕ) (Y : KLRWObject P) (z : T.HomFrom (KLRWCat.of θ Y)),
-      (∀ a, T.deg a ≠ n + 1 → z a = 0) → T.homIdem S _ z = z → T.homD S _ z = 0 →
-      ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ n + 1 + 1 → w a = 0) ∧
-        T.homIdem S _ w = w ∧ T.homD S _ w = z) :
+    (h : ∀ (n : ℕ) (Y : KLRWObject P), T.IsExactInDegree S (KLRWCat.of θ Y) (n + 1)) :
     ProjectiveResolution
       (ModuleCat.of (KLRWAlg θ P) (leftModule T 0 ⧸ LinearMap.range (leftDRestrict T 0))) where
   complex := leftChainComplex T

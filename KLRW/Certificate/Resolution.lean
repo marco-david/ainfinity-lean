@@ -49,23 +49,6 @@ with `native_decide` must say so (see `AGENTS.md`).
 
 @[expose] public section
 
-namespace CategoryTheory.IdempotentSumComplex
-
-variable {C : Type*} [Category C] [Preadditive C] {R : Type*} [Semiring R] [Linear R C]
-variable {T : IdempotentSumComplex C} {Y : C}
-
-/-- A family of morphisms into the summands of degree `0` is a cycle. -/
-lemma homD_eq_zero_of_degree_zero {z : T.HomFrom Y} (hn : ∀ a, T.deg a ≠ 0 → z a = 0) :
-    T.homD R Y z = 0 := by
-  ext b
-  rw [homD_apply]
-  refine Finset.sum_eq_zero fun a _ => ?_
-  by_cases ha : T.deg a = 0
-  · rw [T.d_eq_zero a b (by omega), Limits.comp_zero]
-  · rw [hn a ha, Limits.zero_comp]
-
-end CategoryTheory.IdempotentSumComplex
-
 namespace KLRW.Certificate
 
 open CategoryTheory CategoryTheory.IdempotentSumComplex KLRW.Straightening
@@ -368,9 +351,8 @@ noncomputable def RawCertificate.projectiveResolution
       {(Submodule.Quotient.mk
           (idemMorph θ ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
-  leftProjectiveResolutionOfViolated (fun n Y => (hex Y).1 n)
-    (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert)
-    (fun Z hZ z hn hz => (hex Z).2 hZ z hn hz (homD_eq_zero_of_degree_zero hn))
+  leftProjectiveResolutionOfViolated (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert)
+    (fun Z hZ => (hex Z).2 hZ) (fun n Y => (hex Y).1 n)
     (fun a => hdeg_eq_zero_iff_of_checkDegreeZero hdz a) (idem_zero_of_checkDegreeZero hdz hcert)
 
 /-- The complex of the projective resolution of a certificate is its complex of projective left

@@ -329,15 +329,11 @@ theorem exists_leftD_eq_idemMorph_smul {n : ℕ} {x : T.ι → KLRWAlg θ P} (hx
   ⟨ofHomFrom T Y w, ofHomFrom_mem_leftModule hn hw, by
     rw [← ofHomFrom_homD, hwx, ofHomFrom_toHomFrom_of_mem hx]⟩
 
-/-- **Exactness of the complex of left modules.** If, for every object `Y`, every cycle of
-degree `n` in the image of `homIdem` in the complex of morphisms from `Y` is the boundary of an
-element of degree `n + 1` of the image, then every cycle in `P_n` is the boundary of an element
-of `P_{n+1}`. -/
+/-- **Exactness of the complex of left modules.** If, for every object `Y`, the complex of
+morphisms from `Y` is exact in degree `n` (`IdempotentSumComplex.IsExactInDegree`), then every
+cycle in `P_n` is the boundary of an element of `P_{n+1}`. -/
 theorem exists_leftD_eq_of_forall_homFrom {n : ℕ}
-    (h : ∀ (Y : KLRWObject P) (z : T.HomFrom (KLRWCat.of θ Y)), (∀ a, T.deg a ≠ n → z a = 0) →
-      T.homIdem S _ z = z → T.homD S _ z = 0 →
-      ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧
-        T.homIdem S _ w = w ∧ T.homD S _ w = z)
+    (h : ∀ Y : KLRWObject P, T.IsExactInDegree S (KLRWCat.of θ Y) n)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T n) (hd : leftD T x = 0) :
     ∃ w ∈ leftModule T (n + 1), leftD T w = x := by
   refine exists_leftD_eq_of_forall_idemMorph_smul fun Y => ?_
@@ -346,32 +342,24 @@ theorem exists_leftD_eq_of_forall_homFrom {n : ℕ}
     (by rw [← toHomFrom_leftD, hd]; exact funext fun a => toHomFrom_apply_eq_zero rfl)
   exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
 
-/-- **Degree `0` at one object.** If every family `z` of degree `0` in the image of `homIdem`
-in the complex of morphisms from `Y` is `homD` of a family of degree `1` in the image, then
-every `x ∈ P_0` with `e_Y x = x` is the boundary of an element of `P_1`. -/
-theorem exists_leftD_eq_of_homFrom_zero
-    (h : ∀ z : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ 0 → z a = 0) →
-      T.homIdem S _ z = z →
-      ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
-        T.homIdem S _ w = w ∧ T.homD S _ w = z)
+/-- **Degree `0` at one object.** If the complex of morphisms from `Y` is exact in degree `0`,
+that is every family `z` of degree `0` in the image of `homIdem` is `homD` of a family of degree
+`1` in the image, then every `x ∈ P_0` with `e_Y x = x` is the boundary of an element of
+`P_1`. -/
+theorem exists_leftD_eq_of_homFrom_zero (h : T.IsExactInDegree S (KLRWCat.of θ Y) 0)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T 0) (hY : idemMorph θ Y • x = x) :
     ∃ w ∈ leftModule T 1, leftD T w = x := by
-  obtain ⟨w, hn, hw, hwx⟩ := h (toHomFrom T Y x)
+  obtain ⟨w, hn, hw, hwx⟩ := IdempotentSumComplex.isExactInDegree_zero_iff.1 h (toHomFrom T Y x)
     (fun a ha => toHomFrom_apply_eq_zero (hx.2 a ha)) (homIdem_toHomFrom hx.1)
   rw [← hY]
   exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
 
-/-- **Degree `0`.** If, for every object `Y`, every family `z` of degree `0` in the image of
-`homIdem` is `homD` of a family of degree `1` in the image, then the differential from `P_1` to
-`P_0` is onto. -/
+/-- **Degree `0`.** If, for every object `Y`, the complex of morphisms from `Y` is exact in
+degree `0`, then the differential from `P_1` to `P_0` is onto. -/
 theorem exists_leftD_eq_of_forall_homFrom_zero
-    (h : ∀ (Y : KLRWObject P) (z : T.HomFrom (KLRWCat.of θ Y)), (∀ a, T.deg a ≠ 0 → z a = 0) →
-      T.homIdem S _ z = z →
-      ∃ w : T.HomFrom (KLRWCat.of θ Y), (∀ a, T.deg a ≠ 1 → w a = 0) ∧
-        T.homIdem S _ w = w ∧ T.homD S _ w = z)
+    (h : ∀ Y : KLRWObject P, T.IsExactInDegree S (KLRWCat.of θ Y) 0)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T 0) :
     ∃ w ∈ leftModule T 1, leftD T w = x :=
-  exists_leftD_eq_of_forall_homFrom (fun Y z hn hz _ => h Y z hn hz) hx
-    (leftD_eq_zero_of_mem_leftModule_zero hx)
+  exists_leftD_eq_of_forall_homFrom h hx (leftD_eq_zero_of_mem_leftModule_zero hx)
 
 end KLRW

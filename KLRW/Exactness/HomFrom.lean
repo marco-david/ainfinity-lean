@@ -42,6 +42,8 @@ is.
   `homD ∘ h + h ∘ homD = homIdem`, then every cycle in the image of `homIdem` is a boundary.
 * `CategoryTheory.IdempotentSumComplex.exists_homD_eq_of_degree`: the same in one degree, for a
   homotopy that contracts the degrees `n ≥ 1` only.
+* `CategoryTheory.IdempotentSumComplex.isExactInDegree_zero_iff`: in degree `0` every family is
+  a cycle, so exactness says that every family in the image of the idempotent is a boundary.
 * `CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`: if the identity of
   `Y` is a linear combination of composites through objects at which the complex of morphisms is
   exact in a degree, then the complex of morphisms from `Y` is exact in that degree.
@@ -113,6 +115,16 @@ lemma homD_homIdem (z : T.HomFrom Y) : T.homD R Y (T.homIdem R Y z) = T.homD R Y
 lemma homIdem_homD (z : T.HomFrom Y) : T.homIdem R Y (T.homD R Y z) = T.homD R Y z := by
   ext b
   simp only [homD_apply, homIdem_apply, Preadditive.sum_comp, Category.assoc, T.d_comp_idem]
+
+/-- A family of morphisms into the summands of degree `0` is a cycle. -/
+lemma homD_eq_zero_of_degree_zero {z : T.HomFrom Y} (hn : ∀ a, T.deg a ≠ 0 → z a = 0) :
+    T.homD R Y z = 0 := by
+  ext b
+  rw [homD_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  by_cases ha : T.deg a = 0
+  · rw [T.d_eq_zero a b (by omega), comp_zero]
+  · rw [hn a ha, zero_comp]
 
 /-- **A contracting homotopy gives exactness.** If `homD ∘ h + h ∘ homD = homIdem`, then every
 cycle in the image of the idempotent is the boundary of an element of the image. -/
@@ -273,6 +285,15 @@ def IsExactInDegree (Y : C) (n : ℕ) : Prop :=
   ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ n → z a = 0) → T.homIdem R Y z = z → T.homD R Y z = 0 →
     ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧ T.homIdem R Y w = w ∧
       T.homD R Y w = z
+
+/-- In degree `0` the cycle condition is automatic: the complex of morphisms from `Y` is exact in
+degree `0` if and only if every family of degree `0` in the image of the idempotent is the
+boundary of an element of degree `1` of the image. -/
+lemma isExactInDegree_zero_iff : T.IsExactInDegree R Y 0 ↔
+    ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem R Y z = z →
+      ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ 1 → w a = 0) ∧ T.homIdem R Y w = w ∧
+        T.homD R Y w = z :=
+  ⟨fun h z hn hz => h z hn hz (homD_eq_zero_of_degree_zero hn), fun h z hn hz _ => h z hn hz⟩
 
 variable (R T) in
 /-- The endomorphisms of `Y` that act by zero on the homology in degree `n` of the complex of
