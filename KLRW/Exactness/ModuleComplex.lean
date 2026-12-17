@@ -89,8 +89,7 @@ theorem leftChainComplex_exactAt_succ {n : ℕ}
 lemma ofHom_leftDRestrict_comp_mkQ :
     ModuleCat.ofHom (leftDRestrict T 0) ≫
       ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 :=
-  ModuleCat.hom_ext (LinearMap.ext fun x =>
-    (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ x))
+  ModuleCat.hom_ext (LinearMap.exact_map_mkQ_range _).linearMap_comp_eq_zero
 
 /-- The first differential followed by the quotient map onto its cokernel is zero. -/
 lemma leftChainComplex_d_comp_mkQ :
@@ -103,11 +102,9 @@ lemma exact_leftDRestrict_and_epi_mkQ :
     (ShortComplex.mk (ModuleCat.ofHom (leftDRestrict T 0))
       (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ)
       (ofHom_leftDRestrict_comp_mkQ T)).Exact ∧
-    Epi (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ) := by
-  refine ⟨(ShortComplex.moduleCat_exact_iff _).2 fun x hx => ?_,
+    Epi (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ) :=
+  ⟨(ShortComplex.moduleCat_exact_iff_range_eq_ker _).2 (Submodule.ker_mkQ _).symm,
     (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _)⟩
-  obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).1 hx
-  exact ⟨y, hy⟩
 
 /-- **The projective resolution.** If, for every object `Y`, the complex of morphisms from `Y`
 into `T` is exact in all positive degrees (`IdempotentSumComplex.IsExactInDegree`), then the
