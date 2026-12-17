@@ -6,12 +6,12 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.BaseChange
+public import KLRW.Certificate.Command
 public import KLRW.Certificate.TypeD
-public import KLRW.Certificate.Export
 meta import KLRW.BaseChange
 meta import KLRW.Certificate.Basic
+meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.TypeD
-meta import KLRW.Certificate.Export
 
 /-! # A certificate for `D₄`, weight `ω₁`
 
@@ -21,14 +21,15 @@ strands `2α₁ + 2α₂ + α₃ + α₄` and two red strands, both labeled by t
 (which is self-dual), over `ℚ` with all parameters equal to `1`. The coefficients of the
 complex are not all integers (some are `±1/2`), so it is not defined over `ℤ`.
 
-The certificate `cert` is read from the export `data/kosz26L_D4_w1.json` of `klrw_project`
-(`KLRW.Certificate.certificateOfExport`). It is a complex of 554 summands with 3888 components
-of the differential. It is too large for the kernel, so the theorems below
-evaluate `KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`): **each of
-them depends on an axiom that `native_decide` adds for it**, that is, on the correctness of the
-Lean compiler. So does the chain complex `complex` over `ℚ`.
+The command `klrw_certificate` (`KLRW/Certificate/Command.lean`) reads the certificate `cert`
+from the export `data/kosz26L_D4_w1.json` of `klrw_project`: a complex of 554 summands with
+3888 components of the differential. It is too large for the kernel, so the command evaluates
+`KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
+**`cert_summands_length` and `check_cert` each depend on an axiom that `native_decide` adds**,
+that is, on the correctness of the Lean compiler. So does the chain complex `complex` over `ℚ`.
 
-That the complex is a resolution (of the cup module) is not proved here.
+That the complex is a projective resolution is not part of the build: the data and the modules
+that prove it are in `data/d4_omega1.tar.xz` (see `data/README.md`).
 -/
 
 @[expose] public section
@@ -47,41 +48,6 @@ def structureD4 : KLRWStructure (dynkinD 4) 2 where
 /-- All parameters equal to `1`, over `ℚ`. -/
 local notation "θ₁" => KLRWParams.one ℚ (dynkinD 4)
 
-/-- The certificate, with coefficients in `ℚ`, read from the export of `klrw_project`. -/
-def cert : RawCertificate ℚ (Fin 4) 2 :=
-  certificateOfExport (finOfNat? 4) (include_str "../../data/kosz26L_D4_w1.json")
-
-/-- The fuel for each straightening. -/
-def fuel : ℕ := 100000
-
-/-- The certificate has 554 summands (compiled evaluation, `native_decide`). -/
-theorem cert_summands_length : cert.summands.length = 554 := by native_decide
-
-/-- Every summand is valid (compiled evaluation, `native_decide`). -/
-theorem checkSummands_cert : checkSummands θ₁ structureD4 fuel cert = true := by
-  native_decide
-
-/-- Every component is a homogeneous morphism between its summands (compiled evaluation,
-`native_decide`). -/
-theorem checkComponents_cert : checkComponents θ₁ structureD4 fuel cert = true := by
-  native_decide
-
-/-- All rows of `d ≫ d = 0` (compiled evaluation, `native_decide`). -/
-theorem checkRows_cert : checkRows θ₁ structureD4 fuel cert 0 554 = true := by
-  native_decide
-
-/-- The certificate passes the check. This depends on the `native_decide` axioms of the
-theorems above. -/
-theorem check_cert : cert.check θ₁ structureD4 fuel = true := by
-  rw [RawCertificate.check, checkSummands_cert, checkComponents_cert, cert_summands_length,
-    checkRows_cert, Bool.and_self, Bool.and_self]
-
-/-! ## The complex -/
-
-/-- The complex of the certificate as a chain complex of formal direct summands of the KLRW
-category of type `D₄` over `ℚ`. It depends on the `native_decide` axioms of `check_cert`. -/
-noncomputable def complex :
-    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ₁ structureD4))) ℕ :=
-  cert.toChainComplexOfCheck θ₁ structureD4 fuel check_cert
+klrw_certificate "../../data/kosz26L_D4_w1.json" for structureD4 with θ₁
 
 end KLRW.Certificate.D4Omega1

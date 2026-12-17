@@ -212,22 +212,26 @@ still available as `--echelon`.) It also finds the factorizations through violat
 With `--reduce` it chooses the base states (greedily over several orderings of the states,
 then dropping base states that are not needed) and finds the reductions, by integer linear
 algebra in degree 0 of `e_Y A e_Y`, and writes them in an order in which each one uses only
-base states and earlier ones. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
-with `include_str`; 9.6 MB without `--reduce`) and the Lean modules that check it. For
-`sl₄ ω₂` it takes about 3 minutes, most of it for the choice of the base states. Two runs give
-the same files.
+base states and earlier ones. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean
+module and read with `include_str`; 9.6 MB without `--reduce`). For `sl₄ ω₂` it takes about 3
+minutes, most of it for the choice of the base states. Two runs give the same files.
 
-To reproduce the example (the input is the export of `klrw_project`):
+*Lean commands* (`KLRW/Certificate/Command.lean`, §9). The Lean side of a case is two
+commands. `klrw_certificate "export.json" for P with θ` reads the complex from the export of
+`klrw_project` and checks it. `klrw_resolve for check_cert at cupState in "Dir" from
+"export.json"` runs the script if the folder `Dir` has no data yet, reads the data, runs the
+checks above and declares `projectiveResolution`. So the example is reproduced by deleting the
+four JSON files of `KLRW/Certificate/Sl4Omega2/` and building
+`KLRW.Certificate.Sl4Omega2.Resolution`: the command runs the script (3 minutes) and checks
+its output (1 minute); this was done once, and the script wrote the same four files. By hand:
 
 ```
-python3 scripts/klrw_homotopy.py kosz26_A3_w2.json --all --reduce \
-  --json-dir KLRW/Certificate/Sl4Omega2 --chunk 15 \
-  --lean-prefix KLRW.Certificate.Sl4Omega2 --lean-structure structureA3 \
-  --lean-title '`sl₄`, `ω₂`'
+python3 scripts/klrw_homotopy.py data/kosz26_A3_w2.json --all --reduce \
+  --json-dir KLRW/Certificate/Sl4Omega2 --chunk 15
 ```
 
-Lake does not track the JSON files. Each generated module records the SHA-256 hash of its data
-in its docstring, so regenerated data changes the module and Lake rebuilds it.
+Lake does not track the JSON files. The module records the SHA-256 hashes of its data in its
+docstring, so that regenerated data changes the module and Lake rebuilds it.
 
 ### 5.5 Limits and next steps
 
@@ -323,9 +327,10 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
   same witnesses, because the checked identities have integer coefficients; this is not
   formalized.
   Other parameters need data computed with parameters.
-* **A command.** The script generates the Lean modules; there is no Lean command yet that runs
-  it. This is deliberate for now: the checks take minutes and are better built by Lake in
-  parallel than inside one command.
+* **A command.** Done: `klrw_certificate`, `klrw_resolve` and the two commands it is made of
+  (§9). For the cases with 8 strands the checks are still better built by Lake in parallel, one
+  module per witness; the script writes these modules (`--lean-prefix`), each of them one
+  `klrw_witnesses` command.
 
 ## 6. Work packages
 
@@ -410,3 +415,83 @@ once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients i
   The parameter monomials stored in the JSON files are dropped by the importer.
 * **Red labels.** For `sl₅ ω₂` the two red strands are labeled `ω₂` and `ω₃` (the dual weight).
   The importer records and checks the labels.
+
+## 9. The pipeline as Lean commands, and what a complete metaprogram still needs
+
+### 9.1 What exists
+
+A case is a Lean file with the statement and two commands
+(`KLRW/Certificate/Command.lean`):
+
+```lean
+/-- The KLRW structure: Dynkin diagram, black strands, labels of the red strands. -/
+def structureA3 : KLRWStructure (pathGraph 3) 2 where ...
+
+klrw_certificate "../../data/kosz26_A3_w2.json" for structureA3
+  with KLRWParams.one ℤ (pathGraph 3)
+
+/-- The state of the summand in degree 0. -/
+def cupState : List (StrandData (Fin 3) 2) :=
+  [.red 0, .black 1, .black 0, .black 2, .black 1, .red 1]
+
+klrw_resolve for check_cert at cupState in "Sl4Omega2" from "../../data/kosz26_A3_w2.json"
+```
+
+After this, `projectiveResolution` is a `CategoryTheory.ProjectiveResolution` of the left module
+`A e_X / A f A e_X`, and `#print axioms` lists what it depends on. (This file was checked once
+as written, with the data of `KLRW/Certificate/Sl4Omega2/` present: 1 minute, 7 `native_decide`
+axioms. It is not in the repository, where the certificate of `sl₄ ω₂` is checked by the
+kernel instead, from a generated Lean term.)
+
+| step | done by | trusted? |
+|---|---|---|
+| 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/` | no |
+| 2. Read the export, check that it is a complex of projectives | `klrw_certificate` (Lean: `certificateOfExport`, `RawCertificate.check`) | checked |
+| 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing | no |
+| 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` for each file + `klrw_resolution` | checked |
+
+"Checked" means: evaluated by `native_decide` (compiled code; one axiom per evaluation), and
+turned into the theorem by proofs that use the three standard axioms only. For `sl₄ ω₂` the
+certificate itself is checked by the kernel (`decide +kernel`, from a generated Lean term), and
+the resolution depends on 5 `native_decide` axioms. Coefficients are in `ℤ` or `ℚ`
+(any commutative ring with decidable equality and a JSON reader, for the Lean side).
+
+In the repository: `sl₄ ω₂` uses `klrw_resolve` (part of the build), `sl₅ ω₂` and `D₄ ω₁` use
+`klrw_certificate` (part of the build) and, in the archives of `data/`, one `klrw_witnesses`
+per witness and `klrw_resolution` (not part of the build).
+
+### 9.2 What is still done by hand
+
+* **The export.** Step 1 needs Sage and `klrw_project`; Lean does not start it. If
+  `klrw_project` gets a command line entry "type, weight ↦ export", `klrw_resolve` can call it
+  in the same way as the solver.
+* **The statement.** The KLRW structure and the cup state are written by hand. They could be
+  read from the export (its field `case`, and the state of the summand in degree 0). I kept
+  them explicit, because they are the statement of the theorem and the export is not trusted;
+  a command that prints them for a new export would be a small addition.
+* **Large cases.** For 8 strands the solver options (`--orders non-violated-first --near-only
+  --no-prune --chunk 1 --jobs N`) and the compiled build are chosen by hand (§5.5,
+  `data/README.md`).
+
+### 9.3 Next steps, in the order I would take them
+
+1. **The module is `cupModule`.** Identify `A e_X / A f A e_X` with `cupModule X` of the branch
+   `L_lambda`, once that branch lands (§7, question 6). Until then the theorem is about a module
+   that only this development names.
+2. **Other coefficient rings.** The theorem holds over the ring in which the checks ran (`ℤ`
+   or `ℚ`), with all parameters `1`. For a ring without decidable equality (`ℂ`) one needs:
+   exactness over `ℤ` gives exactness over every `ℤ`-algebra. The proof I would try: the checks
+   establish identities `D h + h D = 1` on the normal words; `KLRWCat.baseChange` maps them to
+   the same identities over `S`; and by the basis theorem (which holds over every ring) the
+   normal words are a basis there too, so the soundness proofs apply. This needs the
+   soundness theorems of `HomotopySoundness.lean` and `KoszulSoundness.lean` restated with the
+   identities as hypotheses. Size M. Not started.
+3. **Parameters.** The exports carry the parameters as Laurent monomials (the importer drops
+   them). Checking with generic parameters needs a computable ring of Laurent polynomials in
+   Lean with decidable equality, and solver runs over it. Size M–L.
+4. **Minimal and linear.** The grading of the modules `P_n` and the statement that the
+   resolution is linear (§5.5). Needs graded modules over the graded algebra; size M.
+5. **More cases.** All exports of `klrw_project` with at most 8 strands are done (`sl₄ ω₂`,
+   `sl₅ ω₂`, `D₄ ω₁`; `D₄ ω₃` and `ω₄` are `ω₁` up to a diagram automorphism). The next ones
+   (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
+   state by state does not reach them (§7, question 5).
