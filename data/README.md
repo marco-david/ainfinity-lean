@@ -160,34 +160,74 @@ is not in the archive; the other files of the folder are ignored.
 
 More on the method and the numbers: `docs/plan-structure-theorem.md`, §5.4, §5.5 and §9.6.
 
-## Not stored: `so₈` with `ω₃` and `ω₄`
+## `d4_omega3.tar.xz`, `d4_omega4.tar.xz`: `so₈` with `ω₃` and `ω₄`, over `ℤ`
 
-The other two minuscule weights of `D₄` were checked once each (2026-12-17, with the Lean
-code of commit `9f1e40b`, in the copy of the repository with `precompileModules = true`, on
-4 cores). Both runs proved `exists_projectiveResolution` and
-`exists_projectiveResolution_baseChange` over `ℤ`, with no `sorry`. Their data is not in the
-repository; the table has what identifies it, and the commands below compute it again.
+The other two minuscule weights of `D₄`, each run from the type and the weight alone: the
+cup state is computed in Lean (`klrw_cup_case?`), the complex by `scripts/klrw_complex.py`,
+the witnesses and reductions by `scripts/klrw_homotopy.py`. Nothing comes from
+`klrw_project`, and neither case is part of the build: each archive holds its case file next
+to the folder of the data, the complex included.
+
+| | `d4_omega3.tar.xz` | `d4_omega4.tar.xz` |
+| --- | --- | --- |
+| Case | `so₈`, `ω₃`, over `ℤ` | `so₈`, `ω₄`, over `ℤ` |
+| State | `W3 V3 V2 V1 V4 V2 V3 W3` | `W4 V4 V2 V1 V3 V2 V4 W4` |
+| Size | 17 173 548 bytes | 15 795 708 bytes |
+| SHA-256 | `859bbfa4ec3b5397bfb0ca0ed62437135185170d697e464c8316ad0f25045cff` | `ce9d4a4ccd9833c0a657aaceef8b71b3dee42ddb8d6a462131beb220c114756e` |
+| Contents | `D4Omega3.lean` and the folder `D4Omega3/`: 13 files, 262 MB | `D4Omega4.lean` and the folder `D4Omega4/`: 253 files, 238 MB |
+| Case file | the one command `klrw_cup_case "D4_w3" in "D4Omega3" using 3` | `klrw_complex`, the structure and `klrw_certificate`: the text that `klrw_cup_case? "D4_w4" in "D4Omega4"` shows, without its last command |
+| `complex.json` | 554 summands, 3874 components; SHA-256 `3b56464bb1feb103db52d303cdbc42afb96d77d82963521b7a3ae9f52c0b77bc` | 554 summands, 3878 components; SHA-256 `8a38fb467ed68b31cd8f0e1fd9a80b62a7f1c26f4e29db9af8894c2b30343d1d` |
+| `states_NNN.json` | witnesses at 124 base states, in 9 files | witnesses at 124 base states, one per file |
+| `reductions.json` | the chain of 4916 reductions of the other states | the same number |
+| `factorizations.json` | the factorization through a violated state for the check in degree 0 | the same |
+| Lean modules | none: the command of the case file reads the data | `StatesNNN.lean`, `Resolution.lean`: modules `KLRW.Certificate.D4Omega4.*` |
+
+In both complexes the summands are `1, 9, 26, 35, 83, 76, 94, 76, 83, 35, 26, 9, 1` in the
+degrees `0` to `12`, as for `ω₁`. The results are
+`KLRW.Certificate.D4Omega3.exists_projectiveResolution` and
+`KLRW.Certificate.D4Omega4.exists_projectiveResolution`, over `ℤ`, and
+`exists_projectiveResolution_baseChange`, over every commutative ring. The automorphisms of
+the Dynkin diagram exchange the three weights `ω₁`, `ω₃`, `ω₄`; this is not formalized, so
+the three cases are checked separately.
+
+**How they were computed.** `ω₃`: the case file alone, with an empty folder; its command
+ran both scripts (the complex in 12 seconds, the solver in 28 minutes with `--chunk 15`).
+`ω₄`: the command `klrw_complex` of the case file (12 seconds), then the solver with one
+file per witness (25 minutes on 4 cores):
+
+```
+python3 -I scripts/klrw_homotopy.py KLRW/Certificate/D4Omega4/complex.json \
+  --all --reduce --jobs 3 --json-dir KLRW/Certificate/D4Omega4 --chunk 1 \
+  --lean-prefix KLRW.Certificate.D4Omega4 --lean-title '`so₈`, `ω₄`' --lean-vertices 4
+```
+
+**Status of the check.** Each archive holds exactly the files that were checked (compared
+file by file after packing). Both checks were run once, on 2026-12-17, with the Lean code
+of commit `9f1e40b`, in the copy of the repository with `precompileModules = true`, on 4
+cores, with no `sorry`:
 
 | | `ω₃` | `ω₄` |
 | --- | --- | --- |
-| state | `W3 V3 V2 V1 V4 V2 V3 W3` | `W4 V4 V2 V1 V3 V2 V4 W4` |
-| complex | 554 summands, 3874 components | 554 summands, 3878 components |
-| SHA-256 of `complex.json` | `3b56464b…2c0b77bc` | `8a38fb46…30343d1d` |
-| base states, reductions | 124, 4916 | 124, 4916 |
-| data | 262 MB, 9 files of witnesses | 238 MB, 124 files of witnesses |
-| Lean modules | 1 | 125 |
-| time | 85 min (117 CPU-minutes) | 41 min (solver 25, check 16) |
-| axioms of `native_decide` | 14 | 129 |
+| Lean modules | 1 (one process checks everything) | 125 |
+| Time of the check | about 57 minutes (the whole run without the scripts) | 16 minutes (60 CPU-minutes) |
+| Whole run, with the scripts | 85 minutes (117 CPU-minutes) | 41 minutes |
+| Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 14 axioms of `native_decide` | the same three and 129 axioms of `native_decide` |
 
-`ω₃` was run by one command in one Lean file, which computes the complex and the witnesses
-and checks them in one process:
+`exists_projectiveResolution_baseChange` has the same axioms. For `ω₄` the commands that the
+modules use have not changed since that commit. For `ω₃` the command `klrw_cup_case` has
+changed once since (commit `2f650e1`: it now waits for the proofs of each command that it
+generates, so that it stops at the first error); the check of `ω₃` has not been repeated
+with the later code. These checks are **not** part of the build or of CI.
 
-```lean
-klrw_cup_case "D4_w3" in "D4Omega3" using 3
+**To check them again.**
+
+```
+tar -xJf data/d4_omega3.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.D4Omega3
+tar -xJf data/d4_omega4.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.D4Omega4.Resolution
 ```
 
-`ω₄` was run as `ω₁` above, with one module per witness: the case file is
-`KLRW/Certificate/D4Omega1Computed.lean` with `D4Omega4`, `D4_w4`, the state of the table, and
-the black strands and red labels that `klrw_cup_case? "D4_w4" in "D4Omega4"` shows; the
-solver is called as above with `D4Omega4` and `ω₄`; and the check is
-`lake build KLRW.Certificate.D4Omega4.Resolution`.
+with the same remarks as for the first two archives (compiled modules; the unpacked files
+are ignored by git; remove them before `lake exe mk_all`). The command of `D4Omega3.lean`
+finds the data and does not start the scripts.

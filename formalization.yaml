@@ -183,7 +183,9 @@ status:
     base states each) the data is computed and passes the same checks with compiled
     modules, but it is 348 MB, 426 MB and 287 MB and not part of the
     build; it is stored compressed in `data/` (see `data/README.md` and
-    `docs/plan-structure-theorem.md`).
+    `docs/plan-structure-theorem.md`). The same for so₈ with ω₃ and with ω₄ (over ℤ,
+    from the type and the weight alone; 262 MB and 238 MB), whose case files are
+    stored with the data and are not in the build.
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are
@@ -641,8 +643,8 @@ alignment:
         with the cup module L_λ, which is not on this branch (the general theorem is stated
         in its form). The same holds over every commutative ring
         (`KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange`), from the same
-        checks. The same statements for sl₅ with ω₂ and for so₈ with ω₁ are checked outside
-        the build (`data/README.md`).
+        checks. The same statements for sl₅ with ω₂ and for so₈ with ω₁, ω₃ and ω₄ are
+        checked outside the build (`data/README.md`).
     - source: "Blueprint, Theorem (The resolutions for sl_n and ω₁, n ≤ 5)"
       lean: "KLRW.Certificate.Sl3Omega1.exists_projectiveResolution"
       module: "KLRW.Certificate.Sl3Omega1"

@@ -356,8 +356,9 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
     the type and the weight alone, in the copy of the repository with compiled modules (§9.1):
     `ω₃` by the one command `klrw_cup_case` (85 minutes), `ω₄` with one module per witness
     (41 minutes). Both give `exists_projectiveResolution` and `…_baseChange` over `ℤ`, with
-    no `sorry`. Their data is not stored in the repository (262 MB and 238 MB unpacked); the
-    commands that reproduce it are in `data/README.md`.
+    no `sorry`. Their data and case files are in `data/d4_omega3.tar.xz` and
+    `data/d4_omega4.tar.xz` (17 MB and 16 MB; 262 MB and 238 MB unpacked), stored at your
+    request; neither case is in the build.
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   as the left ideal of the quotient ring; the two are identified, and the theorem for
@@ -562,14 +563,15 @@ CPU-minutes): the complex in 12 seconds (554 summands, `1, 9, 26, 35, 83, 76, 94
 26, 9, 1`, as for `ω₁`, and 3874 components), the solver in 28 minutes (124 base states, 4916
 reductions, 262 MB in 9 files of witnesses), and the rest for the checks in one Lean process
 (4 GB of memory). The axioms are the three standard ones and 14 of `native_decide`. This was
-with the Lean code of commit `9f1e40b`; the data is not stored.
+with the Lean code of commit `9f1e40b`; the data is in `data/d4_omega3.tar.xz`.
 
 `so₈ ω₄` was run the other way, as `so₈ ω₁` in `data/README.md`, at the state
 `W4 V4 V2 V1 V3 V2 V4 W4` that `klrw_cup_case? "D4_w4"` gives: the complex in 12 seconds (554
 summands in the same degrees, 3878 components), the solver with `--chunk 1` in 25 minutes
 (124 base states, 4916 reductions, 238 MB), and `lake build` of the 125 modules in 16
 minutes (60 CPU-minutes); 41 minutes in all. The axioms are the three standard ones and 129
-of `native_decide`. Same Lean code; the data is not stored. So one module per witness is
+of `native_decide`. Same Lean code; the data is in `data/d4_omega4.tar.xz`. So one module
+per witness is
 about twice as fast as the one command at this size, because the modules are checked in
 parallel, and the one command needs no setup.
 
@@ -679,10 +681,21 @@ a third archive.
    the weight (§9.1). With `sl₆ ω₁` and `sl₇ ω₁` (§9.6), every minuscule weight of type `A`
    or `D` with at most 8 strands has now been checked at least once, up to the automorphism
    of the diagram of type `A`; only some of them are in the build or stored (§5.5). The next
-   ones
-   (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
-   state by state does not reach them (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for
-   `n ≤ 5`, from complexes computed here (§9.6).
+   ones are `sl₈ ω₁` (9 strands, 181 440 states; not tried), `sl₆ ω₂` and `D₅ ω₁` (10
+   strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
+   4 989 600); the method state by state does not reach the cases with 10 strands or more
+   (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for `n ≤ 5`, from complexes computed
+   here (§9.6).
+   *Type `E₆`* (your question of 2026-12-17). The cup state of `ω₁` is
+   `W1 V1 V3 V4 V2 V5 V4 V3 V1 V6 V5 V4 V2 V3 V4 V5 V6 W6`: 16 black strands, the colours 2,
+   2, 3, 4, 3, 2 times, and 4.6 × 10¹¹ states (`ω₆` is its mirror image). This is out of
+   reach for three reasons: the generator does not treat a colour three or four times
+   (item 6) and lists all states; exactness is checked with one witness or one reduction per
+   state; and the complex itself is large (the number of summands is close to
+   `dim V · 2^(black strands)` in the six cases computed, which would give about 1.8 million
+   here; this is an extrapolation). It needs a proof of exactness that is not state by state
+   (§1, the structure theorem). The diagrams of type `E` and their cup states in
+   `klrw_cup_case?` would be a small addition, and prove nothing about `E₆`.
 6. **The complex for a repeated colour.** Done on 2026-12-17 for colours that occur at most
    twice (§9.6): `klrw_complex` now also gives the complexes of `sl₄ ω₂`, `sl₅ ω₂` and
    `so₈ ω₁`. Open: a colour that occurs three times or more (`sl₆ ω₃`, `sl₇ ω₃`). The summands

@@ -30,5 +30,9 @@ __pycache__/
 /KLRW/Certificate/D4Omega1/
 /KLRW/Certificate/D4Omega1Computed/*
 !/KLRW/Certificate/D4Omega1Computed/complex.json
+/KLRW/Certificate/D4Omega3.lean
+/KLRW/Certificate/D4Omega3/
+/KLRW/Certificate/D4Omega4.lean
+/KLRW/Certificate/D4Omega4/
 # working directories of the solver (KLRW/Certificate/Command.lean)
 .klrw-solver-*/
