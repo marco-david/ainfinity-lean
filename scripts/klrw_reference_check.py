@@ -8,7 +8,7 @@ crossing of positions k, k+1.
 Architecture mirrors the planned Lean one: a small set of local rules (each one a relation
 constructor in context) and an unverified planner that picks which rule to apply where.
 """
-import json, sys, random, itertools
+import gzip, json, sys, random, itertools
 from fractions import Fraction
 from collections import defaultdict
 
@@ -226,8 +226,14 @@ def dynkin_edges(typ, n):
     return {frozenset(e) for e in edges}
 
 
+def read_json(path):
+    """The JSON data of `path`, gzip-compressed if the name ends in `.gz`."""
+    with (gzip.open(path, 'rt') if path.endswith('.gz') else open(path)) as f:
+        return json.load(f)
+
+
 def load(path, params_one=False, seed=1):
-    d = json.load(open(path))
+    d = read_json(path)
     rnd = random.Random(seed)
     colours = sorted({int(tok[1:]) for s in d['summands'] for tok in s['state'].split() if tok[0] == 'V'})
     n = max(colours)

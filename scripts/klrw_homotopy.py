@@ -5,7 +5,7 @@ Lean check `KLRW.Certificate.checkStateHomotopy` (`KLRW/Certificate/Homotopy.lea
 Nothing here is trusted: Lean re-checks every entry by straightening.
 
 Usage:
-    python3 scripts/klrw_homotopy.py INPUT.json \
+    python3 scripts/klrw_homotopy.py INPUT.json[.gz] \
         --state "red 0, black 1, black 0, black 2, black 1, red 1" \
         [--lean OUT.lean] [--json-out OUT.json] [--validate]
     python3 scripts/klrw_homotopy.py INPUT.json --all [--json-out OUT.json] [--lean-dir DIR] \
@@ -27,13 +27,23 @@ the format read by `KLRW/Certificate/Json.lean`: `{"source", "states": [...]}`, 
 `"error"`), `"entries"` `[src, word, image, boundary]` (terms `[tgt, coeff, dots, word]`), and
 for a comparison `"lift"` (`[J, terms]` for every set J of black positions) and `"proj"`
 (`[src, word, [[J, [[coeff, dots], ...]], ...]]`).  These files are deterministic (sorted keys,
-no timings).  `--summary` writes everything except the data.
+no timings).  `--summary` writes everything except the data.  A coefficient `coeff` (here, and in
+`factorizations.json` and `reductions.json` below) is a JSON integer if it is an integer, and
+otherwise the array `[p, q]` for the rational number `p / q` in lowest terms, `q > 1`.
 
 At a state where no contracting homotopy exists (a cup state), the script builds instead a
 comparison with the Koszul complex K of the dots (`KLRW/Certificate/Koszul.lean`): chain maps
 g : K -> Q and p : Q -> K and h with D h + h D + g p = G, and asserts the three identities in
 Python before writing.  A state whose first or last strand is black is never given a comparison
 (kind `"error"` if it is not contractible).
+
+Coefficients.  The input may be gzip-compressed (`.json.gz`).  If all coefficients of the
+complex (differential and idempotents, at parameters 1) are integers, everything is computed over
+Z.  Otherwise (e.g. `D4`, `omega1`, with coefficients `1/2`), or with `--rational`, every linear
+solve of the complex (`RatSolver` instead of `IntSolver`) is over the field Q: there is no
+torsion, the homology modulo the dots is a Q-vector space, and the change of basis to the Koszul
+complex is rational; "integer" below then reads "rational".  The algebra itself, and so the
+reductions (`--reduce`), are always over Z.
 
 Method.  The complex at a state is free over the polynomial ring of the dots at the state, and
 all the linear algebra is done modulo the dots, where it is a complex of free abelian groups of
@@ -270,26 +280,33 @@ def conormal_elt(y, w, e=None):
     return {(y, tuple(ops)): Fraction(1)}
 
 
-def normal_terms(nf, n):
-    """Split a normalized Python element into terms `(monomial, crossing word, int coeff)`."""
+def exact(c):
+    """A rational number as a Python int if it is an integer (`Fraction` otherwise)."""
+    return c.numerator if c.denominator == 1 else c
+
+
+def normal_terms(nf, n, rational=False):
+    """Split a normalized Python element into terms `(monomial, crossing word, coeff)`: the
+    coefficients are ints, and over Q (`rational`) Fractions where they are not integers."""
     out = []
     for (_, ops), c in nf.items():
-        assert c.denominator == 1, 'non-integer coefficient'
+        assert rational or c.denominator == 1, 'non-integer coefficient'
         e = [0] * n
         j = 0
         while j < len(ops) and ops[j][0] == 'd':
             e[ops[j][1]] += 1
             j += 1
         assert all(op[0] == 'c' for op in ops[j:]), 'not a normal form'
-        out.append((tuple(e), tuple(op[1] for op in ops[j:]), int(c)))
+        out.append((tuple(e), tuple(op[1] for op in ops[j:]), exact(c) if rational else int(c)))
     return out
 
 
 class Conormal:
     """Normalization into the conormal basis for morphisms from a fixed state `y`."""
 
-    def __init__(self, alg, words, y):
+    def __init__(self, alg, words, y, rational=False):
         self.A, self.words, self.y, self.n = alg, words, y, len(y)
+        self.rational = rational
         self.tables = {}
 
     def table(self, x):
@@ -298,7 +315,8 @@ class Conormal:
         if x not in self.tables:
             tab = {}
             for v in self.words.basis(x, self.y):
-                terms = normal_terms(self.A.normalize(conormal_elt(self.y, v)), self.n)
+                terms = normal_terms(self.A.normalize(conormal_elt(self.y, v)), self.n,
+                                     self.rational)
                 top = max(len(u) for _, u, _ in terms)
                 lead = [t for t in terms if len(t[1]) == top]
                 assert len(lead) == 1 and top == len(v), ('leading term', x, v, lead)
@@ -314,7 +332,7 @@ class Conormal:
         element `nf` from `y` to `x`."""
         tab = self.table(x)
         work = defaultdict(int)
-        for e, u, c in normal_terms(nf, self.n):
+        for e, u, c in normal_terms(nf, self.n, self.rational):
             work[(e, u)] += c
         res = defaultdict(int)
         while True:
@@ -343,11 +361,19 @@ class Conormal:
 # ---------------------------------------------------------------------------------------------
 
 class Certificate:
-    """Summands (in the order of the JSON = Lean `cert.summands`) and components."""
+    """Summands (in the order of the JSON = Lean `cert.summands`) and components.  `rational`
+    (all linear algebra over Q instead of Z, `RatSolver` instead of `IntSolver`): None to decide
+    from the data, rational iff some coefficient of the differential or of the idempotents is
+    not an integer."""
 
-    def __init__(self, path):
-        data = json.load(open(path))
+    def __init__(self, path, rational=None):
+        data = ref.read_json(path)
         self.A, summ, comp = ref.load(path, params_one=True)
+        if rational is None:
+            elts = [r['g'] for r in summ.values()] + list(comp.values())
+            rational = any(Fraction(c).denominator != 1 for x in elts for c in x.values())
+        self.rational = rational
+        self.Solver = RatSolver if rational else IntSolver
         index = {s['id']: i for i, s in enumerate(data['summands'])}
         self.states, self.hdeg, self.offset, self.idem = [], [], [], []
         for s in data['summands']:
@@ -461,6 +487,81 @@ class IntSolver:
         return {j: c for j, c in x.items() if c}
 
 
+def qdiv(a, b):
+    """`a / b` for nonzero `b`, as an int if it is an integer."""
+    if type(a) is int and type(b) is int and a % b == 0:
+        return a // b
+    return exact(Fraction(a) / b)
+
+
+class RatSolver(IntSolver):
+    """Column echelon form `L = A U` (U invertible over Q) of a sparse rational matrix given by
+    columns (dicts row -> int or Fraction), by column operations over the field Q.  The same
+    interface as `IntSolver`: `kernel` is a basis of the solutions over Q, and `coords` and
+    `solve` find a rational solution whenever there is one.  Entries that are integers are
+    kept as Python ints."""
+
+    def __init__(self, cols):
+        self.L = [dict(c) for c in cols]
+        self.U = [{j: 1} for j in range(len(cols))]
+        rows = sorted({r for c in cols for r in c})
+        active = set(range(len(cols)))
+        self.pivots = []
+        for r in rows:
+            cand = [j for j in active if self.L[j].get(r)]
+            if not cand:
+                continue
+            # prefer a pivot +-1, then a short column (fewer fractions, less fill-in)
+            p = min(cand, key=lambda j: (abs(self.L[j][r]) != 1, len(self.L[j]), j))
+            for q in cand:
+                if q != p:
+                    self._sub(q, p, qdiv(self.L[q][r], self.L[p][r]))
+            self.pivots.append((r, p))
+            active.discard(p)
+        self.rank = len(self.pivots)
+
+    def _sub(self, q, p, k):
+        """column q -= k * column p (in L and U)."""
+        for M in (self.L, self.U):
+            cq = M[q]
+            for r, v in M[p].items():
+                nv = cq.get(r, 0) - k * v
+                if nv:
+                    cq[r] = exact(nv) if type(nv) is Fraction else nv
+                else:
+                    cq.pop(r, None)
+
+    def coords(self, b, rational=True):
+        """`{pivot column: value}` with `b` the combination of the pivot columns of `L`, or
+        None."""
+        res = {r: v for r, v in b.items() if v}
+        y = {}
+        for r, p in self.pivots:
+            val = res.get(r, 0)
+            if not val:
+                continue
+            t = qdiv(val, self.L[p][r])
+            y[p] = t
+            for r2, v2 in self.L[p].items():
+                nv = res.get(r2, 0) - t * v2
+                if nv:
+                    res[r2] = nv
+                else:
+                    res.pop(r2, None)
+        return None if res else y
+
+    def solve(self, b, rational=True):
+        """A solution `{column: value}` of `A x = b` over Q, or None."""
+        y = self.coords(b)
+        if y is None:
+            return None
+        x = defaultdict(int)
+        for p, t in y.items():
+            for j, u in self.U[p].items():
+                x[j] += t * u
+        return {j: exact(c) if type(c) is Fraction else c for j, c in x.items() if c}
+
+
 def rank_mod(cols, p):
     """The rank of a sparse integer matrix (columns as dicts) modulo the prime `p`."""
     pivots = {}
@@ -496,7 +597,10 @@ def prime_factors(n):
 
 def torsion_primes(solver, cols):
     """The primes `p` at which the cokernel of the matrix has `p`-torsion.  The column echelon
-    form has the same column lattice; if all its pivots are units, that lattice is saturated."""
+    form has the same column lattice; if all its pivots are units, that lattice is saturated.
+    Over Q (`RatSolver`) there is no torsion."""
+    if isinstance(solver, RatSolver):
+        return []
     piv = 1
     for r, j in solver.pivots:
         piv *= abs(solver.L[j][r])
@@ -507,16 +611,17 @@ def torsion_primes(solver, cols):
 # The complex at a state
 # ---------------------------------------------------------------------------------------------
 
-def annihilator(cols, rows):
+def annihilator(cols, rows, solver=IntSolver):
     """A basis of the integer functionals on the free abelian group on `rows` that vanish on the
     columns `cols` (dicts row -> int): dicts row -> int.  Their common kernel is the saturation
-    of the lattice of the columns."""
+    of the lattice of the columns.  With `solver=RatSolver`: rational functionals, whose common
+    kernel is the span of the columns over Q."""
     index = {r: i for i, r in enumerate(rows)}
     tcols = [{} for _ in rows]
     for j, c in enumerate(cols):
         for r, v in c.items():
             tcols[index[r]][j] = v
-    return [{rows[i]: u for i, u in f.items()} for f in IntSolver(tcols).kernel()]
+    return [{rows[i]: u for i, u in f.items()} for f in solver(tcols).kernel()]
 
 
 def add_into(acc, x, c=1, shift=None, tag=None):
@@ -544,6 +649,7 @@ class DotComplex:
 
     by_degree = None
     dotless = None
+    Solver = IntSolver
 
     def apply(self, M, x):
         """Apply the map with values `M` on the basis (D or G, or h), commuting with dots."""
@@ -572,7 +678,7 @@ class DotComplex:
         if key not in self.slices0:
             zero = (0,) * self.n
             unk = [b + (zero,) for b in self.groups().get(key, [])]
-            self.slices0[key] = (unk, IntSolver([self.D0[(a, v)] for a, v, _ in unk]))
+            self.slices0[key] = (unk, self.Solver([self.D0[(a, v)] for a, v, _ in unk]))
         return self.slices0[key]
 
     def contraction0(self):
@@ -606,13 +712,13 @@ class DotComplex:
                 p0[b] = {}
             if any(sol is None for sol in sols):
                 funcs = annihilator([self.D0[(a, v)] for a, v, _ in unk],
-                                    [b + (zero,) for b in elts])
+                                    [b + (zero,) for b in elts], self.Solver)
 
                 def quot(x):
                     vals = [sum(c * x.get(r, 0) for r, c in f.items()) for f in funcs]
                     return {i: c for i, c in enumerate(vals) if c}
 
-                lattice = IntSolver([quot(r) for r in rhs])
+                lattice = self.Solver([quot(r) for r in rhs])
                 first = len(gens)
                 for _, j in lattice.pivots:
                     cyc = {}
@@ -696,12 +802,12 @@ class ImageComplex(DotComplex):
     the image, and `D` is the differential in this basis.  Here `G` is the identity."""
 
     def __init__(self, sc):
-        self.sc, self.n = sc, sc.n
+        self.sc, self.n, self.Solver = sc, sc.n, sc.Solver
         zero = (0,) * sc.n
         G0 = sc.dot_free(sc.G)
         self.lift, self.degrees, self.lattices = {}, [], {}
         for key, elts in sorted(sc.groups().items()):
-            lattice = IntSolver([G0[b] for b in elts])
+            lattice = self.Solver([G0[b] for b in elts])
             index = {}
             for _, j in lattice.pivots:
                 index[j] = len(self.degrees)
@@ -749,9 +855,9 @@ class StateComplex(DotComplex):
     """The complex of morphisms from the state `y` into the certificate, in the conormal basis."""
 
     def __init__(self, cert, y):
-        self.cert, self.y, self.n = cert, y, len(y)
+        self.cert, self.y, self.n, self.Solver = cert, y, len(y), cert.Solver
         self.black = [p for p, d in enumerate(y) if d[0] == 'b']
-        self.conv = Conormal(cert.A, cert.words, y)
+        self.conv = Conormal(cert.A, cert.words, y, cert.rational)
         self.basis = [(a, v) for a in range(cert.size)
                       for v in cert.words.basis(cert.states[a], y)]
         self.D, self.G = {}, {}
@@ -799,7 +905,7 @@ class StateComplex(DotComplex):
         if key not in self.slices:
             unk = self.unknowns(hd, deg)
             cols = [self.apply(self.D, {u: 1}) for u in unk]
-            self.slices[key] = (unk, IntSolver(cols), cols)
+            self.slices[key] = (unk, self.Solver(cols), cols)
         return self.slices[key]
 
     def check_degrees(self):
@@ -885,7 +991,7 @@ class StateComplex(DotComplex):
             unk = self.unknowns(hd, d)
             if not unk:
                 continue
-            rank_g = IntSolver([self.apply(self.G, {u: 1}) for u in unk]).rank
+            rank_g = self.Solver([self.apply(self.G, {u: 1}) for u in unk]).rank
             _, s_out, _ = self.slice(hd, d)
             _, s_in, cols_in = self.slice(hd + 1, d)
             rank = rank_g - s_out.rank - s_in.rank
@@ -972,7 +1078,7 @@ class KoszulComparison:
             x0 = sc.apply(sc.G, {u: 1})
             if not x0 or s_in.solve(x0, rational=True) is not None:
                 continue
-            aug = IntSolver([x0] + cols_in)
+            aug = sc.Solver([x0] + cols_in)
             if all(aug.solve(sc.apply(sc.G, {w: 1})) is not None for w in unk):
                 return x0, aug
         return None, dict(system='generator', hdeg=0, degree=0)
@@ -1000,7 +1106,7 @@ class KoszulComparison:
             if deg - 2 * k >= 0 and (deg - 2 * k) % 2 == 0:
                 unk = [(J, m) for J in self.subsets if len(J) == k
                        for m in monomials(self.B, self.n, (deg - 2 * k) // 2)]
-            self.kslices[key] = (unk, IntSolver([koszul_d({u: 1}, self.n) for u in unk]))
+            self.kslices[key] = (unk, self.sc.Solver([koszul_d({u: 1}, self.n) for u in unk]))
         return self.kslices[key]
 
     def build_proj(self, x0, aug):
@@ -1060,7 +1166,7 @@ class KoszulComparison:
         phi = {(): {byk[0][0]: 1}}
         inv = {byk[0][0]: {(): 1}}
         for k in range(1, nb + 1):
-            solver = IntSolver([d1[j] for j in byk[k]])
+            solver = sc.Solver([d1[j] for j in byk[k]])
             for J in subsets[k]:
                 rhs = defaultdict(int)
                 for i in J:
@@ -1072,7 +1178,7 @@ class KoszulComparison:
                     return None, None, None, dict(system='chain map from the Koszul complex',
                                                   J=list(J))
                 phi[J] = {byk[k][t]: c for t, c in sol.items()}
-            inverse = IntSolver([phi[J] for J in subsets[k]])
+            inverse = sc.Solver([phi[J] for J in subsets[k]])
             for j in byk[k]:
                 sol = inverse.solve({j: 1})
                 if sol is None:
@@ -1157,12 +1263,14 @@ def ops_degree(cert, src, ops):
     return deg
 
 
-def elt_to_int(x):
+def elt_to_int(x, rational=False):
+    """The coefficients of an element as ints; over Q (`rational`) the coefficients that are not
+    integers stay Fractions."""
     out = {}
     for k, c in x.items():
-        assert Fraction(c).denominator == 1, 'non-integer coefficient'
+        assert rational or Fraction(c).denominator == 1, 'non-integer coefficient'
         if c:
-            out[k] = int(c)
+            out[k] = exact(Fraction(c)) if rational else int(c)
     return out
 
 
@@ -1175,7 +1283,7 @@ def factor_by_bigon(cert, a, x):
             continue
         y = {(s, (('c', k), ('c', k)) + tuple(ops)): c for (s, ops), c in x.items()}
         if not ref.sub(A.normalize(y), A.normalize(x)):
-            return elt_to_int(y), 'bigon at crossing %d' % k
+            return elt_to_int(y, cert.rational), 'bigon at crossing %d' % k
     return None
 
 
@@ -1190,7 +1298,7 @@ def factor_by_identity(cert, a, x):
     for c, v, u, _ in f[0]:
         for (s, ops), cx in x.items():
             y[(s, v + u + tuple(ops))] += c * cx
-    return elt_to_int(y), 'identity through violated states (%s)' % f[1]
+    return elt_to_int(y, cert.rational), 'identity through violated states (%s)' % f[1]
 
 
 def hom_basis(cert, x_st, z_st, max_deg):
@@ -1208,8 +1316,9 @@ def hom_basis(cert, x_st, z_st, max_deg):
 
 
 def factor_general(cert, a, x, deg):
-    """Integer solve of `x = sum c (u ; v)` over violated states Z and basis words u : X_a -> Z,
-    v : Z -> X_0 with deg u + deg v = deg x.  Returns (element, method) or (None, failure)."""
+    """Integer (over Q: rational) solve of `x = sum c (u ; v)` over violated states Z and basis
+    words u : X_a -> Z, v : Z -> X_0 with deg u + deg v = deg x.  Returns (element, method) or
+    (None, failure)."""
     A, xa, x0 = cert.A, cert.states[a], cert.states[0]
     lo = -len(xa) * (len(xa) - 1)          # every crossing word has degree >= -2 per crossing
     prods = []
@@ -1223,8 +1332,8 @@ def factor_general(cert, a, x, deg):
                 if du + dv == deg:
                     prods.append(u + v)
     cols = [elt_to_int(A.normalize({(xa, w): Fraction(1)})) for w in prods]
-    rhs = elt_to_int(A.normalize(x))
-    solver = IntSolver(cols)
+    rhs = elt_to_int(A.normalize(x), cert.rational)
+    solver = cert.Solver(cols)
     sol = solver.solve(rhs)
     if sol is None:
         return None, dict(rational=solver.solve(rhs, rational=True) is not None,
@@ -1273,7 +1382,8 @@ def lean_gens(ops):
 
 
 def factorizations_json(facs):
-    return [sorted([c, strands_json(s), lean_gens(ops)] for (s, ops), c in y.items())
+    return [[[coeff_json(t[0])] + t[1:] for t in
+             sorted([c, strands_json(s), lean_gens(ops)] for (s, ops), c in y.items())]
             for _, y, _ in facs if y is not None]
 
 
@@ -1294,7 +1404,7 @@ class Algebra:
     state, normal words and degrees."""
 
     def __init__(self, path):
-        data = json.load(open(path))
+        data = ref.read_json(path)
         typ, rank = data['case'][0], int(data['case'][1:].split('_')[0])
         adj = ref.dynkin_edges(typ, rank)
         one = Fraction(1)
@@ -1645,7 +1755,8 @@ def choose_base(reducer, states, kind_of, orders, near=2, full=True, prune=True,
 def reductions_json(reds):
     """The reductions in the order of `reds` (the order of the chain, which the Lean check
     follows)."""
-    return [[strands_json(y), sorted([c, strands_json(y), lean_gens(ops)] for c, ops in r[1])]
+    return [[strands_json(y), [[coeff_json(t[0])] + t[1:] for t in
+                               sorted([c, strands_json(y), lean_gens(ops)] for c, ops in r[1])]]
             for y, r in reds.items()]
 
 
@@ -1676,9 +1787,19 @@ def cup_class(alg, y0):
 # Output
 # ---------------------------------------------------------------------------------------------
 
+def coeff_json(c):
+    """A coefficient for the data files: an integer as a JSON integer, a rational number `p/q`
+    that is not an integer (lowest terms, `q > 1`) as `[p, q]`."""
+    if type(c) is int:
+        return c
+    c = Fraction(c)
+    return c.numerator if c.denominator == 1 else [c.numerator, c.denominator]
+
+
 def terms(x):
-    """Compact terms `[tgt, coeff, dots, word]` of a family, sorted."""
-    return sorted([b, c, mono_dots(e), list(w)] for (b, w, e), c in x.items())
+    """Compact terms `[tgt, coeff, dots, word]` of a family, sorted (by the value of coeff)."""
+    return [[b, coeff_json(c), d, w] for b, c, d, w in
+            sorted([b, c, mono_dots(e), list(w)] for (b, w, e), c in x.items())]
 
 
 def entries(sc, h):
@@ -1690,7 +1811,8 @@ def koszul_terms(x):
     byJ = defaultdict(list)
     for (J, m), c in x.items():
         byJ[J].append([c, mono_dots(m)])
-    return [[list(J), sorted(byJ[J], key=lambda t: (t[1], t[0]))] for J in sorted(byJ)]
+    return [[list(J), [[coeff_json(c), d] for c, d in sorted(byJ[J], key=lambda t: (t[1], t[0]))]]
+            for J in sorted(byJ)]
 
 
 def strands_json(y):
@@ -2154,16 +2276,16 @@ def validate_conversion(sc, samples=20, seed=0):
 
 
 def _worker(args):
-    path, y, homology, echelon = args
-    cert = Certificate(path)
+    path, y, homology, echelon, rational = args
+    cert = Certificate(path, rational)
     res, _ = run_state(cert, y, homology=homology, echelon=echelon)
     return res
 
 
 def _spill_worker(args):
     """The witness at one state, written to a file; returns it without the data."""
-    path, y, homology, echelon, out = args
-    res = _worker((path, y, homology, echelon))
+    path, y, homology, echelon, rational, out = args
+    res = _worker((path, y, homology, echelon, rational))
     with open(out, 'w') as f:
         json.dump(res, f, separators=(',', ':'))
     return {k: v for k, v in res.items() if k not in DATA_KEYS}
@@ -2219,7 +2341,8 @@ def reduce_main(ap, args, cert):
     def kind_of(y):
         if y not in results:
             path = os.path.join(spill, '%d.json' % len(results))
-            results[y] = (_spill_worker((args.json, y, args.homology, args.echelon, path)), path)
+            results[y] = (_spill_worker((args.json, y, args.homology, args.echelon,
+                                         cert.rational, path)), path)
             note(y)
         return results[y][0]['kind']
 
@@ -2242,11 +2365,11 @@ def reduce_main(ap, args, cert):
     base = [y for y in states if y in sel.base]
     if args.jobs > 1:
         from multiprocessing import Pool
-        tasks = [(args.json, y, args.homology, args.echelon, os.path.join(spill, '%d.json' % j))
-                 for j, y in enumerate(base)]
+        tasks = [(args.json, y, args.homology, args.echelon, cert.rational,
+                  os.path.join(spill, '%d.json' % j)) for j, y in enumerate(base)]
         with Pool(args.jobs) as pool:
             for y, task, res in zip(base, tasks, pool.imap(_spill_worker, tasks, chunksize=1)):
-                results[y] = (res, task[4])
+                results[y] = (res, task[5])
                 note(y)
                 if res['kind'] != sel.base[y]:
                     raise SystemExit('the witness at %s is not a %s as predicted: run again '
@@ -2334,13 +2457,18 @@ def main():
     ap.add_argument('--echelon', action='store_true', help='find the homotopies by echelon '
                     'forms of the slices of the differential instead of perturbation from the '
                     'complex modulo the dots (slow beyond 6 strands)')
+    ap.add_argument('--rational', action='store_true', help='all linear algebra over Q, even if '
+                    'the coefficients of the certificate are integers (the default is over Q '
+                    'exactly when some coefficient is not an integer)')
     ap.add_argument('--jobs', type=int, default=1,
                     help='processes for the witnesses (with --reduce: see the module '
                     'docstring)')
     args = ap.parse_args()
     if args.reduce_estimate:
         return reduce_estimate(args)
-    cert = Certificate(args.json)
+    cert = Certificate(args.json, True if args.rational else None)
+    if cert.rational:
+        print('coefficients not all integers: linear algebra over Q', flush=True)
     if args.reduce:
         return reduce_main(ap, args, cert)
     if args.factorizations or args.json_dir:
@@ -2364,8 +2492,8 @@ def main():
     if args.jobs > 1:
         from multiprocessing import Pool
         with Pool(args.jobs) as pool:
-            results = pool.map(_worker, [(args.json, y, args.homology, args.echelon)
-                                         for y in states], chunksize=1)
+            results = pool.map(_worker, [(args.json, y, args.homology, args.echelon,
+                                          cert.rational) for y in states], chunksize=1)
     else:
         results = [run_state(cert, y, validate=args.validate, homology=args.homology,
                              echelon=args.echelon)[0] for y in states]
