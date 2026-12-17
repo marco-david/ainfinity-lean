@@ -624,9 +624,7 @@ reductions.
 ($554$ summands, $3888$ components): witnesses at $124$ base states ($123$ contracting
 homotopies and one comparison with the Koszul complex, at the cup state) and a chain of $4916$
 reductions. Some components of the complex have the coefficient $\pm\frac12$, so this complex
-is not defined over $\mathbb{Z}$. The other two minuscule weights of $D_4$, $\omega_3$ and
-$\omega_4$, are exchanged with $\omega_1$ by the automorphisms of the Dynkin diagram, so they
-give the same computation up to renaming the colours; this symmetry is not formalized.
+is not defined over $\mathbb{Z}$.
 \item $\mathfrak{so}_8$ with $\omega_1$, over $\mathbb{Z}$ with all parameters equal to $1$,
 for the complex computed in this project
 (Proposition~\ref{KLRW.Certificate.D4Omega1Computed.complexOver}; $554$ summands, $3770$
@@ -636,6 +634,13 @@ coefficients. So the resolution of this case holds over every commutative ring, 
 over the rings that contain $\mathbb{Q}$. In this case nothing is taken from
 \texttt{klrw\_project}: the complex, the witnesses and the reductions are computed by the
 scripts of this project from the type and the state.
+\item $\mathfrak{so}_8$ with $\omega_3$ and with $\omega_4$, over $\mathbb{Z}$ with all
+parameters equal to $1$, each from the type and the weight alone ($554$ summands in the same
+degrees as for $\omega_1$; $3874$ and $3878$ components): in both cases witnesses at $124$
+base states and a chain of $4916$ reductions. The automorphisms of the Dynkin diagram of
+$D_4$ exchange these two weights with $\omega_1$; this symmetry is not formalized, so the
+three cases were checked separately. The data of these two is not stored in the repository;
+\texttt{data/README.md} has the commands that compute it again.
 \end{itemize}
 
 \section{What is not formalized yet}

@@ -28,7 +28,8 @@ its finite checks with `native_decide`, once. A case can be one Lean command (§
 minuscule fundamental weight of type `A` or `D` with at most 8 strands,
 `klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else (run
 for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and once at 8
-strands, for `so₈ ω₃`, with compiled modules).
+strands, for `so₈ ω₃`, with compiled modules). All three minuscule weights of `D₄` are
+checked (§5.5).
 What is still open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
@@ -350,11 +351,13 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
     every commutative ring; data and modules are in `data/d4_omega1_computed.tar.xz`, and the
     complex is in the build (`KLRW/Certificate/D4Omega1Computed.lean`).
     *The other minuscule weights of `D₄`.* `ω₃` and `ω₄` are exchanged with `ω₁` by the
-    automorphisms of the Dynkin diagram (triality), so their complexes are the complex of `ω₁`
-    with the colours renamed. I did not run them (upstream has no export for them, and
-    producing one needs Sage), and the symmetry is not formalized. If you want them as
-    separate theorems, the cheapest way is a renaming of the colours in the export, checked by
-    the same commands.
+    automorphisms of the Dynkin diagram (triality). This symmetry is not formalized, and
+    upstream has no export for them. Both were run on 2026-12-17 as cases of their own, from
+    the type and the weight alone, in the copy of the repository with compiled modules (§9.1):
+    `ω₃` by the one command `klrw_cup_case` (85 minutes), `ω₄` with one module per witness
+    (41 minutes). Both give `exists_projectiveResolution` and `…_baseChange` over `ℤ`, with
+    no `sorry`. Their data is not stored in the repository (262 MB and 238 MB unpacked); the
+    commands that reproduce it are in `data/README.md`.
 * **The module.** The resolved module is `Submodule.span A {mk e_X}` in
   `A ⧸ (TwoSidedIdeal.span {violatedIdem}).asIdeal`. The branch `L_lambda` defines `cupModule`
   as the left ideal of the quotient ring; the two are identified, and the theorem for
@@ -561,6 +564,15 @@ reductions, 262 MB in 9 files of witnesses), and the rest for the checks in one 
 (4 GB of memory). The axioms are the three standard ones and 14 of `native_decide`. This was
 with the Lean code of commit `9f1e40b`; the data is not stored.
 
+`so₈ ω₄` was run the other way, as `so₈ ω₁` in `data/README.md`, at the state
+`W4 V4 V2 V1 V3 V2 V4 W4` that `klrw_cup_case? "D4_w4"` gives: the complex in 12 seconds (554
+summands in the same degrees, 3878 components), the solver with `--chunk 1` in 25 minutes
+(124 base states, 4916 reductions, 238 MB), and `lake build` of the 125 modules in 16
+minutes (60 CPU-minutes); 41 minutes in all. The axioms are the three standard ones and 129
+of `native_decide`. Same Lean code; the data is not stored. So one module per witness is
+about twice as fast as the one command at this size, because the modules are checked in
+parallel, and the one command needs no setup.
+
 `using n` at the end lets the solver use `n` processes. If one of the commands that it runs
 fails, the others are not run.
 The limits are those of the scripts: every colour at most twice and at most 50000
@@ -663,7 +675,11 @@ a third archive.
 4. **Minimal and linear.** The grading of the modules `P_n` and the statement that the
    resolution is linear (§5.5). Needs graded modules over the graded algebra; size M.
 5. **More cases.** All exports of `klrw_project` with at most 8 strands are done (`sl₄ ω₂`,
-   `sl₅ ω₂`, `D₄ ω₁`; `D₄ ω₃` and `ω₄` are `ω₁` up to a diagram automorphism). The next ones
+   `sl₅ ω₂`, `D₄ ω₁`), and `D₄ ω₃` and `ω₄`, which have no export, were run from the type and
+   the weight (§9.1). With `sl₆ ω₁` and `sl₇ ω₁` (§9.6), every minuscule weight of type `A`
+   or `D` with at most 8 strands has now been checked at least once, up to the automorphism
+   of the diagram of type `A`; only some of them are in the build or stored (§5.5). The next
+   ones
    (`sl₆ ω₂`, `sl₆ ω₃`, `D₅ ω₁`, `D₅ ω₅`) have 10 strands and about 450 000 states; the method
    state by state does not reach them (§7, question 5). Added on 2026-12-17: `sl_n ω₁` for
    `n ≤ 5`, from complexes computed here (§9.6).

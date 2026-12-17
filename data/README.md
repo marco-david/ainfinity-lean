@@ -159,3 +159,35 @@ with the same remarks as above. The file `complex.json` of the folder is tracked
 is not in the archive; the other files of the folder are ignored.
 
 More on the method and the numbers: `docs/plan-structure-theorem.md`, §5.4, §5.5 and §9.6.
+
+## Not stored: `so₈` with `ω₃` and `ω₄`
+
+The other two minuscule weights of `D₄` were checked once each (2026-12-17, with the Lean
+code of commit `9f1e40b`, in the copy of the repository with `precompileModules = true`, on
+4 cores). Both runs proved `exists_projectiveResolution` and
+`exists_projectiveResolution_baseChange` over `ℤ`, with no `sorry`. Their data is not in the
+repository; the table has what identifies it, and the commands below compute it again.
+
+| | `ω₃` | `ω₄` |
+| --- | --- | --- |
+| state | `W3 V3 V2 V1 V4 V2 V3 W3` | `W4 V4 V2 V1 V3 V2 V4 W4` |
+| complex | 554 summands, 3874 components | 554 summands, 3878 components |
+| SHA-256 of `complex.json` | `3b56464b…2c0b77bc` | `8a38fb46…30343d1d` |
+| base states, reductions | 124, 4916 | 124, 4916 |
+| data | 262 MB, 9 files of witnesses | 238 MB, 124 files of witnesses |
+| Lean modules | 1 | 125 |
+| time | 85 min (117 CPU-minutes) | 41 min (solver 25, check 16) |
+| axioms of `native_decide` | 14 | 129 |
+
+`ω₃` was run by one command in one Lean file, which computes the complex and the witnesses
+and checks them in one process:
+
+```lean
+klrw_cup_case "D4_w3" in "D4Omega3" using 3
+```
+
+`ω₄` was run as `ω₁` above, with one module per witness: the case file is
+`KLRW/Certificate/D4Omega1Computed.lean` with `D4Omega4`, `D4_w4`, the state of the table, and
+the black strands and red labels that `klrw_cup_case? "D4_w4" in "D4Omega4"` shows; the
+solver is called as above with `D4Omega4` and `ω₄`; and the check is
+`lake build KLRW.Certificate.D4Omega4.Resolution`.
