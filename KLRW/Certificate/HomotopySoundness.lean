@@ -662,11 +662,6 @@ lemma RawStateHomotopy.defect_eq_of_entry? {hom : RawStateHomotopy S V numRed} {
   rw [RawStateHomotopy.defect, h]
   rfl
 
-omit [CommRing S] [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
-lemma exists_map_val_eq_of_forall_lt {n : ℕ} {l : List ℕ} (h : ∀ p ∈ l, p < n) :
-    ∃ l' : List (Fin n), l'.map (·.val) = l :=
-  ⟨l.attach.map fun p => ⟨p.1, h p.1 p.2⟩, by simp⟩
-
 omit [Fintype V] [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
 /-- A term passes `checkBoundaryTerm` if and only if its target is a summand, its word is a basis
 word from the state of the summand, and its dots are at black positions. -/
@@ -719,12 +714,12 @@ lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawB
   rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY,
     mem_basisWords_toList_iff] at hw
   obtain ⟨w, hw, hn, hc, he⟩ := hw
-  obtain ⟨ds, hds⟩ := exists_map_val_eq_of_forall_lt fun p hp =>
-    (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1
-  refine ⟨a, ⟨(fun p => ds.count p, w), hn, hc, he, fun p hp => ?_⟩, ds, rfl, hw, hds,
+  lift dots to List (Fin P.numStrands) using fun p hp =>
+    (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1 with ds
+  refine ⟨a, ⟨(fun p => ds.count p, w), hn, hc, he, fun p hp => ?_⟩, ds, rfl, hw, rfl,
     fun p => rfl⟩
   refine List.count_eq_zero_of_not_mem fun hm => ?_
-  have hr := (hd p.val (hds ▸ List.mem_map_of_mem hm)).2
+  have hr := (hd p.val (List.mem_map_of_mem hm)).2
   rw [← hY, isRedAt_toList Y p p.2, hp] at hr
   simp at hr
 
@@ -766,8 +761,8 @@ lemma interp_map_dot_of_perm (st : List (StrandData V numRed)) {ds ds' : List �
   by_cases hex : ∃ M : KLRWObject P, M.toList = st
   · obtain ⟨M, rfl⟩ := hex
     by_cases hr : ∀ p ∈ ds, p < P.numStrands
-    · obtain ⟨l, rfl⟩ := exists_map_val_eq_of_forall_lt hr
-      obtain ⟨l', rfl⟩ := exists_map_val_eq_of_forall_lt fun p hp => hr p (h.symm.subset hp)
+    · lift ds' to List (Fin P.numStrands) using fun p hp => hr p (h.symm.subset hp) with l'
+      lift ds to List (Fin P.numStrands) using hr with l
       rw [interp_mk_map_dot, interp_mk_map_dot, ← dotsHom_val, ← dotsHom_val,
         dotsHom_eq_of_count_eq M fun p => ?_]
       rw [← List.count_map_of_injective l _ Fin.val_injective p, h.count_eq,

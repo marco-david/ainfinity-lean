@@ -98,11 +98,6 @@ lemma exists_map_eq_of_mem_blackPositions {l : List ℕ}
   ⟨l.attach.map fun p => ⟨⟨p.1, (mem_blackPositions_toList.1 (hl p.1 p.2)).1⟩,
     (mem_blackPositions_toList.1 (hl p.1 p.2)).2⟩, by simp⟩
 
-/-- A list of positions that are not red is the list of a list of black positions. -/
-lemma exists_map_eq_of_ne_red {ds : List (Fin P.numStrands)}
-    (hds : ∀ p ∈ ds, (Y.strandSeq p).color ≠ .red) : ∃ l : List 𝔹, l.map Subtype.val = ds :=
-  ⟨ds.attach.map fun p => ⟨p.1, color_eq_black_of_ne_red (hds p.1 p.2)⟩, by simp⟩
-
 lemma val_val_injective : Function.Injective fun q : 𝔹 => q.1.1 :=
   fun _ _ h => Subtype.ext (Fin.ext h)
 
@@ -612,7 +607,7 @@ of the monomial of their numbers. -/
 theorem dotPolyHom_dotMono {ds : List (Fin P.numStrands)}
     (hds : ∀ p ∈ ds, (Y.strandSeq p).color ≠ .red) :
     dotPolyHom θ Y (dotMono S Y fun p => ds.count p) = dotsHom θ Y ds := by
-  obtain ⟨l, rfl⟩ := exists_map_eq_of_ne_red hds
+  lift ds to List 𝔹 using fun p hp => color_eq_black_of_ne_red (hds p hp) with l
   refine KLRWCat.hom_ext ?_
   rw [dotPolyHom_val, dotMono_count hds, dotsHom_val, wordMorph_map_dot_eq_dotPoly, map_list_prod]
   simp only [List.map_map]
