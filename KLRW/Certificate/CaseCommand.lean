@@ -25,8 +25,11 @@ structure, the command `klrw_certificate`, the definition of the first state, an
 
 The command proves nothing and declares nothing. The suggested text is the statement of the
 theorems that the other commands prove, and the export is not trusted: read the suggested
-structure before accepting it. If it is not the structure of the complex, the check of
-`klrw_certificate` fails.
+structure before accepting it. With a wrong structure the check of `klrw_certificate` is likely
+to fail, but it need not: the labels of the red strands and the Dynkin diagram enter the check
+only through the relations. If the checks pass, the theorems are about the suggested structure,
+whatever the export meant. The name of the case goes into a docstring, so it may only have
+letters, digits and `_`.
 
 The Dynkin diagram is read off the name of the case: `An` is `SimpleGraph.pathGraph n` and `Dn`
 is `KLRW.Certificate.dynkinD n`; the colour `c` of the export is the vertex `c - 1`. The ring is
@@ -54,8 +57,12 @@ structure ExportCase where
   /-- Whether all coefficients of the export are integers. -/
   integral : Bool
 
-/-- The letter of the Dynkin type and the rank in the name of a case, such as `A3_w2`. -/
-def exportTypeAndRank? (name : String) : Except String (Char × ℕ) :=
+/-- The letter of the Dynkin type and the rank in the name of a case, such as `A3_w2`. A name
+with other characters than letters, digits and `_` is rejected: the name is copied into the
+suggested text. -/
+def exportTypeAndRank? (name : String) : Except String (Char × ℕ) := do
+  unless name.toList.all fun ch => ch.isAlphanum || ch == '_' do
+    throw "the name of the case has other characters than letters, digits and _"
   match name.toList with
   | type :: rest =>
     match (String.ofList (rest.takeWhile Char.isDigit)).toNat? with
@@ -104,7 +111,7 @@ def subscript (n : ℕ) : String :=
 
 /-- The items joined by `sep`, in lines of at most 100 characters: the first line starts with
 `first`, the other lines with `indent`, and a line that is followed by another one ends with
-`sep` without its trailing spaces. -/
+`sep` without its trailing spaces. Without items, the result is `first`. -/
 def wrap (first indent sep : String) (items : List String) : String :=
   let fits (start : String) (line : List String) : Bool :=
     (start ++ sep.intercalate line ++ sep).length ≤ 100
@@ -118,7 +125,7 @@ def wrap (first indent sep : String) (items : List String) : String :=
   let lines := (items.foldl step #[]).toList.zipIdx.map fun (line, k) =>
     (if k = 0 then first else indent) ++ sep.intercalate line
   let lineEnd := String.ofList (sep.toList.reverse.dropWhile (· == ' ')).reverse ++ "\n"
-  lineEnd.intercalate lines
+  if lines.isEmpty then first else lineEnd.intercalate lines
 
 /-- The Lean term of the Dynkin diagram. -/
 def diagram? : Except String String :=
@@ -166,8 +173,10 @@ def docstring : List String :=
   let red := c.redLabels.map fun i => s!"`ω{subscript (i + 1)}`"
   "/-- The KLRW structure of the case".splitOn " " ++ [s!"`{c.name}`"] ++
     "of `klrw_project`: type".splitOn " " ++ [s!"`{c.type}{subscript c.rank}`,"] ++
-    "black strands".splitOn " " ++ [s!"`{" + ".intercalate black}`,"] ++
-    "red strands labeled".splitOn " " ++ [", ".intercalate red ++ ".", "-/"]
+    "black strands".splitOn " " ++
+    [s!"`{if black.isEmpty then "0" else " + ".intercalate black}`,"] ++
+    (if red.isEmpty then "no red strands.".splitOn " "
+      else "red strands labeled".splitOn " " ++ [", ".intercalate red ++ "."]) ++ ["-/"]
 
 /-- The Lean text of the case: the structure, the command `klrw_certificate` for the export
 `file`, the first state, and the command `klrw_resolve` with the data folder `dir`. -/
@@ -200,14 +209,16 @@ the first summand, and the command `klrw_resolve` with the data folder `Dir`.
 
 The command declares nothing. The suggested structure is read off the export, which is not
 trusted, and it is the statement of the theorems of the other commands: read it before
-accepting it. The text is meant for a namespace under `KLRW`, in a file that imports
+accepting it. The text is meant for a namespace under `KLRW.Certificate`, in a file that imports
 `KLRW.Certificate.Command` and the file of the Dynkin diagram (`KLRW.Certificate.TypeA` or
-`KLRW.Certificate.TypeD`), each with `public import` and with `meta import`. -/
+`KLRW.Certificate.TypeD`), each with `public import` and with `meta import`. The command
+`klrw_resolve` of the text starts the solver when the data folder has no data, which takes
+minutes for 6 strands and hours for 8. -/
 elab (name := klrwCase) "klrw_case? " file:str " in " dir:str : command => do
   let case ← ofReadResult file.getString (ExportCase.ofString? (← readDataFile file.getString))
   let text ← ofReadResult file.getString (case.text? file.getString dir.getString)
   liftCoreM <| Lean.Meta.Tactic.TryThis.addSuggestion (← getRef) (text : String)
     (footer := "\n\nThis is the statement, as read off the export: check that it is the case \
-      you mean.")
+      you mean. Its last command starts the solver if the data folder has no data.")
 
 end KLRW.Certificate

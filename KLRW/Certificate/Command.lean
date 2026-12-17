@@ -381,8 +381,9 @@ def resolutionFirstSummand (ctx : CheckSyntax) : CommandElabM Command := do
   let statement ← `(($cupObject).toList = (($(ctx.cert)).summands[0]'(length_pos_of_checkDegreeZero
     $(mkIdent `checkDegreeZero_cert))).state)
   if ctx.kernelCert then `(
-    /-- The first summand of the certificate sits at the state of `cupObject` (evaluated by the
-    kernel). -/
+    /-- The first summand of the certificate sits at the state of `cupObject`. The kernel
+    evaluates the equation; the statement names the proof `checkDegreeZero_cert`, so the theorem
+    also depends on the axiom of that proof. -/
     theorem $name : $statement := by
       rw [$cupObject:ident, KLRWObject.toList_ofList]
       decide +kernel)
@@ -510,8 +511,10 @@ def runSolver (source dir : System.FilePath) (jobs : ℕ) : CommandElabM String 
       IO.FS.rename (tmp / f) (dir / f)
     IO.ofExcept out.get
   finally
-    if (← exitCode.get).isNone then child.kill
-    IO.FS.removeDirAll tmp
+    if (← exitCode.get).isNone then
+      child.kill
+      discard child.wait
+    try IO.FS.removeDirAll tmp catch _ => pure ()
 
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
 certificate of the proof `hc : cert.check θ P fuel = true` is a projective resolution, where
