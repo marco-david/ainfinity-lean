@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Grading.Degree
+public import KLRW.Grading.Quotient
 public import KLRW.Straightening.WordRelations
 
 /-! # The defining relations of the KLRW algebra are homogeneous
@@ -30,9 +31,9 @@ have the same degree (`strandGenSeqDegree_braid`).
 
 ## Main results
 
-* `KLRWImplicitConRel.exists_mem_weightedHomogeneousSubmodule`,
-  `KLRWExplicitConRel.exists_mem_weightedHomogeneousSubmodule`: the two sides of a relation are
-  homogeneous, of the same degree or with the left side zero in the KLRW algebra.
+* `KLRWImplicitConRel.isHomogeneousRelPair`, `KLRWExplicitConRel.isHomogeneousRelPair`: the two
+  sides of a relation are homogeneous, of the same degree or with the left side zero in the KLRW
+  algebra (`FreeAlgebra.IsHomogeneousRelPair`).
 * `klrwRel_exists_mem_weightedHomogeneousSubmodule`: the same for the relations generating
   `klrwRel θ P`.
 -/
@@ -218,47 +219,33 @@ section Homogeneous
 
 variable (θ : KLRWParams S Γ)
 
-/-- Homogeneous elements of the same degree satisfy the hypothesis of the grading. -/
-lemma exists_mem_weightedHomogeneousSubmodule_of_mem {x y : KLRWFreeAlg S P} {d : ℤ}
-    (hx : x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree d)
-    (hy : y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree d) :
-    ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' x = 0) :=
-  ⟨d, d, hx, hy, .inl rfl⟩
+/-- A word and a homogeneous element of the same degree form a homogeneous relation. -/
+lemma isHomogeneousRelPair_strandGenSeq_of_mem (M : KLRWObject P) {ops : List (StrandGenOp P)}
+    {d : ℤ} {y : KLRWFreeAlg S P} (hy : y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree d)
+    (h : strandGenSeqDegree M ops = d) :
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P) (strandGenSeq S M ops) y :=
+  .of_mem (strandGenSeq_mem_weightedHomogeneousSubmodule M ops) hy h
 
-/-- A homogeneous element and `0` satisfy the hypothesis of the grading. -/
-lemma exists_mem_weightedHomogeneousSubmodule_zero {x : KLRWFreeAlg S P} {d : ℤ}
-    (hx : x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree d) :
-    ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      (0 : KLRWFreeAlg S P) ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' x = 0) :=
-  exists_mem_weightedHomogeneousSubmodule_of_mem θ hx (zero_mem _)
+/-- Two words of the same degree form a homogeneous relation. -/
+lemma isHomogeneousRelPair_strandGenSeq (M : KLRWObject P) {ops ops' : List (StrandGenOp P)}
+    (h : strandGenSeqDegree M ops = strandGenSeqDegree M ops') :
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P) (strandGenSeq S M ops)
+      (strandGenSeq S M ops') :=
+  isHomogeneousRelPair_strandGenSeq_of_mem θ M
+    (strandGenSeq_mem_weightedHomogeneousSubmodule M ops') h
 
-/-- Two words of the same degree satisfy the hypothesis of the grading. -/
-lemma exists_mem_weightedHomogeneousSubmodule_strandGenSeq (M : KLRWObject P)
-    {ops ops' : List (StrandGenOp P)} (h : strandGenSeqDegree M ops = strandGenSeqDegree M ops') :
-    ∃ m n, strandGenSeq S M ops ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      strandGenSeq S M ops' ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' (strandGenSeq S M ops) = 0) :=
-  exists_mem_weightedHomogeneousSubmodule_of_mem θ
-    (strandGenSeq_mem_weightedHomogeneousSubmodule M ops)
-    (h ▸ strandGenSeq_mem_weightedHomogeneousSubmodule M ops')
-
-/-- The two sides of the braid relation without correction term satisfy the hypothesis of the
-grading: they have the same degree, or the left side is zero. -/
-lemma exists_mem_weightedHomogeneousSubmodule_braid (M : KLRWObject P)
-    (k : Fin (P.numStrands - 2)) :
-    ∃ m n, strandGenSeq S M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
-        .cross (braidCrossLeft k)] ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      strandGenSeq S M [.cross (braidCrossRight k), .cross (braidCrossLeft k),
-        .cross (braidCrossRight k)] ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' (strandGenSeq S M [.cross (braidCrossLeft k),
-        .cross (braidCrossRight k), .cross (braidCrossLeft k)]) = 0) := by
+/-- The two sides of the braid relation without correction term form a homogeneous relation:
+they have the same degree, or the left side is zero. -/
+lemma isHomogeneousRelPair_braid (M : KLRWObject P) (k : Fin (P.numStrands - 2)) :
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P)
+      (strandGenSeq S M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+        .cross (braidCrossLeft k)])
+      (strandGenSeq S M [.cross (braidCrossRight k), .cross (braidCrossLeft k),
+        .cross (braidCrossRight k)]) := by
   by_cases h : (M.afterCross (braidCrossLeft k)).BothRed (braidCrossRight k)
-  · exact ⟨_, _, strandGenSeq_mem_weightedHomogeneousSubmodule M _,
-      strandGenSeq_mem_weightedHomogeneousSubmodule M _, .inr (wordMorph_braid_eq_zero θ h)⟩
-  · exact exists_mem_weightedHomogeneousSubmodule_strandGenSeq θ M (strandGenSeqDegree_braid M h)
+  · exact .of_mk'_eq_zero (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
+      (strandGenSeq_mem_weightedHomogeneousSubmodule M _) (wordMorph_braid_eq_zero θ h)
+  · exact isHomogeneousRelPair_strandGenSeq θ M (strandGenSeqDegree_braid M h)
 
 /-- A single dot has degree `2`. -/
 lemma strandGenSeq_dot_mem_weightedHomogeneousSubmodule (M : KLRWObject P) (p : Fin P.numStrands) :
@@ -276,20 +263,21 @@ lemma sum_dotMonomial_mem_weightedHomogeneousSubmodule (M : KLRWObject P)
   have := Finset.mem_range.mp ha
   omega
 
-/-- The difference of the two sides of a braid relation whose middle crossing is not a crossing of
-two red strands is homogeneous. -/
-lemma braid_sub_mem_weightedHomogeneousSubmodule (M : KLRWObject P) {k : Fin (P.numStrands - 2)}
-    (h : ¬ (M.afterCross (braidCrossLeft k)).BothRed (braidCrossRight k)) :
-    strandGenSeq S M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+/-- The difference of the two sides of a braid relation whose middle crossing is not a crossing
+of two red strands and a homogeneous element of the same degree form a homogeneous relation. -/
+lemma isHomogeneousRelPair_braid_sub_of_mem (M : KLRWObject P) {k : Fin (P.numStrands - 2)}
+    (h : ¬ (M.afterCross (braidCrossLeft k)).BothRed (braidCrossRight k)) {d : ℤ}
+    {y : KLRWFreeAlg S P} (hy : y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree d)
+    (hd : strandGenSeqDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+      .cross (braidCrossLeft k)] = d) :
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P)
+      (strandGenSeq S M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
         .cross (braidCrossLeft k)] -
       strandGenSeq S M [.cross (braidCrossRight k), .cross (braidCrossLeft k),
-        .cross (braidCrossRight k)] ∈
-      weightedHomogeneousSubmodule S StrandGenerator.degree
-        (strandGenSeqDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
-          .cross (braidCrossLeft k)]) :=
-  sub_mem (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
+        .cross (braidCrossRight k)]) y :=
+  .of_mem (sub_mem (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
     (mem_weightedHomogeneousSubmodule_of_eq (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
-      (strandGenSeqDegree_braid M h).symm)
+      (strandGenSeqDegree_braid M h).symm)) hy hd
 
 /-- A dot after a crossing of two black strands with the same label has degree `0`. -/
 lemma strandGenSeq_dot_cross_mem_of_sameBlack (M : KLRWObject P) (p : Fin P.numStrands)
@@ -308,89 +296,68 @@ lemma strandGenSeq_cross_dot_mem_of_sameBlack (M : KLRWObject P) (q : Fin P.numS
 
 /-- The two sides of a relation of `KLRWImplicitConRel` are homogeneous, of the same degree or
 with the left side zero in the KLRW algebra. -/
-theorem KLRWImplicitConRel.exists_mem_weightedHomogeneousSubmodule {x y : KLRWFreeAlg S P}
+theorem KLRWImplicitConRel.isHomogeneousRelPair {x y : KLRWFreeAlg S P}
     (h : KLRWImplicitConRel x y) :
-    ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' x = 0) := by
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P) x y := by
   cases h with
   | dot_on_red M p _ | cross_two_red M p _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_zero θ
-      (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
+    exact isHomogeneousRelPair_strandGenSeq_of_mem θ M (zero_mem _) rfl
   | bad_comp f g _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_zero θ (mul_mem_weightedHomogeneousSubmodule
-      (ι_mem_weightedHomogeneousSubmodule g) (ι_mem_weightedHomogeneousSubmodule f))
+    exact .of_mem (mul_mem_weightedHomogeneousSubmodule (ι_mem_weightedHomogeneousSubmodule g)
+      (ι_mem_weightedHomogeneousSubmodule f)) (zero_mem _) rfl
   | idem_left M f _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (mul_mem_weightedHomogeneousSubmodule (ι_mem_weightedHomogeneousSubmodule _)
-        (ι_mem_weightedHomogeneousSubmodule f)) (zero_add _)) (ι_mem_weightedHomogeneousSubmodule f)
+    exact .of_mem (mul_mem_weightedHomogeneousSubmodule (ι_mem_weightedHomogeneousSubmodule _)
+      (ι_mem_weightedHomogeneousSubmodule f)) (ι_mem_weightedHomogeneousSubmodule f) (zero_add _)
   | idem_right M f _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (mul_mem_weightedHomogeneousSubmodule (ι_mem_weightedHomogeneousSubmodule f)
-        (ι_mem_weightedHomogeneousSubmodule _)) (add_zero _)) (ι_mem_weightedHomogeneousSubmodule f)
+    exact .of_mem (mul_mem_weightedHomogeneousSubmodule (ι_mem_weightedHomogeneousSubmodule f)
+      (ι_mem_weightedHomogeneousSubmodule _)) (ι_mem_weightedHomogeneousSubmodule f) (add_zero _)
   | id_sum =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ
-      (Submodule.sum_mem _ fun M _ => mem_weightedHomogeneousSubmodule_of_eq
-        (ι_mem_weightedHomogeneousSubmodule (StrandGenerator.mk M .idem))
-        (StrandGenOp.degree_idem M)) one_mem_weightedHomogeneousSubmodule
+    exact .of_mem (Submodule.sum_mem _ fun M _ => mem_weightedHomogeneousSubmodule_of_eq
+      (ι_mem_weightedHomogeneousSubmodule (StrandGenerator.mk M .idem))
+      (StrandGenOp.degree_idem M)) one_mem_weightedHomogeneousSubmodule rfl
   | cross_cross_comm M k l h =>
-    exact exists_mem_weightedHomogeneousSubmodule_strandGenSeq θ M
-      (strandGenSeqDegree_cross_cross_comm M h)
-  | dot_dot_comm M p q =>
-    exact exists_mem_weightedHomogeneousSubmodule_strandGenSeq θ M (by simp)
+    exact isHomogeneousRelPair_strandGenSeq θ M (strandGenSeqDegree_cross_cross_comm M h)
+  | dot_dot_comm M p q => exact isHomogeneousRelPair_strandGenSeq θ M (by simp)
   | cross_dot_far_comm M k p _ _ | dot_slide_left M k _ | dot_slide_right M k _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_strandGenSeq θ M
-      (strandGenSeqDegree_dot_cross M _ _ k)
+    exact isHomogeneousRelPair_strandGenSeq θ M (strandGenSeqDegree_dot_cross M _ _ k)
   | bigon_far M k i j h hij hadj =>
-    exact exists_mem_weightedHomogeneousSubmodule_strandGenSeq θ M
-      (strandGenSeqDegree_bigon_far M h hij hadj)
-  | braid M k _ => exact exists_mem_weightedHomogeneousSubmodule_braid θ M k
+    exact isHomogeneousRelPair_strandGenSeq θ M (strandGenSeqDegree_bigon_far M h hij hadj)
+  | braid M k _ => exact isHomogeneousRelPair_braid θ M k
 
 /-- The two sides of a relation of `KLRWExplicitConRel θ` are homogeneous, of the same degree or
 with the left side zero in the KLRW algebra. -/
-theorem KLRWExplicitConRel.exists_mem_weightedHomogeneousSubmodule {x y : KLRWFreeAlg S P}
+theorem KLRWExplicitConRel.isHomogeneousRelPair {x y : KLRWFreeAlg S P}
     (h : KLRWExplicitConRel θ x y) :
-    ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
-      y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
-      (m = n ∨ (klrwRel θ P).mk' x = 0) := by
+    IsHomogeneousRelPair StrandGenerator.degree (klrwRel θ P) x y := by
   cases h with
-  | bigon_same M k i _ =>
-    exact exists_mem_weightedHomogeneousSubmodule_zero θ
-      (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
+  | bigon_same M k i _ => exact isHomogeneousRelPair_strandGenSeq_of_mem θ M (zero_mem _) rfl
   | bigon_adjacent M k i j hij h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (strandGenSeq_mem_weightedHomogeneousSubmodule M _)
-        (strandGenSeqDegree_bigon_adjacent M h hij))
+    exact isHomogeneousRelPair_strandGenSeq_of_mem θ M
       (add_mem (Submodule.smul_mem _ _ (strandGenSeq_dot_mem_weightedHomogeneousSubmodule M _))
         (Submodule.smul_mem _ _ (strandGenSeq_dot_mem_weightedHomogeneousSubmodule M _)))
+      (strandGenSeqDegree_bigon_adjacent M h hij)
   | bigon_red_left M k m i h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (strandGenSeq_mem_weightedHomogeneousSubmodule M _) (strandGenSeqDegree_bigon_red_left M h))
-      (Submodule.smul_mem _ _ (dotPow_mem_weightedHomogeneousSubmodule M _ _))
+    exact isHomogeneousRelPair_strandGenSeq_of_mem θ M (Submodule.smul_mem _ _
+      (dotPow_mem_weightedHomogeneousSubmodule M _ _)) (strandGenSeqDegree_bigon_red_left M h)
   | bigon_red_right M k m i h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (strandGenSeq_mem_weightedHomogeneousSubmodule M _) (strandGenSeqDegree_bigon_red_right M h))
-      (Submodule.smul_mem _ _ (dotPow_mem_weightedHomogeneousSubmodule M _ _))
+    exact isHomogeneousRelPair_strandGenSeq_of_mem θ M (Submodule.smul_mem _ _
+      (dotPow_mem_weightedHomogeneousSubmodule M _ _)) (strandGenSeqDegree_bigon_red_right M h)
   | braid_adjacent M k i j h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (braid_sub_mem_weightedHomogeneousSubmodule M
-        (M.not_bothRed_afterCross_braidCrossLeft h.2.1)) (strandGenSeqDegree_braid_adjacent M h))
+    exact isHomogeneousRelPair_braid_sub_of_mem θ M (M.not_bothRed_afterCross_braidCrossLeft h.2.1)
       (Submodule.smul_mem _ _ (strandGenSeq_mem_weightedHomogeneousSubmodule M []))
+      (strandGenSeqDegree_braid_adjacent M h)
   | braid_red M k m i h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ (mem_weightedHomogeneousSubmodule_of_eq
-      (braid_sub_mem_weightedHomogeneousSubmodule M (M.not_bothRed_afterCross_braidCrossLeft h.1))
-      (strandGenSeqDegree_braid_red M h))
+    exact isHomogeneousRelPair_braid_sub_of_mem θ M (M.not_bothRed_afterCross_braidCrossLeft h.1)
       (Submodule.smul_mem _ _ (sum_dotMonomial_mem_weightedHomogeneousSubmodule M _ _ _))
+      (strandGenSeqDegree_braid_red M h)
   | dot_cross_left M k i h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ
-      (sub_mem (strandGenSeq_dot_cross_mem_of_sameBlack M _ h)
-        (strandGenSeq_cross_dot_mem_of_sameBlack M _ h))
-      (Submodule.smul_mem _ _ (strandGenSeq_mem_weightedHomogeneousSubmodule M []))
+    exact .of_mem (sub_mem (strandGenSeq_dot_cross_mem_of_sameBlack M _ h)
+      (strandGenSeq_cross_dot_mem_of_sameBlack M _ h))
+      (Submodule.smul_mem _ _ (strandGenSeq_mem_weightedHomogeneousSubmodule M [])) rfl
   | dot_cross_right M k i h =>
-    exact exists_mem_weightedHomogeneousSubmodule_of_mem θ
-      (sub_mem (strandGenSeq_cross_dot_mem_of_sameBlack M _ h)
-        (strandGenSeq_dot_cross_mem_of_sameBlack M _ h))
-      (Submodule.smul_mem _ _ (strandGenSeq_mem_weightedHomogeneousSubmodule M []))
+    exact .of_mem (sub_mem (strandGenSeq_cross_dot_mem_of_sameBlack M _ h)
+      (strandGenSeq_dot_cross_mem_of_sameBlack M _ h))
+      (Submodule.smul_mem _ _ (strandGenSeq_mem_weightedHomogeneousSubmodule M [])) rfl
 
 /-- The two sides of a relation generating `klrwRel θ P` are homogeneous, of the same degree or
 with the left side zero in the KLRW algebra: the hypothesis under which the KLRW algebra inherits
@@ -400,8 +367,7 @@ theorem klrwRel_exists_mem_weightedHomogeneousSubmodule {x y : KLRWFreeAlg S P}
     ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
       y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
       (m = n ∨ (klrwRel θ P).mk' x = 0) :=
-  h.elim (KLRWImplicitConRel.exists_mem_weightedHomogeneousSubmodule θ)
-    (KLRWExplicitConRel.exists_mem_weightedHomogeneousSubmodule θ)
+  h.elim (KLRWImplicitConRel.isHomogeneousRelPair θ) (KLRWExplicitConRel.isHomogeneousRelPair θ)
 
 end Homogeneous
 

@@ -21,6 +21,8 @@ quotient.
 
 * `FreeAlgebra.quotientGrading deg r n`: the image in the quotient of the elements of the free
   algebra that are homogeneous of degree `n`.
+* `FreeAlgebra.IsHomogeneousRelPair deg c x y`: `x` and `y` are homogeneous, of the same degree
+  unless `x` is zero modulo the congruence `c`.
 * `FreeAlgebra.quotientGradedAlgebra deg r hr`: the quotient is a graded algebra with these
   components.
 
@@ -104,8 +106,28 @@ lemma weightedCoaction_of_mem {n : M} {a : FreeAlgebra R X}
   | add a b _ _ ha hb => simp [ha, hb]
   | smul c a _ ha => simp [ha]
 
-variable (hr : ∀ x y, r x y → ∃ m n, x ∈ weightedHomogeneousSubmodule R deg m ∧
-  y ∈ weightedHomogeneousSubmodule R deg n ∧ (m = n ∨ (ringConGen r).mk' x = 0))
+variable (deg) in
+/-- The pair `(x, y)` is a homogeneous relation for the congruence `c`: `x` and `y` are
+homogeneous, of the same degree unless `x` is zero modulo `c`. If `r` only relates such pairs, the
+quotient by `r` inherits the grading (`FreeAlgebra.quotientGradedAlgebra`). -/
+def IsHomogeneousRelPair (c : RingCon (FreeAlgebra R X)) (x y : FreeAlgebra R X) : Prop :=
+  ∃ m n, x ∈ weightedHomogeneousSubmodule R deg m ∧ y ∈ weightedHomogeneousSubmodule R deg n ∧
+    (m = n ∨ c.mk' x = 0)
+
+/-- Homogeneous elements of the same degree form a homogeneous relation. -/
+lemma IsHomogeneousRelPair.of_mem {c : RingCon (FreeAlgebra R X)} {x y : FreeAlgebra R X}
+    {m n : M} (hx : x ∈ weightedHomogeneousSubmodule R deg m)
+    (hy : y ∈ weightedHomogeneousSubmodule R deg n) (h : m = n) : IsHomogeneousRelPair deg c x y :=
+  ⟨m, n, hx, hy, .inl h⟩
+
+/-- Homogeneous elements form a homogeneous relation if the first one is zero modulo `c`. -/
+lemma IsHomogeneousRelPair.of_mk'_eq_zero {c : RingCon (FreeAlgebra R X)} {x y : FreeAlgebra R X}
+    {m n : M} (hx : x ∈ weightedHomogeneousSubmodule R deg m)
+    (hy : y ∈ weightedHomogeneousSubmodule R deg n) (h : c.mk' x = 0) :
+    IsHomogeneousRelPair deg c x y :=
+  ⟨m, n, hx, hy, .inr h⟩
+
+variable (hr : ∀ x y, r x y → IsHomogeneousRelPair deg (ringConGen r) x y)
 include hr
 
 /-- Related elements have the same image under the coaction. -/
