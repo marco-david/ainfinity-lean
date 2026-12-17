@@ -195,7 +195,8 @@ the Koszul complex; soundness of the two checks; the reduction of states to base
 *Checked per case in Lean:* `RawCertificate.check`, `checkDegreeZero`, `checkStateWitness` on
 the witnesses at the base states, `checkStateReductionChain` on the reductions of all other
 states, and the test that these are all the states (`coversAllStates`), evaluated by
-`native_decide` (for `sl₄ ω₂`: 2 modules with 28 base states, 23 and 20 seconds, and 4 seconds
+`native_decide` (for `sl₄ ω₂`: two files of witnesses with 28 base states, 23 and 20 seconds
+when each had a module of its own (now one module, `Sl4Omega2/Resolution.lean`), and 4 seconds
 for the 152 reductions and the rest. Without the reductions, and before the changes of §5.5,
 it was 180 witnesses and 22 CPU-minutes).
 
@@ -208,9 +209,10 @@ whose words passes through a state at which exactness is already known: a base s
 state of an earlier reduction. So the reductions form a chain, checked in order, and each one
 is short. (The first version composed them into factorizations through base states alone.
 For `sl₅ ω₂` these have up to 1116 terms and words of up to 125 generators; the steps have at
-most 19 terms and words of at most 25 generators, and 4606 of the 4897 are one double
-crossing.) A violated state must be reduced to states at which the complex is exact in every
-degree, because a Koszul comparison does not give exactness in degree 0. The
+most 19 terms and words of at most 25 generators, and 4606 of the 4897 are a single word
+(4551 of them one double crossing).) A violated state must be reduced to states at which the
+complex is exact in every degree, because a Koszul comparison does not give exactness in
+degree 0. The
 simplest reductions cross two strands twice that pass through each other freely; the others
 use the relations of the algebra (for example `e_{(i,j,i)}` is a difference of two triple
 crossings, through `(j,i,i)` and `(i,i,j)`).
@@ -233,9 +235,10 @@ base states and earlier ones. It writes JSON (1.5 MB for `sl₄ ω₂`, stored n
 module and read with `include_str`; 9.6 MB without `--reduce`). For `sl₄ ω₂` it takes about 3
 minutes, most of it for the choice of the base states. Two runs give the same files.
 
-*Lean commands* (`KLRW/Certificate/Command.lean`, §9). The Lean side of a case is two
-commands. `klrw_certificate "export.json" for P with θ` reads the complex from the export of
-`klrw_project` and checks it. `klrw_resolve for check_cert at cupState in "Dir" from
+*Lean commands* (`KLRW/Certificate/Command.lean`, §9). For an export, the Lean side of a case
+is two commands (for a complex computed here see §9.6, and for one command from the type and
+the weight §9.1). `klrw_certificate "export.json" for P with θ` reads the complex from the
+export of `klrw_project` and checks it. `klrw_resolve for check_cert at cupState in "Dir" from
 "export.json"` runs the script if the folder `Dir` has no data yet, reads the data, runs the
 checks above and declares `projectiveResolution`. So the example is reproduced by deleting the
 four JSON files of `KLRW/Certificate/Sl4Omega2/` and building
@@ -327,9 +330,10 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
     identity of the state through violated states nearby.
   * *`D₄ ω₁` (`so₈`).* 60 of the 3888 components of the exported complex have the
     coefficient `±1/2` (others have `±2` or `-4`), and no rescaling of the summands by powers
-    of 2 makes all coefficients `±1`. So this case lives over `ℤ[1/2]` or `ℚ`; it is done over
-    `ℚ`. For this the solver got exact rational arithmetic (it switches to it when the export
-    has a coefficient that is not an integer), and the JSON readers read every coefficient ring
+    of 2 makes all coefficients `±1`. So the exported complex lives over `ℤ[1/2]` or `ℚ`; it
+    is done over `ℚ`. For this the solver got exact rational arithmetic (it switches to it when
+    the export has a coefficient that is not an integer), and the JSON readers read every
+    coefficient ring
     with a `FromJson` instance. The solver finds 124 base states (123 contracting homotopies
     and one comparison, at the cup state) and a chain of 4916 reductions, in 39 minutes with
     `--jobs 3`; the data is 426 MB. As for `sl₅ ω₂`, Lean checks it in a copy of the repository
@@ -360,9 +364,11 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
   projective resolution over every ring with a homomorphism from the ring of the checks, with
   the parameters in the image (§9.4). Parameters that are not in the image of `ℤ` need data
   computed with generic parameters.
-* **A command.** Done: `klrw_certificate`, `klrw_resolve` and the two commands it is made of
-  (§9). For the cases with 8 strands the checks are still better built by Lake in parallel, one
-  module per witness; the script writes these modules (`--lean-prefix`), each of them one
+* **A command.** Done: `klrw_certificate`, `klrw_resolve` and the two commands it is made of,
+  `klrw_complex`, `klrw_case?`, and `klrw_cup_case`, which does a whole case from the type and
+  the weight (§9). For the cases with 8 strands the checks are still better built by Lake in
+  parallel, one module per witness; the script writes these modules (`--lean-prefix`), each of
+  them one
   `klrw_witnesses` command.
 
 ## 6. Work packages
@@ -397,8 +403,8 @@ identification with `cupModule` once F5 lands, and the rest of §9.3.
    16 as a named hypothesis) still wanted for the large cases?
 2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON
    in `KLRW/Certificate/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
-   and the two modules that check it take 23 and 20 seconds (187 and 216 seconds before the
-   changes of §5.5; 22 CPU-minutes before the reduction). For
+   and checking its two files of witnesses takes 23 and 20 seconds (187 and 216 seconds before
+   the changes of §5.5; 22 CPU-minutes before the reduction). For
    `sl₅ ω₂` the data exists and is checked (§5.5), but it is 348 MB of JSON in 145 files, 2.4 MB
    per base state (about 30 MB with gzip). Options: keep the data outside the repository
    (a release asset, or a second repository) and fetch it in a separate CI job; store it
@@ -436,7 +442,7 @@ You asked me to keep working while you were away. These are the choices I made a
 be reverted.
 
 1. **The exports of `klrw_project` are in this repository.** `data/kosz26_A3_w2.json`,
-   `kosz26_A4_w2.json` and `kosz26L_D4_w1.json` are copies of Ivan's files (5 MB together; the
+   `kosz26_A4_w2.json` and `kosz26L_D4_w1.json` are copies of Ivan's files (2.2 MB together; the
    commit and the hashes are in `data/README.md`). The build reads them, so the Lean terms
    generated from them for `sl₅` and `D₄` (`Sl5Omega2Data.lean`, 0.6 MB) are gone. This is
    third-party data in your repository: you said the licence is not an issue, but it is your
@@ -463,8 +469,9 @@ be reverted.
    `RawElt.IsFromTo`, `RawElt.IsHomogeneous` (and the like for families) are `isValid`,
    `isZero`, `isFromTo`, `isHomogeneous`, since AGENTS.md reserves UpperCamelCase for
    `Prop`-valued definitions.
-6. **Review.** Six read-only reviews of the code and five rounds of fixes (§10). Nothing in
-   your team's base files was changed.
+6. **Review.** Twelve read-only reviews (the code, the commands, the base change, the
+   generator, the documents) and the fixes that followed each (§10). Nothing in your team's
+   base files was changed.
 7. **Other coefficient rings** (§9.4): I took the next open item of §9.3 that was not blocked,
    since it makes the result usable over `ℂ` or a field of positive characteristic. It
    changed the statements of some soundness theorems (listed in §9.4).
@@ -484,6 +491,10 @@ be reverted.
    of `sl₅ ω₂` was rebuilt and the archive of `D₄ ω₁` added, both checked again with the
    sources of the commit named in `data/README.md`. The solver chooses its options for large
    cases (§9.2). The test merge with `L_lambda` (§9.5) exists only in my working copy.
+   `formalization.yaml` said 22 `sorry`, 19 of them in definitions; a scan of the sources
+   finds 18 (11 in `AdditiveCompletion.lean`, 1 in `ComputableCategories.lean`, 6 in
+   `OneBlackStrand.lean`; 16 in definitions and instances, 2 in theorems), here and at the
+   merge base with `master`, so I corrected the two numbers. None is in my files.
 10. **One command for a case** (§9.1): `klrw_cup_case` computes the cup state from the type
    and the weight and runs the other commands. `KLRW/Certificate/Sl2Omega1.lean` now consists
    of this command, as a test in the build; its declarations and data files are unchanged. The
@@ -547,9 +558,9 @@ need compiled modules (§5.5). The statement of such a case is written by Lean c
 nothing checks (`cupStrands?`, `ExportCase.text?`), so it should be read: `Sl2Omega1.lean`
 states its structure and its state again after the command.
 
-**The commands that it runs.** A case is a Lean file with the statement and two commands
-(`KLRW/Certificate/Command.lean`); a third command, `klrw_case?`, writes this text for an
-export (§9.2):
+**The commands that it runs.** For an export, a case is a Lean file with the statement and
+two commands (`KLRW/Certificate/Command.lean`); `klrw_case?`
+(`KLRW/Certificate/CaseCommand.lean`) writes this text for an export (§9.2):
 
 ```lean
 /-- The KLRW structure: Dynkin diagram, black strands, labels of the red strands. -/
@@ -595,8 +606,9 @@ In the repository: `sl₄ ω₂` uses `klrw_resolve` (part of the build), `sl₅
 `klrw_certificate` (part of the build) and, in the archives of `data/`, one `klrw_witnesses`
 per witness and `klrw_resolution` (not part of the build). `sl_n ω₁`, `n = 2, …, 5`, and a
 second file for `sl₄ ω₂` use `klrw_complex`, `klrw_certificate` and `klrw_resolve` (part of
-the build, §9.6). A second file for `D₄ ω₁` uses `klrw_complex` and `klrw_certificate` (part
-of the build), with its witnesses in a third archive.
+the build, §9.6; `sl₂ ω₁` through `klrw_cup_case`, which runs them). A second file for
+`D₄ ω₁` uses `klrw_complex` and `klrw_certificate` (part of the build), with its witnesses in
+a third archive.
 
 ### 9.2 What is still done by hand
 
@@ -856,11 +868,13 @@ at most 8 strands.
   So the solver was run on it over `ℤ` (33 minutes with `--jobs 3`): witnesses at 124 base
   states (123 contracting homotopies and one comparison, at the cup state) and a chain of
   4916 reductions, the same numbers as for the export over `ℚ`, 287 MB. Lean checked them in
-  the copy of the repository with compiled modules, in 25 minutes (86 CPU-minutes; over `ℚ`:
-  73 minutes): `KLRW.Certificate.D4Omega1Computed.exists_projectiveResolution` and
-  `…_baseChange`, with the three standard axioms and 129 axioms of `native_decide`. So the
-  cup module of `so₈ ω₁` has this resolution over every commutative ring, and nothing in
-  this case comes from `klrw_project`. The complex is checked in the build
+  the copy of the repository with compiled modules, in 25 minutes (86 CPU-minutes; over `ℚ` it
+  was 73 minutes and 119 CPU-minutes, with other jobs on the machine):
+  `KLRW.Certificate.D4Omega1Computed.exists_projectiveResolution` and
+  `…_baseChange`, with the three standard axioms and 129 axioms of `native_decide`. So
+  `A e_X / A f A e_X` for the cup state of `so₈ ω₁` has this resolution over every commutative
+  ring (checked outside the build; the identification with `cupModule` is §9.5), and nothing
+  in this case comes from `klrw_project`. The complex is checked in the build
   (`KLRW/Certificate/D4Omega1Computed.lean`), the rest is in
   `data/d4_omega1_computed.tar.xz` (18 MB; `data/README.md`).
 * **Checks of the scripts.** For `sl₄ ω₂` the solver with the changes of this night writes
@@ -891,13 +905,15 @@ at most 8 strands.
   So with different colours the method reaches 8 strands inside one ordinary Lean file; the
   witnesses are small because no crossing has negative degree. Nothing of it is stored
   (the same recipe as for `sl₆ ω₁` reproduces it in 50 minutes).
-* **Not done.** A colour that occurs three times (§9.3, item 6). The canonical state of a
-  weight is not computed: the state is part of the statement, and on the branch `L_lambda`
-  the predicate `IsCupObject` says which states are cup objects.
+* **Not done.** A colour that occurs three times (§9.3, item 6). The cup state of a minuscule
+  fundamental weight of type `A` or `D` is computed by `klrw_cup_case` (§9.1), by code that
+  nothing checks; that it is a cup object in the sense of `IsCupObject` (branch `L_lambda`)
+  is not proved here.
 
 ## 10. Review of the Lean code (2026-12-17)
 
-Six reviewers (subagents, read-only; later two more, for the commands and for the base change)
+Six reviewers (subagents, read-only; later six more, for the commands, the base change, the
+generator, the command from type and weight, and the documents: see the paragraphs below)
 went through the Lean code of this branch, about 17 000 lines, with three questions: are the
 proofs short and the names meaningful; does anything duplicate Mathlib or Tau Ceti; are the
 layers of abstraction right. Each measured the lengths of
@@ -1048,6 +1064,20 @@ script: for `sl₆ ω₃`, where a colour occurs three times, it listed all 8316
 arrangements of the strands before it looked at the colours, and was stopped by the system
 for lack of memory after a minute. The two tests on the state now come first, and a state
 whose strands have more than 50000 arrangements is refused (8 strands have at most 20160).
+
+**A check of the documents against the repository.** A twelfth reviewer compared the plan,
+`data/README.md`, the README, `formalization.yaml`, the two blueprint chapters and the module
+docstrings with the repository, read-only. It found no reference to a file, a declaration, an
+option or a label that does not exist, and it recomputed every hash, size and count that the
+documents state (summands, components, base states, reductions, files in the archives,
+modules that use `native_decide`): all agree. It found sentences that the last additions had
+made stale or that claimed too much, and these are corrected: places that still described a
+case as two commands or the cup state as not computed, the exports as "the input of
+everything", a count of double crossings that was a count of single words, "5 MB" for 2.2 MB
+of exports, the explanation of a difference of two timings that were not measured under the
+same conditions, "the linear strand" inside the statement of a theorem (it is not checked),
+"the cup module has this resolution" (the theorem is about `A e_X / A f A e_X`), and the
+`sorry` counts of `formalization.yaml` (§7.1, item 9).
 
 **Overlap with Tau Ceti.** Tau Ceti targets Lean 4.37 and cannot be imported here, so nothing
 was replaced; this is what the reviewers found by reading it, for your decision. The paths are

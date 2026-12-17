@@ -138,7 +138,8 @@ status:
     as rewriting rules inside words, a rewriting engine on raw words that the kernel
     evaluates, its soundness proof, the chain complex of a checked certificate (in
     the idempotent completion of the additive completion of the KLRW category), and
-    four examples: a hand-written complex over the nilHecke algebra on two strands,
+    examples: a hand-written complex over the nilHecke algebra on two strands,
+    complexes computed in this repository (below),
     and three complexes computed by the external `klrw_project` code, for sl₄ and sl₅
     with the weight ω₂ and for so₈ with the weight ω₁ (the last two are read from the
     exported JSON files in `data/` and checked by compiled evaluation,
@@ -161,7 +162,8 @@ status:
     missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
     suggests the Lean text of a case from an export, and `klrw_complex` computes the
     complex itself, without external code, for the states that `scripts/klrw_complex.py`
-    treats (the linear strand; every colour occurs at most twice among the black strands,
+    treats (meant to be the linear strand, which is not checked; every colour occurs at
+    most twice among the black strands,
     and the script stops with an error at states that it cannot treat);
     `klrw_cup_case` computes the cup state of a minuscule fundamental weight of type A or
     D and runs all of these, so that a case is one command with the type and the weight
@@ -194,8 +196,8 @@ status:
     chapter 5) are not formalized yet.
   # Counts come from a source scan for `sorry`. They were not checked with
   # `#print axioms`.
-  sorry_count: 22
-  sorry_in_definitions: 19
+  sorry_count: 18
+  sorry_in_definitions: 16
   axioms:
     - "propext"
     - "Classical.choice"
@@ -650,7 +652,7 @@ alignment:
         `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`. Over ℤ
         with all parameters 1, hence over every commutative ring. The complexes are not
         exports of `klrw_project`: they are computed in this repository, by
-        `scripts/klrw_complex.py` (the linear strand at the state; command
+        `scripts/klrw_complex.py` (meant to be the linear strand at the state; command
         `klrw_complex`), and the witnesses by
         `scripts/klrw_homotopy.py`. Neither script is trusted. All data is stored as JSON
         next to the Lean modules and checked by compiled evaluation (`native_decide`), so

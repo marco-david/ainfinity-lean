@@ -388,7 +388,9 @@ weights of the representation of highest weight $\omega$ down to its lowest weig
 $-\omega^*$, and a red strand labeled $\omega^*$. (It is known that two such paths differ by
 exchanges of neighbouring steps with non-adjacent colours, so that the states differ by
 invertible crossings; this is not formalized, and the command takes one path.) So for
-these cases the type and the weight are the only input. The commands
+these cases the type and the weight are the only input; the KLRW structure and the cup
+state, which are the statement of the theorem, are then written by this command, by code that
+nothing checks (\texttt{klrw\_cup\_case?} shows them). The commands
 only write
 definitions and proofs by evaluation of the checks
 of this chapter; a mistake in a command, in a script or in a data file can make a check fail,
@@ -420,8 +422,7 @@ Lean compiler.
 
 Without the reductions, the complex of morphisms has a contracting homotopy at $178$ of the
 $180$ states, and a comparison with the Koszul complex is needed at the two others. Checking
-$28$ witnesses and $152$ reductions takes about a fifth of the time of checking $180$
-witnesses.
+$28$ witnesses and $152$ reductions takes much less time than checking $180$ witnesses.
 
 \subsection{Complexes computed in this project: the linear strand}
 
@@ -440,8 +441,9 @@ to a violated state (these are the morphisms of degree $1$ in the two-sided idea
 violated idempotents); and the
 summands of $P_{n+1}$ are a basis of the families of morphisms of degree $1$ from $Y$ to the
 states of the summands of $P_n$ that compose to zero with the differential, each for one state
-$Y$ in every class of states related by free crossings. The bases are bases of lattices of
-integer solutions.
+$Y$ in every class of states related by free crossings. The bases are bases of lattices: for
+$P_1$ of the lattice that the products through violated states span, and for $P_{n+1}$ of the
+lattice of integer solutions of these linear equations.
 
 \emph{A colour occurs twice.} The crossing of two neighbouring strands of the same colour (a
 \emph{pair}) has degree $-2$, and ``a dot on the first strand, then the crossing'' is an
@@ -481,8 +483,8 @@ of each kind in every degree as the export, in less than half a minute.
 Let $2 \le n \le 5$. In type $A_{n-1}$ with black strands $\alpha_1 + \dots + \alpha_{n-1}$ and
 two red strands labeled $\omega_1$ and $\omega_{n-1}$, over $\mathbb{Z}$ with all parameters
 equal to $1$, the complex that \texttt{scripts/klrw\_complex.py} computes for the state
-$X = (\omega_1, \alpha_1, \dots, \alpha_{n-1}, \omega_{n-1})$ (the linear strand at $X$) is a
-projective resolution of
+$X = (\omega_1, \alpha_1, \dots, \alpha_{n-1}, \omega_{n-1})$ (as the linear strand at $X$;
+that it is the linear strand is not checked) is a projective resolution of
 $A e_X / A f A e_X$. It has length $2 (n - 1)$ and $n 2^{n-1}$ summands: $1, 2, 1$ for $n = 2$;
 $1, 3, 4, 3, 1$ for $n = 3$; $1, 4, 7, 8, 7, 4, 1$ for $n = 4$; and
 $1, 5, 11, 15, 16, 15, 11, 5, 1$ for $n = 5$. There are $3$, $12$, $60$ and $360$ states, and
@@ -586,8 +588,9 @@ Under the hypotheses of Theorem~\ref{KLRW.Certificate.RawCertificate.projectiveR
 checked over $S$, let $A_T$ be the KLRW algebra over $T$ with the parameters $\rho(\theta)$. The
 base change of the complex of the certificate gives a complex of projective left
 $A_T$-modules, and it is a projective resolution of $A_T e_X / A_T f A_T e_X$. In particular the
-complex of $\mathfrak{sl}_4$ and $\omega_2$ below is a projective resolution over every
-commutative ring.
+complex of $\mathfrak{sl}_4$ and $\omega_2$ above
+(Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}) is a projective resolution
+over every commutative ring.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -607,7 +610,8 @@ have been computed and pass the checks of this chapter, which gives a projective
 the same form as Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. These checks
 are not part of the build: the data is several hundred MB, and the checks were run in a copy of
 the project in which the code of the checks is compiled (with the Lake option
-\texttt{precompileModules}); without it they take several hours. The data and the modules that
+\texttt{precompileModules}); without it they would take several hours (an estimate: this
+was not run). The data and the modules that
 check it are stored compressed in the repository (\texttt{data/README.md} has the commands and
 the numbers).
 

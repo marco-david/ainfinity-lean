@@ -7,7 +7,8 @@ use.
 ## `kosz26_*.json`: the exported complexes
 
 Copies of the exports of the repository `ivan-danilenko/klrw_project` (commit `e476d20`, folder
-`experiments/cup_brane/proofs/checks/26_data/`). They are the input of everything else: Lean
+`experiments/cup_brane/proofs/checks/26_data/`). They are the input of the cases that use an
+export: Lean
 reads them (`KLRW.Certificate.certificateOfExport`, with `include_str`), and so does the script
 `scripts/klrw_homotopy.py` that computes the witnesses of exactness. Lean checks what it reads;
 nothing is assumed about these files.
@@ -76,7 +77,8 @@ The Lean modules of the archives were written again from the same data files wit
 | Time | 53 minutes (112 CPU-minutes) | 73 minutes (119 CPU-minutes) |
 | Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 148 axioms of `native_decide` | the same three and 129 axioms of `native_decide` |
 
-There was no `sorry`, and `exists_projectiveResolution_baseChange` has the same axioms. The
+(The sizes of the unpacked folders, here and below, are as `du -sm` reports them.) There was
+no `sorry`, and `exists_projectiveResolution_baseChange` has the same axioms. The
 axioms of `native_decide` are one for each module of witnesses (143 and 124) and five for the
 other checks. Other jobs were running on the machine, so the times are upper bounds: on 4
 free cores an earlier check of `sl₅` took 24 minutes (86 CPU-minutes). The commands of
@@ -127,8 +129,8 @@ The result is `KLRW.Certificate.D4Omega1Computed.exists_projectiveResolution`, o
 
 The complex is written by the command `klrw_complex` of the case file (17 seconds; it is the
 output of `python3 -I scripts/klrw_complex.py --case D4_w1 --state "W1 V1 V2 V3 V4 V2 V1 W1"
---out FILE`), and the data by the solver (33 minutes on 4 cores; for a case of this size the script chooses
-the options `--orders non-violated-first --near-only --no-prune` itself):
+--out FILE`), and the data by the solver (33 minutes on 4 cores; for a case of this size the
+script chooses the options `--orders non-violated-first --near-only --no-prune` itself):
 
 ```
 python3 -I scripts/klrw_homotopy.py KLRW/Certificate/D4Omega1Computed/complex.json \
@@ -142,8 +144,9 @@ with `precompileModules = true`, on 4 cores: 125 modules, 25 minutes (86 CPU-min
 `sorry`. The axioms of `exists_projectiveResolution` and of
 `exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound` and
 129 axioms of `native_decide` (one for each of the 124 modules of witnesses, and five for the
-other checks). The check is faster than the one over `ℚ` (73 minutes) because the arithmetic
-is in `ℤ`. It is **not** part of the build or of CI.
+other checks). It took less time than the check over `ℚ` (73 minutes, 119 CPU-minutes), but
+the two were not measured under the same conditions: other jobs were running during that
+one. It is **not** part of the build or of CI.
 
 **To check it again.**
 
