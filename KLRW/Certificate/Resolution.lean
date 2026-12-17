@@ -256,7 +256,7 @@ lemma idem_zero_of_checkDegreeZero :
   have h := interp_eq_zero_of_isZero_normalize θ hid
   rw [RawElt.interp_sub, sub_eq_zero, RawElt.interp_singleton, one_smul,
     RawWord.interp_of_src_eq θ (M := ((𝕋).obj ⟨0, hpos⟩).toKLRWObject)
-      (obj_toList_of_check (hcert := hcert) ⟨0, hpos⟩).symm,
+      (cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert ⟨0, hpos⟩).symm,
     interpGens_of_toOps?_eq_some θ toOps?_nil, wordMorph_nil] at h
   exact h
 
@@ -373,7 +373,7 @@ noncomputable def RawCertificate.projectiveResolutionAt {facs : List (RawElt S V
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk (idemMorph θ X) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
-  (KLRWObject.toList_injective ((obj_toList_of_check (hcert := hcert)
+  (KLRWObject.toList_injective ((cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert
       ⟨0, length_pos_of_checkDegreeZero hdz⟩).trans hX.symm) :
     ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject = X) ▸
       cert.projectiveResolution hcert hdz hex
@@ -386,7 +386,8 @@ lemma RawCertificate.projectiveResolutionAt_complex {facs : List (RawElt S V num
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     (cert.projectiveResolutionAt hcert hdz hex hX).complex = leftChainComplex (𝕋) := by
   obtain rfl : ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject = X :=
-    KLRWObject.toList_injective ((obj_toList_of_check (hcert := hcert) _).trans hX.symm)
+    KLRWObject.toList_injective
+      ((cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert _).trans hX.symm)
   rfl
 
 end Exactness

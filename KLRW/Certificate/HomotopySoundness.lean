@@ -674,10 +674,6 @@ local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 
 variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 
-lemma obj_toList_of_check (a : (𝕋).ι) :
-    ((𝕋).obj a).toKLRWObject.toList = cert.summands[Fin.val (n := cert.summands.length) a].state :=
-  KLRWObject.toList_ofList _ (isValid_getElem (RawCertificate.check_eq_true_iff.1 hcert).1 a)
-
 /-- A checked homotopy has a checked entry for every basis element without dots. -/
 lemma exists_checkEntry (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopy θ P fuel cert hom = true) (a : (𝕋).ι)
@@ -687,7 +683,7 @@ lemma exists_checkEntry (hY : Y.toList = hom.state)
         (straightTable θ P fuel hom.state (hom.entries.map (·.word))) en = true := by
   have hv : i.1.2.map (·.val) ∈
       basisWords cert.summands[Fin.val (n := cert.summands.length) a].state hom.state := by
-    rw [← obj_toList_of_check, ← hY]
+    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
     exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
   simp only [checkStateHomotopy, checkEntries, Bool.and_eq_true, List.all_eq_true,
     List.mem_range] at hhom
@@ -716,7 +712,8 @@ lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawB
     obtain ⟨htgt, rfl⟩ := List.getElem?_eq_some_iff.1 hs
     obtain ⟨a, rfl⟩ : ∃ a : (𝕋).ι, Fin.val (n := cert.summands.length) a = tgt :=
       ⟨⟨tgt, htgt⟩, rfl⟩
-    rw [isBasisWord_iff_mem, ← obj_toList_of_check, ← hY, mem_basisWords_toList_iff] at hw
+    rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY,
+      mem_basisWords_toList_iff] at hw
     obtain ⟨w, hw, hn, hc, he⟩ := hw
     obtain ⟨ds, hds⟩ := exists_map_val_eq_of_forall_lt fun p hp =>
       (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1

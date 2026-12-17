@@ -434,6 +434,12 @@ lemma RawCertificate.toIdempotentSumComplex_obj_toList (a : Fin cert.summands.le
       cert.summands[a.1].state :=
   KLRWObject.toList_ofList _ (isValid_getElem hs a)
 
+lemma RawCertificate.toIdempotentSumComplexOfCheck_obj_toList (h : cert.check θ P fuel = true)
+    (a : (cert.toIdempotentSumComplexOfCheck θ P fuel h).ι) :
+    ((cert.toIdempotentSumComplexOfCheck θ P fuel h).obj a).toKLRWObject.toList =
+      cert.summands[Fin.val (n := cert.summands.length) a].state :=
+  cert.toIdempotentSumComplex_obj_toList θ P fuel _ _ _ a
+
 @[simp]
 lemma RawCertificate.toIdempotentSumComplex_idem_val (a : Fin cert.summands.length) :
     ((cert.toIdempotentSumComplex θ P fuel hs hc hr).idem a).val =

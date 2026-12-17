@@ -126,7 +126,7 @@ lemma exists_checkProj (hY : Y.toList = c.hom.state)
       c.checkProj θ P fuel cert.summands[Fin.val (n := cert.summands.length) a].hdeg e = true := by
   have hv : i.1.2.map (·.val) ∈
       basisWords cert.summands[Fin.val (n := cert.summands.length) a].state c.hom.state := by
-    rw [← obj_toList_of_check (hcert := hcert), ← hY]
+    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
     exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
   simp only [checkKoszulComparison, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   have h := hc.2 _ a.2
