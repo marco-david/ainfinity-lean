@@ -9,8 +9,9 @@ formalized?" that came up when reviewing `LEAN_BRIDGE.md` (repository
 
 *Status, 2026-12-17: the route of §5 is carried out for `sl₄ ω₂` in the build, and for
 `sl₅ ω₂` and `so₈ ω₁` (type `D₄`) outside the build.* The theorem for a case is
-`exists_projectiveResolution` (for example `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution`):
-the complex of projective left modules of the checked certificate is the complex of a
+`exists_projectiveResolution` (for example
+`KLRW.Certificate.Sl4Omega2.exists_projectiveResolution`): the complex of projective left
+modules of the checked certificate is the complex of a
 `CategoryTheory.ProjectiveResolution` of the left module `A e_X / A f A e_X` over the KLRW
 algebra, for the cup object `X`, with all parameters `1`, over `ℤ` (over `ℚ` for `D₄`). A
 second theorem, `exists_projectiveResolution_baseChange`, says the same over every commutative
@@ -282,7 +283,8 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
   * *Compiled checks.* `native_decide` runs the checker in the interpreter, because the modules
     are not compiled. With `precompileModules = true` for the library `KLRW` the same check
     takes 33 seconds instead of 140 (both witnesses; measured in a copy of the repository), and
-    the check of the certificate of `sl₅ ω₂` itself 23 seconds instead of 153. The price: Lake then compiles the C code of all
+    the check of the certificate of `sl₅ ω₂` itself 23 seconds instead of 153. The price: Lake
+    then compiles the C code of all
     imported modules, and the base files of `KLRW` import all of Mathlib, so this is 9000
     modules, 32 CPU-minutes and 0.6 GB once per machine and in every CI run without a cache.
     If the files of the checker imported only what they use (about 1800 modules of Mathlib),
