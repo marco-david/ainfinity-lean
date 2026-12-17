@@ -341,24 +341,17 @@ end Moves
 
 section Dots
 
-/-- A list is a permutation of the list that repeats each position as often as it occurs. -/
-lemma perm_flatMap_finRange_replicate_count {n : ℕ} (ds : List (Fin n)) :
-    ds.Perm ((List.finRange n).flatMap fun p => List.replicate (ds.count p) p) := by
-  refine List.perm_iff_count.mpr fun q => ?_
+/-- The number of occurrences of a position in the list that repeats each position `p` exactly
+`a p` times. -/
+lemma count_flatMap_finRange_replicate {n : ℕ} (a : Fin n → ℕ) (q : Fin n) :
+    ((List.finRange n).flatMap fun p => List.replicate (a p) p).count q = a q := by
   rw [List.count_flatMap, ← Fin.sum_univ_def]
   simp [List.count_replicate]
 
-omit [DecidableEq V] in
-/-- The word of dots `dotsWord a` is a list of dots. -/
-lemma dotsWord_eq_map (a : Fin P.numStrands → ℕ) :
-    dotsWord a =
-      ((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot := by
-  simp [dotsWord, List.map_flatMap, List.map_replicate]
-
-/-- Dots do not move the strands. -/
-@[simp] lemma strandGenSeqEnd_map_dot_append (M : KLRWObject P) (ds : List (Fin P.numStrands))
-    (w : List (StrandGenOp P)) : strandGenSeqEnd M (ds.map .dot ++ w) = strandGenSeqEnd M w := by
-  induction ds <;> simp_all
+/-- A list is a permutation of the list that repeats each position as often as it occurs. -/
+lemma perm_flatMap_finRange_replicate_count {n : ℕ} (ds : List (Fin n)) :
+    ds.Perm ((List.finRange n).flatMap fun p => List.replicate (ds.count p) p) :=
+  List.perm_iff_count.mpr fun q => (count_flatMap_finRange_replicate (ds.count ·) q).symm
 
 variable {θ : KLRWParams S Γ} (X : KLRWObject P)
 

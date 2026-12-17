@@ -43,13 +43,6 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (Y : KLRWObject P)
 
-/-- The number of occurrences of a position in the list that repeats each position `p` exactly
-`a p` times. -/
-lemma count_flatMap_finRange_replicate {n : ℕ} (a : Fin n → ℕ) (q : Fin n) :
-    ((List.finRange n).flatMap fun p => List.replicate (a p) p).count q = a q := by
-  rw [List.count_flatMap, ← Fin.sum_univ_def]
-  simp [List.count_replicate]
-
 /-- A word of dots on the straight strands of `Y` is the basis element with these dots. -/
 lemma wordMorph_map_dot_eq_normalMorph (ds : List (Fin P.numStrands)) :
     wordMorph θ Y (ds.map .dot) = normalMorph θ Y (fun p => ds.count p) [] := by
@@ -61,11 +54,6 @@ lemma normalMorph_nil_eq_wordMorph (a : Fin P.numStrands → ℕ) :
       (((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot) := by
   rw [wordMorph_map_dot_eq_normalMorph]
   simp only [count_flatMap_finRange_replicate]
-
-/-- A word of dots does not move the strands. -/
-lemma strandGenSeqEnd_map_dot (ds : List (Fin P.numStrands)) :
-    strandGenSeqEnd Y (ds.map .dot) = Y := by
-  simpa using strandGenSeqEnd_map_dot_append Y ds []
 
 /-- Monomials in the dots are endomorphisms of `Y`. -/
 lemma normalMorph_nil_mem_klrwHom (a : Fin P.numStrands → ℕ) :

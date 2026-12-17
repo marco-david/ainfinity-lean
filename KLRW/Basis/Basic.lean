@@ -84,7 +84,7 @@ lemma polyRepHom_normalMorph {X Y : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y) :
     polyRepHom θ X Y (normalMorph θ X i.1 i.2) =
       wordAction θ X (dotsWord i.1 ++ i.2.map .cross) :=
-  polyRepHom_wordMorph θ (by rw [dotsWord_eq_map, strandGenSeqEnd_map_dot_append]; exact hi.2.2.1)
+  polyRepHom_wordMorph θ (by rw [strandGenSeqEnd_dotsWord_append]; exact hi.2.2.1)
 
 /-- With a linear order on the labels: over a domain with nondegenerate parameters, the normal
 diagrams are linearly independent, because their operators are. -/

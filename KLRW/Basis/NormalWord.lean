@@ -130,6 +130,16 @@ lemma nil (hm : m ≤ n) : IsNormalWord m ([] : List (Fin (n - 1))) := by
   | zero => exact zero
   | succ m ih => simpa using succ m le_rfl hm (ih (Nat.le_of_succ_le hm))
 
+lemma eq_nil_of_zero (h : IsNormalWord 0 v) : v = [] := by
+  cases h
+  rfl
+
+/-- A normal word on `m + 1` strands is a cycle word followed by a normal word on `m` strands. -/
+lemma exists_cycleWord_append (h : IsNormalWord (m + 1) v) :
+    ∃ j w, j ≤ m ∧ m < n ∧ IsNormalWord m w ∧ v = cycleWord j m ++ w := by
+  cases h with
+  | succ j hj hm hw => exact ⟨j, _, hj, hm, hw, rfl⟩
+
 end IsNormalWord
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
@@ -139,6 +149,28 @@ variable {S : Type*} [CommRing S]
 /-- The word of dots $y^a$: `a p` dots on the strand at position `p`, for each position. -/
 def dotsWord (a : Fin P.numStrands → ℕ) : List (StrandGenOp P) :=
   (List.finRange P.numStrands).flatMap fun p => List.replicate (a p) (.dot p)
+
+omit [DecidableEq V] in
+/-- The word of dots `dotsWord a` is a list of dots. -/
+lemma dotsWord_eq_map (a : Fin P.numStrands → ℕ) :
+    dotsWord a =
+      ((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot := by
+  simp [dotsWord, List.map_flatMap, List.map_replicate]
+
+/-- Dots do not move the strands. -/
+@[simp] lemma strandGenSeqEnd_map_dot_append (M : KLRWObject P) (ds : List (Fin P.numStrands))
+    (w : List (StrandGenOp P)) : strandGenSeqEnd M (ds.map .dot ++ w) = strandGenSeqEnd M w := by
+  induction ds <;> simp_all
+
+/-- A word of dots does not move the strands. -/
+lemma strandGenSeqEnd_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
+    strandGenSeqEnd M (ds.map .dot) = M := by
+  simpa using strandGenSeqEnd_map_dot_append M ds []
+
+/-- The word of dots `dotsWord a` does not move the strands. -/
+@[simp] lemma strandGenSeqEnd_dotsWord_append (M : KLRWObject P) (a : Fin P.numStrands → ℕ)
+    (w : List (StrandGenOp P)) : strandGenSeqEnd M (dotsWord a ++ w) = strandGenSeqEnd M w := by
+  rw [dotsWord_eq_map, strandGenSeqEnd_map_dot_append]
 
 /-- The element $y^a ψ_v e_X$ of the KLRW algebra: the crossings of the word `v` applied to the
 object `X`, followed by `a p` dots on the strand at position `p`, for each position. -/
@@ -159,6 +191,24 @@ def KLRWObject.IsCrossable (X : KLRWObject P) : List (Fin (P.numStrands - 1)) �
     X.IsCrossable (k :: v) ↔
       X.IsCrossable v ∧ ¬ (strandGenSeqEnd X (v.map .cross)).BothRed k :=
   Iff.rfl
+
+/-- `u ++ v` is crossable from `X` if and only if `v` is, and `u` is crossable from the object
+that `v` leads to. -/
+lemma KLRWObject.isCrossable_append (X : KLRWObject P) (u v : List (Fin (P.numStrands - 1))) :
+    X.IsCrossable (u ++ v) ↔
+      X.IsCrossable v ∧ (strandGenSeqEnd X (v.map .cross)).IsCrossable u := by
+  induction u with
+  | nil => simp
+  | cons k u ih =>
+    have hend : strandGenSeqEnd X ((u ++ v).map .cross) =
+        strandGenSeqEnd (strandGenSeqEnd X (v.map .cross)) (u.map .cross) := by
+      rw [List.map_append, strandGenSeqEnd_append]
+    rw [List.cons_append, KLRWObject.isCrossable_cons, KLRWObject.isCrossable_cons, ih, hend,
+      and_assoc]
+
+lemma KLRWObject.isCrossable_of_append {X : KLRWObject P}
+    {u v : List (Fin (P.numStrands - 1))} (h : X.IsCrossable (u ++ v)) : X.IsCrossable v :=
+  ((X.isCrossable_append u v).mp h).1
 
 /-- The indices `(a, v)` of the basis elements $y^a ψ_v e_X$ of the morphisms from `X` to `Y`:
 `v` is a normal word that never crosses two red strands and takes `X` to `Y`, and `a` puts no

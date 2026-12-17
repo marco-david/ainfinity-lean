@@ -94,10 +94,6 @@ variable {σ S : Type*} [CommRing S]
     rename γ f = 0 ↔ f = 0 :=
   map_eq_zero_iff _ (rename_injective _ γ.injective)
 
-@[simp] lemma rename_inv_rename (γ : Equiv.Perm σ) (f : MvPolynomial σ S) :
-    rename ⇑γ⁻¹ (rename γ f) = f := by
-  rw [rename_rename, ← Equiv.Perm.coe_mul, inv_mul_cancel, Equiv.Perm.coe_one, rename_id_apply]
-
 lemma ne_zero_of_mul_add_mul_rename_ne_zero {a b x y : MvPolynomial σ S} {γ : Equiv.Perm σ}
     (h : a * x + b * rename γ y ≠ 0) (hx : x = 0) : y ≠ 0 :=
   fun hy => h (by simp [hx, hy])
@@ -106,7 +102,7 @@ lemma ne_zero_of_mul_add_mul_rename_ne_zero {a b x y : MvPolynomial σ S} {γ : 
 lemma sum_rename_inv_mul_eq_zero {ι : Type*} {s : Finset ι} (γ : Equiv.Perm σ)
     {A B c : ι → MvPolynomial σ S} (h : ∑ i ∈ s, A i * (B i * rename γ (c i)) = 0) :
     ∑ i ∈ s, rename ⇑γ⁻¹ (A i * B i) * c i = 0 := by
-  simpa [map_sum, mul_assoc] using congrArg (rename ⇑γ⁻¹) h
+  simpa [map_sum, mul_assoc, rename_leftInverse γ.left_inv _] using congrArg (rename ⇑γ⁻¹) h
 
 end Rename
 
@@ -175,40 +171,8 @@ lemma sum_filter_rename_inv_mul_eq_zero (hm : m < n) {j₀ : ℕ} (hj₀ : j₀ 
 
 end Fibre
 
-/-! ## Normal words -/
-
-lemma IsNormalWord.eq_nil_of_zero {n : ℕ} {v : List (Fin (n - 1))} (h : IsNormalWord 0 v) :
-    v = [] := by
-  cases h
-  rfl
-
-/-- A normal word on `m + 1` strands is a cycle word followed by a normal word on `m` strands. -/
-lemma IsNormalWord.exists_cycleWord_append {n m : ℕ} {w : List (Fin (n - 1))}
-    (h : IsNormalWord (m + 1) w) :
-    ∃ j v, j ≤ m ∧ m < n ∧ IsNormalWord m v ∧ w = cycleWord j m ++ v := by
-  cases h with
-  | succ j hj hm hv => exact ⟨j, _, hj, hm, hv, rfl⟩
-
 variable {V : Type*} [LinearOrder V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {S : Type*}
   [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
-
-/-- `u ++ v` is crossable from `X` if and only if `v` is, and `u` is crossable from the object
-that `v` leads to. -/
-lemma KLRWObject.isCrossable_append (X : KLRWObject P) (u v : List (Fin (P.numStrands - 1))) :
-    X.IsCrossable (u ++ v) ↔
-      X.IsCrossable v ∧ (strandGenSeqEnd X (v.map .cross)).IsCrossable u := by
-  induction u with
-  | nil => simp
-  | cons k u ih =>
-    have hend : strandGenSeqEnd X ((u ++ v).map .cross) =
-        strandGenSeqEnd (strandGenSeqEnd X (v.map .cross)) (u.map .cross) := by
-      rw [List.map_append, strandGenSeqEnd_append]
-    rw [List.cons_append, KLRWObject.isCrossable_cons, KLRWObject.isCrossable_cons, ih, hend,
-      and_assoc]
-
-lemma KLRWObject.isCrossable_of_append {X : KLRWObject P}
-    {u v : List (Fin (P.numStrands - 1))} (h : X.IsCrossable (u ++ v)) : X.IsCrossable v :=
-  ((X.isCrossable_append u v).mp h).1
 
 /-! ## Expansions of words of crossings -/
 
@@ -369,41 +333,19 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
 
 /-! ## Dots -/
 
-/-- Dots do not move the strands. -/
-lemma strandGenSeqEnd_flatMap_replicate_dot (M : KLRWObject P) (a : Fin P.numStrands → ℕ)
-    (l : List (Fin P.numStrands)) :
-    strandGenSeqEnd M (l.flatMap fun p => List.replicate (a p) (.dot p)) = M := by
-  induction l with
-  | nil => rfl
-  | cons p l ih => rw [List.flatMap_cons, strandGenSeqEnd_append, ih, strandGenSeqEnd_replicate_dot]
-
-/-- `k` dots on a strand multiply by the `k`-th power of its variable (if the strand is red,
-`k = 0`). -/
-lemma wordAction_replicate_dot_of_red_eq_zero (M : KLRWObject P) {p : Fin P.numStrands} {k : ℕ}
-    (h : (M.strandSeq p).color = .red → k = 0) (f : MvPolynomial (Fin P.numStrands) S) :
-    wordAction θ M (List.replicate k (.dot p)) f = X p ^ k * f := by
-  rcases hd : M.strandSeq p with i | r
-  · induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [List.replicate_succ, wordAction_cons, strandGenSeqEnd_replicate_dot, LinearMap.comp_apply,
-        ih fun h' => by simp [hd] at h', opAction_dot, hd, dotOp_black, pow_succ, mul_assoc,
-        mul_left_comm]
-  · obtain rfl := h (by simp [hd])
-    simp
-
-/-- The word of dots `dotsWord a` multiplies by the monomial `∏ p, X p ^ a p`. -/
-lemma wordAction_flatMap_replicate_dot (M : KLRWObject P) {a : Fin P.numStrands → ℕ}
-    (ha : ∀ p, (M.strandSeq p).color = .red → a p = 0) (l : List (Fin P.numStrands))
-    (f : MvPolynomial (Fin P.numStrands) S) :
-    wordAction θ M (l.flatMap fun p => List.replicate (a p) (.dot p)) f =
-      (l.map fun p => X p ^ a p).prod * f := by
-  induction l with
+/-- A word of dots on black strands multiplies by the product of their variables. -/
+lemma wordAction_map_dot (M : KLRWObject P) {ds : List (Fin P.numStrands)}
+    (h : ∀ p ∈ ds, (M.strandSeq p).color ≠ .red) (f : MvPolynomial (Fin P.numStrands) S) :
+    wordAction θ M (ds.map .dot) f = (ds.map X).prod * f := by
+  induction ds with
   | nil => simp
-  | cons p l ih =>
-    rw [List.flatMap_cons, wordAction_append, strandGenSeqEnd_flatMap_replicate_dot,
-      LinearMap.comp_apply, ih, wordAction_replicate_dot_of_red_eq_zero θ M (ha p),
-      List.map_cons, List.prod_cons, mul_assoc]
+  | cons p ds ih =>
+    rw [List.map_cons, wordAction_cons, strandGenSeqEnd_map_dot, LinearMap.comp_apply,
+      ih fun q hq => h q (List.mem_cons_of_mem p hq), opAction_dot, List.map_cons, List.prod_cons,
+      mul_assoc]
+    rcases hp : M.strandSeq p with i | m
+    · rfl
+    · simp [hp] at h
 
 /-- The operator of `y^a ψ_v`, for `a` vanishing on the red strands of the target of `v`. -/
 lemma wordAction_dotsWord_append {M Y : KLRWObject P} {v : List (Fin (P.numStrands - 1))}
@@ -411,8 +353,11 @@ lemma wordAction_dotsWord_append {M Y : KLRWObject P} {v : List (Fin (P.numStran
     (ha : ∀ p, (Y.strandSeq p).color = .red → a p = 0) (f : MvPolynomial (Fin P.numStrands) S) :
     wordAction θ M (dotsWord a ++ v.map .cross) f =
       monomial (Finsupp.equivFunOnFinite.symm a) 1 * wordAction θ M (v.map .cross) f := by
-  rw [wordAction_append, hY, LinearMap.comp_apply, dotsWord,
-    wordAction_flatMap_replicate_dot θ Y ha, ← Fin.prod_univ_def, ← prod_X_pow_eq_monomial]
+  rw [wordAction_append, hY, LinearMap.comp_apply, dotsWord_eq_map, wordAction_map_dot θ Y
+    (by simpa [List.mem_flatMap] using fun p hp => mt (ha p) hp)]
+  simp only [List.flatMap_def, List.map_flatten, List.map_map, Function.comp_def,
+    List.map_replicate, List.prod_flatten, List.prod_replicate, ← Fin.prod_univ_def]
+  rw [← prod_X_pow_eq_monomial]
   congr 1
   exact (Finset.prod_subset (Finset.subset_univ _) fun p _ hp => by simp_all).symm
 

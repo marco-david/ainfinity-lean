@@ -398,7 +398,7 @@ lemma idemMorph_mul_mem_span_image {X Y : KLRWObject P} {x : KLRWAlg θ P}
     rw [← wordMorph_nil θ Y, normalMorph]
     by_cases hY : strandGenSeqEnd X (dotsWord a ++ v.map .cross) = Y
     · rw [wordMorph_mul_wordMorph θ X Y hY, List.nil_append, ← normalMorph]
-      rw [dotsWord_eq_map, strandGenSeqEnd_map_dot_append] at hY
+      rw [strandGenSeqEnd_dotsWord_append] at hY
       exact normalMorph_mem_span_image θ a hv hY
     · rw [wordMorph_mul_wordMorph_of_ne θ X Y hY]
       exact zero_mem _
@@ -427,7 +427,7 @@ theorem normalMorph_mem_klrwHom {X Y : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
     (hi : i ∈ normalIndexSet X Y) : normalMorph θ X i.1 i.2 ∈ klrwHom θ X Y := by
   have hend : strandGenSeqEnd X (dotsWord i.1 ++ i.2.map .cross) = Y := by
-    rw [dotsWord_eq_map, strandGenSeqEnd_map_dot_append, hi.2.2.1]
+    rw [strandGenSeqEnd_dotsWord_append, hi.2.2.1]
   exact hend ▸ wordMorph_mem_klrwHom θ X _
 
 /-- **Spanning half of the basis theorem.** The morphisms from `X` to `Y` are the span of the
