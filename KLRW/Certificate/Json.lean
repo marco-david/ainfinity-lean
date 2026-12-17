@@ -16,9 +16,9 @@ homotopy or a comparison with the Koszul complex), the reductions of the other s
 (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by `scripts/klrw_homotopy.py`, and
 written as JSON. This file reads them. The reader is not trusted and nothing is proved about it:
 the data it returns is checked by `KLRW.Certificate.checkStateWitness`,
-`KLRW.Certificate.checkStateReduction` and `KLRW.Certificate.checkDegreeZero`, and the states of
-the data that was read have to cover all states. Data that cannot be read gives the empty list,
-which fails these checks.
+`KLRW.Certificate.checkStateReductionChain` and `KLRW.Certificate.checkDegreeZero`, and the
+states of the data that was read have to cover all states. Data that cannot be read gives the
+empty list, which fails these checks.
 
 ## Format of the witnesses
 
@@ -45,7 +45,8 @@ position `p`.
 ## Format of the reductions
 
 A file is an object with a field `"reductions"`, a list of pairs `[strands, elt]`: a state, and
-a raw element in the format of the factorizations.
+a raw element in the format of the factorizations. The order of the list matters: the reductions
+are checked as a chain (`KLRW.Certificate.checkStateReductionChain`).
 -/
 
 @[expose] public section

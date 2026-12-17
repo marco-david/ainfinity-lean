@@ -46,13 +46,16 @@ and neither does `--homology`, which reports the ranks of the homology at the st
 not contractible.
 
 `--reduce` (with `--all`) computes witnesses only at a set B of base states.  For every other
-state Y it finds e_Y = sum_i c_i (v_i ; u_i), with v_i : Y -> Z_i and u_i : Z_i -> Y and Z_i in
-B, by integer linear algebra in degree 0 of e_Y A e_Y: kind A when every Z_i has a contracting
-homotopy, kind E (only for Y not violated) when some Z_i only has a Koszul comparison.  B is chosen
-greedily over several orderings of the states (closure under factorizations, which compose,
-then pruning), and the smallest is kept.  `reductions.json` holds `[strands, ELT]` for every
-non-base state, `ELT` a list of terms `[coeff, strands, gens]` (gens in Lean list order:
-crossing k -> k, dot p -> -(p + 1)).  `--reduce-estimate` runs only the selection, from the
+state Y it finds e_Y = sum_i c_i (v_i ; u_i), with v_i : Y -> Z_i and u_i : Z_i -> Y, by integer
+linear algebra in degree 0 of e_Y A e_Y, where the Z_i are base states or states that were
+reduced before: kind A when the complex is acyclic at every Z_i (a base state with a contracting
+homotopy, or a state of kind A), kind E (only for Y not violated) otherwise.  B is chosen
+greedily over several orderings of the states (closure under these steps, then pruning), and
+the smallest is kept.  `reductions.json` holds `[strands, ELT]` for every state outside B, in an
+order in which every step goes through B and earlier states (the Lean check is a chain), `ELT`
+a list of terms `[coeff, strands, gens]` (gens in Lean list order: crossing k -> k, dot p ->
+-(p + 1)).  The steps are short (often one double crossing); composed into factorizations
+through B alone they have up to a thousand terms at 8 strands.  `--reduce-estimate` runs only the selection, from the
 algebra alone, counting every state outside the free-crossing class of the first state as
 acyclic.
 
@@ -1172,6 +1175,20 @@ def factor_by_bigon(cert, a, x):
     return None
 
 
+def factor_by_identity(cert, a, x):
+    """`(sum_i c_i v_i ; u_i) ; x` for a factorization of the identity of X_a through violated
+    states near X_a (`Reducer.factor`), or None."""
+    src = cert.states[a]
+    f = Reducer(cert).factor(src, {z for z in all_states(src) if is_violated(z)}, 2, False)
+    if f is None:
+        return None
+    y = defaultdict(int)
+    for c, v, u, _ in f[0]:
+        for (s, ops), cx in x.items():
+            y[(s, v + u + tuple(ops))] += c * cx
+    return elt_to_int(y), 'identity through violated states (%s)' % f[1]
+
+
 def hom_basis(cert, x_st, z_st, max_deg):
     """Time-order words `y^e psi_w` from `x_st` to `z_st` (conormal basis) of degree at most
     `max_deg`, with their degrees."""
@@ -1213,7 +1230,10 @@ def factor_general(cert, a, x, deg):
 
 def factorizations(cert, force_general=False):
     """For every summand of hdeg 1 at a non-violated state: (a, element, method) or
-    (a, None, failure).  Every element is verified: same normal form as the entry of the
+    (a, None, failure).  Tried in this order: a double crossing through a violated state that
+    is the identity, a factorization of the identity of the state through violated states
+    nearby, and a general solve (which is only feasible for few strands).  Every element is
+    verified: same normal form as the entry of the
     differential to summand 0, and every word passes through a violated state."""
     out = []
     for a in range(cert.size):
@@ -1227,6 +1247,8 @@ def factorizations(cert, force_general=False):
         degs = {ops_degree(cert, s, ops) for (s, ops) in x}
         assert len(degs) <= 1, 'inhomogeneous entry'
         found = None if force_general else factor_by_bigon(cert, a, x)
+        if found is None and x and not force_general:
+            found = factor_by_identity(cert, a, x)
         if found is None:
             if not x:
                 found = ({}, 'zero entry')
@@ -1435,8 +1457,8 @@ def state_orders(states, seeds=(0, 1, 2)):
 
 class Selection:
     """Selection of base states.  A state is *resolved* when its identity factors through
-    resolved states (or it is a base state); since factorizations compose, it then factors
-    through base states.  Resolved acyclically (kind A): through acyclic resolved states, the
+    resolved states (or it is a base state): its *step*.  The steps are not composed; the Lean
+    check follows them in the order of `chain`.  Resolved acyclically (kind A): through acyclic resolved states, the
     base states with a homotopy being acyclic.  Resolved exactly (kind E): the state is not
     violated and factors through any resolved states.  A state whose resolution is exact can
     later be upgraded to acyclic."""
@@ -1538,32 +1560,52 @@ class Selection:
                 return False
         return True
 
-    def expand(self, y, memo=None):
-        """The factorization of e_y through base states, by composing the resolution steps:
-        a dict (v, u) -> coeff with v from y to a base state and u back."""
-        memo = {} if memo is None else memo
-        if y not in memo:
-            out = defaultdict(int)
-            for c, v, u, z in self.steps[y][1]:
-                if z in self.base:
-                    out[(v, u)] += c
+    def chain(self):
+        """The states that are not base states, in an order in which the step of every state
+        goes through base states and earlier states only (depth first along the steps)."""
+        order, mark = [], {}
+
+        def through(y):
+            return iter(sorted({z for _, _, _, z in self.steps[y][1]}))
+
+        for y0 in self.states:
+            if y0 in self.base or y0 in mark:
+                continue
+            mark[y0], stack = 0, [(y0, through(y0))]
+            while stack:
+                y, it = stack[-1]
+                for z in it:
+                    if z in self.base or mark.get(z) == 1:
+                        continue
+                    assert z not in mark, 'the steps of the reductions form a cycle'
+                    mark[z] = 0
+                    stack.append((z, through(z)))
+                    break
                 else:
-                    for (v2, u2), c2 in self.expand(z, memo).items():
-                        out[(v + v2, u2 + u)] += c * c2
-            memo[y] = {k: c for k, c in out.items() if c}
-        return memo[y]
+                    mark[y] = 1
+                    order.append(y)
+                    stack.pop()
+        return order
 
     def reductions(self):
-        """state -> (kind, terms (c, word), method) for every non-base state, verified."""
-        memo, out = {}, {}
-        for y in self.states:
-            if y in self.base:
-                continue
+        """state -> (kind, terms (c, word), method) for every state that is not a base state,
+        in the order of `chain`, verified: the step of a state of kind A goes through base
+        states with a homotopy and earlier states of kind A, the step of a state of kind E
+        through any base states and earlier states."""
+        out = {}
+        acyc = {z for z, k in self.base.items() if k == 'homotopy'}
+        done = set(self.base)
+        for y in self.chain():
             kind = self.steps[y][0]
-            terms = sorted((c, v + u) for (v, u), c in self.expand(y, memo).items())
-            allowed = {z for z, k in self.base.items() if kind == 'E' or k == 'homotopy'}
-            self.reducer.verify(y, terms, allowed)
+            acc = defaultdict(int)
+            for c, v, u, _ in self.steps[y][1]:
+                acc[v + u] += c
+            terms = sorted((c, w) for w, c in acc.items() if c)
+            self.reducer.verify(y, terms, acyc if kind == 'A' else done)
             out[y] = (kind, terms, self.steps[y][2])
+            done.add(y)
+            if kind == 'A':
+                acyc.add(y)
         return out
 
 
@@ -1596,18 +1638,16 @@ def choose_base(reducer, states, kind_of, orders, near=2, full=True, prune=True,
     return best[1], best[2], table
 
 
-def reductions_json(states, reds):
-    out = []
-    for y in states:
-        if y in reds:
-            out.append([strands_json(y), sorted([c, strands_json(y), lean_gens(ops)]
-                                                for c, ops in reds[y][1])])
-    return out
+def reductions_json(reds):
+    """The reductions in the order of `reds` (the order of the chain, which the Lean check
+    follows)."""
+    return [[strands_json(y), sorted([c, strands_json(y), lean_gens(ops)] for c, ops in r[1])]
+            for y, r in reds.items()]
 
 
-def write_reductions(path, states, reds):
+def write_reductions(path, reds):
     with open(path, 'w') as f:
-        json.dump(dict(reductions=reductions_json(states, reds)), f, separators=(',', ':'),
+        json.dump(dict(reductions=reductions_json(reds)), f, separators=(',', ':'),
                   sort_keys=True)
         f.write('\n')
 
@@ -1799,8 +1839,16 @@ def file_digest(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def lean_states_module(prefix, structure, title, nverts, nred, j, digest):
-    """The Lean module that reads `states_NNN.json` and checks its witnesses."""
+def lean_state_list(states):
+    """A Lean list of states, one state on each line."""
+    if not states:
+        return '  []'
+    return '  [' + ',\n   '.join(lean_state(y) for y in states) + ']'
+
+
+def lean_states_module(prefix, structure, title, nverts, nred, j, digest, states, acyclic):
+    """The Lean module that reads `states_NNN.json` and checks its witnesses; `states` and
+    `acyclic` are the states of the witnesses and of those that are homotopies."""
     name, data = 'States%03d' % j, 'states_%03d.json' % j
     return LEAN_HEADER + """
 public import KLRW.Certificate.Json
@@ -1814,7 +1862,8 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_homotopy.py`. The witness
 at these states (contracting homotopies, or comparisons with the Koszul complex) are read from
 the file `{data}`, next to this file, and checked in compiled code (`native_decide`): **the
 theorem of this file depends on an axiom that `native_decide` adds for it**, that is, on the
-correctness of the Lean compiler.
+correctness of the Lean compiler. The states of the witnesses are also listed here (`states`,
+`acyclic`), so that the module `Resolution` does not have to read the data again.
 
 Lake does not track the data file. Its SHA-256 hash at the time of generation is recorded here,
 so that this module is rebuilt when the data is regenerated:
@@ -1824,6 +1873,8 @@ so that this module is rebuilt when the data is regenerated:
 @[expose] public section
 
 namespace {prefix}.{name}
+
+open KLRW
 
 /-- The witnesses of exactness at the states of `{data}`. -/
 def witnesses : List (RawStateWitness ℤ (Fin {nverts}) {nred}) :=
@@ -1835,9 +1886,27 @@ theorem all_checkStateWitness_witnesses :
     witnesses.all (checkStateWitness paramsOne {structure} fuel cert) = true := by
   native_decide
 
+/-- The states of the witnesses. -/
+def states : List (List (StrandData (Fin {nverts}) {nred})) :=
+{states}
+
+/-- The states of the witnesses that are contracting homotopies. -/
+def acyclic : List (List (StrandData (Fin {nverts}) {nred})) :=
+{acyclic}
+
+/-- The list `states` is the list of the states of the witnesses. This is a compiled
+evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem map_state_witnesses : witnesses.map (·.state) = states := by native_decide
+
+/-- The list `acyclic` is the list of the states of the witnesses that are contracting
+homotopies. This is a compiled evaluation: it depends on an axiom that `native_decide` adds for
+it. -/
+theorem acyclicStates_witnesses : acyclicStates witnesses = acyclic := by native_decide
+
 end {prefix}.{name}
 """.format(prefix=prefix, structure=structure, title=title, data=data, name=name,
-           nverts=nverts, nred=nred, digest=digest)
+           nverts=nverts, nred=nred, digest=digest, states=lean_state_list(states),
+           acyclic=lean_state_list(acyclic))
 
 
 def lean_resolution_module(prefix, structure, title, nverts, nred, first_state, nchunks, nstates,
@@ -1847,6 +1916,13 @@ def lean_resolution_module(prefix, structure, title, nverts, nred, first_state, 
     chunks = c2l.wrap('  [' + ', '.join('States%03d.witnesses' % j for j in range(nchunks)) + ']')
     thms = ',\n    '.join('List.all_eq_true.1 States%03d.all_checkStateWitness_witnesses w hw' % j
                           for j in range(nchunks))
+
+    def names(fmt, indent='    '):
+        return c2l.wrap(indent + ', '.join(fmt % j for j in range(nchunks)))
+
+    # `rfl | rfl | ...`, 12 on each line
+    rfls = ' |\n    '.join(' | '.join(['rfl'] * len(range(j, min(j + 12, nchunks))))
+                           for j in range(0, nchunks, 12))
     return LEAN_HEADER + """
 {imports}
 meta import KLRW.Certificate.Json
@@ -1866,11 +1942,12 @@ quotient of `A` by the two-sided ideal of `f`.
 There are {nstates} states. The witnesses of exactness (contracting homotopies, or comparisons
 with the Koszul complex) are given at {nbase} base states only (in the modules `States000`,
 ...). At every other state, the file `reductions.json` gives a factorization of the identity
-through base states (`KLRW/Certificate/StateReduction.lean`).
+through base states and states that come earlier in the file
+(`KLRW/Certificate/StateReduction.lean`).
 
 The proof evaluates, in compiled code (`native_decide`), the check `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the checks of the witnesses, the checks of the
-reductions, and the test that the states of the witnesses and of the reductions are all the
+factorizations of `factorizations.json`), the checks of the witnesses, the check of the chain
+of reductions, and the test that the states of the witnesses and of the reductions are all the
 states. **So `isExactAt_cert` and `projectiveResolution` depend on the axioms that
 `native_decide` adds for these evaluations**, that is, on the correctness of the Lean
 compiler.
@@ -1930,17 +2007,41 @@ theorem checkStateWitness_of_mem_witnesses :
   rcases hws with {rfls}
   exacts [{thms}]
 
-/-- Every reduction passes `checkStateReduction`, through the base states. This is a compiled
-evaluation: it depends on an axiom that `native_decide` adds for it. -/
-theorem all_checkStateReduction_reductions :
-    reductions.all (checkStateReduction paramsOne {structure} fuel (acyclicStates witnesses)
-      (witnesses.map (·.state))) = true := by
+/-- The base states: the states of the witnesses. -/
+def baseStates : List (List (StrandData (Fin {nverts}) {nred})) :=
+  List.flatten
+{state_chunks}
+
+/-- The base states with a contracting homotopy. -/
+def acyclicBaseStates : List (List (StrandData (Fin {nverts}) {nred})) :=
+  List.flatten
+{acyclic_chunks}
+
+/-- The states of the witnesses are the base states. This depends on the `native_decide` axioms
+of the modules `States000`, .... -/
+theorem map_state_witnesses : witnesses.map (·.state) = baseStates := by
+  simp only [witnesses, witnessChunks, baseStates, List.map_flatten, List.map_cons, List.map_nil,
+{state_thms}]
+
+/-- The states of the witnesses that are contracting homotopies are the base states with a
+contracting homotopy. This depends on the `native_decide` axioms of the modules `States000`,
+.... -/
+theorem acyclicStates_witnesses : acyclicStates witnesses = acyclicBaseStates := by
+  simp only [witnesses, witnessChunks, acyclicBaseStates, acyclicStates_flatten, List.map_cons,
+    List.map_nil,
+{acyclic_thms}]
+
+/-- The chain of reductions passes `checkStateReductionChain`, starting from the base states.
+This is a compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem checkStateReductionChain_reductions :
+    checkStateReductionChain paramsOne {structure} fuel (Std.HashSet.ofList acyclicBaseStates)
+      (Std.HashSet.ofList baseStates) reductions = true := by
   native_decide
 
-/-- Every state with the strands of `cupState` has a witness or a reduction. This is a compiled
-evaluation: it depends on an axiom that `native_decide` adds for it. -/
-theorem all_allStates_witnesses_reductions : ((allStates {structure} cupState).all fun s =>
-    (witnesses.map (·.state)).contains s || (reductions.map (·.state)).contains s) = true := by
+/-- Every state with the strands of `cupState` is a base state or has a reduction. This is a
+compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem coversAllStates_baseStates_reductions :
+    coversAllStates {structure} cupState (baseStates ++ reductions.map (·.state)) = true := by
   native_decide
 
 /-- The complexes of morphisms from all objects into the complex of the certificate are exact
@@ -1948,8 +2049,9 @@ in positive degrees, and in degree `0` at the violated objects. This depends on 
 axioms (see the module docstring). -/
 theorem isExactAt_cert (Y : KLRWObject {structure}) : cert.IsExactAt check_cert Y :=
   isExactAt_of_checkStateReductions check_cert checkStateWitness_of_mem_witnesses
-    (List.all_eq_true.1 all_checkStateReduction_reductions) isValid_cupState
-    all_allStates_witnesses_reductions Y
+    (by rw [acyclicStates_witnesses, map_state_witnesses]
+        exact checkStateReductionChain_reductions) isValid_cupState
+    (by rw [map_state_witnesses]; exact coversAllStates_baseStates_reductions) Y
 
 /-- **The projective resolution of the certificate for {title}.** The complex of projective
 left modules of the certificate is a projective resolution of the left ideal generated by `e_X`
@@ -1976,7 +2078,11 @@ end {prefix}
            imports='\n'.join('public import ' + m for m in mods),
            meta_imports='\n'.join('meta import ' + m for m in mods),
            state=lean_state(first_state), chunks=chunks, thms=thms, nstates=nstates,
-           nbase=nbase, rfls=' | '.join(['rfl'] * nchunks),
+           nbase=nbase, rfls=rfls,
+           state_chunks=names('States%03d.states', '    [') + ']',
+           acyclic_chunks=names('States%03d.acyclic', '    [') + ']',
+           state_thms=names('States%03d.map_state_witnesses'),
+           acyclic_thms=names('States%03d.acyclicStates_witnesses'),
            digest_fac=digests[0], digest_red=digests[1])
 
 
@@ -1991,9 +2097,18 @@ def write_lean_modules(directory, prefix, structure, title, nverts, cert, nchunk
             os.remove(os.path.join(directory, name))
             print('removed stale %s' % name)
     for j in range(nchunks):
-        digest = file_digest(os.path.join(directory, 'states_%03d.json' % j))
+        path = os.path.join(directory, 'states_%03d.json' % j)
+        with open(path) as f:
+            chunk = [(tuple(('r', -q - 1) if q < 0 else ('b', q + 1) for q in r['strands']),
+                      r['kind']) for r in json.load(f)['states']]
+        # the Lean reader lists the homotopies of a file first, then its comparisons
+        acyclic = [y for y, k in chunk if k == 'homotopy']
+        text = lean_states_module(prefix, structure, title, nverts, nred, j, file_digest(path),
+                                  acyclic + [y for y, k in chunk if k != 'homotopy'], acyclic)
+        for ln in text.split('\n'):
+            assert len(ln) <= 100, 'line too long: ' + ln
         with open(os.path.join(directory, 'States%03d.lean' % j), 'w') as f:
-            f.write(lean_states_module(prefix, structure, title, nverts, nred, j, digest))
+            f.write(text)
     digests = [file_digest(os.path.join(directory, name))
                for name in ('factorizations.json', 'reductions.json')]
     text = lean_resolution_module(prefix, structure, title, nverts, nred, cert.states[0],
@@ -2115,14 +2230,14 @@ def reduce_main(ap, args, cert):
         max(len(o) for r in reds.values() for _, o in r[1]), time.time() - t0))
     source = os.path.basename(args.json)
     if args.reductions:
-        write_reductions(args.reductions, states, reds)
+        write_reductions(args.reductions, reds)
     if args.json_out:
         write_json(args.json_out, source, [data(y) for y in base])
     if args.json_dir:
         os.makedirs(args.json_dir, exist_ok=True)
         write_factorizations(os.path.join(args.json_dir, 'factorizations.json'),
                              factorizations(cert))
-        write_reductions(os.path.join(args.json_dir, 'reductions.json'), states, reds)
+        write_reductions(os.path.join(args.json_dir, 'reductions.json'), reds)
         for j in range(0, len(base), args.chunk):
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
                        source, [data(y) for y in base[j:j + args.chunk]])
@@ -2131,8 +2246,8 @@ def reduce_main(ap, args, cert):
     if args.summary:
         summ = dict(orderings=[list(t) for t in table],
                     base=[[state_str(y), sel.base[y]] for y in base],
-                    reductions=[[state_str(y), reds[y][0], len(reds[y][1]), reds[y][2]]
-                                for y in states if y in reds],
+                    reductions=[[state_str(y), r[0], len(r[1]), r[2]]
+                                for y, r in reds.items()],
                     witnesses=[results[y][0] for y in base])
         json.dump(summ, open(args.summary, 'w'), indent=1)
     shutil.rmtree(spill)
@@ -2249,7 +2364,7 @@ def main():
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
                        source, results[j:j + args.chunk])
         if args.all:
-            write_reductions(os.path.join(args.json_dir, 'reductions.json'), states, {})
+            write_reductions(os.path.join(args.json_dir, 'reductions.json'), {})
         if args.lean_prefix:
             if not args.all or any(r['kind'] == 'error' for r in results):
                 ap.error('--lean-prefix needs --all and witnesses at all states')

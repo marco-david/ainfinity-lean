@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Straightening.Interpretation
+public import Std.Data.HashSet
 
 /-! # The list of all states of a KLRW structure
 
@@ -14,10 +15,16 @@ keep their order. `allStates P st` lists them as raw states, starting from one o
 list of the rearrangements of `st` that are valid. A statement about all objects, such as the
 exactness of a complex at every object, can then be checked state by state.
 
+`coversAllStates P st ss` tests whether a list `ss` of raw states contains all of them. It does
+not compute `allStates`, and it puts `ss` in a table (`Std.HashSet`), so it is fast also for
+thousands of states.
+
 ## Main statements
 
 * `KLRW.Straightening.mem_allStates`: every valid raw state is in the list.
 * `KLRW.KLRWObject.toList_mem_allStates`: the strands of every object are in the list.
+* `KLRW.KLRWObject.toList_mem_of_coversAllStates`: the strands of every object are in a list
+  that passes `coversAllStates`.
 -/
 
 @[expose] public section
@@ -62,6 +69,28 @@ theorem mem_allStates {P : KLRWStructure Γ numRed} {st st' : List (StrandData V
   rw [allStates, List.mem_dedup, List.mem_filter, List.mem_permutations]
   exact ⟨perm_of_isValid h h', h'⟩
 
+/-- A hash of a strand, for tables of raw states (`Std.HashSet`). -/
+instance [Hashable V] : Hashable (StrandData V numRed) where
+  hash
+    | .black i => mixHash 1 (hash i)
+    | .red m => mixHash 2 (hash m)
+
+/-- Whether the list `ss` contains all valid raw states of the KLRW structure `P`, computed from
+the raw state `st`: every rearrangement of `st` that is valid is in `ss`. -/
+def coversAllStates [Hashable V] (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed))
+    (ss : List (List (StrandData V numRed))) : Bool :=
+  let tbl := Std.HashSet.ofList ss
+  st.permutations.all fun s => !RawState.IsValid P s || tbl.contains s
+
+/-- Every valid raw state is in a list that passes `coversAllStates`. -/
+theorem mem_of_coversAllStates [Hashable V] {P : KLRWStructure Γ numRed}
+    {st st' : List (StrandData V numRed)} {ss : List (List (StrandData V numRed))}
+    (h : RawState.IsValid P st = true) (h' : RawState.IsValid P st' = true)
+    (hc : coversAllStates P st ss = true) : st' ∈ ss := by
+  have hs := List.all_eq_true.1 hc st' (List.mem_permutations.2 (perm_of_isValid h h'))
+  rwa [h', Bool.not_true, Bool.false_or, Std.HashSet.contains_ofList, List.contains_iff_mem]
+    at hs
+
 end KLRW.Straightening
 
 namespace KLRW
@@ -75,5 +104,11 @@ variable {P : KLRWStructure Γ numRed}
 theorem KLRWObject.toList_mem_allStates (Y : KLRWObject P) {st : List (StrandData V numRed)}
     (h : RawState.IsValid P st = true) : Y.toList ∈ allStates P st :=
   mem_allStates h Y.isValid_toList
+
+/-- The strands of every object are in a list of raw states that passes `coversAllStates`. -/
+theorem KLRWObject.toList_mem_of_coversAllStates [Hashable V] (Y : KLRWObject P)
+    {st : List (StrandData V numRed)} {ss : List (List (StrandData V numRed))}
+    (h : RawState.IsValid P st = true) (hc : coversAllStates P st ss = true) : Y.toList ∈ ss :=
+  mem_of_coversAllStates h Y.isValid_toList hc
 
 end KLRW

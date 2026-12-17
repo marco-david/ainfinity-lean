@@ -25,11 +25,12 @@ quotient of `A` by the two-sided ideal of `f`.
 There are 180 states. The witnesses of exactness (contracting homotopies, or comparisons
 with the Koszul complex) are given at 28 base states only (in the modules `States000`,
 ...). At every other state, the file `reductions.json` gives a factorization of the identity
-through base states (`KLRW/Certificate/StateReduction.lean`).
+through base states and states that come earlier in the file
+(`KLRW/Certificate/StateReduction.lean`).
 
 The proof evaluates, in compiled code (`native_decide`), the check `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the checks of the witnesses, the checks of the
-reductions, and the test that the states of the witnesses and of the reductions are all the
+factorizations of `factorizations.json`), the checks of the witnesses, the check of the chain
+of reductions, and the test that the states of the witnesses and of the reductions are all the
 states. **So `isExactAt_cert` and `projectiveResolution` depend on the axioms that
 `native_decide` adds for these evaluations**, that is, on the correctness of the Lean
 compiler.
@@ -38,7 +39,7 @@ Lake does not track the data files. The SHA-256 hashes of `factorizations.json` 
 `reductions.json` at the time of generation are recorded here, so that this module is rebuilt
 when the data is regenerated:
 `3f5815cf78c3822d52113609051ee42a0b7e720b5458d9f03dbb6e97c56c6394`
-`5c8f7bdb2fdc9a3c899fd763a955c24af0d0c8b01c45829e855b8b2f07c4320f`
+`8cb587a8e4dcf4572f0b9e19a0aa7d31161006b03ed4bc2b0d5f4117ab349c74`
 -/
 
 @[expose] public section
@@ -90,17 +91,41 @@ theorem checkStateWitness_of_mem_witnesses :
   exacts [List.all_eq_true.1 States000.all_checkStateWitness_witnesses w hw,
     List.all_eq_true.1 States001.all_checkStateWitness_witnesses w hw]
 
-/-- Every reduction passes `checkStateReduction`, through the base states. This is a compiled
-evaluation: it depends on an axiom that `native_decide` adds for it. -/
-theorem all_checkStateReduction_reductions :
-    reductions.all (checkStateReduction paramsOne structureA3 fuel (acyclicStates witnesses)
-      (witnesses.map (·.state))) = true := by
+/-- The base states: the states of the witnesses. -/
+def baseStates : List (List (StrandData (Fin 3) 2)) :=
+  List.flatten
+    [States000.states, States001.states]
+
+/-- The base states with a contracting homotopy. -/
+def acyclicBaseStates : List (List (StrandData (Fin 3) 2)) :=
+  List.flatten
+    [States000.acyclic, States001.acyclic]
+
+/-- The states of the witnesses are the base states. This depends on the `native_decide` axioms
+of the modules `States000`, .... -/
+theorem map_state_witnesses : witnesses.map (·.state) = baseStates := by
+  simp only [witnesses, witnessChunks, baseStates, List.map_flatten, List.map_cons, List.map_nil,
+    States000.map_state_witnesses, States001.map_state_witnesses]
+
+/-- The states of the witnesses that are contracting homotopies are the base states with a
+contracting homotopy. This depends on the `native_decide` axioms of the modules `States000`,
+.... -/
+theorem acyclicStates_witnesses : acyclicStates witnesses = acyclicBaseStates := by
+  simp only [witnesses, witnessChunks, acyclicBaseStates, acyclicStates_flatten, List.map_cons,
+    List.map_nil,
+    States000.acyclicStates_witnesses, States001.acyclicStates_witnesses]
+
+/-- The chain of reductions passes `checkStateReductionChain`, starting from the base states.
+This is a compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem checkStateReductionChain_reductions :
+    checkStateReductionChain paramsOne structureA3 fuel (Std.HashSet.ofList acyclicBaseStates)
+      (Std.HashSet.ofList baseStates) reductions = true := by
   native_decide
 
-/-- Every state with the strands of `cupState` has a witness or a reduction. This is a compiled
-evaluation: it depends on an axiom that `native_decide` adds for it. -/
-theorem all_allStates_witnesses_reductions : ((allStates structureA3 cupState).all fun s =>
-    (witnesses.map (·.state)).contains s || (reductions.map (·.state)).contains s) = true := by
+/-- Every state with the strands of `cupState` is a base state or has a reduction. This is a
+compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem coversAllStates_baseStates_reductions :
+    coversAllStates structureA3 cupState (baseStates ++ reductions.map (·.state)) = true := by
   native_decide
 
 /-- The complexes of morphisms from all objects into the complex of the certificate are exact
@@ -108,8 +133,9 @@ in positive degrees, and in degree `0` at the violated objects. This depends on 
 axioms (see the module docstring). -/
 theorem isExactAt_cert (Y : KLRWObject structureA3) : cert.IsExactAt check_cert Y :=
   isExactAt_of_checkStateReductions check_cert checkStateWitness_of_mem_witnesses
-    (List.all_eq_true.1 all_checkStateReduction_reductions) isValid_cupState
-    all_allStates_witnesses_reductions Y
+    (by rw [acyclicStates_witnesses, map_state_witnesses]
+        exact checkStateReductionChain_reductions) isValid_cupState
+    (by rw [map_state_witnesses]; exact coversAllStates_baseStates_reductions) Y
 
 /-- **The projective resolution of the certificate for `sl₄`, `ω₂`.** The complex of projective
 left modules of the certificate is a projective resolution of the left ideal generated by `e_X`

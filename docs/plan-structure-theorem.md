@@ -176,18 +176,24 @@ the Koszul complex; soundness of the two checks; the reduction of states to base
 `RawCertificate.projectiveResolution`.
 
 *Checked per case in Lean:* `RawCertificate.check`, `checkDegreeZero`, `checkStateWitness` on
-the witnesses at the base states, `checkStateReduction` on the reductions of all other states,
-and the test that these are all the states, evaluated by `native_decide` (for `sl₄ ω₂`: 2
-modules with 28 base states, about 4 CPU-minutes, 8 seconds per witness; the 152 reductions
-take a few seconds together. Without the reductions it was 180 witnesses and 22 CPU-minutes).
+the witnesses at the base states, `checkStateReductionChain` on the reductions of all other
+states, and the test that these are all the states (`coversAllStates`), evaluated by
+`native_decide` (for `sl₄ ω₂`: 2 modules with 28 base states, 23 and 20 seconds, and 4 seconds
+for the 152 reductions and the rest. Without the reductions, and before the changes of §5.5,
+it was 180 witnesses and 22 CPU-minutes).
 
 *Reduction of states.* If `e_Y = Σ c_i u_i v_i` with `v_i : Y → Z_i` and `u_i : Z_i → Y`, and
 the complexes of morphisms from the `Z_i` are exact in a degree, then so is the complex of
 morphisms from `Y` (`IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`): a cycle `z` at
 `Y` is `Σ c_i (z u_i) v_i`, and `z u_i` is a cycle at `Z_i`. So witnesses are needed at a set of
 base states only, and every other state needs a raw element that straightens to `e_Y`, each of
-whose words passes through a base state. A violated state must be reduced to base states with a
-contracting homotopy, because a Koszul comparison does not give exactness in degree 0. The
+whose words passes through a state at which exactness is already known: a base state, or the
+state of an earlier reduction. So the reductions form a chain, checked in order, and each one
+is short. (The first version composed them into factorizations through base states alone.
+For `sl₅ ω₂` these have up to 1116 terms and words of up to 125 generators; the steps have at
+most 19 terms and words of at most 25 generators, and 4606 of the 4897 are one double
+crossing.) A violated state must be reduced to states at which the complex is exact in every
+degree, because a Koszul comparison does not give exactness in degree 0. The
 simplest reductions cross two strands twice that pass through each other freely; the others
 use the relations of the algebra (for example `e_{(i,j,i)}` is a difference of two triple
 crossings, through `(j,i,i)` and `(i,i,j)`).
@@ -201,10 +207,12 @@ the result by a perturbation series, which needs only products of sparse matrice
 polynomials. At a cup state this gives a comparison with a linear complex, which an integer
 change of basis identifies with the Koszul complex. (The first version solved integer systems
 on all elements of one degree, dots included; that works for 6 strands and not for 8, and is
-still available as `--echelon`.) It also finds the factorizations through violated states.
-With `--reduce` it chooses the base states (greedily over several orderings of the states, then dropping base states that
-are not needed) and finds the reductions, by integer linear algebra in degree 0 of
-`e_Y A e_Y`. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
+still available as `--echelon`.) It also finds the factorizations through violated states
+(a double crossing, or the identity of the state factored through violated states nearby).
+With `--reduce` it chooses the base states (greedily over several orderings of the states,
+then dropping base states that are not needed) and finds the reductions, by integer linear
+algebra in degree 0 of `e_Y A e_Y`, and writes them in an order in which each one uses only
+base states and earlier ones. It writes JSON (1.5 MB for `sl₄ ω₂`, stored next to the Lean modules and read
 with `include_str`; 9.6 MB without `--reduce`) and the Lean modules that check it. For
 `sl₄ ω₂` it takes about 3 minutes, most of it for the choice of the base states. Two runs give
 the same files.

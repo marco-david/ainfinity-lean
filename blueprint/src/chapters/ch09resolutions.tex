@@ -265,30 +265,37 @@ triple crossings, up to sign, and these factor through $(j, i, i)$ and $(i, i, j
 
 \begin{definition}[Reductions of states]
 \lean{KLRW.Certificate.RawStateReduction, KLRW.Certificate.passesThrough,
-  KLRW.Certificate.checkStateReduction, KLRW.Certificate.acyclicStates}
+  KLRW.Certificate.checkStateReduction, KLRW.Certificate.checkStateReductionChain,
+  KLRW.Certificate.acyclicStates, KLRW.Straightening.coversAllStates}
 \label{KLRW.Certificate.checkStateReduction}
 \leanok
 \uses{KLRW.Certificate.checkStateWitness,
   KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
-A reduction of a state $Y$ is a raw element. Its check, relative to a list of \emph{base states}
-with witnesses: all its words go from $Y$ to $Y$; it straightens to $e_Y$; and each of its words
-passes through a base state, that is, the state reached after some of its first generators is
-in the list. If $Y$ is violated, only base states with a contracting homotopy are allowed,
-because a comparison with the Koszul complex does not give exactness in degree $0$.
+A reduction of a state $Y$ is a raw element. Its check, relative to a set of states at which
+exactness is known: all its words go from $Y$ to $Y$; it straightens to $e_Y$; and each of its
+words passes through a state of the set, that is, the state reached after some of its first
+generators is in the set. If $Y$ is violated, only states at which the complex is exact in
+every degree are allowed, because a comparison with the Koszul complex does not give exactness
+in degree $0$. The reductions are checked as a \emph{chain}: the set starts with the
+\emph{base states}, the states with witnesses, and the state of each checked reduction is added
+to it. So a reduction may pass through the states of earlier reductions, and is short; composed
+into a factorization through base states alone it would be long.
 \end{definition}
 
 \begin{theorem}[Soundness of the reduction check]
 \lean{KLRW.Certificate.isExactInDegree_of_all_passesThrough,
   KLRW.Certificate.isExactAt_of_checkStateReduction,
-  KLRW.Certificate.isExactAt_of_checkStateReductions}
+  KLRW.Certificate.isExactAt_of_checkStateReductionChain,
+  KLRW.Certificate.isExactAt_of_checkStateReductions,
+  KLRW.KLRWObject.toList_mem_of_coversAllStates}
 \label{KLRW.Certificate.isExactAt_of_checkStateReductions}
 \leanok
 \uses{KLRW.Certificate.checkStateReduction,
   CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id,
   KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy,
   KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison}
-Let every witness of a list pass its check, and let every reduction of a second list pass its
-check relative to the states of the witnesses. If the states of the witnesses and of the
+Let every witness of a list pass its check, and let a chain of reductions pass its check,
+starting from the states of the witnesses. If the states of the witnesses and of the
 reductions are all the states, then the complex of morphisms from every object into the complex
 of the certificate is exact in positive degrees, and in degree $0$ at the violated objects.
 \end{theorem}
@@ -297,7 +304,8 @@ of the certificate is exact in positive degrees, and in degree $0$ at the violat
 A word that passes through a state $Z$ is a composite of a word from $Y$ to $Z$ and a word from
 $Z$ to $Y$. So a reduction that passes its check is a factorization of the identity as in
 Theorem~\ref{CategoryTheory.IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id}, in each
-degree in which the base states it uses are exact.
+degree in which the states it uses are exact. The statement for a chain follows by induction
+on the chain.
 \end{proof}
 
 \begin{theorem}[The projective resolution of a certificate]
@@ -342,9 +350,10 @@ $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex of C
 summands) is a projective resolution of $A e_X / A f A e_X$ for the cup object
 $X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$. There are $180$ states.
 Witnesses are given at $28$ base states: a contracting homotopy at $27$ of them, and at $X$ a
-comparison with the Koszul complex in four variables. The other $152$ states have reductions:
-$151$ through base states with a homotopy, and the state with $\alpha_1$ and $\alpha_3$
-exchanged through $X$, by a double crossing. One summand of degree $1$ sits at a state that is
+comparison with the Koszul complex in four variables. The other $152$ states have reductions,
+in a chain: $151$ through states at which the complex is exact in every degree, and the state
+with $\alpha_1$ and $\alpha_3$ exchanged through $X$, by a double crossing. Of the $152$
+reductions, $124$ are a single double crossing, and none has more than $4$ terms. One summand of degree $1$ sits at a state that is
 not violated; its component factors through a violated state. The checks are evaluated by
 compiled code (\texttt{native\_decide}), so the statement depends on the correctness of the
 Lean compiler.
