@@ -30,11 +30,20 @@ for a comparison `"lift"` (`[J, terms]` for every set J of black positions) and 
 no timings).  `--summary` writes everything except the data.
 
 At a state where no contracting homotopy exists (a cup state), the script builds instead a
-comparison with the Koszul complex K of the dots (`KLRW/Certificate/Koszul.lean`): a generator
-x0 of the homology in hdeg 0, a chain map g : K -> Q with g(e_[]) = x0, a chain map p : Q -> K
-and h with D h + h D + g p = G, all by induction on hdeg with integer solves on slices, and
-asserts the three identities in Python before writing.  A state whose first or last strand is
-black is never given a comparison (kind `"error"` if it is not contractible).
+comparison with the Koszul complex K of the dots (`KLRW/Certificate/Koszul.lean`): chain maps
+g : K -> Q and p : Q -> K and h with D h + h D + g p = G, and asserts the three identities in
+Python before writing.  A state whose first or last strand is black is never given a comparison
+(kind `"error"` if it is not contractible).
+
+Method.  The complex at a state is free over the polynomial ring of the dots at the state, and
+all the linear algebra is done modulo the dots, where it is a complex of free abelian groups of
+small rank: a contraction of that complex (or a contraction onto its homology) is found by
+integer solves, and lifted to the complex itself by a perturbation series (`DotComplex`,
+`StateComplex.homotopy_series`, `KoszulComparison.build_series`).  `--echelon` uses instead
+echelon forms of the differential on all elements of one homological and one internal degree,
+with dots; that does not scale beyond 6 strands (`sl5`, `omega2` has slices with 17000 unknowns),
+and neither does `--homology`, which reports the ranks of the homology at the states that are
+not contractible.
 
 `--reduce` (with `--all`) computes witnesses only at a set B of base states.  For every other
 state Y it finds e_Y = sum_i c_i (v_i ; u_i), with v_i : Y -> Z_i and u_i : Z_i -> Y and Z_i in
@@ -57,9 +66,13 @@ of `v` read from left to right, where `v` runs over `basisWords X_a Y` (normal w
 order, taking `X_a` to `Y`).  `D` composes with the components (`(D z)_b = sum_a z_a ; d_ab`) and
 `G` with the idempotents; both commute with dots at `Y`.  With the internal degree
 `|y^e psi_v at a| = qdeg + offset_a + hdeg_a`, `D` preserves degrees, so every linear system is
-finite.  The homotopy `h` is built by induction on `hdeg`: for a basis element `b` (no dots) of
-`hdeg n`, solve `D x = G b - h(D b)` over the integers in `hdeg n + 1`, same internal degree, and
-put `h b = G x`.
+finite.  Modulo the dots, a contraction `h0` is built by induction on `hdeg`: for a basis
+element `b` of `hdeg n`, solve `D0 x = G0 b - h0(D0 b)` over the integers in `hdeg n + 1`, same
+internal degree, and put `h0 b = G0 x`.  Then `H = G h0 G` satisfies `D H + H D = G + N` with
+`N` divisible by dots, and `h = H sum_k (-N)^k G` is a contracting homotopy (a finite sum, by
+degrees).  At a cup state the same induction also finds cycles that span the homology modulo
+the dots, and the perturbation lemma gives the comparison with a linear complex, which an
+integer change of basis identifies with the Koszul complex.
 
 Conventions.
 * Python words (`scripts/klrw_reference_check.py`) are in TIME order (first generator applied
@@ -338,7 +351,7 @@ class Certificate:
         for (a, b), x in comp.items():
             self.out[index[a]].append((index[b], x))
         self.size = len(self.states)
-        self.words = Words(len(self.states[0]))
+        self.words = FastWords(len(self.states[0]))
 
     def cross_degree(self, st, k):
         a, b = st[k], st[k + 1]
@@ -396,8 +409,15 @@ class IntSolver:
                 else:
                     cq.pop(r, None)
 
-    def solve(self, b, rational=False):
-        """A solution `{column: value}` of `A x = b`, or None."""
+    def kernel(self):
+        """A basis of the lattice of integer solutions of `A x = 0`: the columns of `U` at the
+        columns of `L` that are zero."""
+        piv = {j for _, j in self.pivots}
+        return [self.U[j] for j in range(len(self.L)) if j not in piv]
+
+    def coords(self, b, rational=False):
+        """`{pivot column: value}` with `b` the combination of the pivot columns of `L`, or
+        None."""
         res = {r: v for r, v in b.items() if v}
         y = {}
         for r, p in self.pivots:
@@ -418,7 +438,12 @@ class IntSolver:
                     res[r2] = nv
                 else:
                     res.pop(r2, None)
-        if res:
+        return None if res else y
+
+    def solve(self, b, rational=False):
+        """A solution `{column: value}` of `A x = b`, or None."""
+        y = self.coords(b, rational)
+        if y is None:
             return None
         x = defaultdict(int)
         for p, t in y.items():
@@ -473,6 +498,18 @@ def torsion_primes(solver, cols):
 # The complex at a state
 # ---------------------------------------------------------------------------------------------
 
+def annihilator(cols, rows):
+    """A basis of the integer functionals on the free abelian group on `rows` that vanish on the
+    columns `cols` (dicts row -> int): dicts row -> int.  Their common kernel is the saturation
+    of the lattice of the columns."""
+    index = {r: i for i, r in enumerate(rows)}
+    tcols = [{} for _ in rows]
+    for j, c in enumerate(cols):
+        for r, v in c.items():
+            tcols[index[r]][j] = v
+    return [{rows[i]: u for i, u in f.items()} for f in IntSolver(tcols).kernel()]
+
+
 def add_into(acc, x, c=1, shift=None, tag=None):
     """acc += c * x, where keys of x are (word, monomial) (with `tag` the summand) or
     (summand, word, monomial); monomials shifted by `shift`."""
@@ -489,7 +526,217 @@ def add_into(acc, x, c=1, shift=None, tag=None):
     return acc
 
 
-class StateComplex:
+class DotComplex:
+    """A complex of graded free modules over the polynomial ring R of the dots at a state, with
+    an idempotent endomorphism `G`: the basis elements `(a, v)` (`basis`), the R-linear maps
+    `D` and `G` given by their values on the basis, families `{(a, v, monomial): coefficient}`,
+    and the homological and internal degrees `hd(b)` and `deg0(b)` of the basis elements.
+    `D` and `G` preserve the internal degree, in which a dot has degree 2."""
+
+    by_degree = None
+    dotless = None
+
+    def apply(self, M, x):
+        """Apply the map with values `M` on the basis (D or G, or h), commuting with dots."""
+        acc = {}
+        for (a, v, e), c in x.items():
+            add_into(acc, M[(a, v)], c, shift=e)
+        return acc
+
+    def dot_free(self, M):
+        """The part without dots of a map given on the basis."""
+        zero = (0,) * self.n
+        return {k: {t: c for t, c in x.items() if t[2] == zero} for k, x in M.items()}
+
+    def groups(self):
+        """The basis elements by homological and internal degree (cached)."""
+        if self.by_degree is None:
+            self.by_degree = defaultdict(list)
+            for b in self.basis:
+                self.by_degree[(self.hd(b), self.deg0(b))].append(b)
+        return self.by_degree
+
+    def slice0(self, hd, deg):
+        """Unknowns and solver for the part `D0` of `D` without dots, on the basis elements of
+        homological degree `hd` and internal degree `deg`."""
+        key = (hd, deg)
+        if key not in self.slices0:
+            zero = (0,) * self.n
+            unk = [b + (zero,) for b in self.groups().get(key, [])]
+            self.slices0[key] = (unk, IntSolver([self.D0[(a, v)] for a, v, _ in unk]))
+        return self.slices0[key]
+
+    def contraction0(self):
+        """The complex modulo the dots, contracted onto its homology (cached).
+
+        Modulo the dots, the complex is a complex of free abelian groups of finite rank, with
+        the part `D0` of `D` without dots.  Returns `(h0, gens, p0, None)`: cycles `gens`
+        (triples of hdeg, internal degree and the cycle) whose classes are a basis of the
+        homology of the image of `G0`, and on the basis the maps `p0` (to combinations
+        `{index of a generator: coefficient}`) and `h0` with
+
+            D0 h0 + h0 D0 + g0 p0 = G0,        p0 D0 = 0,
+
+        where `g0` sends the generators to their cycles.  By induction on hdeg: for a basis
+        element `b`, the element `G0 b - h0 D0 b` is a cycle, and these cycles span the homology
+        of the image of `G0`.  The systems have no dots: their unknowns are the basis elements
+        of one homological and one internal degree.  If the homology has torsion, returns
+        `(h0, gens, p0, failure dict)`."""
+        if self.dotless is not None:
+            return self.dotless
+        zero = (0,) * self.n
+        self.D0, self.G0, self.slices0 = self.dot_free(self.D), self.dot_free(self.G), {}
+        h0, p0, gens, fail = {}, {}, [], None
+        by = self.groups()
+        for hd, deg in sorted(by):
+            elts = by[(hd, deg)]
+            unk, solver = self.slice0(hd + 1, deg)
+            rhs = [add_into(dict(self.G0[b]), self.apply(h0, self.D0[b]), -1) for b in elts]
+            sols = [solver.solve(r) for r in rhs]
+            for b in elts:
+                p0[b] = {}
+            if any(sol is None for sol in sols):
+                funcs = annihilator([self.D0[(a, v)] for a, v, _ in unk],
+                                    [b + (zero,) for b in elts])
+
+                def quot(x):
+                    vals = [sum(c * x.get(r, 0) for r, c in f.items()) for f in funcs]
+                    return {i: c for i, c in enumerate(vals) if c}
+
+                lattice = IntSolver([quot(r) for r in rhs])
+                first = len(gens)
+                for _, j in lattice.pivots:
+                    cyc = {}
+                    for i, u in lattice.U[j].items():
+                        add_into(cyc, rhs[i], u)
+                    gens.append((hd, deg, cyc))
+                for i, b in enumerate(elts):
+                    y = lattice.coords(quot(rhs[i]))
+                    r = dict(rhs[i])
+                    for k, (_, j) in enumerate(lattice.pivots):
+                        if y.get(j):
+                            p0[b][first + k] = y[j]
+                            add_into(r, gens[first + k][2], -y[j])
+                    sols[i] = solver.solve(r)
+                    if sols[i] is None and fail is None:
+                        fail = dict(system='homology modulo dots (torsion)', hdeg=hd,
+                                    degree=deg, summand=b[0], word=list(b[1]))
+                if fail is not None:
+                    break
+            for b, sol in zip(elts, sols):
+                h0[b] = self.apply(self.G0, {unk[j]: c for j, c in sol.items()})
+        self.dotless = (h0, gens, p0, fail)
+        return self.dotless
+
+    def perturb(self, h0, gens, p0):
+        """The perturbation lemma, from the complex modulo the dots to the complex itself, if
+        `G` is the identity (as for `ImageComplex`).
+
+        Extend the data `(g0, p0, h0)` of `contraction0` R-linearly, so that
+        `D0 h0 + h0 D0 + g0 p0 = 1`, `D0 g0 = 0` and `p0 D0 = 0`, and write `D = D0 + delta`.
+        With `A = sum_k (-delta h0)^k delta` (a finite sum on every element, since `delta h0`
+        preserves the internal degree and raises the number of dots) put
+
+            h = h0 - h0 A h0,    g = g0 - h0 A g0,    p = p0 - p0 A h0,    d = p0 A g0.
+
+        Then `d d = 0`, `D g = g d`, `p D = d p` and `D h + h D + g p = 1`; no side conditions
+        on `(g0, p0, h0)` are needed for this.  Returns `(h, g, p, d)`: `h` and `p` on the
+        basis, `g` and `d` on the generators, where combinations of generators with dots are
+        dicts `{(index, monomial): coefficient}`."""
+        zero = (0,) * self.n
+        delta = {b: {t: c for t, c in x.items() if any(t[2])} for b, x in self.D.items()}
+
+        def series(x):
+            t, acc, steps = self.apply(delta, x), {}, 0
+            while t:
+                add_into(acc, t)
+                t = {k: -c for k, c in self.apply(delta, self.apply(h0, t)).items()}
+                steps += 1
+                assert steps < 1000, 'the perturbation series does not stop'
+            return acc
+
+        def proj(x, acc):
+            for (a, v, e), c in x.items():
+                for i, ci in p0[(a, v)].items():
+                    nv = acc.get((i, e), 0) + c * ci
+                    if nv:
+                        acc[(i, e)] = nv
+                    else:
+                        acc.pop((i, e), None)
+            return acc
+
+        h, p, g, d = {}, {}, [], []
+        for b in self.basis:
+            y = {k: -c for k, c in series(h0[b]).items()}
+            h[b] = add_into(dict(h0[b]), self.apply(h0, y))
+            p[b] = proj(y, {(i, zero): c for i, c in p0[b].items()})
+        for _, _, cyc in gens:
+            y = series(cyc)
+            g.append(add_into(dict(cyc), self.apply(h0, y), -1))
+            d.append(proj(y, {}))
+        return h, g, p, d
+
+
+class ImageComplex(DotComplex):
+    """The image of the idempotent `G` of a complex `sc`, with a basis.
+
+    The image of `G` is a graded direct summand, so it is free, and by Nakayama's lemma a basis
+    of it is given by lifts of a basis of the image modulo the dots.  That one is a lattice in a
+    free abelian group of finite rank, spanned by the vectors `G0 b`.  The basis elements are
+    `(i, ())`; `lift` gives them as elements of `sc`, `coords` the coordinates of an element of
+    the image, and `D` is the differential in this basis.  Here `G` is the identity."""
+
+    def __init__(self, sc):
+        self.sc, self.n = sc, sc.n
+        zero = (0,) * sc.n
+        G0 = sc.dot_free(sc.G)
+        self.lift, self.degrees, self.lattices = {}, [], {}
+        for key, elts in sorted(sc.groups().items()):
+            lattice = IntSolver([G0[b] for b in elts])
+            index = {}
+            for _, j in lattice.pivots:
+                index[j] = len(self.degrees)
+                x = {elts[k] + (zero,): u for k, u in lattice.U[j].items()}
+                self.lift[(index[j], ())] = sc.apply(sc.G, x)
+                self.degrees.append(key)
+            self.lattices[key] = (lattice, index)
+        self.basis = sorted(self.lift)
+        self.D = {b: self.coords(sc.apply(sc.D, self.lift[b])) for b in self.basis}
+        self.G = {b: {b + (zero,): 1} for b in self.basis}
+
+    def hd(self, b):
+        return self.degrees[b[0]][0]
+
+    def deg0(self, b):
+        return self.degrees[b[0]][1]
+
+    def coords(self, z):
+        """The coordinates of an element `z` of the image of `G`: the terms of `z` with the
+        fewest dots are combinations of the basis modulo the dots; subtract the lifts and go
+        on with more dots."""
+        zero = (0,) * self.n
+        z, out = dict(z), {}
+        while z:
+            k = min(sum(e) for _, _, e in z)
+            parts = defaultdict(dict)
+            for (a, v, e), c in z.items():
+                if sum(e) == k:
+                    parts[(self.sc.hd((a, v)), self.sc.deg0((a, v)), e)][(a, v, zero)] = c
+            for (hd, deg, e), vec in sorted(parts.items()):
+                lattice, index = self.lattices[(hd, deg)]
+                y = lattice.coords(vec)
+                assert y is not None, 'not in the image of the idempotents'
+                for j, t in y.items():
+                    out[(index[j], (), e)] = t
+                    add_into(z, self.lift[(index[j], ())], -t, shift=e)
+        return out
+
+    def embed(self, x):
+        """An element given by its coordinates, as an element of `sc`."""
+        return self.sc.apply(self.lift, x)
+
+
+class StateComplex(DotComplex):
     """The complex of morphisms from the state `y` into the certificate, in the conormal basis."""
 
     def __init__(self, cert, y):
@@ -503,6 +750,12 @@ class StateComplex:
             self.D[(a, v)] = self._compose(a, v, cert.out[a])
             self.G[(a, v)] = self._compose(a, v, [(a, cert.idem[a])])
         self.slices = {}
+
+    def hd(self, b):
+        return self.cert.hdeg[b[0]]
+
+    def deg0(self, b):
+        return self.degree(b[0], b[1], (0,) * self.n)
 
     def _compose(self, a, v, targets):
         """The family `psi_v ; x` over the targets `(b, x)`, in the conormal basis."""
@@ -519,13 +772,6 @@ class StateComplex:
         """Internal degree `qdeg + offset + hdeg`."""
         return (2 * sum(e) + self.cert.word_degree(self.y, v) + self.cert.offset[a]
                 + self.cert.hdeg[a])
-
-    def apply(self, M, x):
-        """Apply the map with values `M` on the basis (D or G, or h), commuting with dots."""
-        acc = {}
-        for (a, v, e), c in x.items():
-            add_into(acc, M[(a, v)], c, shift=e)
-        return acc
 
     def unknowns(self, hd, deg):
         """The basis of the slice of homological degree `hd` and internal degree `deg`."""
@@ -576,6 +822,49 @@ class StateComplex:
                 x = {unk[j]: c for j, c in sol.items()}
                 h[(a, v)] = self.apply(self.G, x)
         return h, None
+
+    def homotopy_series(self):
+        """A contracting homotopy by perturbation from the complex modulo the dots.
+
+        The complex is free over the polynomial ring R of the dots at `y`, and `D`, `G` are
+        R-linear and preserve the internal degree.  If the complex is contractible, so is the
+        complex modulo the dots, and a contraction `h0` of that one is found by small integer
+        solves (`contraction0`).  Extend `h0` R-linearly and put `H = G h0 G`.  Then
+        `D H + H D = G + N` with `N = G N G` divisible by dots, and `N` commutes with `D`.  As
+        `N` preserves the internal degree and raises the number of dots, `psi = sum_k (-N)^k G`
+        is a finite sum, and `h = H psi` satisfies
+        `D h + h D = (D H + H D) psi = (G + N) psi = G`.
+
+        Returns (h, None), or (None, failure dict) if the complex modulo the dots is not
+        contractible."""
+        h0, gens, _, fail = self.contraction0()
+        if fail is None and gens:
+            fail = dict(system='homotopy modulo dots', hdeg=gens[0][0], degree=gens[0][1],
+                        homology_rank=len(gens))
+        if fail is not None:
+            return None, fail
+        H = {b: self.apply(self.G, self.apply(h0, self.G[b])) for b in self.basis}
+        N = {}
+        for b in self.basis:
+            x = add_into(self.apply(self.D, H[b]), self.apply(H, self.D[b]))
+            N[b] = add_into(x, self.G[b], -1)
+            assert all(any(e) for _, _, e in N[b]), 'N is not divisible by dots'
+        h = {}
+        for b in self.basis:
+            t, psi, steps = dict(self.G[b]), {}, 0
+            while t:
+                add_into(psi, t)
+                t = {k: -c for k, c in self.apply(N, t).items()}
+                steps += 1
+                assert steps < 1000, 'the perturbation series does not stop'
+            h[b] = self.apply(H, psi)
+        return h, None
+
+    def verify_homotopy(self, h):
+        """`D h + h D = G` on the basis."""
+        for b in self.basis:
+            lhs = add_into(self.apply(self.D, h[b]), self.apply(h, self.D[b]))
+            assert lhs == self.G[b], ('homotopy', b)
 
     def homology_ranks(self, hd, degs):
         """For each internal degree with nonzero homology in `hdeg = hd`: (rank over Z of the
@@ -731,8 +1020,76 @@ class KoszulComparison:
                 p[(a, v)] = {unk[j]: c for j, c in sol.items()}
         return p, None
 
-    def build(self):
-        """(g, p, h, None) or (.., failure)."""
+    def build_series(self):
+        """(g, p, h, None) or (.., failure), by perturbation from the complex modulo the dots.
+
+        Pass to the image of `G` with a basis (`ImageComplex`).  Modulo the dots the Koszul
+        complex has no differential, so the homology of the image modulo the dots must be free
+        of rank `binom(n, k)` in hdeg `k` and internal degree `2 k`.  The perturbation lemma
+        (`DotComplex.perturb`) then gives maps `g1`, `p1`, `h1` between the image and the free
+        module `L` on generators of that homology, with a differential `d1` on `L` that is
+        linear in the dots.  A chain map `phi` from the Koszul complex to `(L, d1)` is found
+        degree by degree, by integer solves in `binom(n, k)` unknowns; it has to be invertible.
+        With the inclusion `i` of the image and the coordinates `c` of `G x`, the result is
+        `g = i g1 phi`, `p = phi^{-1} p1 c` and `h = i h1 c`."""
+        sc = self.sc
+        img = ImageComplex(sc)
+        h0, gens, p0, fail = img.contraction0()
+        if fail is not None:
+            return None, None, None, fail
+        nb = len(self.B)
+        byk = defaultdict(list)
+        for i, (hd, deg, _) in enumerate(gens):
+            if deg != 2 * hd or hd > nb:
+                return None, None, None, dict(system='homology modulo dots', hdeg=hd, degree=deg)
+            byk[hd].append(i)
+        ranks = [len(byk[k]) for k in range(nb + 1)]
+        subsets = [[J for J in self.subsets if len(J) == k] for k in range(nb + 1)]
+        if ranks != [len(Js) for Js in subsets]:
+            return None, None, None, dict(system='homology modulo dots', ranks=ranks)
+        h1, g1, p1, d1 = img.perturb(h0, gens, p0)
+        phi = {(): {byk[0][0]: 1}}
+        inv = {byk[0][0]: {(): 1}}
+        for k in range(1, nb + 1):
+            solver = IntSolver([d1[j] for j in byk[k]])
+            for J in subsets[k]:
+                rhs = defaultdict(int)
+                for i in J:
+                    rest = tuple(j for j in J if j != i)
+                    for j, c in phi[rest].items():
+                        rhs[(j, unit(self.n, i))] += koszul_sign(i, rest) * c
+                sol = solver.solve(rhs)
+                if sol is None:
+                    return None, None, None, dict(system='chain map from the Koszul complex',
+                                                  J=list(J))
+                phi[J] = {byk[k][t]: c for t, c in sol.items()}
+            inverse = IntSolver([phi[J] for J in subsets[k]])
+            for j in byk[k]:
+                sol = inverse.solve({j: 1})
+                if sol is None:
+                    return None, None, None, dict(system='chain map from the Koszul complex',
+                                                  hdeg=k, invertible=False)
+                inv[j] = {subsets[k][t]: c for t, c in sol.items()}
+        g, p, h = {}, {}, {}
+        for J in self.subsets:
+            x = {}
+            for j, c in phi[J].items():
+                add_into(x, g1[j], c)
+            g[J] = img.embed(x)
+        for b in sc.basis:
+            x = img.coords(sc.G[b])
+            h[b] = img.embed(img.apply(h1, x))
+            p[b] = {}
+            for (i, _, e), c in x.items():
+                for (j, m), c2 in p1[(i, ())].items():
+                    koszul_add(p[b], {(J, m): c3 for J, c3 in inv[j].items()}, c * c2, shift=e)
+        return g, p, h, None
+
+    def build(self, echelon=False):
+        """(g, p, h, None) or (.., failure): by perturbation (`build_series`), or with `echelon`
+        by echelon forms of the slices of `D`."""
+        if not echelon:
+            return self.build_series()
         x0, aug = self.generator()
         if x0 is None:
             return None, None, None, aug
@@ -1366,15 +1723,20 @@ def degree_range(sc, extra=6):
     return range(min(degs), max(degs) + extra + 1)
 
 
-def run_state(cert, y, validate=False, homology=True):
+def run_state(cert, y, validate=False, homology=False, echelon=False):
     """Everything about one state, as a JSON-able dict in the format of
-    `KLRW/Certificate/Json.lean` (with the data if a homotopy or a comparison is found)."""
+    `KLRW/Certificate/Json.lean` (with the data if a homotopy or a comparison is found).
+    The homotopies are found by perturbation from the complex modulo the dots, or with
+    `echelon` by echelon forms of the slices of the differential (slow beyond 6 strands, as is
+    `homology`, the ranks of the homology of a complex that is not contractible)."""
     t0 = time.time()
     sc = StateComplex(cert, y)
     sc.check_degrees()
     if validate:
         validate_conversion(sc)
-    h, fail = sc.homotopy()
+    h, fail = sc.homotopy() if echelon else sc.homotopy_series()
+    if fail is None:
+        sc.verify_homotopy(h)
     res = dict(state=state_str(y), strands=strands_json(y), basis=len(sc.basis))
     if fail is None:
         ents = entries(sc, h)
@@ -1394,7 +1756,7 @@ def run_state(cert, y, validate=False, homology=True):
             res.update(kind='error', status='violated state, not contractible')
         else:
             kc = KoszulComparison(sc)
-            g, p, h2, fail2 = kc.build()
+            g, p, h2, fail2 = kc.build(echelon)
             if fail2 is not None:
                 res.update(kind='error', status='comparison failed', comparison_failure=fail2)
             else:
@@ -1682,9 +2044,9 @@ def validate_conversion(sc, samples=20, seed=0):
 
 
 def _worker(args):
-    path, y, homology = args
+    path, y, homology, echelon = args
     cert = Certificate(path)
-    res, _ = run_state(cert, y, homology=homology)
+    res, _ = run_state(cert, y, homology=homology, echelon=echelon)
     return res
 
 
@@ -1730,7 +2092,8 @@ def reduce_main(ap, args, cert):
 
     def kind_of(y):
         if y not in results:
-            results[y] = run_state(cert, y, homology=not args.no_homology)[0]
+            results[y] = run_state(cert, y, homology=args.homology,
+                                   echelon=args.echelon)[0]
         return results[y]['kind']
 
     sel, reds, table = choose_base(Reducer(alg), states, kind_of, selected_orders(args, states),
@@ -1816,7 +2179,13 @@ def main():
     ap.add_argument('--reductions', help='JSON file for the reductions (also written as '
                     'reductions.json in --json-dir)')
     ap.add_argument('--validate', action='store_true', help='validate the basis conversion')
-    ap.add_argument('--no-homology', action='store_true')
+    ap.add_argument('--homology', action='store_true', help='also the ranks of the homology '
+                    'at the states that are not contractible (slow beyond 6 strands)')
+    ap.add_argument('--no-homology', action='store_true', help='the default; kept for old '
+                    'command lines')
+    ap.add_argument('--echelon', action='store_true', help='find the homotopies by echelon '
+                    'forms of the slices of the differential instead of perturbation from the '
+                    'complex modulo the dots (slow beyond 6 strands)')
     ap.add_argument('--jobs', type=int, default=1)
     args = ap.parse_args()
     if args.reduce_estimate:
@@ -1845,11 +2214,11 @@ def main():
     if args.jobs > 1:
         from multiprocessing import Pool
         with Pool(args.jobs) as pool:
-            results = pool.map(_worker, [(args.json, y, not args.no_homology) for y in states],
-                               chunksize=1)
+            results = pool.map(_worker, [(args.json, y, args.homology, args.echelon)
+                                         for y in states], chunksize=1)
     else:
-        results = [run_state(cert, y, validate=args.validate,
-                             homology=not args.no_homology)[0] for y in states]
+        results = [run_state(cert, y, validate=args.validate, homology=args.homology,
+                             echelon=args.echelon)[0] for y in states]
     for y, res in zip(states, results):
         line = '%-55s %-17s basis %3d  %6.1fs' % (res['state'], res['status'], res['basis'],
                                                  res['seconds'])

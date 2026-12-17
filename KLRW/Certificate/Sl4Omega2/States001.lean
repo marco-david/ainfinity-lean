@@ -20,7 +20,7 @@ correctness of the Lean compiler.
 
 Lake does not track the data file. Its SHA-256 hash at the time of generation is recorded here,
 so that this module is rebuilt when the data is regenerated:
-`260a115a98c4239e279257078bd7aed218bda21108fb2c2e694085b9abb94817`
+`a35045249a446a42b402ab3e4f74bd08e0512c3ab8fd3a4b06369acec5b0f2b8`
 -/
 
 @[expose] public section

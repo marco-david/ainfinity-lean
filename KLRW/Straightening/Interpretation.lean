@@ -70,21 +70,6 @@ lemma redIndex?_eq_some_iff {d : StrandData V numRed} {b : ℕ} :
     redIndex? d = some b ↔ ∃ m : Fin numRed, d = .red m ∧ m.val = b := by
   cases d <;> simp [redIndex?]
 
-/-- Entries of `swapAdj k l`, when the positions `k` and `k + 1` exist. -/
-lemma getElem?_swapAdj {α : Type*} (k : ℕ) (l : List α) (i : ℕ) (h : k + 1 < l.length) :
-    (swapAdj k l)[i]? = if i = k then l[k + 1]? else if i = k + 1 then l[k]? else l[i]? := by
-  induction k generalizing l i with
-  | zero =>
-    match l, h with
-    | a :: b :: t, _ => rcases i with _ | _ | i <;> simp [swapAdj]
-  | succ k ih =>
-    match l, h with
-    | a :: t, h =>
-      rcases i with _ | i
-      · simp [swapAdj]
-      · simp only [swapAdj, List.getElem?_cons_succ, ih t i (by simp at h; omega)]
-        simp
-
 /-- Swapping the entries `k` and `k + 1` of `List.ofFn f` is precomposing `f` with `adjSwap k`. -/
 lemma swapAdj_ofFn {α : Type*} {n : ℕ} (k : Fin (n - 1)) (f : Fin n → α) :
     swapAdj k (List.ofFn f) = List.ofFn (f ∘ adjSwap k) := by

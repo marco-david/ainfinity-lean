@@ -65,11 +65,60 @@ def swapAdj {α : Type*} : ℕ → List α → List α
   | k + 1, a :: l => a :: swapAdj k l
   | _, l => l
 
+/-- Entries of `swapAdj k l`, when the positions `k` and `k + 1` exist. -/
+lemma getElem?_swapAdj {α : Type*} (k : ℕ) (l : List α) (i : ℕ) (h : k + 1 < l.length) :
+    (swapAdj k l)[i]? = if i = k then l[k + 1]? else if i = k + 1 then l[k]? else l[i]? := by
+  induction k generalizing l i with
+  | zero =>
+    match l, h with
+    | a :: b :: t, _ => rcases i with _ | _ | i <;> simp [swapAdj]
+  | succ k ih =>
+    match l, h with
+    | a :: t, h =>
+      rcases i with _ | i
+      · simp [swapAdj]
+      · simp only [swapAdj, List.getElem?_cons_succ, ih t i (by simp at h; omega)]
+        simp
+
+/-- `swapAdj k` is the identity on a list without the position `k + 1`. -/
+lemma swapAdj_of_length_le {α : Type*} :
+    ∀ {k : ℕ} {l : List α}, l.length ≤ k + 1 → swapAdj k l = l
+  | 0, [], _ => rfl
+  | 0, [_], _ => rfl
+  | 0, _ :: _ :: _, h => by simp at h
+  | _ + 1, [], _ => rfl
+  | k + 1, a :: l, h => by
+    simp only [swapAdj, List.cons.injEq, true_and]
+    exact swapAdj_of_length_le (by simpa using h)
+
+lemma swapAdj_swapAdj {α : Type*} : ∀ (k : ℕ) (l : List α), swapAdj k (swapAdj k l) = l
+  | 0, [] => rfl
+  | 0, [_] => rfl
+  | 0, _ :: _ :: _ => rfl
+  | _ + 1, [] => rfl
+  | k + 1, a :: l => by simp only [swapAdj, swapAdj_swapAdj k l]
+
+/-- `swapAdj k` does not move the entries after the position `k + 1`. -/
+lemma getElem?_swapAdj_of_lt {α : Type*} {k p : ℕ} (l : List α) (h : k + 1 < p) :
+    (swapAdj k l)[p]? = l[p]? := by
+  by_cases hk : k + 1 < l.length
+  · rw [getElem?_swapAdj k l p hk]
+    split_ifs <;> first | omega | rfl
+  · rw [swapAdj_of_length_le (by omega)]
+
 /-- Whether the strand at position `p` of the state `st` exists and is red. -/
 def isRedAt (st : List (StrandData V numRed)) (p : ℕ) : Bool :=
   match st[p]? with
   | some (.red _) => true
   | _ => false
+
+lemma isRedAt_swapAdj_left {k : ℕ} {st : List (StrandData V numRed)} (h : k + 1 < st.length) :
+    isRedAt (swapAdj k st) k = isRedAt st (k + 1) := by
+  simp [isRedAt, getElem?_swapAdj k st _ h]
+
+lemma isRedAt_swapAdj_right {k : ℕ} {st : List (StrandData V numRed)} (h : k + 1 < st.length) :
+    isRedAt (swapAdj k st) (k + 1) = isRedAt st k := by
+  simp [isRedAt, getElem?_swapAdj k st _ h]
 
 /-- The strands at positions `k` and `k + 1` of `st`, if both exist: the strands met by the
 crossing `k`. -/
@@ -100,6 +149,27 @@ def RawGen.apply : RawGen → List (StrandData V numRed) → List (StrandData V 
   | .dot _, st => st
   | .cross k, st => if isRedAt st k && isRedAt st (k + 1) then st else swapAdj k st
 
+/-- A crossing, applied twice, gives back the state. -/
+lemma RawGen.apply_cross_apply_cross (k : ℕ) (st : List (StrandData V numRed)) :
+    (RawGen.cross k).apply ((RawGen.cross k).apply st) = st := by
+  by_cases hk : k + 1 < st.length
+  · by_cases h : (isRedAt st k && isRedAt st (k + 1)) = true
+    · simp only [RawGen.apply, h, ↓reduceIte]
+    · have h' : (isRedAt st (k + 1) && isRedAt st k) = false := by
+        rw [Bool.and_comm]
+        exact Bool.eq_false_iff.2 h
+      simp only [RawGen.apply, Bool.eq_false_iff.2 h, Bool.false_eq_true, ↓reduceIte,
+        isRedAt_swapAdj_left hk, isRedAt_swapAdj_right hk, h', swapAdj_swapAdj]
+  · simp only [RawGen.apply, swapAdj_of_length_le (Nat.le_of_not_lt hk), ite_self]
+
+/-- A crossing `k` does not move the strands after the position `k + 1`. -/
+lemma RawGen.getElem?_apply_cross_of_lt {k p : ℕ} (st : List (StrandData V numRed))
+    (h : k + 1 < p) : ((RawGen.cross k).apply st)[p]? = st[p]? := by
+  simp only [RawGen.apply]
+  split_ifs
+  · rfl
+  · exact getElem?_swapAdj_of_lt st h
+
 /-- Whether the positions used by the generator `g` exist in the state `st`. -/
 def RawGen.inRange (st : List (StrandData V numRed)) : RawGen → Bool
   | .dot p => p < st.length
@@ -110,6 +180,42 @@ in `KLRW.strandGenSeqEnd`. No range check. -/
 def endState (src : List (StrandData V numRed)) (gens : List RawGen) :
     List (StrandData V numRed) :=
   gens.foldr RawGen.apply src
+
+lemma endState_nil (st : List (StrandData V numRed)) : endState st [] = st := rfl
+
+lemma endState_cons (st : List (StrandData V numRed)) (g : RawGen) (gens : List RawGen) :
+    endState st (g :: gens) = g.apply (endState st gens) := rfl
+
+lemma endState_append (st : List (StrandData V numRed)) (u v : List RawGen) :
+    endState st (u ++ v) = endState (endState st v) u := by
+  simp [endState, List.foldr_append]
+
+/-- Running a crossing word and then its reverse gives back the state. -/
+lemma endState_reverse_endState (st : List (StrandData V numRed)) (u : List ℕ) :
+    endState (endState st (u.map .cross)) (u.reverse.map .cross) = st := by
+  induction u with
+  | nil => rfl
+  | cons k u ih =>
+    simpa only [List.reverse_cons, List.map_append, endState_append, List.map_cons, List.map_nil,
+      endState_cons, endState_nil, RawGen.apply_cross_apply_cross] using ih
+
+/-- A crossing word takes `W` to `Y` exactly when its reverse takes `Y` to `W`. -/
+lemma endState_eq_iff_eq_endState_reverse (W Y : List (StrandData V numRed)) (u : List ℕ) :
+    endState W (u.map .cross) = Y ↔ W = endState Y (u.reverse.map .cross) := by
+  constructor
+  · rintro rfl
+    exact (endState_reverse_endState W u).symm
+  · rintro rfl
+    simpa using endState_reverse_endState Y u.reverse
+
+/-- A crossing word on the first `p` strands does not move the strand at the position `p`. -/
+lemma getElem?_endState_of_forall_succ_lt (st : List (StrandData V numRed)) {w : List ℕ} {p : ℕ}
+    (h : ∀ k ∈ w, k + 1 < p) : (endState st (w.map .cross))[p]? = st[p]? := by
+  induction w with
+  | nil => rfl
+  | cons k w ih =>
+    rw [List.map_cons, endState_cons, RawGen.getElem?_apply_cross_of_lt _ (h k (by simp))]
+    exact ih fun k hk => h k (by simp [hk])
 
 /-- The state reached from `src` by applying `gens` right to left, or `none` if some generator
 uses a position that does not exist in the state at which it is applied. -/
