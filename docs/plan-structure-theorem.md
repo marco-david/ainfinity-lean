@@ -614,6 +614,40 @@ or fewer and almost none over 30.)
   temporary folder, its files are moved in when it has finished, and it is stopped when the
   elaboration is interrupted.
 
+**Overlap with Tau Ceti.** Tau Ceti targets Lean 4.37 and cannot be imported here, so nothing
+was replaced; this is what the reviewers found by reading it, for your decision. The paths are
+in the Tau Ceti repository, and the comparisons were made by reading, not by compiling.
+
+* *Large: the polynomial representation and the basis theorem.* Tau Ceti has quiver Hecke (KLR)
+  algebras *without red strands*, with most of what `KLRW/PolynomialRep/` and `KLRW/Basis/`
+  prove, in more generality:
+  `RingTheory/MvPolynomial/Demazure/Basic.lean` (`TauCeti.demazure`: the divided differences,
+  lemma for lemma the 39 lemmas of `PolynomialRep/DividedDifference.lean`);
+  `RingTheory/MvPolynomial/IndependentRenaming.lean` (independence of the renamings over every
+  commutative ring, where `Expansion.lean` needs a domain);
+  `RepresentationTheory/KLR/Polynomial/` (the polynomial representation and the independence
+  of the crossing words, for every choice of reduced words);
+  `GroupTheory/Perm/Coxeter.lean`, `GroupTheory/Coxeter/Matsumoto.lean` and `KLR/Spanning.lean`
+  (the Coxeter system of the symmetric group, Matsumoto's theorem, spanning by straightening in
+  a filtered module); `KLR/BaseChange.lean` (the base change isomorphism, where this project
+  has the comparison map one way). What Tau Ceti does not have is the red strands, the
+  objects, and the normal words of this project. If Tau Ceti becomes a dependency, the
+  KLRW-specific layer could be rebuilt on it, and about 4000 lines here would shrink to the
+  red-strand part; within Mathlib alone the present development is not a duplicate.
+* *Koszul complex.* `RingTheory/KoszulComplex/` (4200 lines) has the Koszul complex on exterior
+  powers and its exactness for the variables of a polynomial ring
+  (`TauCeti.koszulComplex.exactAt_X`), which is the content of `MvPolynomial.exists_koszulD_eq`
+  in `KLRW/Exactness/Koszul.lean`. The project's form (indexed by finite sets, with an explicit
+  contraction, 300 lines) is what the comparison check uses.
+* *Homological algebra.* `quasiIso_toSingle₀Equiv_symm`
+  (`Algebra/Homology/ChainComplex/Exact.lean`) is the general lemma behind the quasi-isomorphism
+  of `leftProjectiveResolution`; `HomologicalComplex.acyclic_of_isSeparating` is the abstract
+  form of "exact if all complexes of morphisms from the generators are exact";
+  `TauCeti.ModCat.karoubiMatEquivProj` is the equivalence between `Karoubi (Mat_ C)` and
+  finitely generated projective modules, the missing link between the two models of the
+  complex (below).
+* *Nothing* in Tau Ceti overlaps with the rewriting engine, the certificates or the witnesses.
+
 **Deferred, with the reason.**
 
 * *A folder for general mathematics.* `IdempotentSumComplex`, `HomFrom`, the Koszul complex of
