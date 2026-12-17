@@ -148,6 +148,15 @@ lemma sum_mul_discr_pow_mul_eq {ι : Type*} {s : Finset ι}
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i hi => by rw [h i hi f, Finset.mul_sum]
 
+/-- A combination of operators with expansions vanishes, once multiplied by the powers of the
+discriminant, if the combinations of their coefficients do. -/
+lemma sum_mul_discr_pow_mul_eq_zero_of_forall {ι : Type*} {s : Finset ι}
+    {Φ : ι → MvPolynomial σ S →ₗ[S] MvPolynomial σ S} {M : ι → ℕ}
+    {d : ι → Equiv.Perm σ → MvPolynomial σ S} (h : ∀ i ∈ s, HasExpansion (Φ i) (M i) (d i))
+    {Q : ι → MvPolynomial σ S} (hQ : ∀ τ, ∑ i ∈ s, Q i * d i τ = 0) (f : MvPolynomial σ S) :
+    ∑ i ∈ s, Q i * discr ^ M i * Φ i f = 0 := by
+  simp [sum_mul_discr_pow_mul_eq h Q f, hQ]
+
 /-- If a combination of operators with expansions vanishes, so does the combination of their
 coefficients, once the powers of the discriminant are made equal. -/
 lemma sum_mul_discr_pow_mul_eq_zero [IsDomain S] {ι : Type*} {s : Finset ι}

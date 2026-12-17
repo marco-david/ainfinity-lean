@@ -20,8 +20,8 @@ the basis theorem for the KLRW algebra.
   expansion in the permutations of the variables (`MvPolynomial.HasExpansion`).
 * `KLRW.exists_hasExpansion_cycleWord_comp`: the cycle word `cycleWord j m` moves the variable
   of position `m` to position `j`, and the leading coefficient of its expansion is nonzero.
-* `KLRW.eq_zero_of_forall_sum_mul_wordAction_eq_zero`: the operators of the crossable normal
-  words are linearly independent over the polynomial ring.
+* `KLRW.linearIndependent_wordAction_map_cross`: the operators of the crossable normal words are
+  linearly independent over the polynomial ring.
 * `KLRW.linearIndependent_wordAction_normalIndexSet`: the operators of the normal words `y^a ψ_v`
   are linearly independent over `S`.
 
@@ -84,9 +84,11 @@ lemma apply_eq_self_of_adjSwap_mul_apply {n : ℕ} {k : Fin (n - 1)} {ρ : Equiv
   rwa [Equiv.Perm.mul_apply, adjSwap, Equiv.swap_apply_eq_iff,
     Equiv.swap_apply_of_ne_of_ne h₁ h₂] at h
 
+end KLRW
+
 /-! ## Renaming by a permutation -/
 
-section Rename
+namespace MvPolynomial
 
 variable {σ S : Type*} [CommRing S]
 
@@ -100,7 +102,9 @@ lemma sum_rename_inv_mul_eq_zero {ι : Type*} {s : Finset ι} (γ : Equiv.Perm �
     ∑ i ∈ s, rename ⇑γ⁻¹ (A i * B i) * c i = 0 := by
   simpa [map_sum, mul_assoc, rename_leftInverse γ.left_inv _] using congrArg (rename ⇑γ⁻¹) h
 
-end Rename
+end MvPolynomial
+
+namespace Finset
 
 /-- In a vanishing sum `∑ A i * x i`, if the terms with `j i < j₀` have zero coefficient and those
 with `j i > j₀` vanish, then the terms with `j i = j₀` sum to zero. -/
@@ -125,6 +129,12 @@ lemma injOn_filter_of_eq_append {ι α : Type*} {F : Finset ι} {u v : ι → Li
     (j₀ : ℕ) : Set.InjOn v (F.filter fun i => j i = j₀) := fun i₁ hi₁ i₂ hi₂ h => by
   rw [Finset.coe_filter] at hi₁ hi₂
   exact hu hi₁.1 hi₂.1 (by rw [hw i₁ hi₁.1, hw i₂ hi₂.1, hi₁.2, hi₂.2, h])
+
+end Finset
+
+namespace KLRW
+
+open MvPolynomial
 
 section Fibre
 
@@ -155,7 +165,7 @@ lemma sum_filter_rename_inv_mul_eq_zero (hm : m < n) {j₀ : ℕ} (hj₀ : j₀ 
     (τ : Equiv.Perm (Fin n)) :
     ∑ i ∈ F with j i = j₀, rename ⇑(cyclePerm j₀ m)⁻¹ (A i * B i) * c₁ i τ = 0 := by
   by_cases hτ : ∀ p : Fin n, m ≤ p.val → τ p = p
-  · refine sum_rename_inv_mul_eq_zero _ (sum_filter_eq_zero_of_sum_eq_zero j j₀
+  · refine sum_rename_inv_mul_eq_zero _ (Finset.sum_filter_eq_zero_of_sum_eq_zero j j₀
       (hsum (cyclePerm j₀ m * τ)) hlt (fun i hi hne => ?_) fun i hi hji => ?_)
     · have := hi₂ i hi _ hne
       rwa [Equiv.Perm.mul_apply, hτ _ le_rfl, val_cyclePerm_apply hj₀ hm] at this
@@ -233,9 +243,7 @@ theorem exists_hasExpansion_cycleWord_comp {m : ℕ} (hm : m < P.numStrands)
   induction hj using Nat.decreasingInduction with
   | self =>
     refine ⟨N, c, 1, by simpa using hφ, fun ρ hρ => (congrArg Fin.val (hc ρ hρ)).ge,
-      fun τ _ => by simp, fun hS _ _ => ?_⟩
-    have := hS
-    exact one_ne_zero
+      fun τ _ => by simp, fun _ _ _ => one_ne_zero⟩
   | of_succ j hj ih =>
     obtain ⟨k, rfl⟩ : ∃ k : Fin (P.numStrands - 1), k.val = j := ⟨⟨j, by omega⟩, rfl⟩
     obtain ⟨N', c', B', h', hi, hii, hB⟩ := ih
@@ -288,8 +296,21 @@ theorem exists_expansion_of_isNormalWord_succ (X : KLRWObject P) {m : ℕ}
 
 /-! ## Independence of the crossing words -/
 
+/-- The only normal word on no strands is the empty word, so a combination of operators of
+normal words on no strands that vanishes has a single coefficient, which is zero. -/
+lemma eq_zero_of_isNormalWord_zero {ι : Type*} (X : KLRWObject P) {F : Finset ι}
+    {u : ι → List (Fin (P.numStrands - 1))} (hu : Set.InjOn u F)
+    (hF : ∀ i ∈ F, IsNormalWord 0 (u i)) {Q : ι → MvPolynomial (Fin P.numStrands) S}
+    (hQ : ∀ f, ∑ i ∈ F, Q i * wordAction θ X ((u i).map .cross) f = 0) {i : ι} (hi : i ∈ F) :
+    Q i = 0 := by
+  have hnil : ∀ i' ∈ F, u i' = [] := fun i' hi' => (hF i' hi').eq_nil_of_zero
+  have hF' : F = {i} := Finset.eq_singleton_iff_unique_mem.mpr
+    ⟨hi, fun i' hi' => hu hi' hi ((hnil i' hi').trans (hnil i hi).symm)⟩
+  simpa [hF', hnil i hi] using hQ 1
+
 /-- The operators of the crossable normal words on the first `m` strands are linearly independent
-over the polynomial ring. -/
+over the polynomial ring. This form, a vanishing combination over a finite set of indices, is
+the one the induction on `m` uses; see `linearIndependent_wordAction_map_cross`. -/
 theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNondegenerate)
     {ι : Type*} (m : ℕ) (hmn : m ≤ P.numStrands) (X : KLRWObject P) {F : Finset ι}
     {u : ι → List (Fin (P.numStrands - 1))} (hu : Set.InjOn u F)
@@ -298,12 +319,7 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
     (hQ : ∀ f, ∑ i ∈ F, Q i * wordAction θ X ((u i).map .cross) f = 0) :
     ∀ i ∈ F, Q i = 0 := by
   induction m generalizing F u Q with
-  | zero =>
-    intro i hi
-    have hnil : ∀ i' ∈ F, u i' = [] := fun i' hi' => (hF i' hi').1.eq_nil_of_zero
-    have hF' : F = {i} := Finset.eq_singleton_iff_unique_mem.mpr
-      ⟨hi, fun i' hi' => hu hi' hi ((hnil i' hi').trans (hnil i hi).symm)⟩
-    simpa [hF', hnil i hi] using hQ 1
+  | zero => exact fun i hi => eq_zero_of_isNormalWord_zero θ X hu (fun i hi => (hF i hi).1) hQ hi
   | succ m ih =>
     have hm : m < P.numStrands := hmn
     choose! j v N₁ c₁ N₂ c₂ B hj hv hw h₁ hs₁ h₂ hi₂ hii₂ hB using
@@ -319,14 +335,23 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
       (sum_mul_discr_pow_mul_eq_zero h₂ hK hQ)
       (fun i hi hlt => by simp [ihj _ hlt i hi rfl]) hs₁ hi₂ hii₂
     intro i hi hji
-    have h0 := ih hm.le (injOn_filter_of_eq_append (w := fun j => cycleWord j m) hu hw j₀)
+    have h0 := ih hm.le (Finset.injOn_filter_of_eq_append (w := fun j => cycleWord j m) hu hw j₀)
       (fun i hi => ⟨hv i (Finset.mem_filter.mp hi).1, KLRWObject.isCrossable_of_append
         (by rw [← hw i (Finset.mem_filter.mp hi).1]; exact (hF i (Finset.mem_filter.mp hi).1).2)⟩)
-      (fun f => (sum_mul_discr_pow_mul_eq (fun i hi => h₁ i (Finset.mem_filter.mp hi).1)
-        (fun i => rename ⇑(cyclePerm j₀ m)⁻¹ (Q i * discr ^ (K - N₂ i) * B i)) f).trans
-        (by simp only [hfib, zero_mul, Finset.sum_const_zero]))
-      i (Finset.mem_filter.mpr ⟨hi, hji⟩)
+      (sum_mul_discr_pow_mul_eq_zero_of_forall (fun i hi => h₁ i (Finset.mem_filter.mp hi).1)
+        hfib) i (Finset.mem_filter.mpr ⟨hi, hji⟩)
     simpa [discr_ne_zero, Equiv.injective, hB i hi ‹_› hθ (hF i hi).2] using h0
+
+/-- For nondegenerate parameters over a domain, the operators of the crossable normal words on
+the first `m` strands are linearly independent over the polynomial ring. -/
+theorem linearIndependent_wordAction_map_cross [IsDomain S] (hθ : θ.IsNondegenerate) (m : ℕ)
+    (hmn : m ≤ P.numStrands) (X : KLRWObject P) :
+    LinearIndependent (MvPolynomial (Fin P.numStrands) S)
+      fun v : {v : List (Fin (P.numStrands - 1)) // IsNormalWord m v ∧ X.IsCrossable v} =>
+        wordAction θ X (v.1.map .cross) :=
+  linearIndependent_iff'.2 fun _ _ hg => eq_zero_of_forall_sum_mul_wordAction_eq_zero θ hθ m hmn
+    X Subtype.val_injective.injOn (fun v _ => v.2) fun f => by
+      simpa using LinearMap.congr_fun hg f
 
 /-! ## Dots -/
 
@@ -361,37 +386,18 @@ lemma wordAction_dotsWord_append {M Y : KLRWObject P} {v : List (Fin (P.numStran
 /-! ## The main theorem -/
 
 /-- For nondegenerate parameters over a domain, the operators of the normal words `y^a ψ_v` from
-`X` to `Y` are linearly independent. -/
+`X` to `Y` are linearly independent: the monomials `y^a` are linearly independent over `S`, and
+the operators `ψ_v` over the polynomial ring. -/
 theorem linearIndependent_wordAction_normalIndexSet [IsDomain S] (hθ : θ.IsNondegenerate)
     (X Y : KLRWObject P) :
     LinearIndependent S (fun i : normalIndexSet X Y =>
       wordAction θ X (dotsWord i.1.1 ++ i.1.2.map .cross)) := by
-  rw [linearIndependent_iff']
-  intro s g hg i hi
-  have hf : ∀ f, ∑ v ∈ s.image (fun i => i.1.2),
-      (∑ i ∈ s with i.1.2 = v, C (g i) * monomial (Finsupp.equivFunOnFinite.symm i.1.1) 1) *
-        wordAction θ X (v.map .cross) f = 0 := fun f => by
-    refine Eq.trans ?_ ((LinearMap.congr_fun hg f).trans (LinearMap.zero_apply f))
-    rw [LinearMap.sum_apply,
-      ← Finset.sum_fiberwise_of_maps_to (g := fun i : normalIndexSet X Y => i.1.2)
-        fun i hi => Finset.mem_image_of_mem (fun i : normalIndexSet X Y => i.1.2) hi]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [LinearMap.smul_apply, wordAction_dotsWord_append θ i.2.2.2.1 i.2.2.2.2,
-      (Finset.mem_filter.mp hi).2, smul_eq_C_mul, mul_assoc]
-  have hQ := eq_zero_of_forall_sum_mul_wordAction_eq_zero θ hθ P.numStrands le_rfl X
-    (Set.injOn_id _) (fun v hv => by
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hv
-      exact ⟨i.2.1, i.2.2.1⟩) hf i.1.2 (Finset.mem_image_of_mem _ hi)
-  have hcoeff := congrArg (fun q => q.coeff (Finsupp.equivFunOnFinite.symm i.1.1)) hQ
-  rw [coeff_sum, Finset.sum_eq_single i] at hcoeff
-  · simpa using hcoeff
-  · intro i' hi' hne
-    have ha : Finsupp.equivFunOnFinite.symm i'.1.1 ≠ Finsupp.equivFunOnFinite.symm i.1.1 :=
-      fun h => hne (Subtype.ext (Prod.ext (Finsupp.equivFunOnFinite.symm.injective h)
-        (Finset.mem_filter.mp hi').2))
-    simp [coeff_C_mul, coeff_monomial, ha]
-  · exact fun h => (h (Finset.mem_filter.mpr ⟨hi, rfl⟩)).elim
+  have h := (linearIndependent_smul (basisMonomials _ S).linearIndependent
+    (linearIndependent_wordAction_map_cross θ hθ _ le_rfl X)).comp
+    (fun i : normalIndexSet X Y => (Finsupp.equivFunOnFinite.symm i.1.1, ⟨i.1.2, i.2.1, i.2.2.1⟩))
+    fun i i' h => Subtype.ext (Prod.ext (Finsupp.equivFunOnFinite.symm.injective
+      (congrArg Prod.fst h)) (congrArg (fun x => x.2.1) h))
+  convert h using 2 with i
+  exact LinearMap.ext (wordAction_dotsWord_append θ i.2.2.2.1 i.2.2.2.2)
 
 end KLRW
