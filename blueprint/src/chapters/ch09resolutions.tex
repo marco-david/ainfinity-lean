@@ -378,8 +378,9 @@ in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
 \texttt{klrw\_resolve}, does all of this for a folder of data, and first runs the script if the
 folder has no data. A fifth, \texttt{klrw\_case?}, reads an export and suggests the Lean text
 of its case: the KLRW structure, the first state and the commands. A sixth,
-\texttt{klrw\_complex}, computes the complex itself, without \texttt{klrw\_project}, when
-every colour occurs at most twice among the black strands of the state (see below). A seventh,
+\texttt{klrw\_complex}, computes the complex itself, without \texttt{klrw\_project}: by the
+linear strand when every colour occurs at most twice among the black strands of the state, and
+otherwise by a general method, which is slow (see below). A seventh,
 \texttt{klrw\_cup\_case}, takes a type $A_n$ or $D_n$ and a minuscule fundamental weight
 $\omega$, and runs the others for the \emph{cup state} of $\omega$: a red strand labeled
 $\omega$, a black strand of colour $i_k$ for each step of a path
@@ -430,8 +431,10 @@ $28$ witnesses and $152$ reductions takes much less time than checking $180$ wit
 \subsection{Complexes computed in this project: the linear strand}
 
 The script \texttt{scripts/klrw\_complex.py} computes a complex for a state $X$ from the
-Dynkin diagram and $X$ alone, when every colour occurs at most twice among the black strands
-and $A e_X$ is one of the candidates below (otherwise it stops with an error). All parameters
+Dynkin diagram and $X$ alone. It has two methods and chooses between them. The first, the
+linear strand, applies when every colour occurs at most twice among the black strands
+and $A e_X$ is one of the candidates below; otherwise the script turns to the general method
+of the next subsection. All parameters
 are $1$ here. Call a crossing \emph{free} if it is invertible (two black strands of different
 colours that are not adjacent, or a black strand and a red strand whose label pairs to $0$
 with its colour); states related by free crossings have isomorphic projectives $A e_Y$.
@@ -516,6 +519,32 @@ the Koszul complex, at $X$. The Lean file is three commands, and no file of
 \texttt{klrw\_project} is used. The checks are evaluated by compiled code
 (\texttt{native\_decide}), so the statement depends on the correctness of the Lean compiler.
 \end{theorem}
+
+\subsection{Complexes computed in this project: the general method}
+
+When the linear strand does not apply, the script uses a second method, for the cup state of a
+minuscule fundamental weight $\omega$ of any simply-laced type. It follows the construction
+\texttt{standard\_ebranes} of \texttt{klrw\_project}. For each weight $\mu$ of $V(\omega)$ it
+forms a \emph{stable envelope}: a cube $\{0, 1\}^n$ of projectives $A e_Y$, for $n$ black
+strands, whose leading differential moves one strand across its red strand, corrected order by
+order in the parameters until it squares to zero. These complexes are glued by cones along a
+linear extension of the weights, each time through a generator of a group
+$\operatorname{Ext}^0$ that is found to be of rank $1$. The result has
+$\dim V(\omega) \cdot 2^n$ summands $A e_Y$, all with the trivial idempotent. Their grading
+shifts are not determined by their states, so the file gives them and the reader takes them
+from the file; the check of Chapter~7 verifies that every component is homogeneous for them.
+With a repeated colour this complex is not minimal: for $\mathfrak{sl}_4$ and $\omega_2$ it
+has $96$ summands $A e_Y$, of which $8$ are at states with two neighbouring strands of the
+same colour and so are sums of two indecomposable projectives, against the $100$
+indecomposable summands of the linear strand.
+
+Nothing of this is proved, and the output is checked like every other complex. For
+$\mathfrak{sl}_4$ with $\omega_2$ the complex of the general method, with witnesses at $28$
+base states and $152$ reductions, passes all checks of this chapter; for $\mathfrak{so}_8$
+with $\omega_1$ ($512$ summands, computed in a minute) it passes the check of Chapter~7.
+Neither is part of the build. The method is slow: for $\mathfrak{sl}_6$ with $\omega_3$
+($10240$ summands), the first case that the linear strand does not treat, it did not finish
+its first cone in $25$ minutes, and it will not finish for type $E$.
 
 \section{Other rings of coefficients}
 
@@ -644,6 +673,11 @@ base states and a chain of $4916$ reductions. The automorphisms of the Dynkin di
 $D_4$ exchange these two weights with $\omega_1$; this symmetry is not formalized, so the
 three cases were checked separately. Neither of these two cases is part of the project's
 build: their case files are stored with the data.
+\item $\mathfrak{sl}_8$ with $\omega_1$, over $\mathbb{Z}$ with all parameters equal to $1$,
+from the type and the weight alone: $9$ strands and $181440$ states, $1024$ summands and
+$7168$ components. Witnesses at $255$ base states ($254$ contracting homotopies and one
+comparison with the Koszul complex, at the cup state) and a chain of $181185$ reductions. The
+case file is stored with the data.
 \end{itemize}
 
 \section{What is not formalized yet}

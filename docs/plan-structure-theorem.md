@@ -582,8 +582,10 @@ parallel, and the one command needs no setup.
 
 `using n` at the end lets the solver use `n` processes. If one of the commands that it runs
 fails, the others are not run.
-The limits are those of the scripts: every colour at most twice and at most 50000
-arrangements of the strands (all cases with at most 8 strands are within both), and the time
+The limits are those of the scripts: the fast method of the generator needs every colour at
+most twice and at most 250000 arrangements of the strands (all cases with at most 9 strands
+are within both; otherwise the generator uses its general method, §9.7, which is slow), and
+the time
 of the solver, which for 8 strands is half an hour, and of the checks, which for 8 strands
 need compiled modules (§5.5). The statement of such a case is written by Lean code that
 nothing checks (`cupStrands?`, `ExportCase.text?`), so it should be read: `Sl2Omega1.lean`
@@ -619,7 +621,7 @@ generated Lean term.
 
 | step | done by | trusted? |
 |---|---|---|
-| 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/`; or `klrw_complex` = `scripts/klrw_complex.py`, when every colour occurs at most twice (§9.6) | no |
+| 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/`; or `klrw_complex` = `scripts/klrw_complex.py` (§9.6; by a slow general method when a colour occurs three times, §9.7) | no |
 | 2. Read the export, check that it is a complex of projectives | `klrw_certificate` (Lean: `certificateOfExport`, `RawCertificate.check`) | checked |
 | 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing | no |
 | 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` for each file + `klrw_resolution` | checked |
@@ -643,11 +645,13 @@ a third archive.
 
 ### 9.2 What is still done by hand
 
-* **The export.** Step 1 needs Sage and `klrw_project` only when a colour occurs three times
-  or more among the black strands (`sl₆ ω₃` is the first such case); Lean does not start it.
-  If `klrw_project` gets a command line entry "type, weight ↦ export", a command can call it
-  in the same way as the solver. When every colour occurs at most twice, the command
-  `klrw_complex` computes the complex here (§9.6), and nothing is done by hand.
+* **The export.** When every colour occurs at most twice, the command `klrw_complex`
+  computes the complex here (§9.6), and nothing is done by hand. When a colour occurs three
+  times or more among the black strands (`sl₆ ω₃` is the first such case), the script turns
+  to its general method (§9.7), which is too slow for these cases in Python: in practice step
+  1 then still needs Sage and `klrw_project`, and Lean does not start it. If `klrw_project`
+  gets a command line entry "type, weight ↦ export", a command can call it in the same way
+  as the solver.
 * **The statement.** For a cup state of type `A` or `D`, nothing: `klrw_cup_case` computes it
   (§9.1). For an export, the KLRW structure and the cup state stay in the Lean file: they are the
   statement of the theorem, and the export is not trusted. But they need not be typed: the
@@ -705,14 +709,14 @@ a third archive.
    50 604 for it (`docs/plan-ten-strands.md`, §3 and §7). It needs a proof of exactness that is not
    state by state (§1, the structure theorem). Done on 2026-12-17, at your request: the diagrams of
    type `E` (`KLRW/Certificate/TypeE.lean`) and the cup states of `E6_w1`, `E6_w6` and `E7_w7` in
-   `klrw_cup_case?`, which says under the suggested text that the scripts do not compute the case.
-   This proves nothing about `E₆`. The scripts know the diagrams too, and a small case of type `E₆`
-   was run end to end as a test (the strands `W1 V1 V3 V4 V2 W2` along the path `1 — 3 — 4 — 2`, 80
-   summands as for `sl₅ ω₁`, theorem proved; not stored). The test found that the solver read every
-   type other than `A` and `D` as type `A`, and took the rank from the largest colour of the
-   complex, which is wrong for a state of type `D` that does not use the last colour; both are
-   corrected (`load` in `scripts/klrw_reference_check.py`). No cup state was affected: a cup state
-   uses every colour.
+   `klrw_cup_case?`, which says under the suggested text that the fast method of the scripts does
+   not apply and that the general one (§9.7) will not finish. This proves nothing about `E₆`. The
+   scripts know the diagrams too, and a small case of type `E₆` was run end to end as a test (the
+   strands `W1 V1 V3 V4 V2 W2` along the path `1 — 3 — 4 — 2`, 80 summands as for `sl₅ ω₁`, theorem
+   proved; not stored). The test found that the solver read every type other than `A` and `D` as
+   type `A`, and took the rank from the largest colour of the complex, which is wrong for a state of
+   type `D` that does not use the last colour; both are corrected (`load` in
+   `scripts/klrw_reference_check.py`). No cup state was affected: a cup state uses every colour.
 6. **The complex for a repeated colour.** Done on 2026-12-17 for colours that occur at most
    twice (§9.6): `klrw_complex` now also gives the complexes of `sl₄ ω₂`, `sl₅ ω₂` and
    `so₈ ω₁`. Open: a colour that occurs three times or more (`sl₆ ω₃`, `sl₇ ω₃`). The summands
@@ -720,6 +724,8 @@ a third archive.
    (primitive idempotents of the nilHecke algebra), and it is not clear that these and the
    idempotents of pairs are all that occurs. These cases have 10 strands or more, where the
    check state by state does not reach anyway (item 5), so this is not the next obstacle.
+   Added on 2026-12-17: the general method of §9.7 treats these states in principle, with
+   summands `A e_Y` only; in Python it is too slow for them.
 
 ### 9.4 Other coefficient rings (done 2026-12-17)
 
@@ -963,10 +969,73 @@ at most 8 strands.
   So with different colours the method reaches 8 strands inside one ordinary Lean file; the
   witnesses are small because no crossing has negative degree. Nothing of it is stored
   (the same recipe as for `sl₆ ω₁` reproduces it in 50 minutes).
-* **Not done.** A colour that occurs three times (§9.3, item 6). The cup state of a minuscule
+* **Not done.** A colour that occurs three times, by the linear strand (§9.3, item 6; for
+  the general method see §9.7). The cup state of a minuscule
   fundamental weight of type `A` or `D` is computed by `klrw_cup_case` (§9.1), by code that
   nothing checks; that it is a cup object in the sense of `IsCupObject` (branch `L_lambda`)
   is not proved here.
+
+### 9.7 The general method of the generator: `scripts/klrw_brane.py` (2026-12-17)
+
+You asked that the generator decide by itself whether its fast method applies, and otherwise
+fall back to a complete general implementation, even one that takes too long in practice.
+
+**What was built.** `scripts/klrw_brane.py` (1200 lines, standard library only; written by a
+subagent, reviewed and merged by me) is a port of `standard_ebranes` of `klrw_project`
+(`klrw/standard_ebranes.py`, `stable_envelopes.py`, `perfect_complex_corrections.py`,
+`cones.py`), without Sage, Cython or Gurobi: the weights of the minuscule representation; for
+each weight a stable envelope (a cube of `2ⁿ` projectives of states), corrected order by
+order in the parameters until `d² = 0`, with integer solves; and cones along a linear
+extension of the weights, through a generator of `Ext⁰`, which is checked to be of rank 1.
+It applies to the cup state of a minuscule fundamental weight of type `A`, `D` or `E`.
+`scripts/klrw_complex.py` has the option `--method auto|linear|brane`. With `auto`, the
+default, it uses the linear strand when the tests on the strands allow it (every colour at
+most twice, at most `--max-states` arrangements, now 250 000 by default) and the linear
+strand does not stop; otherwise it prints the reason and runs the general method. The
+default output is the same, byte for byte, on the six complexes stored in the repository.
+
+**One change of the format.** The summands of the general method are `A e_Y` with the trivial
+idempotent. At a state with two neighbouring strands of one colour, the grading shift of such
+a summand is not the shift that the readers computed from the state (that one belongs to
+`A g_Y` with the divided-power idempotent). So a summand of an export may now carry an
+integer `offset`, and the Lean reader (`certificateOfExport?`) and the solver use it if it is
+there. Nothing is trusted by this: the shifts were always data of the certificate, and
+`RawCertificate.check` checks that every component is homogeneous for them. Files without
+the field are read as before.
+
+**What was checked** (2026-12-17):
+
+| Case | Summands | Time | `d² = 0` | Lean |
+| --- | --- | --- | --- | --- |
+| `sl₂` to `sl₅`, `ω₁` | 4, 12, 32, 80 | under 1 s | yes | not run (the solver finds all witnesses and reductions) |
+| `sl₄ ω₂` | 96 | under 1 s | yes | the whole case: `exists_projectiveResolution` and `…_baseChange`, 28 base states, 152 reductions |
+| `so₈ ω₁` | 512 | 51 s | yes | the complex (`klrw_certificate`, 138 s); the solver was started for the rest |
+| `so₈ ω₃` | 512 | 52 s | yes | not run |
+| `sl₆ ω₃` | 10 240 | not finished | | |
+| `E₆ ω₁` | 1 769 472 | not finished | | |
+
+`d² = 0` was checked by the reference checker at the parameters 1 and at random parameters,
+and by the port itself with generic parameters (Laurent polynomials); each time a changed
+component is detected. For `sl_n ω₁` the complex has the same numbers of summands in every
+degree as the linear strand. With a repeated colour it is larger than the minimal one as a
+sum of indecomposables (`sl₄ ω₂`: 96 summands `A e_Y`, 8 of which are sums of two
+indecomposables, against 100; `so₈ ω₁`: 512 against 554 summands of the linear strand, 58 of
+them such sums): the cancellation of the port removes only components that are invertible as
+they stand, and found none. The Lean checks were run in the copy of the repository with
+compiled modules; they are not in the build.
+
+**Where it stops.** For `sl₆ ω₃`, the first case that the linear strand does not treat, the
+first two stable envelopes (512 summands each) close in 3 minutes, and the first `Ext⁰` has
+770 006 unknowns; the port was stopped after 25 minutes and 3.5 GB in that step, with 18 more
+cones to go. For `E₆ ω₁` the first cube has 65 536 summands and its first correction about
+5.6 × 10⁸ pairs of summands. So the general method is complete and too slow, as you allowed:
+it is the reference for a compiled implementation, not a way to compute these cases. What
+type `E` needs beyond it is in `docs/plan-ten-strands.md`, §7.
+
+**The Lean commands.** `klrw_complex` starts the script with its defaults, so it now starts
+the general method where it used to stop with an error, and waits for it.
+`klrw_cup_case?` says under its suggestion when this will happen
+(`ExportCase.generalMethodReason?`, which was `beyondScripts?`).
 
 ## 10. Review of the Lean code (2026-12-17)
 

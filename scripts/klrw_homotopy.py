@@ -415,7 +415,7 @@ class Certificate:
             r = summ[s['id']]
             self.states.append(r['state'])
             self.hdeg.append(r['h'])
-            self.offset.append(c2l.offset(list(r['state'])))
+            self.offset.append(c2l.summand_offset(s, list(r['state'])))
             self.idem.append(r['g'])
         self.out = defaultdict(list)
         for (a, b), x in comp.items():

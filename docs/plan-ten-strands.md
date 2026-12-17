@@ -34,6 +34,10 @@ and is marked as one.
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
   the literature on canonical bases and Koszul duality, which Lean does not have.
+* **The generator now chooses its method by itself** (§7): the linear strand where it
+  applies, and otherwise a port of `standard_ebranes` of `klrw_project`, which is complete
+  for every simply-laced type and far too slow for `sl₆ ω₃` or `E₆` in Python. Lean has
+  accepted its output for `sl₄ ω₂` as a projective resolution.
 
 ## 2. The cases
 
@@ -49,8 +53,8 @@ is the number of summands of the complex.
 | `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
 | `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex computed |
 | `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex computed |
-| `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times |
-| `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times |
+| `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times: general method only |
+| `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times: general method only |
 | `D₆ ω₁` | 12 | 14 968 800 | 1 624 | about 14 000 | not tried |
 | `sl₇ ω₂` | 12 | 14 968 800 | 2 122 | about 24 000 | not tried |
 | `E₆ ω₁` | 18 | 4.6 × 10¹¹ | 50 604 | about 2 million | a cluster computation (§7) |
@@ -62,7 +66,8 @@ is the number of summands of the complex.
   to `sl₈`: 80 for `sl₅`, 1024 for `sl₈`); with repeated colours the ratio was 1.04
   (`sl₄ ω₂`), 1.08 (`sl₅ ω₂`, `so₈ ω₁`) and 1.11 (`sl₆ ω₂`, `D₅ ω₁`).
 * `sl₆ ω₃` and `D₅ ω₅` (`W5 V5 V3 V2 V1 V4 V3 V2 V5 V3 V4 W4`) have a colour three times,
-  which the generator does not treat (`docs/plan-structure-theorem.md`, §9.3 item 6).
+  which the linear strand of the generator does not treat (`docs/plan-structure-theorem.md`,
+  §9.3 item 6); its general method does, and is too slow for them (§7).
 
 ## 3. The number of base states
 
@@ -239,9 +244,11 @@ block:
    parallel and a failure names its part. Size S. For `sl₈ ω₁` the module took 33 s for
    181 185 reductions (§4): there every reduction is one word of at most four crossings, so
    this says little about the cases with repeated colours.
-4. **The limit of the generator.** `klrw_complex` and `klrw_cup_case` refuse a state with more
-   than 50 000 arrangements. The limit needs an option in the command; the generator itself
-   works with `--max-states 300000`. Size S.
+4. **The limit of the generator. Done.** The linear strand refused a state with more than
+   50 000 arrangements. The default is now 250 000, which covers `sl₈ ω₁` and the two cases
+   with 10 strands; a larger limit is given to the script by hand (`--max-states`), and the
+   command `klrw_complex` accepts the file that it finds. Beyond the limit, or with a colour
+   three times, the script turns to its general method by itself (§7).
 5. **Where the data goes.** A witness at 10 strands is 87 MB of JSON, so a case is about
    50 GB, or 2.5 GB compressed. This does not belong in the repository (the archives of the
    cases with 8 strands are 16 to 25 MB). Either the data is stored elsewhere, with its hash in
@@ -376,11 +383,19 @@ construction of `klrw_project` (`klrw/standard_ebranes.py`: a stable envelope fo
 with no idempotents; the minimal resolution has about as many summands but needs
 indecomposable projectives that are not cut out by divided powers ("complement types" in the
 notes of `klrw_project`, `experiments/cup_brane/proofs/40_main_theorem.md`, §4.3: they occur
-from `sl₆ ω₃` on). A port of that construction to this repository, without Sage, is being
-written (2026-12-17) as the general method of `scripts/klrw_complex.py`; in pure Python it
-will not finish for `E₆`, and the notes of `klrw_project` report runs up to `sl₆ ω₃` and
-`sl₇ ω₃` with Sage, compiled code and hours of computing. So the complex of `E₆` is itself a
-computation for a cluster, with compiled code.
+from `sl₆ ω₃` on). A port of that construction to this repository, without Sage, is now the
+general method of `scripts/klrw_complex.py`, which the script chooses by itself when the
+linear strand does not apply (`scripts/klrw_brane.py`; `docs/plan-structure-theorem.md`,
+§9.7). It is correct on the cases that can be run: Lean has accepted its complex for
+`sl₄ ω₂` as a projective resolution, and its complex for `so₈ ω₁` (512 summands, a minute)
+as a complex of projectives. In pure Python it does not finish for `sl₆ ω₃` (stopped in its
+first cone after 25 minutes) and for `E₆` it cannot: the first of 27 cubes has 65 536
+summands, and its first correction step 5.6 × 10⁸ pairs of summands. The notes of
+`klrw_project` report runs up to `sl₆ ω₃` and `sl₇ ω₃` with Sage, compiled code and hours of
+computing. So the complex of `E₆` is itself a computation for a cluster, with compiled code,
+for which the port is the reference. Its output is also not the smallest complex: with
+repeated colours the summands `A e_Y` are sums of several indecomposables, and the minimal
+resolution would have to be extracted from it by splitting idempotents and cancelling.
 
 *A certificate without witnesses exists on paper, and Lean cannot use it.* The notes of
 `klrw_project` contain a criterion (`26_whole_states.md`, Lemma 26.15, and

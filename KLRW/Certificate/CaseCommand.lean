@@ -45,9 +45,9 @@ and `ℚ` otherwise.
 For a minuscule fundamental weight of type `A` or `D` no export is needed: the name of the case
 determines the cup state (`KLRW.Certificate.cupStrands?`), and the command `klrw_complex`
 computes the complex of a state. The cup states of the minuscule weights of `E₆` and `E₇` are
-computed in the same way (`E6_w1`, `E6_w6`, `E7_w7`), but only shown: they have 18 and 29
-strands, with colours that occur three times and more, and the scripts do not compute their
-complexes.
+computed in the same way (`E6_w1`, `E6_w6`, `E7_w7`). They have 18 and 29 strands, with colours
+that occur three times and more: the script of the complex then uses its general method,
+which does not finish for cases of this size.
 
 ```
 klrw_cup_case? "D4_w1" in "D4Omega1Computed"
@@ -266,17 +266,19 @@ def text? (file dir : String) (jobs : Option ℕ := none) : Except String String
 def stateString : String :=
   " ".intercalate (c.strands.map fun s => s!"{if s.1 then "W" else "V"}{s.2 + 1}")
 
-/-- Why the scripts of this repository do not compute the complex of the first state, if they
-do not: `scripts/klrw_complex.py` treats the states in which every colour occurs at most
-twice, with at most `50000` arrangements of the strands (its option `--max-states`). -/
-def beyondScripts? : Option String :=
+/-- Why `scripts/klrw_complex.py` computes the complex of the first state by its general
+method, which is slow, if it does: its fast method treats the states in which every colour
+occurs at most twice, with at most `250000` arrangements of the strands (the default of its
+option `--max-states`). This repeats the first test of the script; the script can also turn to
+the general method later, when the fast one stops. -/
+def generalMethodReason? : Option String :=
   let counts := c.blackCounts.map (·.2)
   let total := c.strands.length
   let arrangements :=
     counts.foldl (· / ·.factorial) (total.factorial / (total - counts.sum).factorial)
   if counts.any (2 < ·) then some "a colour occurs three times or more"
-  else if 50000 < arrangements then
-    some s!"the strands have {arrangements} arrangements, more than 50000"
+  else if 250000 < arrangements then
+    some s!"the strands have {arrangements} arrangements, more than 250000"
   else none
 
 /-- The Lean text of a case whose complex is computed here: the command `klrw_complex` for
@@ -383,12 +385,14 @@ to the lowest weight of its representation (`KLRW.Certificate.cupStrands?`), and
 labeled by the dual weight. The command declares nothing and proves nothing; read the
 suggested structure and state, which are the statement of the theorems and are written by
 code that nothing checks. The text is meant for a namespace under `KLRW.Certificate`, with the
-imports that `klrw_case?` names. The script `klrw_complex.py` treats the cup states in which
-every colour occurs at most twice (all cases with at most 8 strands are among them), and
-`klrw_resolve` takes minutes for 6 strands and hours for 8. For a case that the script does
-not treat, such as the cases of type `E`, the command says so under the suggested text
-(`ExportCase.beyondScripts?`): the text is then the statement of the case only, and its
-commands stop with the error of the script. -/
+imports that `klrw_case?` names. The script `klrw_complex.py` has a fast method for the cup
+states in which every colour occurs at most twice and the strands have at most 250000
+arrangements (all cases with at most 9 strands, and `sl₆ ω₂` and `D₅ ω₁` with 10), and
+`klrw_resolve` takes minutes for 6 strands and hours for 8. For any other case,
+such as `sl₆` with `ω₃` or the cases of type `E`, the script uses its general method, which is
+slow and does not finish for a large case (see `klrw_complex`). The command says so under the
+suggested text (`ExportCase.generalMethodReason?`): read the text then as the statement of
+the case, and compute the file of the complex elsewhere before running its commands. -/
 syntax (name := klrwCupCase) "klrw_cup_case? " str " in " str (" using " num)? : command
 
 @[inherit_doc klrwCupCase]
@@ -397,10 +401,11 @@ elab_rules : command
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   let text ← ofReadResult case.getString
     (cupCase.computedText? dir.getString (jobs.map (·.getNat)))
-  let footer := match cupCase.beyondScripts? with
+  let footer := match cupCase.generalMethodReason? with
     | some reason => s!"\n\nThis is the statement: check that it is the case you mean. The \
-      scripts of this repository do not compute this case ({reason}), so its first command \
-      stops with an error unless the file of the complex is there."
+      fast method of the scripts does not apply ({reason}), so its first command computes \
+      the complex by the general method unless the file is there. That method is slow: for \
+      a case of this size, do not expect it to finish."
     | none => "\n\nThis is the statement: check that it is the case you mean. Its first \
       command computes the complex if the file is missing, and its last command starts the \
       solver if the data folder has no data."
@@ -441,7 +446,7 @@ partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
   finally modifyScope fun scope => { scope with opts := Elab.async.set scope.opts async }
 
 /-- `klrw_cup_case "D4_w1" in "Dir"` is the whole case of a simply-laced type (`A` or `D`; for
-`E` the script of the complex stops with an error) and a minuscule fundamental weight, here
+`E` the script of the complex does not finish) and a minuscule fundamental weight, here
 `D₄` and `ω₁`, in one command: it runs the commands that `klrw_cup_case? "D4_w1" in "Dir"`
 suggests. So it computes the complex of the cup state in the
 file `Dir/complex.json` if the file is missing (`klrw_complex`), defines the KLRW structure

@@ -260,8 +260,9 @@ The summands are `1, 8, 29, 64, 99, 120, 127, 128, 127, 120, 99, 64, 29, 8, 1` i
 `0` to `14`. The results are `KLRW.Certificate.Sl8Omega1.exists_projectiveResolution`, over
 `ℤ`, and `exists_projectiveResolution_baseChange`, over every commutative ring.
 
-**How it was computed.** The complex by the generator (31 seconds; the limit on the number
-of arrangements has to be raised, which the command `klrw_complex` cannot do yet):
+**How it was computed.** The complex by the generator (31 seconds; its limit on the number
+of arrangements was 50 000 then and was raised by hand; it is 250 000 now, so that the command
+`klrw_complex` computes this file):
 
 ```
 python3 -I scripts/klrw_complex.py --case A7_w1 --state "W1 V1 V2 V3 V4 V5 V6 V7 W7" \

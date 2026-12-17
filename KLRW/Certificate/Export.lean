@@ -27,7 +27,8 @@ a resolution of anything (`KLRW.Certificate.checkDegreeZero` fails on it).
 An object with the fields `"summands"` and `"differential"`.
 
 * A summand is an object with an identifier `"id"`, a type label `"type"`, the homological degree
-  `"h"`, a state `"state"` and an element `"idempotent"`. A state is a string such as
+  `"h"`, a state `"state"`, an element `"idempotent"` and, optionally, an integer `"offset"`,
+  its grading shift. A state is a string such as
   `"W2 V2 V1 V3 V2 W2"`: `Wc` is a red strand (the red strands are numbered `0, 1, ...` from the
   left; the label `c` is not read), and `Vc` is a black strand of colour `c`, which is the
   vertex `c - 1`.
@@ -42,7 +43,13 @@ An object with the fields `"summands"` and `"differential"`.
 
 The monomial `"laurent"` in the parameters is not read, so the certificate is the complex at
 the parameters `r = t = u = 1`, where this monomial is `1`. The grading shift of a summand is
-not in the export: it is computed from the state (`stateOffset`).
+its field `"offset"`. The exports of `klrw_project` and the linear strand of
+`scripts/klrw_complex.py` do not have this field: the shift is then computed from the state
+(`stateOffset`), which is right for a summand `A g e_X` whose idempotent `g` is the product of
+the divided-power idempotents of the runs of equal strands of `X`. The general method of that
+script writes summands `A e_X` with the trivial idempotent, whose shift the state does not
+determine, and gives the field. Either way the shifts are only data: `RawCertificate.check`
+checks that every component is homogeneous for them.
 
 Positions are counted from `0` in Lean, and the generators of a raw word are listed in the order
 of `KLRW.strandGenSeq`: the head is applied last.
@@ -81,8 +88,9 @@ def exportStateOfString? (decV : ℕ → Option V) (s : String) :
     | _ => throw s!"unknown strand {token}"
   return state.toList
 
-/-- The grading shift of a summand at a state: the sum, over the maximal runs of `k` equal
-adjacent strands, of `k (k - 1) / 2`. Only black strands form runs of more than one strand. -/
+/-- The grading shift of a summand at a state, if the export does not give one: the sum, over
+the maximal runs of `k` equal adjacent strands, of `k (k - 1) / 2`. Only black strands form runs
+of more than one strand. -/
 def stateOffset (state : List (StrandData V numRed)) : ℕ :=
   ((state.splitBy (· == ·)).map fun run => run.length * (run.length - 1) / 2).sum
 
@@ -137,7 +145,10 @@ def certificateOfExport? (decV : ℕ → Option V) (s : String) :
     let state : List (StrandData V numRed) ←
       exportStateOfString? decV (← (← x.getObjVal? "state").getStr?)
     let idem ← exportEltOfJson? (numRed := numRed) decV (← x.getObjVal? "idempotent")
-    pure (state, ← (← x.getObjVal? "h").getNat?, (stateOffset state : ℤ),
+    let offset ← match x.getObjVal? "offset" with
+      | .ok offset => offset.getInt?
+      | .error _ => pure (stateOffset state : ℤ)
+    pure (state, ← (← x.getObjVal? "h").getNat?, offset,
       ← (← x.getObjVal? "type").getNat?, idem)
   let componentData ← (← (← j.getObjVal? "differential").getArr?).toList.mapM fun x => do
     let src ← (← x.getObjVal? "src").getInt?

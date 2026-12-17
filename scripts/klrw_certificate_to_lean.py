@@ -44,8 +44,8 @@ Otherwise every coefficient `c` is written as the integer `den * c`, and the out
 Nothing here depends on the Dynkin diagram (the type, `A` or `D`, is only in the field `case`);
 the Lean module that uses the data chooses the diagram.
 
-The grading shift (`offset`) of a summand is the sum, over the maximal runs of `k` equal adjacent
-black colours of its state, of `k (k - 1) / 2`.
+The grading shift (`offset`) of a summand is its field `offset`, if it has one, and otherwise the
+sum, over the maximal runs of `k` equal adjacent black colours of its state, of `k (k - 1) / 2`.
 """
 import gzip
 import json
@@ -72,6 +72,20 @@ def lean_strand(d):
     if d[0] == 'r':
         return '.red %d' % d[1]
     return '.black %d' % (d[1] - 1)
+
+
+def summand_offset(summand, st):
+    """The grading shift of a summand of an export: its field `offset` if it has one (the
+    general method of `scripts/klrw_complex.py` writes it), and otherwise `offset(st)`, the
+    shift that the state determines.  The Lean reader does the same
+    (`KLRW.Certificate.certificateOfExport?`)."""
+    if 'offset' not in summand:
+        return offset(st)
+    value = summand['offset']
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise SystemExit('the offset %r of the summand %r is not an integer'
+                         % (value, summand.get('id')))
+    return value
 
 
 def lean_state(st):
@@ -235,7 +249,7 @@ def main():
     for i, s in enumerate(d['summands']):
         st = states[i]
         entries.append('  (%s, %d, %d, %d,\n    %s)' % (
-            lean_state(st), s['h'], offset(st), s['type'],
+            lean_state(st), s['h'], summand_offset(s, st), s['type'],
             elt_to_lean(s['idempotent'], st, st, den)))
     emit_chunked(w, 'summandData', summand_type, entries,
                  'The summands: `(state, homological degree, grading shift, type label, '

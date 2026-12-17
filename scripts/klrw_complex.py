@@ -18,13 +18,30 @@ red strand labeled by the fundamental weight `c`, and `Vc` a black strand of col
 Standard library only; the algebra is the reference implementation
 `scripts/klrw_reference_check.py` at parameters 1.
 
-Scope.  Every colour occurs at most twice among the black strands of the state (for example
-`sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is repeated, or `sl_4`
-with `omega_2`, `W2 V2 V1 V3 V2 W2`), and the strands have at most `--max-states` arrangements
-(50000 if it is not given; 8 strands have at most 20160).  The script stops with an error
-otherwise, and also if the endomorphisms
-of `A e_X` of degree at most 0 are more than the multiples of the identity (for example if
-`X` has a pair, see below), or if the module is zero.
+Two methods.  `--method linear` is the linear strand described below.  `--method brane` is the
+general method of `scripts/klrw_brane.py`: the cup brane as iterated cones of stable
+envelopes, a port of `standard_ebranes` of `klrw_project`, for a cup state (red `omega_k`,
+black strands along a maximal chain of the weights of the minuscule weight `omega_k`, red
+`omega_(k*)`) of any simply-laced type; it is slow, its summands are projectives `A e_Y` of
+states with trivial idempotents, it cancels contractible pairs unless `--no-cancel` is given,
+and it fills the parameter monomials of the export (`laurent`) and a field `offset` per
+summand (the grading shift: components `a -> b` have the degree `1 + offset_a - offset_b`;
+the Lean reader and the solver take the shift from this field if it is there, and compute it
+from the state otherwise, which would be wrong for a summand `A e_Y` with the trivial
+idempotent at a state with neighbouring black strands of the same colour).
+`--method auto` (the default) uses the linear strand when it applies: the tests of the scope
+below on the strands alone come first; if they fail, or if the linear strand stops with one of
+the errors below, the script prints why and runs the general method.  `--method linear` stops
+with that error instead.
+
+Scope of the linear strand.  Every colour occurs at most twice among the black strands of the
+state (for example `sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is
+repeated, or `sl_4` with `omega_2`, `W2 V2 V1 V3 V2 W2`), and the strands have at most
+`--max-states` arrangements (250000 if it is not given: the cup state of `sl_8`, with 9
+strands, has 181440, and those of `sl_6` with `omega_2` and of `D_5` with `omega_1`, with 10
+strands, have 226800, which takes 20 minutes).  The linear strand stops otherwise, and also if
+the endomorphisms of `A e_X` of degree at most 0 are more than the multiples of the identity
+(for example if `X` has a pair, see below), or if the module is zero.
 
 The summands.  A crossing is "free" if it is invertible: two black strands of different
 colours that are not adjacent, or a black strand `i` and a red strand whose label pairs to 0
@@ -321,18 +338,23 @@ def kernel_basis(sm, y, level, out):
     return families
 
 
+class OutOfScope(Exception):
+    """The linear strand does not apply to the state (the message says why)."""
+
+
 def linear_strand(alg, x, log=print):
     """The linear strand at the state `x`: its summands `(state, h)` (the summand is `A e_x`
     for `h = 0` and the candidate of the state otherwise), its components
-    `{(src, tgt): {word: integer}}`, and the candidates (`Summands`)."""
+    `{(src, tgt): {word: integer}}`, and the candidates (`Summands`).  Raises `OutOfScope` if
+    the state is not treated (see the module docstring)."""
     sm = Summands(alg, x)
     if sm.rep[x] not in sm.local or pairs(sm.rep[x]):
-        sys.exit('the projective of the state has endomorphisms of degree at most 0 other '
-                 'than the multiples of the identity (for example, it is decomposable): '
-                 'this is not treated')
+        raise OutOfScope('the projective of the state has endomorphisms of degree at most 0 '
+                         'other than the multiples of the identity (for example, it is '
+                         'decomposable): this is not treated')
     if sm.iso[sm.rep[x]] in sm.violated:
-        sys.exit('the module is zero: the projective of the state is a summand of the '
-                 'projective of a violated state')
+        raise OutOfScope('the module is zero: the projective of the state is a summand of the '
+                         'projective of a violated state')
     summands, comps = [(x, 0)], {}
     for y in sm.reps:
         if y in sm.violated:
@@ -343,7 +365,7 @@ def linear_strand(alg, x, log=print):
     while any(h == n for _, h in summands):
         log('degree %d: %d summands' % (n, sum(1 for _, h in summands if h == n)))
         if n > 4 * len(x):
-            sys.exit('the linear strand has not stopped in degree %d: giving up' % n)
+            raise OutOfScope('the linear strand has not stopped in degree %d: giving up' % n)
         level = [(a, st) for a, (st, h) in enumerate(summands) if h == n]
         out = defaultdict(list)
         for (a, b), d in comps.items():
@@ -358,40 +380,104 @@ def linear_strand(alg, x, log=print):
     return summands, comps, sm
 
 
+def state_str(reds, st):
+    """A state in the syntax of the exports; `reds` are the tokens of the red strands."""
+    return ' '.join(reds[d[1]] if d[0] == 'r' else 'V%d' % d[1] for d in st)
+
+
+def term_json(reds, src, ops, c, laurent=None):
+    """A term of an element in the format of the exports: the coefficient `c` times the
+    time-order word `ops` (dots first) from the state `src`, with the parameter monomial
+    `laurent` (`{name: exponent}`)."""
+    dots = defaultdict(int)
+    for op in ops:
+        if op[0] == 'd':
+            colour = src[op[1]][1]
+            index = sum(1 for d in src[:op[1] + 1] if d == ('b', colour))
+            dots['x_%d_%d' % (colour, index)] += 1
+    word = [op[1] for op in ops if op[0] == 'c']
+    assert list(ops) == [op for op in ops if op[0] == 'd'] + [('c', k) for k in word]
+    right = src
+    for k in word:
+        right = hm.cross_state(right, k)
+    return {'right_state': state_str(reds, right), 'word': [k + 1 for k in word],
+            'dots': dict(sorted(dots.items())), 'coeff': str(c), 'laurent': laurent or {}}
+
+
 def export_json(case, reds, summands, comps, sm):
     """The complex in the format of the exports of `klrw_project`; `reds` are the tokens of the
     red strands, from the left, and the type of a summand is the number of its class."""
-
-    def state_str(st):
-        return ' '.join(reds[d[1]] if d[0] == 'r' else 'V%d' % d[1] for d in st)
-
-    def term(src, ops, c):
-        dots = defaultdict(int)
-        for op in ops:
-            if op[0] == 'd':
-                colour = src[op[1]][1]
-                index = sum(1 for d in src[:op[1] + 1] if d == ('b', colour))
-                dots['x_%d_%d' % (colour, index)] += 1
-        word = [op[1] for op in ops if op[0] == 'c']
-        assert list(ops) == [op for op in ops if op[0] == 'd'] + [('c', k) for k in word]
-        right = src
-        for k in word:
-            right = hm.cross_state(right, k)
-        return {'right_state': state_str(right), 'word': [k + 1 for k in word],
-                'dots': dict(sorted(dots.items())), 'coeff': str(c), 'laurent': {}}
-
     return {
         'source': 'scripts/klrw_complex.py (linear strand, generated in degree 1)',
         'case': case,
         'conventions': CONVENTIONS,
-        'summands': [{'id': i, 'type': sm.type_of[sm.rep[st]], 'h': h, 'state': state_str(st),
-                      'idempotent': [term(st, ops, c) for (_, ops), c in sorted(sm.g[st].items())]}
+        'summands': [{'id': i, 'type': sm.type_of[sm.rep[st]], 'h': h,
+                      'state': state_str(reds, st),
+                      'idempotent': [term_json(reds, st, ops, c)
+                                     for (_, ops), c in sorted(sm.g[st].items())]}
                      for i, (st, h) in enumerate(summands)],
         'differential': [{'src': a, 'tgt': b,
-                          'element': [term(summands[a][0], ops, c)
+                          'element': [term_json(reds, summands[a][0], ops, c)
                                       for ops, c in sorted(elt.items())]}
                          for (a, b), elt in sorted(comps.items())],
     }
+
+
+def linear_scope(tokens, max_states):
+    """Why the linear strand does not apply, from the strands alone (before any algebra), or
+    None: a colour occurs three times or more, or the strands have more than `max_states`
+    arrangements (a multinomial coefficient)."""
+    blacks = [tok for tok in tokens if tok[0] == 'V']
+    if any(blacks.count(tok) > 2 for tok in blacks):
+        return ('a colour occurs three times: the linear strand only treats states in which '
+                'every colour occurs at most twice')
+    count = math.factorial(len(tokens)) // math.factorial(len(tokens) - len(blacks))
+    for tok in set(blacks):
+        count //= math.factorial(blacks.count(tok))
+    if count > max_states:
+        return ('the strands have %d arrangements, more than %d (--max-states): the '
+                'computation would need too much time and memory' % (count, max_states))
+    return None
+
+
+def write_json(path, data):
+    """Write `data` to `path` (sorted keys, compact), through a temporary file."""
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w') as f:
+            json.dump(data, f, sort_keys=True, separators=(',', ':'))
+            f.write('\n')
+        os.replace(tmp, path)
+    except OSError as err:
+        sys.exit('cannot write %s: %s' % (path, err))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def general_method(args, case, tokens):
+    """The general method (`scripts/klrw_brane.py`): the cup brane as iterated cones of stable
+    envelopes, after `standard_ebranes` of `klrw_project`."""
+    import klrw_brane as kb
+    weight = int(case.group(3)[2:]) if case.group(3) and re.fullmatch(r'_w[0-9]+',
+                                                                     case.group(3)) else None
+
+    def log(msg):
+        print(msg, flush=True)
+
+    try:
+        cx, grad, alg, wt = kb.standard_ebrane(case.group(1), int(case.group(2)), weight,
+                                               tokens, log=log)
+        if not args.no_cancel:
+            cx = kb.cancel(alg, cx, log)
+    except kb.BraneError as err:
+        sys.exit('general method: %s' % err)
+    reds = [tok for tok in tokens if tok[0] == 'W']
+    write_json(args.out, kb.export_data(args.case, reds, cx, grad, CONVENTIONS, term_json,
+                                        state_str))
+    print('%s: %d summands, %d components, length %d' %
+          (args.out, len(cx.summands), len(cx.comps), max(cx.h(a) for a in
+                                                          range(len(cx.summands)))))
 
 
 def main():
@@ -399,8 +485,14 @@ def main():
     ap.add_argument('--case', required=True, help='for example A2_w1: type A, rank 2')
     ap.add_argument('--state', required=True, help='for example "W1 V1 V2 W2"')
     ap.add_argument('--out', required=True, help='the JSON file to write')
-    ap.add_argument('--max-states', type=int, default=50000,
-                    help='stop if the strands have more arrangements than this')
+    ap.add_argument('--max-states', type=int, default=250000,
+                    help='no linear strand if the strands have more arrangements than this '
+                    '(default 250000)')
+    ap.add_argument('--method', choices=('auto', 'linear', 'brane'), default='auto',
+                    help='linear: the linear strand; brane: the general method; auto (the '
+                    'default): the linear strand if it applies, otherwise the general method')
+    ap.add_argument('--no-cancel', action='store_true', help='general method: keep the '
+                    'contractible pairs of the iterated cone')
     args = ap.parse_args()
     tokens = args.state.split()
     if not tokens:
@@ -413,33 +505,27 @@ def main():
     for tok in tokens:
         if not re.fullmatch(r'[WV][1-9][0-9]*', tok) or int(tok[1:]) > int(case.group(2)):
             sys.exit('the strand %r is not W or V with a number from 1 to the rank' % tok)
-    # these two tests come before the algebra, which lists all arrangements of the strands
-    blacks = [tok for tok in tokens if tok[0] == 'V']
-    if any(blacks.count(tok) > 2 for tok in blacks):
-        sys.exit('a colour occurs three times: this script only treats states in which every '
-                 'colour occurs at most twice')
-    count = math.factorial(len(tokens)) // math.factorial(len(tokens) - len(blacks))
-    for tok in set(blacks):
-        count //= math.factorial(blacks.count(tok))
-    if count > args.max_states:
-        sys.exit('the strands have %d arrangements, more than %d (--max-states): the '
-                 'computation would need too much time and memory' % (count, args.max_states))
+    if args.method == 'brane':
+        return general_method(args, case, tokens)
+    # this test comes before the algebra, which lists all arrangements of the strands
+    why = linear_scope(tokens, args.max_states)
+    if why is not None:
+        if args.method == 'linear':
+            sys.exit(why)
+        print('the linear strand does not apply (%s): general method' % why, flush=True)
+        return general_method(args, case, tokens)
     alg = hm.Algebra(None, case=args.case, state=args.state)
     x = alg.states[0]
-    summands, comps, sm = linear_strand(alg, x)
+    try:
+        summands, comps, sm = linear_strand(alg, x)
+    except OutOfScope as err:
+        if args.method == 'linear':
+            sys.exit(str(err))
+        print('the linear strand does not apply (%s): general method' % err, flush=True)
+        return general_method(args, case, tokens)
     reds = [tok for tok in tokens if tok[0] == 'W']
     data = export_json(args.case, reds, summands, comps, sm)
-    tmp = args.out + '.tmp'
-    try:
-        with open(tmp, 'w') as f:
-            json.dump(data, f, sort_keys=True, separators=(',', ':'))
-            f.write('\n')
-        os.replace(tmp, args.out)
-    except OSError as err:
-        sys.exit('cannot write %s: %s' % (args.out, err))
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
+    write_json(args.out, data)
     print('%s: %d summands, %d components, length %d' %
           (args.out, len(summands), len(comps), max(h for _, h in summands)))
 
