@@ -131,50 +131,6 @@ namespace IdempotentSumComplex
 
 attribute [instance] fintype
 
-section mk'
-
-variable {ι : Type} [Fintype ι] {deg : ι → ℕ} {obj : ι → C} {d : ∀ a b, obj a ⟶ obj b}
-
-lemma sum_d_comp_d_of_ne (d_eq_zero : ∀ a b, deg a ≠ deg b + 1 → d a b = 0) {a c : ι}
-    (hac : deg a ≠ deg c + 2) : ∑ b, d a b ≫ d b c = 0 := by
-  refine Finset.sum_eq_zero fun b _ => ?_
-  by_cases hab : deg a = deg b + 1
-  · rw [d_eq_zero b c (by omega), comp_zero]
-  · rw [d_eq_zero a b hab, zero_comp]
-
-/-- Construct an `IdempotentSumComplex` checking the compatibility with the idempotents only
-for pairs `a, b` with `deg a = deg b + 1`, and the vanishing of `d ≫ d` only for pairs `a, c`
-with `deg a = deg c + 2`; in all other cases these equations hold automatically. -/
-@[reducible, simps]
-def mk' (deg : ι → ℕ) (obj : ι → C) (idem : ∀ a, obj a ⟶ obj a)
-    (idem_idem : ∀ a, idem a ≫ idem a = idem a) (d : ∀ a b, obj a ⟶ obj b)
-    (d_eq_zero : ∀ a b, deg a ≠ deg b + 1 → d a b = 0)
-    (idem_comp_d : ∀ a b, deg a = deg b + 1 → idem a ≫ d a b = d a b)
-    (d_comp_idem : ∀ a b, deg a = deg b + 1 → d a b ≫ idem b = d a b)
-    (sum_d_comp_d : ∀ a c, deg a = deg c + 2 → ∑ b, d a b ≫ d b c = 0) :
-    IdempotentSumComplex C where
-  ι := ι
-  deg := deg
-  obj := obj
-  idem := idem
-  idem_idem := idem_idem
-  d := d
-  d_eq_zero := d_eq_zero
-  idem_comp_d a b := by
-    by_cases h : deg a = deg b + 1
-    · exact idem_comp_d a b h
-    · rw [d_eq_zero a b h, comp_zero]
-  d_comp_idem a b := by
-    by_cases h : deg a = deg b + 1
-    · exact d_comp_idem a b h
-    · rw [d_eq_zero a b h, zero_comp]
-  sum_d_comp_d a c := by
-    by_cases h : deg a = deg c + 2
-    · exact sum_d_comp_d a c h
-    · exact sum_d_comp_d_of_ne d_eq_zero h
-
-end mk'
-
 variable (S : IdempotentSumComplex C)
 
 /-- The term of degree `h` of the chain complex: the formal direct sum, over the summands `a`
