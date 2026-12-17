@@ -270,7 +270,7 @@ theorem dotsExtension_defect_eq (hY : Y.toList = c.hom.state)
       koszulLift hcert Y c ∘ₗ koszulProj hcert Y c := by
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
   have hL := count_flatMap_finRange_replicate i.1.1
-  have hblack := fun p hp => color_ne_red_of_mem_flatMap Y i.2.2.2.2 (p := p) hp
+  have hblack := color_ne_red_of_mem_flatMap Y i.2.2.2.2
   obtain ⟨e, he, -⟩ := exists_checkProj hY hc a i
   rw [dotsExtension_homBasis _ a i hL, RawKoszulComparison.toStateHomotopy_defect he,
     ← koszulLift_toKoszul hY (isValid_projAt hY hc a i), ← dotPolyHom_dotMono θ hblack,
@@ -421,12 +421,9 @@ theorem koszulProj_homD (hY : Y.toList = c.hom.state)
   suffices key : koszulProj hcert Y c ∘ₗ (𝕋).homD S _ =
       koszulD.restrictScalars S ∘ₗ koszulProj hcert Y c from LinearMap.congr_fun key z
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
-  have hL := count_flatMap_finRange_replicate i.1.1
-  have hblack := fun p hp => color_ne_red_of_mem_flatMap Y i.2.2.2.2 (p := p) hp
-  obtain ⟨j, hj, he⟩ := homPrecomp_dotsHom_homBasis Y (𝕋) a
-    ⟨(0, i.1.2), i.2.1, i.2.2.1, i.2.2.2.1, fun _ _ => rfl⟩ hblack
-  obtain rfl : j = i := Subtype.ext (hj.trans (Prod.ext (funext fun p => by simp [hL]) rfl))
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply, ← he,
+  have hblack := color_ne_red_of_mem_flatMap Y i.2.2.2.2
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    homBasis_eq_homPrecomp_dotlessIndex Y (𝕋) a i,
     homD_homPrecomp, koszulProj_homPrecomp_dotsHom hblack, koszulProj_homPrecomp_dotsHom hblack,
     map_smul, koszulProj_homD_homBasis_of_eq_zero hY hc a _ rfl]
 

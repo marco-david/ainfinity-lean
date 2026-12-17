@@ -512,12 +512,31 @@ lemma homPrecomp_dotsHom_homBasis (T : IdempotentSumComplex (KLRWCat θ P)) (a :
 /-- The positions of the list with `e p` entries `p` are black, if `e` vanishes at the red
 positions. -/
 lemma color_ne_red_of_mem_flatMap {e : Fin P.numStrands → ℕ}
-    (he : ∀ p, (Y.strandSeq p).color = .red → e p = 0) {p : Fin P.numStrands}
-    (hp : p ∈ (List.finRange P.numStrands).flatMap fun q => List.replicate (e q) q) :
-    (Y.strandSeq p).color ≠ .red := fun hr => by
+    (he : ∀ p, (Y.strandSeq p).color = .red → e p = 0) :
+    ∀ p ∈ (List.finRange P.numStrands).flatMap (fun q => List.replicate (e q) q),
+      (Y.strandSeq p).color ≠ .red := fun p hp hr => by
   have := List.count_pos_iff.2 hp
   rw [count_flatMap_finRange_replicate, he p hr] at this
   exact Nat.lt_irrefl 0 this
+
+variable {Y} in
+/-- The index of the basis element $ψ_{\bar v}$ without dots under the basis element
+$ψ_{\bar v}\, y^e$ with index `i`: the index `i` with all exponents `0`. -/
+def dotlessIndex {X : KLRWObject P} (i : normalIndexSet X Y) : normalIndexSet X Y :=
+  ⟨(0, i.1.2), i.2.1, i.2.2.1, i.2.2.2.1, fun _ _ => rfl⟩
+
+/-- A basis element $ψ_{\bar v}\, y^e$ is the basis element $ψ_{\bar v}$ without dots,
+precomposed with the dots $y^e$. -/
+lemma homBasis_eq_homPrecomp_dotlessIndex (T : IdempotentSumComplex (KLRWCat θ P)) (a : T.ι)
+    (i : normalIndexSet (T.obj a).toKLRWObject Y) :
+    homBasis Y T ⟨a, i⟩ = homPrecomp S
+      (dotsHom θ Y ((List.finRange P.numStrands).flatMap fun p => List.replicate (i.1.1 p) p))
+      (homBasis Y T ⟨a, dotlessIndex i⟩) := by
+  obtain ⟨j, hj, he⟩ := homPrecomp_dotsHom_homBasis Y T a (dotlessIndex i)
+    (color_ne_red_of_mem_flatMap Y i.2.2.2.2)
+  obtain rfl : j = i := Subtype.ext (hj.trans (Prod.ext (funext fun p => by
+    simp [dotlessIndex, count_flatMap_finRange_replicate]) rfl))
+  exact he.symm
 
 omit [DecidableEq V] in
 lemma toOps?_map_dot (ds : List (Fin P.numStrands)) :
@@ -958,15 +977,10 @@ lemma homD_eq_dotsExtension (hY : Y.toList = hom.state)
     (𝕋).homD S _ =
       dotsExtension hcert Y fun a v => boundaryVec hom.state (hom.boundaryTerms a v) := by
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
-  have hL := count_flatMap_finRange_replicate i.1.1
-  have hblack := fun p hp => color_ne_red_of_mem_flatMap Y i.2.2.2.2 (p := p) hp
-  obtain ⟨j, hj, he⟩ := homPrecomp_dotsHom_homBasis Y (𝕋) a
-    ⟨(0, i.1.2), i.2.1, i.2.2.1, i.2.2.2.1, fun _ _ => rfl⟩ hblack
-  obtain rfl : j = i := Subtype.ext (hj.trans (Prod.ext (funext fun p => by simp [hL]) rfl))
-  obtain ⟨en, hen, hchk⟩ := exists_checkEntry hY hhom a j
-  rw [dotsExtension_homBasis _ a j hL, RawStateHomotopy.boundaryTerms_eq_of_entry? hen, ← he,
-    homD_homPrecomp, homD_homBasis_eq_toHomFrom_boundaryVec hY
-      (i := ⟨(0, j.1.2), j.2.1, j.2.2.1, j.2.2.2.1, fun _ _ => rfl⟩) rfl hen hchk]
+  obtain ⟨en, hen, hchk⟩ := exists_checkEntry hY hhom a i
+  rw [dotsExtension_homBasis _ a i (count_flatMap_finRange_replicate i.1.1),
+    RawStateHomotopy.boundaryTerms_eq_of_entry? hen, homBasis_eq_homPrecomp_dotlessIndex Y (𝕋) a i,
+    homD_homPrecomp, homD_homBasis_eq_toHomFrom_boundaryVec hY (i := dotlessIndex i) rfl hen hchk]
 
 /-- The identity `D h + h D + r = G` on a basis element without dots, from the check of its
 entry. -/
@@ -1007,13 +1021,9 @@ theorem homotopy_dotsExtension (hY : Y.toList = hom.state)
       (𝕋).homIdem S _ from LinearMap.congr_fun key z
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
   simp only [LinearMap.add_apply, LinearMap.comp_apply]
-  have hL := count_flatMap_finRange_replicate i.1.1
-  have hblack := fun p hp => color_ne_red_of_mem_flatMap Y i.2.2.2.2 (p := p) hp
-  obtain ⟨j, hj, he⟩ := homPrecomp_dotsHom_homBasis Y (𝕋) a
-    ⟨(0, i.1.2), i.2.1, i.2.2.1, i.2.2.2.1, fun _ _ => rfl⟩ hblack
-  obtain rfl : j = i := Subtype.ext (hj.trans (Prod.ext (funext fun p => by simp [hL]) rfl))
-  rw [← he]
-  simp only [dotsExtension_homPrecomp _ hblack, homD_homPrecomp, homIdem_homPrecomp, ← map_add]
+  rw [homBasis_eq_homPrecomp_dotlessIndex Y (𝕋) a i]
+  simp only [dotsExtension_homPrecomp _ (color_ne_red_of_mem_flatMap Y i.2.2.2.2), homD_homPrecomp,
+    homIdem_homPrecomp, ← map_add]
   rw [homotopy_homBasis_of_eq_zero hY hhom a _ rfl]
 
 end Homotopy
