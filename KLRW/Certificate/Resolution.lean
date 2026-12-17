@@ -26,16 +26,16 @@ degree `0` and the violated idempotent `f`.
 * `KLRW.Certificate.RawStateWitness`, `KLRW.Certificate.checkStateWitness`: a witness of
   exactness at a state, either a contracting homotopy (`KLRW/Certificate/Homotopy.lean`) or a
   comparison with the Koszul complex of the dots (`KLRW/Certificate/Koszul.lean`), and its check.
-* `KLRW.Certificate.RawCertificate.IsExactAt`: the complex of morphisms from an object into `T`
-  is exact in positive degrees, and in degree `0` if the object is violated.
 * `KLRW.Certificate.RawCertificate.projectiveResolution`: the projective resolution of
   `A e_X / A f A e_X` of a certificate that passes the checks.
 
 ## Main statements
 
-* `KLRW.Certificate.exists_homD_eq_of_checkStateHomotopy`: at a state with a checked contracting
-  homotopy, the complex of morphisms into `T` is exact in every degree.
-* `KLRW.Certificate.isExactAt_of_checkStateWitness`: soundness of the check of a witness.
+* `KLRW.Certificate.hasContractingHomotopy_of_checkStateWitness`,
+  `KLRW.Certificate.hasKoszulComparison_of_checkStateWitness`: soundness of the check of a
+  witness. A checked witness is a contracting homotopy, or a comparison with a Koszul complex,
+  of the complex of morphisms from its state into `T`; so this complex is exact
+  (`KLRW.IsExactAt`: in positive degrees, and in degree `0` if the state is violated).
 * `KLRW.Certificate.RawCertificate.exists_projectiveResolution`: the complex of projective left
   modules of a certificate that passes the checks is the complex of a projective resolution of
   `A e_X / A f A e_X`.
@@ -57,30 +57,6 @@ variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGr
 variable [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S]
 variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
 variable {cert : RawCertificate S V numRed}
-
-/-! ## Exactness at a state with a contracting homotopy -/
-
-section Homotopy
-
-variable (hcert : cert.check θ P fuel = true)
-
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
-
-/-- **Exactness at a contractible state.** At a state `Y` with a checked contracting homotopy,
-every cycle of degree `n` in the image of the idempotent, in the complex of morphisms from `Y`
-into the complex of the certificate, is the boundary of an element of degree `n + 1`. -/
-theorem exists_homD_eq_of_checkStateHomotopy {hom : RawStateHomotopy S V numRed}
-    {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true)
-    (hdef : ∀ e ∈ hom.entries, e.defect = []) {n : ℕ} {z : (𝕋).HomFrom (KLRWCat.of θ Y)}
-    (hn : ∀ a, (𝕋).deg a ≠ n → z a = 0) (hz : (𝕋).homIdem S _ z = z)
-    (hD : (𝕋).homD S _ z = 0) :
-    ∃ w : (𝕋).HomFrom (KLRWCat.of θ Y), (∀ a, (𝕋).deg a ≠ n + 1 → w a = 0) ∧
-      (𝕋).homIdem S _ w = w ∧ (𝕋).homD S _ w = z := by
-  obtain ⟨h, hh⟩ := exists_homotopy_of_checkStateHomotopy hcert hY hhom hdef
-  exact exists_homD_eq_of_degree h (fun z _ => hh z) hn hz hD
-
-end Homotopy
 
 /-! ## The summands of degree `0` and `1` -/
 
@@ -227,39 +203,42 @@ variable (hcert : cert.check θ P fuel = true)
 
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 
-/-- The complex of the morphisms from the object `Y` into the complex of the certificate is
-exact in positive degrees, and also in degree `0` if `Y` is violated. Exactness is stated for
-the families in the image of the idempotent (`IdempotentSumComplex.IsExactInDegree`). -/
-def RawCertificate.IsExactAt (Y : KLRWObject P) : Prop :=
-  (∀ n : ℕ, (𝕋).IsExactInDegree S (KLRWCat.of θ Y) (n + 1)) ∧
-    (IsViolated Y → (𝕋).IsExactInDegree S (KLRWCat.of θ Y) 0)
-
-/-- A contracting homotopy at the state of `Y` that passes `checkStateWitness` shows that the
-complex of morphisms from `Y` is exact in every degree. -/
-theorem isExactInDegree_of_checkStateWitness_homotopy {hom : RawStateHomotopy S V numRed}
+/-- **Soundness of the check of a contracting homotopy.** A contracting homotopy at the state
+of `Y` that passes `checkStateWitness` is a contracting homotopy of the complex of morphisms
+from `Y` into the complex of the certificate. -/
+theorem hasContractingHomotopy_of_checkStateWitness {hom : RawStateHomotopy S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hw : checkStateWitness θ P fuel cert (.homotopy hom) = true) (n : ℕ) :
-    (𝕋).IsExactInDegree S (KLRWCat.of θ Y) n := by
+    (hw : checkStateWitness θ P fuel cert (.homotopy hom) = true) :
+    (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) := by
   rw [checkStateWitness, Bool.and_eq_true, List.all_eq_true] at hw
-  exact fun z hn hz hD => exists_homD_eq_of_checkStateHomotopy hcert hY hw.2
-    (fun e he => List.isEmpty_iff.1 (hw.1 e he)) hn hz hD
+  exact hasContractingHomotopy_of_checkStateHomotopy hcert hY hw.2
+    fun e he => List.isEmpty_iff.1 (hw.1 e he)
 
-/-- **Soundness of the check of a witness.** A witness at the state of `Y` that passes
-`checkStateWitness` shows that the complex of morphisms from `Y` is exact. -/
-theorem isExactAt_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLRWObject P}
+/-- **Soundness of the check of a comparison.** A comparison at the state of `Y` that passes
+`checkStateWitness` is a comparison of the complex of morphisms from `Y` into the complex of the
+certificate with the Koszul complex of the black dots of `Y`, and `Y` is not violated. -/
+theorem hasKoszulComparison_of_checkStateWitness {c : RawKoszulComparison S V numRed}
+    {Y : KLRWObject P} (hY : Y.toList = c.hom.state)
+    (hw : checkStateWitness θ P fuel cert (.comparison c) = true) :
+    ¬IsViolated Y ∧ (𝕋).HasKoszulComparison S (KLRWCat.of θ Y)
+      {p : Fin P.numStrands // (Y.strandSeq p).color = .black} := by
+  rw [checkStateWitness, Bool.and_eq_true, Bool.not_eq_true'] at hw
+  refine ⟨fun hv => ?_, hasKoszulComparison_of_checkKoszulComparison hcert hY hw.2⟩
+  rw [← isViolatedRaw_toList, hY, hw.1] at hv
+  exact absurd hv Bool.false_ne_true
+
+/-- A witness at the state of `Y` that passes `checkStateWitness` is a contracting homotopy of
+the complex of morphisms from `Y` into the complex of the certificate, or a comparison with the
+Koszul complex of the black dots of `Y`, which is then not violated. Both survive a change of
+the coefficients (`KLRW/Certificate/ResolutionBaseChange.lean`). -/
+theorem hasWitness_of_checkStateWitness {w : RawStateWitness S V numRed} {Y : KLRWObject P}
     (hY : Y.toList = w.state) (hw : checkStateWitness θ P fuel cert w = true) :
-    cert.IsExactAt hcert Y := by
+    (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) ∨ ¬IsViolated Y ∧
+      (𝕋).HasKoszulComparison S (KLRWCat.of θ Y)
+        {p : Fin P.numStrands // (Y.strandSeq p).color = .black} := by
   cases w with
-  | homotopy hom =>
-    exact ⟨fun n => isExactInDegree_of_checkStateWitness_homotopy hcert hY hw (n + 1),
-      fun _ => isExactInDegree_of_checkStateWitness_homotopy hcert hY hw 0⟩
-  | comparison c =>
-    rw [checkStateWitness, Bool.and_eq_true, Bool.not_eq_true'] at hw
-    change Y.toList = c.hom.state at hY
-    refine ⟨fun n z hn hz hD => exists_homD_eq_of_checkKoszulComparison hcert hY hw.2 hn hz hD,
-      fun hv => ?_⟩
-    rw [← isViolatedRaw_toList, hY, hw.1] at hv
-    exact absurd hv Bool.false_ne_true
+  | homotopy hom => exact .inl (hasContractingHomotopy_of_checkStateWitness hcert hY hw)
+  | comparison c => exact .inr (hasKoszulComparison_of_checkStateWitness hcert hY hw)
 
 /-- **The projective resolution of a certificate.** Let a certificate pass
 `RawCertificate.check` and `checkDegreeZero`, with first summand at the object `X`, and let the
@@ -270,7 +249,7 @@ violated idempotent. -/
 noncomputable def RawCertificate.projectiveResolution
     {facs : List (RawElt S V numRed)}
     (hdz : checkDegreeZero θ P fuel cert facs = true)
-    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) :
+    (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk
           (idemMorph θ ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject) :
@@ -283,7 +262,7 @@ noncomputable def RawCertificate.projectiveResolution
 modules. -/
 lemma RawCertificate.projectiveResolution_complex {facs : List (RawElt S V numRed)}
     (hdz : checkDegreeZero θ P fuel cert facs = true)
-    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) :
+    (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) :
     (cert.projectiveResolution hcert hdz hex).complex = leftChainComplex (𝕋) :=
   rfl
 
@@ -300,7 +279,7 @@ lemma RawCertificate.toKLRWObject_obj_zero_eq {facs : List (RawElt S V numRed)}
 a projective resolution of the left ideal generated by `e_X` in `A / A f A`. -/
 noncomputable def RawCertificate.projectiveResolutionAt {facs : List (RawElt S V numRed)}
     (hdz : checkDegreeZero θ P fuel cert facs = true)
-    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) {X : KLRWObject P}
+    (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk (idemMorph θ X) :
@@ -312,21 +291,21 @@ noncomputable def RawCertificate.projectiveResolutionAt {facs : List (RawElt S V
 modules of the certificate. -/
 lemma RawCertificate.projectiveResolutionAt_complex {facs : List (RawElt S V numRed)}
     (hdz : checkDegreeZero θ P fuel cert facs = true)
-    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) {X : KLRWObject P}
+    (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     (cert.projectiveResolutionAt hcert hdz hex hX).complex = leftChainComplex (𝕋) :=
   rfl
 
 /-- **The complex of a certificate is a projective resolution.** Let a certificate pass
 `RawCertificate.check` and `checkDegreeZero`, and let the complexes of morphisms from all
-objects into its complex be exact (`RawCertificate.IsExactAt`). Then the complex of projective
+objects into its complex be exact (`KLRW.IsExactAt`). Then the complex of projective
 left modules of the certificate is the complex of a projective resolution of the left ideal
 generated by `e_X` in `A / A f A`, for an object `X` with the state of the first summand and
 the violated idempotent `f`. (The type `ProjectiveResolution M` alone would say little: every
 module has a projective resolution.) -/
 theorem RawCertificate.exists_projectiveResolution {facs : List (RawElt S V numRed)}
     (hdz : checkDegreeZero θ P fuel cert facs = true)
-    (hex : ∀ Y : KLRWObject P, cert.IsExactAt hcert Y) {X : KLRWObject P}
+    (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk (idemMorph θ X) :

@@ -51,8 +51,8 @@ from `Y` into the complex `T` of the certificate.
 * `KLRW.Certificate.exists_homotopy_add_defect_of_checkStateHomotopy`: a checked homotopy gives
   `S`-linear maps `h` and `r` with `D h + h D + r = G`, given on the basis by the images and the
   defects of the homotopy.
-* `KLRW.Certificate.exists_homotopy_of_checkStateHomotopy`: if all defects are empty, `h` is a
-  contracting homotopy, `D h + h D = G`.
+* `KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy`: if all defects are empty,
+  `h` is a contracting homotopy, `D h + h D = G`.
 
 ## Proof
 
@@ -1103,16 +1103,13 @@ theorem exists_homotopy_add_defect_of_checkStateHomotopy (hcert : cert.check θ 
 /-- **Soundness of the homotopy check.** If a homotopy at the state `Y` with empty defects
 passes `checkStateHomotopy`, then the complex of the morphisms from `Y` into the complex of the
 certificate has a contracting homotopy: an `S`-linear `h` with `D h + h D = G`. Hence it is exact
-(`CategoryTheory.IdempotentSumComplex.exists_homD_eq`). -/
-theorem exists_homotopy_of_checkStateHomotopy (hcert : cert.check θ P fuel = true)
+(`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree`). -/
+theorem hasContractingHomotopy_of_checkStateHomotopy (hcert : cert.check θ P fuel = true)
     {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopy θ P fuel cert hom = true)
     (hdef : ∀ e ∈ hom.entries, e.defect = []) :
-    ∃ h : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y) →ₗ[S]
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y),
-      ∀ z, (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ (h z) +
-          h ((cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ z) =
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ z :=
+    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+      (KLRWCat.of θ Y) :=
   ⟨dotsExtension hcert Y hom.image, fun z => by
     simpa [dotsExtension_defect_eq_zero hdef] using homotopy_dotsExtension hY hhom z⟩
 

@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.KoszulInterpretation
+public import KLRW.Exactness.KoszulComparison
 
 /-! # Soundness of the Koszul comparison check
 
@@ -26,8 +27,10 @@ passes the check shows that `Q` is exact in positive degrees, on the image of th
   are `g ∘ p`.
 * `KLRW.Certificate.homD_koszulLift`, `KLRW.Certificate.koszulProj_homD`: `g` and `p` are chain
   maps.
-* `KLRW.Certificate.exists_homD_eq_of_checkKoszulComparison`: every cycle of positive degree in
-  the image of the idempotent is a boundary.
+* `KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison`: the maps `h`, `g` and `p`
+  are a comparison with the Koszul complex
+  (`CategoryTheory.IdempotentSumComplex.HasKoszulComparison`), so every cycle of positive degree
+  in the image of the idempotent is a boundary.
 
 ## Proof
 
@@ -458,37 +461,22 @@ lemma koszulProj_homRestrict_apply (hY : Y.toList = c.hom.state)
 
 end Soundness
 
-/-- **Soundness of the Koszul comparison check.** At a state `Y` with a checked comparison with
-the Koszul complex, every cycle of degree `n + 1 ≥ 1` in the image of the idempotent, in the
-complex of the morphisms from `Y` into the complex of the certificate, is the boundary of an
-element of degree `n + 2` in the image of the idempotent. -/
-theorem exists_homD_eq_of_checkKoszulComparison (hcert : cert.check θ P fuel = true)
+/-- **Soundness of the Koszul comparison check.** At a state `Y` with a checked comparison, the
+complex of the morphisms from `Y` into the complex of the certificate has a comparison with the
+Koszul complex of the black dots of `Y`: the maps `h`, `g` and `p` of the comparison. Hence it
+is exact in positive degrees
+(`CategoryTheory.IdempotentSumComplex.HasKoszulComparison.isExactInDegree_succ`). -/
+theorem hasKoszulComparison_of_checkKoszulComparison (hcert : cert.check θ P fuel = true)
     {c : RawKoszulComparison S V numRed} {Y : KLRWObject P} (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) {n : ℕ}
-    {z : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y)}
-    (hn : ∀ a, (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).deg a ≠ n + 1 → z a = 0)
-    (hz : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ z = z)
-    (hD : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ z = 0) :
-    ∃ w : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y),
-      (∀ a, (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).deg a ≠ n + 1 + 1 → w a = 0) ∧
-      (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ w = w ∧
-      (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ w = z := by
-  have key := homotopy_dotsExtension (hom := c.toStateHomotopy) hY
-    (checkStateHomotopy_of_checkKoszulComparison hc) z
-  rw [hD, map_zero, add_zero, hz, dotsExtension_defect_eq hY hc, LinearMap.comp_apply] at key
-  have hp0 : koszulProj hcert Y c z ∅ = 0 := by
-    rw [← homRestrict_eq_self (R := S) hn]
-    exact koszulProj_homRestrict_apply hY hc (by simp) z
-  obtain ⟨y, hy⟩ := exists_koszulD_eq _ (by rw [← koszulProj_homD hY hc, hD, map_zero]) hp0
-  have hw : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _
-      (dotsExtension hcert Y c.toStateHomotopy.image z + koszulLift hcert Y c y) = z := by
-    rw [map_add, homD_koszulLift hY hc, hy, key]
-  refine ⟨(cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homRestrict S _ (n + 1 + 1)
-    ((cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _
-      (dotsExtension hcert Y c.toStateHomotopy.image z + koszulLift hcert Y c y)),
-    fun a ha => homRestrict_apply_of_ne _ ha, ?_, ?_⟩
-  · rw [homIdem_homRestrict, homIdem_homIdem]
-  · rw [homD_homRestrict_succ, homD_homIdem, hw, homRestrict_eq_self hn]
-
+    (hc : checkKoszulComparison θ P fuel cert c = true) :
+    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasKoszulComparison S (KLRWCat.of θ Y)
+      {p : Fin P.numStrands // (Y.strandSeq p).color = .black} :=
+  ⟨dotsExtension hcert Y c.toStateHomotopy.image, koszulLift hcert Y c, koszulProj hcert Y c,
+    fun z => by
+      have key := homotopy_dotsExtension (hom := c.toStateHomotopy) hY
+        (checkStateHomotopy_of_checkKoszulComparison hc) z
+      rwa [dotsExtension_defect_eq hY hc, LinearMap.comp_apply] at key,
+    koszulProj_homD hY hc, homD_koszulLift hY hc,
+    fun _ _ hF z => koszulProj_homRestrict_apply hY hc hF z⟩
 
 end KLRW.Certificate

@@ -21,6 +21,11 @@ there is a projective resolution of this module whose complex is the complex of 
 certificate. The resolution is `projectiveResolution`; its type alone would say little, since
 every module has a projective resolution.
 
+The checks run over `ℤ`. The theorem `exists_projectiveResolution_baseChange` gives the same
+statement over every commutative ring `T`, for the KLRW algebra over `T` and the base change of
+the complex along `ℤ → T`, without evaluating anything again
+(`KLRW/Certificate/ResolutionBaseChange.lean`).
+
 All of it is the one command `klrw_resolve` (`KLRW/Certificate/Command.lean`), which reads the
 data files of this folder. There are 180 states. The witnesses of exactness (contracting
 homotopies, or comparisons with the Koszul complex) are given at 28 base states only, in the
@@ -36,7 +41,8 @@ deleted, the command runs the solver again (a few minutes); it writes the same f
 The command evaluates, in compiled code (`native_decide`), the checks of the witnesses, the
 check `checkDegreeZero`, the check of the chain of reductions, and the test that the base states
 and the states of the reductions are all the states. **So `isExactAt_cert`,
-`projectiveResolution` and `exists_projectiveResolution` depend on the axioms that
+`projectiveResolution`, `exists_projectiveResolution` and their versions over other rings
+(`isExactAt_cert_baseChange`, `exists_projectiveResolution_baseChange`) depend on the axioms that
 `native_decide` adds for these evaluations**, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module

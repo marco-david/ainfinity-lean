@@ -24,6 +24,7 @@ import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Resolution
+import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
 import KLRW.Certificate.Sl4Omega2Data
@@ -33,9 +34,11 @@ import KLRW.Certificate.StateReduction
 import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
 import KLRW.Certificate.Violated
+import KLRW.Exactness.BaseChange
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul
+import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.ModuleComplex
 import KLRW.Flip
