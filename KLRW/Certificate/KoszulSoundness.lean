@@ -362,6 +362,26 @@ lemma isValid_applyProj (hY : Y.toList = c.hom.state)
   rw [ha, hj] at hv
   exact RawKoszulVec.isValid_iff.1 hv u hu
 
+/-- The entry of a basis element without dots in a checked comparison has a checked boundary,
+which is the differential of the basis element. -/
+lemma homD_homBasis_of_checkKoszulComparison (hY : Y.toList = c.hom.state)
+    (hc : checkKoszulComparison θ P fuel cert c = true) {a : (𝕋).ι}
+    {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
+    {e : RawHomotopyEntry S V numRed}
+    (he : c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e) :
+    (∀ t ∈ e.boundary, checkBoundaryTerm cert c.hom.state t = true) ∧
+      (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
+        RawVec.toHomFrom hcert Y (boundaryVec c.hom.state e.boundary) := by
+  obtain ⟨en, hen, hchk⟩ := exists_checkEntry (hom := c.toStateHomotopy) hY
+    (checkStateHomotopy_of_checkKoszulComparison hc) a i
+  have hen2 := hen
+  rw [RawKoszulComparison.toStateHomotopy_entry?, he, Option.map_some, Option.some_inj] at hen2
+  subst hen2
+  refine ⟨?_, homD_homBasis_eq_toHomFrom_boundaryVec (hom := c.toStateHomotopy)
+    (en := { e with defect := c.applyLift (c.projAt e.src e.word) }) hY hi hen hchk⟩
+  simp only [checkEntry, Bool.and_eq_true, List.all_eq_true] at hchk
+  exact hchk.1.1.2
+
 /-- `p` commutes with the differentials on a basis element without dots, by the check of `p`. -/
 lemma koszulProj_homD_homBasis_of_eq_zero (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
@@ -371,22 +391,12 @@ lemma koszulProj_homD_homBasis_of_eq_zero (hY : Y.toList = c.hom.state)
   obtain ⟨e, he, hchk⟩ := exists_checkProj hY hc a i
   obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec he
   obtain ⟨hv, -, hz⟩ := RawKoszulComparison.checkProj_spec hchk
-  obtain ⟨en, hen, hen'⟩ := exists_checkEntry (hom := c.toStateHomotopy) hY
-    (checkStateHomotopy_of_checkKoszulComparison hc) a i
-  have hen2 := hen
-  rw [RawKoszulComparison.toStateHomotopy_entry?, he, Option.map_some, Option.some_inj] at hen2
-  subst hen2
-  have hbd := hen'
-  simp only [checkEntry, Bool.and_eq_true, List.all_eq_true] at hbd
+  obtain ⟨hbd, hD⟩ := homD_homBasis_of_checkKoszulComparison hY hc hi he
   rw [← hY] at hv hz
   have e0 := RawKoszulVec.toKoszul_eq_zero_of_isZero θ (RawKoszulVec.isValid_sub
-    (RawKoszulVec.isValid_applyD hv) (isValid_applyProj (hcert := hcert) hY hc hbd.1.1.2)) hz
+    (RawKoszulVec.isValid_applyD hv) (isValid_applyProj (hcert := hcert) hY hc hbd)) hz
   rw [RawKoszulVec.toKoszul_sub, sub_eq_zero, RawKoszulVec.toKoszul_applyD hv] at e0
-  have hD : (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
-      RawVec.toHomFrom hcert Y (boundaryVec c.hom.state e.boundary) :=
-    homD_homBasis_eq_toHomFrom_boundaryVec (hom := c.toStateHomotopy)
-      (en := { e with defect := c.applyLift (c.projAt e.src e.word) }) hY hi hen hen'
-  rw [hD, koszulProj_toHomFrom_boundaryVec hY hbd.1.1.2, koszulProj_homBasis, hi, dotMono_zero,
+  rw [hD, koszulProj_toHomFrom_boundaryVec hY hbd, koszulProj_homBasis, hi, dotMono_zero,
     one_smul, ← hsrc, ← hword, e0]
 
 end Identities
