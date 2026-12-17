@@ -55,9 +55,13 @@ the smallest is kept.  `reductions.json` holds `[strands, ELT]` for every state 
 order in which every step goes through B and earlier states (the Lean check is a chain), `ELT`
 a list of terms `[coeff, strands, gens]` (gens in Lean list order: crossing k -> k, dot p ->
 -(p + 1)).  The steps are short (often one double crossing); composed into factorizations
-through B alone they have up to a thousand terms at 8 strands.  `--reduce-estimate` runs only the selection, from the
-algebra alone, counting every state outside the free-crossing class of the first state as
-acyclic.
+through B alone they have up to a thousand terms at 8 strands.  `--reduce-estimate` runs only
+the selection, from the algebra alone, counting every state outside the free-crossing class of
+the first state as acyclic.  The selection needs to know, for each base state, whether its
+witness is a homotopy or a comparison.  With `--jobs 1` it computes each witness when the state
+enters B.  With `--jobs N` it predicts the kind as `--reduce-estimate` does, computes the
+witnesses of B in N processes afterwards, and stops if a prediction was wrong; when it does not
+stop, the files are the same as with `--jobs 1`.
 
 A state is given either in Lean syntax (`red m` / `black i`, Lean labels `i = colour - 1`, comma
 separated, brackets and dots optional) or in the syntax of the data (`W2 V2 V1 V3 V2 W2`).
@@ -2156,6 +2160,15 @@ def _worker(args):
     return res
 
 
+def _spill_worker(args):
+    """The witness at one state, written to a file; returns it without the data."""
+    path, y, homology, echelon, out = args
+    res = _worker((path, y, homology, echelon))
+    with open(out, 'w') as f:
+        json.dump(res, f, separators=(',', ':'))
+    return {k: v for k, v in res.items() if k not in DATA_KEYS}
+
+
 def selected_orders(args, states):
     orders = state_orders(states)
     if args.orders:
@@ -2198,27 +2211,46 @@ def reduce_main(ap, args, cert):
     spill = tempfile.mkdtemp(prefix='klrw_homotopy_')
     results = {}
 
+    def note(y):
+        res = results[y][0]
+        print('witness %d: %-55s %-10s %6.1fs' % (len(results), res['state'], res['kind'],
+                                                 res['seconds']), flush=True)
+
     def kind_of(y):
         if y not in results:
-            res = run_state(cert, y, homology=args.homology, echelon=args.echelon)[0]
             path = os.path.join(spill, '%d.json' % len(results))
-            with open(path, 'w') as f:
-                json.dump(res, f, separators=(',', ':'))
-            results[y] = ({k: v for k, v in res.items() if k not in DATA_KEYS}, path)
-            print('witness %d: %-55s %-10s %6.1fs' % (len(results), res['state'], res['kind'],
-                                                     res['seconds']), flush=True)
+            results[y] = (_spill_worker((args.json, y, args.homology, args.echelon, path)), path)
+            note(y)
         return results[y][0]['kind']
 
     def data(y):
         with open(results[y][1]) as f:
             return json.load(f)
 
-    sel, reds, table = choose_base(Reducer(alg), states, kind_of, selected_orders(args, states),
+    if args.jobs > 1:
+        # The selection needs the kind of the witness at each base state.  With several jobs
+        # the kinds are predicted as in `--reduce-estimate`, the witnesses are computed in
+        # parallel after the selection, and the prediction is compared with them.
+        cups = cup_class(alg, cert.states[0])
+        predicted = lambda y: 'comparison' if y in cups else 'homotopy'
+    sel, reds, table = choose_base(Reducer(alg), states, predicted if args.jobs > 1 else kind_of,
+                                   selected_orders(args, states),
                                    args.near, not args.near_only, not args.no_prune,
                                    args.time_limit)
     if sel is None:
         raise SystemExit('no ordering finished')
     base = [y for y in states if y in sel.base]
+    if args.jobs > 1:
+        from multiprocessing import Pool
+        tasks = [(args.json, y, args.homology, args.echelon, os.path.join(spill, '%d.json' % j))
+                 for j, y in enumerate(base)]
+        with Pool(args.jobs) as pool:
+            for y, task, res in zip(base, tasks, pool.imap(_spill_worker, tasks, chunksize=1)):
+                results[y] = (res, task[4])
+                note(y)
+                if res['kind'] != sel.base[y]:
+                    raise SystemExit('the witness at %s is not a %s as predicted: run again '
+                                     'with --jobs 1' % (res['state'], sel.base[y]))
     print('base (%d states):' % len(base))
     for y in base:
         print('  %-55s %s' % (state_str(y), sel.base[y]))
@@ -2302,7 +2334,9 @@ def main():
     ap.add_argument('--echelon', action='store_true', help='find the homotopies by echelon '
                     'forms of the slices of the differential instead of perturbation from the '
                     'complex modulo the dots (slow beyond 6 strands)')
-    ap.add_argument('--jobs', type=int, default=1)
+    ap.add_argument('--jobs', type=int, default=1,
+                    help='processes for the witnesses (with --reduce: see the module '
+                    'docstring)')
     args = ap.parse_args()
     if args.reduce_estimate:
         return reduce_estimate(args)

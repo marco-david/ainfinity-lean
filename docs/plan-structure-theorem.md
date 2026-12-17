@@ -238,13 +238,24 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
   `sl₅ ω₂` and `D₄ ω₁` have 5040 states each. The choice of base states alone, from the
   algebra, gives 143 and 124 base states for them (one ordering, factorizations through nearby
   states only, no pruning, about 10 minutes each; an upper bound for what the script can
-  reach).
+  reach). These numbers are probably close to what a certificate state by state needs. The
+  projectives of the base states must contain every indecomposable projective of the algebra
+  as a summand, and the algebra here is the one without the quotient by the violated
+  diagrams. If its Grothendieck group is the weight space of `U⁻ ⊗ V(ω₂) ⊗ V(ω₂)`, as I
+  understand Webster, there are 34 indecomposable projectives for `sl₄ ω₂` and 125 for
+  `sl₅ ω₂` (6 of them not violated in both cases). This count is mine and is not checked.
+  So a better choice of base states can save a fraction of the 143 witnesses, not most of
+  them; a certificate that treats the violated states together would (§7, question 5).
 * **Witnesses at 8 strands.** The complexes of `sl₅ ω₂` and `D₄ ω₁` have 692 and 554 summands
   instead of 100, and the basis at a state of `sl₅ ω₂` has 2768 elements instead of 200.
   * *Solver.* With the method of §5.4 a base state of `sl₅ ω₂` takes 20 to 35 seconds and
     0.1 GB, for a contractible state and for the cup state (where the homology modulo the dots
     has rank 64). The first version did not finish one state in 15 minutes and used more than
     5 GB. One witness is about 60 000 terms, 2 MB of JSON (0.2 MB compressed with gzip).
+    Almost all of the time at a state now goes into writing down the complex, that is, into
+    straightening the composites of the basis elements with the differential in Python (20
+    to 30 seconds; the linear algebra takes about one second). The Lean check spends its
+    time on the same composites.
   * *Lean check.* One witness takes 2 min 20 s on one core (a contractible state 2:21, the cup
     state 2:24). Two changes were needed. The words of the basis are now found by a search
     (`KLRW.Straightening.normalWordsTo`, proved equal to the filter that defines `basisWords`);
@@ -267,7 +278,10 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
   * *All base states of `sl₅ ω₂`.* The script finds 143 base states (one ordering, reductions
     through nearby states only, no pruning): 142 contracting homotopies and one comparison, at
     the cup state. The run takes about 80 minutes on one core, 67 of them for the witnesses
-    (28 seconds each). The data is 348 MB of JSON: 2.4 MB per witness, and 0.3 MB for the 4897
+    (28 seconds each). With `--jobs N` the witnesses are computed in `N` processes after the
+    selection: 36 minutes with `--jobs 3`, and the same files. (For this the script predicts
+    which base states get a comparison, and stops if a witness disagrees.) The data is 348 MB
+    of JSON: 2.4 MB per witness, and 0.3 MB for the 4897
     reductions. In a copy of the repository with compiled modules, Lean checks all of it in 24
     minutes on 4 cores (86 CPU-minutes): each witness in a module of its own, 25 to 59 seconds
     (median 36), and the final module in 79 seconds (the check in degree 0, the chain of
@@ -280,7 +294,7 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
     decisions of §7. The command:
 
     ```
-    python3 scripts/klrw_homotopy.py kosz26_A4_w2.json --all --reduce \
+    python3 scripts/klrw_homotopy.py kosz26_A4_w2.json --all --reduce --jobs 3 \
       --orders non-violated-first --near-only --no-prune \
       --json-dir KLRW/Certificate/Sl5Omega2 --chunk 1 \
       --lean-prefix KLRW.Certificate.Sl5Omega2 --lean-structure structureA4 \
