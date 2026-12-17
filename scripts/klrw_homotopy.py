@@ -118,6 +118,7 @@ Conventions.
 """
 import argparse
 import hashlib
+import heapq
 import itertools
 import json
 import os
@@ -215,28 +216,53 @@ class Words:
         return self.cache[x].get(y, [])
 
 
+def word_of_permutation(p):
+    """The word of `normal_words(len(p))` whose permutation is `p` (`p[i]` is the position in
+    the source of the strand at position `i` of the target), with its index in that list.  The
+    largest value is at some position `j`: the word starts with `j, j + 1, ...`, and the rest
+    is the word of `p` without that value.  (No table of all the permutations: 10 strands have
+    3.6 million.)"""
+    p = list(p)
+    idx, word = 0, []
+    for m in range(len(p), 0, -1):
+        j = p.index(m - 1)
+        idx += j * FACTORIALS[m - 1]
+        word.extend(range(j, m - 1))
+        del p[j]
+    return idx, tuple(word)
+
+
+FACTORIALS = [1]
+for _m in range(1, 40):
+    FACTORIALS.append(FACTORIALS[-1] * _m)
+
+
 class FastWords:
     """`basisWords X Y` (in the order of `normalWordsNat`) through the permutations taking X to
     Y, for many strands: each permutation has one normal word."""
 
     def __init__(self, n):
         self.n = n
-        self.all = normal_words(n)
-        self.word_of = {}
-        for idx, w in enumerate(self.all):
-            perm = list(range(n))
-            for k in reversed(w):
-                perm[k], perm[k + 1] = perm[k + 1], perm[k]
-            self.word_of[tuple(perm)] = (idx, tuple(w))
 
     def basis(self, x, y):
-        choices = [[j for j in range(self.n) if x[j] == y[i]] for i in range(self.n)]
+        places = defaultdict(list)
+        for j, d in enumerate(x):
+            places[d].append(j)
+        targets = defaultdict(list)
+        for i, d in enumerate(y):
+            targets[d].append(i)
+        if sorted(x) != sorted(y):
+            return []
+        labels = sorted(targets)
         out = []
-        for p in itertools.product(*choices):
-            if len(set(p)) == self.n:
-                idx, w = self.word_of[p]
-                if is_crossable(x, list(w)):
-                    out.append((idx, w))
+        for choice in itertools.product(*(itertools.permutations(places[d]) for d in labels)):
+            p = [None] * self.n
+            for d, js in zip(labels, choice):
+                for i, j in zip(targets[d], js):
+                    p[i] = j
+            idx, w = word_of_permutation(p)
+            if is_crossable(x, list(w)):
+                out.append((idx, w))
         return [w for _, w in sorted(out)]
 
 
@@ -1517,11 +1543,12 @@ class Reducer:
     def factor(self, y, allowed, near=2, full=True):
         """A factorization of e_y through the set `allowed`: a free double crossing, else a
         solve over the allowed states at distance <= `near`, else (if `full`) over all of them.
-        Returns (terms, method) or None.  The first two stages are cached."""
-        allowed = set(allowed) - {y}
-        if not allowed:
+        Returns (terms, method) or None.  The first two stages are cached.  (`allowed` may
+        have hundreds of thousands of states: it is never copied.)"""
+        others = len(allowed) - (y in allowed)
+        if not others:
             return None
-        close = frozenset(allowed) & self.near_states(y, near)
+        close = frozenset(z for z in self.near_states(y, near) if z in allowed)
         key = (y, close)
         if key not in self.factor_cache:
             f = self.free_double_crossing(y, close)
@@ -1532,8 +1559,9 @@ class Reducer:
                 f = f and (f, 'solve, %d states at distance <= %d' % (len(close), near))
             self.factor_cache[key] = f or None
         f = self.factor_cache[key]
-        if f is None and full and len(close) < len(allowed):
-            zs = sorted(z for z in allowed if state_distance(self.alg, y, z) is not None)
+        if f is None and full and len(close) < others:
+            zs = sorted(z for z in allowed
+                        if z != y and state_distance(self.alg, y, z) is not None)
             f = self.solve(y, zs)
             f = f and (f, 'solve, %d states' % len(zs))
         return f or None
@@ -1585,14 +1613,33 @@ class Selection:
     check follows them in the order of `chain`.  Resolved acyclically (kind A): through
     acyclic resolved states, the base states with a homotopy being acyclic.  Resolved exactly
     (kind E): the state is not violated and factors through any resolved states.  A state
-    whose resolution is exact can later be upgraded to acyclic."""
+    whose resolution is exact can later be upgraded to acyclic.
+
+    The passes over the states visit them in the order of `states`.  A pass with the near
+    solves only looks at the *dirty* states: those with a state at distance at most `near`
+    that was resolved, or upgraded, since they were last looked at.  For the other states
+    the pass would find what it found before, so the result is the same as that of a pass
+    over all the states; with 200 000 states, passes over all of them do not finish."""
 
     def __init__(self, reducer, states, kind_of, near=2, full=True, log=None):
         self.reducer, self.states, self.kind_of = reducer, states, kind_of
         self.near, self.full, self.log = near, full, log
+        self.index = {y: i for i, y in enumerate(states)}
         self.base = {}
-        self.acyc, self.exact = set(), set()
+        self.acyc, self.exact, self.resolved = set(), set(), set()
         self.steps = {}
+        self.dirty, self.heap, self.at = set(), None, -1
+
+    def touch(self, y):
+        """`y` was resolved or upgraded: the states near it have to be looked at again, in
+        the running pass if it has not reached them yet."""
+        for x in self.reducer.near_states(y, self.near):
+            i = self.index.get(x)
+            if i is None or x in self.acyc or i in self.dirty:
+                continue
+            self.dirty.add(i)
+            if self.heap is not None and i > self.at:
+                heapq.heappush(self.heap, i)
 
     def add_base(self, y):
         k = self.kind_of(y)
@@ -1604,27 +1651,47 @@ class Selection:
             self.exact.discard(y)
         else:
             self.exact.add(y)
+        self.resolved.add(y)
+        self.touch(y)
+
+    def look_at(self, y, full):
+        """Try to resolve `y`, or to upgrade it.  Returns whether something changed."""
+        if y in self.acyc:
+            return False
+        f = self.reducer.factor(y, self.acyc, self.near, full)
+        if f is not None:
+            self.steps[y] = ('A',) + f
+            self.acyc.add(y)
+            self.exact.discard(y)
+        elif y not in self.exact and not is_violated(y):
+            f = self.reducer.factor(y, self.resolved, self.near, full)
+            if f is not None:
+                self.steps[y] = ('E',) + f
+                self.exact.add(y)
+        if f is None:
+            return False
+        self.resolved.add(y)
+        self.touch(y)
+        return True
 
     def close_pass(self, full, deadline):
         """One pass over the unresolved states.  Returns (changed, in time)."""
         changed = False
-        for y in self.states:
+        if full:
+            for y in self.states:
+                if deadline is not None and time.time() > deadline:
+                    return changed, False
+                changed = self.look_at(y, True) or changed
+            return changed, True
+        self.heap, self.at = sorted(self.dirty), -1
+        while self.heap:
             if deadline is not None and time.time() > deadline:
+                self.heap = None
                 return changed, False
-            if y in self.acyc:
-                continue
-            f = self.reducer.factor(y, self.acyc, self.near, full)
-            if f is not None:
-                self.steps[y] = ('A',) + f
-                self.acyc.add(y)
-                self.exact.discard(y)
-                changed = True
-            elif y not in self.exact and not is_violated(y):
-                f = self.reducer.factor(y, self.acyc | self.exact, self.near, full)
-                if f is not None:
-                    self.steps[y] = ('E',) + f
-                    self.exact.add(y)
-                    changed = True
+            self.at = heapq.heappop(self.heap)
+            self.dirty.discard(self.at)
+            changed = self.look_at(self.states[self.at], False) or changed
+        self.heap = None
         return changed, True
 
     def close(self, deadline=None):
@@ -1646,11 +1713,13 @@ class Selection:
 
     def reset(self, base):
         self.base, self.acyc, self.exact, self.steps = {}, set(), set(), {}
+        self.resolved = set()
         for y in base:
             self.add_base(y)
+        self.dirty = set(range(len(self.states)))
 
     def covers(self):
-        return len(self.acyc | self.exact) == len(self.states)
+        return len(self.resolved) == len(self.states)
 
     def prune(self):
         """Drop base states (latest first) while the closure of the others still resolves every
@@ -1672,14 +1741,14 @@ class Selection:
         deadline = None if time_limit is None else time.time() + time_limit
         t0 = time.time()
         for y in order:
-            if y in self.acyc or y in self.exact:
+            if y in self.resolved:
                 continue
             self.add_base(y)
             ok = self.close(deadline)
             if self.log:
                 self.log('base %d: %-55s %-10s resolved %d/%d (%.0fs)' % (
                     len(self.base), state_str(y), self.base[y],
-                    len(self.acyc | self.exact), len(self.states), time.time() - t0))
+                    len(self.resolved), len(self.states), time.time() - t0))
             if not ok:
                 return False
         return True
@@ -1749,7 +1818,7 @@ def choose_base(reducer, states, kind_of, orders, near=2, full=True, prune=True,
         table.append((name, n0, len(sel.base), round(time.time() - t0, 1), done))
         log('ordering %-22s base %3d -> %3d  %6.1fs%s' % (
             name, n0, len(sel.base), time.time() - t0, '' if done else
-            '  (time limit: %d of %d states resolved)' % (len(sel.acyc | sel.exact),
+            '  (time limit: %d of %d states resolved)' % (len(sel.resolved),
                                                           len(states))))
         if not done:
             continue
@@ -2158,7 +2227,7 @@ def reduce_estimate(args):
         done = sel.run(order, args.time_limit)
         print('ordering %s: %s, base %d, resolved %d of %d, %.0fs' % (
             name, 'finished' if done else 'time limit', len(sel.base),
-            len(sel.acyc | sel.exact), len(states), time.time() - t0), flush=True)
+            len(sel.resolved), len(states), time.time() - t0), flush=True)
 
 
 def reduce_main(ap, args, cert):

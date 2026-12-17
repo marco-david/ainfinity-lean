@@ -124,7 +124,7 @@ Measured at 10 strands (`sl₆ ω₂`):
 | Solver and generator: start of each process | a table of all `10!` permutations, about 2.8 GB of memory |
 | Solver: one witness | 1835 s, 4.1 GB; a basis of 34 184 elements; 2 012 324 terms; 87 MB of JSON (4.2 MB as `.xz`) |
 | Lean: check of the complex (`klrw_certificate`) | accepted: 1430 s, 3.3 GB, compiled (23 s for `sl₅ ω₂`) |
-| Lean: one witness, compiled | not measured yet: running for more than 18 minutes when this was written |
+| Lean: one witness, compiled | accepted: 2468 s (41 minutes), 4.7 GB |
 
 The state of the witness is `V2 V1 V3 V2 V4 V3 V5 V4 W2 W4`, a violated state (all black
 strands to the left of the red ones). I take it as typical, which is an assumption: at 8
@@ -168,41 +168,47 @@ The estimates for the three cases, from these numbers:
 | Basis at one state | 34 184 | 22 832 | 1 024 |
 | Solver, one witness | 31 min (measured) | about 20 min | under 1 min |
 | Solver, all witnesses | 290 CPU-hours | 150 CPU-hours | a few CPU-hours |
-| Lean, one witness | 20 to 40 min (extrapolated) | 12 to 25 min | under 1 min |
-| Lean, all witnesses | 190 to 370 CPU-hours | 90 to 190 CPU-hours | a few CPU-hours |
-| Choice of base states, reductions | not possible as it is (§5, item 2) | the same | the same |
+| Lean, one witness | 41 min (measured) | about 27 min | under 1 min |
+| Lean, all witnesses | 385 CPU-hours | 200 CPU-hours | a few CPU-hours |
+| Choice of base states, reductions | about 7 hours, one process | the same | 6 min (measured) |
 | Lean, reductions and final theorem | about 1 hour | about 1 hour | about 1 hour |
 | Data | 49 GB, 2.4 GB compressed | about 25 GB | under 1 GB |
-| **Total** | **500 to 700 CPU-hours** | **250 to 350 CPU-hours** | **mostly item 2** |
+| **Total** | **about 700 CPU-hours** | **about 350 CPU-hours** | **a few CPU-hours** |
 
-How the columns were obtained. The basis at a state is the number of summands times the number
-of words between two states (8 for the two cases with three colours twice, 1 for `sl₈ ω₁`). `sl₆
-ω₂`: the measured witness times the number of base states; the Lean time per witness is the time
-for `so₈ ω₄` (28.5 s) times the growth of the number of composites with the differential (22:
-from 15 512 to 338 984) and of their length (2 to 4), and it should be replaced by the
-measurement of the table above when that exists. `D₅ ω₁`: the same with a basis and a complex of
-two thirds of the size. `sl₈ ω₁`: no colour is repeated, so a witness is smaller than at 8
-strands with repeated colours (7168 composites per state against 15 512); its cost is the number
-of states. The data: 87 MB per witness as measured, and the ratio of compression measured on
-that file.
+How the columns were obtained. The basis at a state is the number of summands times the number of
+words between two states (8 for the two cases with three colours twice, 1 for `sl₈ ω₁`). `sl₆ ω₂`:
+the measured witness times the number of base states; the Lean time per witness is the time the
+measurement of the table above (it is 87 times the 28.5 s of `so₈ ω₄`; the number of composites
+with the differential grows by 22, from 15 512 to 338 984). `D₅ ω₁`: the same with a basis and a
+complex of two thirds of the size. The choice of the base states: 0.11 s per state, as at 8 strands
+with repeated colours, now that the time no longer grows with the square of the number of states
+(§5, item 2); this is an estimate. `sl₈ ω₁`: no colour is repeated, so a witness is smaller than at
+8 strands with repeated colours (7168 composites per state against 15 512); its cost is the number
+of states. The data: 87 MB per witness as measured, and the ratio of compression measured on that
+file.
 
 ## 5. Stage A: the present method on a larger machine
 
 Nothing here changes a statement or a proof in Lean. The items, in the order in which they
 block:
 
-1. **The table of permutations.** `scripts/klrw_homotopy.py` builds a table of all `n!`
-   permutations of the strands with their normal words (`FastWords`), in every process, and the
-   generator uses the same class. At 10 strands this is 3.6 million entries: about 2.8 GB of
-   memory per process, before any work (0.26 GB at 9 strands, 30 GB at 11). The Lean side met
-   the same problem at 8 strands and replaced the filter by a search
-   (`KLRW.Straightening.normalWordsTo`); the solver needs the same change. Size S.
-2. **The choice of the base states at 200 000 states.** It runs in one process, and after
-   every new base state it looks again at the states that are not settled. At 5040 states
-   this takes 10 minutes; at 181 440 states it settled 3.5% of them in 15 minutes and was
-   slowing down (§4). It has to look only at the states near the ones that changed, and the
-   search for the reduction of one state can run in parallel with the others. Size M. Not
-   measured at 10 strands: it needs item 1 first.
+1. **The table of permutations. Done.** `scripts/klrw_homotopy.py` built a table of all
+   `n!` permutations of the strands with their normal words (`FastWords`), in every process,
+   and the generator uses the same class: 2.8 GB at 10 strands, before any work. The word of
+   a permutation and its place in the list are now computed directly
+   (`word_of_permutation`). The output is the same, byte for byte, on the stored case
+   `sl₄ ω₂` (complex, witnesses, reductions) and on the complex of `sl₈ ω₁`, whose generator
+   now needs 85 MB and not 322 MB.
+2. **The choice of the base states at 200 000 states. Done for 9 strands.** After every new
+   base state the solver looked again at all states that were not settled, and copied the set
+   of settled states for each of them, so the time grew with the square of the number of
+   states: at 181 440 states it had settled 3.5% of them after 15 minutes (§4). It now looks
+   only at the states near a state that changed, in the same order as before, so that it
+   makes the same choices: the base states and reductions are the same on `sl₄ ω₂` (all
+   orderings, with pruning). For `sl₈ ω₁` it finishes in 6 minutes and 2.4 GB, with 255 base
+   states, the number predicted in §3. With repeated colours the time is in the solves for
+   the reductions, 0.11 to 0.15 s per state at 8 strands (measured), which would be 7 to 10
+   hours in one process at 10 strands (estimate); these solves could run in parallel.
 3. **The reductions in several modules.** The final module checks all reductions, and that
    every state is covered, in two evaluations: 4916 reductions in 23 s at 8 strands, so
    226 000 reductions are of the order of an hour in one process (estimate). It works as it
@@ -226,104 +232,170 @@ block:
 Order: `sl₈ ω₁` first (it needs items 1 to 4 and little computing), then `D₅ ω₁`, which has
 the smaller complex and fewer base states, then `sl₆ ω₂`.
 
-## 6. Stage B: one witness for a family of states
+## 6. Stage B: smaller witnesses
 
-*The idea.* Fix an ending `σ`, a sequence of strands, and consider all states `Y = Y′σ` that
-end in `σ`. The diagrams that leave the strands of `σ` straight form the algebra `A′` of the
-other strands, and `B = A′ ⊗ ℤ[y_σ]`, with a dot for each black strand of `σ`, acts on
-`⊕ e_{Y′σ} P_n` for every `n`, compatibly with the differential. By the Mackey decomposition
-of KLR algebras, for a summand `A e_X` this module is free over `B`, with one generator for
-each way to choose the strands of `X` that go to the places of `σ`: the diagram that takes
-them to the right end. That is `∏ m_c! / (m_c − k_c)!` generators, if the colour `c` occurs
-`m_c` times in `X` and `k_c` times in `σ`. A red strand of `σ` has one place to come from,
-since red strands do not cross each other, and it has no dot. So the complexes at all states
-that end in `σ` together form one complex of projective `B`-modules. If it is exact, it is
-contractible over `B` (it is bounded on the right), and a `B`-linear homotopy is determined
-by its values on the generators. One such homotopy is a witness for every state of the
-family.
+Two changes of the format of the witnesses, independent of each other. Both were counted or
+measured on 2026-12-17; neither is built in Lean.
 
-*Which families.* The complex at a state is exact where the cup module is zero. The cup
-module is not zero at the cup state and at the states that differ from it by crossings of
-degree zero (the *cup class*). I assume that it is zero at every other state. The solver
-assumes the same, it holds in the cases checked, and a wrong assumption cannot give a wrong
-proof: there would be no homotopy for Lean to check. Start with the family of all states.
-Where a family meets the cup class, it is split by one more strand, until every family
-either avoids the cup class or is one of its states. The states of the cup class are treated
-as now (a comparison at the cup state, reductions for the others) and are not counted below.
+### 6.1 The homotopy modulo the dots
 
-I counted the families of three such coverings, and the rows of their witnesses in *units*
-of the number of summands of the complex. (A witness at one state of `sl₆ ω₂` has 8 units:
-there are 8 words from each summand to the state.) The coverings: by endings; by endings up
-to crossings of degree zero, which give isomorphic families, so that one witness per class
-should do; and by beginnings and endings together, splitting at each step on the cheaper
-side. Each entry is "families, units".
+The complex at a state `Y` is free over the polynomial ring `R` of the dots at `Y`, and the
+solver already works modulo the dots: there the complex is one of free abelian groups of small
+rank, a contraction `h₀` is found by small integer solves, and it is lifted to a contraction
+`h` of the complex itself by a finite series (`scripts/klrw_homotopy.py`, "Method"). The
+certificate stores `h` and its boundary. It could store `h₀` alone: if Lean knows that
+`D₀ h₀ + h₀ D₀ = G₀` modulo the dots, the series gives the contraction.
 
-| Case | Now (witnesses, units) | Endings | Endings up to free crossings | Both sides |
-| --- | --- | --- | --- | --- |
-| `sl₄ ω₂` | 28, 56 | 14, 23 | 13, 21 | 10, 14 |
-| `sl₅ ω₂` | 143, 572 | 39, 123 | 27, 75 | 20, 46 |
-| `so₈ ω₁` | 124, 496 | 27, 79 | 24, 67 | 18, 36 |
-| `sl₈ ω₁` | 255, 255 | 35, 35 | 35, 35 | 35, 35 |
-| `sl₆ ω₂` | 561, 4 488 | 115, 747 | 49, 243 | 44, 216 |
-| `D₅ ω₁` | 449, 3 592 | 44, 239 | 38, 191 | 28, 82 |
-| `D₅ ω₅` | 1 630, 78 240 | 155, 5 679 | 60, 1 407 | 56, 1 214 |
-| `E₆ ω₁` | 50 604, 3.5 × 10⁸ | 1 436, 8.0 × 10⁶ | 131, 2.9 × 10⁵ | 262, 1.0 × 10⁶ |
+*Measured* at two states of `sl₅ ω₂` (basis 2768): `h₀` has 3894 and 2798 terms, `h` has 20 408
+and 10 901, and the boundary that is stored next to `h` has 43 679 and 45 548. So the data of
+a witness shrinks by a factor of 16 to 20, to between one and two terms for each basis
+element. The solver spends its time on the differential at the state (20 to 30 s), not on the
+solve (0.1 s) or the lift (0.5 s). The Lean check would compute each composite of a basis
+element with the differential once, drop the terms with a dot, and multiply integer matrices;
+today it also straightens the composites of every term of `h`. How much time this saves in
+Lean is not measured.
 
-So there are 6 to 21 times fewer rows to check for `sl₆ ω₂`, 15 to 44 times fewer for
-`D₅ ω₁`, and 7 times fewer for `sl₈ ω₁`. Most families fix a strand of every repeated
-colour, and such a family has as many rows as a witness at one state; the gain is in their
-number.
+*What it needs in Lean:* the statement that a contraction modulo the dots lifts (the
+perturbation series ends because every step adds a dot and the degree is fixed), on top of
+the freeness over `R` that the present soundness proof uses. Size M. It needs no new basis
+theorem and helps every case, so I would do it first: at 10 strands the data of `sl₆ ω₂`
+would be about 3 GB and not 49 GB.
 
-*What a row costs* is not known. Each entry of a family witness is an element of `A′` and not
-a polynomial in the dots, and every composite with the differential has to be brought into
-the form `Σ b · (generator)`. If a row costs the same as now, `sl₆ ω₂` costs 6 to 21 times
-less; if it costs ten times more, stage B gains nothing at 10 strands. This decides whether
-stage B is worth its Lean work, and it can be measured without Lean:
+### 6.2 One witness for a family of states
 
-*The prototype.* A Python script that builds the complexes of `B`-modules for the families
-of `sl₄ ω₂` and `sl₅ ω₂`, solves for the homotopies, and reports their sizes and the time
-against the present witnesses of the same cases. The solver's present method (linear algebra
-modulo the dots, then a lift) does not carry over as it is. About two to three days of work.
-I would do this before any Lean work for stage B.
+*The idea.* Fix a content `P` (some of the strands) and a strand `a`, and take all states
+whose first strands are those of `P`, in any order, followed by `a`: the family `(P | a |
+rest)`. The diagrams that keep the three blocks apart form a subalgebra
+`B = A(P) ⊗ ℤ[y] ⊗ A(rest)` of `A`, which acts on the sum of `e_Y P_n` over the states `Y` of
+the family, compatibly with the differential. For a summand `A e_X` this sum is free over `B`:
+one generator for each way to choose which strands of `X` go to which block, the diagram that
+takes them there without crossing two strands of one block (the Mackey decomposition of KLR
+algebras; I rely on it for red strands too, and the prototype tests this). That is
+`∏ binom(m_c, p_c) · (m_a − p_a)` generators, if the colour `c` occurs `m_c` times and `p_c`
+times in `P`. If the complex of `B`-modules is exact, it is contractible over `B`, and a
+`B`-linear homotopy is determined by its values on the generators. One such homotopy is a
+witness for every state of the family. The same holds for the mirrored families `(rest | a |
+S)`.
+
+*Which families.* The complex at a state is exact where the cup module is zero, that is
+outside the cup class (the states that differ from the cup state by crossings of degree
+zero; I assume that the cup module is zero elsewhere, as the solver does, and a wrong
+assumption cannot give a wrong proof). A family `(P | a | rest)` avoids the cup class exactly
+when no cup state begins with the strands of `P` followed by `a`. Walking from both ends of
+the cup states gives a covering: at a node `(P, S)`, with `P` the content of a beginning and
+`S` of an ending of a cup state, choose a side; each strand `a` that is still free either
+continues a cup state, which gives the node `(P + a, S)`, or it does not, which gives the
+family `(P | a | rest)`. Every state outside the cup class is in one of these families and no
+cup state is: *checked* by listing all states for `sl₄ ω₂`, `sl₅ ω₂`, `so₈ ω₁` and `sl₈ ω₁`.
+
+The rows of the witnesses, in units of the number of summands of the complex (a witness at
+one state has as many rows per summand as there are words between two states):
+
+| Case | Now: witnesses × words = rows | Families | Rows | Fewer rows by | Largest family |
+| --- | --- | --- | --- | --- | --- |
+| `sl₄ ω₂` | 28 × 2 = 56 | 10 | 12 | 5 | 2 |
+| `sl₅ ω₂` | 143 × 4 = 572 | 20 | 32 | 18 | 2 |
+| `so₈ ω₁` | 124 × 4 = 496 | 18 | 28 | 18 | 2 |
+| `sl₈ ω₁` | 255 × 1 = 255 | 35 | 35 | 7 | 1 |
+| `sl₆ ω₂` | 561 × 8 = 4 488 | 37 | 84 | 53 | 4 |
+| `D₅ ω₁` | 449 × 8 = 3 592 | 28 | 60 | 60 | 4 |
+| `sl₆ ω₃` | 1 120 × 24 = 26 880 | 48 | 270 | 100 | 12 |
+| `D₅ ω₅` | 1 630 × 48 = 78 240 | 45 | 354 | 221 | 24 |
+| `D₆ ω₁` | 1 624 × 16 = 25 984 | 40 | 124 | 210 | 8 |
+| `sl₇ ω₂` | 2 122 × 16 = 33 952 | 66 | 220 | 154 | 8 |
+| `E₆ ω₁` | 50 604 × 6 912 = 3.5 × 10⁸ | 101 | 15 036 | 23 000 | 864 |
+
+(An earlier version of this section fixed the endings strand by strand. That gives many more
+rows, 216 for `sl₆ ω₂` and a million for `E₆ ω₁`, because every fixed strand of a repeated
+colour multiplies the generators; a block with a content does not.)
+
+*What a row costs* is not known: a value of the homotopy on a generator is an element of the
+complex at one state, as now, but the check has to bring every composite with the
+differential into the form `Σ b · (generator)` with `b` in `B`. A prototype in Python is
+being built (2026-12-17) for `sl₄ ω₂` and `sl₅ ω₂`: it solves for the homotopies on the
+generators, checks them at the states of the family with code that does not use the
+shortcut, and reports rows, terms and time against the present witnesses. Its result will be
+recorded here.
+
+*Both together.* The centre of `B` contains the symmetric polynomials in the dots of each
+block, and the argument of §6.1 works with them in place of all dots: a homotopy modulo these
+polynomials lifts. So a family witness can also be stored modulo dots, up to the finitely
+many monomials that are not symmetric.
 
 *What it needs in Lean.*
 
 1. The algebra `B` inside `A` and its action on `HomFrom`. Size M.
-2. The Mackey decomposition as a basis statement, for endings of any length. The words are
-   there: the reflected basis of `KLRW/Basis/Conormal.lean` consists of the elements
-   `ψ_{v′} c y^a e_X`, where `c` is the cycle of the last strand, and this is the shape that
-   is needed. Only the dots stand at the source and not at the target. Moving them through
-   the crossings is a triangular change of basis, because a dot passes a crossing of two
-   strands of one colour only up to a shorter word. Size M to L; this is the uncertain part.
+2. The Mackey decomposition as a basis statement for three blocks: a basis of words that are
+   the product of a word inside the blocks and a shuffle. The basis theorem of `KLRW/Basis/`
+   fixes one normal word for each permutation (the cycle of the last strand, then the same
+   for the others). That has the shape needed here only when all blocks but one are single
+   strands. So this item needs the basis theorem for another choice of reduced words, or a
+   triangular change of basis between two choices; and the dots stand at the source and not
+   at the target, which is a second triangular change. Size L; this is the uncertain part.
 3. Soundness: a `B`-linear homotopy that is checked on the generators contracts the complex
    at every state of the family. Size M. The summands `A g` with an idempotent `g` need
-   nothing new: the present checker does not use a basis of `e_Y A g` either, it works on
-   the free modules `e_Y A e_X` and checks `D h + h D = G` with the idempotents
-   (`docs/plan-structure-theorem.md`, §5.3).
-4. The checker, the format of the witnesses, and a covering of the states by families instead
-   of a list of all states (which also removes item 2 of stage A and the list of 226 800
-   states in Lean). Size M.
+   nothing new (`docs/plan-structure-theorem.md`, §5.3).
+4. The checker, the format, and the covering as a rule in place of the list of all states and
+   their reductions (which removes the choice of base states, the list of 226 800 states in
+   Lean, and the reductions). Size M.
 
-*What it does not change.* The complex itself is still written down and checked summand by
-summand, and a family witness is as large as the complex. Stage B moves the limit from 10
-strands to perhaps 12; it does not reach `E₆`, where one unit is two million summands.
+## 7. Type E, and the smallest certificate
 
-## 7. Beyond 10 strands
+You asked for the format with the smallest certificate for type `E`, even if it needs a
+cluster. What I know on 2026-12-17:
 
-* **11 and 12 strands.** `sl₆ ω₃` and `D₅ ω₅` need the generator for a colour that occurs three
-  times (open). `D₆ ω₁` and `sl₇ ω₂` have 15 million states, about 1600 and 2100 base states,
-  and complexes of about 14 000 and 24 000 summands. The table of permutations would be 370 GB
-  there, so item 1 of stage A comes first in any case. From 8 to 10 strands one witness became
-  60 to 90 times more expensive and there are 4 times as many; the same step again gives tens of
-  thousands of CPU-hours. These cases need stage B.
-* **`E₆`.** 4.6 × 10¹¹ states, 50 604 base states by the count of §3, about 2 million
-  summands, colours up to four times. Writing the complex down is already a project (the
-  generator lists all states and treats a colour at most twice), and exactness would need
-  tens of thousands of witnesses, or with stage B hundreds, on a complex 450 times larger
-  than that of `sl₆ ω₂`. For `E₆` the proof of exactness has to be a theorem, not a
-  certificate: the structure theorem of `docs/plan-structure-theorem.md`, §2 to §4, or an
-  induction over the strands that uses the categorical action. A certificate can still check
-  the complex itself (`d² = 0`), if someone produces it.
+*The complex.* `E₆ ω₁` has 18 strands, 4.6 × 10¹¹ states and colours up to four times. The
+construction of `klrw_project` (`klrw/standard_ebranes.py`: a stable envelope for each of the
+27 weights, glued by cones) gives a complex of `27 · 2¹⁶ = 1 769 472` projectives of states,
+with no idempotents; the minimal resolution has about as many summands but needs
+indecomposable projectives that are not cut out by divided powers ("complement types" in the
+notes of `klrw_project`, `experiments/cup_brane/proofs/40_main_theorem.md`, §4.3: they occur
+from `sl₆ ω₃` on). A port of that construction to this repository, without Sage, is being
+written (2026-12-17) as the general method of `scripts/klrw_complex.py`; in pure Python it
+will not finish for `E₆`, and the notes of `klrw_project` report runs up to `sl₆ ω₃` and
+`sl₇ ω₃` with Sage, compiled code and hours of computing. So the complex of `E₆` is itself a
+computation for a cluster, with compiled code.
+
+*A certificate without witnesses exists on paper, and Lean cannot use it.* The notes of
+`klrw_project` contain a criterion (`26_whole_states.md`, Lemma 26.15, and
+`40_main_theorem.md`, Corollary 40.4): a complex of the right shape, with components of
+degree 1, `d² = 0`, injective maps on generators and the right numbers of summands, is the
+minimal resolution. Its certificate is the complex and nothing else. But its proof uses that
+a linear resolution exists, and this comes from the literature on canonical bases and
+Koszul duality for these algebras (Webster, Varagnolo–Vasserot and others; the notes say
+that the refereeing was internal to that project). In Lean this would be a hypothesis, and
+this repository uses none. It becomes usable if that theory is formalized, which is far
+larger than everything here. The same notes confirm the count of §3: the number of
+indecomposable projectives is the dimension of the weight-zero space, and their numbers
+(34, 124, 143, 449, 561, 1624) are the `N(ω)` of §3.
+
+*So exactness is certified by witnesses, and the smallest format I know is §6.1 and §6.2
+together.* For `E₆ ω₁`:
+
+| | Now | With §6.2 | With §6.1 and §6.2 |
+| --- | --- | --- | --- |
+| Rows per summand | 3.5 × 10⁸ | 15 036 | 15 036 |
+| Rows | 7 × 10¹⁴ | 3 × 10¹⁰ | 3 × 10¹⁰ |
+| Terms per row (as measured at 8 strands) | 20 or more | not known | 1 to 2, if as at 8 strands |
+| Numbers to store | 10¹⁶ | 10¹² or more | about 10¹¹ |
+
+These are estimates from 2 million summands and the measurements at 8 strands; the terms per
+row at 18 strands are a guess. The check must compute at least one composite with the
+differential for every row and component: about 3 × 10¹¹ products of diagrams with 18
+strands. The present Lean check takes 7 ms per composite at 10 strands (2468 s for 338 984),
+which would be 600 000 CPU-hours; a check written for this format should be faster, by how
+much I cannot say. This is a cluster computation, as you expected, and the same is true of
+the solver, which would have to be compiled code and not Python.
+
+One more reduction exists if storage is the limit: store, in place of the homotopy, only the
+order in which a Gaussian elimination cancels the generators in pairs, and let the check
+perform the elimination. That is one or two numbers per row, at the price of a check that
+does the solver's work again and of a soundness proof for the elimination.
+
+*What this means for the cases in between.* `sl₆ ω₃` and `D₅ ω₅` (11 and 12 strands, a
+colour three times), `D₆ ω₁` and `sl₇ ω₂` (12 strands) have 124 to 354 rows per summand with
+§6.2, fewer than `sl₅ ω₂` has now (572), on complexes of 11 000 to 24 000 summands. They
+become cases for one machine with many cores, not for a cluster.
 
 ## 8. Decisions for you
 
