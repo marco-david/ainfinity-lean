@@ -80,11 +80,10 @@ lemma interpGens_mem_grading (M : KLRWObject P) (gens : List RawGen) :
 /-- A raw word is homogeneous of its raw degree. -/
 theorem RawWord.interp_mem_grading (w : RawWord V numRed) :
     RawWord.interp θ P w ∈ grading θ P (w.degree P) := by
-  by_cases hex : ∃ M : KLRWObject P, M.toList = w.src
-  · obtain ⟨M, hM⟩ := hex
-    rw [RawWord.interp_of_src_eq θ hM.symm, RawWord.degree, ← hM]
+  rcases exists_toList_eq_or_isValid_eq_false (P := P) w.src with ⟨M, hM⟩ | hv
+  · rw [RawWord.interp_of_src_eq θ hM.symm, RawWord.degree, ← hM]
     exact interpGens_mem_grading θ M w.gens
-  · rw [RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
+  · rw [RawWord.interp_of_isValid_eq_false θ hv]
     exact zero_mem _
 
 /-- **The raw homogeneity test is sound.** A raw element all of whose words have raw degree `d`

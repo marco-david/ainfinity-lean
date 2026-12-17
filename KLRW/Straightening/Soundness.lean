@@ -392,13 +392,13 @@ theorem RawElt.interp_eq_zero_of_isZero {x : RawElt S V numRed} (h : RawElt.IsZe
 
 end IsZero
 
-/-- Raw words whose source is not an object are zero. -/
-lemma interp_map_of_forall_ne {src : List (StrandData V numRed)}
-    (h : ¬ ∃ M : KLRWObject P, M.toList = src) (f : List RawGen → List RawGen)
+/-- Raw words whose source is not valid are zero. -/
+lemma interp_map_of_isValid_eq_false {src : List (StrandData V numRed)}
+    (h : RawState.IsValid P src = false) (f : List RawGen → List RawGen)
     (x : List (S × List RawGen)) : RawElt.interp θ P (x.map fun t => (t.1, ⟨src, f t.2⟩)) = 0 := by
-  refine RawElt.interp_eq_zero θ fun t ht => RawWord.interp_of_forall_ne θ fun M hM => h ⟨M, ?_⟩
+  refine RawElt.interp_eq_zero θ fun t ht => RawWord.interp_of_isValid_eq_false θ ?_
   obtain ⟨u, -, rfl⟩ := List.mem_map.1 ht
-  exact hM
+  exact h
 
 /-! ## Soundness of a rewriting step -/
 
@@ -413,7 +413,7 @@ theorem interp_map_rhs {rule : LocalRule} {src st tgt : List (StrandData V numRe
     (h : rule.rhs θ P st sub = some rhs) :
     RawElt.interp θ P (rhs.map fun t => (t.1, ⟨src, pre ++ t.2 ++ post⟩)) =
       (⟨src, pre ++ sub ++ post⟩ : RawWord V numRed).interp θ P := by
-  rcases em (∃ M : KLRWObject P, M.toList = src) with ⟨M, rfl⟩ | hex
+  rcases exists_toList_eq_or_isValid_eq_false (P := P) src with ⟨M, rfl⟩ | hv
   · obtain ⟨opost, hopost, rfl⟩ := (runGens_toList_eq_some_iff M post st).1 hpost
     obtain ⟨osub, hosub, -⟩ := (runGens_toList_eq_some_iff _ sub tgt).1 hsub
     obtain ⟨y, hy, hxy⟩ := LocalRule.exists_wordRule θ _ rule hosub h
@@ -422,8 +422,8 @@ theorem interp_map_rhs {rule : LocalRule} {src st tgt : List (StrandData V numRe
       rw [RawElt.interp_map_append_append_of_toOps?_eq_none θ _ (.inl hpre),
         RawWord.interp_of_toOps?_eq_none θ (by simp [toOps?_append_eq_none_iff, hpre])]
     | some opre => exact WordRule.interp_context θ hpre hosub hopost hy hxy
-  · rw [interp_map_of_forall_ne θ hex (fun g => pre ++ g ++ post),
-      RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
+  · rw [interp_map_of_isValid_eq_false θ hv (fun g => pre ++ g ++ post),
+      RawWord.interp_of_isValid_eq_false θ hv]
 
 /-- **Soundness of `applyAt`.** Applying a local rule inside a raw word does not change its
 value. There is no side condition on `w`: if its source is not an object, or one of its

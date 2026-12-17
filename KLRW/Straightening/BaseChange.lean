@@ -39,12 +39,10 @@ lemma interpGens_baseChange (M : KLRWObject P) (gens : List RawGen) :
 /-- Interpreting a raw word commutes with base change. -/
 lemma RawWord.interp_baseChange (w : RawWord V numRed) :
     w.interp (θ.map f) P = KLRWAlg.baseChange f θ (w.interp θ P) := by
-  by_cases hex : ∃ M : KLRWObject P, M.toList = w.src
-  · obtain ⟨M, hM⟩ := hex
-    rw [RawWord.interp_of_src_eq _ hM.symm, RawWord.interp_of_src_eq _ hM.symm,
+  rcases KLRWObject.exists_toList_eq_or_isValid_eq_false (P := P) w.src with ⟨M, hM⟩ | hv
+  · rw [RawWord.interp_of_src_eq _ hM.symm, RawWord.interp_of_src_eq _ hM.symm,
       interpGens_baseChange]
-  · have h : ∀ M : KLRWObject P, M.toList ≠ w.src := fun M hM => hex ⟨M, hM⟩
-    rw [RawWord.interp_of_forall_ne _ h, RawWord.interp_of_forall_ne _ h, map_zero]
+  · rw [RawWord.interp_of_isValid_eq_false _ hv, RawWord.interp_of_isValid_eq_false _ hv, map_zero]
 
 /-- **Interpreting a raw element commutes with base change**: interpreting with the parameters
 `θ.map f` the raw element with coefficients mapped by `f` is the base change of the

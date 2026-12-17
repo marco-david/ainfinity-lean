@@ -329,6 +329,12 @@ lemma isValid_iff_exists_toList_eq (st : List (StrandData V numRed)) :
     RawState.IsValid P st = true ↔ ∃ M : KLRWObject P, M.toList = st :=
   ⟨fun h => ⟨ofList st h, toList_ofList st h⟩, fun ⟨M, hM⟩ => hM ▸ M.isValid_toList⟩
 
+/-- A raw state is the list of strands of an object, or it is not valid. -/
+lemma exists_toList_eq_or_isValid_eq_false (st : List (StrandData V numRed)) :
+    (∃ M : KLRWObject P, M.toList = st) ∨ RawState.IsValid P st = false := by
+  rw [← isValid_iff_exists_toList_eq]
+  cases RawState.IsValid P st <;> simp
+
 end KLRWObject
 
 /-! ## The local tests at an object -/
@@ -560,12 +566,12 @@ lemma interpGens_mem_klrwHom {gens : List RawGen} {ops : List (StrandGenOp P)}
 the object `M`, and `0` if it is not an object of `P`. -/
 noncomputable def RawWord.interp (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (w : RawWord V numRed) : KLRWAlg θ P :=
-  if h : ∃ M : KLRWObject P, M.toList = w.src then interpGens θ h.choose w.gens else 0
+  if h : RawState.IsValid P w.src then interpGens θ (ofList w.src h) w.gens else 0
 
 lemma RawWord.interp_of_src_eq {w : RawWord V numRed} (h : w.src = M.toList) :
     w.interp θ P = interpGens θ M w.gens := by
-  have hex : ∃ N : KLRWObject P, N.toList = w.src := ⟨M, h.symm⟩
-  rw [RawWord.interp, dite_eq_left hex, toList_injective (hex.choose_spec.trans h)]
+  rw [RawWord.interp, dite_eq_left (h ▸ M.isValid_toList)]
+  exact congrArg (interpGens θ · w.gens) (toList_injective ((toList_ofList _ _).trans h))
 
 @[simp] lemma RawWord.interp_mk_toList (gens : List RawGen) :
     (⟨M.toList, gens⟩ : RawWord V numRed).interp θ P = interpGens θ M gens :=
@@ -573,20 +579,19 @@ lemma RawWord.interp_of_src_eq {w : RawWord V numRed} (h : w.src = M.toList) :
 
 lemma RawWord.interp_of_forall_ne {w : RawWord V numRed}
     (h : ∀ M : KLRWObject P, M.toList ≠ w.src) : w.interp θ P = 0 :=
-  dite_eq_right fun ⟨M, hM⟩ => h M hM
+  dite_eq_right fun hv => h _ (toList_ofList _ hv)
 
 /-- A raw word whose source is not valid is zero. -/
 lemma RawWord.interp_of_isValid_eq_false {w : RawWord V numRed}
     (h : RawState.IsValid P w.src = false) : w.interp θ P = 0 :=
-  RawWord.interp_of_forall_ne θ fun M hM => by simp [← hM, M.isValid_toList] at h
+  dite_eq_right fun hv => Bool.false_ne_true (h.symm.trans hv)
 
 /-- A raw word with an out-of-range generator is zero. -/
 lemma RawWord.interp_of_toOps?_eq_none {w : RawWord V numRed} (h : toOps? P w.gens = none) :
     w.interp θ P = 0 := by
-  by_cases hex : ∃ M : KLRWObject P, M.toList = w.src
-  · obtain ⟨M, hM⟩ := hex
-    rw [RawWord.interp_of_src_eq θ hM.symm, interpGens_of_toOps?_eq_none θ h]
-  · exact RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩
+  rcases exists_toList_eq_or_isValid_eq_false (P := P) w.src with ⟨M, hM⟩ | hv
+  · rw [RawWord.interp_of_src_eq θ hM.symm, interpGens_of_toOps?_eq_none θ h]
+  · exact RawWord.interp_of_isValid_eq_false θ hv
 
 /-- A raw word from `M.toList` to `N.toList` is a morphism from `M` to `N`. -/
 lemma RawWord.interp_mem_klrwHom {N : KLRWObject P} {w : RawWord V numRed} (hs : w.src = M.toList)
@@ -610,11 +615,10 @@ lemma RawWord.interp_mul_interpGens (v : RawWord V numRed) (gens : List RawGen) 
     by_cases hv : (strandGenSeqEnd M ops).toList = v.src
     · rw [ite_eq_left hv, RawWord.interp_of_src_eq θ hv.symm, interpGens_append θ hops]
     rw [ite_eq_right hv]
-    by_cases hex : ∃ N : KLRWObject P, N.toList = v.src
-    · obtain ⟨N, hN⟩ := hex
-      rw [RawWord.interp_of_src_eq θ hN.symm]
+    rcases exists_toList_eq_or_isValid_eq_false (P := P) v.src with ⟨N, hN⟩ | hN
+    · rw [RawWord.interp_of_src_eq θ hN.symm]
       exact interpGens_mul_interpGens_of_ne θ hops fun e => hv (e ▸ hN)
-    · rw [RawWord.interp_of_forall_ne θ fun N hN => hex ⟨N, hN⟩, zero_mul]
+    · rw [RawWord.interp_of_isValid_eq_false θ hN, zero_mul]
 
 /-- **Products of raw words.** The product of two raw words is the interpretation of their
 composite if the first (`w`) ends where the second (`v`) starts, and `0` otherwise. -/
@@ -623,14 +627,11 @@ theorem RawWord.interp_mul_interp (v w : RawWord V numRed) :
       if endState w.src w.gens = v.src then
         (⟨w.src, v.gens ++ w.gens⟩ : RawWord V numRed).interp θ P
       else 0 := by
-  by_cases hex : ∃ M : KLRWObject P, M.toList = w.src
-  · obtain ⟨M, hM⟩ := hex
-    obtain ⟨src, gens⟩ := w
-    subst hM
-    rw [RawWord.interp_mk_toList, RawWord.interp_mk_toList, RawWord.interp_mul_interpGens]
-  · have h0 : ∀ gens, (⟨w.src, gens⟩ : RawWord V numRed).interp θ P = 0 := fun _ =>
-      RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩
-    rw [RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩, mul_zero, h0, ite_self]
+  obtain ⟨src, gens⟩ := w
+  rcases exists_toList_eq_or_isValid_eq_false (P := P) src with ⟨M, rfl⟩ | hv
+  · rw [RawWord.interp_mk_toList, RawWord.interp_mk_toList, RawWord.interp_mul_interpGens]
+  · rw [RawWord.interp_of_isValid_eq_false θ (w := ⟨src, gens⟩) hv, mul_zero,
+      RawWord.interp_of_isValid_eq_false θ (w := ⟨src, _⟩) hv, ite_self]
 
 /-- The element of the KLRW algebra of a raw element: the sum of `c • w.interp θ P` over its terms
 `(c, w)`. -/
