@@ -17,7 +17,7 @@ the basis theorem for the KLRW algebra.
 ## Main results
 
 * `KLRW.exists_hasExpansion_wordAction_map_cross`: the operator of a word of crossings has an
-  expansion in the permutations of the variables (`KLRW.HasExpansion`).
+  expansion in the permutations of the variables (`MvPolynomial.HasExpansion`).
 * `KLRW.exists_hasExpansion_cycleWord_comp`: the cycle word `cycleWord j m` moves the variable
   of position `m` to position `j`, and the leading coefficient of its expansion is nonzero.
 * `KLRW.eq_zero_of_forall_sum_mul_wordAction_eq_zero`: the operators of the crossable normal
@@ -89,10 +89,6 @@ lemma apply_eq_self_of_adjSwap_mul_apply {n : ℕ} {k : Fin (n - 1)} {ρ : Equiv
 section Rename
 
 variable {σ S : Type*} [CommRing S]
-
-@[simp] lemma rename_perm_eq_zero_iff (γ : Equiv.Perm σ) {f : MvPolynomial σ S} :
-    rename γ f = 0 ↔ f = 0 :=
-  map_eq_zero_iff _ (rename_injective _ γ.injective)
 
 lemma ne_zero_of_mul_add_mul_rename_ne_zero {a b x y : MvPolynomial σ S} {γ : Equiv.Perm σ}
     (h : a * x + b * rename γ y ≠ 0) (hx : x = 0) : y ≠ 0 :=
@@ -262,7 +258,8 @@ theorem exists_hasExpansion_cycleWord_comp {m : ℕ} (hm : m < P.numStrands)
         Equiv.swap_mul_self_mul, hii τ hτ, map_mul, rename_rename, ← Equiv.Perm.coe_mul]
       ring
     · rw [hword, KLRWObject.isCrossable_cons] at hcr
-      exact mul_ne_zero (hb hS hθ hcr.2) ((rename_perm_eq_zero_iff _).not.mpr (hB hS hθ hcr.1))
+      exact mul_ne_zero (hb hS hθ hcr.2)
+        ((rename_eq_zero_iff_of_injective _ (Equiv.injective _)).not.mpr (hB hS hθ hcr.1))
 
 /-- The expansion of a normal word `w = cycleWord j m ++ v` on `m + 1` strands, in terms of the
 expansion of the normal word `v` on `m` strands. -/
@@ -329,7 +326,7 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
         (fun i => rename ⇑(cyclePerm j₀ m)⁻¹ (Q i * discr ^ (K - N₂ i) * B i)) f).trans
         (by simp only [hfib, zero_mul, Finset.sum_const_zero]))
       i (Finset.mem_filter.mpr ⟨hi, hji⟩)
-    simpa [discr_ne_zero, hB i hi ‹_› hθ (hF i hi).2] using h0
+    simpa [discr_ne_zero, Equiv.injective, hB i hi ‹_› hθ (hF i hi).2] using h0
 
 /-! ## Dots -/
 

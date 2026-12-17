@@ -17,14 +17,14 @@ independent (`KLRW/Basis/Independence.lean`).
 
 ## Main definitions
 
-* `KLRW.discr`: the product of `X_p - X_q` over all ordered pairs of distinct variables.
-* `KLRW.HasExpansion φ N c`: `discr ^ N * φ f = ∑ τ, c τ * rename τ f` for all `f`.
+* `MvPolynomial.discr`: the product of `X_p - X_q` over all ordered pairs of distinct variables.
+* `MvPolynomial.HasExpansion φ N c`: `discr ^ N * φ f = ∑ τ, c τ * rename τ f` for all `f`.
 
 ## Main results
 
-* `KLRW.eq_zero_of_sum_mul_rename_eq_zero`: the coefficients of an expansion are unique over a
-  domain (Dedekind's lemma).
-* `KLRW.HasExpansion.comp_of_X_sub_X_mul`: an expansion of `ψ ∘ φ` from one of `φ`, when
+* `MvPolynomial.eq_zero_of_sum_mul_rename_eq_zero`: the coefficients of an expansion are unique
+  over a domain (Dedekind's lemma).
+* `MvPolynomial.HasExpansion.comp_of_X_sub_X_mul`: an expansion of `ψ ∘ φ` from one of `φ`, when
   `(X_p - X_q) ψ` is a combination of the identity and the swap of `p` and `q`.
 * `KLRW.exists_X_sub_X_mul_crossOp_eq`: the operator of a crossing has this form, with a nonzero
   coefficient of the swap unless both strands are red.
@@ -32,9 +32,7 @@ independent (`KLRW/Basis/Independence.lean`).
 
 @[expose] public section
 
-namespace KLRW
-
-open MvPolynomial
+namespace MvPolynomial
 
 variable {σ S : Type*} [CommRing S]
 
@@ -86,7 +84,7 @@ theorem eq_zero_of_sum_mul_rename_eq_zero [IsDomain S] {c : Equiv.Perm σ → Mv
   have hli := (linearIndependent_monoidHom (MvPolynomial σ S) (MvPolynomial σ S)).comp _
     injective_rename_toMonoidHom
   funext τ
-  refine Fintype.linearIndependent_iff.mp hli c (funext fun f => ?_) τ
+  refine Fintype.linearIndependent_iff.mp hli c (_root_.funext fun f => ?_) τ
   simpa [Finset.sum_apply] using h f
 
 lemma hasExpansion_id : HasExpansion (LinearMap.id : MvPolynomial σ S →ₗ[S] _) 0
@@ -165,6 +163,14 @@ lemma sum_mul_discr_pow_mul_eq_zero [IsDomain S] {ι : Type*} {s : Finset ι}
   simp only [mul_right_comm _ (discr ^ K), ← Finset.sum_mul, hQ f, zero_mul]
 
 end Discr
+
+end MvPolynomial
+
+namespace KLRW
+
+open MvPolynomial
+
+variable {σ S : Type*} [CommRing S]
 
 /-! ## The local form of a crossing -/
 

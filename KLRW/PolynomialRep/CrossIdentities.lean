@@ -39,6 +39,39 @@ crossing or a braid.
 
 @[expose] public section
 
+/-! ## Renaming by swaps in three variables -/
+
+namespace MvPolynomial
+
+variable {σ S : Type*} [CommRing S] [DecidableEq σ] {p q r : σ}
+
+/-- The braid relation `s_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} s_{qr}` for swaps of variables. -/
+lemma rename_swap_braid (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) (f : MvPolynomial σ S) :
+    rename (Equiv.swap p q) (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
+      rename (Equiv.swap q r) (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) := by
+  simp only [rename_rename]
+  refine congrArg (fun e => rename e f) (_root_.funext fun z => ?_)
+  simp only [Function.comp_apply, Equiv.swap_apply_def]
+  grind
+
+/-- `∂_{qr} s_{pq} s_{qr} = s_{pq} s_{qr} ∂_{pq}`. -/
+lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (f : MvPolynomial σ S) :
+    divDiff q r (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) =
+      rename (Equiv.swap p q) (rename (Equiv.swap q r) (divDiff p q f)) := by
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
+  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
+
+/-- `∂_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} ∂_{qr}`. -/
+lemma divDiff_rename_swap_rename_swap_right (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (f : MvPolynomial σ S) :
+    divDiff p q (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
+      rename (Equiv.swap q r) (rename (Equiv.swap p q) (divDiff q r f)) := by
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
+  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
+
+end MvPolynomial
+
 namespace KLRW
 
 open MvPolynomial
@@ -240,31 +273,6 @@ end Far
 section Braid
 
 variable {p q r : σ}
-
-/-- The braid relation `s_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} s_{qr}` for swaps of variables. -/
-lemma rename_swap_braid (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) (f : MvPolynomial σ S) :
-    rename (Equiv.swap p q) (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
-      rename (Equiv.swap q r) (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) := by
-  simp only [rename_rename]
-  refine congrArg (fun e => rename e f) (funext fun z => ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
-
-/-- `∂_{qr} s_{pq} s_{qr} = s_{pq} s_{qr} ∂_{pq}`. -/
-lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
-    (f : MvPolynomial σ S) :
-    divDiff q r (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) =
-      rename (Equiv.swap p q) (rename (Equiv.swap q r) (divDiff p q f)) := by
-  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
-  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
-
-/-- `∂_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} ∂_{qr}`. -/
-lemma divDiff_rename_swap_rename_swap_right (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
-    (f : MvPolynomial σ S) :
-    divDiff p q (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
-      rename (Equiv.swap q r) (rename (Equiv.swap p q) (divDiff q r f)) := by
-  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
-  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
 
 /-- The braid relation for three pairwise distinct strands: both sides multiply by
 `Q_{bc}(p, q) Q_{ac}(p, r) Q_{ab}(q, r)` after the same permutation of the variables. -/
