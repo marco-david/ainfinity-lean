@@ -258,10 +258,13 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
     from the number of modules). Neither is done (§7).
   * *Not done.* The witnesses of all base states of `sl₅ ω₂` have not been checked in Lean:
     at 2.3 minutes each this is several CPU-hours, and the data is too large for the
-    repository as it is (§7). `D₄ ω₁`: the exported complex has coefficients `±1/2`, so it is
-    not a complex over `ℤ`, and the solver and the certificate checker work over `ℤ`. The
-    reference check of the complex passes (over `ℚ`, with the diagram read from the case).
-    This case needs either a rescaled complex or a checker over `ℤ[1/2]`.
+    repository as it is (§7). `D₄ ω₁`: 60 of the 3888 components of the exported
+    complex have the coefficient `±1/2` (others have `±2` or `-4`), and no rescaling of the
+    summands by powers of 2 makes all coefficients `±1`. So this case lives over `ℤ[1/2]` or
+    `ℚ`. The Lean checks are stated for every commutative ring with decidable equality, but
+    the JSON readers and the solver are for `ℤ`, and there is no certificate module for this
+    case yet. The reference check of the complex passes (over `ℚ`, with the diagram read from
+    the case).
   Each reduction in these cases is checked by one straightening and should stay cheap, but its
   factorization is composed from several steps and the number of terms can grow (up to 15
   terms for `sl₄`).
