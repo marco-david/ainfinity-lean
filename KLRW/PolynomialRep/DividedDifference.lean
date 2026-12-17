@@ -5,7 +5,9 @@ Authors: Marco David
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Rename
+public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Ring
@@ -31,7 +33,7 @@ where `s_{pq} = rename (Equiv.swap p q)` swaps the variables `X p` and `X q`. By
 * `MvPolynomial.X_sub_X_mul_divDiff`: the defining equation
   `(X p - X q) * divDiff p q f = f - s_{pq} f`.
 * `MvPolynomial.divDiff_mul`: the twisted Leibniz rule.
-* `MvPolynomial.rename_divDiff`: equivariance under renaming of variables.
+* `MvPolynomial.rename_divDiff`: equivariance under injective renaming of variables.
 * `MvPolynomial.divDiff_divDiff_self`: `∂_{pq} ∘ ∂_{pq} = 0`.
 * `MvPolynomial.divDiff_comm`: divided differences in disjoint pairs of variables commute.
 * `MvPolynomial.divDiff_divDiff_eq_add`: the three-term relation
@@ -55,35 +57,18 @@ variable {R σ τ : Type*} [CommRing R] [DecidableEq σ]
 
 section Regular
 
-/-- The algebra endomorphism of `MvPolynomial σ R` sending `X p` to `X p + c • X q` and fixing
-all other variables. For `p ≠ q` the shears with `c = 1` and `c = -1` are mutually inverse. -/
-noncomputable def shear (p q : σ) (c : R) : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
-  aeval fun i ↦ if i = p then X p + c • X q else X i
-
-lemma shear_X (p q : σ) (c : R) (i : σ) :
-    shear p q c (X i : MvPolynomial σ R) = if i = p then X p + c • X q else X i := by
-  simp [shear]
-
-lemma shear_comp_shear_neg {p q : σ} (h : p ≠ q) (c : R) :
-    (shear p q (-c)).comp (shear p q c) = AlgHom.id R (MvPolynomial σ R) := by
-  refine algHom_ext fun i ↦ ?_
-  by_cases hi : i = p
-  · simp [shear_X, hi, Ne.symm h]
-  · simp [shear_X, hi]
-
-lemma shear_injective {p q : σ} (h : p ≠ q) (c : R) :
-    Function.Injective (shear p q c : MvPolynomial σ R → MvPolynomial σ R) :=
-  Function.LeftInverse.injective (g := shear p q (-c)) fun f ↦
-    by rw [← AlgHom.comp_apply, shear_comp_shear_neg h, AlgHom.id_apply]
-
 /-- For `p ≠ q`, the element `X p - X q` is a non-zero-divisor in `MvPolynomial σ R`, over any
-commutative ring `R`. -/
+commutative ring `R`. Viewing `MvPolynomial σ R` as polynomials in `X p` over the other
+variables, `X p - X q` becomes the monic polynomial `X - C (X q)`. -/
 theorem isRegular_X_sub_X {p q : σ} (h : p ≠ q) : IsRegular (X p - X q : MvPolynomial σ R) := by
+  let e := (renameEquiv R (Equiv.optionSubtypeNe p).symm).trans (optionEquivLeft R _)
+  have he : e (X p - X q) = Polynomial.X - Polynomial.C (X ⟨q, h.symm⟩) := by
+    simp [e, optionEquivLeft_X_none, Equiv.optionSubtypeNe_symm_of_ne h.symm]
   rw [← isLeftRegular_iff_isRegular]
   intro f g hfg
-  apply shear_injective h 1
-  have := congrArg (shear p q (1 : R)) hfg
-  simpa [shear_X, Ne.symm h] using this
+  apply e.injective
+  apply (Polynomial.monic_X_sub_C (X ⟨q, h.symm⟩)).isRegular.left
+  simpa only [map_mul, he] using congrArg e hfg
 
 lemma X_sub_X_mul_cancel {p q : σ} (h : p ≠ q) {f g : MvPolynomial σ R}
     (hfg : (X p - X q) * f = (X p - X q) * g) : f = g :=
@@ -95,47 +80,21 @@ end Regular
 
 section Swap
 
-lemma rename_swap_self (p : σ) (f : MvPolynomial σ R) : rename (Equiv.swap p p) f = f := by
-  simp [Equiv.swap_self]
-
-lemma rename_swap_rename_swap (p q : σ) (f : MvPolynomial σ R) :
-    rename (Equiv.swap p q) (rename (Equiv.swap p q) f) = f := by
-  rw [rename_rename]
-  convert rename_id_apply f
-  ext i
-  exact Equiv.swap_apply_self p q i
-
-lemma equiv_comp_swap [DecidableEq τ] (e : σ ≃ τ) (p q : σ) :
-    e ∘ Equiv.swap p q = Equiv.swap (e p) (e q) ∘ e := by
-  ext z
-  simp only [Function.comp_apply, Equiv.swap_apply_def, e.injective.eq_iff]
-  split_ifs <;> rfl
-
-lemma rename_rename_swap [DecidableEq τ] (e : σ ≃ τ) (p q : σ) (f : MvPolynomial σ R) :
-    rename e (rename (Equiv.swap p q) f) = rename (Equiv.swap (e p) (e q)) (rename e f) := by
-  rw [rename_rename, rename_rename, equiv_comp_swap]
-
-/-- `X p - X q` divides `f - s_{pq} f`, where `s_{pq}` swaps the variables `X p` and `X q`. -/
+/-- `X p - X q` divides `f - s_{pq} f`, where `s_{pq}` swaps the variables `X p` and `X q`:
+modulo `X p - X q`, the renaming `s_{pq}` is the identity. -/
 theorem X_sub_X_dvd_sub_rename_swap (p q : σ) (f : MvPolynomial σ R) :
     X p - X q ∣ f - rename (Equiv.swap p q) f := by
-  induction f using MvPolynomial.induction_on with
-  | C a => simp
-  | add f g hf hg => simpa [add_sub_add_comm] using dvd_add hf hg
-  | mul_X f n hf =>
-    have hn : X p - X q ∣ (X n - X (Equiv.swap p q n) : MvPolynomial σ R) := by
-      rw [Equiv.swap_apply_def]
-      split_ifs with h₁ h₂
-      · simp [h₁]
-      · subst h₂
-        exact Dvd.intro (-1) (by ring)
-      · simp
-    have key : f * X n - rename (Equiv.swap p q) (f * X n) =
-        (f - rename (Equiv.swap p q) f) * X n +
-          rename (Equiv.swap p q) f * (X n - X (Equiv.swap p q n)) := by
-      rw [map_mul, rename_X]
-      ring
-    rw [key]
-    exact dvd_add (dvd_mul_of_dvd_left hf _) (dvd_mul_of_dvd_right hn _)
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R,
+    ← AlgHom.comp_apply]
+  congr 1
+  refine algHom_ext fun i ↦ ?_
+  rw [AlgHom.comp_apply, rename_X, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq,
+    Ideal.mem_span_singleton]
+  rcases eq_or_ne i p with rfl | hp
+  · simp
+  rcases eq_or_ne i q with rfl | hq
+  · exact ⟨-1, by simp⟩
+  · simp [Equiv.swap_apply_of_ne_of_ne hp hq]
 
 end Swap
 
@@ -192,13 +151,6 @@ theorem divDiff_eq_iff (h : p ≠ q) :
   refine ⟨fun hg ↦ hg ▸ X_sub_X_mul_divDiff p q f, fun hg ↦ X_sub_X_mul_cancel h ?_⟩
   rw [hg, X_sub_X_mul_divDiff]
 
-/-- Applying a renaming `e` to the defining equation of `divDiff p q`. -/
-theorem X_sub_X_mul_rename_divDiff [DecidableEq τ] (e : σ ≃ τ) :
-    (X (e p) - X (e q)) * rename e (divDiff p q f) =
-      rename e f - rename (Equiv.swap (e p) (e q)) (rename e f) := by
-  rw [← rename_rename_swap, ← map_sub, ← X_sub_X_mul_divDiff, map_mul, map_sub, rename_X,
-    rename_X]
-
 theorem divDiff_swap_args : divDiff q p f = -divDiff p q f := by
   rcases eq_or_ne p q with rfl | h
   · simp
@@ -227,24 +179,27 @@ theorem divDiff_mul_of_rename_swap_eq (hf : rename (Equiv.swap p q) f = f) :
     divDiff p q (f * g) = f * divDiff p q g := by
   rw [divDiff_mul, divDiff_of_rename_swap_eq hf, hf, zero_mul, zero_add]
 
-/-- Divided differences are equivariant under renaming of variables. -/
-theorem rename_divDiff [DecidableEq τ] (e : σ ≃ τ) :
+variable {p q f} in
+/-- Divided differences are equivariant under injective renaming of variables. -/
+theorem rename_divDiff [DecidableEq τ] {e : σ → τ} (he : Function.Injective e) :
     rename e (divDiff p q f) = divDiff (e p) (e q) (rename e f) := by
   rcases eq_or_ne p q with rfl | h
   · simp
-  · exact ((divDiff_eq_iff (e.injective.ne h)).2 (X_sub_X_mul_rename_divDiff p q f e)).symm
+  · rw [eq_comm, divDiff_eq_iff (he.ne h), ← rename_X (R := R) e p, ← rename_X (R := R) e q,
+      ← map_sub, ← map_mul, X_sub_X_mul_divDiff, map_sub, rename_rename, rename_rename,
+      he.swap_comp]
 
 theorem divDiff_rename_swap :
     divDiff p q (rename (Equiv.swap p q) f) = -divDiff p q f := by
   rcases eq_or_ne p q with rfl | h
   · simp
-  · rw [divDiff_eq_iff h, rename_swap_rename_swap]
+  · rw [divDiff_eq_iff h, rename_leftInverse (Equiv.swap_apply_self p q)]
     linear_combination -X_sub_X_mul_divDiff p q f
 
 theorem rename_swap_divDiff :
     rename (Equiv.swap p q) (divDiff p q f) = divDiff p q f := by
-  rw [rename_divDiff, Equiv.swap_apply_left, Equiv.swap_apply_right, divDiff_swap_args,
-    divDiff_rename_swap, neg_neg]
+  rw [rename_divDiff (Equiv.injective _), Equiv.swap_apply_left, Equiv.swap_apply_right,
+    divDiff_swap_args, divDiff_rename_swap, neg_neg]
 
 @[simp]
 theorem divDiff_divDiff_self : divDiff p q (divDiff p q f) = 0 :=
@@ -253,6 +208,10 @@ theorem divDiff_divDiff_self : divDiff p q (divDiff p q f) = 0 :=
 @[simp]
 theorem divDiff_C (a : R) : divDiff p q (C a : MvPolynomial σ R) = 0 :=
   divDiff_of_rename_swap_eq (rename_C _ a)
+
+@[simp]
+theorem divDiff_one : divDiff p q (1 : MvPolynomial σ R) = 0 :=
+  divDiff_of_rename_swap_eq (map_one _)
 
 variable {p q} in
 @[simp]

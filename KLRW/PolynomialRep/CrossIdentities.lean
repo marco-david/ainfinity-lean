@@ -65,8 +65,9 @@ lemma crossOp_crossOp_of_ne {d d' : StrandData V numRed} (h : d ≠ d') (p q : �
     (f : MvPolynomial σ S) :
     crossOp θ P d' d p q (crossOp θ P d d' p q f) =
       crossFactor θ P d' d p q * crossFactor θ P d d' q p * f := by
-  rw [crossOp_of_ne (Ne.symm h), crossOp_of_ne h, map_mul, rename_swap_rename_swap,
-    rename_crossFactor, Equiv.swap_apply_left, Equiv.swap_apply_right, mul_assoc]
+  rw [crossOp_of_ne (Ne.symm h), crossOp_of_ne h, map_mul,
+    rename_leftInverse (Equiv.swap_apply_self p q) f, rename_crossFactor, Equiv.swap_apply_left,
+    Equiv.swap_apply_right, mul_assoc]
 
 omit [DecidableEq σ] in
 /-- The bigon factor of two black strands with adjacent labels. -/
@@ -197,7 +198,7 @@ lemma rename_swap_crossOp (hxp : x ≠ p) (hxq : x ≠ q) (hyp : y ≠ p) (hyq :
   by_cases hd : d = d'
   · subst hd
     cases d
-    · simp [rename_divDiff, Equiv.swap_apply_of_ne_of_ne hxp.symm hyp.symm,
+    · simp [rename_divDiff (Equiv.injective _), Equiv.swap_apply_of_ne_of_ne hxp.symm hyp.symm,
         Equiv.swap_apply_of_ne_of_ne hxq.symm hyq.symm]
     · simp
   · rw [crossOp_of_ne hd, crossOp_of_ne hd, map_mul, rename_swap_crossFactor_of_ne hxp hxq hyp hyq,
@@ -214,7 +215,7 @@ lemma divDiff_crossOp (hpq : p ≠ q) (hxy : x ≠ y) (hxp : x ≠ p) (hxq : x �
     · simp
   · rw [crossOp_of_ne hd, crossOp_of_ne hd,
       divDiff_mul_of_rename_swap_eq _ (rename_swap_crossFactor_of_ne hxp hxq hyp hyq d d'),
-      rename_divDiff, Equiv.swap_apply_of_ne_of_ne hxp hxq,
+      rename_divDiff (Equiv.injective _), Equiv.swap_apply_of_ne_of_ne hxp hxq,
       Equiv.swap_apply_of_ne_of_ne hyp hyq]
 
 /-- Crossings at disjoint pairs of variables commute. -/
@@ -254,7 +255,7 @@ lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr 
     (f : MvPolynomial σ S) :
     divDiff q r (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) =
       rename (Equiv.swap p q) (rename (Equiv.swap q r) (divDiff p q f)) := by
-  rw [rename_divDiff, rename_divDiff]
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
   simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
 
 /-- `∂_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} ∂_{qr}`. -/
@@ -262,7 +263,7 @@ lemma divDiff_rename_swap_rename_swap_right (hpq : p ≠ q) (hpr : p ≠ r) (hqr
     (f : MvPolynomial σ S) :
     divDiff p q (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
       rename (Equiv.swap q r) (rename (Equiv.swap p q) (divDiff q r f)) := by
-  rw [rename_divDiff, rename_divDiff]
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
   simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
 
 /-- The braid relation for three pairwise distinct strands: both sides multiply by
@@ -348,7 +349,8 @@ theorem crossOp_braid_sub_of_outer_eq (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q �
         crossFactor θ P (.black i) b q r * divDiff p r (crossFactor θ P b (.black i) r q)) *
           f) := by
   simp only [crossOp_black_self, crossOp_of_ne hb, crossOp_of_ne hb.symm, map_mul, map_smul,
-    rename_crossFactor, rename_divDiff, rename_swap_rename_swap, Equiv.swap_apply_left,
+    rename_crossFactor, rename_divDiff (Equiv.injective _),
+    rename_leftInverse (Equiv.swap_apply_self _ _) _, Equiv.swap_apply_left,
     Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr, hpr.symm, hqr.symm,
     not_false_eq_true]
   simp only [divDiff_mul, rename_crossFactor, Equiv.swap_apply_left, Equiv.swap_apply_right,
@@ -356,11 +358,6 @@ theorem crossOp_braid_sub_of_outer_eq (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q �
   ring
 
 /-! ### The defect of a braid with equal outer strands -/
-
-omit [LinearOrder V] in
-/-- The divided difference of a constant is zero. -/
-lemma divDiff_one_eq_zero (p r : σ) : divDiff p r (1 : MvPolynomial σ S) = 0 :=
-  divDiff_of_rename_swap_eq (map_one _)
 
 /-- The defect of a braid of black strands `i`, `j`, `i` with `i`, `j` adjacent is `t_{ij}`, in
 both orientations of the edge. -/
@@ -373,10 +370,10 @@ lemma braid_defect_black_of_adj (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) 
   rcases lt_or_gt_of_ne h.ne with hij | hij
   · simp only [crossFactor_black_black_of_not (fun h' : Γ.Adj i j ∧ j < i => lt_asymm hij h'.2),
       crossFactor_black_black_of_adj_of_lt h.symm hij]
-    simp [divDiff_mul, divDiff_one_eq_zero, hpr, divDiff_X_of_ne hpq.symm hqr]
+    simp [divDiff_mul, hpr, divDiff_X_of_ne hpq.symm hqr]
   · simp only [crossFactor_black_black_of_not (fun h' : Γ.Adj j i ∧ i < j => lt_asymm hij h'.2),
       crossFactor_black_black_of_adj_of_lt h hij]
-    simp [divDiff_mul, divDiff_one_eq_zero, hpr, divDiff_X_of_ne hpq.symm hqr]
+    simp [divDiff_mul, hpr, divDiff_X_of_ne hpq.symm hqr]
 
 /-- The defect of a braid of black strands `i`, `j`, `i` with `i ≠ j` not adjacent is zero. -/
 lemma braid_defect_black_of_not_adj (p q r : σ) {i j : V} (h : ¬ Γ.Adj i j) :
@@ -385,7 +382,7 @@ lemma braid_defect_black_of_not_adj (p q r : σ) {i j : V} (h : ¬ Γ.Adj i j) :
       crossFactor θ P (.black i) (.black j) q r *
         divDiff p r (crossFactor θ P (.black j) (.black i) r q) = 0 := by
   simp only [crossFactor_black_black_of_not (fun h' : Γ.Adj i j ∧ j < i => h h'.1),
-    crossFactor_black_black_of_not (fun h' : Γ.Adj j i ∧ i < j => h h'.1.symm), divDiff_one_eq_zero,
+    crossFactor_black_black_of_not (fun h' : Γ.Adj j i ∧ i < j => h h'.1.symm), divDiff_one,
     sub_self]
 
 /-- The defect of a braid of black strands `i` around a red strand `m` is
@@ -397,7 +394,7 @@ lemma braid_defect_red (q : σ) (hpr : p ≠ r) (i : V) (m : Fin numRed) :
         divDiff p r (crossFactor θ P (.red m) (.black i) r q) =
       C (θ.u i ^ P.redStrands m i) *
         ∑ a ∈ Finset.range (P.redStrands m i), X p ^ a * X r ^ (P.redStrands m i - 1 - a) := by
-  rw [crossFactor_red_black, crossFactor_red_black, divDiff_one_eq_zero, mul_zero, sub_zero,
+  rw [crossFactor_red_black, crossFactor_red_black, divDiff_one, mul_zero, sub_zero,
     one_mul, crossFactor_black_red, mul_pow, ← map_pow,
     divDiff_mul_of_rename_swap_eq _ (rename_C _ _), divDiff_X_pow hpr]
 
