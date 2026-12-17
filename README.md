@@ -20,6 +20,10 @@ and checked in CI, so rerun that command after adding a file.
 | `AInfinity/` | Gradings and their homomorphisms, graded linear maps, graded linear quivers, the Stasheff identities, A∞-categories, A∞-categories with vanishing higher operations, DG and linear categories as A∞-categories, A∞-functors. |
 | `KLRW/` | KLRW algebras and categories: the KLRW algebra of a simply-laced graph with general parameters, its $$q$$-grading (`KLRW/Grading/`) and its $$S$$-linear category, and a computable special case with one black strand and $$n$$ red strands. `KLRW/Straightening/` and `KLRW/Certificate/` contain a verified checker for complexes of projective modules computed outside Lean: a rewriting engine on raw words that the kernel evaluates, its soundness proof, and the chain complex of a checked certificate. `KLRW/PolynomialRep/` and `KLRW/Basis/` contain the polynomial representation by divided differences and the basis theorem: the hom-modules of the KLRW category are free, with basis the normal diagrams. `KLRW/Exactness/` and `KLRW/Certificate/Resolution.lean` turn a checked certificate into a complex of projective left modules and prove that it is a projective resolution, from witnesses of exactness at a few base states and reductions of all other states to these (`KLRW/Certificate/StateReduction.lean`), which are computed by `scripts/klrw_homotopy.py` and checked in Lean; `KLRW/Certificate/Sl4Omega2/` is the example for $$\mathfrak{sl}_4$$ and $$\omega_2$$. | |
 
+`data/` holds computed data that the build does not use, compressed: at present the
+witnesses of exactness for $$\mathfrak{sl}_5$$ and $$\omega_2$$ with the Lean modules that check
+them (see [`data/README.md`](data/README.md)).
+
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for
 every pull request and for `master`, by the build script of `docgen-action`, which generates a
 `docbuild/` project depending on `doc-gen4` at the tag of the current Lean toolchain; the

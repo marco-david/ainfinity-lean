@@ -160,8 +160,8 @@ status:
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the resolution is minimal and linear, other parameters, and
     larger cases. For sl₅ and ω₂ the data (143 base states) is computed and passes the
-    same checks with compiled modules, but it is 348 MB and not in the repository (see
-    `docs/plan-structure-theorem.md`).
+    same checks with compiled modules, but it is 348 MB and not part of the build; it is
+    stored compressed in `data/` (see `data/README.md` and `docs/plan-structure-theorem.md`).
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are

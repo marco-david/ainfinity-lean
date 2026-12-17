@@ -288,10 +288,11 @@ in its docstring, so regenerated data changes the module and Lake rebuilds it.
     reductions, and the test that the 5040 states are covered). The result there is
     `KLRW.Certificate.Sl5Omega2.projectiveResolution`, a `ProjectiveResolution` of the same
     form as for `sl₄ ω₂`, with the standard axioms and 436 `native_decide` axioms (three per
-    witness module, seven for the certificate and the final module). It is **not in this
-    repository**: the data is too large for it as it is, and without compiled modules the same
-    check is about 5.5 CPU-hours (2.3 minutes per witness; estimated, not run). Both are
-    decisions of §7. The command:
+    witness module, seven for the certificate and the final module). It is **not part of the
+    build**: the data is too large for it as it is, and without compiled modules the same
+    check is about 5.5 CPU-hours (2.3 minutes per witness; estimated, not run). The data and
+    the generated modules are stored compressed in `data/sl5_omega2.tar.xz` (22 MB; see
+    `data/README.md` for its contents, its hash and how to check it again). The command:
 
     ```
     python3 scripts/klrw_homotopy.py kosz26_A4_w2.json --all --reduce --jobs 3 \
@@ -349,7 +350,7 @@ with real risk. They are not measured.
 | C | Item 16 itself | everything, plus theory that is not in Mathlib | beyond planning | not recommended now |
 
 Order: everything on the path to `sl₄ ω₂` is done, and A5, and A6 for `sl₅ ω₂` outside the
-repository, where it stays for now (decided, §7). Next: the identification with `cupModule`
+build, where it stays for now (decided, §7; the data is in `data/`). Next: the identification with `cupModule`
 once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients in `ℚ`.
 
 ## 7. Decisions and questions
@@ -367,8 +368,10 @@ once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients i
    takes about as long as checking it. (The script could also store
    less: only the images of the homotopies, with the boundaries recomputed in Lean, would cut
    the data by about 70%; not built.)
-   **Decided: `sl₅ ω₂` stays outside the repository for now.** No library, no release asset
-   and no CI job for it. The data can be regenerated with the command of §5.5.
+   **Decided: `sl₅ ω₂` stays outside the build for now.** No library, no release asset
+   and no CI job for it. So that the data is not lost, it is stored compressed in the
+   repository, `data/sl5_omega2.tar.xz` (22 MB, with the generated Lean modules); nothing in
+   the build reads it. It can also be regenerated with the command of §5.5.
 3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4 times faster:
    33 seconds per witness at 8 strands, 86 CPU-minutes for all of `sl₅ ω₂` (measured) instead
    of about 5.5 CPU-hours (estimated); 32 CPU-minutes of C compilation of Mathlib per machine
@@ -376,7 +379,7 @@ once F5 lands, and the grading of the modules. `D₄ ω₁` needs coefficients i
    cheaper variant needs the base files `KLRW/KLRWObjects.lean`, `KLRW/KLRWStrandGens.lean` and
    `KLRW/KLRWAlgebra.lean` to import specific files instead of all of Mathlib, and the checks
    to move to a library of their own (§5.5); these are your team's files. Not needed while
-   `sl₅ ω₂` stays outside the repository (decision 2); `lakefile.toml` is unchanged.
+   `sl₅ ω₂` stays outside the build (decision 2); `lakefile.toml` is unchanged.
 4. **Who maintains the export.** `scripts/klrw_homotopy.py` is new code in this repository. It
    could move into `klrw_project`, next to the code that produces the complexes.
 5. **A scalable certificate of exactness.** Does Ivan see a certificate that does not go state by
