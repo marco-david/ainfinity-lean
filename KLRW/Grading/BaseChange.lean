@@ -7,6 +7,7 @@ module
 
 public import KLRW.BaseChange
 public import KLRW.Grading.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 
 /-! # Base change preserves the `q`-grading
 
@@ -18,6 +19,7 @@ homomorphism `f : S →+* T` fixes the generators, so it preserves the `q`-degre
 * `FreeAlgebra.map_mem_weightedHomogeneousSubmodule`: change of coefficients of a free algebra
   sends weighted homogeneous elements of degree `n` to weighted homogeneous elements of degree `n`.
 * `KLRW.KLRWAlg.baseChange_mem_grading`: the same for the KLRW algebra.
+* `KLRW.KLRWAlg.baseChangeGraded`: base change as a graded ring homomorphism.
 * `KLRW.KLRWAlg.coe_decompose_baseChange`: base change commutes with taking homogeneous
   components.
 -/
@@ -70,21 +72,18 @@ theorem baseChange_mem_grading {a : KLRWAlg θ P} {n : ℤ} (ha : a ∈ grading 
 
 variable (f θ)
 
+/-- Base change `KLRWAlg.baseChange f θ` as a graded ring homomorphism: it preserves the
+`q`-degree of every homogeneous element. -/
+def baseChangeGraded : grading θ P →+*ᵍ grading (θ.map f) P where
+  toRingHom := baseChange f θ
+  map_mem := baseChange_mem_grading
+
 /-- Base change commutes with taking homogeneous components: the component of degree `n` of the
 base change of `a` is the base change of the component of degree `n` of `a`. -/
 theorem coe_decompose_baseChange (a : KLRWAlg θ P) (n : ℤ) :
     (decompose (grading (θ.map f) P) (baseChange f θ a) n : KLRWAlg (θ.map f) P) =
-      baseChange f θ (decompose (grading θ P) a n) := by
-  induction a using Decomposition.inductionOn (grading θ P) with
-  | zero => simp
-  | @homogeneous i m =>
-    obtain rfl | h := eq_or_ne i n
-    · rw [decompose_of_mem_same _ m.2, decompose_of_mem_same _ (baseChange_mem_grading m.2)]
-    · rw [decompose_of_mem_ne _ m.2 h, decompose_of_mem_ne _ (baseChange_mem_grading m.2) h,
-        map_zero]
-  | add a b ha hb =>
-    rw [map_add, decompose_add, decompose_add, DirectSum.add_apply, DirectSum.add_apply,
-      Submodule.coe_add, Submodule.coe_add, ha, hb, map_add]
+      baseChange f θ (decompose (grading θ P) a n) :=
+  ((baseChangeGraded f θ).map_directSumDecompose (𝒜 := grading θ P)).symm
 
 end KLRWAlg
 
