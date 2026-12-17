@@ -140,12 +140,6 @@ theorem linearIndependent_normalMorph (X Y : KLRWObject P) :
   exact linearIndependent_normalMorph_map f _ X Y
     (linearIndependent_normalMorph_of_isNondegenerate (univParams_isNondegenerate Γ ℤ) X Y)
 
-/-- The normal diagrams from `X` to `Y` span the morphisms from `X` to `Y`. -/
-lemma span_range_normalMorph (X Y : KLRWObject P) :
-    Submodule.span S (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) =
-      klrwHom θ X Y := by
-  rw [klrwHom_eq_span_normalMorph, Set.image_eq_range]
-
 /-- **Basis theorem.** The basis of the morphisms from `X` to `Y` in the KLRW algebra that
 consists of the normal diagrams $y^a ψ_v e_X$: `v` runs over the normal words that take `X` to
 `Y` without crossing two red strands, and `a` over the exponents of the dots on the black strands

@@ -180,19 +180,12 @@ section Coordinates
 variable {T : Type*} [CommRing T] {θ : KLRWParams T Γ} {X Y : KLRWObject P}
 
 variable (θ X Y) in
-/-- The morphisms from `X` to `Y` are spanned by the family of normal diagrams. -/
-lemma klrwHom_eq_span_range_normalMorph :
-    klrwHom θ X Y =
-      Submodule.span T (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) := by
-  rw [klrwHom_eq_span_normalMorph, Set.image_eq_range]
-
-variable (θ X Y) in
 /-- The `T`-linear projection `a ↦ e_Y a e_X` onto the span of the normal diagrams. -/
 def projNormalSpan : KLRWAlg θ P →ₗ[T]
     Submodule.span T (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) :=
   LinearMap.codRestrict _
     ((LinearMap.mulLeft T (idemMorph θ Y)).comp (LinearMap.mulRight T (idemMorph θ X)))
-    fun a => klrwHom_eq_span_range_normalMorph θ X Y ▸ LinearMap.mem_range_self _ a
+    fun a => span_range_normalMorph θ X Y ▸ LinearMap.mem_range_self _ a
 
 /-- Given that the normal diagrams are linearly independent, the coordinates of `e_Y a e_X` in
 the normal diagrams, as a `T`-linear map in `a`. -/

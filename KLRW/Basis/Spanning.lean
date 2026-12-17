@@ -439,6 +439,12 @@ theorem klrwHom_eq_span_normalMorph (X Y : KLRWObject P) :
   le_antisymm (klrwHom_le_span_normalMorph θ X Y)
     (Submodule.span_le.mpr (by rintro _ ⟨i, hi, rfl⟩; exact normalMorph_mem_klrwHom θ hi))
 
+/-- The family of normal diagrams from `X` to `Y` spans the morphisms from `X` to `Y`. -/
+lemma span_range_normalMorph (X Y : KLRWObject P) :
+    Submodule.span S (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) =
+      klrwHom θ X Y := by
+  rw [klrwHom_eq_span_normalMorph, Set.image_eq_range]
+
 end Span
 
 end KLRW
