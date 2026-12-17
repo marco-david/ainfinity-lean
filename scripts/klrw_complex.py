@@ -124,8 +124,8 @@ def linear_strand(alg, x, log=print):
     rep = classes(alg, states)
     reps = sorted(set(rep.values()))
     violated = [z for z in states if hm.is_violated(z)]
-    assert not any(hm.is_violated(z) for z in states if rep[z] == rep[x]), \
-        'the module is zero: the state is isomorphic to a violated state'
+    if any(hm.is_violated(z) for z in states if rep[z] == rep[x]):
+        sys.exit('the module is zero: free crossings take the state to a violated state')
     summands, comps = [(x, 0)], {}
     for y in reps:
         for elt in ideal_basis(alg, y, x, violated):
