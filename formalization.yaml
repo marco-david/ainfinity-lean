@@ -159,7 +159,11 @@ status:
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
     missing, and state the theorems; `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
-    suggests the Lean text of a case from an export. Example: the complex for sl₄ and ω₂ is the complex
+    suggests the Lean text of a case from an export, and `klrw_complex` computes the
+    complex itself, without external code, when the black strands of the state have
+    pairwise different colours (`scripts/klrw_complex.py`, the linear strand); this gives
+    the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
+    `Sl5Omega1.lean`). Example: the complex for sl₄ and ω₂ is the complex
     of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
     parameters 1 (checked by compiled evaluation, `native_decide`), and hence over every
     commutative ring: the witnesses of exactness survive a change of the coefficients
@@ -190,7 +194,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1 and KLRW.Certificate.Sl4Omega2.Resolution)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution and KLRW.Certificate.Sl2Omega1 to Sl5Omega1)"
 
 automation:
   methods:
@@ -619,6 +623,20 @@ alignment:
         (`KLRW.Certificate.Sl4Omega2.exists_projectiveResolution_baseChange`), from the same
         checks. The same statements for sl₅ with ω₂ and for so₈ with ω₁ are checked outside
         the build (`data/README.md`).
+    - source: "Blueprint, Theorem (The resolutions for sl_n and ω₁, n ≤ 5)"
+      lean: "KLRW.Certificate.Sl3Omega1.exists_projectiveResolution"
+      module: "KLRW.Certificate.Sl3Omega1"
+      status: "proved"
+      note: >-
+        Also `KLRW.Certificate.Sl2Omega1`, `Sl4Omega1` and `Sl5Omega1`, each with
+        `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`. Over ℤ
+        with all parameters 1, hence over every commutative ring. The complexes are not
+        exports of `klrw_project`: they are computed in this repository, by
+        `scripts/klrw_complex.py` (the linear strand at a state whose black strands have
+        pairwise different colours; command `klrw_complex`), and the witnesses by
+        `scripts/klrw_homotopy.py`. Neither script is trusted. All data is stored as JSON
+        next to the Lean modules and checked by compiled evaluation (`native_decide`), so
+        these results depend on the correctness of the Lean compiler.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

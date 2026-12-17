@@ -377,9 +377,11 @@ in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
 \texttt{klrw\_resolution} reads the reductions and states the theorem. A fourth,
 \texttt{klrw\_resolve}, does all of this for a folder of data, and first runs the script if the
 folder has no data. A fifth, \texttt{klrw\_case?}, reads an export and suggests the Lean text
-of its case: the KLRW structure, the first state and the commands. The commands only write
+of its case: the KLRW structure, the first state and the commands. A sixth,
+\texttt{klrw\_complex}, computes the complex itself, without \texttt{klrw\_project}, when the
+black strands of the state have pairwise different colours (see below). The commands only write
 definitions and proofs by evaluation of the checks
-of this chapter; a mistake in a command, in the script or in a data file can make a check fail,
+of this chapter; a mistake in a command, in a script or in a data file can make a check fail,
 but cannot make a false statement pass.
 
 \begin{theorem}[The resolution for $\mathfrak{sl}_4$ and $\omega_2$]
@@ -410,6 +412,40 @@ Without the reductions, the complex of morphisms has a contracting homotopy at $
 $180$ states, and a comparison with the Koszul complex is needed at the two others. Checking
 $28$ witnesses and $152$ reductions takes about a fifth of the time of checking $180$
 witnesses.
+
+\subsection*{Complexes computed in this project: the linear strand}
+
+When the black strands of a state $X$ have pairwise different colours, no crossing has negative
+degree, and every morphism of degree $0$ is a combination of products of invertible crossings.
+The script \texttt{scripts/klrw\_complex.py} then computes the \emph{linear strand} at $X$:
+$P_0 = A e_X$; the summands of $P_1$ are a basis of the morphisms $Y \to X$ of degree $1$ in the
+two-sided ideal of the violated idempotents; and the summands of $P_{n+1}$ are a basis of the
+families of morphisms of degree $1$ from $Y$ to the states of the summands of $P_n$ that compose
+to zero with the differential, each for one state $Y$ in every class of states related by
+invertible crossings. The bases are bases of lattices of integer solutions. The linear strand is
+a resolution exactly when these kernels are generated in degree $1$. The script does not decide
+this, and it is not trusted: the commands above check its output like an export.
+
+\begin{theorem}[The resolutions for $\mathfrak{sl}_n$ and $\omega_1$, $n \le 5$]
+\lean{KLRW.Certificate.Sl2Omega1.exists_projectiveResolution,
+  KLRW.Certificate.Sl3Omega1.exists_projectiveResolution,
+  KLRW.Certificate.Sl4Omega1.exists_projectiveResolution,
+  KLRW.Certificate.Sl5Omega1.exists_projectiveResolution}
+\label{KLRW.Certificate.Sl3Omega1.exists_projectiveResolution}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.projectiveResolution}
+Let $2 \le n \le 5$. In type $A_{n-1}$ with black strands $\alpha_1 + \dots + \alpha_{n-1}$ and
+two red strands labeled $\omega_1$ and $\omega_{n-1}$, over $\mathbb{Z}$ with all parameters
+equal to $1$, the linear strand at
+$X = (\omega_1, \alpha_1, \dots, \alpha_{n-1}, \omega_{n-1})$ is a projective resolution of
+$A e_X / A f A e_X$. It has length $2 (n - 1)$ and $n 2^{n-1}$ summands: $1, 2, 1$ for $n = 2$;
+$1, 3, 4, 3, 1$ for $n = 3$; $1, 4, 7, 8, 7, 4, 1$ for $n = 4$; and
+$1, 5, 11, 15, 16, 15, 11, 5, 1$ for $n = 5$. There are $3$, $12$, $60$ and $360$ states, and
+witnesses are given at $3$, $7$, $15$ and $31$ base states, one of them a comparison with the
+Koszul complex, at $X$. Each case is a Lean file of three commands and takes less than half a
+minute to check. The checks are evaluated by compiled code (\texttt{native\_decide}), so the
+statements depend on the correctness of the Lean compiler.
+\end{theorem}
 
 \section{Other rings of coefficients}
 

@@ -25,9 +25,13 @@ import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
+import KLRW.Certificate.Sl2Omega1
+import KLRW.Certificate.Sl3Omega1
+import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
 import KLRW.Certificate.Sl4Omega2Data
+import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateReduction

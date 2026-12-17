@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+public import KLRW.Certificate.Command
+public import KLRW.Certificate.TypeA
+meta import KLRW.Certificate.Command
+meta import KLRW.Certificate.TypeA
+
+/-! # The cup module for `sl₃`, `ω₁`: a projective resolution computed in this repository
+
+The KLRW algebra `A` of type `A₂` (the Dynkin diagram `SimpleGraph.pathGraph 2`, with the vertices
+`0, 1` for the colours `1, 2` of the data), with black strands `α₁ + α₂` and two red strands,
+labeled by the fundamental weight `ω₁` and its dual `ω₂`, over `ℤ` with all parameters equal to `1`.
+Let `X` be the state `cupState` and `f` the violated idempotent. The theorem
+`exists_projectiveResolution` of this file says: there is a projective resolution of the left module
+`A e_X / A f A e_X` whose complex is the complex of projective left modules of the certificate
+`cert`. The theorem `exists_projectiveResolution_baseChange` says the same over every commutative
+ring.
+
+Everything is done by the commands of `KLRW/Certificate/Command.lean`, from the type and the state
+alone; no file of `klrw_project` is used.
+
+* `klrw_complex` computes the complex, the file `Sl3Omega1/complex.json`, if it is missing
+  (`scripts/klrw_complex.py`: the linear strand, 12 summands, `1, 3, 4, 3, 1` in the degrees `0,
+  ..., 4`, and 24 components of the differential).
+* `klrw_certificate` reads this file and checks that it is a complex of projective modules.
+* `klrw_resolve` reads the other files of `Sl3Omega1/` and proves the theorems. These files are
+  written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 7
+  base states, reductions of the other 5 of the 12 states to these, and the factorizations in degree
+  `0`.
+
+The structure and the state are the text that `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
+suggests for the complex. Neither script is trusted: all theorems are about the data that Lean read
+and checked.
+
+**The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
+`complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
+versions over other rings depend on the axioms that `native_decide` adds for these evaluations, that
+is, on the correctness of the Lean compiler.
+
+Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
+rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `factorizations.json`,
+`reductions.json`):
+`5bae09f0f6398ec343ee7522a184cd6feae6a60624134ee12a33db7bebfe7d4b`
+`23f7cc113be6b5f14bd3fc785444fc4d1acab0e2be89af7794f26b7fb709927b`
+`6091b07628291050b6df0089e2f00d23fdcbb796076343e6be578858ea57a5de`
+`53da11606a41ed46cbbd75b8593bed89d7c70e99a8ceffaa06f66695d3e64b83`
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate.Sl3Omega1
+
+open KLRW
+
+klrw_complex "Sl3Omega1/complex.json" for "A2_w1" at "W1 V1 V2 W2"
+
+/-- The KLRW structure of type `A₂` with black strands `α₁ + α₂` and two red strands
+labeled `ω₁` and `ω₂`. -/
+def structureA2 : KLRWStructure (SimpleGraph.pathGraph 2) 2 where
+  blackStrands := simpleRoot _ 0 + simpleRoot _ 1
+  redStrands := ![fundamentalWeight _ 0, fundamentalWeight _ 1]
+
+klrw_certificate "Sl3Omega1/complex.json" for structureA2
+  with KLRWParams.one ℤ (SimpleGraph.pathGraph 2)
+
+/-- The state of the first summand of the complex: the black strands `1, 2` between the two
+red strands. -/
+def cupState : List (StrandData (Fin 2) 2) :=
+  [.red 0, .black 0, .black 1, .red 1]
+
+klrw_resolve for check_cert at cupState in "Sl3Omega1" from "Sl3Omega1/complex.json"
+
+end KLRW.Certificate.Sl3Omega1
