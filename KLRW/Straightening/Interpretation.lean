@@ -55,12 +55,6 @@ open Straightening
 
 variable {V : Type*} {Γ : SimpleGraph V} {numRed : ℕ}
 
-/-- A list is the `List.ofFn` of its own entries, indexed by `Fin n` for `n` its length. -/
-lemma _root_.List.ofFn_getElem_of_length_eq {α : Type*} {l : List α} {n : ℕ}
-    (h : l.length = n) : List.ofFn (fun p : Fin n => l[p.val]'(by omega)) = l := by
-  subst h
-  exact List.ofFn_getElem
-
 namespace Straightening
 
 /-! ## Lemmas on raw states -/
@@ -287,8 +281,9 @@ def ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) 
   strandSeq p := st[p.val]'(by have := RawState.length_eq_of_isValid h; omega)
   content_eq := by
     ext i
-    rw [content_apply_eq_count, List.ofFn_getElem_of_length_eq (RawState.length_eq_of_isValid h)]
-    exact ((RawState.isValid_iff st).1 h).1 i
+    rw [content_apply_eq_count]
+    convert ((RawState.isValid_iff st).1 h).1 i using 2
+    exact List.ext_getElem (by simp [RawState.length_eq_of_isValid h]) fun _ _ _ => by simp
   red_ordered p q m m' hp hq hpq := by
     have hl := RawState.length_eq_of_isValid h
     have hpw := List.pairwise_iff_getElem.1 (List.pairwise_filterMap.1
@@ -297,7 +292,7 @@ def ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) 
 
 @[simp] lemma toList_ofList (st : List (StrandData V numRed)) (h : RawState.IsValid P st = true) :
     (ofList st h).toList = st :=
-  List.ofFn_getElem_of_length_eq (RawState.length_eq_of_isValid h)
+  List.ext_getElem (by simp [RawState.length_eq_of_isValid h]) fun _ _ _ => by simp [toList, ofList]
 
 @[simp] lemma ofList_toList (h : RawState.IsValid P M.toList = true) : ofList M.toList h = M :=
   toList_injective (toList_ofList _ h)

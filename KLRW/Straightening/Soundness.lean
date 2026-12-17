@@ -425,12 +425,6 @@ theorem interp_map_rhs {rule : LocalRule} {src st tgt : List (StrandData V numRe
   · rw [interp_map_of_forall_ne θ hex (fun g => pre ++ g ++ post),
       RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
 
-/-- A list is the concatenation of its first `pos` entries, the next `len` entries, and the
-rest. -/
-lemma _root_.List.take_append_take_drop_append_drop {α : Type*} (l : List α) (pos len : ℕ) :
-    l.take pos ++ (l.drop pos).take len ++ l.drop (pos + len) = l := by
-  rw [List.append_assoc, ← List.drop_drop, List.take_append_drop, List.take_append_drop]
-
 /-- **Soundness of `applyAt`.** Applying a local rule inside a raw word does not change its
 value. There is no side condition on `w`: if its source is not an object, or one of its
 generators is out of range, both sides are `0`. -/
@@ -446,7 +440,7 @@ theorem applyAt_sound {rule : LocalRule} {pos len : ℕ} {w : RawWord V numRed}
       split_ifs at h
       cases h
       refine (interp_map_rhs θ hpost hsub hrhs).trans ?_
-      rw [List.take_append_take_drop_append_drop]
+      rw [List.append_assoc, ← List.drop_drop, List.take_append_drop, List.take_append_drop]
     · simp at h
 
 /-! ## Soundness of normalization -/
