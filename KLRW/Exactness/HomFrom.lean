@@ -165,22 +165,19 @@ lemma homRestrict_apply_of_ne {n : ℕ} (z : T.HomFrom Y) {a : T.ι} (h : T.deg 
     T.homRestrict R Y n z a = 0 := by
   simp [homRestrict_apply, h]
 
+lemma homRestrict_succ_apply_comp_d (n : ℕ) (z : T.HomFrom Y) (a b : T.ι) :
+    T.homRestrict R Y (n + 1) z a ≫ T.d a b = if T.deg b = n then z a ≫ T.d a b else 0 := by
+  by_cases hab : T.deg a = T.deg b + 1
+  · by_cases hb : T.deg b = n <;> simp [homRestrict_apply, hb, hab]
+  · simp [T.d_eq_zero a b hab]
+
 /-- The differential lowers the degree by one. -/
 lemma homD_homRestrict_succ (n : ℕ) (z : T.HomFrom Y) :
     T.homD R Y (T.homRestrict R Y (n + 1) z) = T.homRestrict R Y n (T.homD R Y z) := by
   ext b
-  simp only [homD_apply, homRestrict_apply]
-  by_cases hb : T.deg b = n
-  · simp only [hb, ↓reduceIte]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases ha : T.deg a = n + 1
-    · simp only [ha, ↓reduceIte]
-    · simp only [ha, ↓reduceIte, T.d_eq_zero a b (by omega), comp_zero]
-  · simp only [hb, ↓reduceIte]
-    refine Finset.sum_eq_zero fun a _ => ?_
-    by_cases ha : T.deg a = n + 1
-    · simp only [ha, ↓reduceIte, T.d_eq_zero a b (by omega), comp_zero]
-    · simp only [ha, ↓reduceIte, zero_comp]
+  rw [homD_apply, homRestrict_apply, homD_apply]
+  simp only [homRestrict_succ_apply_comp_d]
+  by_cases hb : T.deg b = n <;> simp [hb]
 
 lemma homIdem_homRestrict (n : ℕ) (z : T.HomFrom Y) :
     T.homIdem R Y (T.homRestrict R Y n z) = T.homRestrict R Y n (T.homIdem R Y z) := by

@@ -124,28 +124,50 @@ lemma length_pos_of_checkDegreeZero : 0 < cert.summands.length := by
 
 include hdz in
 omit [Fintype V] in
+/-- In a certificate that passes `checkDegreeZero`, the first summand has degree `0`. -/
+lemma hdeg_zero_of_checkDegreeZero :
+    (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).hdeg = 0 := by
+  obtain ⟨⟨s, hs, h0, -⟩, -⟩ := checkDegreeZero_eq_true_iff.1 hdz
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (length_pos_of_checkDegreeZero hdz),
+    Option.some_inj] at hs
+  rw [hs, h0]
+
+include hdz in
+omit [Fintype V] in
+/-- In a certificate that passes `checkDegreeZero`, the summands after the first one do not
+have degree `0`. -/
+lemma hdeg_succ_ne_zero_of_checkDegreeZero {k : ℕ} (hk : k + 1 < cert.summands.length) :
+    cert.summands[k + 1].hdeg ≠ 0 := by
+  obtain ⟨-, htail, -⟩ := checkDegreeZero_eq_true_iff.1 hdz
+  have hlt : k < cert.summands.tail.length := by rw [List.length_tail]; omega
+  have hmem := List.getElem_mem hlt
+  rw [List.getElem_tail] at hmem
+  exact htail _ hmem
+
+include hdz in
+omit [Fintype V] in
 /-- In a certificate that passes `checkDegreeZero`, the first summand is the only one of degree
 `0`. -/
 lemma hdeg_eq_zero_iff_of_checkDegreeZero (a : Fin cert.summands.length) :
     cert.summands[a.1].hdeg = 0 ↔ a = ⟨0, length_pos_of_checkDegreeZero hdz⟩ := by
-  obtain ⟨⟨s, hs, h0, -⟩, htail, -⟩ := checkDegreeZero_eq_true_iff.1 hdz
-  have hpos := length_pos_of_checkDegreeZero hdz
   refine ⟨fun h => ?_, ?_⟩
-  · obtain ⟨a, ha⟩ := a
-    cases a with
-    | zero => rfl
-    | succ k =>
-      have hlt : k < cert.summands.tail.length := by rw [List.length_tail]; omega
-      have hmem := List.getElem_mem hlt
-      rw [List.getElem_tail] at hmem
-      exact absurd h (htail _ hmem)
+  · obtain ⟨_ | k, ha⟩ := a
+    · rfl
+    · exact absurd h (hdeg_succ_ne_zero_of_checkDegreeZero hdz ha)
   · rintro rfl
-    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos, Option.some_inj] at hs
-    rw [hs, h0]
+    exact hdeg_zero_of_checkDegreeZero hdz
 
 variable (hcert : cert.check θ P fuel = true)
 
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- The raw element of the empty word at the state of `M`, with coefficient `1`, is the
+idempotent `e_M`. -/
+lemma _root_.KLRW.Straightening.RawElt.interp_one_nil (M : KLRWObject P) :
+    RawElt.interp θ P [(1, ⟨M.toList, []⟩)] = idemMorph θ M := by
+  rw [RawElt.interp_singleton, one_smul, RawWord.interp_of_src_eq θ rfl,
+    interpGens_of_toOps?_eq_some θ toOps?_nil, wordMorph_nil]
 
 include hdz in
 /-- In a certificate that passes `checkDegreeZero`, the idempotent of the first summand is the
@@ -159,11 +181,9 @@ lemma idem_zero_of_checkDegreeZero :
   subst hs
   refine KLRWCat.hom_ext ?_
   have h := interp_eq_zero_of_isZero_normalize θ hid
-  rw [RawElt.interp_sub, sub_eq_zero, RawElt.interp_singleton, one_smul,
-    RawWord.interp_of_src_eq θ (M := ((𝕋).obj ⟨0, hpos⟩).toKLRWObject)
-      (cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert ⟨0, hpos⟩).symm,
-    interpGens_of_toOps?_eq_some θ toOps?_nil, wordMorph_nil] at h
-  exact h
+  rwa [RawElt.interp_sub, sub_eq_zero,
+    ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert ⟨0, hpos⟩,
+    RawElt.interp_one_nil] at h
 
 include hdz in
 /-- In a certificate that passes `checkDegreeZero`, the components of the differential from

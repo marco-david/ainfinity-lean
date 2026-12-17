@@ -78,6 +78,23 @@ def passesViolated (w : RawWord V numRed) : Bool :=
   w.gens.tails.any fun g => isViolatedRaw (endState w.src g)
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- Raw generators `g' ++ g`, run from `M`, are in the two-sided ideal `A f A` of the violated
+idempotent if the state reached from `M` after `g` is violated. -/
+lemma interpGens_append_mem_span_violatedIdem {M : KLRWObject P} {g g' : List RawGen}
+    (hv : isViolatedRaw (endState M.toList g) = true) :
+    interpGens θ M (g' ++ g) ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  cases hops : toOps? P g with
+  | none =>
+    rw [interpGens_of_toOps?_eq_none θ (toOps?_append_eq_none_iff.2 (.inr hops))]
+    exact zero_mem _
+  | some ops =>
+    rw [endState_toList M hops, isViolatedRaw_toList] at hv
+    rw [interpGens_append θ hops, ← (violatedIdem_mul_of_mem
+      (interpGens_mem_klrwHom θ hops)).trans (ite_eq_left hv), ← mul_assoc]
+    exact TwoSidedIdeal.mul_mem_right _ _ _
+      (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl))
+
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- A raw word that passes through a violated state is in the two-sided ideal `A f A` of the
 violated idempotent. -/
 theorem interp_mem_span_violatedIdem_of_passesViolated {w : RawWord V numRed}
@@ -88,16 +105,7 @@ theorem interp_mem_span_violatedIdem_of_passesViolated {w : RawWord V numRed}
     obtain ⟨g, hg, hv⟩ := List.any_eq_true.1 h
     obtain ⟨g', hg'⟩ := (List.mem_tails _ _).1 hg
     rw [RawWord.interp_of_src_eq θ hM.symm, ← hg']
-    cases hops : toOps? P g with
-    | none =>
-      rw [interpGens_of_toOps?_eq_none θ (toOps?_append_eq_none_iff.2 (.inr hops))]
-      exact zero_mem _
-    | some ops =>
-      rw [← hM, endState_toList M hops, isViolatedRaw_toList] at hv
-      rw [interpGens_append θ hops, ← (violatedIdem_mul_of_mem
-        (interpGens_mem_klrwHom θ hops)).trans (ite_eq_left hv), ← mul_assoc]
-      exact TwoSidedIdeal.mul_mem_right _ _ _
-        (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span rfl))
+    exact interpGens_append_mem_span_violatedIdem (by rwa [hM])
   · rw [RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
     exact zero_mem _
 
