@@ -606,25 +606,42 @@ elab_rules : command
   elabCommand (← `(klrw_resolution for $hc at $st from [$chunks,*]
     with $reductions $factorizations))
 
+/-- The name of the case and the state of the first summand of an export. -/
+def exportCaseAndState (text : String) : Except String (String × String) := do
+  let j ← Json.parse text
+  let some first := (← (← j.getObjVal? "summands").getArr?)[0]?
+    | throw "the complex has no summands"
+  return (← (← j.getObjVal? "case").getStr?, ← (← first.getObjVal? "state").getStr?)
+
 /-- `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` makes sure that the file
 `complex.json` (the name is relative to the Lean file) exists: if it does not, the command
 runs the script `scripts/klrw_complex.py` (with `python3`), which computes a complex of
-projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`) and the
-state `W1 V1 V2 W2` of the summand in degree `0`, and writes it in the format of the exports of
-`klrw_project`. In a state, `Wc` is a red strand labeled by the fundamental weight `ω_c`, and
-`Vc` is a black strand of the colour `c`, counted from `1`. The script only treats states whose
-black strands have pairwise different colours.
+projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`; the types
+`A` and `D` are known) and the state `W1 V1 V2 W2` of the summand in degree `0`, and writes it
+in the format of the exports of `klrw_project`. In a state, `Wc` is a red strand labeled by the
+fundamental weight `ω_c`, and `Vc` is a black strand of the colour `c`, counted from `1`. The
+script only treats states whose black strands have pairwise different colours. If the file
+exists, it must be the complex of this case at this state, and it is left as it is.
 
 The command declares nothing and proves nothing, and the script is not trusted: the file is
 read and checked by `klrw_certificate`, and that its complex is a projective resolution is
 what `klrw_resolve` proves, or fails to. The command `klrw_case?`
-(`KLRW/Certificate/CaseCommand.lean`) writes the statement of the case from the file. -/
+(`KLRW/Certificate/CaseCommand.lean`) writes the statement of the case from the file. The data
+that `klrw_resolve` keeps in its folder belongs to one complex: if the file is deleted and the
+script writes a different one, delete that data too. -/
 elab (name := klrwComplex) "klrw_complex " file:str " for " case:str " at " state:str :
     command => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent
     | throwError "cannot find the directory of the source file"
   let path := srcDir / file.getString
-  unless ← path.pathExists do
+  let words (s : String) := (s.splitOn " ").filter (· ≠ "")
+  if ← path.pathExists then
+    let (c, st) ← ofReadResult file.getString
+      (exportCaseAndState (← readDataFile file.getString))
+    unless c == case.getString && words st == words state.getString do
+      throwError "{file.getString} is the complex of the case {c} at the state {st}: \
+        delete it to compute the complex of {case.getString} at {state.getString}"
+  else
     if let some dir := path.parent then IO.FS.createDirAll dir
     logInfo (← runScript "klrw_complex.py" srcDir
       #["--case", case.getString, "--state", state.getString, "--out", path.toString])

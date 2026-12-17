@@ -12,29 +12,34 @@ Usage:
     python3 -I scripts/klrw_complex.py --case A2_w1 --state "W1 V1 V2 W2" --out FILE.json
 
 `--case` is the Dynkin diagram and a name for the weight, as in the exports: `A2_w1` is type
-`A`, rank 2 (Bourbaki labels; only the letter and the rank are used).  `--state` is the state
-`X` of the summand in degree 0, in the syntax of the exports: `Wc` is a red strand labeled by
-the fundamental weight `c`, and `Vc` a black strand of colour `c`.  Standard library only; the
-algebra is the reference implementation `scripts/klrw_reference_check.py` at parameters 1.
+`A`, rank 2 (types `A` and `D`, Bourbaki labels; only the letter and the rank are used).
+`--state` is the state `X` of the summand in degree 0, in the syntax of the exports: `Wc` is a
+red strand labeled by the fundamental weight `c`, and `Vc` a black strand of colour `c`.
+Standard library only; the algebra is the reference implementation
+`scripts/klrw_reference_check.py` at parameters 1.
 
 Scope.  The black strands of the state must have pairwise different colours (for example `sl_n`
 with `omega_1`: `W1 V1 V2 ... V(n-1) W(n-1)`).  Then no crossing has negative degree, a morphism
 of degree 0 is a combination of products of crossings that are invertible ("free" crossings:
 two black strands of colours that are not adjacent, or a black strand `i` and a red strand
 whose label pairs to 0 with `i`), and every projective `A e_Y` is indecomposable.  With a
-repeated colour the minimal resolution needs summands `A g` for idempotents `g` other than the
-`e_Y` (divided powers), which this script does not produce; `klrw_project` does.
+repeated colour the minimal resolution in general needs summands `A g` for idempotents `g`
+other than the `e_Y` (divided powers), which this script does not produce; `klrw_project` does.
 
 Method: the linear strand.  `P_0 = A e_X`.  The summands of `P_1` are a basis of the morphisms
 `Y -> X` of degree 1 in the two-sided ideal of the violated idempotents (the kernel of
-`P_0 -> L` in degree 1), for one state `Y` in each class of states under free crossings.  The
-summands of `P_(n+1)` are a basis of the families `(z_a : Y -> X_a)`, `a` in `P_n`, of
-morphisms of degree 1 with `sum_a z_a ; d_ab = 0` for all `b`, again for one `Y` in each class;
-the component from the new summand to `a` is `z_a`.  All of this is integer linear algebra in
-the bases of the reference normalizer (`IntSolver` of `scripts/klrw_homotopy.py`), so each
-basis spans the lattice of integer solutions.  The process stops when there are no solutions.
-The result is a resolution exactly when the kernels are generated in degree 1 (when the cup
-module is Koszul); this is what the Lean check decides.
+`P_0 -> L` in degree 1), for one state `Y` in each class of states under free crossings.  These
+are the combinations of products `v ; u` through a violated state with `v` or `u` of degree 0
+and the other of degree 1, since no basis element has negative degree.  The summands of
+`P_(n+1)` are a basis of the families `(z_a : Y -> X_a)`, `a` in `P_n`, of morphisms of
+degree 1 with `sum_a z_a ; d_ab = 0` for all `b`, again for one `Y` in each class; the
+component from the new summand to `a` is `z_a`.  All of this is integer linear algebra in the
+bases of the reference normalizer (`IntSolver` of `scripts/klrw_homotopy.py`): for `P_1` a
+basis of the lattice that the products span, for `P_(n+1)` a basis of the lattice of integer
+solutions.  The process stops when there are no solutions (and gives up, with an error, after
+`4 m` steps for `m` strands).  The result is a resolution exactly when the kernels, that of
+`P_0 -> L` included, are generated in degree 1, that is, when the module has a linear
+resolution; this is what the Lean check decides.
 
 Conventions: as in the exports ("products first-then, dots at the source, a component `a -> b`
 is right multiplication `P_a -> P_b`"); an element is a list of terms, each a coefficient,
@@ -43,6 +48,7 @@ dots at the left state and a word of crossings.
 import argparse
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 from fractions import Fraction
@@ -118,8 +124,9 @@ def kernel_basis(alg, y, level, out):
 
 
 def linear_strand(alg, x, log=print):
-    """Summands `(state, h)` and components `{(src, tgt): {word: integer}}` of the linear
-    strand at the state `x`."""
+    """The linear strand at the state `x`: its summands `(state, h)`, its components
+    `{(src, tgt): {word: integer}}`, a number for each class of states (by its least state),
+    and the least state of the class of every state."""
     states = hm.all_states(x)
     rep = classes(alg, states)
     reps = sorted(set(rep.values()))
@@ -134,24 +141,25 @@ def linear_strand(alg, x, log=print):
     n = 1
     while any(h == n for _, h in summands):
         log('degree %d: %d summands' % (n, sum(1 for _, h in summands if h == n)))
-        assert n <= 4 * len(x), 'the linear strand does not stop'
+        if n > 4 * len(x):
+            sys.exit('the linear strand has not stopped in degree %d: giving up' % n)
         level = [(a, st) for a, (st, h) in enumerate(summands) if h == n]
         out = defaultdict(list)
         for (a, b), d in comps.items():
-            out[a].append((b, {(summands[a][0], ops): Fraction(c) for ops, c in d.items()}))
+            if summands[a][1] == n:
+                out[a].append((b, {(summands[a][0], ops): Fraction(c) for ops, c in d.items()}))
         for y in reps:
             for family in kernel_basis(alg, y, level, out):
                 for a, elt in family.items():
                     comps[(len(summands), a)] = elt
                 summands.append((y, n + 1))
         n += 1
-    return summands, comps, rep
+    return summands, comps, {y: i for i, y in enumerate(reps)}, rep
 
 
-def export_json(case, tokens, summands, comps, rep):
-    """The complex in the format of the exports of `klrw_project`."""
-    reds = [tok for tok in tokens if tok[0] == 'W']
-    type_of = {y: i for i, y in enumerate(sorted(set(rep.values())))}
+def export_json(case, reds, summands, comps, type_of, rep):
+    """The complex in the format of the exports of `klrw_project`; `reds` are the tokens of the
+    red strands, from the left, and the type of a summand is the number of its class."""
 
     def state_str(st):
         return ' '.join(reds[d[1]] if d[0] == 'r' else 'V%d' % d[1] for d in st)
@@ -172,7 +180,7 @@ def export_json(case, tokens, summands, comps, rep):
                 'dots': dict(sorted(dots.items())), 'coeff': str(c), 'laurent': {}}
 
     return {
-        'source': 'scripts/klrw_complex.py (linear strand, computed in degree 1)',
+        'source': 'scripts/klrw_complex.py (linear strand, generated in degree 1)',
         'case': case,
         'conventions': CONVENTIONS,
         'summands': [{'id': i, 'type': type_of[rep[st]], 'h': h, 'state': state_str(st),
@@ -191,19 +199,30 @@ def main():
     ap.add_argument('--out', required=True, help='the JSON file to write')
     args = ap.parse_args()
     tokens = args.state.split()
+    case = re.fullmatch(r'([AD])([1-9][0-9]*)(_\w*)?', args.case)
+    if not case:
+        sys.exit('the case %r is not of the form A2_w1 or D4_w1' % args.case)
+    for tok in tokens:
+        if not re.fullmatch(r'[WV][1-9][0-9]*', tok) or int(tok[1:]) > int(case.group(2)):
+            sys.exit('the strand %r is not W or V with a number from 1 to the rank' % tok)
     alg = hm.Algebra(None, case=args.case, state=args.state)
     x = alg.states[0]
     blacks = [d for d in x if d[0] == 'b']
     if len(set(blacks)) != len(blacks):
         sys.exit('a colour is repeated: this script only treats states whose black strands '
                  'have pairwise different colours')
-    summands, comps, rep = linear_strand(alg, x)
-    data = export_json(args.case, tokens, summands, comps, rep)
+    summands, comps, type_of, rep = linear_strand(alg, x)
+    reds = [tok for tok in tokens if tok[0] == 'W']
+    data = export_json(args.case, reds, summands, comps, type_of, rep)
     tmp = args.out + '.tmp'
-    with open(tmp, 'w') as f:
-        json.dump(data, f, sort_keys=True, separators=(',', ':'))
-        f.write('\n')
-    os.replace(tmp, args.out)
+    try:
+        with open(tmp, 'w') as f:
+            json.dump(data, f, sort_keys=True, separators=(',', ':'))
+            f.write('\n')
+        os.replace(tmp, args.out)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     print('%s: %d summands, %d components, length %d' %
           (args.out, len(summands), len(comps), max(h for _, h in summands)))
 

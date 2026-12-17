@@ -26,16 +26,17 @@ alone; no file of `klrw_project` is used.
 
 * `klrw_complex` computes the complex, the file `Sl4Omega1/complex.json`, if it is missing
   (`scripts/klrw_complex.py`: the linear strand, 32 summands, `1, 4, 7, 8, 7, 4, 1` in the degrees
-  `0, ..., 6`, and 96 components of the differential).
+  `0` to `6`, and 96 components of the differential).
 * `klrw_certificate` reads this file and checks that it is a complex of projective modules.
 * `klrw_resolve` reads the other files of `Sl4Omega1/` and proves the theorems. These files are
   written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 15
   base states, reductions of the other 45 of the 60 states to these, and the factorizations in
-  degree `0`.
+  degree `0` (none is needed here: every summand of degree `1` sits at a violated state).
 
-The structure and the state are the text that `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
-suggests for the complex. Neither script is trusted: all theorems are about the data that Lean read
-and checked.
+The definitions of the structure and of the state are the ones that `klrw_case?`
+(`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
+theorems are about the data that Lean read and checked. That the complex is the linear strand is a
+property of the script, which Lean does not check.
 
 **The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
 `complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
@@ -45,7 +46,7 @@ is, on the correctness of the Lean compiler.
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `factorizations.json`,
 `reductions.json`):
-`715a463c616ca4ee651994ecebe2b1fcd49f3c628d58354255dadcba5b94750f`
+`73de180de11c0097f878dbc1e9359e29360a2df56adcc0a9e4513d5e02f267ca`
 `3d724d2caa1c257c0187f774d49e8b12710e750f6d77e883556dd0d00581966a`
 `6091b07628291050b6df0089e2f00d23fdcbb796076343e6be578858ea57a5de`
 `0b07384a39021530eb653221db29df8fefeb1e6d0fa757d191122a180d59ea6a`

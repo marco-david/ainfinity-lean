@@ -453,7 +453,7 @@ be reverted.
    changed the statements of some soundness theorems (listed in §9.4).
 8. **A generator for the complex** (§9.6): new untrusted code in this repository,
    `scripts/klrw_complex.py`, the command `klrw_complex`, and four new cases in the build
-   (`sl_n ω₁`, `n ≤ 5`; together 40 seconds of build time and 0.6 MB of JSON). Your first
+   (`sl_n ω₁`, `n ≤ 5`; together 45 seconds of build time and 0.6 MB of JSON). Your first
    message allowed a reimplementation of the Python side; I did it only for the cases where it
    is short (different colours), and the question whether to go further is §9.3, item 6.
 9. **Smaller things.** The theorem that the command `klrw_witnesses` states is now called
@@ -720,8 +720,10 @@ strands have pairwise different colours this step is now here.
   With different colours no crossing has negative degree and every `A e_Y` is indecomposable,
   which is what makes this simple.
 * **What it does not know.** The linear strand is a resolution exactly when the kernels are
-  generated in degree 1 (when the module is Koszul). The script does not decide this, and it
-  is not trusted. The solver and the Lean checks decide it, as for an export.
+  generated in degree 1 (when the module has a linear resolution). The script does not decide
+  this, and it is not trusted. The solver and the Lean checks decide it, as for an export.
+  What Lean proves is about the complex in the file; that this complex is the linear strand
+  is a property of the script.
 * **The command.** `klrw_complex "Dir/complex.json" for "A2_w1" at "W1 V1 V2 W2"`
   (`KLRW/Certificate/Command.lean`) runs the script if the file is missing. After it,
   `klrw_case? "Dir/complex.json" in "Dir"` suggests the rest of the file. So a new case is
@@ -733,32 +735,36 @@ strands have pairwise different colours this step is now here.
   ```
 * **The cases.** `sl_n ω₁` for `n = 2, 3, 4, 5`, with the state
   `(ω₁, α₁, …, α_(n-1), ω_(n-1))`: `KLRW/Certificate/Sl2Omega1.lean` to `Sl5Omega1.lean`, each
-  with its data folder, all in the build. In every case the linear strand is a projective
-  resolution (theorem `exists_projectiveResolution`, and `…_baseChange` over every commutative
-  ring).
+  with its data folder, all in the build. In every case the complex that the script wrote is
+  a projective resolution (theorem `exists_projectiveResolution`, and `…_baseChange` over
+  every commutative ring).
 
   | case | strands | states | summands, by degree | base states | data | Lean check |
   |---|---|---|---|---|---|---|
-  | `sl₂ ω₁` | 3 | 3 | 4: 1, 2, 1 | 3 | 4 kB | 8 s |
-  | `sl₃ ω₁` | 4 | 12 | 12: 1, 3, 4, 3, 1 | 7 | 16 kB | 8 s |
-  | `sl₄ ω₁` | 5 | 60 | 32: 1, 4, 7, 8, 7, 4, 1 | 15 | 80 kB | 9 s |
+  | `sl₂ ω₁` | 3 | 3 | 4: 1, 2, 1 | 3 | 2 kB | 8 s |
+  | `sl₃ ω₁` | 4 | 12 | 12: 1, 3, 4, 3, 1 | 7 | 11 kB | 8 s |
+  | `sl₄ ω₁` | 5 | 60 | 32: 1, 4, 7, 8, 7, 4, 1 | 15 | 73 kB | 9 s |
   | `sl₅ ω₁` | 6 | 360 | 80: 1, 5, 11, 15, 16, 15, 11, 5, 1 | 31 | 0.5 MB | 20 s |
 
   The script takes less than a second for each of these, and the solver 5 minutes for
   `sl₅ ω₁` (almost all of it for choosing the base states over seven orderings) and seconds
   for the others. The numbers suggest `n 2^(n-1)` summands and `2^n - 1` base states (also
   for `n = 6`, below).
-* **Checks of the script itself.** For `sl₄ ω₂` the solver with the changes of this night
-  writes the same four data files as before, byte for byte. The script has no test of its own
-  beyond the four cases: its output is checked each time it is used.
+* **Checks of the scripts.** For `sl₄ ω₂` the solver with the changes of this night writes
+  the same four data files as before, byte for byte. `klrw_complex.py` has no test of its own
+  beyond the cases: its output is checked each time it is used. A negative test: with one
+  black strand and three red strands (`W1 V1 W1 W1`) the kernel of `P_0 → L` is not generated
+  in degree 1, the linear strand (two summands) is not a resolution, and the solver stops
+  with "no witness at a base state"; no theorem is stated.
 * **`sl₆ ω₁`, tested and left out of the build.** 7 strands, 2520 states. The script takes
   5 seconds (192 summands, `1, 6, 16, 26, 31, 32, 31, 26, 16, 6, 1`), the solver 32 seconds
   (63 base states and 2457 reductions; it chooses the options for large cases itself, §9.2),
-  and the Lean file of the same three commands checks in 2 min 52 s: the linear strand is a
-  projective resolution here too. The data is 3.2 MB. I left it out because it would add
-  three minutes to every build (CI takes 6 to 10 minutes now); nothing is stored, since the
-  file below reproduces all of it in four minutes. It is `KLRW/Certificate/Sl5Omega1.lean`
-  with `Sl6Omega1`, `A5_w1`, `pathGraph 5`, `Fin 5` and one more strand:
+  and the Lean file of the same three commands checks in 2 min 52 s: the complex of the
+  script is a projective resolution here too. The data is 3.2 MB. I left it out because it
+  would add three minutes to every build (CI takes 6 to 10 minutes now); nothing is stored,
+  since the file below reproduces all of it in four minutes. It is
+  `KLRW/Certificate/Sl5Omega1.lean` with `Sl6Omega1`, `A5_w1`, `pathGraph 5`, `Fin 5` and one
+  more strand:
 
   ```lean
   klrw_complex "Sl6Omega1/complex.json" for "A5_w1" at "W1 V1 V2 V3 V4 V5 W5"
@@ -864,6 +870,20 @@ facts moved out of the certificate file (`KLRWAlg.baseChange_violatedIdem`,
 does not have); the docstrings no longer use `f` for both the ring homomorphism and the
 violated idempotent. Not applied: a general semilinear `MvPolynomial.map`; another name for
 `KLRW.IsExactAt`, which is specific to KLRW (it mentions violated objects) but sounds general.
+
+**Review of the generator.** A ninth reviewer read `scripts/klrw_complex.py`, the command
+`klrw_complex`, the four new case files and their documentation (§9.6), read-only. It
+regenerated the four complexes byte for byte and compared every number in the docstrings, the
+blueprint and the plan with the data files: all agree. It found nothing false in the
+mathematics of the script (no negative degrees, morphisms of degree 0, one state for each
+class, the two degree splits in the ideal), and these points, all applied: the basis of `P_1`
+is a basis of the lattice that the products span, not of "integer solutions"; the theorem of
+the blueprint and the plan said "the linear strand is a resolution", while Lean proves this of
+the complex in the file, and that the file is the linear strand is a property of the script;
+"Koszul" is not defined over `ℤ` (now "has a linear resolution"); the script now checks its
+input and gives its errors as messages, not as failed assertions; and `klrw_complex` now
+refuses an existing file that is the complex of another case or state. It confirmed that the
+shared script runner leaves the behaviour of `klrw_resolve` as it was.
 
 **Overlap with Tau Ceti.** Tau Ceti targets Lean 4.37 and cannot be imported here, so nothing
 was replaced; this is what the reviewers found by reading it, for your decision. The paths are

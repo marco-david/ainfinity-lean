@@ -25,17 +25,18 @@ Everything is done by the commands of `KLRW/Certificate/Command.lean`, from the 
 alone; no file of `klrw_project` is used.
 
 * `klrw_complex` computes the complex, the file `Sl3Omega1/complex.json`, if it is missing
-  (`scripts/klrw_complex.py`: the linear strand, 12 summands, `1, 3, 4, 3, 1` in the degrees `0,
-  ..., 4`, and 24 components of the differential).
+  (`scripts/klrw_complex.py`: the linear strand, 12 summands, `1, 3, 4, 3, 1` in the degrees `0` to
+  `4`, and 24 components of the differential).
 * `klrw_certificate` reads this file and checks that it is a complex of projective modules.
 * `klrw_resolve` reads the other files of `Sl3Omega1/` and proves the theorems. These files are
   written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 7
   base states, reductions of the other 5 of the 12 states to these, and the factorizations in degree
-  `0`.
+  `0` (none is needed here: every summand of degree `1` sits at a violated state).
 
-The structure and the state are the text that `klrw_case?` (`KLRW/Certificate/CaseCommand.lean`)
-suggests for the complex. Neither script is trusted: all theorems are about the data that Lean read
-and checked.
+The definitions of the structure and of the state are the ones that `klrw_case?`
+(`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
+theorems are about the data that Lean read and checked. That the complex is the linear strand is a
+property of the script, which Lean does not check.
 
 **The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
 `complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
@@ -45,7 +46,7 @@ is, on the correctness of the Lean compiler.
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `factorizations.json`,
 `reductions.json`):
-`5bae09f0f6398ec343ee7522a184cd6feae6a60624134ee12a33db7bebfe7d4b`
+`de1fc0e8c9937fa3653a4ad08cd9a66f4cc8fdd007d2a0ed0a4695e36e16f0cc`
 `23f7cc113be6b5f14bd3fc785444fc4d1acab0e2be89af7794f26b7fb709927b`
 `6091b07628291050b6df0089e2f00d23fdcbb796076343e6be578858ea57a5de`
 `53da11606a41ed46cbbd75b8593bed89d7c70e99a8ceffaa06f66695d3e64b83`
