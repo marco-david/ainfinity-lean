@@ -12,13 +12,17 @@ public meta import Lean.PrettyPrinter
 
 /-! # Commands that assemble the projective resolution of a certificate
 
-A certificate of a resolution consists of a complex, exported by `klrw_project`, and of data
-files written by untrusted code (`scripts/klrw_homotopy.py`): witnesses of exactness at the base
-states, reductions of the other states, and factorizations of the differential in degree `0`.
+A certificate of a resolution consists of a complex, exported by `klrw_project` or computed by
+`scripts/klrw_complex.py`, and of data files written by untrusted code
+(`scripts/klrw_homotopy.py`): witnesses of exactness at the base states, reductions of the other
+states, and factorizations of the differential in degree `0`.
 The commands of this file read these files and state and prove the theorems that
 `KLRW/Certificate/Resolution.lean` and `KLRW/Certificate/StateReduction.lean` need. The type of
 vertices is `Fin n` throughout.
 
+* `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` computes a complex, in the format
+  of the exports, for a state whose black strands have pairwise different colours, if the file
+  does not exist yet (`scripts/klrw_complex.py`). It declares nothing.
 * `klrw_certificate "export.json" for P with θ` reads the complex. It defines `cert` and proves
   `check_cert : cert.check θ P fuel = true`.
 
@@ -500,15 +504,40 @@ elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,
   elabCommand (← resolutionFirstSummand ctx)
   elabCommand (← resolutionStatement ctx hc)
 
-/-- The script of the solver, `scripts/klrw_homotopy.py`, in the directory `dir` or one of its
-parents. -/
-partial def findSolver (dir : System.FilePath) : IO System.FilePath := do
-  let script := dir / "scripts" / "klrw_homotopy.py"
+/-- The script `scripts/name` in the directory `dir` or one of its parents. -/
+partial def findScript (name : String) (dir : System.FilePath) : IO System.FilePath := do
+  let script := dir / "scripts" / name
   if ← script.pathExists then return script
   match dir.parent with
-  | some parent => if parent != dir then return ← findSolver parent
+  | some parent => if parent != dir then return ← findScript name parent
   | none => pure ()
-  throw (IO.userError "cannot find scripts/klrw_homotopy.py in a parent directory")
+  throw (IO.userError s!"cannot find scripts/{name} in a parent directory")
+
+/-- Run the script `scripts/name` of the repository, found from the directory `dir`, with
+`python3` and the arguments `args`, and return what it prints. It is an error if the script
+fails, and the script is stopped if the elaboration is interrupted. No script is trusted: what
+it writes is data for the checks. -/
+def runScript (name : String) (dir : System.FilePath) (args : Array String) :
+    CommandElabM String := do
+  let script ← findScript name (← IO.FS.realPath dir)
+  let args := #["-I", script.toString] ++ args
+  let child ← IO.Process.spawn
+    { cmd := "python3", args, stdin := .null, stdout := .piped, stderr := .piped, setsid := true }
+  let out ← IO.asTask child.stdout.readToEnd .dedicated
+  let err ← IO.asTask child.stderr.readToEnd .dedicated
+  let exitCode ← IO.mkRef (none : Option UInt32)
+  try
+    while (← exitCode.get).isNone do
+      liftCoreM Core.checkInterrupted
+      IO.sleep 200
+      exitCode.set (← child.tryWait)
+    if (← exitCode.get) != some 0 then
+      throwError "the script {name} failed:\n{← IO.ofExcept err.get}"
+    IO.ofExcept out.get
+  finally
+    if (← exitCode.get).isNone then
+      child.kill
+      discard child.wait
 
 /-- The files `states_NNN.json` in a list of file names, in order. -/
 def witnessFiles (names : Array String) : Array String :=
@@ -523,35 +552,19 @@ The solver writes into a new directory inside `dir`. Only when it has finished a
 moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
 data is complete. The solver is stopped if the elaboration is interrupted. -/
 def runSolver (source dir : System.FilePath) (jobs : ℕ) : CommandElabM String := do
-  let script ← findSolver (← IO.FS.realPath dir)
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
   IO.FS.createDirAll tmp
-  let args := #["-I", script.toString, source.toString, "--all", "--reduce", "--jobs",
-    toString jobs, "--json-dir", tmp.toString, "--chunk", "15"]
-  let child ← IO.Process.spawn
-    { cmd := "python3", args, stdin := .null, stdout := .piped, stderr := .piped, setsid := true }
-  let out ← IO.asTask child.stdout.readToEnd .dedicated
-  let err ← IO.asTask child.stderr.readToEnd .dedicated
-  let exitCode ← IO.mkRef (none : Option UInt32)
   try
-    while (← exitCode.get).isNone do
-      liftCoreM Core.checkInterrupted
-      IO.sleep 200
-      exitCode.set (← child.tryWait)
-    if (← exitCode.get) != some 0 then
-      let message ← IO.ofExcept err.get
-      throwError "the solver failed:\n{message}"
+    let out ← runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
+      toString jobs, "--json-dir", tmp.toString, "--chunk", "15"]
     let names := (← tmp.readDir).map (·.fileName)
     unless names.contains "reductions.json" && names.contains "factorizations.json" do
       throwError "the solver wrote no reductions or no factorizations"
     for f in witnessFiles ((← dir.readDir).map (·.fileName)) do IO.FS.removeFile (dir / f)
     for f in witnessFiles names ++ #["factorizations.json", "reductions.json"] do
       IO.FS.rename (tmp / f) (dir / f)
-    IO.ofExcept out.get
+    return out
   finally
-    if (← exitCode.get).isNone then
-      child.kill
-      discard child.wait
     try IO.FS.removeDirAll tmp catch _ => pure ()
 
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
@@ -592,5 +605,28 @@ elab_rules : command
   let factorizations := Syntax.mkStrLit (dir.getString ++ "/factorizations.json")
   elabCommand (← `(klrw_resolution for $hc at $st from [$chunks,*]
     with $reductions $factorizations))
+
+/-- `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` makes sure that the file
+`complex.json` (the name is relative to the Lean file) exists: if it does not, the command
+runs the script `scripts/klrw_complex.py` (with `python3`), which computes a complex of
+projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`) and the
+state `W1 V1 V2 W2` of the summand in degree `0`, and writes it in the format of the exports of
+`klrw_project`. In a state, `Wc` is a red strand labeled by the fundamental weight `ω_c`, and
+`Vc` is a black strand of the colour `c`, counted from `1`. The script only treats states whose
+black strands have pairwise different colours.
+
+The command declares nothing and proves nothing, and the script is not trusted: the file is
+read and checked by `klrw_certificate`, and that its complex is a projective resolution is
+what `klrw_resolve` proves, or fails to. The command `klrw_case?`
+(`KLRW/Certificate/CaseCommand.lean`) writes the statement of the case from the file. -/
+elab (name := klrwComplex) "klrw_complex " file:str " for " case:str " at " state:str :
+    command => do
+  let some srcDir := (System.FilePath.mk (← getFileName)).parent
+    | throwError "cannot find the directory of the source file"
+  let path := srcDir / file.getString
+  unless ← path.pathExists do
+    if let some dir := path.parent then IO.FS.createDirAll dir
+    logInfo (← runScript "klrw_complex.py" srcDir
+      #["--case", case.getString, "--state", state.getString, "--out", path.toString])
 
 end KLRW.Certificate

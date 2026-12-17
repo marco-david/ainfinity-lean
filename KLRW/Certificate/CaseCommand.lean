@@ -10,9 +10,10 @@ public meta import Lean.Meta.Tactic.TryThis
 
 /-! # Writing the statement of a case from an export
 
-The commands of `KLRW/Certificate/Command.lean` prove that the complex of an export of
-`klrw_project` is a projective resolution, for a KLRW structure and a first state that the
-Lean file states. This file has the command that writes these statements:
+The commands of `KLRW/Certificate/Command.lean` prove that the complex of an export (of
+`klrw_project`, or of the command `klrw_complex`) is a projective resolution, for a KLRW
+structure and a first state that the Lean file states. This file has the command that writes
+these statements:
 
 ```
 klrw_case? "../../data/kosz26_A3_w2.json" in "Sl4Omega2"
@@ -171,8 +172,8 @@ def docstring : List String :=
   let black := c.blackCounts.map fun (i, k) =>
     (if k = 1 then "" else toString k) ++ "α" ++ subscript (i + 1)
   let red := c.redLabels.map fun i => s!"`ω{subscript (i + 1)}`"
-  "/-- The KLRW structure of the case".splitOn " " ++ [s!"`{c.name}`"] ++
-    "of `klrw_project`: type".splitOn " " ++ [s!"`{c.type}{subscript c.rank}`,"] ++
+  "/-- The KLRW structure of the case".splitOn " " ++ [s!"`{c.name}`:", "type"] ++
+    [s!"`{c.type}{subscript c.rank}`,"] ++
     "black strands".splitOn " " ++
     [s!"`{if black.isEmpty then "0" else " + ".intercalate black}`,"] ++
     (if red.isEmpty then "no red strands.".splitOn " "
@@ -203,9 +204,10 @@ def text? (file dir : String) : Except String String := do
 end ExportCase
 
 /-- `klrw_case? "export.json" in "Dir"` suggests the Lean text of the case of the export
-`export.json` of `klrw_project` (the file name is relative to the Lean file): the definition of
-the KLRW structure, the command `klrw_certificate`, the definition `cupState` of the state of
-the first summand, and the command `klrw_resolve` with the data folder `Dir`.
+`export.json`, of `klrw_project` or of the command `klrw_complex` (the file name is relative to
+the Lean file): the definition of the KLRW structure, the command `klrw_certificate`, the
+definition `cupState` of the state of the first summand, and the command `klrw_resolve` with
+the data folder `Dir`.
 
 The command declares nothing. The suggested structure is read off the export, which is not
 trusted, and it is the statement of the theorems of the other commands: read it before
