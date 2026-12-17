@@ -11,6 +11,7 @@ public import KLRW.Basis.Enumeration
 public import KLRW.Certificate.Homotopy
 public import KLRW.Certificate.Soundness
 public import KLRW.Exactness.HomFrom
+public import KLRW.Exactness.LeftModule
 
 /-! # Soundness of the homotopy check
 
@@ -178,8 +179,7 @@ this changes nothing. -/
 noncomputable def RawVec.toHomFrom (x : RawVec S V numRed) : (𝕋).HomFrom (KLRWCat.of θ Y) :=
   fun a => ⟨idemMorph θ ((𝕋).obj a).toKLRWObject *
     RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) * idemMorph θ Y,
-    ⟨RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)), by
-      rw [LinearMap.comp_apply, LinearMap.mulRight_apply, LinearMap.mulLeft_apply, mul_assoc]⟩⟩
+    idemMorph_mul_mul_idemMorph_mem_klrwHom Y _ _⟩
 
 variable {hcert Y}
 
