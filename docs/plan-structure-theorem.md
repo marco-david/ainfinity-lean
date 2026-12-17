@@ -685,8 +685,10 @@ a third archive.
    `sl₅ ω₂`, `D₄ ω₁`), and `D₄ ω₃` and `ω₄`, which have no export, were run from the type and
    the weight (§9.1). With `sl₆ ω₁` and `sl₇ ω₁` (§9.6), every minuscule weight of type `A`
    or `D` with at most 8 strands has now been checked at least once, up to the automorphism
-   of the diagram of type `A`; only some of them are in the build or stored (§5.5). The next
-   ones are `sl₈ ω₁` (9 strands, 181 440 states; not tried), `sl₆ ω₂` and `D₅ ω₁` (10
+   of the diagram of type `A`; only some of them are in the build or stored (§5.5).
+   `sl₈ ω₁` (9 strands, 181 440 states) was checked on 2026-12-17, after two changes of the
+   solver: 35 minutes for the scripts and 28 for Lean, data in `data/sl8_omega1.tar.xz`
+   (`data/README.md`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
    strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
    4 989 600); the method state by state does not reach the cases with 10 strands or more
    on one machine in a day (§7, question 5). What these cases would take, with measurements

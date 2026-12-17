@@ -20,7 +20,10 @@ and is marked as one.
   base states (the states that need a witness) is predicted by a count in representation
   theory that equals the solver's number in eleven of the twelve cases run so far (255 for
   `sl₈ ω₁`): 561 for `sl₆ ω₂`, 449 for `D₅ ω₁`.
-* **The scripts now work at 9 strands** (§5, items 1 and 2), and `sl₈ ω₁` is being run.
+* **`sl₈ ω₁` is done, the first case with 9 strands** (§4, §5 items 1 and 2): after two
+  changes of the solver, the scripts need 35 minutes and Lean 28 minutes on this machine,
+  and Lean proves `exists_projectiveResolution` over `ℤ` and over every commutative ring.
+  The data is in `data/sl8_omega1.tar.xz` (10 MB).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of a witness by 16 to 20 (measured at 8 strands) and needs one lemma in Lean, of
   size M. One witness for a family of states, linear over a subalgebra, has 53 times fewer
@@ -43,7 +46,7 @@ is the number of summands of the complex.
 | --- | --- | --- | --- | --- | --- |
 | `sl₅ ω₂` | 8 | 5 040 | 143 (found: 143) | 692 | checked |
 | `so₈ ω₁` | 8 | 5 040 | 124 (found: 124) | 554 | checked |
-| `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | being run |
+| `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
 | `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex computed |
 | `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex computed |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times |
@@ -150,14 +153,37 @@ The summands by degree: `sl₈ ω₁` has `1, 8, 29, 64, 99, 120, 127, 128, 127,
 12, 1`. The generator lists all states in each of the three cases; this is not what
 makes it slow at 10 strands (30 s for the 181 440 states of `sl₈ ω₁`).
 
-The choice of the base states (the first step of the solver, from the algebra alone) was tried
-for `sl₈ ω₁`, with 181 440 states, and stopped after 15 minutes, as planned. By then it had 15
-base states (of 255 expected) and had settled 6393 states, 3.5% of them: 17 states per second in
-the first minutes, fewer than 5 at the end. In its present form this step would take a day or
-more for `sl₈ ω₁` in one process. It took 10 minutes at 5040 states (`so₈ ω₄`) and less than 28
-minutes at 20 160 states (`sl₇ ω₁`).
+Before the change of §5, item 2, the choice of the base states (the first step of the solver,
+from the algebra alone) was tried for `sl₈ ω₁`, with 181 440 states, and stopped after 15
+minutes, as planned. By then it had 15 base states (of 255 expected) and had settled 6393
+states, 3.5% of them: 17 states per second in the first minutes, fewer than 5 at the end. In
+that form this step would have taken a day or more for `sl₈ ω₁` in one process. It took 10
+minutes at 5040 states (`so₈ ω₄`) and less than 28 minutes at 20 160 states (`sl₇ ω₁`).
 
-The estimates for the three cases, from these numbers:
+**`sl₈ ω₁`, run in full on 2026-12-17** (after the changes of §5, items 1 and 2; details and
+the commands in `data/README.md`):
+
+| Step | Result |
+| --- | --- |
+| Generator | 31 s, 85 MB |
+| Solver: choice of the base states and reductions | 366 s, one process: 255 base states, 181 185 reductions |
+| Solver: 255 witnesses | 8 to 77 s each, 18 s in the middle; 76 CPU-minutes |
+| Solver in all | 34 minutes with three processes, at most 2.7 GB |
+| Lean: the complex | 29 s |
+| Lean: 51 modules of five witnesses | 28 to 94 s each |
+| Lean: 181 185 reductions, all 181 440 states covered, the final theorem | 33 s, one module |
+| Lean in all | 28 minutes, two modules at a time, at most 4.6 GB for one process |
+| Data | 126 MB; 9.8 MB as `.tar.xz` |
+
+Both theorems (`exists_projectiveResolution` and `…_baseChange`) have the three standard
+axioms and 56 of `native_decide`, and no `sorry`. The case is not in the build. Two things
+that this run shows for the larger cases: the final module is not the bottleneck that item 3
+of §5 feared (181 185 reductions in 33 s, because without repeated colours a reduction is one
+term of at most four generators; with repeated colours they are longer), and the number of
+states by itself is not an obstacle at 200 000.
+
+The estimates for the three cases, from the numbers at 8 and 10 strands (the column of
+`sl₈ ω₁` is kept as it was estimated; measured, it is 1.1 hours in all):
 
 | | `sl₆ ω₂` | `D₅ ω₁` | `sl₈ ω₁` |
 | --- | --- | --- | --- |
@@ -210,7 +236,9 @@ block:
    every state is covered, in two evaluations: 4916 reductions in 23 s at 8 strands, so
    226 000 reductions are of the order of an hour in one process (estimate). It works as it
    is, but it should be split into modules like the witnesses, so that Lake runs them in
-   parallel and a failure names its part. Size S.
+   parallel and a failure names its part. Size S. For `sl₈ ω₁` the module took 33 s for
+   181 185 reductions (§4): there every reduction is one word of at most four crossings, so
+   this says little about the cases with repeated colours.
 4. **The limit of the generator.** `klrw_complex` and `klrw_cup_case` refuse a state with more
    than 50 000 arrangements. The limit needs an option in the command; the generator itself
    works with `--max-states 300000`. Size S.
@@ -226,8 +254,9 @@ block:
    and 256 GB of memory, and after item 1, `sl₆ ω₂` takes about half a day; on a machine
    like the present one (4 cores, 15 GB) it takes a week, with three processes at a time.
 
-Order: `sl₈ ω₁` first (it needs items 1 to 4 and little computing), then `D₅ ω₁`, which has
-the smaller complex and fewer base states, then `sl₆ ω₂`.
+Order: `sl₈ ω₁` first; it is done (§4), with items 1 and 2 and the generator started by
+hand because of item 4. Then `D₅ ω₁`, which has the smaller complex and fewer base states,
+then `sl₆ ω₂`.
 
 ## 6. Stage B: smaller witnesses
 

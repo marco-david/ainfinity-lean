@@ -234,3 +234,68 @@ lake build KLRW.Certificate.D4Omega4.Resolution
 with the same remarks as for the first two archives (compiled modules; the unpacked files
 are ignored by git; remove them before `lake exe mk_all`). The command of `D4Omega3.lean`
 finds the data and does not start the scripts.
+
+## `sl8_omega1.tar.xz`: `sl₈` with `ω₁`, over `ℤ`, the first case with 9 strands
+
+Run on 2026-12-17 from the type and the weight, like `so₈ ω₄` above, after two changes of
+the solver that a case with 181 440 states needs (`docs/plan-ten-strands.md`, §5, items 1
+and 2). Nothing comes from `klrw_project`, and the case is not part of the build: the
+archive holds its case file next to the folder of the data, the complex included.
+
+| | `sl8_omega1.tar.xz` |
+| --- | --- |
+| Case | `sl₈` (type `A₇`), `ω₁`, over `ℤ` |
+| State | `W1 V1 V2 V3 V4 V5 V6 V7 W7`: 9 strands, 181 440 arrangements |
+| Size | 9 765 692 bytes |
+| SHA-256 | `4885f9ead16d8841db3c68c9b1b2908cbd20bae1d11b6a8e6bf680c4d3e66f43` |
+| Contents | `Sl8Omega1.lean` and the folder `Sl8Omega1/`: 106 files, 126 MB |
+| Case file | the structure and `klrw_certificate`: the text that `klrw_cup_case? "A7_w1" in "Sl8Omega1"` shows, without its first and its last command |
+| `complex.json` | 1024 summands, 7168 components; SHA-256 `8eae259ec837bafb04f84a6053c213bfce75dd96cdb11782f6868af08564fb14` |
+| `states_NNN.json` | witnesses at 255 base states, five per file: 254 contracting homotopies, one comparison with the Koszul complex (at the cup state) |
+| `reductions.json` | the chain of 181 185 reductions of the other states |
+| `factorizations.json` | empty: the check in degree 0 needs no factorization here |
+| Lean modules | `StatesNNN.lean` (51) and `Resolution.lean`: modules `KLRW.Certificate.Sl8Omega1.*` |
+
+The summands are `1, 8, 29, 64, 99, 120, 127, 128, 127, 120, 99, 64, 29, 8, 1` in the degrees
+`0` to `14`. The results are `KLRW.Certificate.Sl8Omega1.exists_projectiveResolution`, over
+`ℤ`, and `exists_projectiveResolution_baseChange`, over every commutative ring.
+
+**How it was computed.** The complex by the generator (31 seconds; the limit on the number
+of arrangements has to be raised, which the command `klrw_complex` cannot do yet):
+
+```
+python3 -I scripts/klrw_complex.py --case A7_w1 --state "W1 V1 V2 V3 V4 V5 V6 V7 W7" \
+  --max-states 300000 --out KLRW/Certificate/Sl8Omega1/complex.json
+```
+
+then the solver (34 minutes on 4 cores, at most 2.7 GB: 6 minutes in one process for the
+choice of the 255 base states and the reductions, then the witnesses, 8 to 77 seconds each;
+for a case of this size the script chooses the options `--orders non-violated-first
+--near-only --no-prune` itself):
+
+```
+python3 -I scripts/klrw_homotopy.py KLRW/Certificate/Sl8Omega1/complex.json \
+  --all --reduce --jobs 3 --json-dir KLRW/Certificate/Sl8Omega1 --chunk 5 \
+  --lean-prefix KLRW.Certificate.Sl8Omega1 --lean-title '`sl₈`, `ω₁`' --lean-vertices 7
+```
+
+**Status of the check.** The archive holds exactly the files that were checked (compared
+file by file after packing). The check was run once, on 2026-12-17, with the Lean code of
+commit `aa1addd`, in the copy of the repository with `precompileModules = true`, with no
+`sorry`: the case file in 29 seconds, the 51 modules of witnesses in 28 to 94 seconds each,
+and `Resolution.lean`, which checks the 181 185 reductions and that all 181 440 states are
+covered, in 33 seconds; 28 minutes in all, with two modules at a time, and at most 4.6 GB
+for one process. The axioms of `exists_projectiveResolution` and of
+`exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound` and
+56 axioms of `native_decide` (one for each of the 51 modules of witnesses, and five for the
+other checks). It is **not** part of the build or of CI.
+
+**To check it again.**
+
+```
+tar -xJf data/sl8_omega1.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.Sl8Omega1.Resolution
+```
+
+with the same remarks as for the first two archives (compiled modules; the unpacked files
+are ignored by git; remove them before `lake exe mk_all`).
