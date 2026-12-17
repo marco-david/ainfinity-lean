@@ -123,8 +123,9 @@ lemma RawState.isValid_iff (st : List (StrandData V numRed)) :
 lemma RawState.length_eq_of_isValid {st : List (StrandData V numRed)}
     (h : RawState.isValid P st = true) : st.length = P.numStrands := by
   obtain ⟨hc, hr⟩ := (RawState.isValid_iff st).1 h
-  rw [length_eq_sum_count_add, hr, List.length_range, KLRWStructure.numStrands, BasisSpan.height]
+  rw [length_eq_sum_count_add, hr, List.length_range]
   simp only [hc]
+  rfl
 
 end Content
 

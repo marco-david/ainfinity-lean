@@ -41,6 +41,7 @@ import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.ModuleComplex
+import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic

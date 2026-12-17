@@ -53,6 +53,12 @@ noncomputable def ofIso {Z Z' : C} (R : ProjectiveResolution Z) (e : Z ≅ Z') :
   complex := R.complex
   π := R.π ≫ (ChainComplex.single₀ C).map e.hom
 
+/-- Isomorphic objects have projective resolutions with the same complexes. -/
+theorem exists_complex_eq_iff_of_iso {Z Z' : C} (e : Z ≅ Z') (K : ChainComplex C ℕ) :
+    (∃ R : ProjectiveResolution Z, R.complex = K) ↔
+      ∃ R : ProjectiveResolution Z', R.complex = K :=
+  ⟨fun ⟨R, h⟩ => ⟨R.ofIso e, h⟩, fun ⟨R, h⟩ => ⟨R.ofIso e.symm, h⟩⟩
+
 end CategoryTheory.ProjectiveResolution
 
 namespace KLRW
