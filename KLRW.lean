@@ -10,8 +10,9 @@ import KLRW.Basis.NormalWord
 import KLRW.Basis.Spanning
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
+import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
-import KLRW.Certificate.D4Omega1Data
+import KLRW.Certificate.Export
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopySoundness
@@ -24,11 +25,8 @@ import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
-import KLRW.Certificate.Sl4Omega2.States000
-import KLRW.Certificate.Sl4Omega2.States001
 import KLRW.Certificate.Sl4Omega2Data
 import KLRW.Certificate.Sl5Omega2
-import KLRW.Certificate.Sl5Omega2Data
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateReduction
 import KLRW.Certificate.TypeA

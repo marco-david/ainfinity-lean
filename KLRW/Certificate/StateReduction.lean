@@ -283,12 +283,11 @@ end Chain
 
 section Reduction
 
-variable [Hashable V] {ws : List (RawStateWitness S V numRed)}
+variable {ws : List (RawStateWitness S V numRed)}
   (hws : ∀ w ∈ ws, checkStateWitness θ P fuel cert w = true)
 
 include hws
 
-omit [Hashable V] in
 /-- At a state with a checked contracting homotopy, the complex of morphisms is exact in every
 degree. -/
 lemma isExactInDegree_of_mem_acyclicStates {Z : KLRWObject P}
@@ -300,34 +299,92 @@ lemma isExactInDegree_of_mem_acyclicStates {Z : KLRWObject P}
       (hws _ hw) n
   | comparison c => exact absurd hwZ (Option.some_ne_none _).symm
 
-omit [Hashable V] in
 /-- At the state of a checked witness, the complex of morphisms is exact. -/
 lemma isExactAt_of_mem_map_state {Z : KLRWObject P} (hZ : Z.toList ∈ ws.map (·.state)) :
     cert.IsExactAt hcert Z := by
   obtain ⟨w, hw, hwZ⟩ := List.mem_map.1 hZ
   exact isExactAt_of_checkStateWitness hcert hwZ.symm (hws w hw)
 
-/-- **Exactness at every object.** Let every witness of the list `ws` pass
-`checkStateWitness`, and let the chain of reductions `reds` pass `checkStateReductionChain`,
-starting from the states of the witnesses. If the states of the witnesses and of the reductions
-are all the states with the strands of a valid state `st` (`coversAllStates`), then the
-complexes of morphisms from all objects into the complex of the certificate are exact. -/
-theorem isExactAt_of_checkStateReductions {reds : List (RawStateReduction S V numRed)}
-    (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList (acyclicStates ws))
-      (Std.HashSet.ofList (ws.map (·.state))) reds = true)
+end Reduction
+
+section States
+
+variable (cert) in
+/-- Exactness at the states of two lists. From every object with a state in `states`, the
+complex of morphisms into the complex of the certificate is exact in positive degrees, and in
+degree `0` if the object is violated (`RawCertificate.IsExactAt`). From every object with a state
+in `acyclic`, it is exact in every degree. -/
+structure RawCertificate.IsExactAtStates (states acyclic : List (List (StrandData V numRed))) :
+    Prop where
+  /-- Exactness at the states of the first list. -/
+  isExactAt (Y : KLRWObject P) (hY : Y.toList ∈ states) : cert.IsExactAt hcert Y
+  /-- Exactness in every degree at the states of the second list. -/
+  isExactInDegree (Y : KLRWObject P) (hY : Y.toList ∈ acyclic) (n : ℕ) :
+    (𝕋).IsExactInDegree S (KLRWCat.of θ Y) n
+
+variable {hcert}
+
+/-- Exactness at the states of several pairs of lists is exactness at the states of their
+concatenations. -/
+lemma RawCertificate.IsExactAtStates.flatMap
+    {chunks : List (List (List (StrandData V numRed)) × List (List (StrandData V numRed)))}
+    (h : ∀ c ∈ chunks, cert.IsExactAtStates hcert c.1 c.2) :
+    cert.IsExactAtStates hcert (chunks.flatMap (·.1)) (chunks.flatMap (·.2)) where
+  isExactAt Y hY := by
+    obtain ⟨c, hc, hYc⟩ := List.mem_flatMap.1 hY
+    exact (h c hc).isExactAt Y hYc
+  isExactInDegree Y hY := by
+    obtain ⟨c, hc, hYc⟩ := List.mem_flatMap.1 hY
+    exact (h c hc).isExactInDegree Y hYc
+
+variable (θ P fuel) in
+/-- The check of a list of witnesses of exactness with the lists of their states: every witness
+passes `checkStateWitness`, the states of the witnesses are the list `states`, and the states of
+the witnesses that are contracting homotopies are the list `acyclic`. -/
+def checkStateWitnesses (cert : RawCertificate S V numRed)
+    (ws : List (RawStateWitness S V numRed))
+    (states acyclic : List (List (StrandData V numRed))) : Bool :=
+  ws.all (checkStateWitness θ P fuel cert) && decide (ws.map (·.state) = states) &&
+    decide (acyclicStates ws = acyclic)
+
+variable (hcert) in
+/-- **Soundness of the check of a list of witnesses.** If the witnesses `ws` pass
+`checkStateWitnesses` with the lists `states` and `acyclic`, then the complexes of morphisms are
+exact at the states of these lists. -/
+theorem RawCertificate.isExactAtStates_of_checkStateWitnesses
+    {ws : List (RawStateWitness S V numRed)} {states acyclic : List (List (StrandData V numRed))}
+    (h : checkStateWitnesses θ P fuel cert ws states acyclic = true) :
+    cert.IsExactAtStates hcert states acyclic := by
+  simp only [checkStateWitnesses, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hws, rfl⟩, rfl⟩ := h
+  exact ⟨fun Y hY => isExactAt_of_mem_map_state hcert hws hY,
+    fun Y hY n => isExactInDegree_of_mem_acyclicStates hcert hws hY n⟩
+
+/-- **Exactness at every object.** Let the complexes of morphisms be exact at the base states
+of the lists `base` and `acyclic` (`RawCertificate.IsExactAtStates`), and let the chain of
+reductions `reds` pass `checkStateReductionChain`, starting from these states. If the base
+states and the states of the reductions are all the states with the strands of a valid state
+`st` (`coversAllStates`), then the complexes of morphisms from all objects into the complex of
+the certificate are exact. -/
+theorem isExactAt_of_checkStateReductions [Hashable V]
+    {base acyclic : List (List (StrandData V numRed))}
+    (hbase : cert.IsExactAtStates hcert base acyclic)
+    {reds : List (RawStateReduction S V numRed)}
+    (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList acyclic)
+      (Std.HashSet.ofList base) reds = true)
     {st : List (StrandData V numRed)} (hst : RawState.IsValid P st = true)
-    (hcover : coversAllStates P st (ws.map (·.state) ++ reds.map (·.state)) = true)
+    (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)
     (Y : KLRWObject P) : cert.IsExactAt hcert Y := by
   have hmem := fun {l : List (List (StrandData V numRed))} {Z : KLRWObject P}
       (hZ : Z.toList ∈ Std.HashSet.ofList l) =>
     List.contains_iff_mem.1 (Std.HashSet.mem_ofList.1 hZ)
   rcases List.mem_append.1 (Y.toList_mem_of_coversAllStates hst hcover) with hY | hY
-  · exact isExactAt_of_mem_map_state hcert hws hY
+  · exact hbase.isExactAt Y hY
   · obtain ⟨r, hr, hrY⟩ := List.mem_map.1 hY
     exact isExactAt_of_checkStateReductionChain hcert hreds
-      (fun Z hZ n => isExactInDegree_of_mem_acyclicStates hcert hws (hmem hZ) n)
-      (fun Z hZ n => (isExactAt_of_mem_map_state hcert hws (hmem hZ)).1 n) hr hrY.symm
+      (fun Z hZ n => hbase.isExactInDegree Z (hmem hZ) n)
+      (fun Z hZ n => (hbase.isExactAt Z (hmem hZ)).1 n) hr hrY.symm
 
-end Reduction
+end States
 
 end KLRW.Certificate

@@ -7,12 +7,17 @@ Usage:
 
 Standard library only.
 
-The data files in the repository were produced from the `klrw_project` repository (branch
-`claude/youthful-ride-a6dudi`, commit `e476d20`), with `D = experiments/cup_brane/proofs/checks/26_data`:
-    ... $D/kosz26_A3_w2.json KLRW/Certificate/Sl4Omega2Data.lean KLRW.Certificate.Sl4Omega2 NOTE
-    ... $D/kosz26_A4_w2.json KLRW/Certificate/Sl5Omega2Data.lean KLRW.Certificate.Sl5Omega2 NOTE
-    ... $D/kosz26L_D4_w1.json.gz KLRW/Certificate/D4Omega1Data.lean KLRW.Certificate.D4Omega1 NOTE
+The data file `KLRW/Certificate/Sl4Omega2Data.lean` was produced from the `klrw_project`
+repository (branch `claude/youthful-ride-a6dudi`, commit `e476d20`; the export is copied to
+`data/kosz26_A3_w2.json`):
+    ... data/kosz26_A3_w2.json KLRW/Certificate/Sl4Omega2Data.lean KLRW.Certificate.Sl4Omega2 NOTE
 where NOTE is the description of the source that is copied into the header of the output.
+
+A Lean file of data is only needed where the Lean kernel evaluates the check of the complex
+(`decide +kernel`), as for `sl₄`, `ω₂`. Where the check is evaluated in compiled code
+(`native_decide`), Lean reads the export itself, in the same way as this script:
+`KLRW.Certificate.certificateOfExport` in `KLRW/Certificate/Export.lean` (it gives the same
+certificates, term by term, for `sl₄`, `ω₂` and for `D₄`, `ω₁`).
 
 Input format (see `scripts/klrw_reference_check.py` for a reference reader):
 * `summands`: list of `{id, type, h, state, idempotent}`; `state` is a string such as

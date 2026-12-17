@@ -25,5 +25,6 @@ blueprint/src/*.fls
 blueprint/src/*.log
 blueprint/src/*.out
 __pycache__/
-# unpacked data/sl5_omega2.tar.xz (see data/README.md)
+# unpacked archives of data/ (see data/README.md)
 /KLRW/Certificate/Sl5Omega2/
+/KLRW/Certificate/D4Omega1/

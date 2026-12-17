@@ -5,12 +5,13 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Soundness
+public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.TypeD
-public import KLRW.Certificate.D4Omega1Data
+public import KLRW.Certificate.Export
+meta import KLRW.BaseChange
 meta import KLRW.Certificate.Basic
 meta import KLRW.Certificate.TypeD
-meta import KLRW.Certificate.D4Omega1Data
+meta import KLRW.Certificate.Export
 
 /-! # A certificate for `D₄`, weight `ω₁`
 
@@ -20,9 +21,9 @@ strands `2α₁ + 2α₂ + α₃ + α₄` and two red strands, both labeled by t
 (which is self-dual), over `ℚ` with all parameters equal to `1`. The coefficients of the
 complex are not all integers (some are `±1/2`), so it is not defined over `ℤ`.
 
-The certificate `cert` (from `KLRW.Certificate.D4Omega1Data`, where the coefficients are stored
-as integers with the common denominator `coeffDenominator`) is a complex of 554 summands with
-3888 components of the differential. It is too large for the kernel, so the theorems below
+The certificate `cert` is read from the export `data/kosz26L_D4_w1.json` of `klrw_project`
+(`KLRW.Certificate.certificateOfExport`). It is a complex of 554 summands with 3888 components
+of the differential. It is too large for the kernel, so the theorems below
 evaluate `KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`): **each of
 them depends on an axiom that `native_decide` adds for it**, that is, on the correctness of the
 Lean compiler. So does the chain complex `complex` over `ℚ`.
@@ -44,15 +45,11 @@ def structureD4 : KLRWStructure (dynkinD 4) 2 where
   redStrands := ![fundamentalWeight _ 0, fundamentalWeight _ 0]
 
 /-- All parameters equal to `1`, over `ℚ`. -/
-def paramsOne : KLRWParams ℚ (dynkinD 4) where
-  r _ := 1
-  t _ := 1
-  u _ := 1
+local notation "θ₁" => KLRWParams.one ℚ (dynkinD 4)
 
-/-- The certificate, with coefficients in `ℚ`: the stored integers divided by
-`coeffDenominator`. -/
+/-- The certificate, with coefficients in `ℚ`, read from the export of `klrw_project`. -/
 def cert : RawCertificate ℚ (Fin 4) 2 :=
-  RawCertificate.ofCompact (fun z : ℤ => (z : ℚ) / coeffDenominator) summandData componentData
+  certificateOfExport (finOfNat? 4) (include_str "../../data/kosz26L_D4_w1.json")
 
 /-- The fuel for each straightening. -/
 def fuel : ℕ := 100000
@@ -61,21 +58,21 @@ def fuel : ℕ := 100000
 theorem cert_summands_length : cert.summands.length = 554 := by native_decide
 
 /-- Every summand is valid (compiled evaluation, `native_decide`). -/
-theorem checkSummands_cert : checkSummands paramsOne structureD4 fuel cert = true := by
+theorem checkSummands_cert : checkSummands θ₁ structureD4 fuel cert = true := by
   native_decide
 
 /-- Every component is a homogeneous morphism between its summands (compiled evaluation,
 `native_decide`). -/
-theorem checkComponents_cert : checkComponents paramsOne structureD4 fuel cert = true := by
+theorem checkComponents_cert : checkComponents θ₁ structureD4 fuel cert = true := by
   native_decide
 
 /-- All rows of `d ≫ d = 0` (compiled evaluation, `native_decide`). -/
-theorem checkRows_cert : checkRows paramsOne structureD4 fuel cert 0 554 = true := by
+theorem checkRows_cert : checkRows θ₁ structureD4 fuel cert 0 554 = true := by
   native_decide
 
 /-- The certificate passes the check. This depends on the `native_decide` axioms of the
 theorems above. -/
-theorem check_cert : cert.check paramsOne structureD4 fuel = true := by
+theorem check_cert : cert.check θ₁ structureD4 fuel = true := by
   rw [RawCertificate.check, checkSummands_cert, checkComponents_cert, cert_summands_length,
     checkRows_cert, Bool.and_self, Bool.and_self]
 
@@ -84,7 +81,7 @@ theorem check_cert : cert.check paramsOne structureD4 fuel = true := by
 /-- The complex of the certificate as a chain complex of formal direct summands of the KLRW
 category of type `D₄` over `ℚ`. It depends on the `native_decide` axioms of `check_cert`. -/
 noncomputable def complex :
-    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat paramsOne structureD4))) ℕ :=
-  cert.toChainComplexOfCheck paramsOne structureD4 fuel check_cert
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ₁ structureD4))) ℕ :=
+  cert.toChainComplexOfCheck θ₁ structureD4 fuel check_cert
 
 end KLRW.Certificate.D4Omega1

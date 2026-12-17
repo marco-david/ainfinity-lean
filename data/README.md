@@ -1,7 +1,27 @@
-# Data that is not part of the build
+# Data computed outside Lean
 
-This folder holds data computed outside Lean that is too large to keep unpacked next to the
-Lean modules, and that the default build does not use.
+This folder holds the complexes exported by `klrw_project`, which the build reads, and data
+that is too large to keep unpacked next to the Lean modules, which the default build does not
+use.
+
+## `kosz26_*.json`: the exported complexes
+
+Copies of the exports of the repository `ivan-danilenko/klrw_project` (commit `e476d20`, folder
+`experiments/cup_brane/proofs/checks/26_data/`). They are the input of everything else: Lean
+reads them (`KLRW.Certificate.certificateOfExport`, with `include_str`), and so does the script
+`scripts/klrw_homotopy.py` that computes the witnesses of exactness. Lean checks what it reads;
+nothing is assumed about these files.
+
+| file | case | SHA-256 |
+| --- | --- | --- |
+| `kosz26_A3_w2.json` | `sl₄`, `ω₂` | `fad0fef7ced15ab353de5132fbd687115ba7dcaa4b4613b04efa90e1f2cd5906` |
+| `kosz26_A4_w2.json` | `sl₅`, `ω₂` | `51e9bd83eb337724cf776191140b4dee353d857bda7493d81229ba44de2cb8d7` |
+| `kosz26L_D4_w1.json` | `so₈`, `ω₁` (stored upstream as `.json.gz`) | `cabb2dc7f122cc390c52ad631ff44788cd2bf5985e67c0240b4eb5d8c717abd6` |
+
+The first two are identical to the upstream files, the third to the unpacked upstream file.
+`KLRW/Certificate/Sl4Omega2Data.lean` is the first one converted to a Lean term by
+`scripts/klrw_certificate_to_lean.py`, so that the kernel can check that certificate; the
+other two cases read the export directly.
 
 ## `sl5_omega2.tar.xz`: witnesses of exactness for `sl₅`, `ω₂`
 

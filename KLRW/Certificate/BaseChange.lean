@@ -55,4 +55,12 @@ lemma RawCertificate.map_baseChange_d_val (a b : Fin cert.summands.length) :
       RawElt.interp (θ.map f) P (RawElt.mapCoeff f (cert.dElt a b)) :=
   (RawElt.interp_mapCoeff ..).symm
 
+/-- The complex of a checked certificate over another coefficient ring: its base change along
+`f`, a chain complex of formal direct summands of the KLRW category over `T` with the parameters
+`θ.map f`. Its idempotents and its differential are described by
+`RawCertificate.map_baseChange_idem_val` and `RawCertificate.map_baseChange_d_val`. -/
+noncomputable def RawCertificate.toChainComplexOver :
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat (θ.map f) P))) ℕ :=
+  ((cert.toIdempotentSumComplexOfCheck θ P fuel h).map (KLRWCat.baseChange f θ)).toChainComplex
+
 end KLRW.Certificate

@@ -47,10 +47,7 @@ def structureNH2 : KLRWStructure (pathGraph 1) 0 where
   redStrands m := m.elim0
 
 /-- All parameters equal to `1`, over `ℤ`. -/
-def paramsOne : KLRWParams ℤ (pathGraph 1) where
-  r _ := 1
-  t _ := 1
-  u _ := 1
+local notation "θ₁" => KLRWParams.one ℤ (pathGraph 1)
 
 /-- The only state: two black strands. -/
 def state : List (StrandData (Fin 1) 0) := [.black 0, .black 0]
@@ -80,29 +77,23 @@ def cert : RawCertificate ℤ (Fin 1) 0 :=
 def fuel : ℕ := 1000
 
 /-- The certificate passes the check: it describes a complex of graded projective modules. -/
-theorem check_cert : cert.check paramsOne structureNH2 fuel = true := by
+theorem check_cert : cert.check θ₁ structureNH2 fuel = true := by
   decide +kernel
 
 /-- The Koszul complex of `e₁`, `e₂` as a chain complex of formal direct summands of the KLRW
 category of `NH₂` over `ℤ`. -/
 noncomputable def complex :
-    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat paramsOne structureNH2))) ℕ :=
-  cert.toChainComplexOfCheck paramsOne structureNH2 fuel check_cert
-
-/-- The image of `paramsOne` in any commutative ring: all parameters are `1`. -/
-lemma paramsOne_map (S : Type*) [CommRing S] :
-    paramsOne.map (Int.castRingHom S) = ⟨fun _ => 1, fun _ => 1, fun _ => 1⟩ := by
-  ext <;> simp [paramsOne]
+    ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ₁ structureNH2))) ℕ :=
+  cert.toChainComplexOfCheck θ₁ structureNH2 fuel check_cert
 
 /-- The Koszul complex of `e₁`, `e₂` over an arbitrary commutative ring `S`, with all parameters
-equal to `1` (`paramsOne_map`): the base change of the complex over `ℤ`. Its idempotents and
+equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. Its idempotents and
 differential are the interpretations of the raw data of `cert` in the KLRW algebra over `S`
 (`KLRW.Certificate.RawCertificate.map_baseChange_d_val`). -/
 noncomputable def complexOver (S : Type*) [CommRing S] :
     ChainComplex (Idempotents.Karoubi
-      (Mat_ (KLRWCat (paramsOne.map (Int.castRingHom S)) structureNH2))) ℕ :=
-  ((cert.toIdempotentSumComplexOfCheck paramsOne structureNH2 fuel check_cert).map
-    (KLRWCat.baseChange (Int.castRingHom S) paramsOne)).toChainComplex
+      (Mat_ (KLRWCat ((θ₁).map (Int.castRingHom S)) structureNH2))) ℕ :=
+  cert.toChainComplexOver θ₁ structureNH2 fuel (Int.castRingHom S) check_cert
 
 /-- The certificate `cert` with the wrong sign on the component from summand `3` to summand `1`.
 It is not a complex. -/
@@ -114,7 +105,7 @@ def certWrongSign : RawCertificate ℤ (Fin 1) 0 :=
 
 /-- The check of `d ≫ d = 0` fails on `certWrongSign`. -/
 theorem checkRow_certWrongSign :
-    checkRow paramsOne structureNH2 fuel certWrongSign 3 = false := by
+    checkRow θ₁ structureNH2 fuel certWrongSign 3 = false := by
   decide +kernel
 
 end KLRW.Certificate.NilHecke
