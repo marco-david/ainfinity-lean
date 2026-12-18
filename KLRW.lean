@@ -4,6 +4,7 @@ import KLRW.Basis.Basic
 import KLRW.Basis.BlockBasis
 import KLRW.Basis.BlockFactor
 import KLRW.Basis.BlockIndex
+import KLRW.Basis.BlockSpan
 import KLRW.Basis.Conormal
 import KLRW.Basis.DotPolynomial
 import KLRW.Basis.Enumeration
