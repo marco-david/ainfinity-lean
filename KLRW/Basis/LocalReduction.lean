@@ -143,6 +143,33 @@ lemma wordMorph_mul_mem_lowerSpan {N : KLRWObject P} {pre : List (StrandGenOp P)
   wordMorph_mul_mem_of_forall (fun ops (hops : _ < c) => wordMorph_mem_lowerSpan (by simpa))
     hx
 
+/-- A word put on top of every object: the sum of the words `pre` started at all objects, times
+a word started at `X`, is the concatenation. -/
+lemma sum_wordMorph_mul_wordMorph (pre ops : List (StrandGenOp P)) :
+    (∑ N, wordMorph θ N pre) * wordMorph θ X ops = wordMorph θ X (pre ++ ops) := by
+  rw [Finset.sum_mul, Finset.sum_eq_single (strandGenSeqEnd X ops)
+    (fun N _ hN => wordMorph_mul_wordMorph_of_ne θ X N (Ne.symm hN))
+    (fun h => absurd (Finset.mem_univ _) h), wordMorph_mul_wordMorph θ X _ rfl]
+
+/-- **Congruences modulo fewer crossings are preserved by a word on top.** If two words started
+at `X` differ by words with fewer than `c` crossings, then so do the words with `pre` on top, with
+fewer than `crossCount pre + c` crossings. -/
+lemma wordMorph_append_sub_mem_lowerSpan (pre : List (StrandGenOp P))
+    {ops ops' : List (StrandGenOp P)} {c : ℕ}
+    (h : wordMorph θ X ops - wordMorph θ X ops' ∈ lowerSpan θ X c) :
+    wordMorph θ X (pre ++ ops) - wordMorph θ X (pre ++ ops') ∈
+      lowerSpan θ X (crossCount pre + c) := by
+  rw [← sum_wordMorph_mul_wordMorph, ← sum_wordMorph_mul_wordMorph, ← mul_sub, Finset.sum_mul]
+  exact Submodule.sum_mem _ fun N _ => wordMorph_mul_mem_lowerSpan h
+
+/-- A word with `pre` on top of a word with fewer than `c` crossings has fewer than
+`crossCount pre + c` crossings, modulo the relations. -/
+lemma wordMorph_append_mem_lowerSpan (pre : List (StrandGenOp P)) {ops : List (StrandGenOp P)}
+    {c : ℕ} (h : wordMorph θ X ops ∈ lowerSpan θ X c) :
+    wordMorph θ X (pre ++ ops) ∈ lowerSpan θ X (crossCount pre + c) := by
+  rw [wordMorph_append]
+  exact wordMorph_mul_mem_lowerSpan h
+
 end Spans
 
 /-! ## Applying a rule modulo words with fewer crossings -/
@@ -174,6 +201,17 @@ lemma wordMorph_mem_lowerSpan_of_wordRule {pre lhs post : List (StrandGenOp P)}
   rw [h.context pre]
   exact wordSum_mem_lowerSpan X pre post hrhs
 
+/-- **A rule modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
+inside a word, changes it by words with fewer crossings than the context has plus one. -/
+lemma wordMorph_sub_mem_lowerSpan_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
+    {rest : List (S × List (StrandGenOp P))}
+    (h : WordRule θ (strandGenSeqEnd X post) lhs ((1, lhs') :: rest))
+    (hrest : ∀ t ∈ rest, crossCount t.2 = 0) :
+    wordMorph θ X (pre ++ lhs ++ post) - wordMorph θ X (pre ++ lhs' ++ post) ∈
+      lowerSpan θ X (crossCount pre + crossCount post + 1) := by
+  rw [h.context pre, List.map_cons, wordSum_cons, one_smul, add_sub_cancel_left]
+  exact wordSum_mem_lowerSpan X pre post hrest
+
 /-- **Rewriting modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
 inside a word: if the rewritten word lies in `T`, and `T` contains the words with fewer
 crossings than the context, then so does the original word. -/
@@ -183,9 +221,8 @@ lemma wordMorph_mem_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
     (hrest : ∀ t ∈ rest, crossCount t.2 = 0)
     (hlow : lowerSpan θ X (crossCount pre + crossCount post + 1) ≤ T)
     (hmain : wordMorph θ X (pre ++ lhs' ++ post) ∈ T) :
-    wordMorph θ X (pre ++ lhs ++ post) ∈ T := by
-  rw [h.context pre, List.map_cons, wordSum_cons, one_smul]
-  exact add_mem hmain (hlow (wordSum_mem_lowerSpan X pre post hrest))
+    wordMorph θ X (pre ++ lhs ++ post) ∈ T :=
+  (Submodule.sub_mem_iff_left T hmain).mp (hlow (wordMorph_sub_mem_lowerSpan_of_wordRule X h hrest))
 
 end Rules
 

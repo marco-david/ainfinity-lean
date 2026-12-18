@@ -91,6 +91,13 @@ lemma cycleWord_eq_cons {n m : ℕ} {k : Fin (n - 1)} (hk : k.val < m) :
   · simp only [List.mem_cons, mem_cycleWord, Fin.ext_iff]
     omega
 
+/-- Splitting a cycle word around the crossings at `k'` and `k = k' + 1`. -/
+lemma cycleWord_eq_append_cons_cons {n m j : ℕ} {k' k : Fin (n - 1)} (hk : k'.val + 1 = k.val)
+    (hj : j ≤ k'.val) (hkm : k.val < m) :
+    cycleWord j m = cycleWord j k'.val ++ k' :: k :: cycleWord (k.val + 1) m := by
+  rw [← cycleWord_append hj (by omega), cycleWord_eq_cons (by omega : k'.val < m), hk,
+    cycleWord_eq_cons hkm]
+
 /-- `IsNormalWord m v`: the crossing word `v` is a normal word on the first `m` strands, i.e.
 `v = cycleWord j_{m-1} (m - 1) ++ ⋯ ++ cycleWord j₁ 1 ++ cycleWord j₀ 0` with `j_i ≤ i`. The
 `i`-th cycle word moves the strand at position `i` to position `j_i`, after the strands to its
