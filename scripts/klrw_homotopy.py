@@ -2037,15 +2037,17 @@ def file_digest(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def lean_states_module(prefix, title, j, digest):
+def lean_states_module(prefix, title, j, digest, cert=None):
     """The Lean module that reads `states_NNN.json` and checks its witnesses, with the command
-    `klrw_witnesses` of `KLRW/Certificate/Command.lean`."""
+    `klrw_witnesses` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module of the
+    certificate, if it is not `prefix`."""
+    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
     name, data = 'States%03d' % j, 'states_%03d.json' % j
     return LEAN_HEADER + """
 public import KLRW.Certificate.Command
-public import {prefix}
+public import {cert}
 meta import KLRW.Certificate.Command
-meta import {prefix}
+meta import {cert}
 
 /-! # Exactness of the certificate for {title} at the states of `{data}`
 
@@ -2066,10 +2068,11 @@ so that this module is rebuilt when the data is regenerated:
 
 namespace {prefix}.{name}
 
-klrw_witnesses "{data}" for check_cert
+klrw_witnesses "{data}" for {check}
 
 end {prefix}.{name}
-""".format(prefix=prefix, title=title, name=name, data=data, digest=digest)
+""".format(prefix=prefix, title=title, name=name, data=data, digest=digest,
+           cert=cert or prefix, check=check)
 
 
 def lean_resolution_module(prefix, title, nverts, nred, first_state, nchunks, nstates, nbase,

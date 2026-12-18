@@ -62,7 +62,8 @@ family), the value of the homotopy on it as terms `[b, coefficient, dots, word]`
 Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
 
     python3 scripts/klrw_families.py COMPLEX.json --json-dir DIR [--jobs N] [--chunk K]
-        [--family-time-limit SECONDS] [--lean-prefix MODULE [--lean-title T] [--modules-only]]
+        [--family-time-limit SECONDS]
+        [--lean-prefix MODULE [--lean-cert MODULE] [--lean-title T] [--modules-only]]
     python3 scripts/klrw_families.py COMPLEX.json --list
     python3 scripts/klrw_families.py COMPLEX.json [--start I] [--stop J] [--validate K]
         [--present K --stored GLOB] [--out FILE.jsonl] [--certificate FILE.json]
@@ -74,9 +75,11 @@ The data folder of a case.  `--json-dir DIR` writes the files that the Lean comm
 no family covers (the states of the cup class, and the states of a family whose solve
 failed), computed as in `scripts/klrw_homotopy.py`, `factorizations.json`, and an empty
 `reductions.json`.  The families are solved in `N` processes; `--family-time-limit SECONDS`
-gives up a family that takes longer.  With `--lean-prefix MODULE` (the Lean module of the
-certificate) it also writes one Lean module for each data file and `Resolution.lean`, as
-`scripts/klrw_homotopy.py` does, so that Lake checks the files in parallel; with
+gives up a family that takes longer.  With `--lean-prefix MODULE` (the Lean module that the
+folder `DIR` belongs to: `DIR` is `KLRW/Certificate/Name` for `KLRW.Certificate.Name`) it also
+writes one Lean module for each data file and `Resolution.lean`, as `scripts/klrw_homotopy.py`
+does, so that Lake checks the files in parallel.  The certificate `cert` and `check_cert` are
+those of the module `MODULE`, or of the module given with `--lean-cert`.  With
 `--modules-only` it writes these modules for the data that the folder holds and computes
 nothing.
 
@@ -1059,15 +1062,17 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0):
 # Lean modules that check the data (`--lean-prefix`)
 # ---------------------------------------------------------------------------------------------
 
-def lean_families_module(prefix, title, j, digest):
+def lean_families_module(prefix, title, j, digest, cert=None):
     """The Lean module that reads `families_NNN.json` and checks its witnesses, with the
-    command `klrw_families` of `KLRW/Certificate/Command.lean`."""
+    command `klrw_families` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module of
+    the certificate, if it is not `prefix`."""
     name, data = 'Families%03d' % j, 'families_%03d.json' % j
+    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
     return hm.LEAN_HEADER + """
 public import KLRW.Certificate.Command
-public import {prefix}
+public import {cert}
 meta import KLRW.Certificate.Command
-meta import {prefix}
+meta import {cert}
 
 /-! # Exactness of the certificate for {title} at the families of `{data}`
 
@@ -1088,29 +1093,34 @@ so that this module is rebuilt when the data is regenerated:
 
 namespace {prefix}.{name}
 
-klrw_families "{data}" for check_cert
+klrw_families "{data}" for {check}
 
 end {prefix}.{name}
-""".format(prefix=prefix, title=title, name=name, data=data, digest=digest)
+""".format(prefix=prefix, title=title, name=name, data=data, digest=digest,
+           cert=cert or prefix, check=check)
 
 
-def lean_resolution_module(prefix, title, nverts, nred, first_state, names, counts, digests):
+def lean_resolution_module(prefix, title, nverts, nred, first_state, names, counts, digests,
+                           cert=None):
     """The Lean module that assembles the checks into the projective resolution, with the
-    command `klrw_resolution` of `KLRW/Certificate/Command.lean`."""
+    command `klrw_resolution` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module
+    of the certificate, if it is not `prefix`."""
+    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
     mods = ['%s.%s' % (prefix, n) for n in names]
     chunks = hm.c2l.wrap('  from [' + ', '.join(names) + ']')
     return hm.LEAN_HEADER + """
 {imports}
 meta import KLRW.Certificate.Command
-meta import {prefix}
+meta import {cert}
 {meta_imports}
 
 /-! # The projective resolution of the certificate for {title}, from family witnesses
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_families.py`.
 
-The certificate `cert` passes `RawCertificate.check` (`check_cert`), so it is a complex of
-projective left modules over the KLRW algebra `A`. The command `klrw_resolution`
+The certificate `cert`{of_cert}
+passes `RawCertificate.check` (`check_cert`), so it is a complex of projective left modules
+over the KLRW algebra `A`. The command `klrw_resolution`
 (`KLRW/Certificate/Command.lean`) shows here that this complex is a projective resolution of
 `A e_X / A f A e_X`, where `X` is the object of the first summand (`cupObject`) and `f` is the
 violated idempotent: the left ideal generated by `e_X` in the quotient of `A` by the two-sided
@@ -1147,7 +1157,7 @@ open KLRW
 def cupState : List (StrandData (Fin {nverts}) {nred}) :=
   {first}
 
-klrw_resolution for check_cert at cupState
+klrw_resolution for {check} at cupState
 {chunks}
   with "reductions.json" "factorizations.json"
 
@@ -1156,10 +1166,12 @@ end {prefix}
            imports='\n'.join('public import ' + m for m in mods),
            meta_imports='\n'.join('meta import ' + m for m in mods),
            first=hm.lean_state(first_state), nstates=counts[0], nfam=counts[1],
-           nsingle=counts[2], chunks=chunks, digest_fac=digests[0], digest_red=digests[1])
+           nsingle=counts[2], chunks=chunks, digest_fac=digests[0], digest_red=digests[1],
+           cert=cert or prefix, check=check,
+           of_cert='' if cert in (None, prefix) else ' of `%s`' % cert)
 
 
-def write_lean_modules(directory, prefix, title, nverts, cert):
+def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None):
     """`--lean-prefix`: write `FamiliesNNN.lean` and `StatesNNN.lean` for the data files of
     `directory`, and `Resolution.lean`, so that Lake checks the files in parallel."""
     import re
@@ -1176,19 +1188,19 @@ def write_lean_modules(directory, prefix, title, nverts, cert):
         if m.group(1) == 'families':
             nfam += len(data['families'])
             names.append('Families%03d' % j)
-            texts[names[-1] + '.lean'] = lean_families_module(prefix, title, j,
-                                                             hm.file_digest(path))
+            texts[names[-1] + '.lean'] = lean_families_module(
+                prefix, title, j, hm.file_digest(path), cert_module)
         else:
             nsingle += len(data['states'])
             names.append('States%03d' % j)
-            texts[names[-1] + '.lean'] = hm.lean_states_module(prefix, title, j,
-                                                              hm.file_digest(path))
+            texts[names[-1] + '.lean'] = hm.lean_states_module(
+                prefix, title, j, hm.file_digest(path), cert_module)
     digests = [hm.file_digest(os.path.join(directory, name))
                for name in ('factorizations.json', 'reductions.json')]
     nred = sum(1 for d in cert.states[0] if d[0] == 'r')
     texts['Resolution.lean'] = lean_resolution_module(
         prefix, title, nverts, nred, cert.states[0], names,
-        (len(hm.all_states(cert.states[0])), nfam, nsingle), digests)
+        (len(hm.all_states(cert.states[0])), nfam, nsingle), digests, cert_module)
     for name, text in texts.items():
         for ln in text.split('\n'):
             assert len(ln) <= 100, 'line too long: ' + ln
@@ -1210,7 +1222,9 @@ def main():
                     'witnesses at its states instead (default: no limit)')
     ap.add_argument('--lean-prefix', help='with --json-dir: also write there the Lean modules '
                     'that check the data, one for each data file and `Resolution.lean`; the '
-                    'prefix is the module of the certificate, e.g. KLRW.Certificate.Sl5Omega2')
+                    'prefix is the module of the folder, e.g. KLRW.Certificate.Sl5Omega2')
+    ap.add_argument('--lean-cert', metavar='MODULE', help='with --lean-prefix: the Lean module '
+                    'of the certificate (`cert`, `check_cert`), if it is not the prefix')
     ap.add_argument('--modules-only', action='store_true', help='with --json-dir and '
                     '--lean-prefix: compute nothing, write the Lean modules for the data that '
                     'the folder already holds')
@@ -1246,7 +1260,8 @@ def main():
             cert = hm.Certificate(args.complex)
             nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
             write_lean_modules(args.json_dir, args.lean_prefix,
-                               args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert)
+                               args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
+                               args.lean_cert)
         return
     out = open(args.out, 'a') if args.out else None
 
