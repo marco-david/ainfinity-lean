@@ -66,11 +66,6 @@ lemma blk_wordPerm_apply {v : List (Fin (n - 1))}
     rw [wordPerm_cons, Equiv.Perm.mul_apply, blk_adjSwap_apply (hv k List.mem_cons_self),
       ih fun l hl => hv l (List.mem_cons_of_mem _ hl)]
 
-/-- The blocks are intervals: a position between two positions of a block is in the block. -/
-lemma blk_eq_of_le_of_le (hblk : Monotone blk) {a b c : Fin n} (hab : a ≤ b) (hbc : b ≤ c)
-    (hac : blk a = blk c) : blk b = blk a :=
-  le_antisymm (hac ▸ hblk hbc) (hblk hab)
-
 omit [PartialOrder α] in
 /-- A permutation that preserves the blocks and is increasing on each block is the identity. -/
 lemma eq_one_of_blocks {δ : Equiv.Perm (Fin n)} (hδb : ∀ p, blk (δ p) = blk p)
@@ -116,7 +111,7 @@ lemma inv_lt_inv_of_forall_isLeftAscent (hblk : Monotone blk) {σ : Equiv.Perm (
     let r : Fin n := ⟨p.val + d + 1, by omega⟩
     have hpr : p ≤ r := Fin.le_def.mpr (show p.val ≤ p.val + d + 1 by omega)
     have hrq : r ≤ q := Fin.le_def.mpr (show p.val + d + 1 ≤ q.val by omega)
-    have hbr := blk_eq_of_le_of_le hblk hpr hrq hb
+    have hbr := hblk.eq_of_ge_of_le hb hpr hrq
     exact (ih (Fin.lt_def.mpr (show p.val < p.val + d + 1 by omega)) hbr.symm rfl).trans
       (inv_lt_inv_of_succ hσ (show q.val = p.val + d + 1 + 1 by omega) (hbr.trans hb))
 
@@ -141,6 +136,18 @@ theorem exists_blocks_mul (hblk : Monotone blk) (π : Equiv.Perm (Fin n)) :
   · rw [Equiv.Perm.mul_apply, blk_adjSwap_apply hk, hβ]
 
 omit [PartialOrder α] in
+/-- If `δ` preserves the blocks and both `σ⁻¹` and `σ⁻¹ * δ` are increasing on each block, then so
+is `δ`. -/
+lemma lt_of_blocks_of_inv_mul {δ σ : Equiv.Perm (Fin n)} (hδb : ∀ p, blk (δ p) = blk p)
+    (hσ : ∀ p q, p < q → blk p = blk q → σ⁻¹ p < σ⁻¹ q)
+    (hσδ : ∀ p q, p < q → blk p = blk q → (σ⁻¹ * δ) p < (σ⁻¹ * δ) q) {p q : Fin n}
+    (hpq : p < q) (hb : blk p = blk q) : δ p < δ q := by
+  rcases lt_trichotomy (δ p) (δ q) with h | h | h
+  · exact h
+  · exact absurd (δ.injective h) hpq.ne
+  · exact absurd (hσδ p q hpq hb) (lt_asymm (hσ _ _ h (by rw [hδb, hδb, hb])))
+
+omit [PartialOrder α] in
 /-- **Uniqueness of the factorization.** -/
 theorem eq_of_mul_eq_mul_of_blocks {β σ β' σ' : Equiv.Perm (Fin n)} (h : β * σ = β' * σ')
     (hβ : ∀ p, blk (β p) = blk p) (hσ : ∀ p q, p < q → blk p = blk q → σ⁻¹ p < σ⁻¹ q)
@@ -151,14 +158,8 @@ theorem eq_of_mul_eq_mul_of_blocks {β σ β' σ' : Equiv.Perm (Fin n)} (h : β 
   have he : σ'⁻¹ = σ⁻¹ * (β⁻¹ * β') := by
     rw [show σ' = β'⁻¹ * β * σ by rw [mul_assoc, h, ← mul_assoc, inv_mul_cancel, one_mul],
       mul_inv_rev, mul_inv_rev, inv_inv]
-  have hδ : β⁻¹ * β' = 1 := eq_one_of_blocks hδb fun p q hpq hb => by
-    have hb' : blk ((β⁻¹ * β') q) = blk ((β⁻¹ * β') p) := by rw [hδb, hδb, hb]
-    have h₁ := hσ' p q hpq hb
-    rw [he, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply] at h₁
-    rcases lt_trichotomy ((β⁻¹ * β') p) ((β⁻¹ * β') q) with h₂ | h₂ | h₂
-    · exact h₂
-    · exact absurd ((β⁻¹ * β').injective h₂) hpq.ne
-    · exact absurd h₁ (lt_asymm (hσ _ _ h₂ hb'))
+  rw [he] at hσ'
+  have hδ : β⁻¹ * β' = 1 := eq_one_of_blocks hδb fun _ _ => lt_of_blocks_of_inv_mul hδb hσ hσ'
   have hββ' : β = β' := by rw [← mul_inv_cancel_left β β', hδ, mul_one]
   exact ⟨hββ', mul_left_cancel (h.trans (by rw [hββ']))⟩
 
@@ -201,6 +202,17 @@ end Factors
 
 /-! ## Words -/
 
+/-- If the positions `j` and `m` are in the same block, every crossing of the cycle word
+`cycleWord j m` crosses two positions of this block. -/
+lemma blk_adjLeft_eq_of_mem_cycleWord (hblk : Monotone blk) {j m : ℕ} {x y : Fin n}
+    (hx : x.val = j) (hy : y.val = m) (hxy : blk x = blk y) {k : Fin (n - 1)}
+    (hk : k ∈ (cycleWord j m : List (Fin (n - 1)))) : blk (adjLeft k) = blk (adjRight k) := by
+  have := mem_cycleWord.mp hk
+  rw [hblk.eq_of_ge_of_le hxy (i := adjLeft k) (Fin.le_def.mpr (by rw [val_adjLeft]; omega))
+      (Fin.le_def.mpr (by rw [val_adjLeft]; omega)),
+    hblk.eq_of_ge_of_le hxy (i := adjRight k) (Fin.le_def.mpr (by rw [val_adjRight]; omega))
+      (Fin.le_def.mpr (by rw [val_adjRight]; omega))]
+
 /-- **The normal word of a permutation of the blocks stays inside the blocks.** If the
 permutation of a normal word preserves the blocks, each of its crossings crosses two strands of
 the same block. -/
@@ -213,17 +225,8 @@ theorem IsNormalWord.blk_adjLeft_eq_blk_adjRight {m : ℕ} {v : List (Fin (n - 1
     have hx : (wordPerm (cycleWord j m ++ w) ⟨m, hm⟩).val = j := by
       rw [wordPerm_append, Equiv.Perm.mul_apply, hw.wordPerm_apply_of_le (p := ⟨m, hm⟩) le_rfl,
         wordPerm_cycleWord, val_cyclePerm_apply hj hm]
-    have hcyc : ∀ k ∈ (cycleWord j m : List (Fin (n - 1))),
-        blk (adjLeft k) = blk (adjRight k) := fun k hk => by
-      have := mem_cycleWord.mp hk
-      have hxm := hβ ⟨m, hm⟩
-      have hxL : wordPerm (cycleWord j m ++ w) ⟨m, hm⟩ ≤ adjLeft k :=
-        Fin.le_def.mpr (by rw [hx, val_adjLeft]; exact this.1)
-      have hLm : adjLeft k ≤ ⟨m, hm⟩ := Fin.le_def.mpr (show k.val ≤ m by omega)
-      have hxR : wordPerm (cycleWord j m ++ w) ⟨m, hm⟩ ≤ adjRight k :=
-        Fin.le_def.mpr (by rw [hx, val_adjRight]; omega)
-      have hRm : adjRight k ≤ ⟨m, hm⟩ := Fin.le_def.mpr (show k.val + 1 ≤ m by omega)
-      rw [blk_eq_of_le_of_le hblk hxL hLm hxm, blk_eq_of_le_of_le hblk hxR hRm hxm]
+    have hcyc : ∀ k ∈ (cycleWord j m : List (Fin (n - 1))), blk (adjLeft k) = blk (adjRight k) :=
+      fun k hk => blk_adjLeft_eq_of_mem_cycleWord hblk hx rfl (hβ ⟨m, hm⟩) hk
     intro k hk
     rcases List.mem_append.mp hk with hk | hk
     · exact hcyc k hk
