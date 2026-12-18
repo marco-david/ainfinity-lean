@@ -415,11 +415,110 @@ The crossings of $u'$ cross strands of the same block, and those of $u$ strands 
 blocks: two strands of the same block keep their order under $u$. So no two strands cross twice.
 \end{proof}
 
-These are the words of the Mackey decomposition for a parabolic subalgebra: by the theorem, the
-diagrams $y^a \psi_u \psi_{u'} e_X$ are a basis whenever each permutation is written in this
-way. That every permutation factors uniquely as a shuffle after a permutation of the blocks, and
-the freeness of $e_Y A e_X$ over the subalgebra of the blocks that follows from it, are not
-formalized.
+These are the words of the Mackey decomposition for a parabolic subalgebra, with the blocks at
+the source of the words. For witnesses of exactness that are linear over the diagrams inside
+blocks at the state $Y$ (plan for ten strands, \S 6.2), the blocks are needed at the target, and
+the factorization of a permutation has to be shown to exist and to be unique.
+
+\begin{proposition}[Reduced words and inversions]
+\lean{KLRW.inversions, KLRW.isReducedWord_iff_card_inversions, KLRW.IsReducedWord.reverse,
+  KLRW.isReducedWord_append_iff, KLRW.isCrossable_iff_of_isReducedWord}
+\label{KLRW.isReducedWord_iff_card_inversions}
+\leanok
+\uses{KLRW.IsReducedWord}
+A word is reduced if and only if its length is the number of inversions of its permutation.
+Hence the reverse of a reduced word is reduced, and a word $u\, u'$ is reduced if and only if
+$u$ and $u'$ are and the numbers of inversions of their permutations add up to that of the
+product. A reduced word crosses exactly the pairs of strands that its permutation inverts, so
+whether it crosses two red strands only depends on its permutation.
+\end{proposition}
+\begin{proof}
+\leanok
+A crossing on top of a word adds one inversion if it crosses two strands that have not crossed
+yet, and removes one otherwise. A permutation and its inverse have the same number of
+inversions.
+\end{proof}
+
+\begin{proposition}[Normal words and permutations]
+\lean{KLRW.IsNormalWord.isReducedWord, KLRW.exists_isNormalWord_wordPerm_eq, KLRW.normalWord,
+  KLRW.normalWord_wordPerm}
+\label{KLRW.normalWord}
+\leanok
+\uses{KLRW.IsReducedWord, KLRW.exists_isNormalWord_sub_mem_lowerSpan}
+Normal words are reduced, and every permutation of the positions is the permutation of exactly
+one normal word: the normal words are the Lehmer codes of the permutations.
+\end{proposition}
+\begin{proof}
+\leanok
+A cycle word on top of a normal word on fewer strands moves one new strand across strands that
+it has not crossed. Conversely, let $\pi$ fix the positions above $m$ and send $m$ to $j$:
+without the cycle word from $m$ to $j$ on top, $\pi$ fixes the positions from $m$ on, and one
+argues by induction. Uniqueness was shown with
+Proposition~\ref{KLRW.exists_isNormalWord_sub_mem_lowerSpan}.
+\end{proof}
+
+\begin{proposition}[Permutations of blocks and shuffles]
+\lean{KLRW.exists_blocks_mul, KLRW.eq_of_mul_eq_mul_of_blocks, KLRW.blockFactor,
+  KLRW.shuffleFactor, KLRW.IsNormalWord.blk_adjLeft_eq_blk_adjRight,
+  KLRW.isReducedWord_append_of_target_blocks}
+\label{KLRW.exists_blocks_mul}
+\leanok
+\uses{KLRW.isReducedWord_iff_card_inversions, KLRW.normalWord,
+  KLRW.isReducedWord_append_of_blocks}
+Decompose the positions into consecutive blocks. Every permutation $\pi$ is $\beta \sigma$ for
+exactly one pair of a permutation $\beta$ that preserves every block and a permutation $\sigma$
+whose inverse is increasing on each block: $\sigma$ is a shuffle that brings the strands into
+the blocks without changing their order inside a block, and $\beta$ then permutes the strands
+of each block. The normal word of $\beta$ only crosses strands of the same block, and a reduced
+word of $\beta$ on top of a reduced word of $\sigma$ is reduced.
+\end{proposition}
+\begin{proof}
+\leanok
+Existence is by induction on the number of inversions: if $\pi^{-1}$ is not increasing on a
+block, then some crossing $s_k$ inside a block is not a left ascent of $\pi$, and $s_k \pi$ has
+one inversion less. For uniqueness, a permutation that preserves the blocks and is increasing on
+each of them is the identity. The last statement is
+Proposition~\ref{KLRW.isReducedWord_append_of_blocks} for the reversed words.
+\end{proof}
+
+\begin{theorem}[Block form of the reflected basis]
+\lean{KLRW.blockBasis, KLRW.coe_blockBasis, KLRW.blk_adjLeft_eq_of_mem_normalWord_blockFactor}
+\label{KLRW.blockBasis}
+\leanok
+\uses{KLRW.coreducedBasis, KLRW.exists_blocks_mul}
+Decompose the positions of $Y$ into consecutive blocks. For a normal word $v$ from $X$ to $Y$
+write $\pi_v = \beta \sigma$ as above, with normal words $b$ of $\beta$ and $s$ of $\sigma$. The
+diagrams from $Y$ to $X$ with the dots at $Y$ first, then the crossings of $b$, all inside the
+blocks of $Y$, then the crossings of the shuffle $s$, are a basis of the morphisms from $Y$ to
+$X$.
+\end{theorem}
+\begin{proof}
+\leanok
+This is the reflected basis for the reduced words $b\, s$.
+\end{proof}
+
+\begin{proposition}[Reindexing by shuffles]
+\lean{KLRW.shuffleSet, KLRW.blockIndexSet, KLRW.normalIndexSetEquivBlocks}
+\label{KLRW.normalIndexSetEquivBlocks}
+\leanok
+\uses{KLRW.blockBasis}
+The indices $(a, v)$ of this basis correspond bijectively to the pairs of a shuffle $\sigma$
+whose normal word crosses no two red strands of $X$, and an index $(a, b)$ of the basis of
+normal words from $X_\sigma$ to $Y$ whose permutation preserves the blocks; here $X_\sigma$ is
+the object that $\sigma$ makes from $X$.
+\end{proposition}
+\begin{proof}
+\leanok
+By the uniqueness of the factorization. The word $b\, s$ crosses no two red strands exactly if
+$s$ does not, from $X$, and $b$ does not, from $X_\sigma$: for reduced words this only depends
+on the inversions.
+\end{proof}
+
+So for each shuffle $\sigma$ the basis elements with this shuffle are indexed like a basis of
+the diagrams inside the blocks from $Y$ to $X_\sigma$. The subalgebra of the diagrams inside
+the blocks, the factorization of a basis element as the product of such a diagram and of the
+diagram of $\sigma$, and the freeness of the morphisms from $Y$ to $X$ over this subalgebra
+that follows, are not formalized.
 
 \section{What is not formalized yet}
 

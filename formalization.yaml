@@ -151,7 +151,10 @@ status:
     in its proof, and the reflection anti-involution of the KLRW algebra. The basis
     theorem also holds for every other choice of reduced words, one for each
     permutation: the change from the normal words is unitriangular for the number
-    of crossings.
+    of crossings. In particular, for a decomposition of the positions into blocks,
+    the diagrams that are a word inside the blocks followed by a shuffle are a
+    basis (every permutation is uniquely a permutation of the blocks times a
+    shuffle).
     Also complete: certificates of projective resolutions. The complex of a checked
     certificate is a complex of projective left modules over the KLRW algebra A; it
     is exact where the complexes of morphisms from all objects are, which is

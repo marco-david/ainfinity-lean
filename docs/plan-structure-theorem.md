@@ -154,8 +154,11 @@ that §5.3 uses. The files are `KLRW/PolynomialRep/` and `KLRW/Basis/`; the blue
 Since 2026-12-18 the theorem also holds for any other choice of reduced words, one for each
 permutation (`KLRW.reducedBasis`, and `KLRW.coreducedBasis` with the dots at the source;
 `KLRW/Basis/ReducedBasis.lean`): a reduced word is the normal word with the same permutation
-up to diagrams with fewer crossings. It is the basis statement that witnesses for families of
-states need (`docs/plan-ten-strands.md`, §6.2).
+up to diagrams with fewer crossings. From it follows the basis that witnesses for families of
+states need (`docs/plan-ten-strands.md`, §6.2): for a decomposition of the positions of `Y`
+into blocks, the diagrams with dots at `Y`, then a word inside the blocks, then a shuffle
+(`KLRW.blockBasis`, `KLRW/Basis/BlockBasis.lean`), since every permutation is in exactly one
+way a permutation of the blocks times a shuffle (`KLRW/Basis/BlockFactor.lean`).
 
 ### 5.3 The criterion, state by state (as implemented)
 

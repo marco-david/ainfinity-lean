@@ -34,8 +34,9 @@ and is marked as one.
   times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
   has about 50 times less work, but the prototype's solve is slower than the present one. In
   Lean the format needed a new basis statement, which is now proved: the basis theorem for
-  any choice of reduced words (`KLRW.reducedBasis`). The subalgebra, the soundness proof
-  and the checker are not built.
+  any choice of reduced words (`KLRW.reducedBasis`), and from it the basis of diagrams
+  inside blocks followed by a shuffle (`KLRW.blockBasis`). The subalgebra, the soundness
+  proof and the checker are not built.
 * **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
@@ -429,9 +430,18 @@ witness is not measured.
    word with the same permutation by diagrams with fewer crossings, with coefficient 1
    (`KLRW/Basis/WordChange.lean`), and such a change of basis is again a basis
    (`Module.Basis.unitriangular`). `KLRW.isReducedWord_append_of_blocks` shows that a
-   shuffle on top of a permutation of the blocks is such a word. Not done: that every
-   permutation factors in exactly one way as a shuffle after a permutation of the blocks,
-   with reduced words for both (combinatorics of permutations, size S to M), and the
+   shuffle on top of a permutation of the blocks is such a word. **The combinatorics is done
+   too (2026-12-18):** every permutation factors in exactly one way as a permutation of the
+   blocks times a shuffle (`KLRW.exists_blocks_mul`, `KLRW.eq_of_mul_eq_mul_of_blocks`, in
+   `KLRW/Basis/BlockFactor.lean`), with the blocks at the target of the words, where the
+   subalgebra acts; `KLRW.blockBasis` (`KLRW/Basis/BlockBasis.lean`) is the resulting basis
+   of the morphisms from `Y`: dots at `Y`, then a normal word inside the blocks of `Y`, then
+   the normal word of a shuffle. `KLRW.normalIndexSetEquivBlocks`
+   (`KLRW/Basis/BlockIndex.lean`) reindexes it by the shuffle and a basis index of the
+   diagrams inside the blocks. On the way: a word is reduced exactly if its length is the
+   number of inversions of its permutation, and the normal words are in bijection with the
+   permutations (`KLRW/Basis/Inversions.lean`, `LehmerCode.lean`). Not done: a basis element
+   as the product of a diagram inside the blocks and the diagram of the shuffle, and the
    statement in terms of `B`, which is item 1.
 3. Soundness: a `B`-linear homotopy that is checked on the generators contracts the complex
    at every state of the family. Size M. The summands `A g` with an idempotent `g` need
