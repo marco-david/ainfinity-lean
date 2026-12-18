@@ -515,10 +515,109 @@ on the inversions.
 \end{proof}
 
 So for each shuffle $\sigma$ the basis elements with this shuffle are indexed like a basis of
-the diagrams inside the blocks from $Y$ to $X_\sigma$. The subalgebra of the diagrams inside
-the blocks, the factorization of a basis element as the product of such a diagram and of the
-diagram of $\sigma$, and the freeness of the morphisms from $Y$ to $X$ over this subalgebra
-that follows, are not formalized.
+the diagrams inside the blocks from $Y$ to $X_\sigma$. The next statements make this precise.
+
+\section{Diagrams inside the blocks}
+
+Decompose the positions into consecutive blocks. A word is \emph{inside the blocks} if each of
+its crossings crosses two positions of the same block; the dots are free.
+
+\begin{definition}[Diagrams inside the blocks]
+\lean{KLRW.IsBlockWord, KLRW.blockHom, KLRW.blockHom_le_klrwHom, KLRW.idemMorph_mem_blockHom}
+\label{KLRW.blockHom}
+\leanok
+For objects $Y$ and $Z$, the \emph{diagrams inside the blocks} from $Y$ to $Z$ are the span of
+the words inside the blocks from $Y$ to $Z$. They are morphisms from $Y$ to $Z$, and the
+idempotent $e_Y$ is one of them.
+\end{definition}
+
+\begin{proposition}[Closure under composition]
+\lean{KLRW.mul_mem_blockHom}
+\label{KLRW.mul_mem_blockHom}
+\leanok
+\uses{KLRW.blockHom}
+The composition of a diagram inside the blocks from $Y$ to $Z$ and one from $Z$ to $W$ is a
+diagram inside the blocks from $Y$ to $W$.
+\end{proposition}
+\begin{proof}
+\leanok
+The concatenation of two words inside the blocks is a word inside the blocks.
+\end{proof}
+
+\begin{theorem}[Spanning relative to a set of crossings]
+\lean{KLRW.CrossingsIn, KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn}
+\label{KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn}
+\leanok
+\uses{KLRW.klrwHom_eq_span_normalMorph}
+Let $K$ be a set of positions of crossings. Every word whose crossings are at positions in $K$
+is a combination of the elements $y^a \psi_v e_X$ with $v$ a normal word whose letters are in
+$K$.
+\end{theorem}
+\begin{proof}
+\leanok
+This is the proof of Theorem~\ref{KLRW.klrwHom_eq_span_normalMorph}, with $K$ carried along. The
+right-hand sides of the local rules have no crossings or the crossings of the left-hand side. A
+crossing that extends a cycle word adds its own letter. A crossing that passes a cycle word with
+a braid relation becomes the crossing one position to the left, which is a letter of the cycle
+word. So no step leaves $K$.
+\end{proof}
+
+\begin{theorem}[Normal forms inside the blocks]
+\lean{KLRW.blockHom_eq_span_conormalMorph, KLRW.conormalMorph_mem_blockHom}
+\label{KLRW.blockHom_eq_span_conormalMorph}
+\leanok
+\uses{KLRW.blockHom, KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn,
+  KLRW.normalIndexSetEquivBlocks}
+The diagrams inside the blocks from $Y$ to $Z$ are spanned by the diagrams with dots at $Y$
+followed by the reflected crossings of a normal word $b$ from $Z$ to $Y$ whose permutation
+preserves the blocks.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Theorem~\ref{KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn} to the reflection of a
+word inside the blocks, with $K$ the crossings inside the blocks, and reflect back. A normal
+word with letters in $K$ has a permutation that preserves the blocks.
+\end{proof}
+
+\begin{theorem}[Diagrams inside the blocks, then a shuffle]
+\lean{KLRW.shuffleSource, KLRW.shuffleMorph, KLRW.shuffleMorph_mem_klrwHom,
+  KLRW.shuffleMorph_mul_conormalMorph, KLRW.klrwHom_le_span_shuffleMorph_mul}
+\label{KLRW.shuffleMorph_mul_conormalMorph}
+\leanok
+\uses{KLRW.blockBasis, KLRW.normalIndexSetEquivBlocks, KLRW.blockHom_eq_span_conormalMorph}
+For a shuffle $\sigma$ into $X$ let $\psi_\sigma$ be its diagram, from $X_\sigma$ to $X$. The
+element of the block basis with the shuffle $\sigma$ and the index $(a, b)$ is the diagram
+$y^a \psi_b$ inside the blocks, from $Y$ to $X_\sigma$, followed by $\psi_\sigma$. So the
+products of a diagram in normal form inside the blocks and the diagram of a shuffle are a basis
+of the morphisms from $Y$ to $X$.
+\end{theorem}
+\begin{proof}
+\leanok
+The word of the basis element is the normal word of the block factor followed by the normal word
+of the shuffle factor of $\beta \sigma$, and these factors are $\beta$ and $\sigma$ by
+uniqueness.
+\end{proof}
+
+\begin{theorem}[Extension from the shuffles]
+\lean{KLRW.exists_linearMap_of_shuffles, KLRW.linearMap_apply_eq_of_mem_blockHom}
+\label{KLRW.exists_linearMap_of_shuffles}
+\leanok
+\uses{KLRW.shuffleMorph_mul_conormalMorph, KLRW.mul_mem_blockHom}
+Let the morphisms from $Y$ to the objects $Z$ act on modules $N_Z$, with values in $N_Y$, and
+choose an element $f_\sigma$ of $N_{X_\sigma}$ for every shuffle $\sigma$ into $X$. Then there
+is a linear map $E$ from the morphisms from $Y$ to $X$ to $N_Y$ with
+$E(\psi_\sigma u) = u \cdot f_\sigma$ for every shuffle $\sigma$ and every diagram $u$ inside
+the blocks from $Y$ to $X_\sigma$.
+\end{theorem}
+\begin{proof}
+\leanok
+Define $E$ on the basis of Theorem~\ref{KLRW.shuffleMorph_mul_conormalMorph}. Both sides of the
+equation are linear in $u$ and agree on the diagrams in normal form inside the blocks, which
+span the diagrams inside the blocks.
+\end{proof}
+
+This is the form in which Chapter~9 uses the block basis: a contracting homotopy for all states
+with the same strands in each block is given by its values on the shuffles.
 
 \section{What is not formalized yet}
 
