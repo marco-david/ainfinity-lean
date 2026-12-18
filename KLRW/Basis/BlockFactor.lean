@@ -25,8 +25,9 @@ reduced, and the normal word of `β` only crosses strands inside a block.
 
 * `KLRW.exists_blocks_mul`, `KLRW.eq_of_mul_eq_mul_of_blocks`: existence and uniqueness of the
   factorization.
-* `KLRW.IsNormalWord.blk_adjLeft_eq_blk_adjRight`, `KLRW.blk_adjLeft_eq_of_mem_normalWord`: the
-  normal word of a permutation that preserves the blocks only crosses strands inside a block.
+* `KLRW.IsNormalWord.blk_adjLeft_eq_blk_adjRight`, `KLRW.blk_adjLeft_eq_of_mem_normalWord`,
+  `KLRW.blk_adjLeft_eq_of_mem_normalWord_blockFactor`: the normal word of a permutation that
+  preserves the blocks only crosses strands inside a block.
 * `KLRW.isReducedWord_append_of_target_blocks`: a reduced word of `β` on top of a reduced word of
   `σ` is reduced.
 -/
@@ -236,6 +237,12 @@ block. -/
 lemma blk_adjLeft_eq_of_mem_normalWord (hblk : Monotone blk) {β : Equiv.Perm (Fin n)}
     (hβ : ∀ p, blk (β p) = blk p) : ∀ k ∈ normalWord β, blk (adjLeft k) = blk (adjRight k) :=
   (isNormalWord_normalWord β).blk_adjLeft_eq_blk_adjRight hblk (by simpa using hβ)
+
+/-- The crossings of the normal word of the block factor of `π` are inside the blocks. -/
+lemma blk_adjLeft_eq_of_mem_normalWord_blockFactor (hblk : Monotone blk)
+    (π : Equiv.Perm (Fin n)) :
+    ∀ k ∈ normalWord (blockFactor hblk π), blk (adjLeft k) = blk (adjRight k) :=
+  blk_adjLeft_eq_of_mem_normalWord hblk (blk_blockFactor_apply hblk π)
 
 /-- **Permutations of the blocks on top of shuffles are reduced.** A reduced word `b` of a
 permutation that preserves the blocks, on top of a reduced word `s` of a permutation `σ` with
