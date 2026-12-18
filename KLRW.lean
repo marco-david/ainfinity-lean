@@ -21,6 +21,8 @@ import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.Export
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
+import KLRW.Certificate.HomotopyModDots
+import KLRW.Certificate.HomotopyModDotsSoundness
 import KLRW.Certificate.HomotopySoundness
 import KLRW.Certificate.IdempotentSumComplex
 import KLRW.Certificate.Json
@@ -52,6 +54,7 @@ import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.ModuleComplex
+import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
 import KLRW.Grading.BaseChange

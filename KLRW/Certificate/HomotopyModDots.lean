@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+public import KLRW.Certificate.Homotopy
+
+/-! # Raw certificates of contracting homotopies modulo the dots
+
+`KLRW/Certificate/Homotopy.lean` checks a contracting homotopy `h` of the complex `M` of
+morphisms from a state `Y` into the complex of a certificate, given by its values on the basis
+elements $ψ_{\bar v}$ without dots. This file checks a smaller kind of data: a contracting
+homotopy *modulo the dots*.
+
+Let `𝔪M ⊆ M` be the span of the families with a dot at `Y` in front, `y_p · z`. The differential
+`D` and the idempotent `G` commute with the dots, so they preserve `𝔪M`, and `M / 𝔪M` is free
+on the basis elements $ψ_{\bar v}$ without dots. A contracting homotopy modulo the dots gives,
+for each of them, the dot-free parts of `h (ψ_{\bar v})` and of `D (ψ_{\bar v})`; these are
+typically much shorter than the full expansions. It is a contracting homotopy of `M / 𝔪M`, and
+lifts to one of `M` for graded reasons: the error is a map that raises the number of dots and
+preserves the `q`-degree, hence is nilpotent (`KLRW/Certificate/HomotopyModDotsSoundness.lean`).
+The grading is essential: the complex `R → R`, `1 ↦ 1 + y`, is contractible modulo `y` and not
+exact.
+
+## The data
+
+The data is a `KLRW.Certificate.RawStateHomotopy`, with empty defects, whose terms are meant to
+have no dots (`RawStateHomotopy.ofCompactModDots`): for each summand `a` and each normal word `v`
+from the state of `a` to `Y`, the expansions `image` (of `h (ψ_{\bar v})`) and `boundary` (of
+`D (ψ_{\bar v})`), modulo `𝔪M`. Terms with dots are allowed and handled correctly; they are
+just not needed.
+
+## The check
+
+`checkEntryModDots` tests, for the entry of the basis element `b = ψ_{\bar v}` at the summand `a`:
+
+1. the terms of the image and of the boundary are multiples of basis elements, and the defect
+   is empty;
+2. every term of the image has the weight of `b` (`termWeight`): the `q`-degree of its basis
+   element plus the grading shift and the homological degree of its summand
+   (`RawCertificate.weightShift`). The differential preserves this weight;
+3. `D b - boundary` is zero modulo the dots (`RawVec.isZeroModDots`);
+4. `D (image) + h (boundary) - G b` is zero modulo the dots, where `D (image)` and
+   `h (boundary)` are computed from the entries as in `checkEntry` (`dotsExtendTerms`).
+
+A raw family is *zero modulo the dots* if, after straightening each component, every term either
+has coefficient `0` or is a raw word that starts at `Y` with a dot at a black position of `Y`:
+its first-applied generator, the last one of its list, is such a dot (`startsWithDot`). Such a
+word is `y_p` followed by the rest, and lies in `𝔪M` whatever the rest is. This is sound
+whatever the straightening returns; terms that merely contain a dot elsewhere are not dropped.
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate
+
+open KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ}
+
+/-- The weight shift of the summand with index `c` of a certificate: its grading shift plus its
+homological degree, or `0` if there is no such summand. The differential preserves the
+`q`-degree of a morphism into the summand `c` plus `weightShift c`. -/
+def RawCertificate.weightShift (cert : RawCertificate S V numRed) (c : ℕ) : ℤ :=
+  match cert.summands[c]? with
+  | some s => s.offset + s.hdeg
+  | none => 0
+
+section Check
+
+variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+
+/-- The weight of the basis element $ψ_{\bar w}\, y^{dots}$ of the term `t` of an expansion of a
+family of morphisms from the state `st`: its `q`-degree plus the weight shift of its summand. -/
+def termWeight (P : KLRWStructure Γ numRed) (cert : RawCertificate S V numRed)
+    (st : List (StrandData V numRed)) (t : RawBoundaryTerm S) : ℤ :=
+  (conormalWord st t.dots t.word).degree P + cert.weightShift t.tgt
+
+/-- Whether the raw word `w` starts at the state `st` with a dot at a black position of `st`:
+its first-applied generator (the last one of its list) is such a dot. -/
+def startsWithDot (st : List (StrandData V numRed)) (w : RawWord V numRed) : Bool :=
+  w.src == st &&
+    match w.gens.getLast? with
+    | some (.dot p) => p < st.length && !isRedAt st p
+    | _ => false
+
+variable [Fintype V] [CommRing S] [DecidableEq S]
+
+/-- Whether the raw family `x` of morphisms from the state `st` is zero modulo the dots at `st`:
+after straightening each component, every term has coefficient `0` or starts at `st` with a dot
+at a black position (`startsWithDot`). -/
+def RawVec.isZeroModDots (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+    (st : List (StrandData V numRed)) (x : RawVec S V numRed) : Bool :=
+  (x.map (·.1)).dedup.all fun c =>
+    (normalize θ P fuel (x.component c)).all fun t => t.1 = 0 || startsWithDot st t.2
+
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+
+/-- The check of one entry of a homotopy modulo the dots, with the table `tbl` of straightened
+basis elements: the image and the boundary are combinations of basis elements, the defect is
+empty, every term of the image has the weight of the basis element of the entry, the boundary
+is the differential of the basis element modulo the dots, and `D (image) + h (boundary)` is the
+basis element composed with the idempotent of its summand modulo the dots. Here `D (image)` is
+computed from the boundaries of the entries, as in `checkEntry`. -/
+def checkEntryModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
+    (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
+  let b : RawVec S V numRed := [(e.src, straightAt θ P fuel tbl hom.state e.word)]
+  let wt := termWeight P cert hom.state ⟨e.src, 1, [], e.word⟩
+  e.image.all (checkBoundaryTerm cert hom.state) && e.defect.isEmpty &&
+    e.boundary.all (checkBoundaryTerm cert hom.state) &&
+    e.image.all (fun t => termWeight P cert hom.state t = wt) &&
+    RawVec.isZeroModDots θ P fuel hom.state
+      ((RawVec.applyD cert b).sub (termsVec θ P fuel tbl hom.state e.boundary)) &&
+    RawVec.isZeroModDots θ P fuel hom.state
+      ((termsVec θ P fuel tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
+        dotsExtendTerms hom.imageTerms e.boundary))).sub (RawVec.applyIdem cert b))
+
+/-- The check of a homotopy modulo the dots at a state with the table `tbl` of straightened
+basis elements: for every summand and every word of the basis of the morphisms from the state to
+the summand there is an entry that passes `checkEntryModDots`. -/
+def checkEntriesModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
+    (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) : Bool :=
+  (List.range cert.summands.length).all fun a =>
+    match cert.summands[a]? with
+    | some s =>
+      (basisWords s.state hom.state).all fun v =>
+        match hom.entry? a v with
+        | some e => checkEntryModDots θ P fuel cert hom tbl e
+        | none => false
+    | none => false
+
+/-- The check of a homotopy modulo the dots at a state: the state is an object, and for every
+summand and every word of the basis of the morphisms from the state to the summand there is an
+entry that passes `checkEntryModDots`. The basis elements of the entries are straightened once,
+in `straightTable`. -/
+def checkStateHomotopyModDots (cert : RawCertificate S V numRed)
+    (hom : RawStateHomotopy S V numRed) : Bool :=
+  RawState.isValid P hom.state && checkEntriesModDots θ P fuel cert hom
+    (straightTable θ P fuel hom.state (hom.entries.map (·.word)))
+
+end Check
+
+/-- Build the data of a contracting homotopy modulo the dots at the state `st` from compact
+data: for each basis element without dots, `(src, word, image, boundary)`, where the image and
+the boundary are expansions modulo the dots, with terms `(tgt, coeff, word)` without dots. All
+defects are empty. -/
+def RawStateHomotopy.ofCompactModDots (st : List (StrandData V numRed))
+    (entries : List (ℕ × List ℕ × List (ℕ × S × List ℕ) × List (ℕ × S × List ℕ))) :
+    RawStateHomotopy S V numRed where
+  state := st
+  entries := entries.map fun e =>
+    { src := e.1
+      word := e.2.1
+      image := e.2.2.1.map fun t => ⟨t.1, t.2.1, [], t.2.2⟩
+      boundary := e.2.2.2.map fun t => ⟨t.1, t.2.1, [], t.2.2⟩
+      defect := [] }
+
+end KLRW.Certificate
