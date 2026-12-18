@@ -25,8 +25,9 @@ and is marked as one.
   and Lean proves `exists_projectiveResolution` over `ℤ` and over every commutative ring.
   The data is in `data/sl8_omega1.tar.xz` (10 MB).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
-  the data of a witness by 16 to 20 (measured at 8 strands) and needs one lemma in Lean, of
-  size M. One witness for a family of states, linear over a subalgebra, has 53 times fewer
+  the data of the witnesses by 6, or by 21 if Lean computes the boundary modulo the dots
+  itself (measured on `sl₅ ω₂`); the solver writes this form, and the Lean check for it, of
+  size M, is being built. One witness for a family of states, linear over a subalgebra, has 53 times fewer
   rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
   (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
   for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
@@ -271,7 +272,7 @@ then `sl₆ ω₂`.
 ## 6. Stage B: smaller witnesses
 
 Two changes of the format of the witnesses, independent of each other. Both were counted or
-measured on 2026-12-17; neither is built in Lean.
+measured on 2026-12-17; the Lean side of both was begun on 2026-12-18.
 
 ### 6.1 The homotopy modulo the dots
 
@@ -282,20 +283,35 @@ rank, a contraction `h₀` is found by small integer solves, and it is lifted to
 certificate stores `h` and its boundary. It could store `h₀` alone: if Lean knows that
 `D₀ h₀ + h₀ D₀ = G₀` modulo the dots, the series gives the contraction.
 
-*Measured* at two states of `sl₅ ω₂` (basis 2768): `h₀` has 3894 and 2798 terms, `h` has 20 408
-and 10 901, and the boundary that is stored next to `h` has 43 679 and 45 548. So the data of
-a witness shrinks by a factor of 16 to 20, to between one and two terms for each basis
-element. The solver spends its time on the differential at the state (20 to 30 s), not on the
-solve (0.1 s) or the lift (0.5 s). The Lean check would compute each composite of a basis
-element with the differential once, drop the terms with a dot, and multiply integer matrices;
-today it also straightens the composites of every term of `h`. How much time this saves in
-Lean is not measured.
+*Measured* on the 142 stored homotopies of `sl₅ ω₂`: of the 2 607 637 terms of the
+homotopies, 420 401 have no dots, and of the 6 405 185 terms of the boundaries that are stored
+next to them, 1 064 057. The terms without dots of a contracting homotopy that commutes with
+the dots are a contraction modulo the dots, so nothing new has to be computed. The data
+shrinks by a factor of 6 if the boundary modulo the dots is stored, and by 21 if it is not
+(3.5 and 13 for `sl₄ ω₂`). The solver spends its time on the differential at the state (20
+to 30 s), not on the solve (0.1 s) or the lift (0.5 s).
 
-*What it needs in Lean:* the statement that a contraction modulo the dots lifts (the
-perturbation series ends because every step adds a dot and the degree is fixed), on top of
-the freeness over `R` that the present soundness proof uses. Size M. It needs no new basis
-theorem and helps every case, so I would do it first: at 10 strands the data of `sl₆ ω₂`
-would be about 3 GB and not 49 GB.
+*How Lean can check it* (corrected on 2026-12-18; an earlier version said that Lean would
+read the boundary modulo the dots off the normal form of a composite). The normalizer of
+`KLRW/Straightening/` is only proved to preserve the value of an element: nothing is proved
+about the shape of its output, and its reduced words are not those of the basis theorem. So
+Lean cannot read coordinates off its output. It can test a claim modulo the dots: straighten
+the difference of the two sides, drop every term that begins with a dot at the state, and
+test that nothing is left. So either the witness stores the boundary modulo the dots (factor
+6), or Lean computes a candidate for it, by reducing the straightened boundary against the
+straightened basis elements, and tests the candidate (factor 21); the soundness proof is the
+same for both. The check must also test that the homotopy preserves the internal degree.
+This is not a formality: the complex `R → R`, `1 ↦ 1 + y`, is contractible modulo `y` and not
+exact. With the degrees, the error of the lift raises the number of dots and lowers the
+degree of the basis element, so it is nilpotent and the series is finite.
+
+*What it needs in Lean:* the check as above, the statement that such a contraction lifts
+(the grading of the KLRW algebra, `KLRW/Grading/`, and that the basis elements are
+homogeneous), and a third kind of witness next to the homotopy and the comparison. Size M.
+It needs no new basis theorem and helps every case, so it comes first: at 10 strands the
+data of `sl₆ ω₂` would be 8 GB with the boundary stored, or about 2.5 GB without it, and
+not 49 GB. The solver writes this form with `--mod-dots` (`scripts/klrw_homotopy.py`), and
+converts stored witnesses to it. The Lean side is being built (2026-12-18).
 
 ### 6.2 One witness for a family of states
 
@@ -489,8 +505,9 @@ become cases for one machine with many cores, not for a cluster.
 ## 8. Decisions for you
 
 1. **Is a case with 10 strands worth about 700 CPU-hours and a larger machine now?** Or
-   should the format of §6.1 come first, which makes the data 16 to 20 times smaller and
-   probably the Lean check faster? I would do §6.1 first.
+   should the format of §6.1 come first, which makes the data 6 to 21 times smaller and
+   probably the Lean check faster? I would do §6.1 first. (You asked for both formats on
+   2026-12-18: the Lean check of §6.1 and the basis statement of §6.2 are being built.)
 2. **The family witnesses of §6.2** decide whether cases with 11 and 12 strands, and in the
    end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
    Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over

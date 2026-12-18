@@ -40,6 +40,14 @@ no timings).  `--summary` writes everything except the data.  A coefficient `coe
 `factorizations.json` and `reductions.json` below) is a JSON integer if it is an integer, and
 otherwise the array `[p, q]` for the rational number `p / q` in lowest terms, `q > 1`.
 
+`--mod-dots` writes a contracting homotopy modulo the dots: kind `"homotopy_mod_dots"`, with
+the same entries `[src, word, image, boundary]`, but of the images and boundaries only the terms
+without dots, as `[tgt, coeff, word]`.  This is a contraction of the complex modulo the dots at
+the state, which lifts to a contraction of the complex because it preserves the internal
+degree; the files are several times smaller (6 times for `sl5`, `omega2`).  Comparisons are
+written as before.  With `--modules-only`, `--mod-dots` first rewrites the data files that DIR
+holds in this form (the homotopies of an earlier run need not be computed again).
+
 At a state where no contracting homotopy exists (a cup state), the script builds instead a
 comparison with the Koszul complex K of the dots (`KLRW/Certificate/Koszul.lean`): chain maps
 g : K -> Q and p : Q -> K and h with D h + h D + g p = G, and asserts the three identities in
@@ -1967,14 +1975,34 @@ def run_state(cert, y, validate=False, homology=False, echelon=False):
 DATA_KEYS = ('entries', 'lift', 'proj')
 
 
-def data_state(res):
-    """The state object for the data files: no timings."""
+def mod_dots_state(res):
+    """The state object of a contracting homotopy, written modulo the dots (`--mod-dots`): kind
+    `"homotopy_mod_dots"`, and of the images and boundaries only the terms without dots, as
+    `[tgt, coeff, word]`.  A contracting homotopy commutes with the dots at the state, so these
+    terms are a contraction of the complex modulo the dots; they are homogeneous because the
+    homotopy is.  Other state objects are returned unchanged."""
+    if res.get('kind') != 'homotopy':
+        return res
+
+    def drop(ts):
+        return [[b, c, w] for b, c, d, w in ts if not d]
+
+    ents = [[a, v, drop(im), drop(bd)] for a, v, im, bd in res['entries']]
+    return dict(res, kind='homotopy_mod_dots', entries=ents,
+                num_terms=sum(len(e[2]) + len(e[3]) for e in ents))
+
+
+def data_state(res, mod_dots=False):
+    """The state object for the data files: no timings.  With `mod_dots`, a contracting
+    homotopy is written modulo the dots (`mod_dots_state`)."""
+    if mod_dots:
+        res = mod_dots_state(res)
     return {k: v for k, v in res.items() if k != 'seconds'}
 
 
-def write_json(path, source, results):
+def write_json(path, source, results, mod_dots=False):
     with open(path, 'w') as f:
-        json.dump(dict(source=source, states=[data_state(r) for r in results]), f,
+        json.dump(dict(source=source, states=[data_state(r, mod_dots) for r in results]), f,
                   separators=(',', ':'), sort_keys=True)
         f.write('\n')
 
@@ -2138,6 +2166,10 @@ def lean_modules_only(ap, args, cert):
     if not (args.json_dir and args.lean_prefix):
         ap.error('--modules-only needs --json-dir and --lean-prefix')
     names = sorted(n for n in os.listdir(args.json_dir) if re.fullmatch(r'states_\d{3}\.json', n))
+    if args.mod_dots:
+        for n in names:
+            d = ref.read_json(os.path.join(args.json_dir, n))
+            write_json(os.path.join(args.json_dir, n), d['source'], d['states'], True)
     nbase = sum(len(ref.read_json(os.path.join(args.json_dir, n))['states']) for n in names)
     reds = ref.read_json(os.path.join(args.json_dir, 'reductions.json'))['reductions']
     nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
@@ -2296,7 +2328,7 @@ def reduce_main(ap, args, cert):
     if args.reductions:
         write_reductions(args.reductions, reds)
     if args.json_out:
-        write_json(args.json_out, source, [data(y) for y in base])
+        write_json(args.json_out, source, [data(y) for y in base], args.mod_dots)
     if args.json_dir:
         os.makedirs(args.json_dir, exist_ok=True)
         write_factorizations(os.path.join(args.json_dir, 'factorizations.json'),
@@ -2304,7 +2336,7 @@ def reduce_main(ap, args, cert):
         write_reductions(os.path.join(args.json_dir, 'reductions.json'), reds)
         for j in range(0, len(base), args.chunk):
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
-                       source, [data(y) for y in base[j:j + args.chunk]])
+                       source, [data(y) for y in base[j:j + args.chunk]], args.mod_dots)
     if args.lean_prefix:
         lean_modules_from_args(ap, args, cert, len(base), len(states))
     if args.summary:
@@ -2365,6 +2397,9 @@ def main():
     ap.add_argument('--echelon', action='store_true', help='find the homotopies by echelon '
                     'forms of the slices of the differential instead of perturbation from the '
                     'complex modulo the dots (slow beyond 6 strands)')
+    ap.add_argument('--mod-dots', action='store_true', help='write the contracting homotopies '
+                    'modulo the dots (kind "homotopy_mod_dots"); with --modules-only, rewrite '
+                    'the data files of --json-dir in this form first')
     ap.add_argument('--rational', action='store_true', help='all linear algebra over Q, even if '
                     'the coefficients of the certificate are integers (the default is over Q '
                     'exactly when some coefficient is not an integer)')
@@ -2422,12 +2457,12 @@ def main():
     print('total %.1fs' % (time.time() - t0))
     source = os.path.basename(args.json)
     if args.json_out:
-        write_json(args.json_out, source, results)
+        write_json(args.json_out, source, results, args.mod_dots)
     if args.json_dir:
         os.makedirs(args.json_dir, exist_ok=True)
         for j in range(0, len(results), args.chunk):
             write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
-                       source, results[j:j + args.chunk])
+                       source, results[j:j + args.chunk], args.mod_dots)
         if args.all:
             write_reductions(os.path.join(args.json_dir, 'reductions.json'), {})
         if args.lean_prefix:
