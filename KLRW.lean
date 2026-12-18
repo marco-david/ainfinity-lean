@@ -7,7 +7,10 @@ import KLRW.Basis.Enumeration
 import KLRW.Basis.Independence
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
+import KLRW.Basis.ReducedWord
 import KLRW.Basis.Spanning
+import KLRW.Basis.Unitriangular
+import KLRW.Basis.WordChange
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.CaseCommand
