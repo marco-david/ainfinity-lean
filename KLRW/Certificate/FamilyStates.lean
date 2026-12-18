@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+public import KLRW.Certificate.FamilySoundness
+public import KLRW.Certificate.StateReduction
+
+/-! # The states of families with witnesses
+
+A family witness that passes `checkFamilyWitness` gives a contracting homotopy of the complex of
+morphisms from every state of its family
+(`KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`). The proof that the complex of
+a certificate is a projective resolution works with lists of states that have witnesses of
+exactness (`RawCertificate.HasWitnessesAtStates`, `KLRW/Certificate/StateReduction.lean`), and
+tests that these lists hold all states (`KLRW.Straightening.coversAllStates`). This file lists
+the states of a family, so that family witnesses can be used there, next to the witnesses at
+single states and with the same reductions.
+
+## Main definitions and results
+
+* `KLRW.Certificate.RawFamilyWitness.states`: the states of a family, as a list: the
+  rearrangements of its state inside the blocks.
+* `KLRW.Certificate.familyStates`: the states of a list of families.
+* `KLRW.Certificate.checkFamilyWitnesses`: the check of a list of family witnesses.
+* `KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses`: the states of
+  families whose witnesses pass the check have witnesses of exactness.
+
+The list of states is not trusted to be complete: nothing here says that it holds every state
+of the family. The test `coversAllStates` of the lists of all witnesses finds a state that is
+missing.
+
+The check is a Boolean function. This file does not evaluate it; a file that evaluates it with
+`native_decide` must say so (see `AGENTS.md`).
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate
+
+open CategoryTheory KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ}
+
+/-- The rearrangements of the list `l` inside consecutive blocks of the sizes `blocks`: the
+concatenations of one rearrangement of each block. A list can occur several times, if a block
+has an entry twice. -/
+def blockPermutations {α : Type*} : List ℕ → List α → List (List α)
+  | [], _ => [[]]
+  | b :: bs, l => (l.take b).permutations.flatMap fun B =>
+      (blockPermutations bs (l.drop b)).map (B ++ ·)
+
+variable [DecidableEq V]
+
+/-- The states of the family, as a list: the rearrangements of the state of the family inside
+the blocks, tested with `RawFamilyWitness.contains`. A state can occur several times. -/
+def RawFamilyWitness.states (fam : RawFamilyWitness S V numRed) :
+    List (List (StrandData V numRed)) :=
+  (blockPermutations fam.blocks fam.state).filter fam.contains
+
+lemma RawFamilyWitness.contains_of_mem_states {fam : RawFamilyWitness S V numRed}
+    {st : List (StrandData V numRed)} (h : st ∈ fam.states) : fam.contains st = true :=
+  (List.mem_filter.1 h).2
+
+/-- The states of a list of families: the states of the first family, then those of the second,
+and so on. -/
+def familyStates (fams : List (RawFamilyWitness S V numRed)) :
+    List (List (StrandData V numRed)) :=
+  fams.flatMap (·.states)
+
+variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {cert : RawCertificate S V numRed}
+
+variable (θ P fuel) in
+/-- The check of a list of family witnesses: every one passes `checkFamilyWitness`. -/
+def checkFamilyWitnesses (cert : RawCertificate S V numRed)
+    (fams : List (RawFamilyWitness S V numRed)) : Bool :=
+  fams.all (checkFamilyWitness θ P fuel cert)
+
+/-- **Soundness of the check of a list of family witnesses.** If the family witnesses `fams`
+pass `checkFamilyWitnesses`, then the complex of morphisms from every state of their families
+into the complex of the certificate has a contracting homotopy: the states of the families have
+witnesses of exactness. -/
+theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses
+    (hcert : cert.check θ P fuel = true) {fams : List (RawFamilyWitness S V numRed)}
+    (h : checkFamilyWitnesses θ P fuel cert fams = true) :
+    cert.HasWitnessesAtStates hcert (familyStates fams) (familyStates fams) := by
+  have hY (Y : KLRWObject P) (hY : Y.toList ∈ familyStates fams) :
+      (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+        (KLRWCat.of θ Y) := by
+    obtain ⟨fam, hfam, hst⟩ := List.mem_flatMap.1 hY
+    exact hasContractingHomotopy_of_checkFamilyWitness hcert (List.all_eq_true.1 h fam hfam)
+      (fam.contains_of_mem_states hst)
+  exact ⟨fun Y h => .inl (hY Y h), hY⟩
+
+end KLRW.Certificate

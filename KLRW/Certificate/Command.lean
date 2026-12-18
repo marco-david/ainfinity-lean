@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Export
+public import KLRW.Certificate.FamilyStates
 public import KLRW.Certificate.ResolutionBaseChange
 public meta import Lean.Elab.Command
 public meta import Lean.PrettyPrinter
@@ -14,8 +15,9 @@ public meta import Lean.PrettyPrinter
 
 A certificate of a resolution consists of a complex, exported by `klrw_project` or computed by
 `scripts/klrw_complex.py`, and of data files written by untrusted code
-(`scripts/klrw_homotopy.py`): witnesses of exactness at the base states, reductions of the other
-states, and factorizations of the differential in degree `0`.
+(`scripts/klrw_homotopy.py`, `scripts/klrw_families.py`): witnesses of exactness at the base
+states or for families of states, reductions of the other states, and factorizations of the
+differential in degree `0`.
 The commands of this file read these files and state and prove the theorems that
 `KLRW/Certificate/Resolution.lean` and `KLRW/Certificate/StateReduction.lean` need. The type of
 vertices is `Fin n` throughout.
@@ -31,15 +33,19 @@ The other commands take such a proof `hc`, and read the certificate, the paramet
 structure and the fuel from its type.
 
 * `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs the
-  solver if the directory `Dir` has no data yet, and then uses the next two commands. Its
-  result is the theorem `exists_projectiveResolution`: the complex of projective left modules
-  of the certificate is a projective resolution.
+  solver if the directory `Dir` has no data yet (with `with families` after the export: the
+  solver of family witnesses), and then uses the next three commands. Its result is the
+  theorem `exists_projectiveResolution`: the complex of projective left modules of the
+  certificate is a projective resolution.
 * `klrw_witnesses "states.json" for hc` reads a file of witnesses. It defines `witnesses`, the
   lists `states` and `acyclic` of their states, and proves
   `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
+* `klrw_families "families.json" for hc` reads a file of family witnesses, each one contracting
+  homotopy for a family of states (`KLRW/Certificate/Family.lean`). It defines `families` and
+  the same lists and theorem as `klrw_witnesses`, for the states of the families.
 * `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
-  takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` and the state `st` of the first
-  summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
+  takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` or `klrw_families` and the state
+  `st` of the first summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
   `exists_projectiveResolution` and, for every other ring of coefficients,
   `exists_projectiveResolution_baseChange`.
 
@@ -301,6 +307,47 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
       RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses $hc (ws := $witnesses)
         (by native_decide)))
 
+/-- `klrw_families "families.json" for hc` reads the family witnesses of the JSON file
+`families.json`, next to the Lean file, for the certificate of the proof
+`hc : cert.check θ P fuel = true`: each is one contracting homotopy for all states that have
+the same strands in each block of positions (`KLRW/Certificate/Family.lean`). It declares, in
+the current namespace:
+
+* `families`: the family witnesses of the file;
+* `states`, `acyclic`: the states of the families, twice (`familyStates`). The lists are
+  computed from the witnesses, not written out;
+* `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
+
+These are the declarations of `klrw_witnesses`, so `klrw_resolution` takes the namespaces of
+both commands. The theorem evaluates `checkFamilyWitnesses` in compiled code: it depends on an
+axiom that `native_decide` adds for it. -/
+elab "klrw_families " file:str " for " hc:term : command => do
+  let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
+  let ring := ctx.ring
+  let n := Syntax.mkNatLit ctx.numVertices
+  let numRed := Syntax.mkNatLit ctx.numRed
+  let families := mkIdent `families
+  let states := mkIdent `states
+  let acyclic := mkIdent `acyclic
+  elabCommand (← `(
+    /-- The family witnesses of the data file. -/
+    def $families : List (RawFamilyWitness $ring (Fin $n) $numRed) :=
+      familiesOfString (finOfNat? $n) (include_str $file)
+
+    /-- The states of the families. -/
+    def $states : List (List (StrandData (Fin $n) $numRed)) := familyStates $families
+
+    /-- The states with a contracting homotopy: the states of the families. -/
+    def $acyclic : List (List (StrandData (Fin $n) $numRed)) := familyStates $families
+
+    /-- The states of the families have witnesses of exactness of the complexes of morphisms:
+    contracting homotopies. The check of the family witnesses is a compiled evaluation: this
+    depends on an axiom that `native_decide` adds for it. -/
+    theorem $(mkIdent `hasWitnessesAtStates) :
+        RawCertificate.HasWitnessesAtStates _ $hc $states $acyclic :=
+      RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses $hc (fams := $families)
+        (by native_decide)))
+
 /-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
 check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
 def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident)
@@ -482,7 +529,8 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
 shows that the complex of the certificate of the proof `hc : cert.check θ P fuel = true` is a
 projective resolution. Here `st` is the state of the first summand of the certificate, the `Mᵢ`
-are the namespaces of uses of `klrw_witnesses`, and the two JSON files, next to the Lean file,
+are the namespaces of uses of `klrw_witnesses` or `klrw_families`, and the two JSON files, next
+to the Lean file,
 hold the reductions of the other states and the factorizations of the differential in degree
 `0`. It declares, in the current namespace:
 
@@ -545,31 +593,49 @@ def runScript (name : String) (dir : System.FilePath) (args : Array String) :
       child.kill
       discard child.wait
 
-/-- The files `states_NNN.json` in a list of file names, in order. -/
-def witnessFiles (names : Array String) : Array String :=
-  (names.filter fun f => f.length == 15 && f.startsWith "states_" && f.endsWith ".json" &&
-    ((f.toList.drop 7).take 3).all Char.isDigit).qsort (· < ·)
+/-- The files `stemNNN.json` in a list of file names, in order, for three digits `NNN`. -/
+def numberedFiles (stem : String) (names : Array String) : Array String :=
+  (names.filter fun f => f.length == stem.length + 8 && f.startsWith stem &&
+    f.endsWith ".json" && ((f.toList.drop stem.length).take 3).all Char.isDigit).qsort (· < ·)
 
-/-- Run the solver `scripts/klrw_homotopy.py` on the export `source` of a complex, for the data
-directory `dir`: the witnesses at the base states, the reductions and the factorizations. The
-contracting homotopies are written modulo the dots (the option `--mod-dots` of the solver,
-`KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller. The
-solver is not trusted: its output is data for the checks.
+/-- The files `states_NNN.json` in a list of file names, in order. -/
+def witnessFiles (names : Array String) : Array String := numberedFiles "states_" names
+
+/-- The files `families_NNN.json` in a list of file names, in order. -/
+def familyFiles (names : Array String) : Array String := numberedFiles "families_" names
+
+/-- Run a solver on the export `source` of a complex, for the data directory `dir`: the
+witnesses of exactness, the reductions and the factorizations. No solver is trusted: its output
+is data for the checks.
+
+Without `families` this is `scripts/klrw_homotopy.py`: witnesses at base states and reductions
+of the other states to these. The contracting homotopies are written modulo the dots (the
+option `--mod-dots` of the solver, `KLRW/Certificate/HomotopyModDots.lean`), which makes the
+files several times smaller. With `families` it is `scripts/klrw_families.py`: one witness for
+each family of a covering of the states outside the cup class
+(`KLRW/Certificate/Family.lean`), witnesses at the other states, and no reductions.
 
 The solver writes into a new directory inside `dir`. Only when it has finished are its files
 moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
 data is complete. The solver is stopped if the elaboration is interrupted. -/
-def runSolver (source dir : System.FilePath) (jobs : ℕ) : CommandElabM String := do
+def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool := false) :
+    CommandElabM String := do
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
   IO.FS.createDirAll tmp
   try
-    let out ← runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
-      toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
+    let out ← if families then
+      runScript "klrw_families.py" dir #[source.toString, "--jobs", toString jobs, "--json-dir",
+        tmp.toString]
+    else
+      runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
+        toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
     let names := (← tmp.readDir).map (·.fileName)
     unless names.contains "reductions.json" && names.contains "factorizations.json" do
       throwError "the solver wrote no reductions or no factorizations"
-    for f in witnessFiles ((← dir.readDir).map (·.fileName)) do IO.FS.removeFile (dir / f)
-    for f in witnessFiles names ++ #["factorizations.json", "reductions.json"] do
+    let old := (← dir.readDir).map (·.fileName)
+    for f in witnessFiles old ++ familyFiles old do IO.FS.removeFile (dir / f)
+    for f in witnessFiles names ++ familyFiles names ++
+        #["factorizations.json", "reductions.json"] do
       IO.FS.rename (tmp / f) (dir / f)
     return out
   finally
@@ -583,19 +649,24 @@ file.
 If the directory has no file `reductions.json`, the command first runs the solver
 `scripts/klrw_homotopy.py` (with `python3`) on `export.json`, the export of the same complex
 by `klrw_project`; this can take long, and `from "export.json" using n` lets it use `n`
-processes. The part `from "export.json"` can be left out when the data exist, and then the
-command never starts the solver. The solver is not trusted.
+processes. With `from "export.json" with families` (before `using n`) it runs the solver
+`scripts/klrw_families.py` instead, which writes one witness for each family of states of a
+covering (`KLRW/Certificate/Family.lean`). The part `from "export.json"` can be left out when
+the data exist, and then the command never starts a solver. No solver is trusted.
 
 The command then uses `klrw_witnesses` for each file `states_NNN.json` of the directory, in the
-namespace `StatesNNN`, and `klrw_resolution`: see there for the declarations, of which
+namespace `StatesNNN`, `klrw_families` for each file `families_NNN.json`, in the namespace
+`FamiliesNNN`, and `klrw_resolution`: see there for the declarations, of which
 `exists_projectiveResolution` is the result, and for the `native_decide` axioms that they
 depend on. -/
 syntax (name := klrwResolve)
-  "klrw_resolve " "for " term " at " term " in " str (" from " str (" using " num)?)? : command
+  "klrw_resolve " "for " term " at " term " in " str
+    (" from " str (" with " &"families")? (" using " num)?)? : command
 
 @[inherit_doc klrwResolve]
 elab_rules : command
-  | `(klrw_resolve for $hc at $st in $dir $[from $source $[using $jobs]?]?) => do
+  | `(klrw_resolve for $hc at $st in $dir
+      $[from $source $[with families%$fam]? $[using $jobs]?]?) => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent
     | throwError "cannot find the directory of the source file"
   if dir.getString.isEmpty then
@@ -604,13 +675,22 @@ elab_rules : command
   unless ← (path / "reductions.json").pathExists do
     let some source := source | throwError "no data in {path}: give the export with `from`"
     IO.FS.createDirAll path
-    logInfo (← runSolver (srcDir / source.getString) path ((jobs.join.map (·.getNat)).getD 1))
-  let files := witnessFiles ((← path.readDir).map (·.fileName))
-  let chunks := files.map fun f =>
-    mkIdent (.mkSimple ("States" ++ String.ofList ((f.toList.drop 7).take 3)))
-  for f in files, c in chunks do
+    logInfo (← runSolver (srcDir / source.getString) path ((jobs.join.map (·.getNat)).getD 1)
+      fam.join.isSome)
+  let names := (← path.readDir).map (·.fileName)
+  let chunkName (pre : String) (stem : String) (f : String) : Ident :=
+    mkIdent (.mkSimple (pre ++ String.ofList ((f.toList.drop stem.length).take 3)))
+  let mut chunks : Array Ident := #[]
+  for f in familyFiles names do
+    let c := chunkName "Families" "families_" f
+    let file := Syntax.mkStrLit (dir.getString ++ "/" ++ f)
+    elabCommand (← `(namespace $c klrw_families $file for $hc end $c))
+    chunks := chunks.push c
+  for f in witnessFiles names do
+    let c := chunkName "States" "states_" f
     let file := Syntax.mkStrLit (dir.getString ++ "/" ++ f)
     elabCommand (← `(namespace $c klrw_witnesses $file for $hc end $c))
+    chunks := chunks.push c
   let reductions := Syntax.mkStrLit (dir.getString ++ "/reductions.json")
   let factorizations := Syntax.mkStrLit (dir.getString ++ "/factorizations.json")
   elabCommand (← `(klrw_resolution for $hc at $st from [$chunks,*]

@@ -28,6 +28,7 @@ import KLRW.Certificate.Export
 import KLRW.Certificate.Family
 import KLRW.Certificate.FamilyBlocks
 import KLRW.Certificate.FamilySoundness
+import KLRW.Certificate.FamilyStates
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopyModDots
