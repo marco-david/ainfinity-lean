@@ -25,6 +25,8 @@ not crossed yet, and removes one otherwise.
   number of inversions of its permutation.
 * `KLRW.IsReducedWord.reverse`: the reverse of a reduced word is reduced; its permutation is the
   inverse (`KLRW.wordPerm_reverse`).
+* `KLRW.isCrossable_iff_of_isReducedWord`: a reduced word never crosses two red strands if and
+  only if its permutation inverts no two red strands.
 * `KLRW.isReducedWord_append_iff`: `u ++ u'` is reduced if and only if `u` and `u'` are, and the
   inversions of their permutations add up.
 -/
@@ -192,5 +194,36 @@ theorem isReducedWord_append_iff {u u' : List (Fin (n - 1))} :
     exact isReducedWord_iff_card_inversions.mp h
   · rw [isReducedWord_iff_card_inversions, wordPerm_append, h, List.length_append,
       isReducedWord_iff_card_inversions.mp hu, isReducedWord_iff_card_inversions.mp hu']
+
+/-! ## Crossable reduced words -/
+
+section Crossable
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+
+/-- **A reduced word is crossable if and only if its permutation inverts no two red strands.**
+The crossings of a reduced word cross exactly the pairs of strands that its permutation inverts,
+each once. -/
+theorem isCrossable_iff_of_isReducedWord {X : KLRWObject P} {w : List (Fin (P.numStrands - 1))}
+    (hw : IsReducedWord w) :
+    X.IsCrossable w ↔ ∀ x ∈ inversions (wordPerm w),
+      ¬ ((X.strandSeq x.1).color = .red ∧ (X.strandSeq x.2).color = .red) := by
+  induction w with
+  | nil => simp
+  | cons k w ih =>
+    rw [KLRWObject.isCrossable_cons, wordPerm_cons, inversions_adjSwap_mul hw.2,
+      Finset.forall_mem_insert, ← ih hw.1]
+    refine ⟨fun ⟨hc, hb⟩ => ⟨?_, hc⟩, fun ⟨hb, hc⟩ => ⟨hc, ?_⟩⟩ <;>
+      simpa only [KLRWObject.BothRed, strandSeq_strandGenSeqEnd_map_cross hc,
+        Function.comp_apply] using hb
+
+/-- Two reduced words with the same permutation are crossable together. -/
+lemma isCrossable_iff_of_wordPerm_eq {X : KLRWObject P} {w v : List (Fin (P.numStrands - 1))}
+    (hw : IsReducedWord w) (hv : IsReducedWord v) (h : wordPerm w = wordPerm v) :
+    X.IsCrossable w ↔ X.IsCrossable v := by
+  rw [isCrossable_iff_of_isReducedWord hw, isCrossable_iff_of_isReducedWord hv, h]
+
+end Crossable
 
 end KLRW
