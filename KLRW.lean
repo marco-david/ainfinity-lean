@@ -6,6 +6,7 @@ import KLRW.Basis.DotPolynomial
 import KLRW.Basis.Enumeration
 import KLRW.Basis.Independence
 import KLRW.Basis.Inversions
+import KLRW.Basis.LehmerCode
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
 import KLRW.Basis.ReducedBasis
