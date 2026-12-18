@@ -57,9 +57,10 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ n
 variable {α : Type*} [PartialOrder α] (blk : Fin P.numStrands → α)
 
 /-- A word inside the blocks: every crossing of the word crosses two positions of the same
-block. -/
-def IsBlockWord (ops : List (StrandGenOp P)) : Prop :=
-  ∀ k : Fin (P.numStrands - 1), StrandGenOp.cross k ∈ ops → blk (adjLeft k) = blk (adjRight k)
+block. This is `KLRW.CrossingsIn` for the set of crossings inside the blocks, so that the
+lemmas about `CrossingsIn` apply. -/
+abbrev IsBlockWord (ops : List (StrandGenOp P)) : Prop :=
+  CrossingsIn {k | blk (adjLeft k) = blk (adjRight k)} ops
 
 /-- The diagrams inside the blocks from `Y` to `Z`: the span of the words that start at `Y`, end
 at `Z` and only cross strands inside a block. -/
@@ -100,7 +101,7 @@ omit [PartialOrder α] in
 variable (θ blk) in
 lemma idemMorph_mem_blockHom (Y : KLRWObject P) : idemMorph θ Y ∈ blockHom θ blk Y Y := by
   rw [← wordMorph_nil]
-  exact wordMorph_mem_blockHom (fun _ h => by simp at h) rfl
+  exact wordMorph_mem_blockHom crossingsIn_nil rfl
 
 omit [PartialOrder α] in
 /-- **The diagrams inside the blocks are closed under composition**: first `x`, from `Y` to `Z`,
@@ -115,7 +116,7 @@ theorem mul_mem_blockHom {Y Z W : KLRWObject P} {x y : KLRWAlg θ P}
   rintro _ ⟨_, ⟨ops₂, h₂, hW, rfl⟩, _, ⟨ops₁, h₁, hZ, rfl⟩, rfl⟩
   change wordMorph θ Z ops₂ * wordMorph θ Y ops₁ ∈ _
   rw [wordMorph_mul_wordMorph θ Y Z hZ]
-  exact wordMorph_mem_blockHom (fun k hk => (List.mem_append.mp hk).elim (h₂ k) (h₁ k))
+  exact wordMorph_mem_blockHom ((crossingsIn_append _ _).2 ⟨h₂, h₁⟩)
     (by rw [strandGenSeqEnd_append, hZ, hW])
 
 /-! ## Diagrams in normal form -/
@@ -150,10 +151,8 @@ lemma conormalMorph_mem_blockHom (hblk : Monotone blk) {Y Z : KLRWObject P}
     {ds : List (Fin P.numStrands)} {b : List (Fin (P.numStrands - 1))}
     (hb : ((fun p => ds.count p), b) ∈ blockIndexSet blk Z Y) :
     conormalMorph θ Y ds b ∈ blockHom θ blk Y Z := by
-  have hbK := hb.1.1.blk_adjLeft_eq_blk_adjRight hblk hb.2
-  refine wordMorph_mem_blockHom (fun k hk => hbK k ?_)
-    (strandGenSeqEnd_reverse_map_cross_append hb.1.2.2.1 ds)
-  simpa using hk
+  refine wordMorph_mem_blockHom ?_ (strandGenSeqEnd_reverse_map_cross_append hb.1.2.2.1 ds)
+  simpa using hb.1.1.blk_adjLeft_eq_blk_adjRight hblk hb.2
 
 omit [PartialOrder α] in
 /-- `e_Y` times a word from `Z` inside the blocks is a combination of the normal diagrams from `Z`
@@ -165,8 +164,7 @@ lemma idemMorph_mul_wordMorph_mem_span {Y Z : KLRWObject P} {ops : List (StrandG
         normalMorph θ Z i.1 i.2) ''
         {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, blk (adjLeft k) = blk (adjRight k)}) := by
   refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
-    (Submodule.mem_map_of_mem (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z
-      (K := {k | blk (adjLeft k) = blk (adjRight k)}) h))
+    (Submodule.mem_map_of_mem (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z h))
   rintro _ ⟨a, v, hv, hvK, rfl⟩
   exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hvK⟩
 
@@ -205,8 +203,7 @@ lemma wordMorph_mem_span_conormalMorph {Y Z : KLRWObject P} {ops : List (StrandG
     rw [KLRWAlg.flip_wordMorph, MulOpposite.unop_op, hY, List.reverse_reverse]
   rw [← hF]
   refine (Submodule.map_span_le F _ _).mpr ?_ (Submodule.mem_map_of_mem
-    (idemMorph_mul_wordMorph_mem_span (Y := Y)
-      ((crossingsIn_reverse (K := {k | blk (adjLeft k) = blk (adjRight k)}) ops).2 h)))
+    (idemMorph_mul_wordMorph_mem_span (Y := Y) ((crossingsIn_reverse ops).2 h)))
   rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩
   exact unop_flip_normalMorph_mem_span hi hK
 
@@ -237,10 +234,10 @@ lemma exists_perm_strandSeq_eq_of_mem_blockIndexSet {Y Z : KLRWObject P}
 
 /-! ## Shuffles -/
 
-omit [PartialOrder α] in
 variable (θ) in
-lemma shuffleMorph_mem_klrwHom {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
-    (_hσ : σ ∈ shuffleSet blk X) : shuffleMorph θ X σ ∈ klrwHom θ (shuffleSource X σ) X :=
+/-- The diagram of a permutation `σ` is a morphism from `shuffleSource X σ` to `X`. -/
+lemma shuffleMorph_mem_klrwHom (X : KLRWObject P) (σ : Equiv.Perm (Fin P.numStrands)) :
+    shuffleMorph θ X σ ∈ klrwHom θ (shuffleSource X σ) X :=
   conormalMorph_mem_klrwHom θ rfl []
 
 variable (θ) in
@@ -319,7 +316,7 @@ theorem exists_linearMap_of_shuffles (hblk : Monotone blk) (X Y : KLRWObject P)
   refine ⟨(blockBasis θ X Y hblk).constr S (g ∘ e), fun σ u hu x hx => ?_⟩
   let M : klrwHom θ Y (shuffleSource X σ.1) →ₗ[S] klrwHom θ Y X :=
     (LinearMap.mulLeft S (shuffleMorph θ X σ.1)).restrict
-      fun _ hv => mul_mem_klrwHom hv (shuffleMorph_mem_klrwHom θ σ.2)
+      fun _ hv => mul_mem_klrwHom hv (shuffleMorph_mem_klrwHom θ X σ.1)
   rw [show x = M u from Subtype.ext hx]
   refine linearMap_apply_eq_of_mem_blockHom θ hblk
     (F := (blockBasis θ X Y hblk).constr S (g ∘ e) ∘ₗ M) (G := (act _).flip (f σ))

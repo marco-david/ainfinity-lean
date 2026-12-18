@@ -252,7 +252,7 @@ theorem linearMap_ext_of_shuffles (hblk : Monotone blk) {X Y : KLRWObject P} {M 
   have hs : Submodule.span S s ≤ klrwHom θ Y X := Submodule.span_le.2 fun y hy => by
     obtain ⟨σ, hσ, ds, b, hj, rfl⟩ := hy
     exact mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _ (conormalMorph_mem_blockHom hblk hj))
-      (shuffleMorph_mem_klrwHom θ hσ)
+      (shuffleMorph_mem_klrwHom θ _ σ)
   have key : ∀ y (hy : y ∈ Submodule.span S s), F ⟨y, hs hy⟩ = G ⟨y, hs hy⟩ := by
     intro y hy
     induction hy using Submodule.span_induction with
@@ -329,7 +329,7 @@ theorem exists_of_checkFamilyTerm {Z : KLRWObject P} {t : RawFamilyTerm S}
 `a`: the boundary terms are checked, the differential of the generator is its boundary, and
 `D (image) + Σ_j c_j · (β_j ; H(b_j, σ_j))` is the generator composed with the idempotent. -/
 theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι}
-    {σ : Equiv.Perm (Fin P.numStrands)} (hσ : σ ∈ shuffleSet (blockOfFin blocks)
+    {σ : Equiv.Perm (Fin P.numStrands)} (_hσ : σ ∈ shuffleSet (blockOfFin blocks)
       ((𝕋).obj a).toKLRWObject) {e : RawFamilyEntry S V numRed}
     (hsrc : e.src = Fin.val (n := cert.summands.length) a)
     (hword : e.word = (normalWord σ).map (·.val))
@@ -338,7 +338,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
     (∀ t ∈ e.boundary, checkFamilyTerm cert fam.blocks
       (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList t = true) ∧
     (𝕋).homD S _ (Pi.single (M := fun b => KLRWCat.of θ (shuffleSource _ σ) ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ hσ⟩) =
+        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) =
       RawVec.toHomFrom hcert _ (familyBoundaryVec
         (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList e.boundary) ∧
     (𝕋).homD S _ (RawVec.toHomFrom hcert (shuffleSource ((𝕋).obj a).toKLRWObject σ)
@@ -346,7 +346,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
       RawVec.toHomFrom hcert _ (e.boundary.flatMap
         (fam.termImage (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList)) =
     (𝕋).homIdem S _ (Pi.single (M := fun b => KLRWCat.of θ (shuffleSource _ σ) ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ hσ⟩) := by
+        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
   have hst : endState cert.summands[Fin.val (n := cert.summands.length) a].state
       (e.word.map .cross) = (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList := by
     rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, hword,
@@ -360,7 +360,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
     rw [RawElt.interp_singleton, one_smul, hword, this]
     rfl
   have hgen := RawVec.toHomFrom_singleton_eq_single (hcert := hcert) a
-    (shuffleMorph_mem_klrwHom θ hσ) hint
+    (shuffleMorph_mem_klrwHom θ _ σ) hint
   rw [← hsrc] at hgen
   simp only [checkFamilyEntry, hst, Bool.and_eq_true, List.all_eq_true] at he
   obtain ⟨⟨⟨-, hbd⟩, h1⟩, h2⟩ := he
@@ -492,7 +492,7 @@ theorem familyHomotopy_homPrecomp_term {Y Z : KLRWObject P} (U : KLRWCat.of θ Y
       homPrecomp S U (RawVec.toHomFrom hcert Z (fam.termImage Z.toList t)) := by
   obtain ⟨b, σ, β, hb, hσ, hsh, hmid, hβ, hβi, hti⟩ := exists_of_checkFamilyTerm (hcert := hcert) ht
   have hβk := blockHom_le_klrwHom θ _ _ _ hβ
-  have hm := mul_mem_klrwHom hβk (shuffleMorph_mem_klrwHom θ hσ)
+  have hm := mul_mem_klrwHom hβk (shuffleMorph_mem_klrwHom θ _ σ)
   have e1 : RawVec.toHomFrom hcert Z (familyBoundaryVec Z.toList [t]) =
       t.coeff • Pi.single (M := fun b => KLRWCat.of θ Z ⟶ (𝕋).obj b) b ⟨_, hm⟩ := by
     rw [familyBoundaryVec, List.map_singleton, ← hb, RawVec.toHomFrom_singleton_eq_single b
@@ -564,7 +564,7 @@ theorem familyHomotopy_identity_single (hfam : checkFamilyWitness θ P fuel cert
   obtain ⟨hbd, e1, e2⟩ := familyEntry_equations hσ hsrc hword hchk
   have hx' : Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x = homPrecomp S U
       (Pi.single (M := fun b => KLRWCat.of θ _ ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ hσ⟩) := by
+        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
     rw [homPrecomp_single]
     exact congrArg _ (KLRWCat.hom_ext hx)
   have hI : familyImage hcert fam a σ = RawVec.toHomFrom hcert _
