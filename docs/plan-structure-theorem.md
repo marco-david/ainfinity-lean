@@ -158,7 +158,8 @@ up to diagrams with fewer crossings. From it follows the basis that witnesses fo
 states need (`docs/plan-ten-strands.md`, §6.2): for a decomposition of the positions of `Y`
 into blocks, the diagrams with dots at `Y`, then a word inside the blocks, then a shuffle
 (`KLRW.blockBasis`, `KLRW/Basis/BlockBasis.lean`), since every permutation is in exactly one
-way a permutation of the blocks times a shuffle (`KLRW/Basis/BlockFactor.lean`).
+way a permutation of the blocks times a shuffle (`KLRW/Basis/BlockFactor.lean`). The witnesses
+for families are built on it and are a second way to give the data of step 3 (§9.8).
 
 ### 5.3 The criterion, state by state (as implemented)
 
@@ -632,8 +633,8 @@ generated Lean term.
 |---|---|---|
 | 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/`; or `klrw_complex` = `scripts/klrw_complex.py` (§9.6; by a slow general method when a colour occurs three times, §9.7) | no |
 | 2. Read the export, check that it is a complex of projectives | `klrw_certificate` (Lean: `certificateOfExport`, `RawCertificate.check`) | checked |
-| 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing | no |
-| 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` for each file + `klrw_resolution` | checked |
+| 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing; with `with families`, `scripts/klrw_families.py` (§9.8) | no |
+| 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` (and `klrw_families`) for each file + `klrw_resolution` | checked |
 
 "Checked" means: evaluated by `native_decide` (compiled code; one axiom per evaluation), and
 turned into the theorem by proofs that use the three standard axioms only. No file is trusted:
@@ -1053,6 +1054,42 @@ type `E` needs beyond it is in `docs/plan-ten-strands.md`, §7.
 the general method where it used to stop with an error, and waits for it.
 `klrw_cup_case?` says under its suggestion when this will happen
 (`ExportCase.generalMethodReason?`, which was `beyondScripts?`).
+
+### 9.8 Witnesses for families of states (2026-12-18)
+
+A second form of the data of step 3, built to make the certificates smaller
+(`docs/plan-ten-strands.md`, §6.2, has the mathematics, the counts and what is missing). In
+place of one witness at each base state and a reduction of every other state, one contracting
+homotopy serves a whole *family* of states: the states that have given strands in each block
+of a decomposition of the positions into consecutive blocks. The homotopy is linear over the
+diagrams inside the blocks, so it is given by its values on the shuffles, and the families
+`(P | a | rest)` and `(rest | a | S)` hold every state outside the cup class.
+
+```
+klrw_cup_case "A3_w2" in "Dir" with families
+klrw_resolve for check_cert at cupState in "Dir" from "Dir/complex.json" with families using 2
+klrw_families "Dir/families_000.json" for check_cert
+```
+
+The first line is a whole case from the type and the weight, as in §9.1; the second is the
+form for a complex that is already checked; the third is the command that the second runs for
+each file of family witnesses. It declares `families`, `states`, `acyclic` and
+`hasWitnessesAtStates`, like `klrw_witnesses`, so `klrw_resolution` and the theorems of a case
+are the same. The script `scripts/klrw_families.py --json-dir Dir` writes the files
+`families_NNN.json`, and `states_NNN.json` with single witnesses for the states that no solved
+family holds (the cup class, where the witness is a comparison with a Koszul complex, and the
+states of a family that the solver gave up on, `--family-time-limit`).
+
+* Lean: `KLRW/Certificate/Family.lean` (data and check), `FamilySoundness.lean`
+  (`hasContractingHomotopy_of_checkFamilyWitness`: three standard axioms), `FamilyStates.lean`
+  (the states of a family, and `hasWitnessesAtStates_of_checkFamilyWitnesses`), on top of
+  `KLRW/Basis/BlockSpan.lean`. Blueprint: "Diagrams inside the blocks" in the chapter on the
+  basis theorem, "One homotopy for a family of states" in the chapter on certificates.
+* In the build: `KLRW/Certificate/Sl4Omega2Families.lean`, the resolution of the complex of
+  `Sl4Omega2Computed` from 10 family witnesses and 2 comparisons, with no reductions. Run
+  once from an empty folder with the one command: `sl₂ ω₁`, `sl₃ ω₁`, `sl₅ ω₁` (2026-12-18).
+* Not done: a solver that is fast enough beyond 8 strands, and family witnesses modulo dots.
+  The default of the commands is still the format of §5.3.
 
 ## 10. Review of the Lean code (2026-12-17)
 

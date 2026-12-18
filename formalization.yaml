@@ -163,7 +163,15 @@ status:
     its identity through base states and states reduced before; its cokernel is identified with
     A e_X / A f A e_X for the violated idempotent f. A contracting homotopy may be
     given modulo the dots at the state only (several times less data): it is lifted
-    by a nilpotency argument that uses the grading. The data is computed outside Lean
+    by a nilpotency argument that uses the grading. One contracting homotopy can also
+    serve a whole family of states, the states with given strands in each block of a
+    decomposition of the positions: it is linear over the diagrams inside the blocks,
+    it is given by its values on the shuffles, and the check of these values implies
+    a contracting homotopy at every state of the family
+    (`KLRW/Certificate/Family.lean`, `FamilySoundness.lean`; the solver is
+    `scripts/klrw_families.py`, the option `with families` of the commands uses it, and
+    `KLRW/Certificate/Sl4Omega2Families.lean` is the example). The data is computed
+    outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
@@ -216,7 +224,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl4Omega2Computed and KLRW.Certificate.D4Omega1Computed)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families and KLRW.Certificate.D4Omega1Computed)"
 
 automation:
   methods:
@@ -598,6 +606,28 @@ alignment:
         `KLRW.Certificate.isNilpotent_error`). Uses the grading of the KLRW algebra. The
         same holds for the form of the check that computes the boundaries itself
         (`KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDotsAuto`).
+    - source: "Blueprint, Theorem (Normal forms inside the blocks)"
+      lean: "KLRW.blockHom_eq_span_conormalMorph"
+      module: "KLRW.Basis.BlockSpan"
+      status: "proved"
+      note: >-
+        For a monotone decomposition of the positions into blocks, the morphisms spanned
+        by words with crossings inside the blocks (`KLRW.blockHom`) are closed under
+        products (`KLRW.mul_mem_blockHom`) and spanned by dots followed by normal words
+        inside the blocks. With the diagrams of the shuffles they span all morphisms
+        (`KLRW.klrwHom_le_span_shuffleMorph_mul`), and a linear map can be prescribed on
+        the shuffles, linearly over the diagrams inside the blocks
+        (`KLRW.exists_linearMap_of_shuffles`).
+    - source: "Blueprint, Theorem (Soundness of the check of a family witness)"
+      lean: "KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness"
+      module: "KLRW.Certificate.FamilySoundness"
+      status: "proved"
+      note: >-
+        A checked family witness (`KLRW.Certificate.checkFamilyWitness`) gives a
+        contracting homotopy of the complex of morphisms from every state of the family.
+        For a list of family witnesses this gives the witnesses of exactness at all their
+        states (`KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses`),
+        the input of the theorem on projective resolutions.
     - source: "Blueprint, Theorem (Soundness of the comparison check)"
       lean: "KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison"
       module: "KLRW.Certificate.KoszulSoundness"

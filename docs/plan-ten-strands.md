@@ -39,8 +39,13 @@ and is marked as one.
   has about 50 times less work, but the prototype's solve is slower than the present one. In
   Lean the format needed a new basis statement, which is now proved: the basis theorem for
   any choice of reduced words (`KLRW.reducedBasis`), and from it the basis of diagrams
-  inside blocks followed by a shuffle (`KLRW.blockBasis`). The subalgebra, the soundness
-  proof and the checker are not built.
+  inside blocks followed by a shuffle (`KLRW.blockBasis`). **The format is now built in
+  Lean too (2026-12-18, §6.2):** the checker `KLRW.Certificate.checkFamilyWitness`, its
+  soundness (`KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`, with no
+  axioms beyond the three standard ones), and the commands (`klrw_families`, and
+  `with families` in `klrw_resolve` and `klrw_cup_case`). `sl₄ ω₂` is proved from 10 family
+  witnesses in the build (`KLRW/Certificate/Sl4Omega2Families.lean`). What is missing for
+  10 strands is a faster solver for the families.
 * **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
@@ -409,7 +414,8 @@ complex, solves over `ℤ` for the values on the generators, and tests the resul
 At a state of the family it extends the homotopy to the basis of the whole complex and tests
 `D H + H D = G` with the solver's complex at that state, which knows nothing of families. And
 it checks every row again with normal forms alone, as Lean would, and counts the applications
-of rewriting rules. It writes no certificate, and Lean has no checker for one.
+of rewriting rules. (On 2026-12-17 it wrote no certificate. Now it does, and Lean checks
+it: see "What is built in Lean" below.)
 
 | Case | Families solved | Rows | Terms: homotopy + boundary | Now: rows | Now: terms | Fewer rows by | Fewer terms by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -453,39 +459,67 @@ polynomials lifts. So a family witness can also be stored modulo dots, up to the
 many monomials that are not symmetric. The prototype does not do this, so the size of such a
 witness is not measured.
 
-*What it needs in Lean.*
+*What is built in Lean (2026-12-18).* The four items that this section listed as needed are
+done, in a form without the algebra `B` as an object of its own.
 
-1. The algebra `B` inside `A` and its action on `HomFrom`. Size M.
-2. The Mackey decomposition as a basis statement for three blocks: a basis of words that are
-   the product of a word inside the blocks and a shuffle, with the dots at the source, where
-   `B` acts. **The part that was uncertain is done (2026-12-18).** The basis theorem of
-   `KLRW/Basis/` fixed one normal word for each permutation, which has the shape needed
-   here only when all blocks but one are single strands. Now
-   `KLRW.reducedBasis` (`KLRW/Basis/ReducedBasis.lean`) is the basis theorem for any choice
-   of reduced words, one for each permutation, and `KLRW.coreducedBasis` its form with the
-   dots at the source: a reduced word (no two strands cross twice) differs from the normal
-   word with the same permutation by diagrams with fewer crossings, with coefficient 1
-   (`KLRW/Basis/WordChange.lean`), and such a change of basis is again a basis
-   (`Module.Basis.unitriangular`). `KLRW.isReducedWord_append_of_blocks` shows that a
-   shuffle on top of a permutation of the blocks is such a word. **The combinatorics is done
-   too (2026-12-18):** every permutation factors in exactly one way as a permutation of the
-   blocks times a shuffle (`KLRW.exists_blocks_mul`, `KLRW.eq_of_mul_eq_mul_of_blocks`, in
-   `KLRW/Basis/BlockFactor.lean`), with the blocks at the target of the words, where the
-   subalgebra acts; `KLRW.blockBasis` (`KLRW/Basis/BlockBasis.lean`) is the resulting basis
-   of the morphisms from `Y`: dots at `Y`, then a normal word inside the blocks of `Y`, then
-   the normal word of a shuffle. `KLRW.normalIndexSetEquivBlocks`
-   (`KLRW/Basis/BlockIndex.lean`) reindexes it by the shuffle and a basis index of the
-   diagrams inside the blocks. On the way: a word is reduced exactly if its length is the
-   number of inversions of its permutation, and the normal words are in bijection with the
-   permutations (`KLRW/Basis/Inversions.lean`, `LehmerCode.lean`). Not done: a basis element
-   as the product of a diagram inside the blocks and the diagram of the shuffle, and the
-   statement in terms of `B`, which is item 1.
-3. Soundness: a `B`-linear homotopy that is checked on the generators contracts the complex
-   at every state of the family. Size M. The summands `A g` with an idempotent `g` need
-   nothing new (`docs/plan-structure-theorem.md`, §5.3).
-4. The checker, the format, and the covering as a rule in place of the list of all states and
-   their reductions (which removes the choice of base states, the list of 226 800 states in
-   Lean, and the reductions). Size M.
+1. *The diagrams inside the blocks* (`KLRW/Basis/BlockSpan.lean`). In place of a subalgebra
+   `B` there is, for every pair of states, the submodule `KLRW.blockHom` of the morphisms
+   that are spanned by words whose crossings are inside the blocks. Products stay in it
+   (`KLRW.mul_mem_blockHom`), and it is spanned by the dots followed by normal words inside
+   the blocks (`KLRW.blockHom_eq_span_conormalMorph`). For the second statement the proof of
+   the spanning half of the basis theorem was made relative to a set of allowed crossings
+   (`KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn`): straightening a word never
+   introduces a crossing at a place where the word had none.
+2. *The basis statement* (`KLRW/Basis/`): the basis theorem for any choice of reduced words
+   (`KLRW.reducedBasis`, `KLRW.coreducedBasis`), the unique factorization of a permutation
+   as a permutation of the blocks times a shuffle (`KLRW.exists_blocks_mul`,
+   `KLRW.eq_of_mul_eq_mul_of_blocks`), and from them `KLRW.blockBasis`: dots at `Y`, then a
+   normal word inside the blocks of `Y`, then the normal word of a shuffle. In the form the
+   soundness proof uses: the products of a diagram inside the blocks and the diagram of a
+   shuffle span the morphisms (`KLRW.klrwHom_le_span_shuffleMorph_mul`), and a linear map on
+   the morphisms from `Y` can be prescribed on the shuffles, linearly over the diagrams
+   inside the blocks (`KLRW.exists_linearMap_of_shuffles`).
+3. *The checker and the format* (`KLRW/Certificate/Family.lean`, `FamilyBlocks.lean`,
+   reader in `Json.lean`). A family witness (`KLRW.Certificate.RawFamilyWitness`) has the
+   sizes of the blocks, one state of the family, and one entry for each generator: a
+   summand `a` and a shuffle `σ` into its state whose source is in the family. The entry
+   stores the value `H(a, σ)` of the homotopy and the differential of the generator as a
+   sum of terms `c · (β ; ψ_τ)` with `β` inside the blocks and `τ` a shuffle.
+   `KLRW.Certificate.checkFamilyWitness` enumerates the generators itself (so a missing
+   entry fails the check) and tests for each, by straightening, that the stored boundary is
+   the differential of the generator and that `D H(a, σ) + Σ c · β ; H(b, τ)` is the
+   generator.
+4. *Soundness* (`KLRW/Certificate/FamilySoundness.lean`):
+   `KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`. A checked family witness
+   gives a contracting homotopy of the complex of morphisms from every state of the family.
+   The proof uses only the three standard axioms.
+5. *The covering and the commands* (`KLRW/Certificate/FamilyStates.lean`, `Command.lean`).
+   Lean lists the states of each family (`RawFamilyWitness.states`: the permutations inside
+   the blocks, a few hundred or thousand states for each family), and
+   `RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses` gives witnesses at all of
+   them. That is the statement the existing commands use, so the proof of the resolution is
+   unchanged: `klrw_families "file" for check_cert` reads a file of family witnesses, and
+   `klrw_resolve … with families` and `klrw_cup_case "A3_w2" in "Dir" with families` run
+   the solver `scripts/klrw_families.py --json-dir` and check its data. States that no
+   solved family holds (the cup class, and the states of a family the solver gave up on)
+   get single witnesses as before; with all families solved there are no reductions.
+
+*Checked in Lean.* `sl₄ ω₂` is in the build in this form
+(`KLRW/Certificate/Sl4Omega2Families.lean`, for the complex of `Sl4Omega2Computed`): 10
+families with 1 200 entries hold 178 of the 180 states, the other two have comparisons. The
+data is 348 kB against 536 kB for the 28 base states modulo the dots and their reductions,
+and the check of exactness takes 17 s against 33 s (both on one core, with the time for the
+imports subtracted; 2026-12-18). `sl₂ ω₁`, `sl₃ ω₁` and `sl₅ ω₁` (80 summands, 13 families)
+pass through the one command `klrw_cup_case … with families`. A changed coefficient, a
+deleted entry and a deleted family each make the check fail (tried on `sl₄ ω₂`).
+
+*What is not built.* The solver is the prototype's: an integer solve on a slice of the
+complex for every generator, 0.3 s per generator at 8 strands, so about two hours for
+`sl₅ ω₂` and too slow for 10 strands. `--family-time-limit` lets it give up on a family,
+whose states then get single witnesses. The family witnesses are stored in full, not modulo
+dots ("Both together" above). The check looks an entry up by a linear search, which is
+quadratic in the entries of a family: negligible at 200 entries, to be replaced by a hash
+table before families with 10⁴ entries.
 
 ## 7. Type E, and the smallest certificate
 
@@ -568,7 +602,8 @@ become cases for one machine with many cores, not for a cluster.
    Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over
    `ℤ`, and at 8 strands they are about 30 times smaller and 50 times cheaper to check. I
    would build them, after §6.1 (which the solver for families needs anyway). The basis
-   statement in Lean, which was the uncertain part, is proved (2026-12-18); what remains is
-   items 1, 3 and 4 of §6.2 and a solver.
+   statement in Lean, which was the uncertain part, is proved (2026-12-18), and so are the
+   checker, its soundness and the commands (§6.2, "What is built in Lean"). What remains
+   is a solver that is fast enough at 10 strands.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.
