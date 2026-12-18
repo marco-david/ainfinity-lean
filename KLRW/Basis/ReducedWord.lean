@@ -29,6 +29,9 @@ that the change of reduced words needs.
   `KLRW.not_isLeftAscent_cyclePerm_mul_self`, `KLRW.isLeftAscent_cyclePerm_mul_iff_of_gt`: how
   a crossing at `k` on top of a normal word `cycleWord j m ++ w` meets the cycle word, in the four
   cases `k + 1 < j`, `k + 1 = j`, `k = j` and `j < k`.
+* `KLRW.isReducedWord_append_of_blocks`: for a decomposition of the positions into consecutive
+  blocks, a reduced word of a shuffle that keeps the order inside the blocks, on top of a reduced
+  word of a permutation that preserves the blocks, is reduced.
 * `KLRW.IsNormalWord.eq_of_wordPerm_eq`: a normal word is determined by its permutation (the
   Lehmer code of a permutation determines it).
 * `KLRW.strandSeq_strandGenSeqEnd_map_cross`: a word of crossings that never crosses two red
@@ -236,6 +239,70 @@ lemma isLeftAscent_cyclePerm_mul_iff_of_gt {j : ℕ} (hm : m < n) {k' k : Fin (n
       (by simp only [val_adjRight]; omega) (by simp [hk])]
 
 end Reduced
+
+/-! ## Block decompositions
+
+Let the positions be cut into consecutive blocks, given by a monotone function `blk` that sends
+each position to its block. A permutation `β` that preserves the blocks, followed by a shuffle `τ`
+that keeps the order inside each block, has a reduced word: a reduced word of `τ` on top of a
+reduced word of `β`. Indeed `β` only crosses strands in the same block and `τ` only strands in
+different blocks, so no two strands cross twice. -/
+
+section Blocks
+
+variable {n : ℕ} {α : Type*} [PartialOrder α] {blk : Fin n → α}
+
+omit [PartialOrder α] in
+/-- If `s_k ∘ τ` keeps the order inside the blocks and `k` is a left ascent of `τ`, then `τ` keeps
+the order inside the blocks: the crossing at `k` does not undo an inversion. -/
+lemma lt_of_adjSwap_mul_lt {τ : Equiv.Perm (Fin n)} {k : Fin (n - 1)} (hasc : IsLeftAscent τ k)
+    (hτ : ∀ p q, p < q → blk p = blk q → (adjSwap k * τ) p < (adjSwap k * τ) q) {p q : Fin n}
+    (hpq : p < q) (hb : blk p = blk q) : τ p < τ q := by
+  have h := hτ p q hpq hb
+  rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply] at h
+  by_cases hk : τ p = adjRight k ∧ τ q = adjLeft k
+  · refine absurd hasc (not_lt.mpr (le_of_lt ?_))
+    rw [← hk.1, ← hk.2]
+    simpa only [Equiv.Perm.coe_inv, Equiv.symm_apply_apply] using hpq
+  · rw [Fin.lt_def, adjSwap_val, adjSwap_val] at h
+    rw [Fin.lt_def]
+    simp only [Fin.ext_iff, val_adjLeft, val_adjRight] at hk
+    split_ifs at h <;> omega
+
+/-- If `k` is a left ascent of `τ` and `s_k ∘ τ` still keeps the order inside the blocks, the
+crossing at `k` crosses two strands of different blocks, whose order a permutation `β` that
+preserves the blocks does not change: `k` is a left ascent of `τ ∘ β`. -/
+lemma isLeftAscent_mul_of_blocks (hblk : Monotone blk) {τ β : Equiv.Perm (Fin n)}
+    {k : Fin (n - 1)} (hasc : IsLeftAscent τ k)
+    (hτ : ∀ p q, p < q → blk p = blk q → (adjSwap k * τ) p < (adjSwap k * τ) q)
+    (hβ : ∀ p, blk (β p) = blk p) : IsLeftAscent (τ * β) k := by
+  rw [IsLeftAscent, mul_inv_rev, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
+  by_cases hb : blk (τ⁻¹ (adjLeft k)) = blk (τ⁻¹ (adjRight k))
+  · have h := hτ _ _ hasc hb
+    simp only [Equiv.Perm.mul_apply, Equiv.Perm.coe_inv, Equiv.apply_symm_apply, adjSwap_adjLeft,
+      adjSwap_adjRight, Fin.lt_def, val_adjLeft, val_adjRight] at h
+    omega
+  · have hβ' : ∀ x, blk (β⁻¹ x) = blk x := fun x => by simpa using (hβ (β⁻¹ x)).symm
+    refine hblk.reflect_lt ?_
+    rw [hβ', hβ']
+    exact lt_of_le_of_ne (hblk hasc.le) hb
+
+/-- **Shuffles on top of permutations of the blocks are reduced.** If `u` is a reduced word whose
+permutation keeps the order inside each block and `u'` a reduced word whose permutation preserves
+the blocks, then `u ++ u'` is reduced. -/
+theorem isReducedWord_append_of_blocks (hblk : Monotone blk) {u u' : List (Fin (n - 1))}
+    (hu : IsReducedWord u) (hu' : IsReducedWord u')
+    (hτ : ∀ p q, p < q → blk p = blk q → wordPerm u p < wordPerm u q)
+    (hβ : ∀ p, blk (wordPerm u' p) = blk p) : IsReducedWord (u ++ u') := by
+  induction u with
+  | nil => exact hu'
+  | cons k u ih =>
+    rw [wordPerm_cons] at hτ
+    rw [List.cons_append, isReducedWord_cons, wordPerm_append]
+    exact ⟨ih hu.1 fun p q hpq hb => lt_of_adjSwap_mul_lt hu.2 hτ hpq hb,
+      isLeftAscent_mul_of_blocks hblk hu.2 hτ hβ⟩
+
+end Blocks
 
 /-! ## Normal words are determined by their permutations -/
 
