@@ -44,18 +44,24 @@ open CategoryTheory KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ}
 
+/-- The rearrangements of length `n` of the list `l`, each of them once: an entry `x` of `l`,
+followed by a rearrangement of `l` without one `x`. For `n = l.length` these are the lists with
+the same entries as `l`, counted with multiplicity. -/
+def rearrangements {α : Type*} [DecidableEq α] : ℕ → List α → List (List α)
+  | 0, _ => [[]]
+  | n + 1, l => l.dedup.flatMap fun x => (rearrangements n (l.erase x)).map (x :: ·)
+
 /-- The rearrangements of the list `l` inside consecutive blocks of the sizes `blocks`: the
-concatenations of one rearrangement of each block. A list can occur several times, if a block
-has an entry twice. -/
-def blockPermutations {α : Type*} : List ℕ → List α → List (List α)
+concatenations of one rearrangement of each block. -/
+def blockPermutations {α : Type*} [DecidableEq α] : List ℕ → List α → List (List α)
   | [], _ => [[]]
-  | b :: bs, l => (l.take b).permutations.flatMap fun B =>
+  | b :: bs, l => (rearrangements b (l.take b)).flatMap fun B =>
       (blockPermutations bs (l.drop b)).map (B ++ ·)
 
 variable [DecidableEq V]
 
 /-- The states of the family, as a list: the rearrangements of the state of the family inside
-the blocks, tested with `RawFamilyWitness.contains`. A state can occur several times. -/
+the blocks, tested with `RawFamilyWitness.contains`. -/
 def RawFamilyWitness.states (fam : RawFamilyWitness S V numRed) :
     List (List (StrandData V numRed)) :=
   (blockPermutations fam.blocks fam.state).filter fam.contains
