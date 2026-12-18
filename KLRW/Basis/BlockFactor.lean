@@ -41,11 +41,6 @@ variable {n : ℕ} {α : Type*} [PartialOrder α] {blk : Fin n → α}
 /-! ## Permutations that preserve the blocks -/
 
 omit [PartialOrder α] in
-lemma blk_inv_apply {β : Equiv.Perm (Fin n)} (hβ : ∀ p, blk (β p) = blk p) (p : Fin n) :
-    blk (β⁻¹ p) = blk p := by
-  simpa using (hβ (β⁻¹ p)).symm
-
-omit [PartialOrder α] in
 /-- A swap of two positions in the same block preserves the blocks. -/
 lemma blk_adjSwap_apply {k : Fin (n - 1)} (hk : blk (adjLeft k) = blk (adjRight k)) (p : Fin n) :
     blk (adjSwap k p) = blk p := by

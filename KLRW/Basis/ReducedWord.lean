@@ -259,6 +259,12 @@ section Blocks
 variable {n : ℕ} {α : Type*} [PartialOrder α] {blk : Fin n → α}
 
 omit [PartialOrder α] in
+/-- The inverse of a permutation that preserves the blocks preserves them. -/
+lemma blk_inv_apply {β : Equiv.Perm (Fin n)} (hβ : ∀ p, blk (β p) = blk p) (p : Fin n) :
+    blk (β⁻¹ p) = blk p := by
+  simpa using (hβ (β⁻¹ p)).symm
+
+omit [PartialOrder α] in
 /-- If `s_k ∘ τ` keeps the order inside the blocks and `k` is a left ascent of `τ`, then `τ` keeps
 the order inside the blocks: the crossing at `k` does not undo an inversion. -/
 lemma lt_of_adjSwap_mul_lt {τ : Equiv.Perm (Fin n)} {k : Fin (n - 1)} (hasc : IsLeftAscent τ k)
@@ -288,9 +294,8 @@ lemma isLeftAscent_mul_of_blocks (hblk : Monotone blk) {τ β : Equiv.Perm (Fin 
     simp only [Equiv.Perm.mul_apply, Equiv.Perm.coe_inv, Equiv.apply_symm_apply, adjSwap_adjLeft,
       adjSwap_adjRight, Fin.lt_def, val_adjLeft, val_adjRight] at h
     omega
-  · have hβ' : ∀ x, blk (β⁻¹ x) = blk x := fun x => by simpa using (hβ (β⁻¹ x)).symm
-    refine hblk.reflect_lt ?_
-    rw [hβ', hβ']
+  · refine hblk.reflect_lt ?_
+    rw [blk_inv_apply hβ, blk_inv_apply hβ]
     exact lt_of_le_of_ne (hblk hasc.le) hb
 
 /-- **Shuffles on top of permutations of the blocks are reduced.** If `u` is a reduced word whose
