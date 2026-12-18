@@ -42,9 +42,9 @@ on the axioms that `native_decide` adds for these evaluations, and on those of
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`families_000.json`, `families_001.json`,
 `families_002.json`, `states_000.json`, `factorizations.json`, `reductions.json`):
-`7ed3101e304474747e506eeb941009cc90624f502e7ed6251a779a2888af6d28`
-`b92927d87d9ebcd74a76f3dc2cb4733531e59db45c0626a1b6b20c4364ee4521`
-`6aebb12b9f4a2d1be137bd897694103cc273057a5e4803112b31656742da5f13`
+`0cb3879e8715eca37f4e1cc673b35ab4e48c5c56aac1206dfd400fa9b56a2db4`
+`519b3302b7343495fad33eb6a7eafbfade8aee60cfa197df10d7deed0ac829df`
+`70c4515fef4fb0ad6bfba3da8f608a5474ae03ce2ea452aa400d45d7b24f9d2d`
 `e53eb82026cc4fcd51da3f34f8e0a4181c84b376aadf3d990e8369168488b1fa`
 `f620d512654b52b26ba9924acd842a0fd9cb53bf64535730cc8adb88754e3f02`
 `b06f589b478db06ad1bdf28beef1d0f7839ee742f614d72144bbbd1ad934b6ca`

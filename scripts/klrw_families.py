@@ -31,7 +31,13 @@ dots, and that these leading words are distinct.
 Homotopy.  `h` is `B`-linear and determined by its values on the generators.  They are found by
 induction on the homological degree: `D x = G g - h(D g)` in `e_(Y_S) P_(n+1)`, an integer
 solve on one slice of the complex at the state `Y_S`, and `h(g) = G x`; here `h(D g)` comes
-from the `B`-coordinates of `D g = sum beta_k g_k`, as `sum beta_k ; h(g_k)`.
+from the `B`-coordinates of `D g = sum beta_k g_k`, as `sum beta_k ; h(g_k)`.  The solve works
+in the Mackey basis throughout (`FamilySolver.solve`): an element at a state is a combination
+of `y^e psi_u ; g` with `g` a generator, the maps `D`, `G` and `h` are given by their values on
+the generators, and applying them needs products of diagrams inside the blocks only
+(`block_product`).  The normalizer of the whole algebra is used for the values of `D` and `G`
+on the generators, once each.  (`solve_conormal`, the first version, composes every basis
+element of a slice with the differential in the whole algebra; that took 83% of its time.)
 
 Covering.  `leaves` computes the families `(P | a | rest)` and `(rest | a | S)` of the plan:
 walk from both ends of the states of the cup class; at a pair (content of a beginning, content
@@ -77,9 +83,11 @@ families number `I` to `J - 1` of the covering (all of them by default), validat
 the files `states_*.json` of a stored case that match `GLOB`.  `--summary` prints tables from
 such lines, and the totals of the stored witnesses.
 
-Measured on 2026-12-17 (`docs/plan-ten-strands.md`, section 6.2): `sl_4` with `omega_2` in two
-minutes, validated at all 178 states outside the cup class; `sl_5` with `omega_2` takes about
-two hours for 19 of its 20 families, and the last one did not finish in 25 minutes.
+Measured on 2026-12-17 (`docs/plan-ten-strands.md`, section 6.2), with `solve_conormal`:
+`sl_4` with `omega_2` in two minutes, validated at all 178 states outside the cup class; `sl_5`
+with `omega_2` takes about two hours for 19 of its 20 families, and the last one did not finish
+in 25 minutes.  With `solve` (2026-12-18) a family of `sl_5`, `omega_2` that took 94 s takes
+27 s.
 """
 import argparse
 import glob
@@ -183,6 +191,9 @@ class Family:
         self.n = sum(self.sizes)
         self.gen_cache = {}
         self.tables = {}
+        self.pair_cache = {}
+        self.block_tables = {}
+        self.identity = tuple(tuple(range(s, s + m)) for s, m in zip(self.starts, self.sizes))
 
     def name(self):
         return ' | '.join(' '.join(lab(d) for d in c) for c in self.contents)
@@ -237,17 +248,18 @@ class Family:
             st = hm.cross_state(st, k)
         return True
 
-    def table(self, y, x):
-        """For Y in the family and a state X: leading normal-form word -> (S, u, terms of the
-        normal form of psi_{u s_S} from Y)."""
+    def pairs(self, y, x):
+        """For Y in the family and a state X: the pairs `(S, u)` of a generator `S` of X and a
+        word `u` inside the blocks from Y to the source of `S`.  The elements `psi_u psi_(s_S)`
+        are the block basis of the morphisms from Y to X, without the dots."""
         key = (y, x)
-        if key in self.tables:
-            return self.tables[key]
-        A, n = self.cert.A, self.n
+        if key in self.pair_cache:
+            return self.pair_cache[key]
+        n = self.n
         gens = {S: (ys, w) for S, ys, w in self.generators(x)}
         blk = self.block_of()
         choices = [[q for q in range(n) if x[q] == y[p]] for p in range(n)]
-        tab = {}
+        out = []
         for pi in itertools.product(*choices):
             if len(set(pi)) != n:
                 continue
@@ -262,19 +274,71 @@ class Family:
             u = bubble_word(tu)
             assert all(blk[k] == blk[k + 1] for k in u), 'u leaves the blocks'
             assert len(u) + len(sw) == inversions(list(pi)), 'u s not reduced'
-            ops = cross_ops(u) + cross_ops(sw)
             assert self._crossable_time(y, u + sw)
+            out.append((S, u, ys, sw))
+        self.pair_cache[key] = out
+        return out
+
+    def table(self, y, x):
+        """For Y in the family and a state X: leading normal-form word -> (S, u, terms of the
+        normal form of psi_{u s_S} from Y)."""
+        key = (y, x)
+        if key in self.tables:
+            return self.tables[key]
+        A, n = self.cert.A, self.n
+        tab = {}
+        for S, u, ys, sw in self.pairs(y, x):
+            ops = cross_ops(u) + cross_ops(sw)
             assert A.end(y, ops) == x and A.end(y, cross_ops(u)) == ys
             terms = hm.normal_terms(A.normalize({(y, ops): Fraction(1)}), n, self.cert.rational)
             top = max(len(t[1]) for t in terms)
             lead = [t for t in terms if len(t[1]) == top]
-            assert len(lead) == 1 and top == len(u) + len(sw), ('leading term', y, x, pi, lead)
+            assert len(lead) == 1 and top == len(u) + len(sw), ('leading term', y, x, S, u, lead)
             e0, u0, c0 = lead[0]
             assert c0 == 1 and not any(e0), ('leading term', lead)
             assert u0 not in tab, 'two words with the same leading term'
             tab[u0] = (S, u, terms)
         self.tables[key] = tab
         return tab
+
+    def block_table(self, y, z):
+        """For states Y and Z of the family: leading normal-form word -> (u, terms of the
+        normal form of psi_u), for the words `u` inside the blocks from Y to Z."""
+        key = (y, z)
+        if key not in self.block_tables:
+            tab = {}
+            for S, u, _, _ in self.pairs(y, z):
+                if S != self.identity:
+                    continue
+                terms = hm.normal_terms(self.cert.A.normalize({(y, cross_ops(u)): Fraction(1)}),
+                                        self.n, self.cert.rational)
+                lead = [t for t in terms if len(t[1]) == len(u)]
+                assert len(lead) == 1 and lead[0][2] == 1 and not any(lead[0][0]), lead
+                assert max(len(t[1]) for t in terms) == len(u) and lead[0][1] not in tab
+                tab[lead[0][1]] = (u, terms)
+            self.block_tables[key] = tab
+        return self.block_tables[key]
+
+    def block_coords(self, y, z, nf):
+        """Coordinates `{(u, e): c}` of a normalized element from Y to Z that is a combination
+        of diagrams inside the blocks: the element is `sum c * y^e psi_u`."""
+        tab = self.block_table(y, z)
+        work = defaultdict(int)
+        for e, w, c in hm.normal_terms(nf, self.n, self.cert.rational):
+            work[(e, w)] += c
+        res = defaultdict(int)
+        while True:
+            live = [k for k, c in work.items() if c]
+            if not live:
+                break
+            e, w = max(live, key=lambda k: len(k[1]))
+            c = work[(e, w)]
+            assert w in tab, 'a product of diagrams inside the blocks leaves the blocks'
+            u, terms = tab[w]
+            res[(u, e)] += c
+            for e2, w2, c2 in terms:
+                work[(hm.mono_add(e, e2), w2)] -= c * c2
+        return {k: c for k, c in res.items() if c}
 
     def coords(self, y, x, nf):
         """B-coordinates {(S, u, e): c} of a normalized element from Y to X: the element is
@@ -315,6 +379,15 @@ class FamilySolver:
             for S, ys, w in family.generators(cert.states[a]):
                 self.gens.append((a, S, ys, w))
         self.gen_info = {(a, S): (ys, w) for a, S, ys, w in self.gens}
+        self.by_hdeg = defaultdict(list)
+        for a in range(cert.size):
+            self.by_hdeg[cert.hdeg[a]].append(a)
+        self.hB = {}                # gen -> h(gen) in block coordinates at its state
+        self.Gg = {}                # gen -> G gen in block coordinates at its state
+        self.bprod = {}
+        self.block_slices = {}
+        self.degrees = {}
+        self.convs = {}
 
     def sc(self, y):
         if y not in self.scs:
@@ -346,7 +419,156 @@ class FamilySolver:
             hm.add_into(acc, self.product(y, e, u, (b, S)), c)
         return acc
 
+    # ---- the solve in block coordinates -----------------------------------------------------
+    # An element at a state `y` of the family is `{(b, S, u, e): c}`: the sum of
+    # `c * y^e psi_u ; g`, with `g = (b, S)` a generator and `u` a word inside the blocks from
+    # `y` to the state of `g` (`Family.pairs`).  A `B`-linear map is given by its values on
+    # the generators, and applying it needs products of diagrams inside the blocks only.
+
+    def boundary_of(self, a, S):
+        """The block coordinates of `D g` for the generator `g = (a, S)`, at its state."""
+        key = (a, S)
+        if key not in self.boundary:
+            cert, A = self.cert, self.cert.A
+            ys, sw = self.gen_info[key]
+            psi = {(ys, cross_ops(sw)): Fraction(1)}
+            bnd = defaultdict(int)
+            for b, x in cert.out[a]:
+                nf = A.normalize(A.mul(psi, x))
+                for (S2, u, e), c in self.fam.coords(ys, cert.states[b], nf).items():
+                    bnd[(b, S2, u, e)] += c
+            self.boundary[key] = {k: c for k, c in bnd.items() if c}
+        return self.boundary[key]
+
+    def idem_of(self, a, S):
+        """The block coordinates of `G g = g ; e_a` for the generator `g = (a, S)`."""
+        key = (a, S)
+        if key not in self.Gg:
+            cert, A = self.cert, self.cert.A
+            ys, sw = self.gen_info[key]
+            nf = A.normalize(A.mul({(ys, cross_ops(sw)): Fraction(1)}, cert.idem[a]))
+            self.Gg[key] = {(a, S2, u, e): c
+                            for (S2, u, e), c in self.fam.coords(ys, cert.states[a], nf).items()}
+        return self.Gg[key]
+
+    def block_product(self, y, u, e2, u2):
+        """`psi_u ; z^e2 psi_u2` for words inside the blocks, `u` from `y` to `z`, in the basis
+        of the diagrams inside the blocks from `y`: `{(word, monomial): c}`."""
+        if not u:
+            return {(u2, e2): 1}
+        if not u2 and not any(e2):
+            return {(u, e2): 1}
+        key = (y, u, e2, u2)
+        if key not in self.bprod:
+            A = self.cert.A
+            ops = cross_ops(u) + dot_ops(e2) + cross_ops(u2)
+            nf = A.normalize({(y, ops): Fraction(1)})
+            self.bprod[key] = self.fam.block_coords(y, A.end(y, ops), nf)
+        return self.bprod[key]
+
+    def apply_gens(self, y, x, M):
+        """The image of the element `x` at `y` under the `B`-linear map with the values
+        `M(b, S)` on the generators."""
+        acc = {}
+        for (b, S, u, e), c in x.items():
+            for (b2, S2, u2, e2), c2 in M(b, S).items():
+                for (w, e3), c3 in self.block_product(y, u, e2, u2).items():
+                    k = (b2, S2, w, hm.mono_add(e, e3))
+                    nv = acc.get(k, 0) + c * c2 * c3
+                    if nv:
+                        acc[k] = nv
+                    else:
+                        acc.pop(k, None)
+        return acc
+
+    def block_basis(self, y, b):
+        """The block basis of the morphisms from `y` to the summand `b`, without dots, with the
+        internal degrees: `[(S, u, degree)]`."""
+        cert = self.cert
+        key = (y, cert.states[b])
+        if key not in self.degrees:
+            self.degrees[key] = [(S, u, cert.word_degree(y, u + sw))
+                                 for S, u, _, sw in self.fam.pairs(y, cert.states[b])]
+        return [(S, u, d + cert.offset[b] + cert.hdeg[b]) for S, u, d in self.degrees[key]]
+
+    def block_slice(self, y, hd, deg):
+        """Unknowns and solver for `D` on the elements at `y` of homological degree `hd` and
+        internal degree `deg`, in block coordinates."""
+        key = (y, hd, deg)
+        if key not in self.block_slices:
+            black = [p for p, d in enumerate(y) if d[0] == 'b']
+            unk = []
+            for b in self.by_hdeg[hd]:
+                for S, u, d in self.block_basis(y, b):
+                    if deg >= d and (deg - d) % 2 == 0:
+                        unk += [(b, S, u, e) for e in hm.monomials(black, self.n, (deg - d) // 2)]
+            if len(unk) > 2000:
+                print('slice: state %s hdeg %d degree %d unknowns %d' % (
+                    state_name(y), hd, deg, len(unk)), file=sys.stderr, flush=True)
+            # the echelon form prefers the first columns as pivots: with the unknowns of
+            # many dots and short words first, the solutions have the fewest terms (tried on
+            # a family of `sl_5`, `omega_2`: 1231 terms, against 1641 unsorted and 7318 with
+            # the long words first)
+            unk.sort(key=lambda t: (-sum(t[3]), len(t[2]), t))
+            cols = [self.apply_gens(y, {t: 1}, self.boundary_of) for t in unk]
+            self.block_slices[key] = (unk, self.cert.Solver(cols))
+            self.max_slice = max(getattr(self, 'max_slice', 0), len(unk))
+        return self.block_slices[key]
+
+    def conormal(self, y, x):
+        """An element at `y` in block coordinates, in the conormal basis at `y`:
+        `{(b, v, e): c}`."""
+        cert, A = self.cert, self.cert.A
+        if y not in self.convs:
+            self.convs[y] = hm.Conormal(A, cert.words, y, cert.rational)
+        by_b = defaultdict(lambda: defaultdict(Fraction))
+        for (b, S, u, e), c in x.items():
+            sw = self.gen_info[(b, S)][1]
+            by_b[b][(y, dot_ops(e) + cross_ops(u) + cross_ops(sw))] += c
+        acc = {}
+        for b, elt in by_b.items():
+            hm.add_into(acc, self.convs[y].convert(cert.states[b], A.normalize(dict(elt))), tag=b)
+        return acc
+
     def solve(self):
+        """The homotopy on the generators, by induction on the homological degree: for a
+        generator `g` at the state `y`, solve `D x = G g - h(D g)` on a slice of the complex at
+        `y` and put `h(g) = G x`.  Everything is computed in block coordinates, where `D`, `G`
+        and `h` are given by their values on the generators; only these values need the
+        normalizer of the whole algebra."""
+        cert = self.cert
+        t0 = time.time()
+        order = sorted(self.gens, key=lambda g: (cert.hdeg[g[0]], g[2], g[0]))
+        cur = None
+        for a, S, ys, sw in order:
+            if (cert.hdeg[a], ys) != cur:
+                self.block_slices.clear()   # the generators are sorted by level and state
+                cur = (cert.hdeg[a], ys)
+            rhs = dict(self.idem_of(a, S))
+            hDg = self.apply_gens(ys, self.boundary_of(a, S), lambda b, T: self.hB[(b, T)])
+            for k, c in hDg.items():
+                nv = rhs.get(k, 0) - c
+                if nv:
+                    rhs[k] = nv
+                else:
+                    rhs.pop(k, None)
+            deg = cert.word_degree(ys, sw) + cert.offset[a] + cert.hdeg[a]
+            unk, solver = self.block_slice(ys, cert.hdeg[a] + 1, deg)
+            sol = solver.solve(rhs)
+            if sol is None:
+                rat = solver.solve(rhs, rational=True) is not None
+                return dict(failure=dict(summand=a, S=[list(s) for s in S],
+                                         state=state_name(ys), hdeg=cert.hdeg[a],
+                                         rational=rat, slice=len(unk)))
+            self.hB[(a, S)] = self.apply_gens(ys, {unk[j]: c for j, c in sol.items()},
+                                              self.idem_of)
+            self.h[(a, S)] = self.conormal(ys, self.hB[(a, S)])
+        return dict(seconds=round(time.time() - t0, 2))
+
+    def solve_conormal(self):
+        """The same solve in the conormal basis of the complex at each state, as the first
+        version of this script did it: slower (the differential of every basis element of a
+        slice is composed in the whole algebra), kept as a cross-check (`--conormal`)."""
         cert, A = self.cert, self.cert.A
         t0 = time.time()
         order = sorted(self.gens, key=lambda g: (cert.hdeg[g[0]], g[2], g[0]))
@@ -846,6 +1068,8 @@ def main():
     ap.add_argument('--present', type=int, default=0)
     ap.add_argument('--stored', default=None)
     ap.add_argument('--list', action='store_true')
+    ap.add_argument('--conormal', action='store_true',
+                    help='solve in the conormal basis at each state (slower; a cross-check)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--certificate', default=None, metavar='FILE.json',
                     help='write the witnesses of the solved families for the Lean check')
@@ -891,7 +1115,7 @@ def main():
         sts = sorted(memb[i])
         fs = FamilySolver(cert, fam)
         assert len(fs.gens) == u * cert.size, (len(fs.gens), u)
-        r = fs.solve()
+        r = fs.solve_conormal() if args.conormal else fs.solve()
         rec = dict(kind='family', index=i, family=fam.name(), side=side, states=len(sts),
                    units=u, distinct_generator_states=len({g[2] for g in fs.gens}))
         rec.update(r)
