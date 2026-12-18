@@ -44,9 +44,13 @@ otherwise the array `[p, q]` for the rational number `p / q` in lowest terms, `q
 the same entries `[src, word, image, boundary]`, but of the images and boundaries only the terms
 without dots, as `[tgt, coeff, word]`.  This is a contraction of the complex modulo the dots at
 the state, which lifts to a contraction of the complex because it preserves the internal
-degree; the files are several times smaller (6 times for `sl5`, `omega2`).  Comparisons are
-written as before.  With `--modules-only`, `--mod-dots` first rewrites the data files that DIR
-holds in this form (the homotopies of an earlier run need not be computed again).
+degree (`KLRW/Certificate/HomotopyModDots.lean`: `checkStateHomotopyModDots`, which also tests
+the degrees); the files are several times smaller (6 times fewer terms for `sl5`, `omega2`).
+`--mod-dots-images` writes the entries `[src, word, image]`, without the boundaries, which
+Lean then computes itself (`checkStateHomotopyModDotsAuto`): 21 times fewer terms for `sl5`,
+`omega2`, and a slower check.  Comparisons are written as before.  With `--modules-only`,
+`--mod-dots` first rewrites the data files that DIR holds in this form (the homotopies of an
+earlier run need not be computed again).
 
 At a state where no contracting homotopy exists (a cup state), the script builds instead a
 comparison with the Koszul complex K of the dots (`KLRW/Certificate/Koszul.lean`): chain maps
@@ -1975,32 +1979,38 @@ def run_state(cert, y, validate=False, homology=False, echelon=False):
 DATA_KEYS = ('entries', 'lift', 'proj')
 
 
-def mod_dots_state(res):
+def mod_dots_state(res, mode='boundaries'):
     """The state object of a contracting homotopy, written modulo the dots (`--mod-dots`): kind
     `"homotopy_mod_dots"`, and of the images and boundaries only the terms without dots, as
     `[tgt, coeff, word]`.  A contracting homotopy commutes with the dots at the state, so these
     terms are a contraction of the complex modulo the dots; they are homogeneous because the
-    homotopy is.  Other state objects are returned unchanged."""
-    if res.get('kind') != 'homotopy':
-        return res
-
+    homotopy is.  With the mode `'images'` the entries are `[src, word, image]`, without the
+    boundaries (also for a state object that is already modulo the dots).  Other state objects
+    are returned unchanged."""
     def drop(ts):
         return [[b, c, w] for b, c, d, w in ts if not d]
 
-    ents = [[a, v, drop(im), drop(bd)] for a, v, im, bd in res['entries']]
+    if res.get('kind') == 'homotopy':
+        ents = [[a, v, drop(im), drop(bd)] for a, v, im, bd in res['entries']]
+    elif res.get('kind') == 'homotopy_mod_dots':
+        ents = res['entries']
+    else:
+        return res
+    if mode == 'images':
+        ents = [e[:3] for e in ents]
     return dict(res, kind='homotopy_mod_dots', entries=ents,
-                num_terms=sum(len(e[2]) + len(e[3]) for e in ents))
+                num_terms=sum(len(ts) for e in ents for ts in e[2:]))
 
 
-def data_state(res, mod_dots=False):
-    """The state object for the data files: no timings.  With `mod_dots`, a contracting
-    homotopy is written modulo the dots (`mod_dots_state`)."""
+def data_state(res, mod_dots=None):
+    """The state object for the data files: no timings.  With `mod_dots` (`'boundaries'` or
+    `'images'`), a contracting homotopy is written modulo the dots (`mod_dots_state`)."""
     if mod_dots:
-        res = mod_dots_state(res)
+        res = mod_dots_state(res, mod_dots)
     return {k: v for k, v in res.items() if k != 'seconds'}
 
 
-def write_json(path, source, results, mod_dots=False):
+def write_json(path, source, results, mod_dots=None):
     with open(path, 'w') as f:
         json.dump(dict(source=source, states=[data_state(r, mod_dots) for r in results]), f,
                   separators=(',', ':'), sort_keys=True)
@@ -2169,7 +2179,7 @@ def lean_modules_only(ap, args, cert):
     if args.mod_dots:
         for n in names:
             d = ref.read_json(os.path.join(args.json_dir, n))
-            write_json(os.path.join(args.json_dir, n), d['source'], d['states'], True)
+            write_json(os.path.join(args.json_dir, n), d['source'], d['states'], args.mod_dots)
     nbase = sum(len(ref.read_json(os.path.join(args.json_dir, n))['states']) for n in names)
     reds = ref.read_json(os.path.join(args.json_dir, 'reductions.json'))['reductions']
     nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
@@ -2397,9 +2407,11 @@ def main():
     ap.add_argument('--echelon', action='store_true', help='find the homotopies by echelon '
                     'forms of the slices of the differential instead of perturbation from the '
                     'complex modulo the dots (slow beyond 6 strands)')
-    ap.add_argument('--mod-dots', action='store_true', help='write the contracting homotopies '
-                    'modulo the dots (kind "homotopy_mod_dots"); with --modules-only, rewrite '
-                    'the data files of --json-dir in this form first')
+    ap.add_argument('--mod-dots', action='store_const', const='boundaries', help='write the '
+                    'contracting homotopies modulo the dots (kind "homotopy_mod_dots"); with '
+                    '--modules-only, rewrite the data files of --json-dir in this form first')
+    ap.add_argument('--mod-dots-images', dest='mod_dots', action='store_const', const='images',
+                    help='as --mod-dots, without the boundaries: Lean computes them')
     ap.add_argument('--rational', action='store_true', help='all linear algebra over Q, even if '
                     'the coefficients of the certificate are integers (the default is over Q '
                     'exactly when some coefficient is not an integer)')
