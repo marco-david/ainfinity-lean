@@ -1009,7 +1009,7 @@ the field are read as before.
 | --- | --- | --- | --- | --- |
 | `sl₂` to `sl₅`, `ω₁` | 4, 12, 32, 80 | under 1 s | yes | not run (the solver finds all witnesses and reductions) |
 | `sl₄ ω₂` | 96 | under 1 s | yes | the whole case: `exists_projectiveResolution` and `…_baseChange`, 28 base states, 152 reductions |
-| `so₈ ω₁` | 512 | 51 s | yes | the complex (`klrw_certificate`, 138 s); the solver was started for the rest |
+| `so₈ ω₁` | 512 | 51 s | yes | the whole case: both theorems, 124 base states, 4916 reductions |
 | `so₈ ω₃` | 512 | 52 s | yes | not run |
 | `sl₆ ω₃` | 10 240 | not finished | | |
 | `E₆ ω₁` | 1 769 472 | not finished | | |
@@ -1022,7 +1022,15 @@ sum of indecomposables (`sl₄ ω₂`: 96 summands `A e_Y`, 8 of which are sums 
 indecomposables, against 100; `so₈ ω₁`: 512 against 554 summands of the linear strand, 58 of
 them such sums): the cancellation of the port removes only components that are invertible as
 they stand, and found none. The Lean checks were run in the copy of the repository with
-compiled modules; they are not in the build.
+compiled modules; they are not in the build, and their data is not stored. `sl₄ ω₂`: the
+solver in 3 minutes, Lean in 14 seconds. `so₈ ω₁`: the solver in 39 minutes with three
+processes (471 MB of witnesses), Lean in 55 minutes with two modules at a time, 25 modules of
+five witnesses, at most 8.1 GB for one process; the complex has the SHA-256 hash
+`33fdda60…0f646112`. Both theorems of both cases have the three standard axioms and those of
+`native_decide` (10 and 30), and no `sorry`. The witnesses for this complex of `so₈ ω₁` cost
+more than for the linear strand of the same case (`data/README.md`: 39 against 33 minutes
+for the solver, 55 against 25 for Lean, measured under different loads), although it has
+fewer summands; it has more components (4447 against 3770).
 
 **Where it stops.** For `sl₆ ω₃`, the first case that the linear strand does not treat, the
 first two stable envelopes (512 summands each) close in 3 minutes, and the first `Ext⁰` has

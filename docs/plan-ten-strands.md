@@ -37,7 +37,7 @@ and is marked as one.
 * **The generator now chooses its method by itself** (§7): the linear strand where it
   applies, and otherwise a port of `standard_ebranes` of `klrw_project`, which is complete
   for every simply-laced type and far too slow for `sl₆ ω₃` or `E₆` in Python. Lean has
-  accepted its output for `sl₄ ω₂` as a projective resolution.
+  accepted its output for `sl₄ ω₂` and for `so₈ ω₁` as projective resolutions.
 
 ## 2. The cases
 
@@ -386,9 +386,9 @@ notes of `klrw_project`, `experiments/cup_brane/proofs/40_main_theorem.md`, §4.
 from `sl₆ ω₃` on). A port of that construction to this repository, without Sage, is now the
 general method of `scripts/klrw_complex.py`, which the script chooses by itself when the
 linear strand does not apply (`scripts/klrw_brane.py`; `docs/plan-structure-theorem.md`,
-§9.7). It is correct on the cases that can be run: Lean has accepted its complex for
-`sl₄ ω₂` as a projective resolution, and its complex for `so₈ ω₁` (512 summands, a minute)
-as a complex of projectives. In pure Python it does not finish for `sl₆ ω₃` (stopped in its
+§9.7). It is correct on the cases that can be run: Lean has accepted its complexes for
+`sl₄ ω₂` and for `so₈ ω₁` (512 summands, a minute) as projective resolutions. In pure
+Python it does not finish for `sl₆ ω₃` (stopped in its
 first cone after 25 minutes) and for `E₆` it cannot: the first of 27 cubes has 65 536
 summands, and its first correction step 5.6 × 10⁸ pairs of summands. The notes of
 `klrw_project` report runs up to `sl₆ ω₃` and `sl₇ ω₃` with Sage, compiled code and hours of
