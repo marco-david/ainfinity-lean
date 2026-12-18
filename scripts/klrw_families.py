@@ -94,7 +94,8 @@ Measured on 2026-12-17 (`docs/plan-ten-strands.md`, section 6.2), with `solve_co
 `sl_4` with `omega_2` in two minutes, validated at all 178 states outside the cup class; `sl_5`
 with `omega_2` takes about two hours for 19 of its 20 families, and the last one did not finish
 in 25 minutes.  With `solve` (2026-12-18) a family of `sl_5`, `omega_2` that took 94 s takes
-27 s.
+27 s, and `--json-dir` solves all 20 families in 20 minutes on two processes (36 minutes of
+CPU time for the families, 23 to 498 s each); the folder is 23 MB.
 """
 import argparse
 import glob

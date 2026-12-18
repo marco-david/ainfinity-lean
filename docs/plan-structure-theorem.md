@@ -1333,3 +1333,66 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
   case belongs in a namespace of its own, as `klrw_case?` suggests.
 
 The reports are not in the repository; their findings are summarized here.
+
+## 11. Review of the Lean code of 2026-12-18
+
+Two more reviewers (subagents, each in a worktree of its own, with a full build after its
+changes) went through the code written on 2026-12-18 with the same three questions:
+`KLRW/Basis/` (4 500 lines; the basis for other reduced words, the block form and
+`BlockSpan.lean` are new), and the family witnesses and the homotopy modulo the dots in
+`KLRW/Certificate/` (six files, 2 400 lines). One proof is over 30 lines after the changes
+(below).
+
+**Applied.**
+
+* *Basis.* `IsBlockWord` is `CrossingsIn` (an `abbrev`); `shuffleMorph_mem_klrwHom` had a
+  hypothesis that it did not use; two lemmas about permutations that fix the positions from
+  `m` on replace four copies (`Equiv.Perm.val_apply_lt_of_forall_le`,
+  `Equiv.Perm.inv_apply_eq_self_of_forall_le`); the braid step of `WordChange.lean` is shared;
+  that a reduced word is crossable follows from its inversions in `ReducedBasis.lean`; long
+  proofs in `BlockFactor.lean`, `BlockIndex.lean` and `LehmerCode.lean` are split.
+* *Certificates.* Six lemmas about lists that are not about KLRW algebras are in the namespace
+  `List` (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, ...); the long
+  proofs of `FamilySoundness.lean` are split into named steps (`interp_shuffleWord`,
+  `familyImage_eq_of_entry?`, `familyHomotopy_identity_single_of_entry`, ...), and the
+  extension from the shuffles uses `LinearMap.eqLocus`; the lemmas about vectors modulo the
+  dots are in the namespace `RawVec`; the docstrings number the tests as the check does, and
+  the blueprint's definition of "zero modulo the dots" allows terms with coefficient zero, as
+  `RawVec.isZeroModDots` does.
+* *Afterwards.* `RawFamilyWitness.states` listed a state once for every ordering of equal
+  strands in a block; it now lists each state once (`rearrangements`, `blockPermutations` in
+  `FamilyStates.lean`).
+
+**Not applied, with the reason.**
+
+* *The team's base files, again.* `adjSwap_inv` and `adjSwap_mul_self` belong in
+  `KLRWStrandGens.lean`; `swapAdj` lemmas, `strandGenSeqDegree_map_dot` and
+  `idemMorph_mul_mul_idemMorph_mem_grading` are general facts that sit in
+  `KLRW/Certificate/`. They wait for the refactoring on `L_lambda`.
+* *Mathlib.* `cyclePerm` is `Fin.cycleIcc` up to its indexing; the lemmas about it here are
+  stated for the indexing of the basis theorem. Not replaced: every use would change.
+* *Tau Ceti.* It has the Coxeter system of the symmetric group (`permCoxeterSystem`), the
+  inversions of a permutation as a `Finset`, and parabolic subgroups with their minimal coset
+  representatives. These are `wordPerm`, `inversions` and the factorization
+  `exists_blocks_mul` of this project. Tau Ceti is not a dependency (§10), so nothing was
+  replaced; this is the part of the block form that would shrink most on top of it.
+* *A predicate for the shuffles.* The hypothesis "`σ⁻¹` is increasing on each block" is written
+  out in about ten statements of `KLRW/Basis/`. A named predicate would shorten them; it
+  changes the statements that `FamilySoundness.lean` uses, so it is left for a quiet moment.
+* *One case analysis written twice.* `Spanning.lean` and `WordChange.lean` treat the same cases
+  of a crossing next to a normal word, about 100 lines each;
+  `exists_isNormalWord_cross_sub_mem_lowerSpan` is still 35 lines.
+* *Data structures of the check.* `RawFamilyWitness.entry?` is a linear search in the list of
+  entries (a hash map would do, the soundness proof needs only `entry?_spec`);
+  `RawFamilyEntry` has two type parameters that it does not use; `checkFamilyTerm` accepts a
+  crossing of two red strands inside a block (harmless: such a term is zero in the algebra and
+  the proof does not need the exclusion).
+* *Error messages.* `familiesOfString` and `witnessesOfString` return the empty list for a
+  file of the wrong shape, so the failure is reported by the test that all states are covered
+  and not with the reader's message (the limitation of §10, in the new readers too).
+* *Smaller ones.* `familyHomotopy_homPrecomp_term` (20 lines) and `blocksPerm_swapAdj` could
+  be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines; the
+  docstring of `BlockSpan.lean` says "in exactly one way" for a statement that is two
+  theorems (spanning there, independence in `BlockIndex.lean`); one lemma "two linear maps
+  on a submodule agree if they agree on a spanning set" would serve both
+  `linearMap_ext_of_shuffles` and `linearMap_apply_eq_of_mem_blockHom`.
