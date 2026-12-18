@@ -56,6 +56,7 @@ family), the value of the homotopy on it as terms `[b, coefficient, dots, word]`
 Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
 
     python3 scripts/klrw_families.py COMPLEX.json --json-dir DIR [--jobs N] [--chunk K]
+        [--family-time-limit SECONDS]
     python3 scripts/klrw_families.py COMPLEX.json --list
     python3 scripts/klrw_families.py COMPLEX.json [--start I] [--stop J] [--validate K]
         [--present K --stored GLOB] [--out FILE.jsonl] [--certificate FILE.json]
@@ -66,7 +67,8 @@ The data folder of a case.  `--json-dir DIR` writes the files that the Lean comm
 (`K` families in a file, 4 by default), `states_NNN.json` with a witness at every state that
 no family covers (the states of the cup class, and the states of a family whose solve
 failed), computed as in `scripts/klrw_homotopy.py`, `factorizations.json`, and an empty
-`reductions.json`.  The families are solved in `N` processes.
+`reductions.json`.  The families are solved in `N` processes; `--family-time-limit SECONDS`
+gives up a family that takes longer.
 
 The other forms are the experiment.  Without `--list` and `--json-dir` the script solves the
 families number `I` to `J - 1` of the covering (all of them by default), validates each at
@@ -728,22 +730,41 @@ def _case(path):
     return _CASE[path]
 
 
+class TimeLimit(Exception):
+    pass
+
+
+def _time_limit(signum, frame):
+    raise TimeLimit()
+
+
 def _family_worker(args):
     """Solve the family number `i` of the covering and write its witness to the file `out`.
-    Returns the record of the solve; it has the key `failure` if there is no homotopy."""
-    path, i, out = args
+    Returns the record of the solve; it has the key `failure` if there is no homotopy, or
+    if the solve took more than `limit` seconds (for a `limit` that is not 0)."""
+    import signal
+    path, i, out, limit = args
     cert, allst, _, fams = _case(path)
     side, fam, units = fams[i]
-    fs = FamilySolver(cert, fam)
-    rec = dict(index=i, family=fam.name(), rows=len(fs.gens))
-    rec.update(fs.solve())
-    if 'failure' not in rec:
-        with open(out, 'w') as f:
-            json.dump(fs.witness_json(), f, separators=(',', ':'))
+    rec = dict(index=i, family=fam.name())
+    signal.signal(signal.SIGALRM, _time_limit)
+    signal.alarm(limit)
+    try:
+        fs = FamilySolver(cert, fam)
+        rec['rows'] = len(fs.gens)
+        rec.update(fs.solve())
+        if 'failure' not in rec:
+            with open(out, 'w') as f:
+                json.dump(fs.witness_json(), f, separators=(',', ':'))
+    except TimeLimit:
+        rec.setdefault('rows', 0)
+        rec['failure'] = 'not solved in %d seconds' % limit
+    finally:
+        signal.alarm(0)
     return rec
 
 
-def write_case(path, directory, jobs=1, chunk=4):
+def write_case(path, directory, jobs=1, chunk=4, limit=0):
     """`--json-dir`: the data folder of a case, from family witnesses.  Every state that no
     solved family covers gets a witness of its own."""
     import shutil
@@ -752,7 +773,8 @@ def write_case(path, directory, jobs=1, chunk=4):
     cert, allst, cup, fams = _case(path)
     source = os.path.basename(path)
     spill = tempfile.mkdtemp(prefix='klrw_families_')
-    tasks = [(path, i, os.path.join(spill, 'family_%d.json' % i)) for i in range(len(fams))]
+    tasks = [(path, i, os.path.join(spill, 'family_%d.json' % i), limit)
+             for i in range(len(fams))]
     if jobs > 1:
         from multiprocessing import Pool
         with Pool(jobs) as pool:
@@ -814,6 +836,9 @@ def main():
                     'states_NNN.json, factorizations.json and reductions.json')
     ap.add_argument('--jobs', type=int, default=1, help='processes, with --json-dir')
     ap.add_argument('--chunk', type=int, default=4, help='families in a file, with --json-dir')
+    ap.add_argument('--family-time-limit', type=int, default=0, metavar='SECONDS',
+                    help='with --json-dir: give up a family after this time, and compute '
+                    'witnesses at its states instead (default: no limit)')
     ap.add_argument('--summary', default=None)
     ap.add_argument('--start', type=int, default=0)
     ap.add_argument('--stop', type=int, default=None)
@@ -832,7 +857,8 @@ def main():
     if args.present and not args.stored:
         ap.error('--present needs --stored GLOB')
     if args.json_dir:
-        return write_case(args.complex, args.json_dir, args.jobs, args.chunk)
+        return write_case(args.complex, args.json_dir, args.jobs, args.chunk,
+                          args.family_time_limit)
     out = open(args.out, 'a') if args.out else None
 
     def emit(rec):
