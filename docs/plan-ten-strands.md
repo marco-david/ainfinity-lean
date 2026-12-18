@@ -27,9 +27,9 @@ and is marked as one.
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 6, or by 21 if Lean computes the boundary modulo the dots
   itself (measured on `sl₅ ω₂`); the solver writes this form, and the Lean check for it, of
-  size M, is being built. One witness for a family of states, linear over a subalgebra, has 53 times fewer
-  rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
-  (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
+  size M, is being built. One witness for a family of states, linear over a subalgebra,
+  has 53 times fewer rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer
+  for `E₆ ω₁` (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
   for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
   times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
   has about 50 times less work, but the prototype's solve is slower than the present one.
