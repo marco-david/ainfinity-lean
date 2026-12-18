@@ -53,6 +53,19 @@ lemma wordMorph_cross_cycleWord_append_eq {m j : ℕ} {w : List (Fin (P.numStran
       wordMorph θ X ((cycleWord j m).map .cross ++ (k :: w).map .cross) := by
   simpa using wordMorph_cross_cycleWord_comm (θ := θ) X [] (w.map .cross) k j m (.inl hkj)
 
+/-- A crossing inside a cycle word passes it with one braid relation, becoming the crossing one
+position to the left, up to words with fewer crossings: a congruence for the word with the
+crossing passed gives one for the word with the crossing on top. -/
+lemma wordMorph_cross_cycleWord_append_sub_mem_of_gt {m j : ℕ}
+    {v : List (Fin (P.numStrands - 1))} {k' k : Fin (P.numStrands - 1)} (hk : k'.val + 1 = k.val)
+    (hjk : j ≤ k'.val) (hkm : k.val < m) {y : KLRWAlg θ P}
+    (h : wordMorph θ X ((cycleWord j m ++ k' :: v).map .cross) - y ∈
+      lowerSpan θ X .univ ((cycleWord j m ++ v).length + 1)) :
+    wordMorph θ X ((k :: (cycleWord j m ++ v)).map .cross) - y ∈
+      lowerSpan θ X .univ ((cycleWord j m ++ v).length + 1) := by
+  simpa using add_mem (wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) hk hjk hkm
+    fun l _ => Set.mem_univ l) h
+
 /-- **A crossing on top of a normal word, when the two strands have not crossed yet.** If `w` is
 a normal word on the first `m` strands, `k + 1 < m`, and the strands at the positions `k` and
 `k + 1` on top of `w` have not crossed in `w`, then `ψ_k ψ_w e_X` is the normal word `w'` of the
@@ -96,13 +109,9 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan {m : ℕ} {w : List (Fin (P.
     refine ⟨_, .succ j hj hm hw', by simp [hlen, Nat.add_assoc], ?_, ?_⟩
     · rw [wordPerm_append, wordPerm_cycleWord, hperm, ← mul_assoc, ← mul_assoc,
         adjSwap_mul_cyclePerm_of_gt hk' (by omega) (by omega)]
-    · have h₂ := wordMorph_append_sub_mem_lowerSpan (θ := θ) (X := X)
+    · refine wordMorph_cross_cycleWord_append_sub_mem_of_gt hk' (by omega) (by omega) ?_
+      simpa [Nat.add_assoc] using wordMorph_append_sub_mem_lowerSpan
         ((cycleWord j m).map .cross) (crossingsIn_univ _) hsub
-      rw [← List.map_append, ← List.map_append, crossCount_map_cross, ← Nat.add_assoc,
-        ← List.length_append] at h₂
-      have h₁ := wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) (w := v) (m := m)
-        (j := j) hk' (by omega) (by omega) fun l _ => Set.mem_univ l
-      simpa [Nat.add_assoc] using add_mem h₁ h₂
 
 /-- **A crossing on top of a normal word, when the two strands have crossed already.** If `w` is
 a normal word on the first `m` strands, `k + 1 < m`, and the strands at the positions `k` and
@@ -129,13 +138,11 @@ theorem wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent {m : ℕ}
       exact wordMorph_cross_cycleWord_mem_lowerSpan (by omega) fun l _ => Set.mem_univ l
     obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val + 1 = k.val :=
       ⟨⟨k.val - 1, by omega⟩, by dsimp only; omega⟩
-    have h₂ := wordMorph_append_mem_lowerSpan (θ := θ) (X := X) ((cycleWord j m).map .cross)
+    rw [← sub_zero (wordMorph θ X _)]
+    refine wordMorph_cross_cycleWord_append_sub_mem_of_gt hk' (by omega) (by omega) ?_
+    simpa [Nat.add_assoc] using wordMorph_append_mem_lowerSpan ((cycleWord j m).map .cross)
       (crossingsIn_univ _) (ih k' (by omega)
         (mt (isLeftAscent_cyclePerm_mul_iff_of_gt hm hk' (by omega) (by omega)).mpr hasc))
-    rw [← List.map_append, crossCount_map_cross, ← Nat.add_assoc, ← List.length_append] at h₂
-    have h₁ := wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) (w := v) (m := m)
-      (j := j) hk' (by omega) (by omega) fun l _ => Set.mem_univ l
-    simpa [Nat.add_assoc] using add_mem h₁ h₂
 
 /-! ## Reduced words -/
 
