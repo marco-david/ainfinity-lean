@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.Family
 public import KLRW.Certificate.StateReduction
 public import Lean.Data.Json
 
@@ -12,15 +13,16 @@ public import Lean.Data.Json
 
 The witnesses of exactness at the states (`KLRW.Certificate.RawStateWitness`: a contracting
 homotopy, a contracting homotopy modulo the dots or a comparison with the Koszul complex), the
-reductions of the other states (`KLRW.Certificate.RawStateReduction`) and the factorizations
-through violated states (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by
+witnesses for families of states (`KLRW.Certificate.RawFamilyWitness`), the reductions of the
+other states (`KLRW.Certificate.RawStateReduction`) and the factorizations through violated
+states (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by
 `scripts/klrw_homotopy.py`, and written as JSON. This file reads them. The reader is not trusted
 and nothing is proved about it: the data it returns is checked by
-`KLRW.Certificate.checkStateWitness`, `KLRW.Certificate.checkStateReductionChain` and
-`KLRW.Certificate.checkDegreeZero`, and the states of the data that was read have to cover all
-states. Each reader has a form that returns an error message (`witnessesOfString?`) and a total
-form (`witnessesOfString`), in which data that cannot be read gives the empty list, which fails
-these checks.
+`KLRW.Certificate.checkStateWitness`, `KLRW.Certificate.checkFamilyWitness`,
+`KLRW.Certificate.checkStateReductionChain` and `KLRW.Certificate.checkDegreeZero`, and the
+states of the data that was read have to cover all states. Each reader has a form that returns an
+error message (`witnessesOfString?`) and a total form (`witnessesOfString`), in which data that
+cannot be read gives the empty list, which fails these checks.
 
 ## Format of the witnesses
 
@@ -42,6 +44,15 @@ Coefficients are read with `Lean.FromJson S` for the coefficient ring `S`, which
 the expected type: for `ℤ`, a JSON integer (`Lean.Json.getInt?`). For `ℚ`, the scoped instance
 `KLRW.Certificate.instFromJsonRat` reads a JSON integer `n` or a pair `[p, q]` of integers with
 `q > 0`, meaning `p / q`.
+
+## Format of the family witnesses
+
+A file is an object with a field `"families"`, a list of objects with the fields `"kind"`
+(`"family"`), `"blocks"` (the sizes of the blocks), `"strands"` (one state of the family, as
+above) and `"entries"`: a list of `[src, word, image, boundary]`, one for each generator
+(`KLRW.Certificate.RawFamilyEntry`), where `image` is a list of terms `[tgt, coeff, dots, word]`
+in the basis, as for a homotopy, and `boundary` a list of terms
+`[tgt, coeff, dots, block, shuffle]` (`KLRW.Certificate.RawFamilyTerm`).
 
 ## Format of the factorizations
 
@@ -195,6 +206,48 @@ read gives no data. -/
 def witnessesOfString [DecidableEq V] (decV : ℕ → Option V) (s : String) :
     List (RawStateWitness S V numRed) :=
   (witnessesOfString? decV s).toOption.getD []
+
+/-- Read a term `[tgt, coeff, dots, block, shuffle]` of the boundary of a generator of a family
+witness. -/
+def familyTermOfJson? (j : Json) : Except String (RawFamilyTerm S) := do
+  match (← j.getArr?).toList with
+  | [tgt, coeff, dots, block, shuffle] =>
+    pure ⟨← tgt.getNat?, ← fromJson? coeff, ← fromJson? dots, ← fromJson? block,
+      ← fromJson? shuffle⟩
+  | _ => throw "a term of a family boundary is [tgt, coeff, dots, block, shuffle]"
+
+/-- Read an entry `[src, word, image, boundary]` of a family witness. -/
+def familyEntryOfJson? (j : Json) : Except String (RawFamilyEntry S V numRed) := do
+  match (← j.getArr?).toList with
+  | [src, word, image, boundary] =>
+    let image ← termsOfJson? (S := S) image
+    pure { src := ← src.getNat?, word := ← fromJson? word
+           image := image.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
+           boundary := ← (← boundary.getArr?).toList.mapM familyTermOfJson? }
+  | _ => throw "an entry of a family witness is [src, word, image, boundary]"
+
+/-- Read a family witness: an object with the fields `"kind"` (`"family"`), `"blocks"`,
+`"strands"` and `"entries"`. -/
+def RawFamilyWitness.ofJson? (decV : ℕ → Option V) (j : Json) :
+    Except String (RawFamilyWitness S V numRed) := do
+  match ← (← j.getObjVal? "kind").getStr? with
+  | "family" =>
+    pure { blocks := ← fromJson? (← j.getObjVal? "blocks")
+           state := ← stateOfJson? decV (← j.getObjVal? "strands")
+           entries := ← (← (← j.getObjVal? "entries").getArr?).toList.mapM familyEntryOfJson? }
+  | kind => throw s!"a family witness has the kind \"family\", not {kind}"
+
+/-- The family witnesses in the field `"families"` of a JSON file, in the order of the file, or
+an error message. -/
+def familiesOfString? (decV : ℕ → Option V) (s : String) :
+    Except String (List (RawFamilyWitness S V numRed)) := do
+  (← (← (← Json.parse s).getObjVal? "families").getArr?).toList.mapM
+    (RawFamilyWitness.ofJson? decV)
+
+/-- The family witnesses in the field `"families"` of a JSON file, in the order of the file. A
+file that cannot be read gives no data. -/
+def familiesOfString (decV : ℕ → Option V) (s : String) : List (RawFamilyWitness S V numRed) :=
+  (familiesOfString? decV s).toOption.getD []
 
 /-- The vertex `i` of `Fin n`, for reading the vertex labels of the strands. -/
 def finOfNat? (n i : ℕ) : Option (Fin n) :=

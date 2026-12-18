@@ -25,6 +25,8 @@ import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.Export
+import KLRW.Certificate.Family
+import KLRW.Certificate.FamilyBlocks
 import KLRW.Certificate.Grading
 import KLRW.Certificate.Homotopy
 import KLRW.Certificate.HomotopyModDots
