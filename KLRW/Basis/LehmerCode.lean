@@ -53,15 +53,6 @@ theorem IsNormalWord.isReducedWord {v : List (Fin (n - 1))} (hv : IsNormalWord m
   | zero => trivial
   | succ j hj hm hw ih => exact isReducedWord_cycleWord_append hm hw ih hj
 
-/-- A permutation that fixes the positions `≥ m + 1` sends the position `m` to a position `≤ m`. -/
-lemma val_apply_le_of_forall {π : Equiv.Perm (Fin n)} (hπ : ∀ p : Fin n, m + 1 ≤ p.val → π p = p)
-    (hm : m < n) : (π ⟨m, hm⟩).val ≤ m := by
-  by_contra h
-  have h' := hπ (π ⟨m, hm⟩) (by omega)
-  rw [π.injective.eq_iff] at h'
-  rw [h'] at h
-  exact h (le_refl m)
-
 /-- A cycle permutation fixes the positions to the right of its cycle. -/
 lemma cyclePerm_inv_apply_of_gt {j : ℕ} {p : Fin n} (hp : m < p.val) :
     (cyclePerm j m)⁻¹ p = p :=
@@ -76,7 +67,8 @@ theorem exists_isNormalWord_wordPerm_eq (hm : m ≤ n) (π : Equiv.Perm (Fin n))
   induction m generalizing π with
   | zero => exact ⟨[], .zero, Equiv.ext fun p => (hπ p (Nat.zero_le _)).symm⟩
   | succ m ih =>
-    have hj := val_apply_le_of_forall hπ (by omega)
+    have hj := Nat.lt_succ_iff.mp
+      (π.val_apply_lt_of_forall_le hπ (q := ⟨m, by omega⟩) m.lt_succ_self)
     have hfix : ∀ p : Fin n, m ≤ p.val →
         ((cyclePerm (π ⟨m, by omega⟩).val m)⁻¹ * π : Equiv.Perm (Fin n)) p = p := by
       intro p hp

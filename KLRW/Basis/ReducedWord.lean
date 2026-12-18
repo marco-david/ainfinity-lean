@@ -173,16 +173,22 @@ def IsReducedWord : List (Fin (n - 1)) → Prop
 variable {π : Equiv.Perm (Fin n)} {m : ℕ}
 
 /-- A permutation that fixes the positions `≥ m` maps the positions `< m` to positions `< m`. -/
-lemma val_inv_apply_lt (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : q.val < m) :
-    (π⁻¹ q).val < m := by
+lemma _root_.Equiv.Perm.val_apply_lt_of_forall_le (hπ : ∀ p : Fin n, m ≤ p.val → π p = p)
+    {q : Fin n} (hq : q.val < m) : (π q).val < m := by
   by_contra h
-  have := hπ _ (not_lt.mp h)
-  rw [show π (π⁻¹ q) = q by simp] at this
-  exact h (this ▸ hq)
+  rw [π.injective (hπ _ (not_lt.mp h))] at h
+  exact h hq
 
-lemma inv_apply_eq_self (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : m ≤ q.val) :
-    π⁻¹ q = q :=
+/-- The inverse of a permutation that fixes the positions `≥ m` fixes them. -/
+lemma _root_.Equiv.Perm.inv_apply_eq_self_of_forall_le
+    (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : m ≤ q.val) : π⁻¹ q = q :=
   Equiv.Perm.inv_eq_iff_eq.mpr (hπ q hq).symm
+
+/-- A permutation that fixes the positions `≥ m` maps the positions `< m` to positions `< m`
+under its inverse. -/
+lemma val_inv_apply_lt (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : q.val < m) :
+    (π⁻¹ q).val < m :=
+  π⁻¹.val_apply_lt_of_forall_le (fun _ => π.inv_apply_eq_self_of_forall_le hπ) hq
 
 /-- The cycle permutation `cyclePerm j m` maps `m` to `j`. -/
 lemma cyclePerm_inv_apply_of_eq {j : ℕ} (hjm : j ≤ m) (hm : m < n) {q : Fin n}
@@ -214,7 +220,7 @@ lemma isLeftAscent_cyclePerm_mul_of_succ_eq (hπ : ∀ p : Fin n, m ≤ p.val �
   rw [IsLeftAscent, mul_inv_rev, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
     cyclePerm_inv_apply_of_lt_left (by simp only [val_adjLeft]; omega),
     cyclePerm_inv_apply_of_eq hjm hm (by simpa),
-    inv_apply_eq_self hπ (q := ⟨m, hm⟩) le_rfl, Fin.lt_def]
+    π.inv_apply_eq_self_of_forall_le hπ (q := ⟨m, hm⟩) le_rfl, Fin.lt_def]
   exact val_inv_apply_lt hπ (by simp only [val_adjLeft]; omega)
 
 /-- **A crossing at the first position of a cycle word** crosses the strand that the cycle word
@@ -224,7 +230,7 @@ lemma not_isLeftAscent_cyclePerm_mul_self (hπ : ∀ p : Fin n, m ≤ p.val → 
   rw [IsLeftAscent, mul_inv_rev, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
     cyclePerm_inv_apply_of_eq hkm.le hm (by simp),
     cyclePerm_inv_apply_of_lt hm (j := k.val) (p := adjLeft k) le_rfl hkm (by simp),
-    inv_apply_eq_self hπ (q := ⟨m, hm⟩) le_rfl, Fin.lt_def, not_lt]
+    π.inv_apply_eq_self_of_forall_le hπ (q := ⟨m, hm⟩) le_rfl, Fin.lt_def, not_lt]
   exact (val_inv_apply_lt hπ hkm).le
 
 /-- **A crossing inside a cycle word** passes it, becoming the crossing at the position to its
