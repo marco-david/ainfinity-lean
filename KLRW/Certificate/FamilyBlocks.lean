@@ -15,7 +15,9 @@ public import Mathlib.Data.List.Sort
 The combinatorics of lists behind the check of a family witness
 (`KLRW/Certificate/Family.lean`): the consecutive blocks of positions (`blockOf`), the test
 `blocksPerm` of having the same entries in each block, the enumeration `blockCandidates`, and the
-list `invPermList` of the inverse of the permutation of a crossing word.
+list `invPermList` of the inverse of the permutation of a crossing word. It begins with general
+lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, …) and
+about `KLRW.Straightening.swapAdj` (`KLRW.Straightening.swapAdj_perm`, ...).
 
 ## Main results
 
@@ -31,34 +33,48 @@ list `invPermList` of the inverse of the permutation of a crossing word.
 
 @[expose] public section
 
-namespace KLRW.Certificate
+namespace List
 
-open KLRW.Straightening
+variable {α : Type*}
 
-/-! ## Blocks of positions -/
+/-- A list cut after `b` entries, with both parts replaced by lists of the same lengths. -/
+lemma take_drop_append_of_length_eq {A R l : List α} {b : ℕ} (hA : A.length = (l.take b).length)
+    (hR : R.length = (l.drop b).length) : (A ++ R).take b = A ∧ (A ++ R).drop b = R := by
+  by_cases hb : b ≤ l.length
+  · rw [List.length_take, min_eq_left hb] at hA
+    exact ⟨List.take_left' hA, List.drop_left' hA⟩
+  · rw [List.length_drop, show l.length - b = 0 by omega, List.length_eq_zero_iff] at hR
+    subst hR
+    rw [List.length_take, min_eq_right (by omega)] at hA
+    simp [List.take_of_length_le (show A.length ≤ b by omega),
+      List.drop_eq_nil_of_le (show A.length ≤ b by omega)]
 
-lemma blockOf_cons (b : ℕ) (bs : List ℕ) (p : ℕ) :
-    blockOf (b :: bs) p = if p < b then 0 else blockOf bs (p - b) + 1 :=
-  rfl
+/-- A strictly increasing list of numbers below `N` is a sublist of `List.range N`. -/
+lemma Pairwise.sublist_range {l : List ℕ} {N : ℕ} (hl : l.Pairwise (· < ·))
+    (hN : ∀ x ∈ l, x < N) : l.Sublist (List.range N) :=
+  List.sublist_of_subperm_of_pairwise
+    (hl.nodup.subperm fun x hx => List.mem_range.2 (hN x hx)) hl List.pairwise_lt_range
 
-lemma blockOf_add_cons (b : ℕ) (bs : List ℕ) (p : ℕ) :
-    blockOf (b :: bs) (b + p) = blockOf bs p + 1 := by
-  simp only [blockOf_cons, show ¬b + p < b by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+lemma drop_range (b m : ℕ) : (List.range m).drop b = (List.range (m - b)).map (b + ·) := by
+  rw [List.range_eq_range', List.drop_range', List.range_eq_range', List.map_add_range']
+  simp
 
-/-- **The blocks are consecutive**: the block of a position is monotone in the position. -/
-theorem blockOf_mono : ∀ blocks : List ℕ, Monotone (blockOf blocks)
-  | [], _, _, _ => le_rfl
-  | b :: bs, p, q, hpq => by
-    rw [blockOf_cons, blockOf_cons]
-    split_ifs with hp hq
-    · exact le_rfl
-    · exact Nat.zero_le _
-    · omega
-    · exact Nat.succ_le_succ (blockOf_mono bs (Nat.sub_le_sub_right hpq b))
+lemma range_eq_ofFn_val (n : ℕ) : List.range n = List.ofFn fun p : Fin n => p.val := by
+  rw [List.ofFn_eq_map, List.map_coe_finRange_eq_range]
+
+lemma getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {p : ℕ} (hp : p < n) :
+    (List.ofFn f).getD p d = f ⟨p, hp⟩ := by
+  simp [List.getD_eq_getElem?_getD, hp]
+
+lemma map_some_eq_map_range_getElem? (l : List α) :
+    l.map some = (List.range l.length).map (l[·]?) :=
+  List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
+
+end List
+
+namespace KLRW.Straightening
 
 /-! ## Swapping neighbouring entries -/
-
-section SwapAdj
 
 variable {α : Type*}
 
@@ -91,26 +107,41 @@ lemma swapAdj_eq_of_lt : ∀ (k b : ℕ) (l : List α), k + 1 < b →
   | 0, b + 2, a :: c :: l, _ => by simp [swapAdj]
   | 0, _, [], _ => by simp [swapAdj]
   | 0, b, [a], h => by
-    rw [List.take_of_length_le (by simp; omega), List.drop_eq_nil_of_le (by simp; omega)]
+    rw [List.take_of_length_le (by rw [List.length_singleton]; omega),
+      List.drop_eq_nil_of_le (by rw [List.length_singleton]; omega)]
     rfl
   | k + 1, b + 1, a :: l, h => by
     simp only [swapAdj, swapAdj_eq_of_lt k b l (by omega), List.take_succ_cons,
       List.drop_succ_cons, List.cons_append]
   | _ + 1, _, [], _ => by simp [swapAdj_nil]
 
-/-- A list cut after `b` entries, with both parts replaced by lists of the same lengths. -/
-lemma take_drop_append {A R l : List α} {b : ℕ} (hA : A.length = (l.take b).length)
-    (hR : R.length = (l.drop b).length) : (A ++ R).take b = A ∧ (A ++ R).drop b = R := by
-  by_cases hb : b ≤ l.length
-  · rw [List.length_take, min_eq_left hb] at hA
-    exact ⟨List.take_left' hA, List.drop_left' hA⟩
-  · rw [List.length_drop, show l.length - b = 0 by omega, List.length_eq_zero_iff] at hR
-    subst hR
-    rw [List.length_take, min_eq_right (by omega)] at hA
-    simp [List.take_of_length_le (show A.length ≤ b by omega),
-      List.drop_eq_nil_of_le (show A.length ≤ b by omega)]
+end KLRW.Straightening
 
-end SwapAdj
+namespace KLRW.Certificate
+
+open KLRW.Straightening
+
+/-! ## Blocks of positions -/
+
+lemma blockOf_cons (b : ℕ) (bs : List ℕ) (p : ℕ) :
+    blockOf (b :: bs) p = if p < b then 0 else blockOf bs (p - b) + 1 :=
+  rfl
+
+lemma blockOf_add_cons (b : ℕ) (bs : List ℕ) (p : ℕ) :
+    blockOf (b :: bs) (b + p) = blockOf bs p + 1 := by
+  simp only [blockOf_cons, show ¬b + p < b by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+
+/-- **The blocks are consecutive**: the block of a position is monotone in the position. -/
+theorem blockOf_mono : ∀ blocks : List ℕ, Monotone (blockOf blocks)
+  | [], _, _, _ => le_rfl
+  | b :: bs, p, q, hpq => by
+    rw [blockOf_cons, blockOf_cons]
+    split_ifs with hp hq
+    · exact le_rfl
+    · exact Nat.zero_le _
+    · omega
+    · exact Nat.succ_le_succ (blockOf_mono bs (Nat.sub_le_sub_right hpq b))
+
 
 /-! ## The same entries in each block -/
 
@@ -149,8 +180,8 @@ theorem blocksPerm_swapAdj : ∀ {blocks : List ℕ} {k : ℕ} (l : List α),
   | b :: bs, k, l, hk => by
     rw [blocksPerm_cons]
     by_cases hkb : k + 1 < b
-    · obtain ⟨h1, h2⟩ := take_drop_append (A := swapAdj k (l.take b)) (R := l.drop b)
-        (length_swapAdj _ _) rfl
+    · obtain ⟨h1, h2⟩ := List.take_drop_append_of_length_eq (A := swapAdj k (l.take b))
+        (R := l.drop b) (length_swapAdj _ _) rfl
       rw [swapAdj_eq_of_lt k b l hkb, h1, h2]
       exact ⟨swapAdj_perm _ _, blocksPerm_refl _ _⟩
     · have hbk : b ≤ k := by
@@ -158,8 +189,8 @@ theorem blocksPerm_swapAdj : ∀ {blocks : List ℕ} {k : ℕ} (l : List α),
         simp only [blockOf_cons, show k < b by omega, hkb, ↓reduceIte] at hk
         omega
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hbk
-      obtain ⟨h1, h2⟩ := take_drop_append (A := l.take b) (R := swapAdj k (l.drop b)) rfl
-        (length_swapAdj _ _)
+      obtain ⟨h1, h2⟩ := List.take_drop_append_of_length_eq (A := l.take b)
+        (R := swapAdj k (l.drop b)) rfl (length_swapAdj _ _)
       rw [swapAdj_add, h1, h2]
       refine ⟨.refl _, blocksPerm_swapAdj _ ?_⟩
       rwa [show b + k + 1 = b + (k + 1) by omega, blockOf_add_cons, blockOf_add_cons,
@@ -225,16 +256,6 @@ lemma blocksSublist_of_map {β : Type*} {f : α → β} (hf : Function.Injective
     rw [← List.map_take] at he
     rwa [List.map_injective_iff.2 hf he]
 
-/-- A strictly increasing list of numbers below `N` is a sublist of `List.range N`. -/
-lemma sublist_range_of_pairwise {l : List ℕ} {N : ℕ} (hl : l.Pairwise (· < ·))
-    (hN : ∀ x ∈ l, x < N) : List.Sublist l (List.range N) :=
-  List.sublist_of_subperm_of_pairwise
-    (hl.nodup.subperm fun x hx => List.mem_range.2 (hN x hx)) hl List.pairwise_lt_range
-
-lemma drop_range (b m : ℕ) : (List.range m).drop b = (List.range (m - b)).map (b + ·) := by
-  rw [List.range_eq_range', List.drop_range', List.range_eq_range', List.map_add_range']
-  simp
-
 /-- **The blocks of a map that is increasing on each block are sublists.** If `g` is increasing
 on each block of the positions below `m` and has values below `N`, the blocks of the list
 `(F ∘ g) 0, …, (F ∘ g) (m - 1)` are sublists of `F 0, …, F (N - 1)`. -/
@@ -246,14 +267,14 @@ theorem blocksSublist_map_range {β : Type*} (F : ℕ → β) : ∀ (blocks : Li
   | b :: bs, g, m, N, hg, hN => by
     refine ⟨?_, ?_⟩
     · rw [← List.map_take, List.take_range, ← List.map_map]
-      refine (sublist_range_of_pairwise ?_ fun x hx => ?_).map F
+      refine (List.Pairwise.sublist_range ?_ fun x hx => ?_).map F
       · refine List.pairwise_map.2 (List.pairwise_lt_range.imp_of_mem fun {p q} hp hq hpq => ?_)
         rw [List.mem_range] at hp hq
         exact hg _ _ hpq (by omega) (by simp only [blockOf_cons, show p < b by omega,
           show q < b by omega, ↓reduceIte])
       · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
         exact hN p (by rw [List.mem_range] at hp; omega)
-    · rw [← List.map_drop, drop_range, List.map_map]
+    · rw [← List.map_drop, List.drop_range, List.map_map]
       refine blocksSublist_map_range F bs (g ∘ (b + ·)) (m - b) N (fun p q hpq hq h => ?_)
         fun p hp => hN (b + p) (by omega)
       refine hg (b + p) (b + q) (by omega) (by omega) ?_
@@ -263,14 +284,11 @@ end Candidates
 
 /-! ## The inverse permutation of a crossing word -/
 
-lemma range_eq_ofFn_val (n : ℕ) : List.range n = List.ofFn fun p : Fin n => p.val := by
-  exact List.ext_getElem (by simp) fun i h₁ h₂ => by simp
-
 /-- `invPermList` is the list of the values of the inverse of the permutation of the word. -/
 theorem invPermList_map_val {n : ℕ} (w : List (Fin (n - 1))) :
     invPermList n (w.map (·.val)) = List.ofFn fun p => ((wordPerm w)⁻¹ p).val := by
   induction w with
-  | nil => exact range_eq_ofFn_val n
+  | nil => exact List.range_eq_ofFn_val n
   | cons k w ih =>
     change swapAdj k.val (invPermList n (w.map (·.val))) = _
     rw [ih, swapAdj_ofFn]

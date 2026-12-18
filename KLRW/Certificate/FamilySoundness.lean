@@ -70,10 +70,6 @@ def blockOfFin {n : ℕ} (blocks : List ℕ) (p : Fin n) : ℕ :=
 lemma monotone_blockOfFin {n : ℕ} (blocks : List ℕ) : Monotone (blockOfFin (n := n) blocks) :=
   fun _ _ h => blockOf_mono blocks h
 
-lemma getD_ofFn {n : ℕ} (f : Fin n → ℕ) {p : ℕ} (hp : p < n) :
-    (List.ofFn f).getD p 0 = f ⟨p, hp⟩ := by
-  simp [List.getD_eq_getElem?_getD, hp]
-
 /-- The raw test of a shuffle: the inverse of the permutation of the word is increasing on each
 block. -/
 theorem isShuffleWordRaw_map_val_iff {n : ℕ} {blocks : List ℕ} (w : List (Fin (n - 1))) :
@@ -86,11 +82,11 @@ theorem isShuffleWordRaw_map_val_iff {n : ℕ} {blocks : List ℕ} (w : List (Fi
     refine inv_lt_inv_of_forall_isLeftAscent (monotone_blockOfFin blocks) (fun k hk => ?_) hpq hb
     rcases h k.val k.2 with h' | h'
     · exact absurd hk h'
-    · rwa [getD_ofFn _ (by omega), getD_ofFn _ (by omega)] at h'
+    · rwa [List.getD_ofFn _ _ (by omega), List.getD_ofFn _ _ (by omega)] at h'
   · intro h k hk
     by_cases hb : blockOf blocks k = blockOf blocks (k + 1)
     · refine .inr ?_
-      rw [getD_ofFn _ (by omega), getD_ofFn _ (by omega)]
+      rw [List.getD_ofFn _ _ (by omega), List.getD_ofFn _ _ (by omega)]
       exact h ⟨k, by omega⟩ ⟨k + 1, by omega⟩ (Fin.mk_lt_mk.2 (by omega)) hb
     · exact .inl hb
 
@@ -110,13 +106,6 @@ theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
   rw [shuffleSource, normalWord_wordPerm hn, he]
 
 omit [DecidableRel Γ.Adj] in
-lemma map_some_toList (M : KLRWObject P) :
-    M.toList.map some = (List.range P.numStrands).map (M.toList[·]?) := by
-  refine List.ext_getElem? fun p => ?_
-  simp only [List.getElem?_map, KLRWObject.getElem?_toList]
-  split_ifs <;> simp_all
-
-omit [DecidableRel Γ.Adj] in
 /-- The blocks of the source of a shuffle are sublists of its target. -/
 theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) :
@@ -124,7 +113,7 @@ theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
   let g : ℕ → ℕ := fun p => if h : p < P.numStrands then (σ⁻¹ ⟨p, h⟩).val else 0
   have hZ : (shuffleSource X σ).toList.map some =
       (List.range P.numStrands).map ((X.toList[·]?) ∘ g) := by
-    rw [map_some_toList]
+    rw [List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
     refine List.map_congr_left fun p hp => ?_
     rw [List.mem_range] at hp
     change (shuffleSource X σ).toList[(⟨p, hp⟩ : Fin P.numStrands).val]? =
@@ -134,7 +123,7 @@ theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
     rw [strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
     rfl
   refine blocksSublist_of_map (Option.some_injective _) ?_
-  rw [hZ, map_some_toList]
+  rw [hZ, List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
   refine blocksSublist_map_range _ blocks g _ _ (fun p q hpq hq hb => ?_) fun p hp => ?_
   · simp only [g, hq, show p < P.numStrands by omega, ↓reduceDIte]
     exact hσ.1 ⟨p, by omega⟩ ⟨q, hq⟩ (Fin.mk_lt_mk.2 hpq) hb
