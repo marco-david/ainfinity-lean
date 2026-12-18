@@ -74,7 +74,7 @@ theorem linearIndependent_of_sub_mem_span_image
       (not_lt.mpr (hmax j (Finset.mem_filter.mpr ⟨hj, hgj⟩))),
       Finsupp.single_eq_of_ne hji₀.symm, smul_zero]
 
-/-- The basis vectors of level below `a` are in the span of a unitriangular family. -/
+/-- Every basis vector `b i` is in the span of a unitriangular family `v`. -/
 lemma mem_span_range_of_sub_mem_span_image [WellFoundedLT α]
     (h : ∀ i, v i - b i ∈ span R (b '' {j | ℓ j < ℓ i})) (i : ι) :
     b i ∈ span R (Set.range v) := by

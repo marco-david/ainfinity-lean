@@ -48,11 +48,19 @@ def blockIndexSet (blk : Fin P.numStrands → α) (Z Y : KLRWObject P) :
 variable {blk : Fin P.numStrands → α} (hblk : Monotone blk) {X Y : KLRWObject P}
 include hblk
 
+/-- The normal word of the block factor on top of the normal word of the shuffle factor of the
+permutation of an index from `X` to `Y` never crosses two red strands of `X`. -/
+lemma isCrossable_normalWord_blockFactor_append
+    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y) :
+    X.IsCrossable (normalWord (blockFactor hblk (wordPerm i.2)) ++
+      normalWord (shuffleFactor hblk (wordPerm i.2))) :=
+  isCrossable_of_isReducedWord hi (isReducedWord_normalWord_blockFactor_append hblk _)
+    (wordPerm_normalWord_blockFactor_append hblk _)
+
 /-- The shuffle factor of the permutation of an index from `X` to `Y` is a shuffle from `X`. -/
 lemma shuffleFactor_mem_shuffleSet {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
     (hi : i ∈ normalIndexSet X Y) : shuffleFactor hblk (wordPerm i.2) ∈ shuffleSet blk X := by
-  have hc := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord_blockFactor_append hblk _)
-    hi.1.isReducedWord (wordPerm_normalWord_blockFactor_append hblk _)).mpr hi.2.1
+  have hc := isCrossable_normalWord_blockFactor_append hblk hi
   exact ⟨fun _ _ => shuffleFactor_inv_lt hblk _, ((X.isCrossable_append _ _).mp hc).1⟩
 
 /-- The dots and the normal word of the block factor of an index from `X` to `Y` are an index of
@@ -61,8 +69,7 @@ lemma mem_blockIndexSet_blockFactor
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y) :
     (i.1, normalWord (blockFactor hblk (wordPerm i.2))) ∈ blockIndexSet blk
       (strandGenSeqEnd X ((normalWord (shuffleFactor hblk (wordPerm i.2))).map .cross)) Y := by
-  have hc := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord_blockFactor_append hblk _)
-    hi.1.isReducedWord (wordPerm_normalWord_blockFactor_append hblk _)).mpr hi.2.1
+  have hc := isCrossable_normalWord_blockFactor_append hblk hi
   have hY := strandGenSeqEnd_map_cross_eq_of_wordPerm_eq hi hc
     (wordPerm_normalWord_blockFactor_append hblk _)
   rw [List.map_append, strandGenSeqEnd_append] at hY
