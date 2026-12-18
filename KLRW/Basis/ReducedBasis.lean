@@ -6,6 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Conormal
+public import KLRW.Basis.Inversions
+public import KLRW.Basis.LehmerCode
 public import KLRW.Basis.Unitriangular
 public import KLRW.Basis.WordChange
 
@@ -172,19 +174,13 @@ noncomputable def reducedBasis (X Y : KLRWObject P)
   rw [reducedBasis, Module.Basis.unitriangular_apply]
 
 /-- **A reduced word with the permutation of a basis element never crosses two red strands.**
-This is a statement about words, proved with the basis theorem over `ℤ[r, t, u]`: otherwise the
-basis element would be a combination of basis elements with fewer crossings. -/
+The two reduced words cross the same pairs of strands, the inversions of their permutation, and
+the normal word of the basis element never crosses two red strands. -/
 theorem isCrossable_of_isReducedWord {X Y : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y)
     {w : List (Fin (P.numStrands - 1))} (hw : IsReducedWord w)
-    (hperm : wordPerm w = wordPerm i.2) : X.IsCrossable w := by
-  by_contra hc
-  have h := normalMorph_sub_mem_span_image (univParams ℤ Γ) hi hw hperm
-  rw [normalMorph, wordMorph_append_map_cross_eq_zero _ hc, zero_sub, neg_mem_iff] at h
-  have hb := mem_span_normalBasis_image (univParams ℤ Γ)
-    (x := normalBasis (univParams ℤ Γ) X Y ⟨i, hi⟩) (by rwa [normalBasis_apply])
-  exact (normalBasis (univParams ℤ Γ) X Y).linearIndependent.notMem_span_image
-    (s := {j | j.1.2.length < i.2.length}) (x := ⟨i, hi⟩) (lt_irrefl i.2.length) hb
+    (hperm : wordPerm w = wordPerm i.2) : X.IsCrossable w :=
+  (isCrossable_iff_of_wordPerm_eq hw hi.1.isReducedWord hperm).mpr hi.2.1
 
 /-! ## The reflected basis -/
 

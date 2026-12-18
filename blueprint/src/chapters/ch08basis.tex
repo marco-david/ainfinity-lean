@@ -388,16 +388,17 @@ diagrams with the number of crossings as level.
 \lean{KLRW.coreducedBasis, KLRW.coe_coreducedBasis, KLRW.isCrossable_of_isReducedWord}
 \label{KLRW.coreducedBasis}
 \leanok
-\uses{KLRW.reducedBasis, KLRW.KLRWAlg.flip}
+\uses{KLRW.reducedBasis, KLRW.KLRWAlg.flip, KLRW.isReducedWord_iff_card_inversions}
 With the same choice of words, the reflected diagrams, with the dots at the source $Y$ and the
 crossings of $w(a, v)$ in reversed order, are a basis of $e_X A e_Y$.
 \end{corollary}
 \begin{proof}
 \leanok
 Reflection is a linear isomorphism $e_Y A e_X \to e_X A e_Y$. To identify the reflected
-elements one needs that $w(a, v)$ never crosses two red strands; otherwise $\psi_{w(a,v)} e_X$
-would be zero and the normal diagram of $(a, v)$ a combination of normal diagrams with fewer
-crossings, against the basis theorem over the universal parameters.
+elements one needs that $w(a, v)$ never crosses two red strands. The reduced words $w(a, v)$ and
+$v$ have the same permutation, so they cross the same pairs of strands, the inversions of this
+permutation (Proposition~\ref{KLRW.isReducedWord_iff_card_inversions}); and $v$ never crosses
+two red strands.
 \end{proof}
 
 \begin{proposition}[Words adapted to blocks]
