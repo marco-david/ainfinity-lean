@@ -106,6 +106,15 @@ theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
   rw [shuffleSource, normalWord_wordPerm hn, he]
 
 omit [DecidableRel Γ.Adj] in
+/-- The strands of the source of a shuffle `σ` into `X` are those of `X`, read through `σ⁻¹`. -/
+lemma getElem?_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
+    (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) (p : Fin P.numStrands) :
+    (shuffleSource X σ).toList[p.val]? = X.toList[(σ⁻¹ p).val]? := by
+  rw [KLRWObject.getElem?_toList_fin, KLRWObject.getElem?_toList_fin, Option.some.injEq,
+    shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
+  rfl
+
+omit [DecidableRel Γ.Adj] in
 /-- The blocks of the source of a shuffle are sublists of its target. -/
 theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) :
@@ -114,14 +123,9 @@ theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
   have hZ : (shuffleSource X σ).toList.map some =
       (List.range P.numStrands).map ((X.toList[·]?) ∘ g) := by
     rw [List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
-    refine List.map_congr_left fun p hp => ?_
-    rw [List.mem_range] at hp
-    change (shuffleSource X σ).toList[(⟨p, hp⟩ : Fin P.numStrands).val]? =
-      X.toList[g p]?
-    rw [KLRWObject.getElem?_toList_fin]
-    simp only [g, hp, ↓reduceDIte, KLRWObject.getElem?_toList_fin, Option.some.injEq]
-    rw [strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
-    rfl
+    exact List.map_congr_left fun p hp => by
+      simpa only [g, Function.comp_apply, List.mem_range.1 hp, ↓reduceDIte] using
+        getElem?_toList_shuffleSource hσ ⟨p, List.mem_range.1 hp⟩
   refine blocksSublist_of_map (Option.some_injective _) ?_
   rw [hZ, List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
   refine blocksSublist_map_range _ blocks g _ _ (fun p q hpq hq hb => ?_) fun p hp => ?_
