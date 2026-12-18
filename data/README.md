@@ -103,6 +103,19 @@ the modules to `KLRW.lean` and so to the default build. If the commands of
 the command above with `--modules-only` in place of `--all --reduce --jobs 3` and the options
 of the second line.
 
+**The smaller format.** The archives hold the contracting homotopies in full. The same
+command with `--modules-only --mod-dots` rewrites the data files of an unpacked folder modulo
+the dots (kind `"homotopy_mod_dots"`, checked by
+`KLRW.Certificate.checkStateHomotopyModDots`; `docs/plan-ten-strands.md`, §6.1) and writes the
+modules again; with `--mod-dots-images` the boundaries are left out and Lean computes them.
+For `sl₅`, `ω₂` the folder is then 69 MB, or 31 MB without the boundaries, instead of
+348 MB. The check from the form with boundaries was run once (2026-12-18, Lean code of commit
+`c5e62bb`, compiled modules): `exists_projectiveResolution` and
+`exists_projectiveResolution_baseChange` with the axioms of the table above, in 46 minutes on
+two cores (92 CPU-minutes). On 20 of the states, checked in the three forms in one run, the
+form with boundaries took 0.88 times the time of the full form and the form without them 1.6
+times. The form without boundaries was not run on all states of this case.
+
 ## `d4_omega1_computed.tar.xz`: `so₈`, `ω₁` over `ℤ`, from a complex computed here
 
 The export of `klrw_project` for `so₈` and `ω₁` has coefficients `±1/2`, so the archive

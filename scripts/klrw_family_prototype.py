@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Prototype: one contracting homotopy for a family of states.
 
-This script is an experiment for `docs/plan-ten-strands.md`, section 6.2.  It is not part of
-the pipeline: Lean has no checker for its witnesses, and it writes none.  It measures what a
-family witness would cost (rows, terms, time of the solve, work of a check) against the
-witnesses of `scripts/klrw_homotopy.py`, and it validates the homotopies that it finds at the
-states of the family with the solver's own complexes.
+This script is an experiment for `docs/plan-ten-strands.md`, section 6.2.  It is not yet
+part of the pipeline.  It measures what a family witness costs (rows, terms, time of the
+solve, work of a check) against the witnesses of `scripts/klrw_homotopy.py`, and it validates
+the homotopies that it finds at the states of the family with the solver's own complexes.
+With `--certificate` it writes the witnesses of the families that it solved to one file, in
+the form described under "Certificates" below; the Lean check of that form is under
+construction.
 
 Families.  A family is a composition of the positions into blocks with fixed contents
 (multisets of strands; red strands included).  Its states are the states whose blocks have
@@ -41,6 +43,14 @@ the family and checks `D H + H D = G` with `StateComplex` of the solver, whose `
 not use the families.  `check_family_rows` and `check_state_rows` re-check a family witness and
 a present witness row by row with normal forms alone, as Lean would, and count the rule
 applications of the normalizer.
+
+Certificates.  `--certificate FILE.json` writes `{"source": ..., "families": [...]}`.  A
+family is `{"kind": "family", "blocks": [sizes], "strands": [reference state], "entries":
+[...]}`: the states of the family are the states with the strands of the reference state in
+each block.  An entry `[a, word, image, boundary]` is one generator: the summand `a`, Lean's
+normal word of the shuffle into the state of `a` (the source of the word is a state of the
+family), the value of the homotopy on it as terms `[b, coefficient, dots, word]`, and the
+`B`-coordinates of its boundary as terms `[b, coefficient, dots, block word, shuffle word]`.
 
 Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
 
@@ -196,7 +206,10 @@ class Family:
         for S in out:
             flat = [p for blk in S for p in blk]
             ys = tuple(x[p] for p in flat)
-            w = bubble_word(flat)
+            # the normal word of the shuffle, as Lean's check expects it (`KLRW.normalWord`):
+            # read from left to right it goes from Y_S to x
+            w = hm.word_of_permutation(flat)[1]
+            assert len(w) == inversions(flat), 'the normal word is reduced'
             if not self._crossable_time(ys, w):
                 continue  # two reds would cross
             res.append((S, ys, w))
@@ -426,6 +439,31 @@ class FamilySolver:
                 bad += 1
         return dict(state=state_name(y), basis=len(sc.basis), failures=bad,
                     round_trip_failures=bad_round, seconds=round(time.time() - t0, 2))
+
+
+    # ---- the witness for Lean ------------------------------------------------------------
+    def witness_json(self):
+        """The witness in the format of `KLRW.Certificate.RawFamilyWitness.ofJson?`: the sizes
+        of the blocks, one state of the family, and one entry `[src, word, image, boundary]`
+        for each generator.  `word` is the normal word of the shuffle; the terms of the image
+        are `[tgt, coeff, dots, word]` in the basis at the state of the generator; a term of
+        the boundary is `[tgt, coeff, dots, block, shuffle]`: dots, then a word inside the
+        blocks, then the generator with the normal word `shuffle` at the summand `tgt`."""
+        fam = self.fam
+        ents = []
+        for a, S, ys, sw in self.gens:
+            bnd = sorted([b, hm.mono_dots(e), list(u), list(self.gen_info[(b, S2)][1]), c]
+                         for (b, S2, u, e), c in self.boundary[(a, S)].items())
+            ents.append([a, list(sw), hm.terms(self.h[(a, S)]),
+                         [[b, hm.coeff_json(c), d, u, s] for b, d, u, s, c in bnd]])
+        y0 = [d for blk in fam.blocks for d in blk]
+        # a state of the family: the red strands in their order (inside each block)
+        for s0, m in zip(fam.starts, fam.sizes):
+            reds = [p for p in range(s0, s0 + m) if y0[p][0] == 'r']
+            for p, d in zip(reds, sorted(y0[p] for p in reds)):
+                y0[p] = d
+        assert [d for d in y0 if d[0] == 'r'] == sorted(d for d in y0 if d[0] == 'r')
+        return dict(kind='family', blocks=fam.sizes, strands=hm.strands_json(y0), entries=ents)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -678,6 +716,8 @@ def main():
     ap.add_argument('--stored', default=None)
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--out', default=None)
+    ap.add_argument('--certificate', default=None, metavar='FILE.json',
+                    help='write the witnesses of the solved families for the Lean check')
     args = ap.parse_args()
     if args.summary:
         return summarize(args.summary, args.stored)
@@ -710,6 +750,7 @@ def main():
             print(i, side, f.name(), u, len(memb[i]))
         return
     rnd = random.Random(7)
+    witnesses = []
     for i, (side, fam, u) in enumerate(fams):
         if i < args.start or (args.stop is not None and i >= args.stop):
             continue
@@ -724,6 +765,8 @@ def main():
             emit(rec)
             continue
         rec.update(fs.sizes())
+        if args.certificate:
+            witnesses.append(fs.witness_json())
         rec['row_check'] = list(check_family_rows(fs))
         k = args.validate
         val = sts if (k < 0 or len(sts) <= k) else rnd.sample(sts, k)
@@ -733,6 +776,11 @@ def main():
         rec['round_trip_failures'] = sum(v['round_trip_failures'] for v in vals)
         rec['validation_seconds'] = round(sum(v['seconds'] for v in vals), 2)
         emit(rec)
+    if args.certificate:
+        with open(args.certificate, 'w') as f:
+            json.dump(dict(source=os.path.basename(args.complex), families=witnesses), f,
+                      separators=(',', ':'))
+            f.write('\n')
     if args.present:
         st = []
         for f in sorted(glob.glob(args.stored)):

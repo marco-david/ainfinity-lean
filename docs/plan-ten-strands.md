@@ -25,9 +25,13 @@ and is marked as one.
   and Lean proves `exists_projectiveResolution` over `ℤ` and over every commutative ring.
   The data is in `data/sl8_omega1.tar.xz` (10 MB).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
-  the data of the witnesses by 6, or by 21 if Lean computes the boundary modulo the dots
-  itself (measured on `sl₅ ω₂`); the solver writes this form, and the Lean check for it, of
-  size M, is being built. One witness for a family of states, linear over a subalgebra, has 53
+  the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
+  itself. This format is done (§6.1): the solver writes it, Lean checks it
+  (`KLRW/Certificate/HomotopyModDots.lean`), and it is the format of the cases in the build.
+  For `sl₅ ω₂` Lean accepts the resolution from it; the check takes 0.9 times the time of
+  the full format, or 1.6 times if Lean computes the boundaries. So it makes the data
+  smaller and the check no faster. One witness for a family of states, linear over a
+  subalgebra, has 53
   times fewer rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
   (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
   for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
@@ -275,7 +279,8 @@ then `sl₆ ω₂`.
 ## 6. Stage B: smaller witnesses
 
 Two changes of the format of the witnesses, independent of each other. Both were counted or
-measured on 2026-12-17; the Lean side of both was begun on 2026-12-18.
+measured on 2026-12-17. The first is done (2026-12-18); of the second, the basis statements are
+proved and the checker is being built.
 
 ### 6.1 The homotopy modulo the dots
 
@@ -308,13 +313,45 @@ This is not a formality: the complex `R → R`, `1 ↦ 1 + y`, is contractible m
 exact. With the degrees, the error of the lift raises the number of dots and lowers the
 degree of the basis element, so it is nilpotent and the series is finite.
 
-*What it needs in Lean:* the check as above, the statement that such a contraction lifts
-(the grading of the KLRW algebra, `KLRW/Grading/`, and that the basis elements are
-homogeneous), and a third kind of witness next to the homotopy and the comparison. Size M.
-It needs no new basis theorem and helps every case, so it comes first: at 10 strands the
-data of `sl₆ ω₂` would be 8 GB with the boundary stored, or about 2.5 GB without it, and
-not 49 GB. The solver writes this form with `--mod-dots` (`scripts/klrw_homotopy.py`), and
-converts stored witnesses to it. The Lean side is being built (2026-12-18).
+*What was built (2026-12-18).*
+
+* The check, `KLRW.Certificate.checkStateHomotopyModDots`
+  (`KLRW/Certificate/HomotopyModDots.lean`): for every basis element without dots, the witness
+  stores the image of the homotopy and the boundary, both modulo the dots, and the check tests
+  that the images have the right internal degree, that the stored boundary is the boundary
+  modulo the dots, and that `D h + h D = G` holds modulo the dots.
+  `checkStateHomotopyModDotsAuto` is the form without stored boundaries: it computes a
+  candidate for each boundary and runs the same check.
+* Soundness, `KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots`
+  (`HomotopyModDotsSoundness.lean`): a witness that passes gives a contracting homotopy of
+  the complex at the state. The error of the lift is nilpotent because it lowers a weight
+  that is bounded on each degree; the lifting statement itself is
+  `KLRW.exists_mul_add_mul_eq_of_isNilpotent` (`KLRW/Exactness/NilpotentLift.lean`). No
+  axioms beyond the three standard ones.
+* A third kind of witness, `RawStateWitness.homotopyModDots`, next to the homotopy and the
+  comparison; the JSON kind `"homotopy_mod_dots"`; the solver options `--mod-dots` (boundaries
+  stored) and `--mod-dots-images` (not stored), which also convert stored witnesses
+  (`--modules-only`). The command `klrw_resolve` asks the solver for the form with
+  boundaries.
+* The cases in the build use it: `Sl2Omega1`, `Sl3Omega1`, `Sl5Omega1` and
+  `Sl4Omega2Computed` with boundaries, `Sl4Omega1` without. Their state files are 0.9, 0.7,
+  0.5, 0.36 and 0.34 times the former size. `Sl4Omega2` (the export of `klrw_project`) keeps
+  the full format, so the first check stays in the build.
+
+*Measured on `sl₅ ω₂` (2026-12-18, compiled copy of the library, this machine).* The 143
+state files are 363 MB in the full format, 71 MB with the boundaries modulo the dots and
+31 MB without them: factors 5 and 12 (the factors 6 and 21 above count terms). From the
+format with boundaries Lean proves `exists_projectiveResolution` and its base change, with
+the same axioms as before; the check of all states took 92 CPU-minutes (46 minutes on two
+cores, 4.0 GB), against 86 to 112 CPU-minutes measured for the full format. For a direct
+comparison, 20 states were checked in the three formats in one run: 46 s per state in the
+full format, 41 s with boundaries (0.88 times), 73 s without (1.6 times). So the format with
+boundaries is the one to use; the check is dominated by the straightening of the composites
+with the differential, which the format does not change, and not by the size of the data.
+
+*What this means at 10 strands.* The data of `sl₆ ω₂` would be about 10 GB instead of 49 GB
+(estimated with the factor 5), and the time of the check about the same as in §4. The
+homotopy modulo the dots does not bring the cases with 10 strands closer in time; §6.2 would.
 
 ### 6.2 One witness for a family of states
 
@@ -524,7 +561,8 @@ become cases for one machine with many cores, not for a cluster.
 1. **Is a case with 10 strands worth about 700 CPU-hours and a larger machine now?** Or
    should the format of §6.1 come first, which makes the data 6 to 21 times smaller and
    probably the Lean check faster? I would do §6.1 first. (You asked for both formats on
-   2026-12-18: the Lean check of §6.1 and the basis statement of §6.2 are being built.)
+   2026-12-18. §6.1 is done: the data is 5 times smaller and the check takes the same time,
+   so the answer to this question is unchanged by it. The basis statement of §6.2 is proved.)
 2. **The family witnesses of §6.2** decide whether cases with 11 and 12 strands, and in the
    end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
    Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over
