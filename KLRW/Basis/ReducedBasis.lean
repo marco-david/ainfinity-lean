@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.Basic
+public import KLRW.Basis.Conormal
 public import KLRW.Basis.Unitriangular
 public import KLRW.Basis.WordChange
 
@@ -20,6 +20,9 @@ $y^a ψ_w e_X$ still form a basis of the morphisms from `X` to `Y`.
 
 * `KLRW.reducedBasis θ X Y w hw hperm`: the basis of `klrwHom θ X Y` of the elements
   $y^a ψ_{w (a, v)} e_X$, for reduced words `w (a, v)` with the permutation of `v`.
+* `KLRW.coreducedBasis θ X Y w hw hperm`: the reflected basis of `klrwHom θ Y X`, of the
+  diagrams $ψ_{\overline{w (a, v)}}\, y^a e_Y$ with the dots at the source (as
+  `KLRW.conormalBasis`).
 
 ## Main results
 
@@ -29,6 +32,10 @@ $y^a ψ_w e_X$ still form a basis of the morphisms from `X` to `Y`.
   reduced word with the same permutation changes it by normal diagrams with fewer crossings.
 * `KLRW.reducedBasis_apply`: the elements of `reducedBasis` are the diagrams
   $y^a ψ_{w (a, v)} e_X$.
+* `KLRW.isCrossable_of_isReducedWord`: a reduced word with the permutation of the word of a
+  basis element never crosses two red strands.
+* `KLRW.coe_coreducedBasis`: the elements of `coreducedBasis` are the diagrams
+  `conormalMorph θ Y ds (w (a, v))`.
 
 ## Proof
 
@@ -76,6 +83,16 @@ lemma idemMorph_mul_mem_span_image_of_mem_lowerSpan {X Y : KLRWObject P} {c : �
 
 /-! ## Replacing the normal words -/
 
+/-- A word `w` with the permutation of the word `v` of a basis element from `X` to `Y`, that
+never crosses two red strands, also goes from `X` to `Y`. -/
+lemma strandGenSeqEnd_map_cross_eq_of_wordPerm_eq {X Y : KLRWObject P}
+    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y)
+    {w : List (Fin (P.numStrands - 1))} (hc : X.IsCrossable w)
+    (hw : wordPerm w = wordPerm i.2) : strandGenSeqEnd X (w.map .cross) = Y := by
+  rw [← hi.2.2.1]
+  ext1
+  rw [strandSeq_strandGenSeqEnd_map_cross hc, strandSeq_strandGenSeqEnd_map_cross hi.2.1, hw]
+
 variable {θ} in
 /-- The diagram $y^a ψ_w e_X$ of a word `w` with the permutation of the word `v` of a basis
 element $y^a ψ_v e_X$ from `X` to `Y` is a morphism from `X` to `Y`: if `w` never crosses two
@@ -86,9 +103,7 @@ lemma normalMorph_mem_klrwHom_of_wordPerm_eq {X Y : KLRWObject P}
     normalMorph θ X i.1 w ∈ klrwHom θ X Y := by
   by_cases hc : X.IsCrossable w
   · have hend : strandGenSeqEnd X (dotsWord i.1 ++ w.map .cross) = Y := by
-      rw [strandGenSeqEnd_dotsWord_append, ← hi.2.2.1]
-      ext1
-      rw [strandSeq_strandGenSeqEnd_map_cross hc, strandSeq_strandGenSeqEnd_map_cross hi.2.1, hw]
+      rw [strandGenSeqEnd_dotsWord_append, strandGenSeqEnd_map_cross_eq_of_wordPerm_eq hi hc hw]
     exact hend ▸ wordMorph_mem_klrwHom θ X _
   · rw [normalMorph, wordMorph_append_map_cross_eq_zero θ hc]
     exact zero_mem _
@@ -154,5 +169,40 @@ noncomputable def reducedBasis (X Y : KLRWObject P)
     (hperm : ∀ i, wordPerm (w i) = wordPerm i.1.2) (i : normalIndexSet X Y) :
     (reducedBasis θ X Y w hw hperm i : KLRWAlg θ P) = normalMorph θ X i.1.1 (w i) := by
   rw [reducedBasis, Module.Basis.unitriangular_apply]
+
+/-- **A reduced word with the permutation of a basis element never crosses two red strands.**
+This is a statement about words, proved with the basis theorem over `ℤ[r, t, u]`: otherwise the
+basis element would be a combination of basis elements with fewer crossings. -/
+theorem isCrossable_of_isReducedWord {X Y : KLRWObject P}
+    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y)
+    {w : List (Fin (P.numStrands - 1))} (hw : IsReducedWord w)
+    (hperm : wordPerm w = wordPerm i.2) : X.IsCrossable w := by
+  by_contra hc
+  have h := normalMorph_sub_mem_span_image (univParams ℤ Γ) hi hw hperm
+  rw [normalMorph, wordMorph_append_map_cross_eq_zero _ hc, zero_sub, neg_mem_iff] at h
+  have hb := mem_span_normalBasis_image (univParams ℤ Γ)
+    (x := normalBasis (univParams ℤ Γ) X Y ⟨i, hi⟩) (by rwa [normalBasis_apply])
+  exact (normalBasis (univParams ℤ Γ) X Y).linearIndependent.notMem_span_image
+    (s := {j | j.1.2.length < i.2.length}) (x := ⟨i, hi⟩) (lt_irrefl i.2.length) hb
+
+/-! ## The reflected basis -/
+
+variable (X Y : KLRWObject P) (w : normalIndexSet X Y → List (Fin (P.numStrands - 1)))
+  (hw : ∀ i, IsReducedWord (w i)) (hperm : ∀ i, wordPerm (w i) = wordPerm i.1.2)
+
+/-- **The reflected basis for any choice of reduced words.** The basis of the morphisms from `Y`
+to `X` of the reflections of the elements of `reducedBasis`: the diagrams
+$ψ_{\overline{w (a, v)}}\, y^a e_Y$ with the dots at the source. -/
+noncomputable def coreducedBasis : Module.Basis (normalIndexSet X Y) S (klrwHom θ Y X) :=
+  (reducedBasis θ X Y w hw hperm).map (flipHomEquiv θ X Y)
+
+/-- The elements of `coreducedBasis` are the diagrams $ψ_{\overline{w (a, v)}}\, y^a e_Y$, for
+every list of dots with `a p` dots at each position `p`. -/
+lemma coe_coreducedBasis (i : normalIndexSet X Y) {ds : List (Fin P.numStrands)}
+    (hds : ∀ p, ds.count p = i.1.1 p) :
+    (coreducedBasis θ X Y w hw hperm i : KLRWAlg θ P) = conormalMorph θ Y ds (w i) := by
+  rw [conormalMorph_eq_unop_flip ds (strandGenSeqEnd_map_cross_eq_of_wordPerm_eq i.2
+    (isCrossable_of_isReducedWord i.2 (hw i) (hperm i)) (hperm i)), funext hds]
+  simp [coreducedBasis]
 
 end KLRW
