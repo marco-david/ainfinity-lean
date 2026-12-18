@@ -63,7 +63,7 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan {m : ℕ} {w : List (Fin (P.
     (hasc : IsLeftAscent (wordPerm w) k) :
     ∃ w', IsNormalWord m w' ∧ w'.length = w.length + 1 ∧ wordPerm w' = adjSwap k * wordPerm w ∧
       wordMorph θ X ((k :: w).map .cross) - wordMorph θ X (w'.map .cross) ∈
-        lowerSpan θ X (w.length + 1) := by
+        lowerSpan θ X .univ (w.length + 1) := by
   induction hw generalizing k with
   | zero => omega
   | @succ m v j hj hm hv ih =>
@@ -76,7 +76,7 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan {m : ℕ} {w : List (Fin (P.
           adjSwap_mul_cyclePerm_of_lt hkj]
       · rw [wordMorph_cross_cycleWord_append_eq hkj, List.map_append]
         simpa [Nat.add_assoc] using wordMorph_append_sub_mem_lowerSpan
-          ((cycleWord j m).map .cross) hsub
+          ((cycleWord j m).map .cross) (crossingsIn_univ _) hsub
     rcases hkj.eq_or_lt with hkj | hkj
     · have hcyc : k :: cycleWord j m = cycleWord k.val m := by
         rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
@@ -97,11 +97,11 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan {m : ℕ} {w : List (Fin (P.
     · rw [wordPerm_append, wordPerm_cycleWord, hperm, ← mul_assoc, ← mul_assoc,
         adjSwap_mul_cyclePerm_of_gt hk' (by omega) (by omega)]
     · have h₂ := wordMorph_append_sub_mem_lowerSpan (θ := θ) (X := X)
-        ((cycleWord j m).map .cross) hsub
+        ((cycleWord j m).map .cross) (crossingsIn_univ _) hsub
       rw [← List.map_append, ← List.map_append, crossCount_map_cross, ← Nat.add_assoc,
         ← List.length_append] at h₂
       have h₁ := wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) (w := v) (m := m)
-        (j := j) hk' (by omega) (by omega)
+        (j := j) hk' (by omega) (by omega) fun l _ => Set.mem_univ l
       simpa [Nat.add_assoc] using add_mem h₁ h₂
 
 /-- **A crossing on top of a normal word, when the two strands have crossed already.** If `w` is
@@ -111,7 +111,7 @@ most as many crossings as `w`. -/
 theorem wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent {m : ℕ}
     {w : List (Fin (P.numStrands - 1))} (hw : IsNormalWord m w) (k : Fin (P.numStrands - 1))
     (hk : k.val + 1 < m) (hasc : ¬ IsLeftAscent (wordPerm w) k) :
-    wordMorph θ X ((k :: w).map .cross) ∈ lowerSpan θ X (w.length + 1) := by
+    wordMorph θ X ((k :: w).map .cross) ∈ lowerSpan θ X .univ (w.length + 1) := by
   induction hw generalizing k with
   | zero => omega
   | @succ m v j hj hm hv ih =>
@@ -119,21 +119,22 @@ theorem wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent {m : ℕ}
     rcases lt_or_ge (k.val + 1) j with hkj | hkj
     · rw [wordMorph_cross_cycleWord_append_eq hkj]
       simpa [Nat.add_assoc] using wordMorph_append_mem_lowerSpan ((cycleWord j m).map .cross)
+        (crossingsIn_univ _)
         (ih k (by omega) (mt (isLeftAscent_cyclePerm_mul_iff_of_lt hkj).mpr hasc))
     rcases hkj.eq_or_lt with hkj | hkj
     · exact absurd (isLeftAscent_cyclePerm_mul_of_succ_eq (fun _ hp => hv.wordPerm_apply_of_le hp)
         hj hm hkj.symm) hasc
     rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj
     · subst hkj
-      exact wordMorph_cross_cycleWord_mem_lowerSpan (by omega)
+      exact wordMorph_cross_cycleWord_mem_lowerSpan (by omega) fun l _ => Set.mem_univ l
     obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val + 1 = k.val :=
       ⟨⟨k.val - 1, by omega⟩, by dsimp only; omega⟩
     have h₂ := wordMorph_append_mem_lowerSpan (θ := θ) (X := X) ((cycleWord j m).map .cross)
-      (ih k' (by omega)
+      (crossingsIn_univ _) (ih k' (by omega)
         (mt (isLeftAscent_cyclePerm_mul_iff_of_gt hm hk' (by omega) (by omega)).mpr hasc))
     rw [← List.map_append, crossCount_map_cross, ← Nat.add_assoc, ← List.length_append] at h₂
     have h₁ := wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) (w := v) (m := m)
-      (j := j) hk' (by omega) (by omega)
+      (j := j) hk' (by omega) (by omega) fun l _ => Set.mem_univ l
     simpa [Nat.add_assoc] using add_mem h₁ h₂
 
 /-! ## Reduced words -/
@@ -144,7 +145,8 @@ that `ψ_w e_X - ψ_v e_X` is a combination of words with fewer crossings. -/
 theorem exists_isNormalWord_sub_mem_lowerSpan {w : List (Fin (P.numStrands - 1))}
     (hw : IsReducedWord w) :
     ∃ v, IsNormalWord P.numStrands v ∧ v.length = w.length ∧ wordPerm v = wordPerm w ∧
-      wordMorph θ X (w.map .cross) - wordMorph θ X (v.map .cross) ∈ lowerSpan θ X w.length := by
+      wordMorph θ X (w.map .cross) - wordMorph θ X (v.map .cross) ∈
+        lowerSpan θ X .univ w.length := by
   induction w with
   | nil => exact ⟨[], .nil le_rfl, rfl, rfl, by simp⟩
   | cons k w ih =>
@@ -152,7 +154,7 @@ theorem exists_isNormalWord_sub_mem_lowerSpan {w : List (Fin (P.numStrands - 1))
     obtain ⟨v', hv', hlen', hperm', hsub'⟩ := exists_isNormalWord_cross_sub_mem_lowerSpan
       (θ := θ) (X := X) hv k (by omega) (hperm ▸ hw.2)
     refine ⟨v', hv', by simp [hlen', hlen], by rw [hperm', hperm, wordPerm_cons], ?_⟩
-    have h := wordMorph_append_sub_mem_lowerSpan [.cross k] hsub
+    have h := wordMorph_append_sub_mem_lowerSpan [.cross k] (crossingsIn_univ _) hsub
     rw [hlen] at hsub'
     simp only [crossCount_cons_cross, crossCount_nil, zero_add, Nat.add_comm 1] at h
     simpa using add_mem h hsub'

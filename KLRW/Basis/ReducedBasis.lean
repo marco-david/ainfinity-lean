@@ -60,19 +60,20 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ n
 combinations of the elements `normalMorph θ X a v` $= y^a ψ_v e_X$ with `v` a normal word with
 fewer than `c` crossings. -/
 theorem lowerSpan_le_span_normalMorph (X : KLRWObject P) (c : ℕ) :
-    lowerSpan θ X c ≤ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
+    lowerSpan θ X .univ c ≤ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
       (v : List (Fin (P.numStrands - 1))), IsNormalWord P.numStrands v ∧ v.length < c ∧
         x = normalMorph θ X a v} := by
-  refine wordSpan_le_iff.mpr fun ops (hops : crossCount ops < c) => ?_
-  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega))
-  rintro _ ⟨ds, v, hv, hlen, rfl⟩
+  refine wordSpan_le_iff.mpr fun ops hops => ?_
+  obtain ⟨hc, hK⟩ : crossCount ops < c ∧ CrossingsIn .univ ops := hops
+  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega) hK)
+  rintro _ ⟨ds, v, hv, -, hlen, rfl⟩
   exact Submodule.subset_span ⟨_, v, hv, by omega, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
 
 /-- `e_Y` times a combination of words started at `X` with fewer than `c` crossings is a
 combination of the basis elements of the morphisms from `X` to `Y` with fewer than `c`
 crossings. -/
 lemma idemMorph_mul_mem_span_image_of_mem_lowerSpan {X Y : KLRWObject P} {c : ℕ}
-    {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X c) :
+    {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X .univ c) :
     idemMorph θ Y * x ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X i.1 i.2) '' {i | i ∈ normalIndexSet X Y ∧ i.2.length < c}) := by
@@ -120,7 +121,7 @@ theorem normalMorph_sub_mem_span_image {X Y : KLRWObject P}
   obtain ⟨v, hv, hlen, hpv, hsub⟩ := exists_isNormalWord_sub_mem_lowerSpan (θ := θ) (X := X) hw
   have hvi : v = i.2 := hv.eq_of_wordPerm_eq hi.1 (hpv.trans hperm)
   rw [hvi] at hlen hsub
-  have h := wordMorph_append_sub_mem_lowerSpan (dotsWord i.1) hsub
+  have h := wordMorph_append_sub_mem_lowerSpan (dotsWord i.1) (crossingsIn_univ _) hsub
   rw [dotsWord_eq_map, crossCount_map_dot, zero_add, ← dotsWord_eq_map, ← hlen] at h
   have hmem := sub_mem (normalMorph_mem_klrwHom_of_wordPerm_eq hi hperm)
     (normalMorph_mem_klrwHom θ hi)

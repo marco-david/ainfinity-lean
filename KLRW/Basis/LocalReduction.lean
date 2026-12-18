@@ -16,7 +16,9 @@ word. This file sets up the bookkeeping and proves the local steps.
 
 * `KLRW.crossCount ops`: the number of crossings of the word `ops`.
 * `KLRW.wordSpan θ X A`: the span of the words of a set `A`, started at the object `X`.
-* `KLRW.lowerSpan θ X c`: the span of the words started at `X` with fewer than `c` crossings.
+* `KLRW.CrossingsIn K ops`: every crossing of the word `ops` is at a position in the set `K`.
+* `KLRW.lowerSpan θ X K c`: the span of the words started at `X` with fewer than `c` crossings,
+  all at positions in `K`.
 
 ## Main results
 
@@ -26,6 +28,7 @@ word. This file sets up the bookkeeping and proves the local steps.
   at every object, a bigon is a combination of words without crossings, the two sides of a braid
   differ by such a combination, and a dot applied before a crossing can be applied after it, up
   to such a combination. These hold uniformly in the object, so they apply inside any word.
+  Their correction terms have no crossings, so they keep the crossings inside any set `K`.
 * `KLRW.wordMorph_mem_of_wordRule`, `KLRW.wordMorph_mem_lowerSpan_of_wordRule`: applying such a
   rule inside a word, the correction terms have fewer crossings.
 * `KLRW.wordMorph_map_cross_dots_mem`: dots applied before a word of crossings can be moved
@@ -78,6 +81,54 @@ def crossCount : List (StrandGenOp P) → ℕ
     crossCount (List.replicate n (.dot p) : List (StrandGenOp P)) = 0 := by
   induction n <;> simp_all [List.replicate_succ]
 
+/-! ## Words with crossings in a set -/
+
+/-- The word `ops` only crosses at positions in `K`: `k ∈ K` for every crossing `ψ_k` of `ops`.
+The spanning argument works relative to such a set of allowed crossings; for `K = Set.univ` it
+is the spanning half of the basis theorem. -/
+def CrossingsIn (K : Set (Fin (P.numStrands - 1))) (ops : List (StrandGenOp P)) : Prop :=
+  ∀ k, StrandGenOp.cross k ∈ ops → k ∈ K
+
+section CrossingsIn
+
+variable {K : Set (Fin (P.numStrands - 1))}
+
+@[simp] lemma crossingsIn_nil : CrossingsIn K ([] : List (StrandGenOp P)) := by
+  simp [CrossingsIn]
+
+@[simp] lemma crossingsIn_cons_dot (p : Fin P.numStrands) (ops : List (StrandGenOp P)) :
+    CrossingsIn K (.dot p :: ops) ↔ CrossingsIn K ops := by
+  simp [CrossingsIn]
+
+@[simp] lemma crossingsIn_cons_cross (k : Fin (P.numStrands - 1)) (ops : List (StrandGenOp P)) :
+    CrossingsIn K (.cross k :: ops) ↔ k ∈ K ∧ CrossingsIn K ops := by
+  simp [CrossingsIn, or_imp, forall_and]
+
+@[simp] lemma crossingsIn_cons_idem (ops : List (StrandGenOp P)) :
+    CrossingsIn K (.idem :: ops) ↔ CrossingsIn K ops := by
+  simp [CrossingsIn]
+
+@[simp] lemma crossingsIn_append (ops₁ ops₂ : List (StrandGenOp P)) :
+    CrossingsIn K (ops₁ ++ ops₂) ↔ CrossingsIn K ops₁ ∧ CrossingsIn K ops₂ := by
+  simp [CrossingsIn, or_imp, forall_and]
+
+@[simp] lemma crossingsIn_reverse (ops : List (StrandGenOp P)) :
+    CrossingsIn K ops.reverse ↔ CrossingsIn K ops := by
+  simp [CrossingsIn]
+
+@[simp] lemma crossingsIn_map_dot (ds : List (Fin P.numStrands)) :
+    CrossingsIn K (ds.map .dot : List (StrandGenOp P)) := by
+  simp [CrossingsIn]
+
+@[simp] lemma crossingsIn_map_cross (v : List (Fin (P.numStrands - 1))) :
+    CrossingsIn K (v.map .cross : List (StrandGenOp P)) ↔ ∀ k ∈ v, k ∈ K := by
+  simp [CrossingsIn]
+
+lemma crossingsIn_univ (ops : List (StrandGenOp P)) : CrossingsIn Set.univ ops :=
+  fun _ _ => Set.mem_univ _
+
+end CrossingsIn
+
 variable [DecidableEq V] {S : Type*} [CommRing S]
 
 /-! ## Spans of words -/
@@ -90,12 +141,12 @@ variable (θ : KLRWParams S Γ) (X : KLRWObject P)
 def wordSpan (A : Set (List (StrandGenOp P))) : Submodule S (KLRWAlg θ P) :=
   Submodule.span S (wordMorph θ X '' A)
 
-/-- The span of the words started at `X` with fewer than `c` crossings. These are the terms
-that the induction on the number of crossings treats as known. -/
-def lowerSpan (c : ℕ) : Submodule S (KLRWAlg θ P) :=
-  wordSpan θ X {ops | crossCount ops < c}
+/-- The span of the words started at `X` with fewer than `c` crossings, all at positions in
+`K`. These are the terms that the induction on the number of crossings treats as known. -/
+def lowerSpan (K : Set (Fin (P.numStrands - 1))) (c : ℕ) : Submodule S (KLRWAlg θ P) :=
+  wordSpan θ X {ops | crossCount ops < c ∧ CrossingsIn K ops}
 
-variable {θ X}
+variable {θ X} {K : Set (Fin (P.numStrands - 1))}
 
 lemma wordMorph_mem_wordSpan {A : Set (List (StrandGenOp P))} {ops : List (StrandGenOp P)}
     (h : ops ∈ A) : wordMorph θ X ops ∈ wordSpan θ X A :=
@@ -110,12 +161,12 @@ lemma wordSpan_le_iff {A : Set (List (StrandGenOp P))} {T : Submodule S (KLRWAlg
   rw [wordSpan, Submodule.span_le, Set.image_subset_iff]
   rfl
 
-lemma wordMorph_mem_lowerSpan {ops : List (StrandGenOp P)} {c : ℕ} (h : crossCount ops < c) :
-    wordMorph θ X ops ∈ lowerSpan θ X c :=
-  wordMorph_mem_wordSpan h
+lemma wordMorph_mem_lowerSpan {ops : List (StrandGenOp P)} {c : ℕ} (h : crossCount ops < c)
+    (hK : CrossingsIn K ops) : wordMorph θ X ops ∈ lowerSpan θ X K c :=
+  wordMorph_mem_wordSpan ⟨h, hK⟩
 
-lemma lowerSpan_mono {c d : ℕ} (h : c ≤ d) : lowerSpan θ X c ≤ lowerSpan θ X d :=
-  wordSpan_mono fun _ (hops : _ < c) => lt_of_lt_of_le hops h
+lemma lowerSpan_mono {c d : ℕ} (h : c ≤ d) : lowerSpan θ X K c ≤ lowerSpan θ X K d :=
+  wordSpan_mono fun _ hops => ⟨lt_of_lt_of_le hops.1 h, hops.2⟩
 
 /-- **Left multiplication by a word on a span of words.** The product of a word `pre` with a
 word started at `X` is `0` or the concatenation; so to bound `pre * x` for `x` in the span of the
@@ -138,10 +189,10 @@ lemma wordMorph_mul_mem_of_forall {N : KLRWObject P} {pre : List (StrandGenOp P)
 
 /-- Putting a word on top of words with fewer than `c` crossings adds its crossings. -/
 lemma wordMorph_mul_mem_lowerSpan {N : KLRWObject P} {pre : List (StrandGenOp P)} {c : ℕ}
-    {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X c) :
-    wordMorph θ N pre * x ∈ lowerSpan θ X (crossCount pre + c) :=
-  wordMorph_mul_mem_of_forall (fun ops (hops : _ < c) => wordMorph_mem_lowerSpan (by simpa))
-    hx
+    (hpre : CrossingsIn K pre) {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X K c) :
+    wordMorph θ N pre * x ∈ lowerSpan θ X K (crossCount pre + c) :=
+  wordMorph_mul_mem_of_forall (fun _ hops => wordMorph_mem_lowerSpan (by simpa using hops.1)
+    ((crossingsIn_append _ _).2 ⟨hpre, hops.2⟩)) hx
 
 /-- A word put on top of every object: the sum of the words `pre` started at all objects, times
 a word started at `X`, is the concatenation. -/
@@ -154,21 +205,21 @@ lemma sum_wordMorph_mul_wordMorph (pre ops : List (StrandGenOp P)) :
 /-- **Congruences modulo fewer crossings are preserved by a word on top.** If two words started
 at `X` differ by words with fewer than `c` crossings, then so do the words with `pre` on top, with
 fewer than `crossCount pre + c` crossings. -/
-lemma wordMorph_append_sub_mem_lowerSpan (pre : List (StrandGenOp P))
+lemma wordMorph_append_sub_mem_lowerSpan (pre : List (StrandGenOp P)) (hpre : CrossingsIn K pre)
     {ops ops' : List (StrandGenOp P)} {c : ℕ}
-    (h : wordMorph θ X ops - wordMorph θ X ops' ∈ lowerSpan θ X c) :
+    (h : wordMorph θ X ops - wordMorph θ X ops' ∈ lowerSpan θ X K c) :
     wordMorph θ X (pre ++ ops) - wordMorph θ X (pre ++ ops') ∈
-      lowerSpan θ X (crossCount pre + c) := by
+      lowerSpan θ X K (crossCount pre + c) := by
   rw [← sum_wordMorph_mul_wordMorph, ← sum_wordMorph_mul_wordMorph, ← mul_sub, Finset.sum_mul]
-  exact Submodule.sum_mem _ fun N _ => wordMorph_mul_mem_lowerSpan h
+  exact Submodule.sum_mem _ fun N _ => wordMorph_mul_mem_lowerSpan hpre h
 
 /-- A word with `pre` on top of a word with fewer than `c` crossings has fewer than
 `crossCount pre + c` crossings, modulo the relations. -/
-lemma wordMorph_append_mem_lowerSpan (pre : List (StrandGenOp P)) {ops : List (StrandGenOp P)}
-    {c : ℕ} (h : wordMorph θ X ops ∈ lowerSpan θ X c) :
-    wordMorph θ X (pre ++ ops) ∈ lowerSpan θ X (crossCount pre + c) := by
+lemma wordMorph_append_mem_lowerSpan (pre : List (StrandGenOp P)) (hpre : CrossingsIn K pre)
+    {ops : List (StrandGenOp P)} {c : ℕ} (h : wordMorph θ X ops ∈ lowerSpan θ X K c) :
+    wordMorph θ X (pre ++ ops) ∈ lowerSpan θ X K (crossCount pre + c) := by
   rw [wordMorph_append]
-  exact wordMorph_mul_mem_lowerSpan h
+  exact wordMorph_mul_mem_lowerSpan hpre h
 
 end Spans
 
@@ -176,53 +227,69 @@ end Spans
 
 section Rules
 
-variable {θ : KLRWParams S Γ} (X : KLRWObject P)
+variable {θ : KLRWParams S Γ} (X : KLRWObject P) {K : Set (Fin (P.numStrands - 1))}
+
+omit [DecidableEq V] in
+/-- A word without crossings in a context only crosses where the context does. -/
+lemma crossingsIn_append_append {pre post : List (StrandGenOp P)} (hpre : CrossingsIn K pre)
+    (hpost : CrossingsIn K post) {ops : List (StrandGenOp P)} (h : crossCount ops = 0) :
+    CrossingsIn K (pre ++ ops ++ post) := by
+  refine (crossingsIn_append _ _).2 ⟨(crossingsIn_append _ _).2 ⟨hpre, fun k hk => ?_⟩, hpost⟩
+  obtain ⟨l, r, rfl⟩ := List.append_of_mem hk
+  simp at h
 
 /-- Putting the words of a combination without crossings in a context gives words with fewer
 crossings than the context has plus one. -/
-lemma wordSum_mem_lowerSpan (pre post : List (StrandGenOp P))
+lemma wordSum_mem_lowerSpan {pre post : List (StrandGenOp P)} (hpre : CrossingsIn K pre)
+    (hpost : CrossingsIn K post)
     {rhs : List (S × List (StrandGenOp P))} (h : ∀ t ∈ rhs, crossCount t.2 = 0) :
     wordSum θ X (rhs.map fun t => (t.1, pre ++ t.2 ++ post)) ∈
-      lowerSpan θ X (crossCount pre + crossCount post + 1) := by
+      lowerSpan θ X K (crossCount pre + crossCount post + 1) := by
   induction rhs with
   | nil => exact zero_mem _
   | cons t rhs ih =>
     rw [List.map_cons, wordSum_cons]
-    refine add_mem (Submodule.smul_mem _ _ (wordMorph_mem_lowerSpan ?_))
+    refine add_mem (Submodule.smul_mem _ _ (wordMorph_mem_lowerSpan ?_
+      (crossingsIn_append_append hpre hpost (h t List.mem_cons_self))))
       (ih fun s hs => h s (List.mem_cons_of_mem _ hs))
     simp [h t List.mem_cons_self]
 
 /-- A rule all of whose terms have no crossings, applied inside a word, gives words with fewer
 crossings. -/
 lemma wordMorph_mem_lowerSpan_of_wordRule {pre lhs post : List (StrandGenOp P)}
+    (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rhs : List (S × List (StrandGenOp P))} (h : WordRule θ (strandGenSeqEnd X post) lhs rhs)
     (hrhs : ∀ t ∈ rhs, crossCount t.2 = 0) :
-    wordMorph θ X (pre ++ lhs ++ post) ∈ lowerSpan θ X (crossCount pre + crossCount post + 1) := by
+    wordMorph θ X (pre ++ lhs ++ post) ∈
+      lowerSpan θ X K (crossCount pre + crossCount post + 1) := by
   rw [h.context pre]
-  exact wordSum_mem_lowerSpan X pre post hrhs
+  exact wordSum_mem_lowerSpan X hpre hpost hrhs
 
 /-- **A rule modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
 inside a word, changes it by words with fewer crossings than the context has plus one. -/
 lemma wordMorph_sub_mem_lowerSpan_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
+    (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rest : List (S × List (StrandGenOp P))}
     (h : WordRule θ (strandGenSeqEnd X post) lhs ((1, lhs') :: rest))
     (hrest : ∀ t ∈ rest, crossCount t.2 = 0) :
     wordMorph θ X (pre ++ lhs ++ post) - wordMorph θ X (pre ++ lhs' ++ post) ∈
-      lowerSpan θ X (crossCount pre + crossCount post + 1) := by
+      lowerSpan θ X K (crossCount pre + crossCount post + 1) := by
   rw [h.context pre, List.map_cons, wordSum_cons, one_smul, add_sub_cancel_left]
-  exact wordSum_mem_lowerSpan X pre post hrest
+  exact wordSum_mem_lowerSpan X hpre hpost hrest
 
 /-- **Rewriting modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
 inside a word: if the rewritten word lies in `T`, and `T` contains the words with fewer
 crossings than the context, then so does the original word. -/
 lemma wordMorph_mem_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
+    (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rest : List (S × List (StrandGenOp P))} {T : Submodule S (KLRWAlg θ P)}
     (h : WordRule θ (strandGenSeqEnd X post) lhs ((1, lhs') :: rest))
     (hrest : ∀ t ∈ rest, crossCount t.2 = 0)
-    (hlow : lowerSpan θ X (crossCount pre + crossCount post + 1) ≤ T)
+    (hlow : lowerSpan θ X K (crossCount pre + crossCount post + 1) ≤ T)
     (hmain : wordMorph θ X (pre ++ lhs' ++ post) ∈ T) :
     wordMorph θ X (pre ++ lhs ++ post) ∈ T :=
-  (Submodule.sub_mem_iff_left T hmain).mp (hlow (wordMorph_sub_mem_lowerSpan_of_wordRule X h hrest))
+  (Submodule.sub_mem_iff_left T hmain).mp
+    (hlow (wordMorph_sub_mem_lowerSpan_of_wordRule X hpre hpost h hrest))
 
 end Rules
 
@@ -326,7 +393,7 @@ end LocalRules
 
 section Moves
 
-variable {θ : KLRWParams S Γ} (X : KLRWObject P)
+variable {θ : KLRWParams S Γ} (X : KLRWObject P) {K : Set (Fin (P.numStrands - 1))}
 
 /-- A crossing commutes with a word of crossings at distant positions. -/
 lemma wordMorph_cross_map_cross_comm (pre post : List (StrandGenOp P))
@@ -347,39 +414,42 @@ lemma wordMorph_cross_map_cross_comm (pre post : List (StrandGenOp P))
 /-- **Dots below a crossing move above it**, up to words with fewer crossings. -/
 lemma wordMorph_cross_dots_mem {T : Submodule S (KLRWAlg θ P)} (k : Fin (P.numStrands - 1))
     (w : List (StrandGenOp P)) (ds : List (Fin P.numStrands)) (pre : List (StrandGenOp P))
+    (hpre : CrossingsIn K pre) (hw : CrossingsIn K w)
     (hT : ∀ ds' : List (Fin P.numStrands),
       wordMorph θ X (pre ++ (ds'.map .dot ++ .cross k :: w)) ∈ T)
-    (hlow : lowerSpan θ X (crossCount pre + crossCount w + 1) ≤ T) :
+    (hlow : lowerSpan θ X K (crossCount pre + crossCount w + 1) ≤ T) :
     wordMorph θ X (pre ++ .cross k :: (ds.map .dot ++ w)) ∈ T := by
   induction ds generalizing pre with
   | nil => simpa using hT []
   | cons d ds ih =>
     obtain ⟨rest, hrule, hrest⟩ :=
       exists_wordRule_cross_dot θ (strandGenSeqEnd X (ds.map .dot ++ w)) k d
-    have hmain := ih (pre ++ [.dot (adjSwap k d)]) (fun ds' => by simpa using hT (_ :: ds'))
-      (by simpa using hlow)
-    have := wordMorph_mem_of_wordRule X (pre := pre) hrule hrest (by simpa using hlow)
-      (by simpa using hmain)
+    have hmain := ih (pre ++ [.dot (adjSwap k d)]) (by simpa using hpre)
+      (fun ds' => by simpa using hT (_ :: ds')) (by simpa using hlow)
+    have := wordMorph_mem_of_wordRule X (pre := pre) hpre (by simpa using hw) hrule hrest
+      (by simpa using hlow) (by simpa using hmain)
     simpa using this
 
 /-- **Dots below a word of crossings move above it**, up to words with fewer crossings. -/
 lemma wordMorph_map_cross_dots_mem {T : Submodule S (KLRWAlg θ P)}
     (v : List (Fin (P.numStrands - 1))) (ds : List (Fin P.numStrands))
-    (w pre : List (StrandGenOp P))
+    (w pre : List (StrandGenOp P)) (hv : ∀ k ∈ v, k ∈ K) (hpre : CrossingsIn K pre)
+    (hw : CrossingsIn K w)
     (hT : ∀ ds' : List (Fin P.numStrands),
       wordMorph θ X (pre ++ (ds'.map .dot ++ (v.map .cross ++ w))) ∈ T)
-    (hlow : lowerSpan θ X (crossCount pre + v.length + crossCount w) ≤ T) :
+    (hlow : lowerSpan θ X K (crossCount pre + v.length + crossCount w) ≤ T) :
     wordMorph θ X (pre ++ (v.map .cross ++ (ds.map .dot ++ w))) ∈ T := by
   induction v generalizing pre with
   | nil => simpa using hT ds
   | cons k v ih =>
-    have h := ih (pre ++ [.cross k]) (fun ds' => ?_)
+    have hkv := List.forall_mem_cons.mp hv
+    have h := ih (pre ++ [.cross k]) hkv.2 (by simpa using ⟨hpre, hkv.1⟩) (fun ds' => ?_)
       ((lowerSpan_mono (by
         simp only [crossCount_append, crossCount_cons_cross, crossCount_nil, List.length_cons]
         omega)).trans hlow)
     · simpa using h
-    have := wordMorph_cross_dots_mem X k (v.map .cross ++ w) ds' pre (fun ds'' => by
-      simpa using hT ds'') ((lowerSpan_mono (by
+    have := wordMorph_cross_dots_mem X k (v.map .cross ++ w) ds' pre hpre
+      (by simpa using ⟨hkv.2, hw⟩) (fun ds'' => by simpa using hT ds'') ((lowerSpan_mono (by
         simp only [crossCount_append, crossCount_map_cross, List.length_cons]
         omega)).trans hlow)
     simpa using this
