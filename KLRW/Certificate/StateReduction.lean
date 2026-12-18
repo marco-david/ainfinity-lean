@@ -85,7 +85,7 @@ def acyclicStates (ws : List (RawStateWitness S V numRed)) : List (List (StrandD
   ws.filterMap fun w =>
     match w with
     | .homotopy hom => some hom.state
-    | .homotopyModDots hom => some hom.state
+    | .homotopyModDots hom _ => some hom.state
     | .comparison _ => none
 
 /-- Whether a raw word passes through a state that satisfies the test `base`: the state reached
@@ -421,7 +421,7 @@ theorem RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses
     | homotopy hom =>
       exact hasContractingHomotopy_of_checkStateWitness hcert (Option.some.inj hwY).symm
         (hws _ hw)
-    | homotopyModDots hom =>
+    | homotopyModDots hom b =>
       exact hasContractingHomotopy_of_checkStateWitness_homotopyModDots hcert
         (Option.some.inj hwY).symm (hws _ hw)
     | comparison c => exact absurd hwY (Option.some_ne_none _).symm

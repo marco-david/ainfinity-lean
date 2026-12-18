@@ -40,6 +40,8 @@ of the certificate.
   by the images of the entries is nilpotent.
 * `KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots`: **soundness**. A
   homotopy modulo the dots that passes the check gives a contracting homotopy of `M`.
+  `hasContractingHomotopy_of_checkStateHomotopyModDotsAuto` is the same for the check with
+  boundaries computed by Lean.
 
 ## Proof
 
@@ -789,5 +791,19 @@ theorem hasContractingHomotopy_of_checkStateHomotopyModDots (hcert : cert.check 
     (LinearMap.ext fun z => homIdem_homIdem z) (LinearMap.ext fun z => homD_homIdem z)
     (LinearMap.ext fun z => homIdem_homD z) (isNilpotent_error hY hhom)
   exact ⟨h, LinearMap.congr_fun hh⟩
+
+/-- **Soundness of the check of a homotopy modulo the dots with computed boundaries.** If a
+homotopy modulo the dots at the state of `Y` passes `checkStateHomotopyModDotsAuto`, which
+replaces its boundaries by the candidates of `boundaryModDots` and checks the result, then the
+complex of the morphisms from `Y` into the complex of the certificate has a contracting
+homotopy. The candidates are not trusted. -/
+theorem hasContractingHomotopy_of_checkStateHomotopyModDotsAuto
+    (hcert : cert.check θ P fuel = true) {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P}
+    (hY : Y.toList = hom.state) (hhom : checkStateHomotopyModDotsAuto θ P fuel cert hom = true) :
+    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+      (KLRWCat.of θ Y) :=
+  hasContractingHomotopy_of_checkStateHomotopyModDots
+    (hom := hom.withBoundariesModDots θ P fuel cert _) hcert hY
+    ((checkStateHomotopyModDotsAuto_eq θ P fuel cert hom).symm.trans hhom)
 
 end KLRW.Certificate

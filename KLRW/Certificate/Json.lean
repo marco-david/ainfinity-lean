@@ -32,7 +32,9 @@ A file is an object with a field `"states"`, a list of objects with the fields
 * `"entries"`: a list of `[src, word, image, boundary]`, one for each basis element, where
   `image` and `boundary` are lists of terms `[tgt, coeff, dots, word]` in the basis; for a
   homotopy modulo the dots (`KLRW/Certificate/HomotopyModDots.lean`), the terms are
-  `[tgt, coeff, word]`, without dots;
+  `[tgt, coeff, word]`, without dots, and an entry may be `[src, word, image]`: if one is, the
+  boundaries of the state are not read but computed by the check
+  (`checkStateHomotopyModDotsAuto`);
 * for a comparison, `"lift"`: a list of `[J, terms]`, and `"proj"`: a list of
   `[src, word, [[J, [[coeff, dots], ...]], ...]]`.
 
@@ -128,22 +130,26 @@ def termModDotsOfJson? (j : Json) : Except String (ℕ × S × List ℕ) := do
 def termsModDotsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ)) := do
   (← j.getArr?).toList.mapM termModDotsOfJson?
 
-/-- Read an entry `[src, word, image, boundary]` of a homotopy modulo the dots. -/
+/-- Read an entry `[src, word, image, boundary]` or `[src, word, image]` of a homotopy modulo
+the dots, with an empty boundary in the second case, and whether it has a boundary. -/
 def entryModDotsOfJson? (j : Json) : Except String
-    (ℕ × List ℕ × List (ℕ × S × List ℕ) × List (ℕ × S × List ℕ)) := do
+    ((ℕ × List ℕ × List (ℕ × S × List ℕ) × List (ℕ × S × List ℕ)) × Bool) := do
   match (← j.getArr?).toList with
   | [src, word, image, boundary] =>
-    pure (← src.getNat?, ← fromJson? word, ← termsModDotsOfJson? image,
-      ← termsModDotsOfJson? boundary)
-  | _ => throw "an entry modulo the dots is [src, word, image, boundary]"
+    pure ((← src.getNat?, ← fromJson? word, ← termsModDotsOfJson? image,
+      ← termsModDotsOfJson? boundary), true)
+  | [src, word, image] =>
+    pure ((← src.getNat?, ← fromJson? word, ← termsModDotsOfJson? image, []), false)
+  | _ => throw "an entry modulo the dots is [src, word, image, boundary] or [src, word, image]"
 
 /-- Read the homotopy modulo the dots of a state object: its fields `"strands"` and
-`"entries"`. -/
+`"entries"`, and whether its boundaries are to be computed: whether an entry has no
+boundary. -/
 def RawStateHomotopy.ofJsonModDots? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
-    Except String (RawStateHomotopy S V numRed) := do
+    Except String (RawStateHomotopy S V numRed × Bool) := do
   let st ← stateOfJson? decV (← j.getObjVal? "strands")
   let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryModDotsOfJson?
-  pure (RawStateHomotopy.ofCompactModDots st entries)
+  pure (RawStateHomotopy.ofCompactModDots st (entries.map (·.1)), entries.any (!·.2))
 
 /-- Read the comparison with the Koszul complex of a state object: its fields `"strands"`,
 `"entries"`, `"lift"` and `"proj"`. An element of the Koszul complex (`RawKoszulVec`) is a list
@@ -172,7 +178,9 @@ def RawStateWitness.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json)
     Except String (RawStateWitness S V numRed) := do
   match ← (← j.getObjVal? "kind").getStr? with
   | "homotopy" => .homotopy <$> RawStateHomotopy.ofJson? decV j
-  | "homotopy_mod_dots" => .homotopyModDots <$> RawStateHomotopy.ofJsonModDots? decV j
+  | "homotopy_mod_dots" => do
+    let (hom, computeBoundaries) ← RawStateHomotopy.ofJsonModDots? decV j
+    pure (.homotopyModDots hom computeBoundaries)
   | "comparison" => .comparison <$> RawKoszulComparison.ofJson? decV j
   | kind => throw s!"unknown kind of witness: {kind}"
 
