@@ -33,7 +33,9 @@ and is marked as one.
   for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
   times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
   has about 50 times less work, but the prototype's solve is slower than the present one. In
-  Lean the format needs a new basis statement, of size L.
+  Lean the format needed a new basis statement, which is now proved: the basis theorem for
+  any choice of reduced words (`KLRW.reducedBasis`). The subalgebra, the soundness proof
+  and the checker are not built.
 * **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
@@ -418,14 +420,19 @@ witness is not measured.
 1. The algebra `B` inside `A` and its action on `HomFrom`. Size M.
 2. The Mackey decomposition as a basis statement for three blocks: a basis of words that are
    the product of a word inside the blocks and a shuffle, with the dots at the source, where
-   `B` acts. The dots are no obstacle: `conormalBasis` (`KLRW/Basis/Conormal.lean`) has them
-   at the source, and the present witnesses use it. The words are the obstacle. The basis
-   theorem of `KLRW/Basis/` fixes one normal word for each permutation (the cycle of the
-   last strand, then the same for the others), which has the shape needed here only when
-   all blocks but one are single strands. So this item needs the basis theorem for another
-   choice of reduced words, or a triangular change of basis between two choices; in the
-   prototype the change was triangular with leading coefficient 1 for every pair of states.
-   Size L; this is the uncertain part.
+   `B` acts. **The part that was uncertain is done (2026-12-18).** The basis theorem of
+   `KLRW/Basis/` fixed one normal word for each permutation, which has the shape needed
+   here only when all blocks but one are single strands. Now
+   `KLRW.reducedBasis` (`KLRW/Basis/ReducedBasis.lean`) is the basis theorem for any choice
+   of reduced words, one for each permutation, and `KLRW.coreducedBasis` its form with the
+   dots at the source: a reduced word (no two strands cross twice) differs from the normal
+   word with the same permutation by diagrams with fewer crossings, with coefficient 1
+   (`KLRW/Basis/WordChange.lean`), and such a change of basis is again a basis
+   (`Module.Basis.unitriangular`). `KLRW.isReducedWord_append_of_blocks` shows that a
+   shuffle on top of a permutation of the blocks is such a word. Not done: that every
+   permutation factors in exactly one way as a shuffle after a permutation of the blocks,
+   with reduced words for both (combinatorics of permutations, size S to M), and the
+   statement in terms of `B`, which is item 1.
 3. Soundness: a `B`-linear homotopy that is checked on the generators contracts the complex
    at every state of the family. Size M. The summands `A g` with an idempotent `g` need
    nothing new (`docs/plan-structure-theorem.md`, §5.3).
@@ -512,7 +519,8 @@ become cases for one machine with many cores, not for a cluster.
    end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
    Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over
    `ℤ`, and at 8 strands they are about 30 times smaller and 50 times cheaper to check. I
-   would build them, after §6.1 (which the solver for families needs anyway), and begin with
-   the basis statement in Lean, because it is the uncertain part.
+   would build them, after §6.1 (which the solver for families needs anyway). The basis
+   statement in Lean, which was the uncertain part, is proved (2026-12-18); what remains is
+   items 1, 3 and 4 of §6.2 and a solver.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.

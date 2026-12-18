@@ -151,6 +151,12 @@ at `Y` maps basis elements to basis elements, which is the statement over `Pol_Y
 that §5.3 uses. The files are `KLRW/PolynomialRep/` and `KLRW/Basis/`; the blueprint chapter is
 "The basis theorem for the KLRW algebra".
 
+Since 2026-12-18 the theorem also holds for any other choice of reduced words, one for each
+permutation (`KLRW.reducedBasis`, and `KLRW.coreducedBasis` with the dots at the source;
+`KLRW/Basis/ReducedBasis.lean`): a reduced word is the normal word with the same permutation
+up to diagrams with fewer crossings. It is the basis statement that witnesses for families of
+states need (`docs/plan-ten-strands.md`, §6.2).
+
 ### 5.3 The criterion, state by state (as implemented)
 
 Blueprint chapter "Certificates of projective resolutions" has the statements; the Lean files

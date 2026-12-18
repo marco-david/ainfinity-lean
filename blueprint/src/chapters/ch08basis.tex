@@ -22,8 +22,8 @@ or by swapping variables.
 \item \emph{Base change} extends linear independence to every ring and all parameters: all
 parameters are specializations of the universal ones over $\mathbb{Z}[r, t, u]$.
 \end{itemize}
-The chapter ends with the anti-involution of $A$ that reflects diagrams, which exchanges left and
-right modules.
+The chapter then gives the anti-involution of $A$ that reflects diagrams, which exchanges left
+and right modules, and ends with the basis theorem for other choices of reduced words.
 
 \section{Divided differences}
 
@@ -292,6 +292,134 @@ The reflection exchanges left and right modules. A complex in the KLRW category,
 the certificate checker, is a complex of projective right modules $e_X A$. Its reflection is a
 complex of projective left modules $A e_X$. In the same way the basis theorem gives a basis of
 $e_Y A e_X$ with the dots at the bottom.
+
+\section{Other reduced words}
+
+The normal words are one choice of a reduced word for each permutation. The basis theorem holds
+for every choice: the change of words is unitriangular for the number of crossings.
+
+\begin{definition}[Reduced words]
+\lean{KLRW.wordPerm, KLRW.IsLeftAscent, KLRW.IsReducedWord}
+\label{KLRW.IsReducedWord}
+\leanok
+\uses{KLRW.IsNormalWord}
+A crossing word $v = [k_1, \dots, k_r]$ permutes the positions of the strands by
+$\pi_v = s_{k_1} \cdots s_{k_r}$: the strand that starts at position $p$ ends at $\pi_v(p)$. A
+crossing at $k$ on top of a word with permutation $\pi$ crosses two strands that have not crossed
+yet if $\pi^{-1}(k) < \pi^{-1}(k+1)$. A crossing word is \emph{reduced} if this holds for each
+of its crossings, on top of the crossings before it: no two strands cross twice.
+\end{definition}
+
+\begin{proposition}[A crossing on top of a normal word]
+\lean{KLRW.exists_isNormalWord_cross_sub_mem_lowerSpan,
+  KLRW.wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent}
+\label{KLRW.exists_isNormalWord_cross_sub_mem_lowerSpan}
+\leanok
+\uses{KLRW.IsReducedWord, KLRW.klrwHom_eq_span_normalMorph}
+Let $w$ be a normal word with $c$ crossings and $\psi_k$ a crossing. If the strands at the
+positions $k$ and $k + 1$ on top of $w$ have not crossed in $w$, then
+$\psi_k \psi_w e_X = \psi_{w'} e_X$ modulo words with at most $c$ crossings, where $w'$ is a
+normal word with $c + 1$ crossings and permutation $s_k \pi_w$. If they have crossed, then
+$\psi_k \psi_w e_X$ is a combination of words with at most $c$ crossings.
+\end{proposition}
+\begin{proof}
+\leanok
+The induction of the spanning theorem, with the coefficients kept. Write $w = c_{j,m}\, w'$. The
+commutation ($k + 1 < j$) and the extension of the cycle word ($k + 1 = j$) are exact, and the
+braid relation ($j < k$) holds up to words with fewer crossings, so in these cases the
+coefficient of the normal word is $1$; the condition on the strands passes through $c_{j,m}$ to
+the crossing that continues on $w'$. The double crossing ($k = j$) is the case in which the two
+strands have crossed: the strand that $c_{j,m}$ moved to position $j$ has crossed the strand
+that is now at $j + 1$.
+\end{proof}
+
+\begin{proposition}[Reduced words and normal words]
+\lean{KLRW.exists_isNormalWord_sub_mem_lowerSpan, KLRW.IsNormalWord.eq_of_wordPerm_eq}
+\label{KLRW.exists_isNormalWord_sub_mem_lowerSpan}
+\leanok
+\uses{KLRW.exists_isNormalWord_cross_sub_mem_lowerSpan}
+A normal word is determined by its permutation. For a reduced word $w$ with $c$ crossings and
+the normal word $v$ with the same permutation, $\psi_w e_X - \psi_v e_X$ is a combination of
+words with fewer than $c$ crossings.
+\end{proposition}
+\begin{proof}
+\leanok
+The cycle word $c_{j,m}$ at the top of a normal word on $m + 1$ strands is determined by the
+position $j$ to which the permutation sends $m$; this is the injectivity of the Lehmer code.
+The second statement is an induction along $w$, by the proposition above: every crossing of a
+reduced word crosses two strands that have not crossed yet.
+\end{proof}
+
+\begin{lemma}[Unitriangular change of basis]
+\lean{Module.Basis.unitriangular, Module.Basis.unitriangular_apply}
+\label{Module.Basis.unitriangular}
+\leanok
+Let $(b_i)_{i \in I}$ be a basis of a module, $\ell \colon I \to \mathbb{N}$ a function (or a
+function to any well-founded linear order), and $(v_i)_{i \in I}$ a family such that
+$v_i - b_i$ is a combination of the $b_j$ with $\ell(j) < \ell(i)$, for every $i$. Then
+$(v_i)$ is a basis. The set $I$ may be infinite.
+\end{lemma}
+\begin{proof}
+\leanok
+In a vanishing combination of the $v_i$, a term with nonzero coefficient and largest level has
+a coordinate in the basis $b$ that no other term contributes to. And $b_i$ is in the span of the
+$v_j$ by induction on $\ell(i)$.
+\end{proof}
+
+\begin{theorem}[Basis theorem for reduced words]
+\lean{KLRW.reducedBasis, KLRW.reducedBasis_apply, KLRW.lowerSpan_le_span_normalMorph}
+\label{KLRW.reducedBasis}
+\leanok
+\uses{KLRW.normalBasis, KLRW.exists_isNormalWord_sub_mem_lowerSpan, Module.Basis.unitriangular}
+For every normal diagram $y^a \psi_v e_X$ from $X$ to $Y$ choose a reduced word $w(a, v)$ with
+the permutation of $v$. Then the elements $y^a \psi_{w(a,v)} e_X$ are a basis of $e_Y A e_X$
+over $S$, for every commutative ring $S$ and all parameters.
+\end{theorem}
+\begin{proof}
+\leanok
+The words from $X$ with fewer than $c$ crossings are combinations of normal diagrams with fewer
+than $c$ crossings: the spanning proof is an induction on the number of crossings. So, by the
+proposition above, $y^a \psi_{w(a,v)} e_X - y^a \psi_v e_X$ is a combination of normal diagrams
+from $X$ to $Y$ with fewer crossings than $v$, and the lemma applies to the basis of normal
+diagrams with the number of crossings as level.
+\end{proof}
+
+\begin{corollary}[Reflected basis for reduced words]
+\lean{KLRW.coreducedBasis, KLRW.coe_coreducedBasis, KLRW.isCrossable_of_isReducedWord}
+\label{KLRW.coreducedBasis}
+\leanok
+\uses{KLRW.reducedBasis, KLRW.KLRWAlg.flip}
+With the same choice of words, the reflected diagrams, with the dots at the source $Y$ and the
+crossings of $w(a, v)$ in reversed order, are a basis of $e_X A e_Y$.
+\end{corollary}
+\begin{proof}
+\leanok
+Reflection is a linear isomorphism $e_Y A e_X \to e_X A e_Y$. To identify the reflected
+elements one needs that $w(a, v)$ never crosses two red strands; otherwise $\psi_{w(a,v)} e_X$
+would be zero and the normal diagram of $(a, v)$ a combination of normal diagrams with fewer
+crossings, against the basis theorem over the universal parameters.
+\end{proof}
+
+\begin{proposition}[Words adapted to blocks]
+\lean{KLRW.isReducedWord_append_of_blocks}
+\label{KLRW.isReducedWord_append_of_blocks}
+\leanok
+\uses{KLRW.IsReducedWord}
+Decompose the positions into consecutive blocks. Let $u'$ be a reduced word whose permutation
+preserves every block, and $u$ a reduced word whose permutation keeps the order of the
+positions inside each block. Then the word $u\, u'$ (first $u'$, then $u$) is reduced.
+\end{proposition}
+\begin{proof}
+\leanok
+The crossings of $u'$ cross strands of the same block, and those of $u$ strands of different
+blocks: two strands of the same block keep their order under $u$. So no two strands cross twice.
+\end{proof}
+
+These are the words of the Mackey decomposition for a parabolic subalgebra: by the theorem, the
+diagrams $y^a \psi_u \psi_{u'} e_X$ are a basis whenever each permutation is written in this
+way. That every permutation factors uniquely as a shuffle after a permutation of the blocks, and
+the freeness of $e_Y A e_X$ over the subalgebra of the blocks that follows from it, are not
+formalized.
 
 \section{What is not formalized yet}
 
