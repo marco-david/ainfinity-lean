@@ -1,0 +1,757 @@
+#!/usr/bin/env python3
+"""Prototype: one contracting homotopy for a family of states.
+
+This script is an experiment for `docs/plan-ten-strands.md`, section 6.2.  It is not part of
+the pipeline: Lean has no checker for its witnesses, and it writes none.  It measures what a
+family witness would cost (rows, terms, time of the solve, work of a check) against the
+witnesses of `scripts/klrw_homotopy.py`, and it validates the homotopies that it finds at the
+states of the family with the solver's own complexes.
+
+Families.  A family is a composition of the positions into blocks with fixed contents
+(multisets of strands; red strands included).  Its states are the states whose blocks have
+these contents.  The parabolic subalgebra `B` (the diagrams that only cross strands inside a
+block, with dots) acts on `M_X`, the sum of `e_Y A e_X` over the states `Y` of the family, by
+composition at `Y` (an element of `e_Y A e_X` is a diagram from `Y` to `X`), and this commutes
+with the differential, which composes at `X`.
+
+Mackey basis.  Every bijection `pi : Y -> X` that preserves the labels and crosses no two red
+strands factors uniquely as `u` (inside the blocks, `Y -> Y_S`) followed by a shuffle
+`s_S : Y_S -> X`.  Here `S = (S_1, ..., S_r)`, the images of the blocks, is an ordered set
+partition of the positions of `X` with the right contents, `Y_S` lists the strands of `S_j` in
+their order in `X`, and `s_S` keeps the order inside each `S_j`.  Lengths add.  With the
+reduced word `word(u) + word(s_S)` for every `pi`, the elements `y^e psi_u psi_s` (dots at `Y`,
+the side of `B`) form a basis of `e_Y A e_X`, and the `y^e psi_u` one of `e_Y B e_(Y_S)`.  So
+`M_X` is free over `B` with basis the `psi_(s_S)`: the generators, one row of a witness each.
+The script does not assume this: `Family.table` checks for every pair of states that it uses
+that the normal form of `psi_u psi_s` has one term of full length, with coefficient 1 and no
+dots, and that these leading words are distinct.
+
+Homotopy.  `h` is `B`-linear and determined by its values on the generators.  They are found by
+induction on the homological degree: `D x = G g - h(D g)` in `e_(Y_S) P_(n+1)`, an integer
+solve on one slice of the complex at the state `Y_S`, and `h(g) = G x`; here `h(D g)` comes
+from the `B`-coordinates of `D g = sum beta_k g_k`, as `sum beta_k ; h(g_k)`.
+
+Covering.  `leaves` computes the families `(P | a | rest)` and `(rest | a | S)` of the plan:
+walk from both ends of the states of the cup class; at a pair (content of a beginning, content
+of an ending) choose the cheaper side; a strand that continues a state of the cup class gives
+the next pair, and one that does not gives a family.
+
+Validation.  `FamilySolver.validate` extends `h` to the basis of the complex at a state `Y` of
+the family and checks `D H + H D = G` with `StateComplex` of the solver, whose `D` and `G` do
+not use the families.  `check_family_rows` and `check_state_rows` re-check a family witness and
+a present witness row by row with normal forms alone, as Lean would, and count the rule
+applications of the normalizer.
+
+Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
+
+    python3 scripts/klrw_family_prototype.py COMPLEX.json --list
+    python3 scripts/klrw_family_prototype.py COMPLEX.json [--start I] [--stop J]
+        [--validate K] [--present K --stored GLOB] [--out FILE.jsonl]
+    python3 scripts/klrw_family_prototype.py --summary FILE.jsonl [--stored GLOB]
+
+Without `--list` the script solves the families number `I` to `J - 1` of the covering (all of
+them by default), validates each at `K` of its states (2 by default, all for `K = -1`) and
+prints one line of JSON for each.  `--present K` also computes the present witnesses at `K`
+base states, taken from the files `states_*.json` of a stored case that match `GLOB`.
+`--summary` prints tables from such lines, and the totals of the stored witnesses.
+
+Measured on 2026-12-17 (`docs/plan-ten-strands.md`, section 6.2): `sl_4` with `omega_2` in two
+minutes, validated at all 178 states outside the cup class; `sl_5` with `omega_2` takes about
+two hours for 19 of its 20 families, and the last one did not finish in 25 minutes.
+"""
+import argparse
+import glob
+import itertools
+import json
+import os
+import random
+import sys
+import time
+from collections import Counter, defaultdict
+from fractions import Fraction
+from math import comb, prod
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import klrw_homotopy as hm  # noqa: E402
+import klrw_reference_check as ref  # noqa: E402
+
+
+def bubble_word(targets):
+    """A reduced time-order word of crossings that moves the strand at position p to
+    targets[p] (bubble sort: every crossing removes one inversion)."""
+    t, w = list(targets), []
+    changed = True
+    while changed:
+        changed = False
+        for k in range(len(t) - 1):
+            if t[k] > t[k + 1]:
+                t[k], t[k + 1] = t[k + 1], t[k]
+                w.append(k)
+                changed = True
+    return tuple(w)
+
+
+def inversions(t):
+    return sum(1 for i in range(len(t)) for j in range(i + 1, len(t)) if t[i] > t[j])
+
+
+def cross_ops(w):
+    return tuple(('c', k) for k in w)
+
+
+def dot_ops(e):
+    return tuple(('d', p) for p in hm.mono_dots(e)) if e else ()
+
+
+def lab(d):
+    return ('W%d' % d[1]) if d[0] == 'r' else ('V%d' % d[1])
+
+
+def state_name(y):
+    return ' '.join(lab(d) for d in y)
+
+
+class LazyStateComplex(hm.StateComplex):
+    """`StateComplex` at a state, with D and G computed on demand (only the slices that the
+    family solve needs)."""
+
+    def __init__(self, cert, y):
+        self.cert, self.y, self.n, self.Solver = cert, y, len(y), cert.Solver
+        self.black = [p for p, d in enumerate(y) if d[0] == 'b']
+        self.conv = hm.Conormal(cert.A, cert.words, y, cert.rational)
+        self.basis = [(a, v) for a in range(cert.size)
+                      for v in cert.words.basis(cert.states[a], y)]
+        sc = self
+
+        class Lazy(dict):
+            def __init__(self, which):
+                super().__init__()
+                self.which = which
+
+            def __missing__(self, key):
+                a, v = key
+                tg = cert.out[a] if self.which == 'D' else [(a, cert.idem[a])]
+                val = sc._compose(a, v, tg)
+                self[key] = val
+                return val
+
+        self.D, self.G = Lazy('D'), Lazy('G')
+        self.slices = {}
+
+    def unknowns(self, hd, deg):
+        out = []
+        for a, v in self.basis:
+            if self.cert.hdeg[a] != hd:
+                continue
+            k = deg - self.degree(a, v, (0,) * self.n)
+            if k >= 0 and k % 2 == 0:
+                out += [(a, v, e) for e in hm.monomials(self.black, self.n, k // 2)]
+        return out
+
+
+class Family:
+    """Blocks of consecutive positions with fixed contents."""
+
+    def __init__(self, cert, blocks):
+        self.cert = cert
+        self.blocks = [tuple(b) for b in blocks]
+        self.sizes = [len(b) for b in blocks]
+        self.contents = [tuple(sorted(b)) for b in blocks]
+        self.starts = [sum(self.sizes[:j]) for j in range(len(blocks))]
+        self.n = sum(self.sizes)
+        self.gen_cache = {}
+        self.tables = {}
+
+    def name(self):
+        return ' | '.join(' '.join(lab(d) for d in c) for c in self.contents)
+
+    def block_of(self):
+        return [j for j, s in enumerate(self.sizes) for _ in range(s)]
+
+    def member(self, y):
+        return all(tuple(sorted(y[s:s + m])) == c
+                   for s, m, c in zip(self.starts, self.sizes, self.contents))
+
+    def states(self, all_states):
+        return [y for y in all_states if self.member(y)]
+
+    def generators(self, x):
+        """Ordered set partitions S of the positions of x with the contents of the blocks:
+        list of (S, Y_S, shuffle word)."""
+        if x in self.gen_cache:
+            return self.gen_cache[x]
+        out = []
+
+        def rec(j, remaining, acc):
+            if j == len(self.sizes):
+                out.append(tuple(acc))
+                return
+            for comb in itertools.combinations(remaining, self.sizes[j]):
+                if tuple(sorted(x[p] for p in comb)) == self.contents[j]:
+                    rest = [p for p in remaining if p not in comb]
+                    rec(j + 1, rest, acc + [comb])
+
+        rec(0, list(range(len(x))), [])
+        res = []
+        for S in out:
+            flat = [p for blk in S for p in blk]
+            ys = tuple(x[p] for p in flat)
+            w = bubble_word(flat)
+            if not self._crossable_time(ys, w):
+                continue  # two reds would cross
+            res.append((S, ys, w))
+        self.gen_cache[x] = res
+        return res
+
+    @staticmethod
+    def _crossable_time(src, w):
+        st = src
+        for k in w:
+            if st[k][0] == 'r' and st[k + 1][0] == 'r':
+                return False
+            st = hm.cross_state(st, k)
+        return True
+
+    def table(self, y, x):
+        """For Y in the family and a state X: leading normal-form word -> (S, u, terms of the
+        normal form of psi_{u s_S} from Y)."""
+        key = (y, x)
+        if key in self.tables:
+            return self.tables[key]
+        A, n = self.cert.A, self.n
+        gens = {S: (ys, w) for S, ys, w in self.generators(x)}
+        blk = self.block_of()
+        choices = [[q for q in range(n) if x[q] == y[p]] for p in range(n)]
+        tab = {}
+        for pi in itertools.product(*choices):
+            if len(set(pi)) != n:
+                continue
+            S = tuple(tuple(sorted(pi[p] for p in range(n) if blk[p] == j))
+                      for j in range(len(self.sizes)))
+            if S not in gens:
+                continue  # crossing reds
+            ys, sw = gens[S]
+            flat = [p for b in S for p in b]
+            pos = {q: i for i, q in enumerate(flat)}
+            tu = [pos[pi[p]] for p in range(n)]
+            u = bubble_word(tu)
+            assert all(blk[k] == blk[k + 1] for k in u), 'u leaves the blocks'
+            assert len(u) + len(sw) == inversions(list(pi)), 'u s not reduced'
+            ops = cross_ops(u) + cross_ops(sw)
+            assert self._crossable_time(y, u + sw)
+            assert A.end(y, ops) == x and A.end(y, cross_ops(u)) == ys
+            terms = hm.normal_terms(A.normalize({(y, ops): Fraction(1)}), n, self.cert.rational)
+            top = max(len(t[1]) for t in terms)
+            lead = [t for t in terms if len(t[1]) == top]
+            assert len(lead) == 1 and top == len(u) + len(sw), ('leading term', y, x, pi, lead)
+            e0, u0, c0 = lead[0]
+            assert c0 == 1 and not any(e0), ('leading term', lead)
+            assert u0 not in tab, 'two words with the same leading term'
+            tab[u0] = (S, u, terms)
+        self.tables[key] = tab
+        return tab
+
+    def coords(self, y, x, nf):
+        """B-coordinates {(S, u, e): c} of a normalized element from Y to X: the element is
+        sum c * y^e psi_u psi_{s_S}."""
+        tab = self.table(y, x)
+        work = defaultdict(int)
+        for e, w, c in hm.normal_terms(nf, self.n, self.cert.rational):
+            work[(e, w)] += c
+        res = defaultdict(int)
+        while True:
+            live = [k for k, c in work.items() if c]
+            if not live:
+                break
+            e, w = max(live, key=lambda k: len(k[1]))
+            c = work[(e, w)]
+            S, u, terms = tab[w]
+            res[(S, u, e)] += c
+            for e2, w2, c2 in terms:
+                work[(hm.mono_add(e, e2), w2)] -= c * c2
+        return {k: c for k, c in res.items() if c}
+
+
+class FamilySolver:
+    """The `B`-linear homotopy of a family: `solve` fills `h` (generator -> value, in the
+    basis of the complex at the state of the generator) and `boundary` (generator ->
+    `B`-coordinates of its image under the differential)."""
+
+    def __init__(self, cert, family, log=None):
+        self.cert, self.fam = cert, family
+        self.n = len(cert.states[0])
+        self.scs = {}
+        self.h = {}
+        self.boundary = {}          # gen -> B-coords of D g: {(b, S', u, e): c}
+        self.prod_cache = {}
+        self.log = log
+        self.gens = []
+        for a in range(cert.size):
+            for S, ys, w in family.generators(cert.states[a]):
+                self.gens.append((a, S, ys, w))
+        self.gen_info = {(a, S): (ys, w) for a, S, ys, w in self.gens}
+
+    def sc(self, y):
+        if y not in self.scs:
+            self.scs[y] = LazyStateComplex(self.cert, y)
+        return self.scs[y]
+
+    def product(self, y, e, u, gen):
+        """y^e psi_u ; h(gen), in the conormal basis at y: {(b, v, e'): c}."""
+        key = (y, e, u, gen)
+        if key in self.prod_cache:
+            return self.prod_cache[key]
+        A, cert = self.cert.A, self.cert
+        pre = dot_ops(e) + cross_ops(u)
+        by_b = defaultdict(lambda: defaultdict(Fraction))
+        for (b, v, e2), c in self.h[gen].items():
+            by_b[b][(y, pre + dot_ops(e2) + cross_ops(v))] += c
+        acc = {}
+        sc = self.sc(y)
+        for b, elt in by_b.items():
+            exp = sc.conv.convert(cert.states[b], A.normalize(dict(elt)))
+            hm.add_into(acc, exp, tag=b)
+        self.prod_cache[key] = acc
+        return acc
+
+    def apply_B(self, y, coords):
+        """sum c * y^e psi_u ; h(b, S) for B-coordinates {(b, S, u, e): c}."""
+        acc = {}
+        for (b, S, u, e), c in coords.items():
+            hm.add_into(acc, self.product(y, e, u, (b, S)), c)
+        return acc
+
+    def solve(self):
+        cert, A = self.cert, self.cert.A
+        t0 = time.time()
+        order = sorted(self.gens, key=lambda g: (cert.hdeg[g[0]], g[2], g[0]))
+        level = None
+        for a, S, ys, sw in order:
+            if cert.hdeg[a] != level:
+                # slices of hdeg level + 1 (and the D on that level) are no longer needed
+                if level is not None:
+                    for sc0 in self.scs.values():
+                        for k in [k for k in sc0.slices if k[0] == level + 1]:
+                            del sc0.slices[k]
+                        for k in [k for k in sc0.D if cert.hdeg[k[0]] == level + 1]:
+                            del sc0.D[k]
+                level = cert.hdeg[a]
+            if ys != getattr(self, '_cur', None):
+                # generators are sorted by state inside a level: free the previous state's
+                # slices and differential cache (memory)
+                prev = self.scs.get(getattr(self, '_cur', None))
+                if prev is not None:
+                    prev.slices.clear()
+                    prev.D.clear()
+                self._cur = ys
+            sc = self.sc(ys)
+            psi = {(ys, cross_ops(sw)): Fraction(1)}
+            # G g in the conormal basis at ys
+            Gg = {}
+            hm.add_into(Gg, sc.conv.convert(cert.states[a], A.normalize(A.mul(psi, cert.idem[a]))),
+                        tag=a)
+            # D g in B-coordinates
+            bnd = {}
+            for b, x in cert.out[a]:
+                nf = A.normalize(A.mul(psi, x))
+                for (S2, u, e), c in self.fam.coords(ys, cert.states[b], nf).items():
+                    bnd[(b, S2, u, e)] = bnd.get((b, S2, u, e), 0) + c
+            bnd = {k: c for k, c in bnd.items() if c}
+            self.boundary[(a, S)] = bnd
+            rhs = hm.add_into(Gg, self.apply_B(ys, bnd), -1)
+            deg = cert.word_degree(ys, sw) + cert.offset[a] + cert.hdeg[a]
+            for (b, v, e) in rhs:
+                assert sc.degree(b, v, e) == deg, 'degree'
+            if (cert.hdeg[a] + 1, deg) not in sc.slices:
+                nunk = len(sc.unknowns(cert.hdeg[a] + 1, deg))
+                if nunk > 2000:
+                    print('slice: state %s hdeg %d degree %d unknowns %d' % (
+                        state_name(ys), cert.hdeg[a] + 1, deg, nunk), file=sys.stderr, flush=True)
+            unk, solver, _ = sc.slice(cert.hdeg[a] + 1, deg)
+            self.max_slice = max(getattr(self, 'max_slice', 0), len(unk))
+            sol = solver.solve(rhs)
+            if sol is None:
+                rat = solver.solve(rhs, rational=True) is not None
+                return dict(failure=dict(summand=a, S=[list(s) for s in S],
+                                         state=state_name(ys), hdeg=cert.hdeg[a],
+                                         rational=rat, slice=len(unk)))
+            x = {unk[j]: c for j, c in sol.items()}
+            self.h[(a, S)] = sc.apply(sc.G, x)
+        return dict(seconds=round(time.time() - t0, 2))
+
+    # ---- sizes ---------------------------------------------------------------------------
+    def sizes(self, bcoords=True):
+        out = dict(rows=len(self.gens),
+                   h_terms=sum(len(x) for x in self.h.values()),
+                   boundary_terms=sum(len(x) for x in self.boundary.values()))
+        if bcoords:
+            # h(g) in B-coordinates (the natural storage for a B-linear check)
+            A, cert = self.cert.A, self.cert
+            tot = 0
+            for (a, S), x in self.h.items():
+                ys, _ = self.gen_info[(a, S)]
+                by_b = defaultdict(lambda: defaultdict(Fraction))
+                for (b, v, e), c in x.items():
+                    by_b[b][(ys, dot_ops(e) + cross_ops(v))] += c
+                for b, elt in by_b.items():
+                    tot += len(self.fam.coords(ys, cert.states[b], A.normalize(dict(elt))))
+            out['h_terms_B'] = tot
+        out['max_slice'] = getattr(self, 'max_slice', 0)
+        return out
+
+    # ---- validation -----------------------------------------------------------------------
+    def validate(self, y):
+        """Extend h B-linearly to the conormal basis at y and check D H + H D = G with the
+        solver's StateComplex.  Returns a dict."""
+        cert, A = self.cert, self.cert.A
+        t0 = time.time()
+        sc = hm.StateComplex(cert, y)          # independent D and G
+        H, bad_round = {}, 0
+        for a, v in sc.basis:
+            elt = {(y, cross_ops(v)): Fraction(1)}
+            nf = A.normalize(elt)
+            co = self.fam.coords(y, cert.states[a], nf)
+            # round trip: sum c y^e psi_u psi_s == psi_v
+            back = defaultdict(Fraction)
+            for (S, u, e), c in co.items():
+                _, sw = self.gen_info[(a, S)]
+                back[(y, dot_ops(e) + cross_ops(u) + cross_ops(sw))] += c
+            if ref.sub(A.normalize(dict(back)), nf):
+                bad_round += 1
+            H[(a, v)] = self.apply_B(y, {(a, S, u, e): c for (S, u, e), c in co.items()})
+        bad = 0
+        for b in sc.basis:
+            lhs = hm.add_into(sc.apply(sc.D, H[b]), sc.apply(H, sc.D[b]))
+            if lhs != sc.G[b]:
+                bad += 1
+        return dict(state=state_name(y), basis=len(sc.basis), failures=bad,
+                    round_trip_failures=bad_round, seconds=round(time.time() - t0, 2))
+
+
+# ---------------------------------------------------------------------------------------------
+# Lean-like checkers (normal forms only, no conormal conversion, no slices): the cost of
+# re-checking a witness row by row, measured in rule applications of the normalizer.
+# ---------------------------------------------------------------------------------------------
+
+def _acc(acc, tgt, key, c):
+    d = acc[tgt]
+    d[key] = d.get(key, 0) + c
+
+
+def _zero_nf(A, acc):
+    for tgt, elt in acc.items():
+        if A.normalize({k: Fraction(v) for k, v in elt.items() if v}):
+            return False
+    return True
+
+
+def check_family_rows(fs):
+    """Check, on every generator g, the claimed B-coordinates of D g and
+    D h(g) + h(D g) = G g, by normalizing.  Returns (failures, rule steps, seconds)."""
+    cert, A = fs.cert, fs.cert.A
+    t0, s0, bad = time.time(), A.steps, 0
+    for (a, S), hg in fs.h.items():
+        ys, sw = fs.gen_info[(a, S)]
+        psi = cross_ops(sw)
+        bnd = fs.boundary[(a, S)]
+        ok = True
+        # the boundary claim, per target summand
+        claim = defaultdict(dict)
+        for (b, S2, u, e), c in bnd.items():
+            _, sw2 = fs.gen_info[(b, S2)]
+            _acc(claim, b, (ys, dot_ops(e) + cross_ops(u) + cross_ops(sw2)), c)
+        for b, x in cert.out[a]:
+            for (src, ops), c in x.items():
+                _acc(claim, b, (ys, psi + ops), -c)
+        ok &= _zero_nf(A, claim)
+        # D h(g) + h(D g) - G g
+        acc = defaultdict(dict)
+        for (b, v, e), c in hg.items():
+            pre = dot_ops(e) + cross_ops(v)
+            for c2, x in cert.out[b]:
+                for (src, ops), cx in x.items():
+                    _acc(acc, c2, (ys, pre + ops), c * cx)
+        for (b, S2, u, e), c in bnd.items():
+            pre = dot_ops(e) + cross_ops(u)
+            for (c2, v, e2), cc in fs.h.get((b, S2), {}).items():
+                _acc(acc, c2, (ys, pre + dot_ops(e2) + cross_ops(v)), c * cc)
+        for (src, ops), c in cert.idem[a].items():
+            _acc(acc, a, (ys, psi + ops), -c)
+        ok &= _zero_nf(A, acc)
+        bad += not ok
+    return bad, A.steps - s0, round(time.time() - t0, 2)
+
+
+def check_state_rows(sc, h):
+    """The same check for a present witness h at the state sc.y, row by row: the boundary
+    D b (conormal expansion) against psi_v ; d, and D h(b) + h(D b) = G b."""
+    cert, A, y = sc.cert, sc.cert.A, sc.y
+    t0, s0, bad = time.time(), A.steps, 0
+    for (a, v) in sc.basis:
+        psi = cross_ops(v)
+        ok = True
+        claim = defaultdict(dict)
+        for (b, w, e), c in sc.D[(a, v)].items():
+            _acc(claim, b, (y, dot_ops(e) + cross_ops(w)), c)
+        for b, x in cert.out[a]:
+            for (src, ops), c in x.items():
+                _acc(claim, b, (y, psi + ops), -c)
+        ok &= _zero_nf(A, claim)
+        acc = defaultdict(dict)
+        for (b, w, e), c in h[(a, v)].items():
+            pre = dot_ops(e) + cross_ops(w)
+            for c2, x in cert.out[b]:
+                for (src, ops), cx in x.items():
+                    _acc(acc, c2, (y, pre + ops), c * cx)
+        for (b, w, e), c in sc.D[(a, v)].items():
+            for (c2, w2, e2), cc in h[(b, w)].items():
+                _acc(acc, c2, (y, dot_ops(hm.mono_add(e, e2)) + cross_ops(w2)), c * cc)
+        for (src, ops), c in cert.idem[a].items():
+            _acc(acc, a, (y, psi + ops), -c)
+        ok &= _zero_nf(A, acc)
+        bad += not ok
+    return bad, A.steps - s0, round(time.time() - t0, 2)
+
+
+def leaves(cert, cup):
+    """The covering of the states outside the cup class `cup` by families `(P | a | rest)`
+    (side 'front') and `(rest | a | S)` (side 'back'): a list of `(side, family, units)`,
+    where `units` is the number of generators of the family for each summand whose state has
+    the strands of the cup state.  A red strand is only moved past the other red strands if
+    all of them are in the block already (`possible`), since red strands do not cross."""
+    x0 = cert.states[0]
+    n = len(x0)
+    labels = sorted(set(x0))
+    total = Counter(x0)
+    m = tuple(total[c] for c in labels)
+    key = lambda cnt: tuple(cnt[c] for c in labels)
+    front, back = {}, {}
+    for s in cup:
+        for k in range(n):
+            front.setdefault(key(Counter(s[:k])), set()).add(s[k])
+            back.setdefault(key(Counter(s[n - k:])), set()).add(s[n - k - 1])
+
+    def units(p, a):
+        i = labels.index(a)
+        return prod(comb(mc, pc) for mc, pc in zip(m, p)) * (m[i] - p[i])
+
+    def possible(p, a, side):
+        if a[0] != 'r':
+            return True
+        j = a[1]
+        other = [labels.index(r) for r in labels if r[0] == 'r' and
+                 (r[1] < j if side == 'front' else r[1] > j)]
+        return all(p[i] == m[i] for i in other)
+
+    memo = {}
+
+    def cost(p, s):
+        if (p, s) in memo:
+            return memo[(p, s)]
+        mid = tuple(mc - pc - sc for mc, pc, sc in zip(m, p, s))
+        if not any(mid):
+            return 0, 'none'
+        best = None
+        for side, here, table in (('front', p, front), ('back', s, back)):
+            u = 0
+            for i, a in enumerate(labels):
+                if not mid[i]:
+                    continue
+                if a in table.get(here, ()):
+                    nxt = tuple(x + (j == i) for j, x in enumerate(here))
+                    u += cost(nxt, s)[0] if side == 'front' else cost(p, nxt)[0]
+                elif possible(here, a, side):
+                    u += units(here, a)
+            if best is None or u < best[0]:
+                best = (u, side)
+        memo[(p, s)] = best
+        return best
+
+    zero = tuple(0 for _ in labels)
+    out, stack, visited = set(), [(zero, zero)], set()
+    while stack:
+        p, s = stack.pop()
+        if (p, s) in visited:
+            continue
+        visited.add((p, s))
+        mid = tuple(mc - pc - sc for mc, pc, sc in zip(m, p, s))
+        if not any(mid):
+            continue
+        side = cost(p, s)[1]
+        here, table = (p, front) if side == 'front' else (s, back)
+        for i, a in enumerate(labels):
+            if not mid[i]:
+                continue
+            if a in table.get(here, ()):
+                nxt = tuple(x + (j == i) for j, x in enumerate(here))
+                stack.append((nxt, s) if side == 'front' else (p, nxt))
+            elif possible(here, a, side):
+                out.add((side, here, a))
+    fams = []
+    for side, here, a in sorted(out):
+        P = tuple(c for c, k in zip(labels, here) for _ in range(k))
+        rest = list(x0)
+        for d in P + (a,):
+            rest.remove(d)
+        blocks = ([P] if P else []) + [(a,)] + ([tuple(rest)] if rest else [])
+        if side == 'back':
+            blocks = blocks[::-1]
+        fams.append((side, Family(cert, blocks), units(here, a)))
+    return fams
+
+
+def from_strands(st):
+    """A state of a stored witness (`-k - 1` for the red strand `k`, `k` for the black
+    colour `k + 1`) as a state of the solver."""
+    return tuple(('r', -x - 1) if x < 0 else ('b', x + 1) for x in st)
+
+
+def summarize(path, stored):
+    """Tables from the lines of JSON that `main` wrote to `path`, and, if `stored` is given,
+    the totals of the stored witnesses in the files that match it, with the ratios."""
+    recs = [json.loads(line) for line in open(path)]
+    cov = [r for r in recs if r['kind'] == 'covering'][0]
+    fams = {r['index']: r for r in recs if r['kind'] == 'family'}
+    print('covering: %d families, %d units, %d rows; families solved: %d' %
+          (cov['families'], cov['units'], cov['rows'], len(fams)))
+    print('| # | family | states | units | rows | gen. states | solve s | s/row | h terms | '
+          'boundary terms (B) | max slice | check steps/row | validated (fail) |')
+    tot = dict(rows=0, h=0, b=0, s=0, steps=0, chk=0, val=0, fail=0)
+    for i in sorted(fams):
+        r = fams[i]
+        if 'failure' in r:
+            print('|', i, '|', r['family'], '| FAILURE', r['failure'])
+            continue
+        print('| %d | %s | %d | %d | %d | %d | %.0f | %.3f | %d | %d | %d | %.0f | '
+              '%d (%d, round trip %d) |' % (
+                  i, r['family'], r['states'], r['units'], r['rows'],
+                  r['distinct_generator_states'], r['seconds'], r['seconds'] / r['rows'],
+                  r['h_terms'], r['boundary_terms'], r['max_slice'],
+                  r['row_check'][1] / r['rows'], len(r['validated']),
+                  r['validation_failures'], r['round_trip_failures']))
+        tot['rows'] += r['rows']
+        tot['h'] += r['h_terms']
+        tot['b'] += r['boundary_terms']
+        tot['s'] += r['seconds']
+        tot['steps'] += r['row_check'][1]
+        tot['chk'] += r['row_check'][2]
+        tot['val'] += len(r['validated'])
+        tot['fail'] += r['validation_failures'] + r['round_trip_failures'] + r['row_check'][0]
+    rows = max(tot['rows'], 1)
+    print('family totals:', tot, 'terms', tot['h'] + tot['b'],
+          'terms/row %.2f' % ((tot['h'] + tot['b']) / rows),
+          's/row %.3f' % (tot['s'] / rows), 'check steps/row %.0f' % (tot['steps'] / rows))
+    if stored:
+        n = nh = rows = h = b = hr = hh = 0
+        for f in sorted(glob.glob(stored)):
+            for st in json.load(open(f))['states']:
+                n += 1
+                r = len(st['entries'])
+                th = sum(len(e[2]) for e in st['entries'])
+                tb = sum(len(e[3]) for e in st['entries'])
+                rows, h, b = rows + r, h + th, b + tb
+                if st['kind'] == 'homotopy':
+                    nh, hr, hh = nh + 1, hr + r, hh + th + tb
+        print('present: %d base states (%d homotopies, %d comparisons), rows %d, h terms %d, '
+              'boundary terms %d, total %d, terms/row %.2f' % (
+                  n, nh, n - nh, rows, h, b, h + b, (h + b) / rows))
+        print('present homotopies only: rows %d, terms %d' % (hr, hh))
+        if tot['rows']:
+            print('ratios (present homotopies / family covering): rows %.1f, terms %.1f' % (
+                hr / tot['rows'], hh / (tot['h'] + tot['b'])))
+    for r in recs:
+        if r['kind'] == 'present':
+            print('present timed:', r['state'], 'rows', r['rows'],
+                  'terms', r['h_terms'] + r['boundary_terms'],
+                  's %.1f, s/row %.4f, check steps/row %.0f' % (
+                      r['seconds'], r['seconds'] / r['rows'], r['row_check'][1] / r['rows']))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('complex', nargs='?')
+    ap.add_argument('--summary', default=None)
+    ap.add_argument('--start', type=int, default=0)
+    ap.add_argument('--stop', type=int, default=None)
+    ap.add_argument('--validate', type=int, default=2)
+    ap.add_argument('--present', type=int, default=0)
+    ap.add_argument('--stored', default=None)
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--out', default=None)
+    args = ap.parse_args()
+    if args.summary:
+        return summarize(args.summary, args.stored)
+    if not args.complex:
+        ap.error('give the export of a complex, or --summary FILE.jsonl')
+    if args.present and not args.stored:
+        ap.error('--present needs --stored GLOB')
+    out = open(args.out, 'a') if args.out else None
+
+    def emit(rec):
+        print(json.dumps(rec), flush=True)
+        if out:
+            out.write(json.dumps(rec) + '\n')
+            out.flush()
+
+    cert = hm.Certificate(args.complex)
+    allst = hm.all_states(cert.states[0])
+    cup = hm.cup_class(cert, cert.states[0])
+    fams = leaves(cert, cup)
+    memb = [set(f.states(allst)) for _, f, _ in fams]
+    covered = set().union(*memb)
+    emit(dict(kind='covering', summands=cert.size, states=len(allst), cup=len(cup),
+              families=len(fams), units=sum(u for _, _, u in fams),
+              rows=sum(u for _, _, u in fams) * cert.size,
+              covered=len(covered), cup_in_families=len(covered & cup),
+              uncovered_noncup=len(set(allst) - cup - covered),
+              family_states=[len(s) for s in memb]))
+    if args.list:
+        for i, (side, f, u) in enumerate(fams):
+            print(i, side, f.name(), u, len(memb[i]))
+        return
+    rnd = random.Random(7)
+    for i, (side, fam, u) in enumerate(fams):
+        if i < args.start or (args.stop is not None and i >= args.stop):
+            continue
+        sts = sorted(memb[i])
+        fs = FamilySolver(cert, fam)
+        assert len(fs.gens) == u * cert.size, (len(fs.gens), u)
+        r = fs.solve()
+        rec = dict(kind='family', index=i, family=fam.name(), side=side, states=len(sts),
+                   units=u, distinct_generator_states=len({g[2] for g in fs.gens}))
+        rec.update(r)
+        if 'failure' in r:
+            emit(rec)
+            continue
+        rec.update(fs.sizes())
+        rec['row_check'] = list(check_family_rows(fs))
+        k = args.validate
+        val = sts if (k < 0 or len(sts) <= k) else rnd.sample(sts, k)
+        vals = [fs.validate(y) for y in val]
+        rec['validated'] = [v['state'] for v in vals]
+        rec['validation_failures'] = sum(v['failures'] for v in vals)
+        rec['round_trip_failures'] = sum(v['round_trip_failures'] for v in vals)
+        rec['validation_seconds'] = round(sum(v['seconds'] for v in vals), 2)
+        emit(rec)
+    if args.present:
+        st = []
+        for f in sorted(glob.glob(args.stored)):
+            st += [dict(strands=s['strands']) for s in json.load(open(f))['states']
+                   if s['kind'] == 'homotopy']
+        for s in rnd.sample(st, min(args.present, len(st))):
+            y = from_strands(s['strands'])
+            t0 = time.time()
+            sc = hm.StateComplex(cert, y)
+            h, fail = sc.homotopy_series()
+            assert fail is None
+            sc.verify_homotopy(h)
+            secs = time.time() - t0
+            chk = check_state_rows(sc, h)
+            emit(dict(kind='present', state=state_name(y), rows=len(sc.basis),
+                      h_terms=sum(len(x) for x in h.values()),
+                      boundary_terms=sum(len(x) for x in sc.D.values()),
+                      seconds=round(secs, 2), row_check=list(chk)))
+
+
+if __name__ == '__main__':
+    main()

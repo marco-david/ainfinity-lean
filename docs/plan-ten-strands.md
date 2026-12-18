@@ -28,8 +28,11 @@ and is marked as one.
   the data of a witness by 16 to 20 (measured at 8 strands) and needs one lemma in Lean, of
   size M. One witness for a family of states, linear over a subalgebra, has 53 times fewer
   rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
-  (counted); what a row costs is being measured by a prototype, and in Lean it needs a new
-  basis statement, of size L.
+  (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
+  for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
+  times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
+  has about 50 times less work, but the prototype's solve is slower than the present one.
+  In Lean the format needs a new basis statement, of size L.
 * **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
@@ -342,29 +345,71 @@ one state has as many rows per summand as there are words between two states):
 rows, 216 for `sl₆ ω₂` and a million for `E₆ ω₁`, because every fixed strand of a repeated
 colour multiplies the generators; a block with a content does not.)
 
-*What a row costs* is not known: a value of the homotopy on a generator is an element of the
-complex at one state, as now, but the check has to bring every composite with the
-differential into the form `Σ b · (generator)` with `b` in `B`. A prototype in Python is
-being built (2026-12-17) for `sl₄ ω₂` and `sl₅ ω₂`: it solves for the homotopies on the
-generators, checks them at the states of the family with code that does not use the
-shortcut, and reports rows, terms and time against the present witnesses. Its result will be
-recorded here.
+*What a row costs: measured on 2026-12-17.* A value of the homotopy on a generator is an
+element of the complex at one state, as now, and next to it the row stores the image of the
+generator under the differential in the form `Σ b · (generator)` with `b` in `B`. The
+prototype `scripts/klrw_family_prototype.py` computes the covering from the export of a
+complex, solves over `ℤ` for the values on the generators, and tests the result in two ways.
+At a state of the family it extends the homotopy to the basis of the whole complex and tests
+`D H + H D = G` with the solver's complex at that state, which knows nothing of families. And
+it checks every row again with normal forms alone, as Lean would, and counts the applications
+of rewriting rules. It writes no certificate, and Lean has no checker for one.
+
+| Case | Families solved | Rows | Terms: homotopy + boundary | Now: rows | Now: terms | Fewer rows by | Fewer terms by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 5 of 5 | 60 | 35 + 136 | 72 | 212 | 1.2 | 1.2 |
+| `sl₄ ω₂` | 10 of 10 | 1 200 | 1 217 + 7 391 | 5 400 | 51 743 | 4.5 | 6.0 |
+| `sl₅ ω₂` | 19 of 20 | 20 760 | 54 466 + 225 374 | 393 056 | 9 012 822 | 18.9 | 32.2 |
+
+("Now" is the stored witnesses at the base states that have a homotopy; the comparison at
+the cup state stays in both formats. The 20th family of `sl₅ ω₂` has 1 384 more rows: with
+it the factors are 17.8 for the rows and, at the same terms per row, about 30.)
+
+* *Homotopies over `ℤ` exist.* Every family that was solved has a `B`-linear homotopy with
+  integer coefficients. All tests passed: for `sl₃ ω₁` and `sl₄ ω₂` at every state outside
+  the cup class (11 and 178 states), for `sl₅ ω₂` at two states of each family (38 states),
+  and for every row. A homotopy that is doubled on one generator fails both tests (tried on
+  one family of `sl₄ ω₂`).
+* *The description by three blocks holds, with red strands.* Every family has the number of
+  generators of the formula above, and a red strand can be the middle strand `a`. For every
+  pair of states that occurred, the products of a word inside the blocks and a shuffle have
+  distinct leading terms with coefficient 1 in the normal form, so the change to the basis
+  of the basis theorem is triangular.
+* *Size.* The rows are fewer by the counted factor (18 for `sl₅ ω₂` in the table above). A
+  row has 2.9 terms at 4 strands, 7.2 at 6 and 13.5 at 8; at 8 strands 10.9 of them are the
+  boundary. The boundary is determined by the complex; it is stored, as now, so that the
+  check compares it and does not have to compute coordinates over `B`.
+* *Work of a check.* 1 600 applications of rules per row, against 4 100 and 5 300 per row at
+  two base states of `sl₅ ω₂` now: in total 3.3 × 10⁷ against about 1.8 × 10⁹, 50 times less.
+  For `sl₄ ω₂` it is 10 times less.
+* *The solve is the weak point of the prototype.* For each row it solves an integer system
+  on a whole slice of the complex at the state of the generator, of up to 7 316 unknowns in
+  the 19 families: 0.30 s per row, against 0.009 s per row for the present solver, which
+  works modulo the dots (§6.1). For `sl₅ ω₂` that is 104 minutes for 19 families against
+  about an hour for the 142 homotopies now (two of them timed, 23 s and 26 s), and the 20th
+  family, `(V2 W0 | V2 | rest)`, did not finish in 25 minutes (slices of up to 12 486
+  unknowns). A solver for families at 10 strands has to work modulo dots first, as in the
+  next paragraph. That is not tried.
 
 *Both together.* The centre of `B` contains the symmetric polynomials in the dots of each
 block, and the argument of §6.1 works with them in place of all dots: a homotopy modulo these
 polynomials lifts. So a family witness can also be stored modulo dots, up to the finitely
-many monomials that are not symmetric.
+many monomials that are not symmetric. The prototype does not do this, so the size of such a
+witness is not measured.
 
 *What it needs in Lean.*
 
 1. The algebra `B` inside `A` and its action on `HomFrom`. Size M.
 2. The Mackey decomposition as a basis statement for three blocks: a basis of words that are
-   the product of a word inside the blocks and a shuffle. The basis theorem of `KLRW/Basis/`
-   fixes one normal word for each permutation (the cycle of the last strand, then the same
-   for the others). That has the shape needed here only when all blocks but one are single
-   strands. So this item needs the basis theorem for another choice of reduced words, or a
-   triangular change of basis between two choices; and the dots stand at the source and not
-   at the target, which is a second triangular change. Size L; this is the uncertain part.
+   the product of a word inside the blocks and a shuffle, with the dots at the source, where
+   `B` acts. The dots are no obstacle: `conormalBasis` (`KLRW/Basis/Conormal.lean`) has them
+   at the source, and the present witnesses use it. The words are the obstacle. The basis
+   theorem of `KLRW/Basis/` fixes one normal word for each permutation (the cycle of the
+   last strand, then the same for the others), which has the shape needed here only when
+   all blocks but one are single strands. So this item needs the basis theorem for another
+   choice of reduced words, or a triangular change of basis between two choices; in the
+   prototype the change was triangular with leading coefficient 1 for every pair of states.
+   Size L; this is the uncertain part.
 3. Soundness: a `B`-linear homotopy that is checked on the generators contracts the complex
    at every state of the family. Size M. The summands `A g` with an idempotent `g` need
    nothing new (`docs/plan-structure-theorem.md`, §5.3).
@@ -417,16 +462,19 @@ together.* For `E₆ ω₁`:
 | --- | --- | --- | --- |
 | Rows per summand | 3.5 × 10⁸ | 15 036 | 15 036 |
 | Rows | 7 × 10¹⁴ | 3 × 10¹⁰ | 3 × 10¹⁰ |
-| Terms per row (as measured at 8 strands) | 20 or more | not known | 1 to 2, if as at 8 strands |
+| Terms per row (as measured at 8 strands) | 23 | 13.5 | 1 to 2, if as in §6.1 |
 | Numbers to store | 10¹⁶ | 10¹² or more | about 10¹¹ |
 
 These are estimates from 2 million summands and the measurements at 8 strands; the terms per
-row at 18 strands are a guess. The check must compute at least one composite with the
-differential for every row and component: about 3 × 10¹¹ products of diagrams with 18
-strands. The present Lean check takes 7 ms per composite at 10 strands (2468 s for 338 984),
-which would be 600 000 CPU-hours; a check written for this format should be faster, by how
-much I cannot say. This is a cluster computation, as you expected, and the same is true of
-the solver, which would have to be compiled code and not Python.
+row at 18 strands are a guess (for a family witness they grow with the strands: 2.9, 7.2 and
+13.5 at 4, 6 and 8), and the last column has not been tried at any size. The check must
+compute at least one composite with the differential for every row and component: about
+3 × 10¹¹ products of diagrams with 18 strands. The present Lean check takes 7 ms per
+composite at 10 strands (2468 s for 338 984), which would be 600 000 CPU-hours; a check
+written for this format should be faster, by how much I cannot say (in the prototype a row
+of a family witness needs a third of the rewriting of a row now, at 8 strands). This is a
+cluster computation, as you expected, and the same is true of the solver, which would have
+to be compiled code and not Python.
 
 One more reduction exists if storage is the limit: store, in place of the homotopy, only the
 order in which a Gaussian elimination cancels the generators in pairs, and let the check
@@ -445,6 +493,9 @@ become cases for one machine with many cores, not for a cluster.
    probably the Lean check faster? I would do §6.1 first.
 2. **The family witnesses of §6.2** decide whether cases with 11 and 12 strands, and in the
    end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
-   Lean. I would decide after the prototype's numbers.
+   Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over
+   `ℤ`, and at 8 strands they are about 30 times smaller and 50 times cheaper to check. I
+   would build them, after §6.1 (which the solver for families needs anyway), and begin with
+   the basis statement in Lean, because it is the uncertain part.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.
