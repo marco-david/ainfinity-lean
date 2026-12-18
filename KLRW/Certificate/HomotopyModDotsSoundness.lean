@@ -34,8 +34,8 @@ of the certificate.
 
 ## Main statements
 
-* `KLRW.Certificate.toHomFrom_mem_dotsSpan_of_isZeroModDots`: the test `RawVec.isZeroModDots` is
-  sound: the family lies in `𝔪M`.
+* `KLRW.Certificate.RawVec.toHomFrom_mem_dotsSpan_of_isZeroModDots`: the test
+  `RawVec.isZeroModDots` is sound: the family lies in `𝔪M`.
 * `KLRW.Certificate.isNilpotent_error`: the error `ε = G (G - D h̃ - h̃ D) G` of the map `h̃` given
   by the images of the entries is nilpotent.
 * `KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots`: **soundness**. A
@@ -58,6 +58,14 @@ contracting homotopy `G h̃ G (1 + ε + ε² + ⋯)`.
 -/
 
 @[expose] public section
+
+/-- A linear map that maps every element of a family into a submodule maps the span of the
+family into it. -/
+lemma LinearMap.apply_mem_of_mem_span_image {R M N ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} {p : Submodule R N} {b : ι → M}
+    {s : Set ι} (h : ∀ i ∈ s, f (b i) ∈ p) {z : M} (hz : z ∈ Submodule.span R (b '' s)) :
+    f z ∈ p :=
+  (Submodule.map_span_le f _ p).2 (by rintro _ ⟨i, hi, rfl⟩; exact h i hi) ⟨z, hz, rfl⟩
 
 namespace KLRW.Certificate
 
@@ -90,18 +98,11 @@ def CommutesWithDots (f : Module.End S (T.HomFrom (KLRWCat.of θ Y))) : Prop :=
 
 variable {Y T}
 
-/-- A linear map that maps every element of a family into a submodule maps the span of the
-family into it. -/
-lemma apply_mem_of_mem_span_image {M N ι : Type*} [AddCommMonoid M] [Module S M]
-    [AddCommMonoid N] [Module S N] {f : M →ₗ[S] N} {p : Submodule S N} {b : ι → M} {s : Set ι}
-    (h : ∀ i ∈ s, f (b i) ∈ p) {z : M} (hz : z ∈ Submodule.span S (b '' s)) : f z ∈ p :=
-  (Submodule.map_span_le f _ p).2 (by rintro _ ⟨i, hi, rfl⟩; exact h i hi) ⟨z, hz, rfl⟩
-
 /-- A linear map that maps every basis element into a submodule maps everything into it. -/
 lemma apply_mem_of_forall_homBasis {N : Type*} [AddCommMonoid N] [Module S N]
     {f : T.HomFrom (KLRWCat.of θ Y) →ₗ[S] N} {p : Submodule S N}
     (h : ∀ β, f (homBasis Y T β) ∈ p) (z : T.HomFrom (KLRWCat.of θ Y)) : f z ∈ p :=
-  apply_mem_of_mem_span_image (s := Set.univ) (fun β _ => h β)
+  LinearMap.apply_mem_of_mem_span_image (s := Set.univ) (fun β _ => h β)
     (by rw [Set.image_univ, (homBasis Y T).span_eq]; trivial)
 
 /-- The dots `ds` at black positions, with `ds` not empty, in front of a basis element give a
@@ -146,7 +147,7 @@ lemma CommutesWithDots.apply_homBasis {f : Module.End S (T.HomFrom (KLRWCat.of �
 lemma CommutesWithDots.apply_mem_dotsSpan {f : Module.End S (T.HomFrom (KLRWCat.of θ Y))}
     (hf : CommutesWithDots Y T f) {z : T.HomFrom (KLRWCat.of θ Y)} (hz : z ∈ dotsSpan Y T) :
     f z ∈ dotsSpan Y T := by
-  refine apply_mem_of_mem_span_image (fun β hβ => ?_) hz
+  refine LinearMap.apply_mem_of_mem_span_image (fun β hβ => ?_) hz
   obtain ⟨a, i⟩ := β
   rw [hf.apply_homBasis]
   refine homPrecomp_dotsHom_mem_dotsSpan (fun h => hβ (funext fun p => ?_))
@@ -287,7 +288,7 @@ lemma homPrecomp_dotsHom_mem_weightSpan {n : ℤ} {z : (𝕋).HomFrom (KLRWCat.o
 
 /-- A raw family with one term, whose word has degree `n - weightShift c` at its summand `c`,
 has weight `n`. -/
-lemma toHomFrom_singleton_mem_weightSpan {n : ℤ} (c : ℕ) (coeff : S) {w : RawWord V numRed}
+lemma RawVec.toHomFrom_singleton_mem_weightSpan {n : ℤ} (c : ℕ) (coeff : S) {w : RawWord V numRed}
     (hw : w.degree P + cert.weightShift c = n) :
     RawVec.toHomFrom hcert Y [(c, [(coeff, w)])] ∈ weightSpan hcert Y n := fun a => by
   rw [RawVec.toHomFrom_singleton_apply_val]
@@ -300,14 +301,14 @@ lemma toHomFrom_singleton_mem_weightSpan {n : ℤ} (c : ℕ) (coeff : S) {w : Ra
   · exact zero_mem _
 
 /-- An expansion all of whose terms have the weight `n` has weight `n`. -/
-lemma toHomFrom_boundaryVec_mem_weightSpan {n : ℤ} {bd : List (RawBoundaryTerm S)}
+lemma RawVec.toHomFrom_boundaryVec_mem_weightSpan {n : ℤ} {bd : List (RawBoundaryTerm S)}
     (h : ∀ t ∈ bd, termWeight P cert Y.toList t = n) :
     RawVec.toHomFrom hcert Y (boundaryVec Y.toList bd) ∈ weightSpan hcert Y n := by
   induction bd with
   | nil => rw [boundaryVec, List.map_nil, RawVec.toHomFrom_nil]; exact zero_mem _
   | cons t bd ih =>
     rw [boundaryVec_cons, RawVec.toHomFrom_cons]
-    exact add_mem (toHomFrom_singleton_mem_weightSpan _ _ (h t List.mem_cons_self))
+    exact add_mem (RawVec.toHomFrom_singleton_mem_weightSpan _ _ (h t List.mem_cons_self))
       (ih fun u hu => h u (List.mem_cons_of_mem t hu))
 
 variable (hcert Y) in
@@ -334,7 +335,7 @@ lemma homBasis_dotlessIndex_mem_weightSpan (a : (𝕋).ι)
   have h0 : ∀ p, ([] : List (Fin P.numStrands)).count p = (dotlessIndex i).1.1 p :=
     fun _ => rfl
   rw [← one_smul S (homBasis Y (𝕋) _), ← RawVec.toHomFrom_conormalWord a _ h0]
-  exact toHomFrom_singleton_mem_weightSpan _ _ rfl
+  exact RawVec.toHomFrom_singleton_mem_weightSpan _ _ rfl
 
 /-- **A basis element has its weight.** -/
 lemma homBasis_mem_weightSpan (β : Σ a : (𝕋).ι, normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
@@ -412,7 +413,7 @@ lemma mem_span_inter_of_mem_weightSpan {n : ℤ}
     (hz : z ∈ weightSpan hcert Y n) :
     z ∈ Submodule.span S (homBasis Y (𝕋) '' (s ∩ {β | basisWeight hcert Y β = n})) := by
   rw [← weightProj_of_mem hz]
-  refine apply_mem_of_mem_span_image (fun β hβ => ?_) hs
+  refine LinearMap.apply_mem_of_mem_span_image (fun β hβ => ?_) hs
   by_cases h : basisWeight hcert Y β = n
   · rw [weightProj_of_mem (h ▸ homBasis_mem_weightSpan β)]
     exact Submodule.subset_span ⟨β, ⟨hβ, h⟩, rfl⟩
@@ -425,7 +426,7 @@ lemma apply_mem_weightSpan_of_homBasis {f : Module.End S ((𝕋).HomFrom (KLRWCa
     (hf : ∀ β, f (homBasis Y (𝕋) β) ∈ weightSpan hcert Y (basisWeight hcert Y β)) {n : ℤ}
     {z : (𝕋).HomFrom (KLRWCat.of θ Y)} (hz : z ∈ weightSpan hcert Y n) :
     f z ∈ weightSpan hcert Y n :=
-  apply_mem_of_mem_span_image (fun β hβ => hβ.2 ▸ hf β) (mem_span_inter_of_mem_weightSpan
+  LinearMap.apply_mem_of_mem_span_image (fun β hβ => hβ.2 ▸ hf β) (mem_span_inter_of_mem_weightSpan
     (s := Set.univ) (by rw [Set.image_univ, (homBasis Y (𝕋)).span_eq]; trivial) hz)
 
 end Projection
@@ -440,7 +441,7 @@ variable {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
 
 /-- A raw word that starts at `Y` with a dot at `q` is the rest of the word after the dot. -/
-lemma toHomFrom_dot_append (c : ℕ) (coeff : S) (rest : List RawGen) (q : Fin P.numStrands) :
+lemma RawVec.toHomFrom_dot_append (c : ℕ) (coeff : S) (rest : List RawGen) (q : Fin P.numStrands) :
     RawVec.toHomFrom hcert Y [(c, [(coeff, ⟨Y.toList, rest ++ [.dot q.val]⟩)])] =
       homPrecomp S (dotsHom θ Y [q])
         (RawVec.toHomFrom hcert Y [(c, [(coeff, ⟨Y.toList, rest⟩)])]) := by
@@ -450,8 +451,20 @@ lemma toHomFrom_dot_append (c : ℕ) (coeff : S) (rest : List RawGen) (q : Fin P
   simp only [List.map_cons, List.map_nil] at he
   simp [RawVec.precomp, RawElt.comp, he]
 
+/-- A raw word that starts at `Y` with a dot at a black position `p` gives a family in
+`𝔪M`. -/
+lemma RawVec.toHomFrom_dot_append_mem_dotsSpan (c : ℕ) (coeff : S) (rest : List RawGen) {p : ℕ}
+    (hp : p < P.numStrands) (hr : isRedAt Y.toList p = false) :
+    RawVec.toHomFrom hcert Y [(c, [(coeff, ⟨Y.toList, rest ++ [.dot p]⟩)])] ∈ dotsSpan Y (𝕋) := by
+  rw [show p = (⟨p, hp⟩ : Fin P.numStrands).val from rfl, RawVec.toHomFrom_dot_append]
+  refine homPrecomp_dotsHom_mem_dotsSpan (List.cons_ne_nil _ _) (fun q hq hred => ?_) _
+  rw [List.mem_singleton] at hq
+  subst hq
+  rw [isRedAt_toList Y p hp, hred] at hr
+  exact absurd hr (by decide)
+
 /-- A term that starts at `Y` with a dot at a black position is in `𝔪M`. -/
-lemma toHomFrom_mem_dotsSpan_of_startsWithDot (c : ℕ) (coeff : S) {w : RawWord V numRed}
+lemma RawVec.toHomFrom_mem_dotsSpan_of_startsWithDot (c : ℕ) (coeff : S) {w : RawWord V numRed}
     (hw : startsWithDot Y.toList w = true) :
     RawVec.toHomFrom hcert Y [(c, [(coeff, w)])] ∈ dotsSpan Y (𝕋) := by
   obtain ⟨src, gens⟩ := w
@@ -460,22 +473,16 @@ lemma toHomFrom_mem_dotsSpan_of_startsWithDot (c : ℕ) (coeff : S) {w : RawWord
   cases hg : gens.getLast? with
   | none => simp [hg] at hl
   | some g =>
+    obtain ⟨rest, rfl⟩ := List.getLast?_eq_some_iff.1 hg
     cases g with
-    | cross k => simp [hg] at hl
+    | cross k => simp at hl
     | dot p =>
       simp only [hg, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
         KLRWObject.length_toList] at hl
-      obtain ⟨rest, rfl⟩ := List.getLast?_eq_some_iff.1 hg
-      rw [show p = (⟨p, hl.1⟩ : Fin P.numStrands).val from rfl, toHomFrom_dot_append]
-      refine homPrecomp_dotsHom_mem_dotsSpan (List.cons_ne_nil _ _) (fun q hq hr => ?_) _
-      rw [List.mem_singleton] at hq
-      subst hq
-      have h2 := hl.2
-      rw [isRedAt_toList Y p hl.1, hr] at h2
-      exact absurd h2 (by decide)
+      exact RawVec.toHomFrom_dot_append_mem_dotsSpan c coeff rest hl.1 hl.2
 
 /-- A raw family with one component is the sum of its terms. -/
-lemma toHomFrom_singleton_cons (c : ℕ) (t : S × RawWord V numRed) (x : RawElt S V numRed) :
+lemma RawVec.toHomFrom_singleton_cons (c : ℕ) (t : S × RawWord V numRed) (x : RawElt S V numRed) :
     RawVec.toHomFrom hcert Y [(c, t :: x)] =
       RawVec.toHomFrom hcert Y [(c, [t])] + RawVec.toHomFrom hcert Y [(c, x)] := by
   rw [← RawVec.toHomFrom_append]
@@ -486,7 +493,7 @@ lemma toHomFrom_singleton_cons (c : ℕ) (t : S × RawWord V numRed) (x : RawElt
 
 /-- A raw family with one component, each of whose terms has coefficient `0` or starts at `Y`
 with a dot at a black position, is in `𝔪M`. -/
-lemma toHomFrom_singleton_mem_dotsSpan (c : ℕ) {x : RawElt S V numRed}
+lemma RawVec.toHomFrom_singleton_mem_dotsSpan (c : ℕ) {x : RawElt S V numRed}
     (hx : ∀ t ∈ x, t.1 = 0 ∨ startsWithDot Y.toList t.2 = true) :
     RawVec.toHomFrom hcert Y [(c, x)] ∈ dotsSpan Y (𝕋) := by
   induction x with
@@ -496,18 +503,18 @@ lemma toHomFrom_singleton_mem_dotsSpan (c : ℕ) {x : RawElt S V numRed}
         RawVec.toHomFrom_nil]
     exact zero_mem _
   | cons t x ih =>
-    rw [toHomFrom_singleton_cons]
+    rw [RawVec.toHomFrom_singleton_cons]
     refine add_mem ?_ (ih fun u hu => hx u (List.mem_cons_of_mem t hu))
     rcases hx t List.mem_cons_self with h | h
     · rw [show RawVec.toHomFrom hcert Y [(c, [t])] = 0 from
         (RawVec.toHomFrom_congr fun b => by simp [RawVec.interp_component_singleton, h]).trans
           RawVec.toHomFrom_nil]
       exact zero_mem _
-    · exact toHomFrom_mem_dotsSpan_of_startsWithDot c t.1 h
+    · exact RawVec.toHomFrom_mem_dotsSpan_of_startsWithDot c t.1 h
 
 /-- A raw family is the family of its components, each replaced by a raw element with the same
 interpretation. -/
-lemma toHomFrom_eq_map_dedup (x : RawVec S V numRed) (f : ℕ → RawElt S V numRed)
+lemma RawVec.toHomFrom_eq_map_dedup (x : RawVec S V numRed) (f : ℕ → RawElt S V numRed)
     (hf : ∀ c, RawElt.interp θ P (f c) = RawElt.interp θ P (x.component c)) :
     RawVec.toHomFrom hcert Y x =
       RawVec.toHomFrom hcert Y ((x.map (·.1)).dedup.map fun c => (c, f c)) :=
@@ -519,7 +526,7 @@ lemma toHomFrom_eq_map_dedup (x : RawVec S V numRed) (f : ℕ → RawElt S V num
     · rw [zero_smul, RawVec.component_eq_nil (mt List.mem_dedup.2 h), RawElt.interp_nil]
 
 /-- A raw family all of whose terms are in a submodule is in it. -/
-lemma toHomFrom_mem_of_forall {p : Submodule S ((𝕋).HomFrom (KLRWCat.of θ Y))}
+lemma RawVec.toHomFrom_mem_of_forall {p : Submodule S ((𝕋).HomFrom (KLRWCat.of θ Y))}
     {x : RawVec S V numRed} (h : ∀ t ∈ x, RawVec.toHomFrom hcert Y [t] ∈ p) :
     RawVec.toHomFrom hcert Y x ∈ p := by
   induction x with
@@ -530,14 +537,14 @@ lemma toHomFrom_mem_of_forall {p : Submodule S ((𝕋).HomFrom (KLRWCat.of θ Y)
 
 /-- **The test modulo the dots is sound.** A raw family that passes `RawVec.isZeroModDots` at the
 state of `Y` is in `𝔪M`. -/
-lemma toHomFrom_mem_dotsSpan_of_isZeroModDots {st : List (StrandData V numRed)}
+lemma RawVec.toHomFrom_mem_dotsSpan_of_isZeroModDots {st : List (StrandData V numRed)}
     (hY : Y.toList = st) {x : RawVec S V numRed}
     (h : RawVec.isZeroModDots θ P fuel st x = true) :
     RawVec.toHomFrom hcert Y x ∈ dotsSpan Y (𝕋) := by
-  rw [toHomFrom_eq_map_dedup x _ fun c => interp_normalize θ fuel (x.component c)]
-  refine toHomFrom_mem_of_forall fun t ht => ?_
+  rw [RawVec.toHomFrom_eq_map_dedup x _ fun c => interp_normalize θ fuel (x.component c)]
+  refine RawVec.toHomFrom_mem_of_forall fun t ht => ?_
   obtain ⟨c, hc, rfl⟩ := List.mem_map.1 ht
-  refine toHomFrom_singleton_mem_dotsSpan c fun u hu => ?_
+  refine RawVec.toHomFrom_singleton_mem_dotsSpan c fun u hu => ?_
   have hu' := List.all_eq_true.1 (List.all_eq_true.1 h c hc) u hu
   simpa [hY] using hu'
 
@@ -597,7 +604,7 @@ lemma homD_sub_boundaries_mem_dotsSpan (hY : Y.toList = hom.state)
     ((commutesWithDots_homD Y (𝕋)).sub (commutesWithDots_dotsExtension _)) (fun a i hi => ?_) z
   obtain ⟨en, hen, hchk⟩ := exists_checkEntryModDots hY hhom a i
   simp only [checkEntryModDots, Bool.and_eq_true] at hchk
-  have h1 := toHomFrom_mem_dotsSpan_of_isZeroModDots (hcert := hcert) hY hchk.1.2
+  have h1 := RawVec.toHomFrom_mem_dotsSpan_of_isZeroModDots (hcert := hcert) hY hchk.1.2
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyD, toHomFrom_straightAt_eq_homBasis hY hi hen,
     RawVec.toHomFrom_termsVec] at h1
   rwa [LinearMap.sub_apply, dotsExtension_homBasis_of_dotless _ hi,
@@ -613,7 +620,7 @@ lemma boundaries_homotopy_sub_mem_dotsSpan (hY : Y.toList = hom.state)
   obtain ⟨en, hen, hchk⟩ := exists_checkEntryModDots hY hhom a i
   simp only [checkEntryModDots, Bool.and_eq_true, List.all_eq_true] at hchk
   obtain ⟨⟨⟨⟨⟨him, -⟩, hbd⟩, -⟩, -⟩, h2⟩ := hchk
-  have e2 := toHomFrom_mem_dotsSpan_of_isZeroModDots (hcert := hcert) hY h2
+  have e2 := RawVec.toHomFrom_mem_dotsSpan_of_isZeroModDots (hcert := hcert) hY h2
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyIdem, toHomFrom_straightAt_eq_homBasis hY hi hen,
     RawVec.toHomFrom_termsVec, RawVec.toHomFrom_collectTerms, boundaryVec_append,
     RawVec.toHomFrom_append] at e2
@@ -635,7 +642,7 @@ lemma dotsExtension_image_mem_weightSpan (hY : Y.toList = hom.state)
   simp only [checkEntryModDots, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hchk
   obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec hen
   rw [dotsExtension_homBasis_of_dotless _ rfl, RawStateHomotopy.image_eq_of_entry? hen, ← hY]
-  refine toHomFrom_boundaryVec_mem_weightSpan fun t ht => ?_
+  refine RawVec.toHomFrom_boundaryVec_mem_weightSpan fun t ht => ?_
   rw [hY, hchk.1.1.2 t ht, termWeight, hsrc, hword, ← hY]
   rfl
 
@@ -723,7 +730,7 @@ lemma homPrecomp_dotsHom_mem_span_lt {ds : List (Fin P.numStrands)}
     (hz : z ∈ Submodule.span S (homBasis Y (𝕋) '' {γ | dotlessWeight hcert Y γ < m})) :
     homPrecomp S (dotsHom θ Y ds) z ∈
       Submodule.span S (homBasis Y (𝕋) '' {γ | dotlessWeight hcert Y γ < m}) := by
-  refine apply_mem_of_mem_span_image (fun ⟨c, k⟩ hγ => ?_) hz
+  refine LinearMap.apply_mem_of_mem_span_image (fun ⟨c, k⟩ hγ => ?_) hz
   obtain ⟨j, hj, he⟩ := homPrecomp_dotsHom_homBasis Y (𝕋) c k hds
   rw [he]
   refine Submodule.subset_span ⟨⟨c, j⟩, ?_, rfl⟩
