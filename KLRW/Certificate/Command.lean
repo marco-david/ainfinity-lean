@@ -235,13 +235,14 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
 
 /-- The states of the witnesses of a JSON file of witnesses (`KLRW/Certificate/Json.lean`), as
 lists of integers, in the order of the file: the states of all witnesses, and the states of the
-contracting homotopies. -/
+contracting homotopies (of the kinds `"homotopy"` and `"homotopy_mod_dots"`). -/
 def witnessStrands (text : String) : Except String (List (List ℤ) × List (List ℤ)) := do
   let objects ← (← (← Json.parse text).getObjVal? "states").getArr?
   let states ← objects.toList.mapM fun o => do
     let strands : List ℤ ← fromJson? (← o.getObjVal? "strands")
     pure (← (← o.getObjVal? "kind").getStr?, strands)
-  return (states.map (·.2), (states.filter (·.1 == "homotopy")).map (·.2))
+  return (states.map (·.2),
+    (states.filter fun s => s.1 == "homotopy" || s.1 == "homotopy_mod_dots").map (·.2))
 
 /-- Syntax for a list of states of `numRed` red strands and black strands labeled in `Fin n`,
 each a list of integers: `i ≥ 0` is the black strand labeled by the vertex `i`, and `-(m + 1)`

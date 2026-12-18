@@ -13,9 +13,10 @@ public import KLRW.Straightening.BaseChange
 
 For the projective resolution of a certificate (`KLRW/Certificate/Resolution.lean`), the complex
 of morphisms from every object `Y` into the complex of the certificate has to be exact. A
-witness of exactness (a contracting homotopy, or a comparison with the Koszul complex) is
-expensive to check. This file reduces the objects to a few *base states* with witnesses: at
-every other state `Y`, exactness follows from a factorization of the identity,
+witness of exactness (a contracting homotopy, possibly modulo the dots, or a comparison with
+the Koszul complex) is expensive to check. This file reduces the objects to a few *base states*
+with witnesses: at every other state `Y`, exactness follows from a factorization of the
+identity,
 
 $$ e_Y = \sum_i c_i \, u_i v_i, \qquad v_i : Y \to Z_i, \quad u_i : Z_i \to Y, $$
 
@@ -77,12 +78,14 @@ structure RawStateReduction where
   /-- The factorization of the identity of the state. -/
   fac : RawElt S V numRed
 
-/-- The states of the witnesses that are contracting homotopies. At these states the complex of
-morphisms into the complex of a certificate is exact in every degree, degree `0` included. -/
+/-- The states of the witnesses that are contracting homotopies, or contracting homotopies modulo
+the dots. At these states the complex of morphisms into the complex of a certificate is exact in
+every degree, degree `0` included. -/
 def acyclicStates (ws : List (RawStateWitness S V numRed)) : List (List (StrandData V numRed)) :=
   ws.filterMap fun w =>
     match w with
     | .homotopy hom => some hom.state
+    | .homotopyModDots hom => some hom.state
     | .comparison _ => none
 
 /-- Whether a raw word passes through a state that satisfies the test `base`: the state reached
@@ -418,6 +421,9 @@ theorem RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses
     | homotopy hom =>
       exact hasContractingHomotopy_of_checkStateWitness hcert (Option.some.inj hwY).symm
         (hws _ hw)
+    | homotopyModDots hom =>
+      exact hasContractingHomotopy_of_checkStateWitness_homotopyModDots hcert
+        (Option.some.inj hwY).symm (hws _ hw)
     | comparison c => exact absurd hwY (Option.some_ne_none _).symm
 
 /-- **Exactness at every object.** Let the base states of the lists `base` and `acyclic` have

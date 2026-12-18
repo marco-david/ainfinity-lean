@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.HomotopyModDotsSoundness
 public import KLRW.Certificate.HomotopySoundness
 public import KLRW.Certificate.KoszulSoundness
 public import KLRW.Certificate.Violated
@@ -25,7 +26,8 @@ degree `0` and the violated idempotent `f`.
   the identity as idempotent, and the components of the differential from degree `1` to
   degree `0` are in `A f A` (`KLRW/Certificate/Violated.lean`).
 * `KLRW.Certificate.RawStateWitness`, `KLRW.Certificate.checkStateWitness`: a witness of
-  exactness at a state, either a contracting homotopy (`KLRW/Certificate/Homotopy.lean`) or a
+  exactness at a state, either a contracting homotopy (`KLRW/Certificate/Homotopy.lean`), a
+  contracting homotopy modulo the dots (`KLRW/Certificate/HomotopyModDots.lean`) or a
   comparison with the Koszul complex of the dots (`KLRW/Certificate/Koszul.lean`), and its check.
 * `KLRW.Certificate.RawCertificate.projectiveResolution`: the projective resolution of
   `A e_X / A f A e_X` of a certificate that passes the checks.
@@ -33,9 +35,11 @@ degree `0` and the violated idempotent `f`.
 ## Main statements
 
 * `KLRW.Certificate.hasContractingHomotopy_of_checkStateWitness`,
+  `KLRW.Certificate.hasContractingHomotopy_of_checkStateWitness_homotopyModDots`,
   `KLRW.Certificate.hasKoszulComparison_of_checkStateWitness`: soundness of the check of a
-  witness. A checked witness is a contracting homotopy, or a comparison with a Koszul complex,
-  of the complex of morphisms from its state into `T`; so this complex is exact
+  witness. A checked witness gives a contracting homotopy (also from a homotopy modulo the
+  dots), or a comparison with a Koszul complex, of the complex of morphisms from its state into
+  `T`; so this complex is exact
   (`KLRW.IsExactAt`: in positive degrees, and in degree `0` if the state is violated).
 * `KLRW.Certificate.RawCertificate.exists_projectiveResolution`: the complex of projective left
   modules of a certificate that passes the checks is the complex of a projective resolution of
@@ -179,25 +183,32 @@ section Exactness
 
 variable (S V numRed) in
 /-- A witness of exactness of the complex of morphisms from a state into the complex of a
-certificate: a contracting homotopy, or a comparison with the Koszul complex of the dots. -/
+certificate: a contracting homotopy, a contracting homotopy modulo the dots, or a comparison
+with the Koszul complex of the dots. -/
 inductive RawStateWitness where
   /-- A contracting homotopy: the complex of morphisms from the state is exact. -/
   | homotopy (hom : RawStateHomotopy S V numRed)
+  /-- A contracting homotopy modulo the dots (`checkStateHomotopyModDots`): it lifts to a
+  contracting homotopy, so the complex of morphisms from the state is exact. -/
+  | homotopyModDots (hom : RawStateHomotopy S V numRed)
   /-- A comparison with the Koszul complex: the complex is exact in positive degrees. -/
   | comparison (c : RawKoszulComparison S V numRed)
 
 /-- The state of a witness. -/
 def RawStateWitness.state : RawStateWitness S V numRed → List (StrandData V numRed)
   | .homotopy hom => hom.state
+  | .homotopyModDots hom => hom.state
   | .comparison c => c.hom.state
 
 variable (θ P fuel) in
 /-- The check of a witness of exactness at a state. A contracting homotopy has no defects and
-passes `checkStateHomotopy`. A comparison with the Koszul complex passes
+passes `checkStateHomotopy`. A contracting homotopy modulo the dots passes
+`checkStateHomotopyModDots`. A comparison with the Koszul complex passes
 `checkKoszulComparison`, and is accepted only at a state that is not violated. -/
 def checkStateWitness (cert : RawCertificate S V numRed) : RawStateWitness S V numRed → Bool
   | .homotopy hom =>
     (hom.entries.all fun e => e.defect.isEmpty) && checkStateHomotopy θ P fuel cert hom
+  | .homotopyModDots hom => checkStateHomotopyModDots θ P fuel cert hom
   | .comparison c => !isViolatedRaw c.hom.state && checkKoszulComparison θ P fuel cert c
 
 variable (hcert : cert.check θ P fuel = true)
@@ -215,6 +226,15 @@ theorem hasContractingHomotopy_of_checkStateWitness {hom : RawStateHomotopy S V 
   exact hasContractingHomotopy_of_checkStateHomotopy hcert hY hw.2
     fun e he => List.isEmpty_iff.1 (hw.1 e he)
 
+/-- **Soundness of the check of a contracting homotopy modulo the dots.** A contracting homotopy
+modulo the dots at the state of `Y` that passes `checkStateWitness` lifts to a contracting
+homotopy of the complex of morphisms from `Y` into the complex of the certificate. -/
+theorem hasContractingHomotopy_of_checkStateWitness_homotopyModDots
+    {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
+    (hw : checkStateWitness θ P fuel cert (.homotopyModDots hom) = true) :
+    (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) :=
+  hasContractingHomotopy_of_checkStateHomotopyModDots hcert hY hw
+
 /-- **Soundness of the check of a comparison.** A comparison at the state of `Y` that passes
 `checkStateWitness` is a comparison of the complex of morphisms from `Y` into the complex of the
 certificate with the Koszul complex of the black dots of `Y`, and `Y` is not violated. -/
@@ -230,13 +250,16 @@ theorem hasKoszulComparison_of_checkStateWitness {c : RawKoszulComparison S V nu
 
 /-- **Soundness of the check of a witness.** A witness at the state of `Y` that passes
 `checkStateWitness` is a witness of exactness at `Y` for the complex of the certificate
-(`KLRW.HasExactnessWitness`): a contracting homotopy of the complex of morphisms from `Y`, or a
-comparison with the Koszul complex of the black dots of `Y`, which is then not violated. -/
+(`KLRW.HasExactnessWitness`): a contracting homotopy of the complex of morphisms from `Y` (from a
+contracting homotopy or from one modulo the dots), or a comparison with the Koszul complex of the
+black dots of `Y`, which is then not violated. -/
 theorem hasExactnessWitness_of_checkStateWitness {w : RawStateWitness S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = w.state)
     (hw : checkStateWitness θ P fuel cert w = true) : HasExactnessWitness (𝕋) Y := by
   cases w with
   | homotopy hom => exact .inl (hasContractingHomotopy_of_checkStateWitness hcert hY hw)
+  | homotopyModDots hom =>
+    exact .inl (hasContractingHomotopy_of_checkStateWitness_homotopyModDots hcert hY hw)
   | comparison c => exact .inr (hasKoszulComparison_of_checkStateWitness hcert hY hw)
 
 /-- **The projective resolution of a certificate.** Let a certificate pass

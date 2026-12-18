@@ -11,15 +11,16 @@ public import Lean.Data.Json
 /-! # Reading witnesses of exactness from JSON
 
 The witnesses of exactness at the states (`KLRW.Certificate.RawStateWitness`: a contracting
-homotopy or a comparison with the Koszul complex), the reductions of the other states
-(`KLRW.Certificate.RawStateReduction`) and the factorizations through violated states
-(`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by `scripts/klrw_homotopy.py`, and
-written as JSON. This file reads them. The reader is not trusted and nothing is proved about it:
-the data it returns is checked by `KLRW.Certificate.checkStateWitness`,
-`KLRW.Certificate.checkStateReductionChain` and `KLRW.Certificate.checkDegreeZero`, and the
-states of the data that was read have to cover all states. Each reader has a form that returns
-an error message (`witnessesOfString?`) and a total form (`witnessesOfString`), in which data
-that cannot be read gives the empty list, which fails these checks.
+homotopy, a contracting homotopy modulo the dots or a comparison with the Koszul complex), the
+reductions of the other states (`KLRW.Certificate.RawStateReduction`) and the factorizations
+through violated states (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by
+`scripts/klrw_homotopy.py`, and written as JSON. This file reads them. The reader is not trusted
+and nothing is proved about it: the data it returns is checked by
+`KLRW.Certificate.checkStateWitness`, `KLRW.Certificate.checkStateReductionChain` and
+`KLRW.Certificate.checkDegreeZero`, and the states of the data that was read have to cover all
+states. Each reader has a form that returns an error message (`witnessesOfString?`) and a total
+form (`witnessesOfString`), in which data that cannot be read gives the empty list, which fails
+these checks.
 
 ## Format of the witnesses
 
@@ -27,9 +28,11 @@ A file is an object with a field `"states"`, a list of objects with the fields
 
 * `"strands"`: the state, a list of integers: `i ≥ 0` for a black strand labeled by the vertex
   number `i`, and `-(m + 1)` for the red strand `m`;
-* `"kind"`: `"homotopy"` or `"comparison"`;
+* `"kind"`: `"homotopy"`, `"homotopy_mod_dots"` or `"comparison"`;
 * `"entries"`: a list of `[src, word, image, boundary]`, one for each basis element, where
-  `image` and `boundary` are lists of terms `[tgt, coeff, dots, word]` in the basis;
+  `image` and `boundary` are lists of terms `[tgt, coeff, dots, word]` in the basis; for a
+  homotopy modulo the dots (`KLRW/Certificate/HomotopyModDots.lean`), the terms are
+  `[tgt, coeff, word]`, without dots;
 * for a comparison, `"lift"`: a list of `[J, terms]`, and `"proj"`: a list of
   `[src, word, [[J, [[coeff, dots], ...]], ...]]`.
 
@@ -115,6 +118,33 @@ def RawStateHomotopy.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json
   let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryOfJson?
   pure (RawStateHomotopy.ofCompact st entries)
 
+/-- Read a term `[tgt, coeff, word]` of an expansion modulo the dots, without dots. -/
+def termModDotsOfJson? (j : Json) : Except String (ℕ × S × List ℕ) := do
+  match (← j.getArr?).toList with
+  | [tgt, coeff, word] => pure (← tgt.getNat?, ← fromJson? coeff, ← fromJson? word)
+  | _ => throw "a term modulo the dots is [tgt, coeff, word]"
+
+/-- Read a list of terms of an expansion modulo the dots. -/
+def termsModDotsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ)) := do
+  (← j.getArr?).toList.mapM termModDotsOfJson?
+
+/-- Read an entry `[src, word, image, boundary]` of a homotopy modulo the dots. -/
+def entryModDotsOfJson? (j : Json) : Except String
+    (ℕ × List ℕ × List (ℕ × S × List ℕ) × List (ℕ × S × List ℕ)) := do
+  match (← j.getArr?).toList with
+  | [src, word, image, boundary] =>
+    pure (← src.getNat?, ← fromJson? word, ← termsModDotsOfJson? image,
+      ← termsModDotsOfJson? boundary)
+  | _ => throw "an entry modulo the dots is [src, word, image, boundary]"
+
+/-- Read the homotopy modulo the dots of a state object: its fields `"strands"` and
+`"entries"`. -/
+def RawStateHomotopy.ofJsonModDots? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
+    Except String (RawStateHomotopy S V numRed) := do
+  let st ← stateOfJson? decV (← j.getObjVal? "strands")
+  let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryModDotsOfJson?
+  pure (RawStateHomotopy.ofCompactModDots st entries)
+
 /-- Read the comparison with the Koszul complex of a state object: its fields `"strands"`,
 `"entries"`, `"lift"` and `"proj"`. An element of the Koszul complex (`RawKoszulVec`) is a list
 of pairs `[J, polynomial]`, and a polynomial (`RawPoly`) is a list of monomials
@@ -136,12 +166,13 @@ def RawKoszulComparison.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : J
     | _ => throw "a projection is [src, word, Koszul element]"
   pure { hom, lift, proj }
 
-/-- Read a witness of exactness: a state object, a contracting homotopy or a comparison with
-the Koszul complex according to its field `"kind"`. -/
+/-- Read a witness of exactness: a state object, a contracting homotopy, a contracting homotopy
+modulo the dots or a comparison with the Koszul complex according to its field `"kind"`. -/
 def RawStateWitness.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
     Except String (RawStateWitness S V numRed) := do
   match ← (← j.getObjVal? "kind").getStr? with
   | "homotopy" => .homotopy <$> RawStateHomotopy.ofJson? decV j
+  | "homotopy_mod_dots" => .homotopyModDots <$> RawStateHomotopy.ofJsonModDots? decV j
   | "comparison" => .comparison <$> RawKoszulComparison.ofJson? decV j
   | kind => throw s!"unknown kind of witness: {kind}"
 
