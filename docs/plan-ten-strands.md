@@ -33,7 +33,7 @@ and is marked as one.
   smaller and the check no faster. One witness for a family of states, linear over a
   subalgebra, has 53
   times fewer rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
-  (counted). A prototype (`scripts/klrw_family_prototype.py`) found such witnesses over `ℤ`
+  (counted). A prototype (`scripts/klrw_families.py`) found such witnesses over `ℤ`
   for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
   times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
   has about 50 times less work, but the prototype's solve is slower than the present one. In
@@ -404,7 +404,7 @@ colour multiplies the generators; a block with a content does not.)
 *What a row costs: measured on 2026-12-17.* A value of the homotopy on a generator is an
 element of the complex at one state, as now, and next to it the row stores the image of the
 generator under the differential in the form `Σ b · (generator)` with `b` in `B`. The
-prototype `scripts/klrw_family_prototype.py` computes the covering from the export of a
+prototype `scripts/klrw_families.py` computes the covering from the export of a
 complex, solves over `ℤ` for the values on the generators, and tests the result in two ways.
 At a state of the family it extends the homotopy to the basis of the whole complex and tests
 `D H + H D = G` with the solver's complex at that state, which knows nothing of families. And

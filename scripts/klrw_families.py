@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Prototype: one contracting homotopy for a family of states.
+"""Witnesses of exactness for families of states: one contracting homotopy for many states.
 
-This script is an experiment for `docs/plan-ten-strands.md`, section 6.2.  It is not yet
-part of the pipeline.  It measures what a family witness costs (rows, terms, time of the
-solve, work of a check) against the witnesses of `scripts/klrw_homotopy.py`, and it validates
-the homotopies that it finds at the states of the family with the solver's own complexes.
-With `--certificate` it writes the witnesses of the families that it solved to one file, in
-the form described under "Certificates" below; the Lean check of that form is under
-construction.
+`scripts/klrw_homotopy.py` finds a witness of exactness for one state at a time.  This script
+finds one witness for a whole family of states (`docs/plan-ten-strands.md`, section 6.2), in
+the form that `KLRW.Certificate.checkFamilyWitness` checks, and writes the data folder of a
+case from such witnesses (`--json-dir`).  It began as an experiment, and it still has the
+tools that measured what a family witness costs (rows, terms, time of the solve, work of a
+check) against the witnesses of the other script.  It is not trusted: Lean checks what it
+writes.
 
 Families.  A family is a composition of the positions into blocks with fixed contents
 (multisets of strands; red strands included).  Its states are the states whose blocks have
@@ -44,7 +44,8 @@ not use the families.  `check_family_rows` and `check_state_rows` re-check a fam
 a present witness row by row with normal forms alone, as Lean would, and count the rule
 applications of the normalizer.
 
-Certificates.  `--certificate FILE.json` writes `{"source": ..., "families": [...]}`.  A
+Certificates.  A file `families_NNN.json` (and the file of `--certificate FILE.json`, which
+holds all families that were solved) is `{"source": ..., "families": [...]}`.  A
 family is `{"kind": "family", "blocks": [sizes], "strands": [reference state], "entries":
 [...]}`: the states of the family are the states with the strands of the reference state in
 each block.  An entry `[a, word, image, boundary]` is one generator: the summand `a`, Lean's
@@ -54,16 +55,25 @@ family), the value of the homotopy on it as terms `[b, coefficient, dots, word]`
 
 Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
 
-    python3 scripts/klrw_family_prototype.py COMPLEX.json --list
-    python3 scripts/klrw_family_prototype.py COMPLEX.json [--start I] [--stop J]
-        [--validate K] [--present K --stored GLOB] [--out FILE.jsonl]
-    python3 scripts/klrw_family_prototype.py --summary FILE.jsonl [--stored GLOB]
+    python3 scripts/klrw_families.py COMPLEX.json --json-dir DIR [--jobs N] [--chunk K]
+    python3 scripts/klrw_families.py COMPLEX.json --list
+    python3 scripts/klrw_families.py COMPLEX.json [--start I] [--stop J] [--validate K]
+        [--present K --stored GLOB] [--out FILE.jsonl] [--certificate FILE.json]
+    python3 scripts/klrw_families.py --summary FILE.jsonl [--stored GLOB]
 
-Without `--list` the script solves the families number `I` to `J - 1` of the covering (all of
-them by default), validates each at `K` of its states (2 by default, all for `K = -1`) and
-prints one line of JSON for each.  `--present K` also computes the present witnesses at `K`
-base states, taken from the files `states_*.json` of a stored case that match `GLOB`.
-`--summary` prints tables from such lines, and the totals of the stored witnesses.
+The data folder of a case.  `--json-dir DIR` writes the files that the Lean command
+`klrw_resolve` reads: `families_NNN.json` with the witnesses of the families of the covering
+(`K` families in a file, 4 by default), `states_NNN.json` with a witness at every state that
+no family covers (the states of the cup class, and the states of a family whose solve
+failed), computed as in `scripts/klrw_homotopy.py`, `factorizations.json`, and an empty
+`reductions.json`.  The families are solved in `N` processes.
+
+The other forms are the experiment.  Without `--list` and `--json-dir` the script solves the
+families number `I` to `J - 1` of the covering (all of them by default), validates each at
+`K` of its states (2 by default, all for `K = -1`) and prints one line of JSON for each.
+`--present K` also computes the witnesses of the other script at `K` base states, taken from
+the files `states_*.json` of a stored case that match `GLOB`.  `--summary` prints tables from
+such lines, and the totals of the stored witnesses.
 
 Measured on 2026-12-17 (`docs/plan-ten-strands.md`, section 6.2): `sl_4` with `omega_2` in two
 minutes, validated at all 178 states outside the cup class; `sl_5` with `omega_2` takes about
@@ -705,9 +715,105 @@ def summarize(path, stored):
                       r['seconds'], r['seconds'] / r['rows'], r['row_check'][1] / r['rows']))
 
 
+_CASE = {}
+
+
+def _case(path):
+    """The complex of `path` with its states and the covering by families, once per process."""
+    if path not in _CASE:
+        cert = hm.Certificate(path)
+        allst = hm.all_states(cert.states[0])
+        cup = hm.cup_class(cert, cert.states[0])
+        _CASE[path] = (cert, allst, cup, leaves(cert, cup))
+    return _CASE[path]
+
+
+def _family_worker(args):
+    """Solve the family number `i` of the covering and write its witness to the file `out`.
+    Returns the record of the solve; it has the key `failure` if there is no homotopy."""
+    path, i, out = args
+    cert, allst, _, fams = _case(path)
+    side, fam, units = fams[i]
+    fs = FamilySolver(cert, fam)
+    rec = dict(index=i, family=fam.name(), rows=len(fs.gens))
+    rec.update(fs.solve())
+    if 'failure' not in rec:
+        with open(out, 'w') as f:
+            json.dump(fs.witness_json(), f, separators=(',', ':'))
+    return rec
+
+
+def write_case(path, directory, jobs=1, chunk=4):
+    """`--json-dir`: the data folder of a case, from family witnesses.  Every state that no
+    solved family covers gets a witness of its own."""
+    import shutil
+    import tempfile
+    t0 = time.time()
+    cert, allst, cup, fams = _case(path)
+    source = os.path.basename(path)
+    spill = tempfile.mkdtemp(prefix='klrw_families_')
+    tasks = [(path, i, os.path.join(spill, 'family_%d.json' % i)) for i in range(len(fams))]
+    if jobs > 1:
+        from multiprocessing import Pool
+        with Pool(jobs) as pool:
+            recs = list(pool.imap(_family_worker, tasks, chunksize=1))
+    else:
+        recs = [_family_worker(t) for t in tasks]
+    solved = []
+    for rec in recs:
+        ok = 'failure' not in rec
+        print('family %d: %-45s rows %5d  %s' % (
+            rec['index'], rec['family'], rec['rows'],
+            ('%7.1fs' % rec['seconds']) if ok else 'NO homotopy: %s' % rec['failure']),
+            flush=True)
+        if ok:
+            solved.append(rec['index'])
+    covered = set()
+    for i in solved:
+        covered |= set(fams[i][1].states(allst))
+    rest = [y for y in allst if y not in covered]
+    print('%d of %d families solved: %d of %d states; witnesses at the other %d states '
+          '(%d in the cup class)' % (len(solved), len(fams), len(covered), len(allst),
+                                     len(rest), len([y for y in rest if y in cup])), flush=True)
+    work = [(path, y, False, False, cert.rational) for y in rest]
+    if jobs > 1 and len(work) > 1:
+        from multiprocessing import Pool
+        with Pool(jobs) as pool:
+            results = pool.map(hm._worker, work, chunksize=1)
+    else:
+        results = [hm._worker(w) for w in work]
+    for res in results:
+        print('witness: %-55s %-10s %6.1fs' % (res['state'], res['kind'], res['seconds']),
+              flush=True)
+        if res['kind'] == 'error':
+            raise SystemExit('no witness at the state %s: use scripts/klrw_homotopy.py with '
+                             '--reduce for this case' % res['state'])
+    os.makedirs(directory, exist_ok=True)
+    for j in range(0, len(solved), chunk):
+        ws = []
+        for i in solved[j:j + chunk]:
+            with open(tasks[i][2]) as f:
+                ws.append(json.load(f))
+        with open(os.path.join(directory, 'families_%03d.json' % (j // chunk)), 'w') as f:
+            json.dump(dict(source=source, families=ws), f, separators=(',', ':'))
+            f.write('\n')
+    for j in range(0, len(results), 15):
+        hm.write_json(os.path.join(directory, 'states_%03d.json' % (j // 15)), source,
+                      results[j:j + 15], 'boundaries')
+    hm.write_factorizations(os.path.join(directory, 'factorizations.json'),
+                            hm.factorizations(cert))
+    hm.write_reductions(os.path.join(directory, 'reductions.json'), {})
+    shutil.rmtree(spill)
+    print('total %.1fs' % (time.time() - t0), flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('complex', nargs='?')
+    ap.add_argument('--json-dir', help='write the data folder of the case: families_NNN.json, '
+                    'states_NNN.json, factorizations.json and reductions.json')
+    ap.add_argument('--jobs', type=int, default=1, help='processes, with --json-dir')
+    ap.add_argument('--chunk', type=int, default=4, help='families in a file, with --json-dir')
     ap.add_argument('--summary', default=None)
     ap.add_argument('--start', type=int, default=0)
     ap.add_argument('--stop', type=int, default=None)
@@ -725,6 +831,8 @@ def main():
         ap.error('give the export of a complex, or --summary FILE.jsonl')
     if args.present and not args.stored:
         ap.error('--present needs --stored GLOB')
+    if args.json_dir:
+        return write_case(args.complex, args.json_dir, args.jobs, args.chunk)
     out = open(args.out, 'a') if args.out else None
 
     def emit(rec):
