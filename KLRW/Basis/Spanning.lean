@@ -402,21 +402,41 @@ lemma normalMorph_eq_zero_of_red {X : KLRWObject P} {a : Fin P.numStrands → �
   exact wordMorph_append_append_eq_zero θ X _ _ _ (wordMorph_dot_on_red θ hp)
 
 /-- A basis candidate `normalMorph θ X a v` ending at `Y` is in the span of the basis elements
-of the morphisms from `X` to `Y`: it is one of them, or zero. -/
-lemma normalMorph_mem_span_image {X Y : KLRWObject P} (a : Fin P.numStrands → ℕ)
+of the morphisms from `X` to `Y` of any set `s` that contains those with the word `v`: it is one
+of them, or zero. -/
+lemma normalMorph_mem_span_image {X Y : KLRWObject P}
+    {s : Set ((Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)))} (a : Fin P.numStrands → ℕ)
     {v : List (Fin (P.numStrands - 1))} (hv : IsNormalWord P.numStrands v)
-    (hY : strandGenSeqEnd X (v.map .cross) = Y) :
+    (hY : strandGenSeqEnd X (v.map .cross) = Y)
+    (hs : ∀ a', (a', v) ∈ normalIndexSet X Y → (a', v) ∈ s) :
     normalMorph θ X a v ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
-        normalMorph θ X i.1 i.2) '' normalIndexSet X Y) := by
+        normalMorph θ X i.1 i.2) '' s) := by
   by_cases hc : X.IsCrossable v
   · by_cases ha : ∀ p, (Y.strandSeq p).color = .red → a p = 0
-    · exact Submodule.subset_span ⟨(a, v), ⟨hv, hc, hY, ha⟩, rfl⟩
+    · exact Submodule.subset_span ⟨(a, v), hs a ⟨hv, hc, hY, ha⟩, rfl⟩
     · push Not at ha
       obtain ⟨p, hp, hap⟩ := ha
       rw [normalMorph_eq_zero_of_red θ (hY ▸ hp) hap]
       exact zero_mem _
   · rw [normalMorph, wordMorph_append_map_cross_eq_zero θ hc]
+    exact zero_mem _
+
+/-- `e_Y` times a basis candidate `normalMorph θ X a v` is in the span of the basis elements of
+the morphisms from `X` to `Y` of any set `s` that contains those with the word `v`. -/
+lemma idemMorph_mul_normalMorph_mem_span_image {X Y : KLRWObject P}
+    {s : Set ((Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)))} (a : Fin P.numStrands → ℕ)
+    {v : List (Fin (P.numStrands - 1))} (hv : IsNormalWord P.numStrands v)
+    (hs : ∀ a', (a', v) ∈ normalIndexSet X Y → (a', v) ∈ s) :
+    idemMorph θ Y * normalMorph θ X a v ∈ Submodule.span S
+      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ X i.1 i.2) '' s) := by
+  rw [← wordMorph_nil θ Y, normalMorph]
+  by_cases hY : strandGenSeqEnd X (dotsWord a ++ v.map .cross) = Y
+  · rw [wordMorph_mul_wordMorph θ X Y hY, List.nil_append, ← normalMorph]
+    rw [strandGenSeqEnd_dotsWord_append] at hY
+    exact normalMorph_mem_span_image θ a hv hY hs
+  · rw [wordMorph_mul_wordMorph_of_ne θ X Y hY]
     exact zero_mem _
 
 /-- Multiplying a combination of basis candidates started at `X` by `e_Y` on the left gives a
@@ -428,19 +448,10 @@ lemma idemMorph_mul_mem_span_image {X Y : KLRWObject P} {x : KLRWAlg θ P}
     idemMorph θ Y * x ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X i.1 i.2) '' normalIndexSet X Y) := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨a, v, hv, rfl⟩ := hy
-    rw [← wordMorph_nil θ Y, normalMorph]
-    by_cases hY : strandGenSeqEnd X (dotsWord a ++ v.map .cross) = Y
-    · rw [wordMorph_mul_wordMorph θ X Y hY, List.nil_append, ← normalMorph]
-      rw [strandGenSeqEnd_dotsWord_append] at hY
-      exact normalMorph_mem_span_image θ a hv hY
-    · rw [wordMorph_mul_wordMorph_of_ne θ X Y hY]
-      exact zero_mem _
-  | zero => simp
-  | add y z _ _ hy hz => simpa [mul_add] using add_mem hy hz
-  | smul c y _ hy => simpa [mul_smul_comm] using Submodule.smul_mem _ c hy
+  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
+    (Submodule.mem_map_of_mem hx)
+  rintro _ ⟨a, v, hv, rfl⟩
+  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => h
 
 /-- **The basis candidates span the morphisms.** The morphisms from `X` to `Y` are spanned by
 the elements `normalMorph θ X a v` $= y^a ψ_v e_X$ with `(a, v) ∈ normalIndexSet X Y`. -/
