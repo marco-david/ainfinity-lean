@@ -21,7 +21,7 @@ in terms of a spanning family and a bounded potential that the endomorphism lowe
 
 ## Main statements
 
-* `exists_mul_add_mul_eq_of_isNilpotent`: the lift. With `ε = G * (G - (D * k + k * D)) * G`
+* `KLRW.exists_mul_add_mul_eq_of_isNilpotent`: the lift. With `ε = G * (G - (D * k + k * D)) * G`
   nilpotent, `h = G * k * G * (1 + ε + ε² + ⋯)` satisfies `D * h + h * D = G`.
 * `LinearMap.isNilpotent_of_lt`: an endomorphism that maps each element `b i` of a spanning
   family into the span of the `b j` with smaller potential `φ j < φ i`, for a bounded potential
@@ -29,6 +29,8 @@ in terms of a spanning family and a bounded potential that the endomorphism lowe
 -/
 
 @[expose] public section
+
+namespace KLRW
 
 section Lift
 
@@ -82,6 +84,8 @@ theorem exists_mul_add_mul_eq_of_isNilpotent {k : A}
     (commute_mul_sub_mul hDD hGG hDG hGD k) (by rw [← mul_assoc, ← mul_assoc, hGG]) hk
 
 end Lift
+
+end KLRW
 
 namespace LinearMap
 
