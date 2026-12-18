@@ -167,6 +167,91 @@ applies. For a cycle $z = G z$ one has $z = D(h z)$; the part of $G h z$ in the 
 the required family.
 \end{proof}
 
+\section{Contracting homotopies modulo the dots}
+
+Most terms of the expansions of $h(b)$ and $D b$ carry dots. They can be left out: a
+contraction of the complex modulo the dots lifts to a contraction, because the complex is
+graded. Let $M$ be the module of the families of morphisms from $Y$, and $\mathfrak{m} M$ the
+span of the basis elements with at least one dot. It contains every family with a dot at $Y$
+in front, and $D$ and $G$ preserve it.
+
+\begin{theorem}[Lifting a contracting homotopy up to a nilpotent error]
+\lean{KLRW.exists_mul_add_mul_eq_of_isNilpotent, LinearMap.isNilpotent_of_lt}
+\label{KLRW.exists_mul_add_mul_eq_of_isNilpotent}
+\leanok
+Let $D$ and $G$ be elements of a ring with $D^2 = 0$, $G^2 = G$ and $D G = G D = D$. If $k$ is
+an element for which $\varepsilon = G (G - D k - k D) G$ is nilpotent, then there is an $h$ with
+$D h + h D = G$. An endomorphism of a module is nilpotent if it maps each element $b_i$ of a
+spanning family into the span of the $b_j$ with $\varphi(j) < \varphi(i)$, for a bounded
+function $\varphi$ from the indices to the integers.
+\end{theorem}
+\begin{proof}
+\leanok
+With $h_1 = G k G$ one has $D h_1 + h_1 D = G - \varepsilon$, and $\varepsilon$ commutes with
+$D$ and satisfies $G \varepsilon = \varepsilon$. So
+$h = h_1 (1 + \varepsilon + \varepsilon^2 + \dots)$ is a contracting homotopy.
+\end{proof}
+
+\begin{definition}[The check of a homotopy modulo the dots]
+\lean{KLRW.Certificate.checkStateHomotopyModDots, KLRW.Certificate.RawVec.isZeroModDots,
+  KLRW.Certificate.termWeight, KLRW.Certificate.RawCertificate.weightShift,
+  KLRW.Certificate.checkStateHomotopyModDotsAuto, KLRW.Certificate.boundaryModDots}
+\label{KLRW.Certificate.checkStateHomotopyModDots}
+\leanok
+\uses{KLRW.Certificate.checkStateHomotopy}
+The data gives, for every basis element $b$ without dots, combinations $h_0(b)$ and
+$\partial_0(b)$ of basis elements; in the files these have no dots. The \emph{weight} of a
+basis element at the summand $a$ is its degree plus the grading shift and the homological
+degree of $a$. A raw family is \emph{zero modulo the dots} if, after straightening, each of its
+terms starts at $Y$ with a dot on a black strand. The check tests that
+\begin{enumerate}
+\item every term of $h_0(b)$ has the weight of $b$;
+\item $D b - \partial_0(b)$ is zero modulo the dots;
+\item $\partial_0(h_0(b)) + h_0(\partial_0(b)) - G b$ is zero modulo the dots, where $h_0$ and
+  $\partial_0$ are extended to maps that commute with the dots.
+\end{enumerate}
+A second form of the check does not read $\partial_0$. It computes a candidate, by straightening
+$D b$, leaving out the terms that start with a dot, and reducing the rest by the straightened
+basis elements, and then runs the same three tests: the candidate is not trusted.
+\end{definition}
+
+\begin{theorem}[Soundness of the check modulo the dots]
+\lean{KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots,
+  KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDotsAuto,
+  KLRW.Certificate.toHomFrom_mem_dotsSpan_of_isZeroModDots,
+  KLRW.Certificate.error_mem_dotsSpan, KLRW.Certificate.isNilpotent_error}
+\label{KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots}
+\leanok
+\uses{KLRW.Certificate.checkStateHomotopyModDots,
+  KLRW.exists_mul_add_mul_eq_of_isNilpotent, KLRW.KLRWAlg.gradedAlgebra,
+  KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading}
+If the data passes either form of the check, the complex of morphisms from $Y$ has a
+contracting homotopy.
+\end{theorem}
+\begin{proof}
+\leanok
+Let $\tilde h$ be the map that commutes with the dots and is $h_0$ on the basis elements
+without dots, and $E = G - D \tilde h - \tilde h D$. By the last two tests $E$ maps the basis
+elements without dots into $\mathfrak{m} M$. It commutes with the dots, so it maps $M$ into
+$\mathfrak{m} M$, and so does $\varepsilon = G E G$. The maps $D$ and $G$ preserve the weight,
+and by the first test so does $\tilde h$, hence $\varepsilon$. A family of weight $n$ in
+$\mathfrak{m} M$ is a combination of basis elements of weight $n$ with at least one dot, and
+such a basis element has a smaller weight without its dots. So $\varepsilon$ maps every basis
+element into the span of the basis elements whose weight without dots is smaller. There are
+finitely many basis elements without dots, so this weight is bounded and $\varepsilon$ is
+nilpotent. The test of the weights is needed: the complex $S[y] \to S[y]$, $1 \mapsto 1 + y$,
+is contractible modulo $y$ and not exact.
+\end{proof}
+
+The solver writes the homotopies in this form when it is started by the command
+\texttt{klrw\_resolve}, and the cases of the build that are computed in this project store
+them so: with the boundaries $\partial_0$ for $\mathfrak{sl}_n$ and $\omega_1$, $n = 2, 3, 5$,
+and for $\mathfrak{sl}_4$ and $\omega_2$, and without them for $\mathfrak{sl}_4$ and
+$\omega_1$. The case of $\mathfrak{sl}_4$ and $\omega_2$ for the export of
+\texttt{klrw\_project} keeps the full homotopies. For $\mathfrak{sl}_5$ and $\omega_2$ the
+files of the $142$ homotopies have $6$ times fewer terms with the boundaries and $21$ times
+fewer without them.
+
 \section{Comparison with the Koszul complex}
 
 At a cup object $Y$ the complex of morphisms from $Y$ has homology in degree $0$, so there is no
@@ -233,11 +318,12 @@ $d y$, and $g(p z) = D(g y)$.
   KLRW.KLRWObject.toList_mem_allStates}
 \label{KLRW.Certificate.checkStateWitness}
 \leanok
-\uses{KLRW.Certificate.checkStateHomotopy, KLRW.Certificate.checkKoszulComparison}
-A witness at a state is the data of a contracting homotopy, or the data of a comparison with the
-Koszul complex. A comparison is accepted only at a state that is not violated, because it does
-not give exactness in degree $0$. The states of the objects are the valid permutations of one
-valid state, a finite list.
+\uses{KLRW.Certificate.checkStateHomotopy, KLRW.Certificate.checkStateHomotopyModDots,
+  KLRW.Certificate.checkKoszulComparison}
+A witness at a state is the data of a contracting homotopy, of a contracting homotopy modulo the
+dots, or of a comparison with the Koszul complex. A comparison is accepted only at a state that
+is not violated, because it does not give exactness in degree $0$. The states of the objects are
+the valid permutations of one valid state, a finite list.
 \end{definition}
 
 A witness is expensive to check, and there are many states. But most states do not need a

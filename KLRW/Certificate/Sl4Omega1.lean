@@ -28,10 +28,23 @@ alone; no file of `klrw_project` is used.
   (`scripts/klrw_complex.py`: the linear strand, 32 summands, `1, 4, 7, 8, 7, 4, 1` in the degrees
   `0` to `6`, and 96 components of the differential).
 * `klrw_certificate` reads this file and checks that it is a complex of projective modules.
-* `klrw_resolve` reads the other files of `Sl4Omega1/` and proves the theorems. These files are
-  written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 15
-  base states, reductions of the other 45 of the 60 states to these, and the factorizations in
-  degree `0` (none is needed here: every summand of degree `1` sits at a violated state).
+* `klrw_resolve` reads the other files of `Sl4Omega1/` and proves the theorems. These files were
+  written by the solver `scripts/klrw_homotopy.py`: witnesses of exactness at 15 base states,
+  reductions of the other 45 of the 60 states to these, and the factorizations in degree `0`
+  (none is needed here: every summand of degree `1` sits at a violated state).
+
+In this case the contracting homotopies are stored in the smallest form: modulo the dots, and
+without their boundaries, which the check computes itself
+(`KLRW.Certificate.checkStateHomotopyModDotsAuto`, `KLRW/Certificate/HomotopyModDots.lean`). The
+solver writes this form with the option `--mod-dots-images`:
+
+```
+python3 scripts/klrw_homotopy.py KLRW/Certificate/Sl4Omega1/complex.json --all --reduce \
+  --json-dir KLRW/Certificate/Sl4Omega1 --chunk 15 --mod-dots-images
+```
+
+The command `klrw_resolve` is therefore used without `from`: it does not start the solver, which
+it would have write the homotopies with their boundaries.
 
 The definitions of the structure and of the state are the ones that `klrw_case?`
 (`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
@@ -47,7 +60,7 @@ Lake does not track the data files. Their SHA-256 hashes are recorded here, so t
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `factorizations.json`,
 `reductions.json`):
 `73de180de11c0097f878dbc1e9359e29360a2df56adcc0a9e4513d5e02f267ca`
-`3d724d2caa1c257c0187f774d49e8b12710e750f6d77e883556dd0d00581966a`
+`a629854768822da14723f804104e7028a877644c417e9835dbc468ebaa5bf144`
 `6091b07628291050b6df0089e2f00d23fdcbb796076343e6be578858ea57a5de`
 `0b07384a39021530eb653221db29df8fefeb1e6d0fa757d191122a180d59ea6a`
 -/
@@ -74,6 +87,6 @@ red strands. -/
 def cupState : List (StrandData (Fin 3) 2) :=
   [.red 0, .black 0, .black 1, .black 2, .red 1]
 
-klrw_resolve for check_cert at cupState in "Sl4Omega1" from "Sl4Omega1/complex.json"
+klrw_resolve for check_cert at cupState in "Sl4Omega1"
 
 end KLRW.Certificate.Sl4Omega1

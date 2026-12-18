@@ -552,6 +552,8 @@ def witnessFiles (names : Array String) : Array String :=
 
 /-- Run the solver `scripts/klrw_homotopy.py` on the export `source` of a complex, for the data
 directory `dir`: the witnesses at the base states, the reductions and the factorizations. The
+contracting homotopies are written modulo the dots (the option `--mod-dots` of the solver,
+`KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller. The
 solver is not trusted: its output is data for the checks.
 
 The solver writes into a new directory inside `dir`. Only when it has finished are its files
@@ -562,7 +564,7 @@ def runSolver (source dir : System.FilePath) (jobs : ℕ) : CommandElabM String 
   IO.FS.createDirAll tmp
   try
     let out ← runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
-      toString jobs, "--json-dir", tmp.toString, "--chunk", "15"]
+      toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
     let names := (← tmp.readDir).map (·.fileName)
     unless names.contains "reductions.json" && names.contains "factorizations.json" do
       throwError "the solver wrote no reductions or no factorizations"

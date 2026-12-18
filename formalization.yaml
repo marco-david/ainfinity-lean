@@ -161,7 +161,9 @@ status:
     checked at a few base states, on a contracting homotopy or on a comparison with
     the Koszul complex of the dots, and at every other state on a factorization of
     its identity through base states and states reduced before; its cokernel is identified with
-    A e_X / A f A e_X for the violated idempotent f. The data is computed outside Lean
+    A e_X / A f A e_X for the violated idempotent f. A contracting homotopy may be
+    given modulo the dots at the state only (several times less data): it is lifted
+    by a nilpotency argument that uses the grading. The data is computed outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
     `klrw_resolution`, `klrw_resolve`) read the files, run the script if the data is
@@ -585,6 +587,17 @@ alignment:
         A checked homotopy is a contracting homotopy of the complex of morphisms
         (`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy`). Uses the basis
         theorem in its reflected form (`KLRW.conormalBasis`).
+    - source: "Blueprint, Theorem (Soundness of the check modulo the dots)"
+      lean: "KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots"
+      module: "KLRW.Certificate.HomotopyModDotsSoundness"
+      status: "proved"
+      note: >-
+        A homotopy that is given modulo the dots at the state only, and passes the check
+        (which also tests the degrees), lifts to a contracting homotopy: the error of
+        the lift is nilpotent (`KLRW.exists_mul_add_mul_eq_of_isNilpotent`,
+        `KLRW.Certificate.isNilpotent_error`). Uses the grading of the KLRW algebra. The
+        same holds for the form of the check that computes the boundaries itself
+        (`KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDotsAuto`).
     - source: "Blueprint, Theorem (Soundness of the comparison check)"
       lean: "KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison"
       module: "KLRW.Certificate.KoszulSoundness"

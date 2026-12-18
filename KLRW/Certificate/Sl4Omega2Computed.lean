@@ -39,6 +39,11 @@ twice, so the summands are not all of the form `A e_Y`.
   these, and the factorization in degree `0` of the one component from a summand of degree `1` at
   a state that is not violated.
 
+The contracting homotopies are stored modulo the dots: only the terms without dots of their
+images and boundaries, which the check lifts to contracting homotopies
+(`KLRW/Certificate/HomotopyModDots.lean`). This is the form in which `klrw_resolve` has the
+solver write them.
+
 The definitions of the structure and of the state are the ones that `klrw_case?`
 (`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
 theorems are about the data that Lean read and checked.
@@ -52,8 +57,8 @@ Lake does not track the data files. Their SHA-256 hashes are recorded here, so t
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `states_001.json`,
 `factorizations.json`, `reductions.json`):
 `58d05bd670ece090853ef88adbd33c142b87fc3718b2c3e000276bf5210fa8fd`
-`cd457b400979368cb34fddf1ef0ec2b24046ae3880290ef1d42d12428ad47055`
-`522cf7ac4862f51e68607f3e76a4b338d0643c8807aff82f11f2b176bf93644d`
+`72a73bdf7e39f140b9febdcd8cb2b5cf5e26d7d6ff548d3c158703f680bf5f71`
+`9bb6116cdcd7e883ee1ddd5ef057f333d46c57ffa04ad84ad02227ca221bffd3`
 `f620d512654b52b26ba9924acd842a0fd9cb53bf64535730cc8adb88754e3f02`
 `8cb587a8e4dcf4572f0b9e19a0aa7d31161006b03ed4bc2b0d5f4117ab349c74`
 -/
