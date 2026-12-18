@@ -45,16 +45,16 @@ of the certificate.
 
 ## Proof
 
-Let `h̃` be the map that commutes with the dots and is given on the basis elements without dots
-by the images of the entries (`dotsExtension`), and `E = G - (D h̃ + h̃ D)`. The first two tests
-of the check say that `E` maps the basis elements without dots into `𝔪M`; since `E` commutes
-with the dots, `E` maps `M` into `𝔪M`, and so does `ε = G E G`. The test of the weights says
-that `h̃` preserves the weight, so `ε` does. A family of weight `n` in `𝔪M` is a combination of
-basis elements of weight `n` with at least one dot, whose weight without dots is smaller than
-`n`. So `ε` lowers the weight without dots of the basis elements, which is bounded because there
-are finitely many basis elements without dots: `ε` is nilpotent. Then
-`exists_mul_add_mul_eq_of_isNilpotent` (`KLRW/Exactness/NilpotentLift.lean`) gives the
-contracting homotopy `G h̃ G (1 + ε + ε² + ⋯)`.
+Let `h̃` be the map that commutes with the dots and is given on the basis elements without dots by
+the images of the entries (`dotsExtension`), and `E = G - (D h̃ + h̃ D)`. The two tests modulo the
+dots (tests 3 and 4 of `checkEntryModDots`) say that `E` maps the basis elements without dots into
+`𝔪M`; since `E` commutes with the dots, `E` maps `M` into `𝔪M`, and so does `ε = G E G`. The test of
+the weights (test 2) says that `h̃` preserves the weight, so `ε` does. A family of weight `n` in
+`𝔪M` is a combination of basis elements of weight `n` with at least one dot, whose weight without
+dots is smaller than `n`. So `ε` lowers the weight without dots of the basis elements, which is
+bounded because there are finitely many basis elements without dots: `ε` is nilpotent. Then
+`exists_mul_add_mul_eq_of_isNilpotent` (`KLRW/Exactness/NilpotentLift.lean`) gives the contracting
+homotopy `G h̃ G (1 + ε + ε² + ⋯)`.
 -/
 
 @[expose] public section
@@ -594,8 +594,8 @@ lemma dotsExtension_homBasis_of_dotless (f : ℕ → List ℕ → RawVec S V num
       (f (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))) := by
   rw [dotsExtension_homBasis (ds := []) f a i fun p => by simp [hi], dotsHom_nil, homPrecomp_id]
 
-/-- **The first test.** The differential and the map of the boundaries agree modulo the
-dots. -/
+/-- **Test 3 of `checkEntryModDots`.** The differential and the map of the boundaries agree
+modulo the dots. -/
 lemma homD_sub_boundaries_mem_dotsSpan (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
     (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
@@ -610,8 +610,8 @@ lemma homD_sub_boundaries_mem_dotsSpan (hY : Y.toList = hom.state)
   rwa [LinearMap.sub_apply, dotsExtension_homBasis_of_dotless _ hi,
     RawStateHomotopy.boundaryTerms_eq_of_entry? hen]
 
-/-- **The second test.** `B h̃ + h̃ B` is the idempotent modulo the dots, on the basis elements
-without dots. -/
+/-- **Test 4 of `checkEntryModDots`.** `B h̃ + h̃ B` is the idempotent modulo the dots, on the
+basis elements without dots. -/
 lemma boundaries_homotopy_sub_mem_dotsSpan (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) {a : (𝕋).ι}
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0) :
@@ -630,7 +630,7 @@ lemma boundaries_homotopy_sub_mem_dotsSpan (hY : Y.toList = hom.state)
     show hom.image = fun a v => boundaryVec hom.state (hom.imageTerms a v) from rfl,
     dotsExtension_toHomFrom_boundaryVec hY _ hbd]
 
-/-- **The third test.** `h̃` maps a basis element to a family of its weight. -/
+/-- **Test 2 of `checkEntryModDots`.** `h̃` maps a basis element to a family of its weight. -/
 lemma dotsExtension_image_mem_weightSpan (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
     (β : Σ a : (𝕋).ι, normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
