@@ -60,6 +60,17 @@ lemma cyclePerm_inv_apply_of_gt {j : ℕ} {p : Fin n} (hp : m < p.val) :
     have := (mem_cycleWord.mp hl).2
     omega)).symm
 
+/-- If `π` fixes the positions `≥ m + 1`, then undoing the cycle that brings position `m` to
+`π m` gives a permutation that fixes the positions `≥ m`. -/
+lemma cyclePerm_inv_mul_apply_eq_self {π : Equiv.Perm (Fin n)} (hm : m < n)
+    (hπ : ∀ p : Fin n, m + 1 ≤ p.val → π p = p) (hj : (π ⟨m, hm⟩).val ≤ m) {p : Fin n}
+    (hp : m ≤ p.val) : ((cyclePerm (π ⟨m, hm⟩).val m)⁻¹ * π : Equiv.Perm (Fin n)) p = p := by
+  rw [Equiv.Perm.mul_apply]
+  rcases hp.eq_or_lt with hp | hp
+  · rw [show p = ⟨m, hm⟩ from Fin.ext hp.symm]
+    exact cyclePerm_inv_apply_of_eq hj hm rfl
+  · rw [hπ p hp, cyclePerm_inv_apply_of_gt hp]
+
 /-- **Surjectivity of the Lehmer code.** Every permutation of the first `m` positions is the
 permutation of a normal word on the first `m` strands. -/
 theorem exists_isNormalWord_wordPerm_eq (hm : m ≤ n) (π : Equiv.Perm (Fin n))
@@ -69,28 +80,25 @@ theorem exists_isNormalWord_wordPerm_eq (hm : m ≤ n) (π : Equiv.Perm (Fin n))
   | succ m ih =>
     have hj := Nat.lt_succ_iff.mp
       (π.val_apply_lt_of_forall_le hπ (q := ⟨m, by omega⟩) m.lt_succ_self)
-    have hfix : ∀ p : Fin n, m ≤ p.val →
-        ((cyclePerm (π ⟨m, by omega⟩).val m)⁻¹ * π : Equiv.Perm (Fin n)) p = p := by
-      intro p hp
-      rw [Equiv.Perm.mul_apply]
-      rcases hp.eq_or_lt with hp | hp
-      · rw [show p = ⟨m, by omega⟩ from Fin.ext hp.symm]
-        exact cyclePerm_inv_apply_of_eq hj (by omega) rfl
-      · rw [hπ p hp, cyclePerm_inv_apply_of_gt hp]
-    obtain ⟨v, hv, hpv⟩ := ih (by omega) _ hfix
+    obtain ⟨v, hv, hpv⟩ := ih (by omega) _ fun _ => cyclePerm_inv_mul_apply_eq_self (by omega) hπ hj
     refine ⟨_, .succ _ hj (by omega) hv, ?_⟩
     rw [wordPerm_append, wordPerm_cycleWord, hpv, mul_inv_cancel_left]
+
+/-- Every permutation of the `n` positions is the permutation of a normal word on `n` strands. -/
+lemma exists_isNormalWord_wordPerm_eq_self (π : Equiv.Perm (Fin n)) :
+    ∃ v, IsNormalWord n v ∧ wordPerm v = π :=
+  exists_isNormalWord_wordPerm_eq le_rfl π fun p hp => absurd p.isLt (by omega)
 
 /-- The normal word on `n` strands of a permutation `π` of the `n` positions: the normal word
 given by the Lehmer code of `π`. -/
 noncomputable def normalWord (π : Equiv.Perm (Fin n)) : List (Fin (n - 1)) :=
-  (exists_isNormalWord_wordPerm_eq le_rfl π fun p hp => absurd p.isLt (by omega)).choose
+  (exists_isNormalWord_wordPerm_eq_self π).choose
 
 lemma isNormalWord_normalWord (π : Equiv.Perm (Fin n)) : IsNormalWord n (normalWord π) :=
-  (exists_isNormalWord_wordPerm_eq le_rfl π fun p hp => absurd p.isLt (by omega)).choose_spec.1
+  (exists_isNormalWord_wordPerm_eq_self π).choose_spec.1
 
 @[simp] lemma wordPerm_normalWord (π : Equiv.Perm (Fin n)) : wordPerm (normalWord π) = π :=
-  (exists_isNormalWord_wordPerm_eq le_rfl π fun p hp => absurd p.isLt (by omega)).choose_spec.2
+  (exists_isNormalWord_wordPerm_eq_self π).choose_spec.2
 
 /-- A normal word on `n` strands is the normal word of its permutation. -/
 lemma normalWord_wordPerm {v : List (Fin (n - 1))} (hv : IsNormalWord n v) :
