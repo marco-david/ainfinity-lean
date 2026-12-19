@@ -461,8 +461,8 @@ alignment:
         by well-founded recursion. The kernel does not evaluate it, so checks are compiled
         evaluations (`native_decide`). Soundness does not depend on the planner. A word without
         a plan is a diagram of the basis theorem
-        (`KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none`); completeness of the test
-        for zero is not proved.
+        (`KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none`), and the test for zero is
+        complete (`KLRW.Straightening.isZero_normalize_iff`).
     - source: "Blueprint, Theorem (Straightening terminates)"
       lean: "KLRW.Straightening.straightenLT_of_mem_applySteps_plan"
       module: "KLRW.Straightening.Termination"
@@ -475,10 +475,29 @@ alignment:
       module: "KLRW.Straightening.NormalForm"
       status: "proved"
       note: >-
-        With `KLRW.Straightening.normalize_spec`. Not proved: that no step of a plan fails on
-        a word between valid states, and linear independence of the normal words in the
-        algebra (the basis theorem for this choice of reduced words), which together would
-        make the test for zero complete.
+        With `KLRW.Straightening.normalize_spec`.
+    - source: "Blueprint, Theorem (No step of a plan fails)"
+      lean: "KLRW.Straightening.applySteps_plan_ne_none"
+      module: "KLRW.Straightening.Progress"
+      status: "proved"
+      note: >-
+        Every step of a plan applies to a raw word with a target, and its results have the
+        same source and target. Hence the output of `normalize` on a raw element from `X` to
+        `Y` goes from `X` to `Y` (`KLRW.Straightening.isFromTo_normalize`) and consists of
+        words without a plan (`KLRW.Straightening.plan_eq_none_of_mem_normalize`).
+    - source: "Blueprint, Theorem (Straightening computes the coordinates in a basis)"
+      lean: "KLRW.Straightening.isZero_normalize_iff"
+      module: "KLRW.Straightening.Completeness"
+      status: "proved"
+      note: >-
+        The normal forms are the raw words of the basis `KLRW.Straightening.normalFormBasis`
+        of `klrwHom θ X Y`, a `KLRW.coreducedBasis`
+        (`KLRW.Straightening.exists_normalFormGens_eq_of_plan_eq_none`,
+        `KLRW.Straightening.interp_normalFormGens`). The output of `normalize` is the
+        expansion in this basis (`KLRW.Straightening.repr_interp_eq_sum_normalize`), so a raw
+        element from `X` to `Y` is zero if and only if it straightens to zero. Stated for
+        `normalize`; the same statement for the variant that reads one generator at a time
+        (`KLRW.Straightening.normalizeStepwise`) is not proved.
     - source: "Blueprint, Theorem (Straightening one generator at a time)"
       lean: "KLRW.Straightening.interp_normalizeStepwise"
       module: "KLRW.Straightening.StepTable"

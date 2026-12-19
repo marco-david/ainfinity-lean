@@ -161,6 +161,18 @@ into blocks, the diagrams with dots at `Y`, then a word inside the blocks, then 
 way a permutation of the blocks times a shuffle (`KLRW/Basis/BlockFactor.lean`). The witnesses
 for families are built on it and are a second way to give the data of step 3 (§9.8).
 
+Since 2026-12-19 the rewriting procedure is tied to the basis theorem
+(`KLRW/Straightening/Progress.lean`, `KLRW/Straightening/Completeness.lean`). No step of a plan
+fails on a word with a target (`applySteps_plan_ne_none`). The words that the planner leaves
+alone are the raw words of the elements of one of these bases, `normalFormBasis θ X Y`: the
+`coreducedBasis` for the reverses of the normal words of the inverse permutations
+(`exists_normalFormGens_eq_of_plan_eq_none`, `interp_normalFormGens`). So `normalize` computes the
+coordinates of a raw element from `X` to `Y` in this basis (`repr_interp_eq_sum_normalize`), and
+such an element is zero if and only if it straightens to zero (`isZero_normalize_iff`). The checks
+only use "straightens to zero, hence zero"; the other direction says that they reject no true
+equation. It is stated for `normalize` on whole words, not for the variant that reads one
+generator at a time with a table (`normalizeStepwise`), which the large checks use.
+
 ### 5.3 The criterion, state by state (as implemented)
 
 Blueprint chapter "Certificates of projective resolutions" has the statements; the Lean files

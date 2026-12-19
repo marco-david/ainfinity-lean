@@ -132,8 +132,9 @@ whose coefficients are $0$, then its interpretation in $A$ is $0$.
 \end{theorem}
 
 The planner moves dots to the start of a word and reduces the word of crossings. The theorem
-holds for every planner. Two things are proved about the planner: straightening ends, and the
-words that it leaves alone are the diagrams of the basis theorem of Chapter~8.
+holds for every planner. Three things are proved about the planner: straightening ends, no step
+of a plan fails, and the words that it leaves alone are the elements of a basis of
+Chapter~8. So straightening computes coordinates in a basis, and the test for zero is complete.
 
 \begin{theorem}[Straightening terminates]
 \lean{KLRW.Straightening.wellFounded_straightenLT,
@@ -165,9 +166,43 @@ strands. The words of a straightened raw element are pairwise distinct, and for 
 the planner proposes nothing or a step of its plan fails.
 \end{theorem}
 
-It is not proved that no step of a plan fails on a word between valid states, nor that the
-normal words are linearly independent in $A$ (this is the basis theorem for one more choice of
-reduced words). So the test for zero is sound, and it is not known in Lean to be complete.
+\begin{theorem}[No step of a plan fails]
+\lean{KLRW.Straightening.applySteps_plan_ne_none,
+  KLRW.Straightening.isFromTo_normalize,
+  KLRW.Straightening.plan_eq_none_of_mem_normalize}
+\label{KLRW.Straightening.applySteps_plan_ne_none}
+\leanok
+\uses{KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none}
+Every step of a plan applies to a raw word that runs from its source to some raw state, and
+the words that it produces run between the same two states. The only steps that can fail are a
+bigon or a braid that crosses two red strands, and the planner looks for a crossing of two red
+strands before anything else. Hence the words of the straightening of a raw element from $X$ to
+$Y$ run from $X$ to $Y$, and the planner proposes nothing for any of them.
+\end{theorem}
+
+\begin{theorem}[Straightening computes the coordinates in a basis]
+\lean{KLRW.Straightening.normalFormBasis,
+  KLRW.Straightening.interp_normalFormGens,
+  KLRW.Straightening.exists_normalFormGens_eq_of_plan_eq_none,
+  KLRW.Straightening.repr_interp_eq_sum_normalize,
+  KLRW.Straightening.isZero_normalize_iff}
+\label{KLRW.Straightening.isZero_normalize_iff}
+\leanok
+\uses{KLRW.Straightening.applySteps_plan_ne_none, KLRW.coreducedBasis,
+  KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+Let $X$ and $Y$ be objects. The diagrams $\psi_u\, y^a e_X$, with the dots at the source and
+$u$ a normal word from $X$ to $Y$ that never crosses two red strands, are a basis of the
+morphisms from $X$ to $Y$: the reflected basis of Chapter~8 for the reverses of the normal words
+of the inverse permutations. A raw word from $X$ to $Y$ for which the planner proposes nothing
+is the raw word of an element of this basis, and different elements have different raw words.
+So the straightening of a raw element from $X$ to $Y$ is its expansion in this basis: the
+coefficient of a word is the coordinate at the index of the word, and all other coordinates
+vanish. In particular a raw element from $X$ to $Y$ is zero in $A$ if and only if it straightens
+to an element all of whose coefficients are $0$.
+\end{theorem}
+
+The checks use the direction ``straightens to zero, hence is zero'' only. The other direction
+says that a check never rejects a true equation between raw elements with a source and a target.
 
 \begin{theorem}[Straightening one generator at a time]
 \lean{KLRW.Straightening.interp_normalizeStepwise,
