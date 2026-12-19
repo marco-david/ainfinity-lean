@@ -275,7 +275,7 @@ table, tests whether every component straightens to zero one generator at a time
 lemma RawVec.isZero_eq_all (x : RawVec S V numRed) :
     RawVec.isZero θ P x =
       (x.map (·.1)).dedup.all fun c => (normalizeStepwise θ P (x.component c)).isZero := by
-  rw [RawVec.isZero, allZeroStepwise_eq_all, List.all_map]
+  rw [RawVec.isZero_eq_all_components, RawVec.components, List.all_map]
   rfl
 
 /-- A raw family that straightens to zero gives the zero family. -/

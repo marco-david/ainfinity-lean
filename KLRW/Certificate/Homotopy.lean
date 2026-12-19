@@ -120,6 +120,11 @@ def isFrom (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
     | some s => t.2.isFromTo st s.state
     | none => false
 
+/-- The components of a raw family, one for each summand that it lists. The family is zero when
+all of them are. -/
+def components (x : RawVec S V numRed) : List (RawElt S V numRed) :=
+  (x.map (·.1)).dedup.map x.component
+
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- Whether every component of the raw family straightens to zero. The components are
@@ -129,8 +134,15 @@ its first word, and share most of their sub-words. The table does not change the
 (`KLRW.Certificate.RawVec.isZero_eq_all`). -/
 def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (x : RawVec S V numRed) : Bool :=
-  allZeroStepwise θ P ((x.findSome? fun t => t.2.head?.map (·.2.src)).getD [])
-    ((x.map (·.1)).dedup.map x.component)
+  allZeroStepwise θ P ((x.findSome? fun t => t.2.head?.map (·.2.src)).getD []) x.components
+
+omit [Fintype V] in
+/-- The zero test of a raw family tests whether every component straightens to zero one
+generator at a time. -/
+lemma isZero_eq_all_components (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
+    (x : RawVec S V numRed) :
+    isZero θ P x = x.components.all fun y => (normalizeStepwise θ P y).isZero :=
+  allZeroStepwise_eq_all _ _
 
 end RawVec
 

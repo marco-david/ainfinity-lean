@@ -81,12 +81,13 @@ variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 variable (θ P) in
-/-- The check of a list of family witnesses: every one passes `checkFamilyWitness`. Not
+/-- The check of a list of family witnesses: every one passes `checkFamilyWitness`, which is
+evaluated by source state (`checkFamilyWitnessByState`, `checkFamilyWitnessByState_eq`). Not
 specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkFamilyWitnesses (cert : RawCertificate S V numRed)
     (fams : List (RawFamilyWitness S V numRed)) : Bool :=
-  fams.all (checkFamilyWitness θ P cert)
+  fams.all (checkFamilyWitnessByState θ P cert)
 
 /-- **Soundness of the check of a list of family witnesses.** If the family witnesses `fams`
 pass `checkFamilyWitnesses`, then the complex of morphisms from every state of their families
@@ -100,7 +101,8 @@ theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses
       (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
         (KLRWCat.of θ Y) := by
     obtain ⟨fam, hfam, hst⟩ := List.mem_flatMap.1 hY
-    exact hasContractingHomotopy_of_checkFamilyWitness hcert (List.all_eq_true.1 h fam hfam)
+    exact hasContractingHomotopy_of_checkFamilyWitness hcert
+      ((checkFamilyWitnessByState_eq θ P cert fam).symm.trans (List.all_eq_true.1 h fam hfam))
       (fam.contains_of_mem_states hst)
   exact ⟨fun Y h => .inl (hY Y h), hY⟩
 

@@ -58,6 +58,10 @@ sublists; `generators` takes it once.
 * `KLRW.Certificate.RawFamilyWitness.contains`: the states of the family.
 * `KLRW.Certificate.RawFamilyWitness.generators`: the words of the generators of a summand.
 * `KLRW.Certificate.checkFamilyWitness`: the check.
+* `KLRW.Certificate.checkFamilyWitnessByState`: the same check
+  (`KLRW.Certificate.checkFamilyWitnessByState_eq`), evaluated so that the entries whose generators
+  have the same source state share one table of straightened words. This is the one that the
+  commands evaluate.
 -/
 
 @[expose] public section
@@ -268,6 +272,125 @@ def checkFamilyWitness (cert : RawCertificate S V numRed) (fam : RawFamilyWitnes
           | some e => checkFamilyEntry θ P cert fam s.state e
           | none => false
       | none => false
+
+/-! ## The check, by source state
+
+The equations of two entries whose generators have the same source state are made of words from
+that state, and these share most of their sub-words. `checkFamilyWitnessByState` is the same
+test as `checkFamilyWitness`, evaluated so that such entries share one table of straightened
+words. -/
+
+omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- The part of the check of an entry that straightens nothing: the image is a family from the
+source state `st` of the generator, and every boundary term passes `checkFamilyTerm`. -/
+def checkFamilyEntryShape (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed)
+    (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) : Bool :=
+  let st := endState X (e.word.map .cross)
+  RawVec.isFrom cert st (boundaryVec st e.image) &&
+    e.boundary.all (checkFamilyTerm cert fam.blocks st)
+
+omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- The equations of an entry: the raw elements, with words from the source state of the
+generator, that the check of the entry straightens to zero. They are the components of
+`D (generator) - boundary` and of `D (image) + Σ_j c_j · (β_j ; H(b_j, s_j)) - generator ; idem`. -/
+def familyEntryEquations (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed)
+    (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) : List (RawElt S V numRed) :=
+  let st := endState X (e.word.map .cross)
+  let gen : RawVec S V numRed := [(e.src, [(1, conormalWord st [] e.word)])]
+  ((RawVec.applyD cert gen).sub (familyBoundaryVec st e.boundary)).components ++
+    ((RawVec.applyD cert (boundaryVec st e.image) ++
+      e.boundary.flatMap (fam.termImage st)).sub (RawVec.applyIdem cert gen)).components
+
+omit [Fintype V] in
+/-- The check of an entry is its shape and its equations. -/
+lemma checkFamilyEntry_eq (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed)
+    (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) :
+    checkFamilyEntry θ P cert fam X e = (checkFamilyEntryShape cert fam X e &&
+      (familyEntryEquations cert fam X e).all fun x => (normalizeStepwise θ P x).isZero) := by
+  simp only [checkFamilyEntry, checkFamilyEntryShape, familyEntryEquations,
+    RawVec.isZero_eq_all_components, List.all_append, Bool.and_assoc]
+
+omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] [CommRing S] in
+/-- The entries of the generators at the summand `a`, each with the source state of its
+generator and the state of the summand; `none` for a generator without an entry, and if there
+is no summand `a`. -/
+def RawFamilyWitness.entriesAt (fam : RawFamilyWitness S V numRed)
+    (cert : RawCertificate S V numRed) (a : ℕ) : List (Option
+      (List (StrandData V numRed) × List (StrandData V numRed) × RawFamilyEntry S V numRed)) :=
+  match cert.summands[a]? with
+  | some s => (fam.generators s.state).map fun v =>
+      (fam.entry? a v).map fun e => (endState s.state (e.word.map .cross), s.state, e)
+  | none => [none]
+
+/-- **The check of a family witness, by source state.** The same test as `checkFamilyWitness`
+(`checkFamilyWitnessByState_eq`), in another order. First the entries of all generators are
+looked up and their shapes are checked. Then the equations of the entries are straightened: the
+entries with the same source state one after the other, with one table of straightened words
+(`allZeroStepwiseBatches`), and the source states as parallel tasks (`allAsync`). -/
+def checkFamilyWitnessByState (cert : RawCertificate S V numRed)
+    (fam : RawFamilyWitness S V numRed) : Bool :=
+  RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
+    let jobs := (List.range cert.summands.length).flatMap (fam.entriesAt cert)
+    let js := jobs.reduceOption
+    jobs.all (·.isSome) && js.all (fun j => checkFamilyEntryShape cert fam j.2.1 j.2.2) &&
+      allAsync (js.map (·.1)).dedup fun st =>
+        allZeroStepwiseBatches θ P st (fun j => familyEntryEquations cert fam j.2.1 j.2.2)
+          (js.filter fun j => j.1 = st)
+
+/-- A test of a list of options that fails on `none`: all are `some`, and the values pass. -/
+lemma _root_.List.all_any_eq_all_isSome_and {β : Type*} (q : β → Bool) (l : List (Option β)) :
+    (l.all fun o => o.any q) = (l.all (·.isSome) && l.reduceOption.all q) := by
+  induction l with
+  | nil => rfl
+  | cons o l ih =>
+    cases o <;>
+      simp [List.reduceOption_cons_of_some, List.reduceOption_cons_of_none, ih,
+        Bool.and_left_comm]
+
+/-- Two tests of all elements of a list are one test of both. -/
+lemma _root_.List.all_and_all {α : Type*} (p q : α → Bool) (l : List α) :
+    (l.all p && l.all q) = l.all fun a => p a && q a := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [← ih, Bool.and_assoc, Bool.and_left_comm]
+
+/-- A test of all elements of a list can be made group by group, for the groups of the elements
+with the same key. -/
+lemma _root_.List.all_dedup_map_filter {α κ : Type*} [DecidableEq κ] (key : α → κ)
+    (p : α → Bool) (l : List α) :
+    ((l.map key).dedup.all fun k => (l.filter fun x => key x = k).all p) = l.all p := by
+  rw [Bool.eq_iff_iff]
+  simp only [List.all_eq_true, List.mem_dedup, List.mem_map, List.mem_filter, decide_eq_true_eq]
+  exact ⟨fun h x hx => h _ ⟨x, hx, rfl⟩ x ⟨hx, rfl⟩, fun h _ _ x hx => h x hx.1⟩
+
+/-- The check of a family witness in terms of the entries of the generators at the summands:
+every generator has an entry, and the entry passes `checkFamilyEntry`. -/
+lemma checkFamilyWitness_eq_all_entriesAt (cert : RawCertificate S V numRed)
+    (fam : RawFamilyWitness S V numRed) :
+    checkFamilyWitness θ P cert fam =
+      (RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
+        ((List.range cert.summands.length).flatMap (fam.entriesAt cert)).all fun o =>
+          o.any fun j => checkFamilyEntry θ P cert fam j.2.1 j.2.2) := by
+  rw [checkFamilyWitness, allAsync_eq_all, List.all_flatMap]
+  refine congrArg _ (List.all_congr rfl fun a => ?_)
+  rw [RawFamilyWitness.entriesAt]
+  cases cert.summands[a]? with
+  | none => rfl
+  | some s =>
+    rw [List.all_map]
+    refine List.all_congr rfl fun v => ?_
+    rw [Function.comp_apply]
+    cases fam.entry? a v <;> rfl
+
+/-- **The check by source state is the check.** -/
+theorem checkFamilyWitnessByState_eq (cert : RawCertificate S V numRed)
+    (fam : RawFamilyWitness S V numRed) :
+    checkFamilyWitnessByState θ P cert fam = checkFamilyWitness θ P cert fam := by
+  rw [checkFamilyWitness_eq_all_entriesAt, List.all_any_eq_all_isSome_and,
+    checkFamilyWitnessByState]
+  simp only [allAsync_eq_all, allZeroStepwiseBatches_eq_all, checkFamilyEntry_eq]
+  rw [List.all_dedup_map_filter Prod.fst, ← List.all_and_all]
+  exact congrArg _ (Bool.and_assoc _ _ _)
 
 end Check
 
