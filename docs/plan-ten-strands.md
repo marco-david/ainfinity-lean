@@ -629,7 +629,7 @@ more threads than cores while several modules are checked at once.
 *The check of `d ≫ d = 0` stays sequential.* It is a conjunction over the summands too, and
 commit `6e86d2d` gave it tasks as well. That helped where the code is interpreted (the
 certificates of the build with 8 strands took a third less time) and hurt where it is
-compiled: the certificate of `sl₆ ω₂` (10 strands, 2472 summands), which had taken 24
+compiled: the certificate of `sl₆ ω₂` (10 strands, 4273 summands), which had taken 24
 minutes, had not finished after 60 CPU-minutes. A row of that check reads the list of all
 components of the certificate several times (`cert.outgoing` filters it for each summand, and
 the two-step elements are collected for each target). The certificate is a definition of the

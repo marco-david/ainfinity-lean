@@ -227,6 +227,10 @@ class Family:
         self.gen_cache = {}
         self.tables = {}
         self.pair_cache = {}
+        # words and monomials of the two caches, each stored once: the caches hold an entry
+        # for every pair of a state of the family and a state of a summand, and they were
+        # half of the memory of a solve (gigabytes at 10 strands)
+        self.word_pool = {}
         self.block_tables = {}
         self.identity = tuple(tuple(range(s, s + m)) for s, m in zip(self.starts, self.sizes))
 
@@ -291,7 +295,7 @@ class Family:
         if key in self.pair_cache:
             return self.pair_cache[key]
         n = self.n
-        gens = {S: (ys, w) for S, ys, w in self.generators(x)}
+        gens = {S: (S, ys, w) for S, ys, w in self.generators(x)}
         blk = self.block_of()
         choices = [[q for q in range(n) if x[q] == y[p]] for p in range(n)]
         out = []
@@ -302,11 +306,12 @@ class Family:
                       for j in range(len(self.sizes)))
             if S not in gens:
                 continue  # crossing reds
-            ys, sw = gens[S]
+            S, ys, sw = gens[S]     # the stored `S`: the entries of the cache share it
             flat = [p for b in S for p in b]
             pos = {q: i for i, q in enumerate(flat)}
             tu = [pos[pi[p]] for p in range(n)]
             u = bubble_word(tu)
+            u = self.word_pool.setdefault(u, u)
             assert all(blk[k] == blk[k + 1] for k in u), 'u leaves the blocks'
             assert len(u) + len(sw) == inversions(list(pi)), 'u s not reduced'
             assert self._crossable_time(y, u + sw)
@@ -325,7 +330,9 @@ class Family:
         for S, u, ys, sw in self.pairs(y, x):
             ops = cross_ops(u) + cross_ops(sw)
             assert A.end(y, ops) == x and A.end(y, cross_ops(u)) == ys
-            terms = hm.normal_terms(A.normalize({(y, ops): Fraction(1)}), n, self.cert.rational)
+            pool = self.word_pool.setdefault      # the tables share their words and monomials
+            terms = [(pool(e, e), pool(w, w), c) for e, w, c in hm.normal_terms(
+                A.normalize({(y, ops): Fraction(1)}), n, self.cert.rational)]
             top = max(len(t[1]) for t in terms)
             lead = [t for t in terms if len(t[1]) == top]
             assert len(lead) == 1 and top == len(u) + len(sw), ('leading term', y, x, S, u, lead)
@@ -541,10 +548,11 @@ class FamilySolver:
         internal degrees: `[(S, u, degree)]`."""
         cert = self.cert
         key = (y, cert.states[b])
+        pairs = self.fam.pairs(y, cert.states[b])
         if key not in self.degrees:
-            self.degrees[key] = [(S, u, cert.word_degree(y, u + sw))
-                                 for S, u, _, sw in self.fam.pairs(y, cert.states[b])]
-        return [(S, u, d + cert.offset[b] + cert.hdeg[b]) for S, u, d in self.degrees[key]]
+            self.degrees[key] = [cert.word_degree(y, u + sw) for _, u, _, sw in pairs]
+        shift = cert.offset[b] + cert.hdeg[b]
+        return [(S, u, d + shift) for (S, u, _, _), d in zip(pairs, self.degrees[key])]
 
     def block_slice(self, y, hd, deg):
         """Unknowns and solver for `D` on the elements at `y` of homological degree `hd` and
