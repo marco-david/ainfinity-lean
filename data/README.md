@@ -183,6 +183,11 @@ Since commit `6e86d2d` a check evaluates its parts as parallel tasks
 archive of `sl₅` was built again with that code (2026-12-19, three cores): 37 minutes (110
 CPU-minutes), and 28 minutes in place of 59 for the module with the four dense families.
 
+Since commit `90dd683` the checks run as the library is compiled (see "Times of the checks"
+at the end of this file). The archive of `sl₅` was built once more with that code, on three
+cores: 11 minutes (32 CPU-minutes), 10.5 minutes for the module with the four dense
+families, and the same axioms for both theorems.
+
 **To check an archive again.**
 
 ```
@@ -358,8 +363,11 @@ machine with 4 cores of which one was busy, with no `sorry`:
 | Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 11 axioms of `native_decide` | the same three and 14 of `native_decide` |
 
 `exists_projectiveResolution_baseChange` has the same axioms. The archive holds exactly the
-files of that run (compared after packing). This check is **not** part of the build or of
-CI. To check it again:
+files of that run (compared after packing). The same file was run a second time on the same
+day, from an empty folder, with the code of commit `90dd683` (the checks run as the library
+is compiled): the whole run took 13 minutes (35 CPU-minutes, of which the solver 4.6
+minutes), the data files were those of the archive, byte for byte, and the axioms the same.
+This check is **not** part of the build or of CI. To check it again:
 
 ```
 tar -xJf data/d4_omega3_families.tar.xz -C KLRW/Certificate
@@ -434,3 +442,72 @@ lake build KLRW.Certificate.Sl8Omega1.Resolution
 
 with the same remarks as for the first two archives (compiled modules; the unpacked files
 are ignored by git; remove them before `lake exe mk_all`).
+
+## `sl8_omega1_families.tar.xz`: `sl₈` with `ω₁` again, 9 strands in one command
+
+The case of `sl8_omega1.tar.xz`, run on 2026-12-19 from an empty folder with the commands as
+they are now (family witnesses by default; the checks compiled and not specialized, the
+checks of the witnesses as parallel tasks). The case file is the one command
+`klrw_cup_case "A7_w1" in "A7Omega1F" using 3`, followed by `#eval IO.println cert.summary`
+and `#print axioms`. It is the first case with 9 strands that the one command has proved.
+
+| | `sl8_omega1_families.tar.xz` |
+| --- | --- |
+| Case | `sl₈`, `ω₁`, over `ℤ`, at the state `W1 V1 V2 V3 V4 V5 V6 V7 W7` |
+| Size | 1 241 908 bytes |
+| SHA-256 | `42e35afa5f2a33db0ef1c8b28dffb99049a1deb914ff326ff15846d9904d72ec` |
+| Contents | `A7Omega1F.lean` and the folder `A7Omega1F/`: 13 files, 14 MB |
+| `complex.json` | the file of `sl8_omega1.tar.xz`, byte for byte (1024 summands, 7168 components) |
+| `families_NNN.json` | 35 family witnesses in 9 files (12 MB, 35 840 entries), for 181 439 of the 181 440 states |
+| `states_000.json` | the comparison with a Koszul complex at the cup state (0.6 MB) |
+| `reductions.json`, `factorizations.json` | no reductions; the factorization for the check in degree 0 |
+
+**Status of the check.** The build of the case file was run once, in the copy of the
+repository with `precompileModules = true`, with three threads (`LEAN_NUM_THREADS=3`) on a
+machine with 4 cores of which one was busy, with no `sorry`:
+
+| | 2026-12-19, this archive | 2026-12-17, `sl8_omega1.tar.xz` |
+| --- | --- | --- |
+| The complex (`scripts/klrw_complex.py`) | half a minute | half a minute |
+| The solver | 83 seconds (`scripts/klrw_families.py`, 3 processes) | 34 minutes (`scripts/klrw_homotopy.py`, 4 cores) |
+| Whole run | 4.8 minutes (10 CPU-minutes) | 35 minutes of scripts and 28 minutes of Lean |
+| Memory of the largest process | 3.2 GB | 4.6 GB |
+| Data | 14 MB | 126 MB |
+| Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 15 axioms of `native_decide` | the same three and 56 of `native_decide` |
+
+`exists_projectiveResolution_baseChange` has the same axioms. The archive holds exactly the
+files of that run (compared after packing). The Lean code was that of commit `90dd683` with
+the two changes of the commit that added this archive (the rows of `d ≫ d = 0` checked one
+after the other, the paths of two steps of a row computed once). This check is **not** part
+of the build or of CI. To check it again:
+
+```
+tar -xJf data/sl8_omega1_families.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.A7Omega1F
+```
+
+with the same remarks as for the first two archives. The command finds the data and does
+not start the scripts.
+
+## Times of the checks
+
+The times in this file are those of the runs that it describes, with the Lean code of the
+commits named there. Two changes of 2026-12-19 make the same checks faster, and no archive
+was changed by them:
+
+* Since commit `6e86d2d` the check of a witness evaluates its parts as parallel tasks
+  (`KLRW/Certificate/Parallel.lean`), so one module, or the one command of a case, uses all
+  the cores of its Lean process. (That commit did the same for the check of `d ≫ d = 0`,
+  which a later commit of the same day took back: with tasks it was slower in compiled code at
+  10 strands.)
+* Until commit `90dd683` the checks were interpreted, also in the copy of the repository
+  with compiled modules: `native_decide` compiles in the module of the case, and the
+  compiler put copies of the checks, specialized for the ring and the graph of the case,
+  into that module, where code is run by the interpreter. The functions that the commands
+  evaluate are now marked `@[nospecialize]`, and a case runs the compiled code of the
+  library. Measured on `sl5_omega2_families.tar.xz`: 32 CPU-minutes in place of 110.
+
+So a time of a Lean check above that was measured before these commits is too high: by about
+3.5 in CPU time, and by more in elapsed time on a machine with several cores. The times of
+the scripts are not affected. The default build interprets all code of this project and
+takes as long as before.

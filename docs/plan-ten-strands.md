@@ -14,7 +14,8 @@ and is marked as one.
 * **Measured.** The generator of this repository computes the complex of `sl₆ ω₂`: 4273
   summands, 42 373 components, 20 minutes. It also computes the complexes of `D₅ ω₁` (2854
   summands, 15 minutes) and `sl₈ ω₁` (1024 summands, 30 seconds), and Lean has accepted all
-  three as complexes of projective modules (`klrw_certificate`: 24 minutes for `sl₆ ω₂`).
+  three as complexes of projective modules (`klrw_certificate`: 24 minutes for `sl₆ ω₂`;
+  4 minutes with the code of 2026-12-19, §6.2).
   The solver finds a witness at one state of `sl₆ ω₂` in 31 minutes and 4.1 GB, and Lean
   checks it in 41 minutes and 4.7 GB: 60 to 90 times a witness at 8 strands. The number of
   base states (the states that need a witness) is predicted by a count in representation
@@ -23,7 +24,8 @@ and is marked as one.
 * **`sl₈ ω₁` is done, the first case with 9 strands** (§4, §5 items 1 and 2): after two
   changes of the solver, the scripts need 35 minutes and Lean 28 minutes on this machine,
   and Lean proves `exists_projectiveResolution` over `ℤ` and over every commutative ring.
-  The data is in `data/sl8_omega1.tar.xz` (10 MB).
+  The data is in `data/sl8_omega1.tar.xz` (10 MB). With family witnesses the same case is
+  one command and 4.8 minutes (2026-12-19, §6.2; `data/sl8_omega1_families.tar.xz`, 1 MB).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -42,6 +44,13 @@ and is marked as one.
   the three standard ones), and the commands (`klrw_families`; `klrw_resolve` and
   `klrw_cup_case` run the solver of family witnesses when a case has no data). `sl₄ ω₂` is
   proved from 10 family witnesses in the build (`KLRW/Certificate/Sl4Omega2Families.lean`).
+* **The checks were interpreted, and are compiled now (2026-12-19, §6.2).** The commands
+  prove a check by `native_decide`, and the compiler put specialized copies of the checks
+  in the module of each case, where code is interpreted. With `@[nospecialize]` on the six
+  functions that the commands evaluate, and with the parts of a check run as parallel
+  tasks, `sl₅ ω₂` is checked in 11 minutes on three cores (32 CPU-minutes) where it took
+  60 minutes on two (93 CPU-minutes). The times of Lean checks in this document that were
+  measured before are too high by about 3.5 in CPU time.
 * **Both cases with 8 strands are proved from family witnesses (2026-12-19, §6.2).**
   `sl₅ ω₂`: 20 families and 5 comparisons, 23 MB in place of 348 MB (69 MB modulo the
   dots), the solver 20 minutes on two processes in place of 36 on three, the Lean check 93
@@ -149,8 +158,8 @@ Measured at 10 strands (`sl₆ ω₂`):
 | Generator | 4273 summands, 42 373 components, 1183 s, 2.9 GB (2.8 GB of it the table of the next row), a file of 7.3 MB |
 | Solver and generator: start of each process | a table of all `10!` permutations, about 2.8 GB of memory |
 | Solver: one witness | 1835 s, 4.1 GB; a basis of 34 184 elements; 2 012 324 terms; 87 MB of JSON (4.2 MB as `.xz`) |
-| Lean: check of the complex (`klrw_certificate`) | accepted: 1430 s, 3.3 GB, compiled (23 s for `sl₅ ω₂`) |
-| Lean: one witness, compiled | accepted: 2468 s (41 minutes), 4.7 GB |
+| Lean: check of the complex (`klrw_certificate`) | accepted: 1430 s, 3.3 GB, compiled (23 s for `sl₅ ω₂`); 250 s with the code of 2026-12-19 |
+| Lean: one witness, compiled | accepted: 2468 s (41 minutes), 4.7 GB; 1072 s on three threads (2825 CPU-seconds) with the code of 2026-12-19 |
 
 The state of the witness is `V2 V1 V3 V2 V4 V3 V5 V4 W2 W4`, a violated state (all black
 strands to the left of the red ones). I take it as typical, which is an assumption: at 8
@@ -566,24 +575,33 @@ milliseconds each; collecting like terms costs nothing measurable (straightening
 product by itself takes the same time). So the check of a family costs what its images
 have in terms, and these are unevenly spread: in `sl₅ ω₂` the families with blocks `7, 1`
 have 2 terms for each entry, and the six with blocks such as `2, 1, 5` have 12 to 26, up to
-323 in one image. Four of them are one module, which takes 59 of the 60 minutes. (The same
-harness with Mathlib's instance for the adjacency of `SimpleGraph.pathGraph`, in place of
-the scoped instance of `KLRW/Certificate/TypeA.lean`, is 2.5 times slower: the test of
-adjacency is a large part of a straightening step.)
+323 in one image. Four of them are one module, which takes 59 of the 60 minutes. (These
+shares and the milliseconds are of the code that the checks ran until 2026-12-19, which was
+interpreted: see "Interpreted copies of the checks" below. An earlier version of this
+paragraph blamed the instance that decides adjacency in `SimpleGraph.pathGraph` for a
+factor of 2.5; in compiled code the two instances take the same time.)
 
 *What would make the check faster.* (1) Sparser homotopies for the dense families: the
 solver takes the solution that its elimination order gives (unknowns with fewer dots and
-shorter words first), and does not try to shorten it with elements of the kernel. (2) A
-check in block coordinates, as the solver now works: `D(H(a, σ))` is a combination of the
-stored, checked boundaries of the generators in `H(a, σ)`, so only products of two diagrams
-inside the blocks would have to be straightened, and these are short where the images are
-long (blocks of 5 strands at most in the dense families). It needs the images stored as
-block word and shuffle, like the boundaries, and a second soundness proof of the size of the
-first. Neither is done. (3) More cores: done, see the next paragraph.
+shorter words first), and does not try to shorten it with elements of the kernel. Not done.
+(2) A check in block coordinates, as the solver now works: `D(H(a, σ))` is a combination of
+the stored, checked boundaries of the generators in `H(a, σ)`, so only products of two
+diagrams inside the blocks would have to be straightened. Measured on 2026-12-19 from the
+solver's own data, before writing any Lean, and it does not pay: the homotopy has exactly as
+many terms in block coordinates as in the basis that is stored now (1650 and 1650 for a light
+family of `sl₅ ω₂`; 35 478 and 35 478 for the densest), and the number of products to
+straighten is not smaller (for the densest family 441 086 for `D(H)` in place of 326 184, and
+the same 420 672 for the terms `β ; H`). Only the words of the second kind of product would
+be half as long. Since it would also need a second soundness proof of the size of the first,
+this is dropped. (3) More cores: done, see the next paragraph. (4) Compiled code: the largest
+gain, found by accident, see "Interpreted copies of the checks" below. What is left after
+these: (1); a copy of the checks that is compiled *and* specialized for the ring and the graph
+(a factor near 1.5); a faster planner in the normalizer, which takes half of the time of a
+rewriting step; and for the check of `d ≫ d = 0` a table of the components by source (below).
 
 *The parts of a check as tasks (2026-12-19).* The check of a family witness is a conjunction
-over the summands of the complex, and so are the check of a homotopy at a state and the
-check of `d ≫ d = 0`. These conjunctions are now written with
+over the summands of the complex, and so is the check of a homotopy at a state (in full or
+modulo the dots). These conjunctions are now written with
 `KLRW.Certificate.allAsync` (`KLRW/Certificate/Parallel.lean`): the same Boolean as
 `List.all` (a `simp` lemma, so the soundness proofs change by one rewrite), which compiled
 code evaluates with one task for each summand, on as many cores as the Lean process has
@@ -595,10 +613,96 @@ place of 59 for the module with the four densest families, which had been one co
 The CPU time went up from 93 to 110 minutes, which is the price of the shared data and of
 more threads than cores while several modules are checked at once.
 
+*The check of `d ≫ d = 0` stays sequential.* It is a conjunction over the summands too, and
+commit `6e86d2d` gave it tasks as well. That helped where the code is interpreted (the
+certificates of the build with 8 strands took a third less time) and hurt where it is
+compiled: the certificate of `sl₆ ω₂` (10 strands, 2472 summands), which had taken 24
+minutes, had not finished after 60 CPU-minutes. A row of that check reads the list of all
+components of the certificate several times (`cert.outgoing` filters it for each summand, and
+the two-step elements are collected for each target). The certificate is a definition of the
+module of the case, so it is ordinary data on the heap; as soon as tasks share it, its
+reference counts are updated atomically by all threads, and they slow each other down. (A
+harness with the certificate in an imported, compiled module, where it is persistent data
+without reference counts, gains from tasks: 2.5 s in place of 7.5 s for `sl₅ ω₂`.) So the rows
+are checked one after the other again. With compiled, unspecialized checks (next paragraph)
+the certificate of `sl₆ ω₂` then took 10 minutes.
+
+*The row check read the components too often.* For every summand `c` that is reached from
+`a` in two steps, the composite `d ≫ d` from `a` to `c` was collected by filtering the list
+of all components again, once for `a` and once for the target of every component that leaves
+`a`: about 500 passes over 42 373 components for one row of `sl₆ ω₂`. Now the paths of two
+steps from `a` are computed once for the row (`RawCertificate.twoStepPaths`, about 11 passes),
+and the composites and their targets are read off that list. The certificate of `sl₆ ω₂` is
+checked in 250 seconds (4 minutes) on one core, where it took 598 seconds before this change
+and 24 minutes on 2026-12-17. The default build, which interprets the checks, gains as much:
+the certificate of `sl₅ ω₂` (`KLRW/Certificate/Sl5Omega2.lean`) takes 63 seconds, where it
+took 123 with the rows as tasks and about 190 without. What is left is still linear in the
+number of components for each row; a table of the components by source would remove that
+too, and is not built.
+
+*Tasks do not help a witness at a single state at 10 strands.* The stored witness of
+`sl₆ ω₂` (§4) was checked again with all of this: 18 minutes on three threads, and 47
+CPU-minutes, where the interpreted check on one thread had taken 41 minutes. So the elapsed
+time is 2.3 times shorter, but the CPU time is not smaller at all, although the code is
+compiled now: the tasks of this check share the table of straightened basis elements and the
+homotopy, which are data of the module of the witness, and the same atomic reference counts
+that slowed the rows down eat the gain. The family witnesses at 8 strands do not show this
+(32 CPU-minutes on three cores in 11 minutes).
+
+*Interpreted copies of the checks (found 2026-12-19).* A harness that calls the check of a
+family from a compiled module took 19 s for four families of `sl₅ ω₂` whose module took 286 s.
+The reason: a case file proves a check by `native_decide`, which compiles an auxiliary
+definition in the module of the case. The checks are polymorphic in the ring and the graph,
+so the compiler specialized them for the ring and the graph of the case, and the specialized
+copies, of the whole check down to the straightening, belonged to the module of the case,
+where code is run by the interpreter even when every imported module is compiled. So the
+"compiled" checks of 8 strands and more were interpreted. The six functions that the
+commands evaluate (`RawCertificate.check`, `checkStateWitnesses`, `checkFamilyWitnesses`,
+`checkDegreeZero`, `checkStateReductionChain`, `coversAllStates`) are now marked
+`@[nospecialize]`: the case calls the function of the library, as it is compiled. Measured
+with the same data on three cores (a fourth was busy):
+
+| `sl₅ ω₂`, family witnesses | 2026-12-18 | with tasks | with tasks, not specialized |
+|---|---|---|---|
+| whole check | 60 minutes (two cores) | 37 minutes | 11 minutes |
+| CPU time | 93 minutes | 110 minutes | 32 minutes |
+| module of the four densest families | 59 minutes | 28 minutes | 10.5 minutes |
+
+The default build, which interprets all code of this project, takes the same time as before
+(module by module). In compiled code a product is straightened in about 0.2 ms (12 934
+products of a light family in 2.7 s, 48 rewriting steps for each, 4 μs a step, half of it
+in the planner that finds the next step). A copy specialized for the ring and the graph
+*and* compiled would be faster again, by a factor that the harness puts near 1.5; it would
+need a compiled module for each case, or library functions for the common rings and graphs.
+That is not done.
+
+*What this changes in the estimates.* Every time of a "compiled" Lean check in this
+document and in `data/README.md` that was measured before commit `90dd683` is the time of
+interpreted code, and is too high by a factor of about 3.5 in CPU time (more in elapsed time,
+with the tasks). That includes the 7 ms per composite at 10 strands of §2 and the estimates
+for 10 strands and for type `E` that are derived from it.
+
+*At 9 strands the family witnesses make the case a matter of minutes (2026-12-19).*
+`sl₈ ω₁` has 35 families, one block of states each because no colour is repeated, which
+cover all 181 440 states but the cup state. The solver takes 83 seconds on three processes
+(34 minutes for the witnesses at 255 base states before), the data is 14 MB (126 MB), and
+the one command `klrw_cup_case "A7_w1" in "A7Omega1F" using 3` proves both theorems from an
+empty folder in 4.8 minutes, in the copy with compiled modules
+(`data/sl8_omega1_families.tar.xz`).
+
+*At 10 strands with repeated colours the solver is the obstacle (2026-12-19).* For `sl₆ ω₂`
+the covering has 37 families for 226 786 of the 226 800 states (14 are in the cup class),
+with 358 932 rows in all. The first family (blocks of 9 and 1 strands, 22 680 states) was
+given to the solver alone: it had not finished after 2 hours and 13 minutes on one core,
+with 2 GB of memory, when the machine was restarted. Its linear systems have up to 15 886
+unknowns (341 slices with more than 2000), and they are solved in exact arithmetic in
+Python. So the family witnesses of the cases with 10 strands and repeated colours need a
+solver in compiled code, or a larger machine and patience; the format and the check are
+ready for them.
+
 *What is not built.* The family witnesses are stored in full, not modulo dots ("Both
 together" above). `--family-time-limit` lets the solver give up on a family, whose states
-then get single witnesses. The check looks an entry up by a linear search (see above). The
-solver has not been run at 10 strands.
+then get single witnesses. The check looks an entry up by a linear search (see above).
 
 ## 7. Type E, and the smallest certificate
 

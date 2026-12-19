@@ -25,10 +25,10 @@ ring with a homomorphism from that ring, so in all cases over every commutative 
 (`KLRW.Certificate.RawCertificate.exists_projectiveResolution` and
 `…exists_projectiveResolution_baseChange`) use only the three standard axioms; a case evaluates
 its finite checks with `native_decide`, once. A case can be one Lean command (§9.1): for a
-minuscule fundamental weight of type `A` or `D` with at most 8 strands,
+minuscule fundamental weight of type `A` or `D` with at most 9 strands,
 `klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else (run
-for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and once at 8
-strands, for `so₈ ω₃`, with compiled modules). All three minuscule weights of `D₄` are
+for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and with compiled
+modules at 8 strands, for `so₈ ω₃`, and at 9, for `sl₈ ω₁`). All three minuscule weights of `D₄` are
 checked (§5.5).
 What is still open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
@@ -609,14 +609,39 @@ compiled modules and three threads: both theorems for `so₈ ω₃` in 25 minute
 CPU-minutes) in place of 85, of which the solver takes 4.4 minutes in place of 28, with 12 MB
 of data in place of 262 MB (18 family witnesses and 2 comparisons) and 11 axioms of
 `native_decide`. The complex is the same file. The data is in
-`data/d4_omega3_families.tar.xz`.
+`data/d4_omega3_families.tar.xz`. Run again after the next change (the checks no longer
+interpreted, below): 13 minutes (35 CPU-minutes), with the same data files.
 
-*The checks use all cores (added 2026-12-19).* The checks of a certificate are conjunctions
-over the summands of the complex, written with `KLRW.Certificate.allAsync`
+*At 9 strands (tested 2026-12-19).* `klrw_cup_case "A7_w1" in "A7Omega1F" using 3` with an
+empty folder, in the copy with compiled modules and three threads: both theorems for
+`sl₈ ω₁` (1024 summands, 181 440 states) in 4.8 minutes (10 CPU-minutes), of which the solver
+takes 83 seconds, with 14 MB of data (35 family witnesses, which cover all states but the cup
+state, and one comparison) and 15 axioms of `native_decide`. On 2026-12-17 the same case
+took 35 minutes of scripts and 28 minutes of Lean, set up by hand, with 126 MB of data. No
+colour is repeated in this case, so every family is one block of states and its witness is
+small; the cases with 10 strands and repeated colours are not of this kind
+(`docs/plan-ten-strands.md`, §6.2). The data is in `data/sl8_omega1_families.tar.xz`.
+
+*The checks of the witnesses use all cores (added 2026-12-19).* The check of a witness is a
+conjunction over the summands of the complex, written with `KLRW.Certificate.allAsync`
 (`KLRW/Certificate/Parallel.lean`): as a term `List.all`, evaluated by compiled code with
 one task for each summand. So the one command needs no cutting of the data into modules to
 use the machine (the comparison above, "one module per witness is about twice as fast as
 the one command", was made before this). `LEAN_NUM_THREADS` sets the number of threads.
+The check of `d ≫ d = 0` runs on one core: with tasks it was slower in compiled code at 10
+strands, because its rows all read the whole certificate (`docs/plan-ten-strands.md`, §6.2).
+
+*The checks run compiled code (fixed 2026-12-19).* Until commit `90dd683` they did not, even
+in the copy of the repository with compiled modules: `native_decide` compiles an auxiliary
+definition in the module of the case, the compiler specialized the checks for the ring and
+the graph of the case, and the specialized copies were part of that module, where code is
+interpreted. The six functions that the commands evaluate are now `@[nospecialize]`
+(`RawCertificate.check`, `checkStateWitnesses`, `checkFamilyWitnesses`, `checkDegreeZero`,
+`checkStateReductionChain`, `coversAllStates`), so a case calls the library as it is
+compiled. `sl₅ ω₂` from family witnesses: 32 CPU-minutes in place of 110, 11 minutes on
+three cores (`docs/plan-ten-strands.md`, §6.2). The times of Lean checks in this document
+that were measured before are too high by about 3.5 in CPU time. Without compiled modules
+(the default build) nothing changes: all code of the project is interpreted there.
 
 *Reading the complex (added 2026-12-18).* A certificate is a term, so a case file can print
 the resolution that it proves (`KLRW/Certificate/Display.lean`):
@@ -628,8 +653,9 @@ The limits are those of the scripts: the fast method of the generator needs ever
 most twice and at most 250000 arrangements of the strands (all cases with at most 9 strands
 are within both; otherwise the generator uses its general method, §9.7, which is slow), and
 the time
-of the solver, which for 8 strands is half an hour, and of the checks, which for 8 strands
-need compiled modules (§5.5). The statement of such a case is written by Lean code that
+of the solver (1.5 to 20 minutes for the cases with 8 and 9 strands above, with family
+witnesses) and of the checks, which from 8 strands on need compiled modules (§5.5). The
+statement of such a case is written by Lean code that
 nothing checks (`cupStrands?`, `ExportCase.text?`), so it should be read: `Sl2Omega1.lean`
 states its structure and its state again after the command.
 
@@ -734,7 +760,8 @@ a third archive.
    of the diagram of type `A`; only some of them are in the build or stored (§5.5).
    `sl₈ ω₁` (9 strands, 181 440 states) was checked on 2026-12-17, after two changes of the
    solver: 35 minutes for the scripts and 28 for Lean, data in `data/sl8_omega1.tar.xz`
-   (`data/README.md`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
+   (`data/README.md`); and again on 2026-12-19 by the one command with family witnesses, in
+   4.8 minutes (§9.1, `data/sl8_omega1_families.tar.xz`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
    strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
    4 989 600); the method state by state does not reach the cases with 10 strands or more
    on one machine in a day (§7, question 5). What these cases would take, with measurements

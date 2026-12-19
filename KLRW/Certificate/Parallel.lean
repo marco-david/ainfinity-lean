@@ -9,9 +9,9 @@ public import Mathlib.Data.List.Basic
 
 /-! # Checks whose parts are evaluated as parallel tasks
 
-The checks of a certificate are conjunctions of many independent Boolean checks: one for every
-summand of the complex, for every row of `d ≫ d = 0`, for every generator of a witness. When such
-a check is evaluated by compiled code (`native_decide`), its parts can run on several cores.
+The checks of the witnesses of exactness are conjunctions of many independent Boolean checks: one
+for every summand of the complex. When such a check is evaluated by compiled code
+(`native_decide`), its parts can run on several cores.
 
 `KLRW.Certificate.allAsync l p` is the Boolean `l.all p`, written so that compiled code computes
 every value `p a` as a task of its own (`Task.spawn`) and then waits for the results. For the
@@ -21,6 +21,11 @@ the kernel can still evaluate a check written with it. Nothing new is trusted: a
 
 Mathlib's `List.mapAsyncChunked` is the same idea for `List.map`; it has no lemma that relates it
 to `List.map`, which the soundness proofs of the checks need.
+
+Tasks pay off when a part does work of its own, as the straightening of the products of a
+witness. They do not when the parts mostly read shared data: the reference counts of data that
+several threads share are updated atomically, and the threads wait for each other. For this
+reason the rows of `d ≫ d = 0` (`checkRows`) are checked one after the other.
 -/
 
 @[expose] public section

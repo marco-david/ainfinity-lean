@@ -136,21 +136,36 @@ def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numR
       (normalize θ P fuel (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
   | _, _ => false
 
+/-- The paths of two steps of the differential that start at the summand `a`: the pairs of a
+component `x` with source `a` and a component `y` with source `x.tgt`. -/
+def RawCertificate.twoStepPaths (cert : RawCertificate S V numRed) (a : ℕ) :
+    List (RawComponent S V numRed × RawComponent S V numRed) :=
+  (cert.outgoing a).flatMap fun x => (cert.outgoing x.tgt).map fun y => (x, y)
+
 /-- The composite `d ≫ d` from the summand `a` to the summand `c`: the sum of `x ; y` over all
 components `x` with source `a` and `y` with source `x.tgt` and target `c`. -/
 def RawCertificate.twoStep (cert : RawCertificate S V numRed) (a c : ℕ) : RawElt S V numRed :=
-  (cert.outgoing a).flatMap fun x =>
-    ((cert.outgoing x.tgt).filter fun y => y.tgt = c).flatMap fun y => x.elt.comp y.elt
+  ((cert.twoStepPaths a).filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt
 
 /-- The summands reachable from `a` in two steps of the differential, without repeats. For every
 other `c`, `cert.twoStep a c` is the empty sum. -/
 def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) : List ℕ :=
-  ((cert.outgoing a).flatMap fun x => (cert.outgoing x.tgt).map (·.tgt)).dedup
+  ((cert.twoStepPaths a).map (·.2.tgt)).dedup
 
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
-`cert.twoStep a c` straightens to zero. -/
+`cert.twoStep a c` straightens to zero. The paths of two steps from `a` are computed once for
+the row, not once for every `c`: finding them reads all components of the certificate. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
-  (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).isZero
+  let paths := cert.twoStepPaths a
+  ((paths.map (·.2.tgt)).dedup).all fun c => (normalize θ P fuel
+    ((paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)).isZero
+
+omit [Fintype V] in
+/-- The check of the row `a` in terms of `twoStepTargets` and `twoStep`. -/
+lemma checkRow_eq (cert : RawCertificate S V numRed) (a : ℕ) :
+    checkRow θ P fuel cert a =
+      (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).isZero :=
+  rfl
 
 /-- The check of all summands. -/
 def checkSummands (cert : RawCertificate S V numRed) : Bool :=
@@ -160,10 +175,11 @@ def checkSummands (cert : RawCertificate S V numRed) : Bool :=
 def checkComponents (cert : RawCertificate S V numRed) : Bool :=
   cert.components.all (checkComponent θ P fuel cert)
 
-/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. Compiled code checks the
-rows as parallel tasks (`allAsync`). -/
+/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. The rows are checked one
+after the other, not as parallel tasks (`allAsync`): a row reads all components of the
+certificate several times, and threads that share the certificate slow each other down. -/
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
-  allAsync (List.range' lo n) (checkRow θ P fuel cert)
+  (List.range' lo n).all (checkRow θ P fuel cert)
 
 omit [Fintype V] in
 /-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/

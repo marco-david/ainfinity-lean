@@ -109,12 +109,20 @@ variable [DecidableEq V] [CommRing S]
 two steps. -/
 lemma RawCertificate.twoStep_eq_nil {cert : RawCertificate S V numRed} {a c : ℕ}
     (hc : c ∉ cert.twoStepTargets a) : cert.twoStep a c = [] := by
-  simp only [RawCertificate.twoStepTargets, List.mem_dedup, List.mem_flatMap, List.mem_map,
-    not_exists, not_and] at hc
+  simp only [RawCertificate.twoStepTargets, List.mem_dedup, List.mem_map, not_exists,
+    not_and] at hc
   simp only [RawCertificate.twoStep, List.flatMap_eq_nil_iff, List.mem_filter,
     decide_eq_true_eq, and_imp]
-  intro x hx y hy hyc
-  exact absurd hyc (hc x hx y hy)
+  intro p hp hpc
+  exact absurd hpc (hc p hp)
+
+/-- The composite `d ≫ d` from `a` to `c` as a sum over the components `x` leaving `a` and the
+components `y` from the target of `x` to `c`. -/
+lemma RawCertificate.twoStep_eq_flatMap (cert : RawCertificate S V numRed) (a c : ℕ) :
+    cert.twoStep a c = (cert.outgoing a).flatMap fun x =>
+      ((cert.outgoing x.tgt).filter fun y => y.tgt = c).flatMap fun y => x.elt.comp y.elt := by
+  simp [RawCertificate.twoStep, RawCertificate.twoStepPaths, List.filter_flatMap,
+    List.filter_map, List.flatMap_assoc, List.flatMap_map, Function.comp_def]
 
 end Entries
 
@@ -137,7 +145,7 @@ entry of the differential from the target of `x` to `c`, after `x`. -/
 lemma RawCertificate.interp_twoStep (cert : RawCertificate S V numRed) (a c : ℕ) :
     RawElt.interp θ P (cert.twoStep a c) = ((cert.outgoing a).map fun x =>
       RawElt.interp θ P (cert.dElt x.tgt c) * RawElt.interp θ P x.elt).sum := by
-  simp only [RawCertificate.twoStep, RawElt.interp_flatMap, RawElt.interp_comp,
+  simp only [RawCertificate.twoStep_eq_flatMap, RawElt.interp_flatMap, RawElt.interp_comp,
     RawCertificate.interp_dElt, List.sum_map_mul_right]
 
 /-- The sum over `b < n` of the products of the entries from `a` to `b` and from `b` to `c` is
@@ -267,6 +275,7 @@ variable {cert : RawCertificate S V numRed}
 /-- A checked row `a` gives `d ≫ d = 0` from `a` to every `c`. -/
 theorem interp_twoStep_eq_zero {a : ℕ} (h : checkRow θ P fuel cert a = true) (c : ℕ) :
     RawElt.interp θ P (cert.twoStep a c) = 0 := by
+  rw [checkRow_eq] at h
   by_cases hc : c ∈ cert.twoStepTargets a
   · exact interp_eq_zero_of_isZero_normalize θ (List.all_eq_true.1 h c hc)
   · rw [RawCertificate.twoStep_eq_nil hc, RawElt.interp_nil]
@@ -274,7 +283,7 @@ theorem interp_twoStep_eq_zero {a : ℕ} (h : checkRow θ P fuel cert a = true) 
 omit [Fintype V] in
 lemma checkRow_of_checkRows {lo n a : ℕ} (h : checkRows θ P fuel cert lo n = true)
     (ha₁ : lo ≤ a) (ha₂ : a < lo + n) : checkRow θ P fuel cert a = true :=
-  allAsync_eq_true.1 h a (List.mem_range'_1.2 ⟨ha₁, ha₂⟩)
+  List.all_eq_true.1 h a (List.mem_range'_1.2 ⟨ha₁, ha₂⟩)
 
 end Row
 
