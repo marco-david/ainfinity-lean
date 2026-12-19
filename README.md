@@ -25,6 +25,12 @@ exported by `klrw_project`, which the build reads and checks, and, compressed an
 the build, the witnesses of exactness for $$\mathfrak{sl}_5$$, $$\omega_2$$ and for
 $$\mathfrak{so}_8$$, $$\omega_1$$ with the Lean modules that check them.
 
+`lakefile.compiled.toml` is a second Lake configuration of the same package, which the default
+build and CI do not read. With it, `lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase`
+builds the library `KLRW` with its modules compiled to native code, in a build directory of
+its own (`.lake/build-compiled`), so that the checks of a large case run compiled code
+(see [`data/README.md`](data/README.md), "Compiled checks").
+
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for
 every pull request and for `master`, by the build script of `docgen-action`, which generates a
 `docbuild/` project depending on `doc-gen4` at the tag of the current Lean toolchain; the

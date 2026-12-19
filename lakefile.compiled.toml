@@ -1,0 +1,49 @@
+# The same package as `lakefile.toml`, with the modules of the library `KLRW` also compiled to
+# native code and loaded by Lean (`precompileModules`), in a build directory of its own. The
+# checks of `KLRW/Certificate/` are proved by `native_decide`, which runs the code of imported
+# modules as it finds it: interpreted in the default build, and compiled in this one, where a
+# check takes a small fraction of the time. Use it for a large case:
+#
+#     lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase
+#
+# The default build and CI do not read this file. Keep the options and the dependencies below
+# the same as in `lakefile.toml`.
+name = "ainfinity"
+buildDir = ".lake/build-compiled"
+defaultTargets = ["Util", "ComputableCochainComplex", "AInfinity", "KLRW"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "checkdecls"
+git = "https://github.com/PatrickMassot/checkdecls.git"
+
+# No `rev`: the pinned release is recorded in `lake-manifest.json`, and the `Update Mathlib`
+# workflow pins the next one there (see AGENTS.md, "Lean and Mathlib version").
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+# General-purpose utilities (LaTeX rendering of terms via `#texify`).
+[[lean_lib]]
+name = "Util"
+
+# Computable categorical constructions: biproducts, additive completion,
+# and bounded cochain complexes.
+[[lean_lib]]
+name = "ComputableCochainComplex"
+
+# A∞-categories, functors, and the Stasheff identities.
+[[lean_lib]]
+name = "AInfinity"
+
+# The KLRW algebra and category, and the computable one-black-strand special case with the
+# braiding action on its objects.
+[[lean_lib]]
+name = "KLRW"
+precompileModules = true

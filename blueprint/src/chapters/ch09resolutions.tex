@@ -811,7 +811,9 @@ have been computed and pass the checks of this chapter, which gives a projective
 the same form as Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. These checks
 are not part of the build: the data is several hundred MB, and the checks were run in a copy of
 the project in which the code of the checks is compiled (with the Lake option
-\texttt{precompileModules}); without it they would take several hours (an estimate: this
+\texttt{precompileModules}, which the file \texttt{lakefile.compiled.toml} of the repository
+now sets, in a build directory of its own); without it they would take several hours (an
+estimate: this
 was not run). The data and the modules that
 check it are stored compressed in the repository (\texttt{data/README.md} has the commands and
 the numbers).

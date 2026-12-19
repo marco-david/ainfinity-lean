@@ -459,16 +459,20 @@ class Certificate:
 
 class IntSolver:
     """Column echelon form `L = A U` (U unimodular) of a sparse integer matrix given by columns
-    (dicts row -> int), by integer column operations.  Solves `A x = b` over Z (or Q)."""
+    (dicts row -> int), by integer column operations.  Solves `A x = b` over Z (or Q).
+
+    `occ[r]` is the set of the columns of `L` that are not pivot columns yet and have a nonzero
+    entry in the row `r`, so that the columns to treat at a row are found without a pass over
+    all columns."""
 
     def __init__(self, cols):
         self.L = [dict(c) for c in cols]
         self.U = [{j: 1} for j in range(len(cols))]
         rows = sorted({r for c in cols for r in c})
-        active = set(range(len(cols)))
+        self._index()
         self.pivots = []
         for r in rows:
-            cand = [j for j in active if self.L[j].get(r)]
+            cand = sorted(self.occ.get(r, ()))
             while len(cand) > 1:
                 p = min(cand, key=lambda j: abs(self.L[j][r]))
                 for q in cand:
@@ -476,20 +480,48 @@ class IntSolver:
                         self._sub(q, p, self.L[q][r] // self.L[p][r])
                 cand = [j for j in cand if self.L[j].get(r)]
             if cand:
-                self.pivots.append((r, cand[0]))
-                active.discard(cand[0])
+                self._pivot(r, cand[0])
         self.rank = len(self.pivots)
+        del self.occ
+
+    def _index(self):
+        """Build `occ` from `L`."""
+        self.occ = occ = {}
+        for j, c in enumerate(self.L):
+            for r, v in c.items():
+                if v:
+                    occ.setdefault(r, set()).add(j)
+
+    def _pivot(self, r, p):
+        """Record the pivot of the row `r` in the column `p`, which leaves `occ`."""
+        self.pivots.append((r, p))
+        occ = self.occ
+        for r2, v in self.L[p].items():
+            if v:
+                occ[r2].discard(p)
 
     def _sub(self, q, p, k):
         """column q -= k * column p (in L and U)."""
-        for M in (self.L, self.U):
-            cq = M[q]
-            for r, v in M[p].items():
-                nv = cq.get(r, 0) - k * v
-                if nv:
-                    cq[r] = nv
-                else:
-                    cq.pop(r, None)
+        cq, occ = self.L[q], self.occ
+        for r, v in self.L[p].items():
+            old = cq.get(r, 0)
+            nv = old - k * v
+            if nv:
+                cq[r] = nv
+                if not old:
+                    occ.setdefault(r, set()).add(q)
+            elif old:
+                del cq[r]
+                occ[r].discard(q)
+            else:
+                cq.pop(r, None)
+        cq = self.U[q]
+        for r, v in self.U[p].items():
+            nv = cq.get(r, 0) - k * v
+            if nv:
+                cq[r] = nv
+            else:
+                cq.pop(r, None)
 
     def kernel(self):
         """A basis of the lattice of integer solutions of `A x = 0`: the columns of `U` at the
@@ -552,10 +584,10 @@ class RatSolver(IntSolver):
         self.L = [dict(c) for c in cols]
         self.U = [{j: 1} for j in range(len(cols))]
         rows = sorted({r for c in cols for r in c})
-        active = set(range(len(cols)))
+        self._index()
         self.pivots = []
         for r in rows:
-            cand = [j for j in active if self.L[j].get(r)]
+            cand = sorted(self.occ.get(r, ()))
             if not cand:
                 continue
             # prefer a pivot +-1, then a short column (fewer fractions, less fill-in)
@@ -563,20 +595,32 @@ class RatSolver(IntSolver):
             for q in cand:
                 if q != p:
                     self._sub(q, p, qdiv(self.L[q][r], self.L[p][r]))
-            self.pivots.append((r, p))
-            active.discard(p)
+            self._pivot(r, p)
         self.rank = len(self.pivots)
+        del self.occ
 
     def _sub(self, q, p, k):
         """column q -= k * column p (in L and U)."""
-        for M in (self.L, self.U):
-            cq = M[q]
-            for r, v in M[p].items():
-                nv = cq.get(r, 0) - k * v
-                if nv:
-                    cq[r] = exact(nv) if type(nv) is Fraction else nv
-                else:
-                    cq.pop(r, None)
+        cq, occ = self.L[q], self.occ
+        for r, v in self.L[p].items():
+            old = cq.get(r, 0)
+            nv = old - k * v
+            if nv:
+                cq[r] = exact(nv) if type(nv) is Fraction else nv
+                if not old:
+                    occ.setdefault(r, set()).add(q)
+            elif old:
+                del cq[r]
+                occ[r].discard(q)
+            else:
+                cq.pop(r, None)
+        cq = self.U[q]
+        for r, v in self.U[p].items():
+            nv = cq.get(r, 0) - k * v
+            if nv:
+                cq[r] = exact(nv) if type(nv) is Fraction else nv
+            else:
+                cq.pop(r, None)
 
     def coords(self, b, rational=True):
         """`{pivot column: value}` with `b` the combination of the pivot columns of `L`, or

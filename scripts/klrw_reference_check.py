@@ -19,6 +19,7 @@ class Alg:
         self.red = red_labels     # list of dict colour -> n
         self.r, self.t, self.u = r, t, u
         self.steps = 0
+        self.reds = {}            # state -> positions of its red strands (for `plan`)
 
     def is_adj(self, i, j):
         return frozenset((i, j)) in self.adj
@@ -116,17 +117,33 @@ class Alg:
     def plan(self, src, ops):
         """Return a list of (index, length, rule) to apply successively to the main term,
         or None if the word is in normal form."""
-        st = src
-        for j, op in enumerate(ops):
-            if op[0] == 'd' and st[op[1]][0] == 'r':
-                return [(j, 1, 'dot_on_red')]
-            if op[0] == 'c' and st[op[1]][0] == 'r' and st[op[1] + 1][0] == 'r':
-                return [(j, 1, 'cross_two_red')]
-            st = self.after(st, op)
-        for j in range(len(ops) - 1):
-            if ops[j][0] == 'c' and ops[j + 1][0] == 'd':
-                return [(j, 2, 'dot_back')]
-        nd = sum(1 for op in ops if op[0] == 'd')
+        # Only the positions of the red strands are followed through the word: this function
+        # runs once for every rewriting step.
+        reds = self.reds.get(src)
+        if reds is None:
+            reds = self.reds[src] = frozenset(p for p, s in enumerate(src) if s[0] == 'r')
+        if reds:
+            reds = set(reds)
+            for j, (kind, p) in enumerate(ops):
+                if kind == 'd':
+                    if p in reds:
+                        return [(j, 1, 'dot_on_red')]
+                elif p in reds:
+                    if p + 1 in reds:
+                        return [(j, 1, 'cross_two_red')]
+                    reds.discard(p)
+                    reds.add(p + 1)
+                elif p + 1 in reds:
+                    reds.discard(p + 1)
+                    reds.add(p)
+        n = len(ops)
+        nd = 0
+        while nd < n and ops[nd][0] == 'd':
+            nd += 1
+        # the first dot after a crossing, if any, follows a crossing immediately
+        for j in range(nd + 1, n):
+            if ops[j][0] == 'd':
+                return [(j - 1, 2, 'dot_back')]
         for j in range(nd - 1):
             if ops[j][1] > ops[j + 1][1]:
                 return [(j, 2, 'dot_dot')]
@@ -160,7 +177,16 @@ class Alg:
                 continue
             alive = True
             for (j, ln, name) in steps:
-                st = self.state_before(src, ops, j)
+                if name == 'dot_on_red' or name == 'cross_two_red':
+                    self.steps += 1       # the term is zero; `plan` has looked at the strands
+                    alive = False
+                    break
+                # the state is needed where the rule depends on the strands only
+                if name == 'bigon' or name == 'braid' or (
+                        name == 'dot_back' and ops[j][1] <= ops[j + 1][1] <= ops[j][1] + 1):
+                    st = self.state_before(src, ops, j)
+                else:
+                    st = None
                 res = self.rule(name, st, ops[j:j + ln])
                 if not res:
                     alive = False

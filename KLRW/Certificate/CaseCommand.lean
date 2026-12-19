@@ -398,7 +398,8 @@ imports that `klrw_case?` names. The script `klrw_complex.py` has a fast method 
 states in which every colour occurs at most twice and the strands have at most 250000
 arrangements, or 2000000 if no colour is repeated (all cases with at most 9 strands, and
 `sl₉ ω₁`, `sl₆ ω₂` and `D₅ ω₁` with 10), and `klrw_resolve` takes minutes up to 9 strands with
-compiled modules, and much longer without them from 8 strands on. For any other case,
+compiled modules (`lake -f lakefile.compiled.toml build`), and much longer without them from 8
+strands on. For any other case,
 such as `sl₆` with `ω₃` or the cases of type `E`, the script uses its general method, which is
 slow and does not finish for a large case (see `klrw_complex`). The command says so under the
 suggested text (`ExportCase.generalMethodReason?`): read the text then as the statement of

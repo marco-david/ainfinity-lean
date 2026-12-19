@@ -437,7 +437,12 @@ identification with `cupModule` once F5 lands, and the rest of §9.3.
    and no CI job for it. So that the data is not lost, it is stored compressed in the
    repository, `data/sl5_omega2.tar.xz` (22 MB, with the generated Lean modules); nothing in
    the build reads it. It can also be regenerated with the command of §5.5.
-3. **Compiled checks.** Should `KLRW` use `precompileModules = true` (checks 4 times faster:
+3. **Compiled checks.** *Since 2026-12-19 there is a way that changes nothing for the
+   default build:* `lakefile.compiled.toml`, the same package with `precompileModules = true`
+   for `KLRW` and its own build directory; `lake -f lakefile.compiled.toml build MyCase` runs
+   a case with compiled checks (`data/README.md`, "Compiled checks"; first build 14 minutes).
+   The question as it was put: should `KLRW` use `precompileModules = true` (checks 4 times
+   faster:
    33 seconds per witness at 8 strands, 86 CPU-minutes for all of `sl₅ ω₂` (measured) instead
    of about 5.5 CPU-hours (estimated); 32 CPU-minutes of C compilation of Mathlib per machine
    and per CI run without a cache)? The

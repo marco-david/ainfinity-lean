@@ -94,9 +94,9 @@ tar -xJf data/sl5_omega2.tar.xz -C KLRW/Certificate
 lake build KLRW.Certificate.Sl5Omega2.Resolution
 ```
 
-(and the same with `d4_omega1` and `D4Omega1`). For the compiled check, first add
-`precompileModules = true` to the `[[lean_lib]]` entry of `KLRW` in `lakefile.toml`; Lake then
-compiles the C code of all of Mathlib once (32 CPU-minutes). The unpacked files are ignored by
+(and the same with `d4_omega1` and `D4Omega1`). For the compiled check, write
+`lake -f lakefile.compiled.toml build` in place of `lake build` (see "Compiled checks"
+below); Lake then compiles the C code of all of Mathlib once. The unpacked files are ignored by
 git (`.gitignore`). Remove them before running `lake exe mk_all`, which would otherwise add
 the modules to `KLRW.lean` and so to the default build. If the commands of
 `KLRW/Certificate/Command.lean` have changed since, write the Lean modules again from the data:
@@ -530,6 +530,31 @@ lake build KLRW.Certificate.A8Omega1G
 
 with the same remarks as for the first two archives. The command finds the data and does
 not start the scripts.
+
+## Compiled checks
+
+The checks are proved by `native_decide`, which runs the code of the imported modules as it
+finds it. The default build has no native code for the modules of this project, so there
+the checks are interpreted; that is fine up to 7 strands and slow from 8 on. The file
+`lakefile.compiled.toml` at the root of the repository is the same package with
+`precompileModules = true` for the library `KLRW` and a build directory of its own,
+`.lake/build-compiled`, so it does not disturb the default build, and CI does not read it:
+
+```
+lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase
+```
+
+The first such build compiles the C code of Mathlib (which `lake exe cache get` has
+downloaded) and the modules of this project. Measured on 2026-12-19, after a default build,
+on 4 cores: 14 minutes (35 CPU-minutes), 7 GB of memory at the peak, 0.5 GB more in the
+build directory of Mathlib and 0.6 GB in `.lake/build-compiled`. After that, with three
+threads, `klrw_cup_case "A7_w1" in "A7Omega1F" using 3` from an empty folder took 3.4
+minutes (6.8 CPU-minutes) in the main checkout and wrote, byte for byte, the files of
+`sl8_omega1_families.tar.xz`.
+
+The runs that this file describes as made "in the copy of the repository with
+`precompileModules = true`" were made before this file existed, in a clone with that line
+added to `lakefile.toml`; the two are the same configuration.
 
 ## Times of the checks
 

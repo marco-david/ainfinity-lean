@@ -81,7 +81,10 @@ command counted in the file).
 
 **The checks are evaluated in compiled code** (`native_decide`): every theorem that these
 commands prove, and every declaration that depends on one, depends on an axiom that
-`native_decide` adds for it, that is, on the correctness of the Lean compiler.
+`native_decide` adds for it, that is, on the correctness of the Lean compiler. In the default
+build the code of the checks is interpreted, which is slow from 8 strands on; the build of
+`lake -f lakefile.compiled.toml build` compiles the modules of `KLRW` to native code, and the
+same commands then run it (`data/README.md`, "Compiled checks").
 
 ## Imports
 
