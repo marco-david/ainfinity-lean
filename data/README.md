@@ -116,6 +116,78 @@ two cores (92 CPU-minutes). On 20 of the states, checked in the three forms in o
 form with boundaries took 0.88 times the time of the full form and the form without them 1.6
 times. The form without boundaries was not run on all states of this case.
 
+## `sl5_omega2_families.tar.xz`, `d4_omega1_computed_families.tar.xz`: family witnesses
+
+The same two statements over `ℤ`, for the same complexes, from the other kind of data: one
+contracting homotopy for each *family* of states (`KLRW/Certificate/Family.lean`,
+`docs/plan-ten-strands.md`, §6.2), and a comparison with a Koszul complex at each state of the
+cup class. There are no reductions. This is the data that `klrw_resolve` and `klrw_cup_case`
+compute when a case has none.
+
+| | `sl5_omega2_families.tar.xz` | `d4_omega1_computed_families.tar.xz` |
+| --- | --- | --- |
+| Case | `sl₅`, `ω₂`, over `ℤ` | `so₈` (type `D₄`), `ω₁`, over `ℤ` |
+| Certificate (in the build) | `KLRW.Certificate.Sl5Omega2.check_cert`, from `data/kosz26_A4_w2.json` | `KLRW.Certificate.D4Omega1Computed.check_cert`, from `KLRW/Certificate/D4Omega1Computed/complex.json` |
+| Size | 2 033 504 bytes | 1 058 120 bytes |
+| SHA-256 | `a0613788ba377700937bcad684daadd87b39c4a23b790cdc3a44e253bbe8f028` | `d65f2a428707bbadc459132a2b981f067803598d896dbd4aa464e03ce5d5f8b2` |
+| Contents | folder `Sl5Omega2Families/`, 15 files, 23 MB | folder `D4Omega1ComputedFamilies/`, 15 files, 12 MB |
+| `families_NNN.json` | 20 family witnesses in 5 files (13 MB), for 5035 of the 5040 states | 18 family witnesses in 5 files (8 MB), for 5038 of the 5040 states |
+| `states_000.json` | comparisons with a Koszul complex at the 5 states of the cup class (10 MB) | comparisons at the 2 states of the cup class (5 MB) |
+| `reductions.json`, `factorizations.json` | no reductions; the factorizations for the check in degree 0 | the same |
+| `FamiliesNNN.lean`, `States000.lean`, `Resolution.lean` | generated modules `KLRW.Certificate.Sl5Omega2Families.*` | generated modules `KLRW.Certificate.D4Omega1ComputedFamilies.*` |
+
+The results are `KLRW.Certificate.Sl5Omega2Families.exists_projectiveResolution` and
+`KLRW.Certificate.D4Omega1ComputedFamilies.exists_projectiveResolution`, each the statement
+of the archive above for the same certificate, and `exists_projectiveResolution_baseChange`.
+
+The data is the output of `scripts/klrw_families.py` (2026-12-18 and 2026-12-19, two
+processes on this machine: 20 minutes for `sl₅`, 6 minutes for `D₄`):
+
+```
+python3 -I scripts/klrw_families.py data/kosz26_A4_w2.json --jobs 2 \
+  --json-dir KLRW/Certificate/Sl5Omega2Families \
+  --lean-prefix KLRW.Certificate.Sl5Omega2Families --lean-cert KLRW.Certificate.Sl5Omega2 \
+  --lean-title '`sl₅`, `ω₂`' --lean-vertices 4
+python3 -I scripts/klrw_families.py KLRW/Certificate/D4Omega1Computed/complex.json --jobs 2 \
+  --json-dir KLRW/Certificate/D4Omega1ComputedFamilies \
+  --lean-prefix KLRW.Certificate.D4Omega1ComputedFamilies \
+  --lean-cert KLRW.Certificate.D4Omega1Computed --lean-title '`so₈`, `ω₁`' --lean-vertices 4
+```
+
+(The modules of the archives were written afterwards, with `--modules-only`, from the data
+files of these runs.)
+
+**Status of the check.** Both archives were built once (2026-12-19, Lean code of commit
+`f44a084`), in the copy of the repository with `precompileModules = true`, on two cores:
+
+| | `sl₅`, `ω₂` | `so₈`, `ω₁` |
+| --- | --- | --- |
+| Modules | 7 | 7 |
+| Time | 60 minutes (93 CPU-minutes) | 23 minutes (42 CPU-minutes) |
+| Memory of a Lean process | 3.4 GB | 3.3 GB |
+| Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 11 axioms of `native_decide` | the same three and 11 axioms of `native_decide` |
+
+There was no `sorry`, and `exists_projectiveResolution_baseChange` has the same axioms: one
+of `native_decide` for the certificate, one for each of the six modules of witnesses, and
+four for the other checks. Against the archives above, for the same cases: the data is 15 and
+24 times smaller (23 MB for 348 MB, 12 MB for 287 MB), the solver takes less time (20
+minutes on two processes for 36 minutes on three, and 6 minutes for 33), and the check takes
+the same time for `sl₅` (93 for 92 CPU-minutes in the form modulo the dots) and half the time
+for `D₄` (42 for 86 CPU-minutes). The time of the check is the time of a few families whose
+homotopies have many terms: for `sl₅` one module, with four of the 20 families, takes 59 of
+the 60 minutes (`docs/plan-ten-strands.md`, §6.2). With `--chunk 1` every family has a module
+of its own and more cores are used. These checks are **not** part of the build or of CI.
+
+**To check an archive again.**
+
+```
+tar -xJf data/sl5_omega2_families.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.Sl5Omega2Families.Resolution
+```
+
+(and the same with `d4_omega1_computed_families` and `D4Omega1ComputedFamilies`), with the
+remarks of the first section on compiled modules, on `.gitignore` and on `lake exe mk_all`.
+
 ## `d4_omega1_computed.tar.xz`: `so₈`, `ω₁` over `ℤ`, from a complex computed here
 
 The export of `klrw_project` for `so₈` and `ω₁` has coefficients `±1/2`, so the archive
