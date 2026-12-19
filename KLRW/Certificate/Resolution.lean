@@ -71,7 +71,8 @@ variable (θ P fuel) in
 /-- The check on the summands of degree `0` and `1` of a certificate: the first summand has
 degree `0` and the identity as idempotent, no other summand has degree `0`, and the entries of
 the differential from the summands of degree `1` to the first summand pass `isViolatedElt`,
-with the raw elements `facs` as witnesses. -/
+with the raw elements `facs` as witnesses. Not specialized, like `RawCertificate.check`. -/
+@[nospecialize]
 def checkDegreeZero (cert : RawCertificate S V numRed) (facs : List (RawElt S V numRed)) :
     Bool :=
   (cert.summands.head?.any fun s => decide (s.hdeg = 0) &&

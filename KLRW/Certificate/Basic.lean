@@ -172,7 +172,12 @@ lemma checkRows_add (cert : RawCertificate S V numRed) (lo m n : ℕ) :
       (checkRows θ P fuel cert lo m && checkRows θ P fuel cert (lo + m) n) := by
   simp [checkRows, ← List.range'_append_1, List.all_append]
 
-/-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`. -/
+/-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`.
+
+The function is not specialized (`@[nospecialize]`): a case file evaluates it with
+`native_decide`, and should run it as this library is compiled, not a copy for its own ring and
+graph, which the compiler would put in the module of the case, where code is interpreted. -/
+@[nospecialize]
 def RawCertificate.check (cert : RawCertificate S V numRed) : Bool :=
   checkSummands θ P fuel cert && checkComponents θ P fuel cert &&
     checkRows θ P fuel cert 0 cert.summands.length

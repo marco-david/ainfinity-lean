@@ -76,7 +76,10 @@ instance [Hashable V] : Hashable (StrandData V numRed) where
     | .red m => mixHash 2 (hash m)
 
 /-- Whether the list `ss` contains all valid raw states of the KLRW structure `P`, computed from
-the raw state `st`: every rearrangement of `st` that is valid is in `ss`. -/
+the raw state `st`: every rearrangement of `st` that is valid is in `ss`. Not specialized
+(`@[nospecialize]`), so that a case file that evaluates it with `native_decide` runs it as this
+library is compiled. -/
+@[nospecialize]
 def coversAllStates [Hashable V] (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed))
     (ss : List (List (StrandData V numRed))) : Bool :=
   let tbl := Std.HashSet.ofList ss

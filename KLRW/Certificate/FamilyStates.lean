@@ -81,7 +81,9 @@ variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
 variable {cert : RawCertificate S V numRed}
 
 variable (θ P fuel) in
-/-- The check of a list of family witnesses: every one passes `checkFamilyWitness`. -/
+/-- The check of a list of family witnesses: every one passes `checkFamilyWitness`. Not
+specialized, like `RawCertificate.check`. -/
+@[nospecialize]
 def checkFamilyWitnesses (cert : RawCertificate S V numRed)
     (fams : List (RawFamilyWitness S V numRed)) : Bool :=
   fams.all (checkFamilyWitness θ P fuel cert)

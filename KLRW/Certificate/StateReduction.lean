@@ -263,7 +263,9 @@ variable [Hashable V]
 variable (θ P fuel) in
 /-- The check of a chain of reductions. Each reduction is checked by `checkStateReduction`,
 through the states of the tables `acyclic` and `base`; then its state is added to `base`, and
-also to `acyclic` if all words of the reduction pass through states of `acyclic`. -/
+also to `acyclic` if all words of the reduction pass through states of `acyclic`. Not
+specialized, like `RawCertificate.check`. -/
+@[nospecialize]
 def checkStateReductionChain (acyclic base : Std.HashSet (List (StrandData V numRed))) :
     List (RawStateReduction S V numRed) → Bool
   | [] => true
@@ -396,7 +398,9 @@ lemma RawCertificate.HasWitnessesAtStates.flatMap
 variable (θ P fuel) in
 /-- The check of a list of witnesses of exactness with the lists of their states: every witness
 passes `checkStateWitness`, the states of the witnesses are the list `states`, and the states of
-the witnesses that are contracting homotopies are the list `acyclic`. -/
+the witnesses that are contracting homotopies are the list `acyclic`. Not specialized, like
+`RawCertificate.check`. -/
+@[nospecialize]
 def checkStateWitnesses (cert : RawCertificate S V numRed)
     (ws : List (RawStateWitness S V numRed))
     (states acyclic : List (List (StrandData V numRed))) : Bool :=
