@@ -1526,7 +1526,10 @@ changes) went through the code written on 2026-12-18 with the same three questio
   the proof does not need the exclusion).
 * *Error messages.* `familiesOfString` and `witnessesOfString` return the empty list for a
   file of the wrong shape, so the failure is reported by the test that all states are covered
-  and not with the reader's message (the limitation of §10, in the new readers too).
+  and not with the reader's message (the limitation of §10, in the new readers too). (Since
+  2026-12-19 the commands report a file that is not JSON or lacks the list of its data, for
+  example a file of the wrong kind, by its name: `checkDataField` in
+  `KLRW/Certificate/Command.lean`. A fault inside one entry is still found by the checks only.)
 * *Smaller ones.* `familyHomotopy_homPrecomp_term` (20 lines) and `blocksPerm_swapAdj` could
   be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines; the
   docstring of `BlockSpan.lean` says "in exactly one way" for a statement that is two

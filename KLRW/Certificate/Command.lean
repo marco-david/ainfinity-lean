@@ -198,9 +198,16 @@ def ofReadResult {α : Type} (file : String) : Except String α → CommandElabM
   | .ok a => pure a
   | .error e => throwError "{file}: {e}"
 
-/-- The number of summands of the complex of an export of `klrw_project`. -/
-def exportSummandCount (text : String) : Except String ℕ := do
-  return (← (← (← Json.parse text).getObjVal? "summands").getArr?).size
+/-- The length of the list in the field `key` of a JSON file, or an error message if the text
+is not JSON or has no such list. The readers of `KLRW/Certificate/Json.lean` give no data for
+such a file, so the commands test for it first and report it by the name of the file. -/
+def dataFieldSize (key text : String) : Except String ℕ := do
+  return (← (← (← Json.parse text).getObjVal? key).getArr?).size
+
+/-- Throw an error that names the file `file`, next to the Lean file, unless it is JSON with a
+list in the field `key`. -/
+def checkDataField (key : String) (file : StrLit) : CommandElabM Unit := do
+  discard <| ofReadResult file.getString (dataFieldSize key (← readDataFile file.getString))
 
 /-- `klrw_certificate "export.json" for P with θ` reads the complex of the export
 `export.json` of `klrw_project` (the file name is relative to the Lean file) as a certificate
@@ -224,7 +231,8 @@ The two theorems are compiled evaluations: each depends on an axiom that `native
 for it, and so does `complex`. -/
 elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => do
   let (ring, numVertices, numRed) ← liftTermElabM (ringAndSizes θ P)
-  let count ← ofReadResult file.getString (exportSummandCount (← readDataFile file.getString))
+  let count ← ofReadResult file.getString
+    (dataFieldSize "summands" (← readDataFile file.getString))
   let n := Syntax.mkNatLit numVertices
   let numRed := Syntax.mkNatLit numRed
   let cert := mkIdent `cert
@@ -332,9 +340,11 @@ the current namespace:
 
 These are the declarations of `klrw_witnesses`, so `klrw_resolution` takes the namespaces of
 both commands. The theorem evaluates `checkFamilyWitnesses` in compiled code: it depends on an
-axiom that `native_decide` adds for it. -/
+axiom that `native_decide` adds for it. A file that is not JSON, or has no list `"families"`,
+is an error of the command. -/
 elab "klrw_families " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
+  checkDataField "families" file
   let ring := ctx.ring
   let n := Syntax.mkNatLit ctx.numVertices
   let numRed := Syntax.mkNatLit ctx.numRed
@@ -544,7 +554,8 @@ projective resolution. Here `st` is the state of the first summand of the certif
 are the namespaces of uses of `klrw_witnesses` or `klrw_families`, and the two JSON files, next
 to the Lean file,
 hold the reductions of the other states and the factorizations of the differential in degree
-`0`. It declares, in the current namespace:
+`0` (a file that is not JSON, or has no list `"reductions"` or `"factorizations"`, is an error
+of the command). It declares, in the current namespace:
 
 * `cupObject`: the object of the state `st`, and `cupObject_toList`: it is the object of the
   first summand;
@@ -566,6 +577,8 @@ certificate. -/
 elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,* "]"
     " with " reductionFile:str factorizationFile:str : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
+  checkDataField "reductions" reductionFile
+  checkDataField "factorizations" factorizationFile
   elabCommand (← resolutionExactness ctx hc st chunks.getElems reductionFile factorizationFile)
   elabCommand (← resolutionFirstSummand ctx)
   elabCommand (← resolutionStatement ctx hc)

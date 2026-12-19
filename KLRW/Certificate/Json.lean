@@ -22,7 +22,9 @@ and nothing is proved about it: the data it returns is checked by
 `KLRW.Certificate.checkStateReductionChain` and `KLRW.Certificate.checkDegreeZero`, and the
 states of the data that was read have to cover all states. Each reader has a form that returns an
 error message (`witnessesOfString?`) and a total form (`witnessesOfString`), in which data that
-cannot be read gives the empty list, which fails these checks.
+cannot be read gives the empty list, which fails these checks. The commands of
+`KLRW/Certificate/Command.lean` report a file that is not JSON, or lacks the list of its data,
+before they use the total form.
 
 ## Format of the witnesses
 
