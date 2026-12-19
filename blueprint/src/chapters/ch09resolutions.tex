@@ -269,7 +269,8 @@ $Y_\sigma$ is a state of the family is a \emph{generator}.
 \lean{KLRW.Certificate.RawFamilyWitness, KLRW.Certificate.RawFamilyEntry,
   KLRW.Certificate.RawFamilyTerm, KLRW.Certificate.RawFamilyWitness.contains,
   KLRW.Certificate.RawFamilyWitness.generators, KLRW.Certificate.checkFamilyEntry,
-  KLRW.Certificate.checkFamilyWitness}
+  KLRW.Certificate.checkFamilyWitness, KLRW.Certificate.checkFamilyWitnessByState,
+  KLRW.Certificate.checkFamilyWitnessByState_eq}
 \label{KLRW.Certificate.checkFamilyWitness}
 \leanok
 \uses{KLRW.Certificate.checkStateHomotopy, KLRW.shuffleMorph_mul_conormalMorph}
@@ -284,6 +285,10 @@ tests for every generator, by straightening, that
   and
 \item $D(H(g)) + \sum_j c_j \, (\beta_j ; H(b_j, \sigma_j)) = G(\psi_\sigma \text{ at } a)$.
 \end{enumerate}
+The words of these equations start at $Y_\sigma$. The check is evaluated in the order of the
+states $Y_\sigma$: the equations of all generators with the same source state are straightened
+one generator at a time with one table (Theorem~\ref{KLRW.Straightening.interp_normalizeStepwise}).
+This has the same value as the check generator by generator.
 \end{definition}
 
 \begin{theorem}[Soundness of the check of a family witness]

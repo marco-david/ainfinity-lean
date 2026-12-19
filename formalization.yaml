@@ -512,9 +512,11 @@ alignment:
         (`KLRW.Straightening.normalizeStepwiseWith_fst`). A list of raw elements is tested
         for zero with one table (`KLRW.Straightening.allZeroStepwise_eq_all`). The test for
         zero of a raw family uses it with one table for the family
-        (`KLRW.Certificate.RawVec.isZero_eq_all`), about 3 times faster on the large families
-        at 10 strands, and the check of a row of `d ≫ d = 0` uses it with one table for the
-        row (`KLRW.Certificate.checkRow_eq`).
+        (`KLRW.Certificate.RawVec.isZero_eq_all`), and the check of a row of `d ≫ d = 0`
+        uses it with one table for the row (`KLRW.Certificate.checkRow_eq`). The check of a
+        family witness uses one table for all equations whose words start at the same state
+        (`KLRW.Certificate.checkFamilyWitnessByState_eq`): for a large family at 10 strands
+        this takes an eighth of the CPU time of the straightening of whole words.
     - source: "Blueprint, Theorem (A checked certificate is a complex)"
       lean: "KLRW.Certificate.RawCertificate.toChainComplex"
       module: "KLRW.Certificate.Soundness"
@@ -690,6 +692,9 @@ alignment:
       note: >-
         A checked family witness (`KLRW.Certificate.checkFamilyWitness`) gives a
         contracting homotopy of the complex of morphisms from every state of the family.
+        The commands evaluate the check by source state, with one table of straightened
+        words for each (`KLRW.Certificate.checkFamilyWitnessByState`, equal to the check by
+        `KLRW.Certificate.checkFamilyWitnessByState_eq`).
         For a list of family witnesses this gives the witnesses of exactness at all their
         states (`KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses`),
         the input of the theorem on projective resolutions.

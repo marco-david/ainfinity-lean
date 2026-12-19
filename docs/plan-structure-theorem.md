@@ -669,9 +669,13 @@ with one, where the script needs a table of all permutations). The data is in
 `data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have
 repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean has
 checked the complex and ten of the families; the complete check, about 100 CPU-hours by the
-measurement of these ten, was not run (`docs/plan-ten-strands.md`, §6.2).
+measurement of these ten and about 13 with the tables of straightened words that were built
+after it, was not run (`docs/plan-ten-strands.md`, §6.2).
 
-*The checks of the witnesses use all cores (added 2026-12-19).* The check of a witness is a
+*The checks of the witnesses use all cores (added 2026-12-19; the check of a family witness
+runs on one core again, since it has a table of straightened words for each source state:
+as tasks its parts cost three times the CPU time, `docs/plan-ten-strands.md`, §6.2).* The
+check of a witness at a single state is a
 conjunction over the summands of the complex, written with `KLRW.Certificate.allAsync`
 (`KLRW/Certificate/Parallel.lean`): as a term `List.all`, evaluated by compiled code with
 one task for each summand. So the one command needs no cutting of the data into modules to

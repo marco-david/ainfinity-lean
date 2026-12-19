@@ -233,7 +233,10 @@ straightens to zero in this way.
 \end{theorem}
 
 The words of one check share most of their sub-words, and the table is what uses this: at 10
-strands the test for zero of a large family is about 3 times faster with it.
+strands the check of a large family witness
+(Definition~\ref{KLRW.Certificate.checkFamilyWitness}) takes half the time with one table for
+each of its equations, and an eighth with one table for all equations whose words start at the
+same state.
 
 The engine is defined by well-founded recursion, which the Lean kernel does not evaluate. So
 every check that straightens is evaluated by compiled code (\texttt{native\_decide}), and the

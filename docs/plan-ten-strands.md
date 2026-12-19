@@ -32,8 +32,8 @@ and is marked as one.
   machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have repeated
   colours. For `sl₆ ω₂` the solver now finds all 37 family witnesses, in 4.5 hours on this machine,
   and the Lean check of them is what costs: about 100 CPU-hours, by the measurement of ten of the
-  families, and about 30 with the straightening with a table that was built after it. It was not run
-  in full (§6.2).
+  families, and about 13 with the straightening with tables that was built after it (measured on
+  one large family). It was not run in full (§6.2).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -622,7 +622,9 @@ modulo the dots). These conjunctions are now written with
 `List.all` (a `simp` lemma, so the soundness proofs change by one rewrite), which compiled
 code evaluates with one task for each summand, on as many cores as the Lean process has
 threads. Nothing new is trusted. So one command, or one module, uses all the cores, and the
-time of a case no longer depends on how its data is cut into modules. Measured on
+time of a case no longer depends on how its data is cut into modules. (The check of a family
+witness went back to one core later the same day, when it got its tables: §6.2, "One table for
+each source state, and no tasks". The checks at single states keep their tasks.) Measured on
 `sl₅ ω₂` with the same data, in the copy with compiled modules, on three cores (a fourth
 was busy): 37 minutes for the whole check, where it was 60 on two cores, and 28 minutes in
 place of 59 for the module with the four densest families, which had been one core's work.
@@ -791,15 +793,52 @@ for 2.9, 0.42 for 1.3, 0.65 for 2.4, 2.2 for 8.0, 0.18 for 0.46, and no differen
 summands (10 ms); 9.0 s in place of 30.4 s together. Reading one generator at a time without a table
 gains only a tenth, so it is the table that counts.
 
-*What this makes of the complete check.* A third of the 100 CPU-hours above, about 30, if the other
-large families behave like these summands; no family was checked again with the new test. A table
-that is shared by the rows with the same source state would gain more: in a prototype, a summand
-whose neighbour had filled the table took 0.7 s in place of 9.2 s. That needs the check of a family
-to go through its rows by source state, with the table passed along, and is not built.
+*One table for each source state, and no tasks (built 2026-12-19).* The rows whose generators have
+the same source state are made of words from that state and share most of their sub-words: in a
+prototype, a summand whose neighbour had filled the table took 0.7 s in place of 9.2 s. So the check
+of a family now looks up the entries of all generators first, checks their shapes, and then
+straightens the equations of the rows by source state, with one table for each source state
+(`checkFamilyWitnessByState`, `allZeroStepwiseBatches` in `KLRW/Certificate/Family.lean`; it has the
+value of the check as it was, `checkFamilyWitnessByState_eq`, so soundness is unchanged). Family 9
+has 346 source states, with 1 to 234 rows each. On five of them, in one thread, this was 2.2 to 2.5
+times faster than a table for each equation (6.4 s for 14.4 s, 0.7 for 1.5, 3.4 for 8.4, 1.0 for
+2.5, 7.6 for 17.3).
+
+Family 9 was checked again with each version, in the compiled build, and accepted each time:
+
+| Zero test in the check of family 9 | CPU time | Time |
+| --- | --- | --- |
+| `normalize` on whole words; the summands as tasks | 11 472 s | 67 min on three threads |
+| a table for each equation; the summands as tasks | 5626 s | 31 min |
+| a table for each source state; the source states as tasks | about 4450 s | 20.6 min on four cores |
+| a table for each source state; no tasks | 1421 s | 23.7 min on one core |
+
+On the whole family the table for each equation gains a factor of 2.0, not the 3 of the nine
+summands above. The table for each source state gained little as long as the source states were
+tasks: the tasks share the witness and the instances, whose reference counts are then updated
+atomically by all threads (the effect that §5 describes for `d ≫ d = 0`). Without tasks the same
+check takes a third of the CPU time, and 15% longer on one core than it took on four. Separate
+processes do not have this cost: four copies of a sample of the check (50 of the source states),
+each in a process of its own, took 106 to 108 s side by side, where one alone took 100 s. So the
+check of a family now runs on one core, and the cores are used by checking the families side by
+side, each family being a module of its own (`with modules`).
+
+*What this makes of the complete check.* An eighth of the 100 CPU-hours above: about 13
+CPU-hours, three and a half hours on the 4 cores of this machine, if the other large families gain
+what family 9 did. Only family 9 was checked with the final code; the complete check was not run.
+
+*Tried and not built.* A copy of the check that is compiled for the ring and the graph of the case,
+in place of the code of the library, which works through the instances: 1123 s for family 9 in
+place of about 1410 s, a factor of 1.26. It would need a definition in the module of each case. A
+table with the crossing part of a word alone as its key gained a factor of 1.3 over the table for
+each equation in a prototype, and a table of prefixes 1.18; the table for each source state gains
+more than both. The lookup of the entries by a linear search, the listing of the generators and
+the checks of the shapes are 10 s of the 1421 together.
 
 *What is not built.* The family witnesses are stored in full, not modulo dots ("Both
 together" above). `--family-time-limit` lets the solver give up on a family, whose states
-then get single witnesses. The check looks an entry up by a linear search (see above).
+then get single witnesses. The check looks an entry up by a linear search, which costs
+little (see above).
 
 ## 7. Type E, and the smallest certificate
 
@@ -890,7 +929,7 @@ become cases for one machine with many cores, not for a cluster.
    as long as before or half as long. The commands now compute family witnesses unless
    told otherwise (`with reductions`). At 10 strands with repeated colours the solver gets through
    `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): about 100
-   CPU-hours as it was, about 30 with the straightening with a table. Whether to run it on this
-   machine is open.
+   CPU-hours as it was, about 13 with the straightening with tables (measured on one large
+   family). Whether to run it on this machine is open.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.
