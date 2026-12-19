@@ -579,8 +579,21 @@ stored, checked boundaries of the generators in `H(a, σ)`, so only products of 
 inside the blocks would have to be straightened, and these are short where the images are
 long (blocks of 5 strands at most in the dense families). It needs the images stored as
 block word and shuffle, like the boundaries, and a second soundness proof of the size of the
-first. (3) One module for each family (`--chunk 1`), which uses more cores and changes
-nothing else. None of these is done.
+first. Neither is done. (3) More cores: done, see the next paragraph.
+
+*The parts of a check as tasks (2026-12-19).* The check of a family witness is a conjunction
+over the summands of the complex, and so are the check of a homotopy at a state and the
+check of `d ≫ d = 0`. These conjunctions are now written with
+`KLRW.Certificate.allAsync` (`KLRW/Certificate/Parallel.lean`): the same Boolean as
+`List.all` (a `simp` lemma, so the soundness proofs change by one rewrite), which compiled
+code evaluates with one task for each summand, on as many cores as the Lean process has
+threads. Nothing new is trusted. So one command, or one module, uses all the cores, and the
+time of a case no longer depends on how its data is cut into modules. Measured on
+`sl₅ ω₂` with the same data, in the copy with compiled modules, on three cores (a fourth
+was busy): 37 minutes for the whole check, where it was 60 on two cores, and 28 minutes in
+place of 59 for the module with the four densest families, which had been one core's work.
+The CPU time went up from 93 to 110 minutes, which is the price of the shared data and of
+more threads than cores while several modules are checked at once.
 
 *What is not built.* The family witnesses are stored in full, not modulo dots ("Both
 together" above). `--family-time-limit` lets the solver give up on a family, whose states

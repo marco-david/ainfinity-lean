@@ -603,6 +603,13 @@ the earlier solver say `with reductions`, so that their folders are what the com
 reproduces. The reason for the change is in §9.8: the data is 15 to 24 times smaller at 8
 strands, the solver faster, and the check not slower.
 
+*The checks use all cores (added 2026-12-19).* The checks of a certificate are conjunctions
+over the summands of the complex, written with `KLRW.Certificate.allAsync`
+(`KLRW/Certificate/Parallel.lean`): as a term `List.all`, evaluated by compiled code with
+one task for each summand. So the one command needs no cutting of the data into modules to
+use the machine (the comparison above, "one module per witness is about twice as fast as
+the one command", was made before this). `LEAN_NUM_THREADS` sets the number of threads.
+
 *Reading the complex (added 2026-12-18).* A certificate is a term, so a case file can print
 the resolution that it proves (`KLRW/Certificate/Display.lean`):
 `#eval IO.println cert.summary` gives the number of summands in each homological degree by

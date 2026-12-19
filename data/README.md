@@ -175,8 +175,13 @@ minutes on two processes for 36 minutes on three, and 6 minutes for 33), and the
 the same time for `sl₅` (93 for 92 CPU-minutes in the form modulo the dots) and half the time
 for `D₄` (42 for 86 CPU-minutes). The time of the check is the time of a few families whose
 homotopies have many terms: for `sl₅` one module, with four of the 20 families, takes 59 of
-the 60 minutes (`docs/plan-ten-strands.md`, §6.2). With `--chunk 1` every family has a module
-of its own and more cores are used. These checks are **not** part of the build or of CI.
+the 60 minutes (`docs/plan-ten-strands.md`, §6.2). These checks are **not** part of the build
+or of CI.
+
+Since commit `6e86d2d` a check evaluates its parts as parallel tasks
+(`KLRW/Certificate/Parallel.lean`), so a module uses all the cores that it is given. The
+archive of `sl₅` was built again with that code (2026-12-19, three cores): 37 minutes (110
+CPU-minutes), and 28 minutes in place of 59 for the module with the four dense families.
 
 **To check an archive again.**
 
