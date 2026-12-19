@@ -169,6 +169,26 @@ It is not proved that no step of a plan fails on a word between valid states, no
 normal words are linearly independent in $A$ (this is the basis theorem for one more choice of
 reduced words). So the test for zero is sound, and it is not known in Lean to be complete.
 
+\begin{theorem}[Straightening one generator at a time]
+\lean{KLRW.Straightening.interp_normalizeStepwise,
+  KLRW.Straightening.normalizeStepwiseWith_fst,
+  KLRW.Certificate.RawVec.isZero_eq_all}
+\label{KLRW.Straightening.interp_normalizeStepwise}
+\leanok
+\uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
+A raw word can also be straightened one generator at a time: the part of the word that has been
+read is kept as a combination of straightened words, and the next generator $g$ replaces each of
+these words $u$ by the straightening of $u$ followed by $g$. This does not change the
+interpretation of a raw element, because a raw word followed by $g$ is the product of the word
+with the sum of the diagrams of $g$ at all objects. The straightenings of ``a straightened word,
+then one generator'' may be read from a table. The table carries the proof that each of its
+values is the straightening of its word, so the result does not depend on the table. The test for
+zero of a family of morphisms straightens in this way, with one table for the family.
+\end{theorem}
+
+The words of one check share most of their sub-words, and the table is what uses this: at 10
+strands the test for zero of a large family is about 3 times faster with it.
+
 The engine is defined by well-founded recursion, which the Lean kernel does not evaluate. So
 every check that straightens is evaluated by compiled code (\texttt{native\_decide}), and the
 statements of the examples below depend on the correctness of the Lean compiler.

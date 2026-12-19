@@ -32,7 +32,8 @@ and is marked as one.
   machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have repeated
   colours. For `sl₆ ω₂` the solver now finds all 37 family witnesses, in 4.5 hours on this machine,
   and the Lean check of them is what costs: about 100 CPU-hours, by the measurement of ten of the
-  families. It was not run in full (§6.2).
+  families, and about 30 with the straightening with a table that was built after it. It was not run
+  in full (§6.2).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -773,18 +774,28 @@ modules of their own, so a machine with many cores checks them side by side, 4 G
 comparison, the estimate of §1 for the witnesses state by state was 700 CPU-hours for the solver and
 the check; with family witnesses it is under 10 for the solver and about 100 for the check.
 
-*Where the time goes, and a straightening with a table (measured, not built).* At a large summand of
+*Where the time goes, and a straightening with a table (built 2026-12-19).* At a large summand of
 family 9 the equations of the rows have 600 to 700 components together, and their straightening goes
 through 2 million terms, of which 1.4 to 1.7 million are different words (counted inside each
 component); the largest components, of 300 terms, go through 100 000 terms, 50 000 different words
 among them, and end in 40 to 60 normal words that cancel. So merging equal words inside one
-straightening gains less than a factor of 2. A prototype that multiplies a word up one generator at
-a time, with the partial product kept in normal form and a table of the normal forms of "a normal
-word, then one generator", gains more. On six large summands it gives the verdicts of `normalize`
-(every component zero) 1.9 to 4 times faster when the summand fills most of the table itself (2.3 s
-in place of 7.7 s for the first, with an empty table), and 13 times faster (0.7 s in place of 9.2 s)
-at a summand whose neighbour had filled it; the table had 235 000 entries after the six. Its
-soundness would follow from `interp_normalize` and an invariant of the table. It is not built.
+straightening would gain less than a factor of 2. What gains more is to read a word one generator at
+a time, with the part that was read kept straightened, and to keep a table of the straightenings of
+"a straightened word, then one generator" (`KLRW/Straightening/StepTable.lean`: `normalizeStepwise`,
+`NormalTable`). The table carries the proof that its values are those of `normalize`, so the result
+does not depend on it, and soundness follows from `interp_normalize`. The test for zero of a raw
+family, `RawVec.isZero`, now straightens in this way, with one table for the family, that is for one
+equation of one row. Measured in the compiled build on nine summands of family 9, against the test
+with `normalize` on whole words, with the same verdicts: 2.2 s in place of 7.0 s, 2.3 for 8.3, 1.0
+for 2.9, 0.42 for 1.3, 0.65 for 2.4, 2.2 for 8.0, 0.18 for 0.46, and no difference at two small
+summands (10 ms); 9.0 s in place of 30.4 s together. Reading one generator at a time without a table
+gains only a tenth, so it is the table that counts.
+
+*What this makes of the complete check.* A third of the 100 CPU-hours above, about 30, if the other
+large families behave like these summands; no family was checked again with the new test. A table
+that is shared by the rows with the same source state would gain more: in a prototype, a summand
+whose neighbour had filled the table took 0.7 s in place of 9.2 s. That needs the check of a family
+to go through its rows by source state, with the table passed along, and is not built.
 
 *What is not built.* The family witnesses are stored in full, not modulo dots ("Both
 together" above). `--family-time-limit` lets the solver give up on a family, whose states
@@ -878,7 +889,8 @@ become cases for one machine with many cores, not for a cluster.
    witnesses (2026-12-19): the data is 15 to 24 times smaller, the solve faster, the check
    as long as before or half as long. The commands now compute family witnesses unless
    told otherwise (`with reductions`). At 10 strands with repeated colours the solver gets through
-   `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): whether to
-   run it as it is, or after a faster straightening, is open.
+   `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): about 100
+   CPU-hours as it was, about 30 with the straightening with a table. Whether to run it on this
+   machine is open.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.
