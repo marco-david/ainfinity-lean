@@ -170,7 +170,10 @@ status:
     a contracting homotopy at every state of the family
     (`KLRW/Certificate/Family.lean`, `FamilySoundness.lean`; the solver is
     `scripts/klrw_families.py`, which the commands run when a case has no data yet, and
-    `KLRW/Certificate/Sl4Omega2Families.lean` is the example). The data is computed
+    `KLRW/Certificate/Sl4Omega2Families.lean` is the example; for a large case the
+    commands have the script write one Lean module for each file of witnesses, which
+    Lake checks in parallel, `with modules`, as in
+    `KLRW/Certificate/Sl3Omega1Modules.lean`). The data is computed
     outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
@@ -226,7 +229,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families and KLRW.Certificate.D4Omega1Computed)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families and KLRW.Certificate.D4Omega1Computed)"
 
 automation:
   methods:
@@ -705,7 +708,10 @@ alignment:
       status: "proved"
       note: >-
         Also `KLRW.Certificate.Sl2Omega1`, `Sl4Omega1` and `Sl5Omega1`, each with
-        `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`. Over ℤ
+        `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`; and
+        `KLRW.Certificate.Sl3Omega1Modules`, the case of `Sl3Omega1` again from family
+        witnesses, with one generated module for each file of witnesses (the theorems
+        are in `KLRW.Certificate.Sl3Omega1Modules.Resolution`). Over ℤ
         with all parameters 1, hence over every commutative ring. The complexes are not
         exports of `klrw_project`: they are computed in this repository, by
         `scripts/klrw_complex.py` (meant to be the linear strand at the state; command

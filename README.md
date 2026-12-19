@@ -29,7 +29,10 @@ $$\mathfrak{so}_8$$, $$\omega_1$$ with the Lean modules that check them.
 build and CI do not read. With it, `lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase`
 builds the library `KLRW` with its modules compiled to native code, in a build directory of
 its own (`.lake/build-compiled`), so that the checks of a large case run compiled code
-(see [`data/README.md`](data/README.md), "Compiled checks").
+(see [`data/README.md`](data/README.md), "Compiled checks"). For a case with 10 strands the
+one command `klrw_cup_case "A5_w2" in "MyCase" with modules` writes the case as a tree of
+modules, one for each file of witnesses, which Lake checks in parallel
+(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example).
 
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for
 every pull request and for `master`, by the build script of `docgen-action`, which generates a

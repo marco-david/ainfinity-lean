@@ -46,6 +46,14 @@ import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.Sl2Omega1
 import KLRW.Certificate.Sl3Omega1
+import KLRW.Certificate.Sl3Omega1Modules
+import KLRW.Certificate.Sl3Omega1Modules.Families000
+import KLRW.Certificate.Sl3Omega1Modules.Families001
+import KLRW.Certificate.Sl3Omega1Modules.Families002
+import KLRW.Certificate.Sl3Omega1Modules.Families003
+import KLRW.Certificate.Sl3Omega1Modules.Families004
+import KLRW.Certificate.Sl3Omega1Modules.Resolution
+import KLRW.Certificate.Sl3Omega1Modules.States000
 import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution

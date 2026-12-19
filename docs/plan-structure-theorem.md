@@ -598,6 +598,25 @@ parallel, and the one command needs no setup.
 `using n` at the end lets the solver use `n` processes. If one of the commands that it runs
 fails, the others are not run.
 
+*Large cases as a tree of modules (2026-12-19).* `klrw_cup_case "A5_w2" in "Dir" with
+modules` (and `klrw_resolve … from "export.json" with modules`) is the form for the cases
+whose witnesses are too many for one Lean process, which is so from 10 strands on: a
+process that has read all family witnesses of `sl₉ ω₁` (42 MB) needs 5.3 GB, and `sl₆ ω₂`
+has four times as much. The command then checks the complex only. It has
+`scripts/klrw_families.py` write the witnesses, with one family in a file, and then one
+Lean module for each file (`FamiliesNNN` with `klrw_families`, `StatesNNN` with
+`klrw_witnesses`) and the module `Resolution` with `klrw_resolution`, into the folder `Dir`,
+which must be the folder of the submodules of the file. These modules import the file and
+use its `check_cert` and `cupState`; the theorems are those of `Resolution`, in the namespace
+of the file. Lake builds the modules in parallel, each check in a process of its own, and a
+module is checked again only when its own file of witnesses changes (the hash of the file
+is in its docstring). So a case is two builds: of the file, which writes the modules, and
+of `Dir.Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a case of the build done in
+this way (five families and the cup state: seven generated modules). The solver itself now
+solves each family in a process of its own, because a process that solved one family after
+the other grew past 4 GB at 10 strands; with `--keep-families` it goes on after an
+interruption.
+
 *The solver that the command runs (changed 2026-12-19).* When the folder of a case has no
 data, `klrw_cup_case` and `klrw_resolve … from` now run `scripts/klrw_families.py`, which
 writes one contracting homotopy for each family of states (§9.8); before, they ran

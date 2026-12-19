@@ -2081,11 +2081,28 @@ def file_digest(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def lean_states_module(prefix, title, j, digest, cert=None):
+def lean_names(prefix, cert=None, namespace=None, check=None):
+    """What the generated modules of the folder of the module `prefix` call the module of the
+    certificate, the namespace of their declarations and the proof of the check of the
+    certificate.  By default the certificate is in the module `prefix`, in the namespace of the
+    same name, and the proof is `check_cert`; `cert` is another module of the certificate, with
+    its declarations in the namespace of its name."""
+    cert, namespace = cert or prefix, namespace or prefix
+    if check is None:
+        check = 'check_cert' if cert == namespace else cert + '.check_cert'
+    return cert, namespace, lean_short_name(namespace, check)
+
+
+def lean_short_name(namespace, name):
+    """A name as it is written inside a namespace."""
+    return name[len(namespace) + 1:] if name.startswith(namespace + '.') else name
+
+
+def lean_states_module(prefix, title, j, digest, cert=None, namespace=None, check=None):
     """The Lean module that reads `states_NNN.json` and checks its witnesses, with the command
-    `klrw_witnesses` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module of the
-    certificate, if it is not `prefix`."""
-    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
+    `klrw_witnesses` of `KLRW/Certificate/Command.lean`.  For `cert`, `namespace` and `check`
+    see `lean_names`."""
+    cert, namespace, check = lean_names(prefix, cert, namespace, check)
     name, data = 'States%03d' % j, 'states_%03d.json' % j
     return LEAN_HEADER + """
 public import KLRW.Certificate.Command
@@ -2110,13 +2127,13 @@ so that this module is rebuilt when the data is regenerated:
 
 @[expose] public section
 
-namespace {prefix}.{name}
+namespace {namespace}.{name}
 
 klrw_witnesses "{data}" for {check}
 
-end {prefix}.{name}
-""".format(prefix=prefix, title=title, name=name, data=data, digest=digest,
-           cert=cert or prefix, check=check)
+end {namespace}.{name}
+""".format(namespace=namespace, title=title, name=name, data=data, digest=digest,
+           cert=cert, check=check)
 
 
 def lean_resolution_module(prefix, title, nverts, nred, first_state, nchunks, nstates, nbase,
@@ -2235,6 +2252,26 @@ def lean_modules_only(ap, args, cert):
                        len(names), nbase + len(reds), nbase)
     print('modules for %d files of witnesses (%d base states of %d states)'
           % (len(names), nbase, nbase + len(reds)))
+
+
+def run_tasks(worker, tasks, jobs):
+    """The results of `worker` on `tasks`, in their order, each when it and those before it are
+    done.  With more than one job every task runs in a process of its own, `jobs` of them at a
+    time, so that the memory of a task is returned when it ends (a solver process at 10 strands
+    grows by gigabytes with each task).  If one of the processes dies, say for lack of memory,
+    the run ends with an error; a `multiprocessing.Pool` would wait for ever."""
+    if jobs <= 1 or len(tasks) <= 1:
+        for t in tasks:
+            yield worker(t)
+        return
+    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
+    with ProcessPoolExecutor(jobs, max_tasks_per_child=1) as pool:
+        try:
+            yield from pool.map(worker, tasks)
+        except BrokenProcessPool:
+            raise SystemExit('a process of the solver died (out of memory?): use fewer '
+                             'processes') from None
 
 
 def validate_conversion(sc, samples=20, seed=0):

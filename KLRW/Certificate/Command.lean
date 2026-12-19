@@ -56,9 +56,12 @@ For a minuscule fundamental weight of type `A` or `D`, the command `klrw_cup_cas
 for the cup state, with the definitions that they need: its input is the type and the weight.
 
 A small case needs `klrw_resolve` only (`KLRW/Certificate/Sl4Omega2/Resolution.lean`). For a
-large one, each file of witnesses gets a module of its own with `klrw_witnesses`, so that Lake
-checks them in parallel, and a last module uses `klrw_resolution`; the solver writes these
-modules (`--lean-prefix`). File names are relative to the Lean file.
+large one, each file of witnesses gets a module of its own with `klrw_witnesses` or
+`klrw_families`, so that Lake checks them in parallel, each in a process of its own, and a
+last module uses `klrw_resolution`. `klrw_resolve ... with modules`, and `klrw_cup_case ...
+with modules`, have the solver write these modules into the data folder
+(`KLRW/Certificate/Sl3Omega1Modules.lean` is an example); the theorems are then those of the
+module `Resolution` of that folder. File names are relative to the Lean file.
 
 The checks of one command also use several cores: a check is a conjunction over the summands
 of the complex, and its parts are evaluated as tasks (`KLRW/Certificate/Parallel.lean`), as many
@@ -618,14 +621,54 @@ def witnessFiles (names : Array String) : Array String := numberedFiles "states_
 /-- The files `families_NNN.json` in a list of file names, in order. -/
 def familyFiles (names : Array String) : Array String := numberedFiles "families_" names
 
+/-- The solver that `klrw_resolve` runs when the data folder has no data, and where the data
+is checked.
+
+* `families`, the default, is `scripts/klrw_families.py`: one contracting homotopy for each
+  family of states of a covering (`KLRW/Certificate/Family.lean`).
+* `reductions` is `scripts/klrw_homotopy.py`: witnesses at base states and reductions of the
+  other states to these.
+* `modules` is the solver of `families`, and the data is not checked by the command: the
+  command has the script write one Lean module for each data file and a module `Resolution`
+  with the theorems, in the data folder, for Lake to build in parallel
+  (`resolveAsModules`). This is for the cases whose witnesses are too large for one process:
+  10 strands, and 9 with little memory. -/
+syntax klrwSolver := &"families" <|> &"reductions" <|> &"modules"
+
+/-- The choice of a solver of `klrw_resolve`: see `klrwSolver`. -/
+inductive Solver where
+  /-- Family witnesses, checked by the command. -/
+  | families
+  /-- Witnesses at base states and reductions, checked by the command. -/
+  | reductions
+  /-- Family witnesses, checked by generated Lean modules. -/
+  | modules
+  deriving DecidableEq
+
+/-- The solver that a command names; without a name it is the solver of family witnesses. -/
+def Solver.ofSyntax : Option (TSyntax ``klrwSolver) → Solver
+  | some s => match s with
+    | `(klrwSolver| reductions) => .reductions
+    | `(klrwSolver| modules) => .modules
+    | _ => .families
+  | none => .families
+
+/-- The words that choose a solver in a command, such as `with reductions`; none for the
+default. -/
+def Solver.clause : Solver → Option String
+  | .families => none
+  | .reductions => some "with reductions"
+  | .modules => some "with modules"
+
 /-- Run a solver on the export `source` of a complex, for the data directory `dir`: the
 witnesses of exactness, the reductions and the factorizations. No solver is trusted: its output
 is data for the checks.
 
-With `families` this is `scripts/klrw_families.py`: one witness for each family of a covering
-of the states outside the cup class (`KLRW/Certificate/Family.lean`), a comparison with the
-Koszul complex at the cup state, and reductions of the other states of the cup class to the
-cup state. Without it this is `scripts/klrw_homotopy.py`: witnesses at base
+For `families` and `modules` this is `scripts/klrw_families.py`: one witness for each family
+of a covering of the states outside the cup class (`KLRW/Certificate/Family.lean`), a
+comparison with the Koszul complex at the cup state, and reductions of the other states of the
+cup class to the cup state; for `modules` with one family in each file. For `reductions` this
+is `scripts/klrw_homotopy.py`: witnesses at base
 states and reductions of the other states to these. The contracting homotopies are then
 written modulo the dots (the option `--mod-dots` of the solver,
 `KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller.
@@ -633,17 +676,18 @@ written modulo the dots (the option `--mod-dots` of the solver,
 The solver writes into a new directory inside `dir`. Only when it has finished are its files
 moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
 data is complete. The solver is stopped if the elaboration is interrupted. -/
-def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool) :
+def runSolver (source dir : System.FilePath) (jobs : ℕ) (solver : Solver) :
     CommandElabM String := do
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
   IO.FS.createDirAll tmp
   try
-    let out ← if families then
-      runScript "klrw_families.py" dir #[source.toString, "--jobs", toString jobs, "--json-dir",
-        tmp.toString]
-    else
-      runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
-        toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
+    let out ← match solver with
+      | .reductions =>
+        runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
+          toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
+      | _ =>
+        runScript "klrw_families.py" dir <| #[source.toString, "--jobs", toString jobs,
+          "--json-dir", tmp.toString] ++ if solver == .modules then #["--chunk", "1"] else #[]
     let names := (← tmp.readDir).map (·.fileName)
     unless names.contains "reductions.json" && names.contains "factorizations.json" do
       throwError "the solver wrote no reductions or no factorizations"
@@ -656,18 +700,59 @@ def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool) :
   finally
     try IO.FS.removeDirAll tmp catch _ => pure ()
 
-/-- The solver that `klrw_resolve` runs when the data folder has no data. `families`, the
-default, is `scripts/klrw_families.py`: one contracting homotopy for each family of states of a
-covering (`KLRW/Certificate/Family.lean`). `reductions` is `scripts/klrw_homotopy.py`: witnesses
-at base states and reductions of the other states to these. -/
-syntax klrwSolver := &"families" <|> &"reductions"
+/-- The name of the constant that a term names, for the generated modules of
+`resolveAsModules`, which refer to it. -/
+def constName (what : String) (t : Term) : CommandElabM Name :=
+  match t with
+  | `($id:ident) => liftCoreM (realizeGlobalConstNoOverloadWithInfo id)
+  | _ => throwError "with `modules`, {what} must be the name of a declaration: the generated \
+      modules refer to it"
 
-/-- Whether a choice of a solver is the solver of family witnesses, which is the default. -/
-def isFamilySolver : Option (TSyntax ``klrwSolver) → Bool
-  | some s => match s with
-    | `(klrwSolver| reductions) => false
-    | _ => true
-  | none => true
+/-- The data of the directory `path`, for `klrw_resolve`: if it has no file
+`reductions.json`, run the solver on the export `source`, next to the Lean file (in the
+directory `srcDir`). -/
+def ensureData (source : Option StrLit) (srcDir path : System.FilePath) (jobs : ℕ)
+    (solver : Solver) : CommandElabM Unit := do
+  unless ← (path / "reductions.json").pathExists do
+    let some source := source | throwError "no data in {path}: give the export with `from`"
+    IO.FS.createDirAll path
+    logInfo (← runSolver (srcDir / source.getString) path jobs solver)
+
+/-- `klrw_resolve ... with modules`, for the data folder `dir` (the path `path`): have the
+solver write the data, if there is none, and then have `scripts/klrw_families.py` write one
+Lean module for each data file (`FamiliesNNN.lean`
+with the command `klrw_families`, `StatesNNN.lean` with `klrw_witnesses`) and the module
+`Resolution.lean` with the command `klrw_resolution`, unless `Resolution.lean` is there. These
+are the modules below the current one, so the data folder must have the name of the Lean file.
+They import the current module and use its declarations `hc` (the proof of the check of the
+certificate) and `st` (the first state), and they declare in the current namespace what
+`klrw_resolve` would. The command itself declares nothing: the theorems are those of the module
+`Resolution`, which Lake builds after this one, with the checks of the data files in parallel
+and each in a process of its own. -/
+def resolveAsModules (hc st : Term) (source : Option StrLit) (srcDir path : System.FilePath)
+    (dir : String) (jobs : ℕ) : CommandElabM Unit := do
+  let main ← getMainModule
+  let ns ← getCurrNamespace
+  unless main.components.getLast? == some (.mkSimple dir) do
+    throwError "with `modules` the data folder must have the name of the Lean file, \
+      {main.components.getLast?.getD .anonymous}, not {dir}: its Lean files are the modules \
+      below this one"
+  if ns.isAnonymous then throwError "with `modules` the command must be in a namespace"
+  let check ← constName "the proof of the check" hc
+  let state ← constName "the first state" st
+  let numVertices := (← liftTermElabM (CheckSyntax.ofProof hc)).numVertices
+  ensureData source srcDir path jobs .modules
+  unless ← (path / "Resolution.lean").pathExists do
+    let some source := source
+      | throwError "no Lean modules in {path}: give the export with `from`"
+    logInfo (← runScript "klrw_families.py" path #[(srcDir / source.getString).toString,
+      "--json-dir", path.toString, "--modules-only", "--lean-prefix", main.toString,
+      "--lean-namespace", ns.toString, "--lean-check", check.toString, "--lean-state",
+      state.toString, "--lean-vertices", toString numVertices])
+  logInfo m!"The checks of this case are the Lean modules of the folder {dir}. Build the \
+    module {main}.Resolution (after this one) for the theorem \
+    {ns}.exists_projectiveResolution; for a large case with compiled modules: \
+    lake -f lakefile.compiled.toml build {main}.Resolution"
 
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
 certificate of the proof `hc : cert.check θ P fuel = true` is a projective resolution, where
@@ -684,6 +769,14 @@ reductions of the other states; its files are larger and its checks take longer.
 `with families` names the default. The part `from "export.json"` can be left out when the data
 exist, and then the command never starts a solver: it reads the files of both kinds that the
 directory holds. No solver is trusted.
+
+With `from "export.json" with modules` the command checks no witness and declares nothing: it
+has the solver of family witnesses write the data, if there is none, and then one Lean module
+for each data file and the module `Resolution` with the theorems, in the directory `Dir`,
+which must have the name of the Lean file (`resolveAsModules`). Lake then checks the data files
+in parallel, each in a process of its own, when it builds `Resolution`. This is the way for a
+case whose witnesses are too large for one process (10 strands). `hc` and `st` must then be
+names of declarations.
 
 The command then uses `klrw_witnesses` for each file `states_NNN.json` of the directory, in the
 namespace `StatesNNN`, `klrw_families` for each file `families_NNN.json`, in the namespace
@@ -703,11 +796,11 @@ elab_rules : command
   if dir.getString.isEmpty then
     throwError "the data folder has no name: write \".\" for the folder of the Lean file"
   let path := srcDir / dir.getString
-  unless ← (path / "reductions.json").pathExists do
-    let some source := source | throwError "no data in {path}: give the export with `from`"
-    IO.FS.createDirAll path
-    logInfo (← runSolver (srcDir / source.getString) path ((jobs.join.map (·.getNat)).getD 1)
-      (isFamilySolver solver.join))
+  let choice := Solver.ofSyntax solver.join
+  let jobs := (jobs.join.map (·.getNat)).getD 1
+  if choice == .modules then
+    return ← resolveAsModules hc st source srcDir path dir.getString jobs
+  ensureData source srcDir path jobs choice
   let names := (← path.readDir).map (·.fileName)
   let chunkName (pre : String) (stem : String) (f : String) : Ident :=
     mkIdent (.mkSimple (pre ++ String.ofList ((f.toList.drop stem.length).take 3)))

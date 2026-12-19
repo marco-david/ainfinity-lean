@@ -74,8 +74,9 @@ family), the value of the homotopy on it as terms `[b, coefficient, dots, word]`
 Usage (`COMPLEX.json` is an export of a complex, e.g. the output of `scripts/klrw_complex.py`):
 
     python3 scripts/klrw_families.py COMPLEX.json --json-dir DIR [--jobs N] [--chunk K]
-        [--family-time-limit SECONDS] [--states-only]
-        [--lean-prefix MODULE [--lean-cert MODULE] [--lean-title T] [--modules-only]]
+        [--family-time-limit SECONDS] [--keep-families FOLDER] [--states-only]
+        [--lean-prefix MODULE [--lean-cert MODULE] [--lean-title T] [--modules-only]
+         [--lean-namespace NAME] [--lean-check NAME] [--lean-state NAME]]
     python3 scripts/klrw_families.py COMPLEX.json --list
     python3 scripts/klrw_families.py COMPLEX.json [--start I] [--stop J] [--validate K]
         [--present K --stored GLOB] [--out FILE.jsonl] [--certificate FILE.json]
@@ -90,8 +91,12 @@ and `reductions.json`.  The other states of the cup class are reduced to the fir
 is reached from the next by a double crossing of two strands that is the identity, which is
 a factorization of its identity through a state that is done (`cup_reductions`).  So the cup
 class costs one comparison with the Koszul complex, which is expensive at 10 strands, and
-not one for each of its states.  The families are solved in `N` processes;
-`--family-time-limit SECONDS` gives up a family that takes longer.  `--states-only` keeps the
+not one for each of its states.  The families are solved in `N` processes, each family in
+a process of its own, so that its memory is returned when it is done (gigabytes at 10
+strands); `--family-time-limit SECONDS` gives up a family that takes longer.  With
+`--keep-families FOLDER` the witness of each solved family stays in a file of `FOLDER`, and a
+family whose file is there is not solved again: a run that was interrupted goes on from
+where it was.  `--states-only` keeps the
 files `families_NNN.json` of the folder and writes the rest for them, after a run that was
 interrupted when the families were done.  With `--lean-prefix MODULE` (the Lean module that the
 folder `DIR` belongs to: `DIR` is `KLRW/Certificate/Name` for `KLRW.Certificate.Name`) it also
@@ -99,7 +104,11 @@ writes one Lean module for each data file and `Resolution.lean`, as `scripts/klr
 does, so that Lake checks the files in parallel.  The certificate `cert` and `check_cert` are
 those of the module `MODULE`, or of the module given with `--lean-cert`.  With
 `--modules-only` it writes these modules for the data that the folder holds and computes
-nothing.
+nothing.  The Lean command `klrw_resolve ... as modules` calls the script in this way, with
+the names of its file: `--lean-namespace` (the namespace of the generated declarations, if it
+is not the name of the module), `--lean-check` (the proof of the check of the certificate, if
+it is not `check_cert`) and `--lean-state` (a definition of the first state that
+`Resolution.lean` uses; without it that module defines `cupState`).
 
 The other forms are the experiment.  Without `--list` and `--json-dir` the script solves the
 families number `I` to `J - 1` of the covering (all of them by default), validates each at
@@ -1064,7 +1073,8 @@ def _family_worker(args):
     Returns the record of the solve; it has the key `failure` if there is no homotopy, or
     if the solve took more than `limit` seconds (for a `limit` that is not 0)."""
     import signal
-    path, i, out, limit = args
+    path, i, out, limit, options = args
+    FamilySolver.full_slices, FamilySolver.progress = options   # a new process has defaults
     cert, allst, _, fams = _case(path)
     side, fam, units = fams[i]
     rec = dict(index=i, family=fam.name())
@@ -1126,13 +1136,12 @@ def solved_families(directory, fams):
     return solved
 
 
-def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False):
+def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False, keep=None):
     """`--json-dir`: the data folder of a case, from family witnesses.  A state that no solved
     family covers gets a witness of its own, or, in the cup class, a reduction to the first
     state of the complex (`cup_reductions`).  With `states_only` the families are not solved:
-    the files `families_NNN.json` of the folder are kept, and the rest is written for them."""
-    import shutil
-    import tempfile
+    the files `families_NNN.json` of the folder are kept, and the rest is written for them.
+    For `keep` see `solve_families`."""
     t0 = time.time()
     cert, allst, cup, fams = _case(path)
     source = os.path.basename(path)
@@ -1141,7 +1150,7 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False):
         print('%d of %d families in the files of %s' % (len(solved), len(fams), directory),
               flush=True)
     else:
-        solved = solve_families(path, directory, fams, source, jobs, chunk, limit)
+        solved = solve_families(path, directory, fams, source, jobs, chunk, limit, keep)
     covered = set()
     for i in solved:
         covered |= set(fams[i][1].states(allst))
@@ -1154,12 +1163,7 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False):
               len([y for y in list(reds) + rest if y in cup]), len(reds), len(rest)),
           flush=True)
     work = [(path, y, False, False, cert.rational) for y in rest]
-    if jobs > 1 and len(work) > 1:
-        from multiprocessing import Pool
-        with Pool(jobs) as pool:
-            results = pool.map(hm._worker, work, chunksize=1)
-    else:
-        results = [hm._worker(w) for w in work]
+    results = list(hm.run_tasks(hm._worker, work, jobs))
     for res in results:
         print('witness: %-55s %-10s %6.1fs' % (res['state'], res['kind'], res['seconds']),
               flush=True)
@@ -1176,17 +1180,37 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False):
     print('total %.1fs' % (time.time() - t0), flush=True)
 
 
-def solve_families(path, directory, fams, source, jobs, chunk, limit):
+def kept_family(name, fam):
+    """`--keep-families`: whether the file `name` holds a witness of the family `fam`, from
+    an earlier run."""
+    if not os.path.exists(name):
+        return False
+    with open(name) as f:
+        w = json.load(f)
+    if [list(w['blocks']), list(w['strands'])] != [list(x) for x in family_header(fam)]:
+        raise SystemExit('%s: the witness of another family' % name)
+    return True
+
+
+def solve_families(path, directory, fams, source, jobs, chunk, limit, keep=None):
     """Solve the families of the covering in `jobs` processes and write `families_NNN.json`
-    for those that have a homotopy; returns their indices."""
+    for those that have a homotopy; returns their indices.  Each family is solved in a
+    process of its own (`hm.run_tasks`), which writes the witness to a file.  With a folder
+    `keep` these files are written there and stay, and a family whose file is there is not
+    solved again: a run that was interrupted goes on from where it was."""
     import shutil
     import tempfile
-    spill = tempfile.mkdtemp(prefix='klrw_families_')
-    tasks = [(path, i, os.path.join(spill, 'family_%d.json' % i), limit)
-             for i in range(len(fams))]
-    solved = []
-
-    def report(rec):
+    spill = keep or tempfile.mkdtemp(prefix='klrw_families_')
+    os.makedirs(spill, exist_ok=True)
+    files = [os.path.join(spill, 'family_%d.json' % i) for i in range(len(fams))]
+    kept = [i for i, (_, fam, _) in enumerate(fams) if keep and kept_family(files[i], fam)]
+    if kept:
+        print('%d families kept from %s' % (len(kept), keep), flush=True)
+    options = (FamilySolver.full_slices, FamilySolver.progress)
+    tasks = [(path, i, files[i], limit, options) for i in range(len(fams)) if i not in kept]
+    solved = list(kept)
+    # a family is reported when it and those before it are solved
+    for rec in hm.run_tasks(_family_worker, tasks, jobs):
         ok = 'failure' not in rec
         print('family %d: %-45s rows %5d  %s' % (
             rec['index'], rec['family'], rec['rows'],
@@ -1194,28 +1218,20 @@ def solve_families(path, directory, fams, source, jobs, chunk, limit):
             flush=True)
         if ok:
             solved.append(rec['index'])
-
-    # a family is reported when it and those before it are solved
-    if jobs > 1:
-        from multiprocessing import Pool
-        with Pool(jobs) as pool:
-            for rec in pool.imap(_family_worker, tasks, chunksize=1):
-                report(rec)
-    else:
-        for t in tasks:
-            report(_family_worker(t))
+    solved.sort()
     # the witnesses of the families are written before the single states are solved, so that
     # they are not lost if that step fails
     os.makedirs(directory, exist_ok=True)
     for j in range(0, len(solved), chunk):
         ws = []
         for i in solved[j:j + chunk]:
-            with open(tasks[i][2]) as f:
+            with open(files[i]) as f:
                 ws.append(json.load(f))
         with open(os.path.join(directory, 'families_%03d.json' % (j // chunk)), 'w') as f:
             json.dump(dict(source=source, families=ws), f, separators=(',', ':'))
             f.write('\n')
-    shutil.rmtree(spill)
+    if not keep:
+        shutil.rmtree(spill)
     return solved
 
 
@@ -1223,12 +1239,12 @@ def solve_families(path, directory, fams, source, jobs, chunk, limit):
 # Lean modules that check the data (`--lean-prefix`)
 # ---------------------------------------------------------------------------------------------
 
-def lean_families_module(prefix, title, j, digest, cert=None):
+def lean_families_module(prefix, title, j, digest, cert=None, namespace=None, check=None):
     """The Lean module that reads `families_NNN.json` and checks its witnesses, with the
-    command `klrw_families` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module of
-    the certificate, if it is not `prefix`."""
+    command `klrw_families` of `KLRW/Certificate/Command.lean`.  For `cert`, `namespace` and
+    `check` see `klrw_homotopy.lean_names`."""
     name, data = 'Families%03d' % j, 'families_%03d.json' % j
-    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
+    cert, namespace, check = hm.lean_names(prefix, cert, namespace, check)
     return hm.LEAN_HEADER + """
 public import KLRW.Certificate.Command
 public import {cert}
@@ -1252,21 +1268,32 @@ so that this module is rebuilt when the data is regenerated:
 
 @[expose] public section
 
-namespace {prefix}.{name}
+namespace {namespace}.{name}
 
 klrw_families "{data}" for {check}
 
-end {prefix}.{name}
-""".format(prefix=prefix, title=title, name=name, data=data, digest=digest,
-           cert=cert or prefix, check=check)
+end {namespace}.{name}
+""".format(namespace=namespace, title=title, name=name, data=data, digest=digest,
+           cert=cert, check=check)
+
 
 
 def lean_resolution_module(prefix, title, nverts, nred, first_state, names, counts, digests,
-                           cert=None):
+                           cert=None, namespace=None, check=None, state=None):
     """The Lean module that assembles the checks into the projective resolution, with the
-    command `klrw_resolution` of `KLRW/Certificate/Command.lean`.  `cert` is the Lean module
-    of the certificate, if it is not `prefix`."""
-    check = 'check_cert' if cert in (None, prefix) else cert + '.check_cert'
+    command `klrw_resolution` of `KLRW/Certificate/Command.lean`.  For `cert`, `namespace` and
+    `check` see `klrw_homotopy.lean_names`.  `state` is the name of a definition of the first
+    state in the module of the certificate; without it the module defines `cupState`."""
+    of_cert = '' if cert in (None, prefix) else ' of `%s`' % cert
+    cert, namespace, check = hm.lean_names(prefix, cert, namespace, check)
+    define_state = '' if state else (
+        '\n/-- The state of the first summand of the certificate. -/\n'
+        'def cupState : List (StrandData (Fin %d) %d) :=\n  %s\n'
+        % (nverts, nred, hm.lean_state(first_state)))
+    state = hm.lean_short_name(namespace, state or 'cupState')
+    command = 'klrw_resolution for %s at %s' % (check, state)
+    if len(command) > 100:
+        command = command.replace(' at ', '\n  at ')
     mods = ['%s.%s' % (prefix, n) for n in names]
     chunks = hm.c2l.wrap('  from [' + ', '.join(names) + ']')
     return hm.LEAN_HEADER + """
@@ -1310,37 +1337,34 @@ when the data is regenerated:
 
 @[expose] public section
 
-namespace {prefix}
+namespace {namespace}
 
 open KLRW
-
-/-- The state of the first summand of the certificate. -/
-def cupState : List (StrandData (Fin {nverts}) {nred}) :=
-  {first}
-
-klrw_resolution for {check} at cupState
+{define_state}
+{command}
 {chunks}
   with "reductions.json" "factorizations.json"
 
-end {prefix}
-""".format(prefix=prefix, title=title, nverts=nverts, nred=nred,
+end {namespace}
+""".format(namespace=namespace, title=title, define_state=define_state, command=command,
            imports='\n'.join('public import ' + m for m in mods),
            meta_imports='\n'.join('meta import ' + m for m in mods),
-           first=hm.lean_state(first_state), nstates=counts[0], nfam=counts[1],
+           nstates=counts[0], nfam=counts[1],
            nsingle=counts[2], chunks=chunks, digest_fac=digests[0], digest_red=digests[1],
            reductions=(
                'The file `reductions.json` is empty: every state is in a family or has a '
                'witness.' if not counts[3] else
                'The file `reductions.json` reduces %d more states of the cup class to the '
                'first state,\neach by a double crossing that is the identity.' % counts[3]),
-           cert=cert or prefix, check=check,
-           of_cert='' if cert in (None, prefix) else ' of `%s`' % cert)
+           cert=cert, check=check, of_cert=of_cert)
 
 
-def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None):
+def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None,
+                       namespace=None, check=None, state=None):
     """`--lean-prefix`: write `FamiliesNNN.lean` and `StatesNNN.lean` for the data files of
     `directory`, and `Resolution.lean`, so that Lake checks the files in parallel."""
     import re
+    where = (cert_module, namespace, check)
     texts, names, nfam, nsingle = {}, [], 0, 0
     for name in sorted(os.listdir(directory)):
         m = re.fullmatch(r'(families|states)_(\d{3})\.json', name)
@@ -1355,12 +1379,12 @@ def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None)
             nfam += len(data['families'])
             names.append('Families%03d' % j)
             texts[names[-1] + '.lean'] = lean_families_module(
-                prefix, title, j, hm.file_digest(path), cert_module)
+                prefix, title, j, hm.file_digest(path), *where)
         else:
             nsingle += len(data['states'])
             names.append('States%03d' % j)
             texts[names[-1] + '.lean'] = hm.lean_states_module(
-                prefix, title, j, hm.file_digest(path), cert_module)
+                prefix, title, j, hm.file_digest(path), *where)
     digests = [hm.file_digest(os.path.join(directory, name))
                for name in ('factorizations.json', 'reductions.json')]
     nred = sum(1 for d in cert.states[0] if d[0] == 'r')
@@ -1368,7 +1392,8 @@ def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None)
         nreduced = len(json.load(f)['reductions'])
     texts['Resolution.lean'] = lean_resolution_module(
         prefix, title, nverts, nred, cert.states[0], names,
-        (len(hm.all_states(cert.states[0])), nfam, nsingle, nreduced), digests, cert_module)
+        (len(hm.all_states(cert.states[0])), nfam, nsingle, nreduced), digests, *where,
+        state=state)
     for name, text in texts.items():
         for ln in text.split('\n'):
             assert len(ln) <= 100, 'line too long: ' + ln
@@ -1388,11 +1413,23 @@ def main():
     ap.add_argument('--family-time-limit', type=int, default=0, metavar='SECONDS',
                     help='with --json-dir: give up a family after this time, and compute '
                     'witnesses at its states instead (default: no limit)')
+    ap.add_argument('--keep-families', metavar='FOLDER', help='with --json-dir: keep the '
+                    'witness of each solved family in a file of this folder, and do not solve '
+                    'a family whose file is there (to go on after an interrupted run)')
     ap.add_argument('--lean-prefix', help='with --json-dir: also write there the Lean modules '
                     'that check the data, one for each data file and `Resolution.lean`; the '
                     'prefix is the module of the folder, e.g. KLRW.Certificate.Sl5Omega2')
     ap.add_argument('--lean-cert', metavar='MODULE', help='with --lean-prefix: the Lean module '
                     'of the certificate (`cert`, `check_cert`), if it is not the prefix')
+    ap.add_argument('--lean-namespace', metavar='NAME', help='with --lean-prefix: the '
+                    'namespace of the declarations of the generated modules (default: the '
+                    'prefix)')
+    ap.add_argument('--lean-check', metavar='NAME', help='with --lean-prefix: the proof of '
+                    'the check of the certificate (default: `check_cert`, of the module of '
+                    'the certificate)')
+    ap.add_argument('--lean-state', metavar='NAME', help='with --lean-prefix: a definition '
+                    'of the first state in the module of the certificate (default: '
+                    '`Resolution.lean` defines `cupState`)')
     ap.add_argument('--states-only', action='store_true', help='with --json-dir: keep the '
                     'files families_NNN.json of the folder, solve no family, and write the '
                     'rest of the folder for them')
@@ -1433,13 +1470,14 @@ def main():
     if args.json_dir:
         if not args.modules_only:
             write_case(args.complex, args.json_dir, args.jobs, args.chunk,
-                       args.family_time_limit, args.states_only)
+                       args.family_time_limit, args.states_only, args.keep_families)
         if args.lean_prefix:
             cert = hm.Certificate(args.complex)
             nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
             write_lean_modules(args.json_dir, args.lean_prefix,
                                args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
-                               args.lean_cert)
+                               args.lean_cert, args.lean_namespace, args.lean_check,
+                               args.lean_state)
         return
     out = open(args.out, 'a') if args.out else None
 

@@ -679,9 +679,10 @@ the Koszul complex, at $X$. The Lean file is three commands, and no file of
   KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness}
 The statement of Theorem~\ref{KLRW.Certificate.Sl4Omega2Computed.exists_projectiveResolution},
 for the same complex, has a second proof: $10$ family witnesses, with $100$ or $200$ generators
-each, for $178$ of the $180$ states, and comparisons with the Koszul complex at the other two,
-$X$ and the state with the strands of the colours $1$ and $3$ exchanged. There are no
-reductions. The data is written by \texttt{scripts/klrw\_families.py}, which the command
+each, for $178$ of the $180$ states, a comparison with the Koszul complex at $X$, and a
+reduction to $X$ of the last state, which has the strands of the colours $1$ and $3$
+exchanged: the double crossing of these two strands is the identity. The data is written by
+\texttt{scripts/klrw\_families.py}, which the command
 \texttt{klrw\_resolve} runs when the folder of a case has no data (with the words
 \texttt{with reductions} it runs the solver of base states and reductions instead). The checks
 are evaluated by compiled code (\texttt{native\_decide}).

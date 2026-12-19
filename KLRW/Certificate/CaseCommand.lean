@@ -72,6 +72,30 @@ of the theorems. They come from the code of this file, which nothing checks: the
 true of the structure and the state that were defined, and it is for the reader to see that
 these are the intended ones (with `klrw_cup_case?`, with `#print`, or by stating them after
 the command, as `Sl2Omega1.lean` does).
+
+## Large cases
+
+One Lean process that reads all witnesses needs too much memory from 10 strands on (and the
+checks of the default build, which are interpreted, are too slow from 8 strands on). So
+
+```
+klrw_cup_case "A5_w2" in "A5Omega2" with modules using 3
+```
+
+in a file `A5Omega2.lean` computes the complex and the witnesses and checks the complex, as
+before, but it does not check the witnesses: it has the solver write one Lean module for each
+file of witnesses, and a module `Resolution` with the theorems, into the folder `A5Omega2`
+(`resolveAsModules` in `KLRW/Certificate/Command.lean`). These are the modules below the one
+of the file, and Lake builds them in parallel, each check in a process of its own:
+
+```
+lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2
+lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2.Resolution
+```
+
+The first command writes the modules, and the second one checks them
+(`lakefile.compiled.toml` compiles the checks; see `data/README.md`).
+`KLRW/Certificate/Sl3Omega1Modules.lean` is a small case done in this way.
 -/
 
 public meta section
@@ -238,9 +262,9 @@ def docstring : List String :=
 
 /-- The Lean text of the case: the structure, the command `klrw_certificate` for the export
 `file`, the first state, and the command `klrw_resolve` with the data folder `dir`, which lets
-the solver use `jobs` processes if that is given, and asks for the solver of witnesses at base
-states and reductions, in place of the solver of family witnesses, if `reductions` is set. -/
-def text? (file dir : String) (jobs : Option ℕ := none) (reductions : Bool := false) :
+the solver use `jobs` processes if that is given, and names the solver `solver` if that is not
+the solver of family witnesses. -/
+def text? (file dir : String) (jobs : Option ℕ := none) (solver : Solver := .families) :
     Except String String := do
   checkFolder? dir
   let diagram ← c.diagram?
@@ -262,7 +286,7 @@ def text? (file dir : String) (jobs : Option ℕ := none) (reductions : Bool := 
     "",
     wrap "" "  " " " <|
       [s!"klrw_resolve for check_cert at cupState in {repr dir}", s!"from {repr file}"] ++
-      (if reductions then ["with reductions"] else []) ++
+      solver.clause.toList ++
       (jobs.map fun n => s!"using {n}").toList]
 
 /-- The state of the first summand in the notation of the exports, such as
@@ -289,13 +313,13 @@ def generalMethodReason? : Option String :=
 
 /-- The Lean text of a case whose complex is computed here: the command `klrw_complex` for
 the file `complex.json` of the folder `dir`, and then the text of `ExportCase.text?`. -/
-def computedText? (dir : String) (jobs : Option ℕ := none) (reductions : Bool := false) :
+def computedText? (dir : String) (jobs : Option ℕ := none) (solver : Solver := .families) :
     Except String String := do
   checkFolder? dir
   let file := (System.FilePath.mk dir / "complex.json").toString
   let complex := wrap "" "  " " "
     [s!"klrw_complex {repr file}", s!"for {repr c.name}", s!"at {repr c.stateString}"]
-  return complex ++ "\n\n" ++ (← c.text? file dir jobs reductions)
+  return complex ++ "\n\n" ++ (← c.text? file dir jobs solver)
 
 end ExportCase
 
@@ -386,8 +410,9 @@ structure, the command `klrw_certificate`, the definition `cupState`, and the co
 `klrw_project`: its commands compute the complex and the witnesses with the scripts of this
 repository (with `python3`) when they are missing, and check them. `using n` at the end lets
 the solver use `n` processes, and `with reductions` before it asks for the solver of
-witnesses at base states and reductions, in place of the solver of family witnesses (see
-`klrw_resolve`).
+witnesses at base states and reductions, in place of the solver of family witnesses, and
+`with modules` asks for family witnesses that are checked by Lean modules of their own, for
+the large cases (see `klrw_resolve`).
 
 The cup state is a red strand labeled by the weight `ω`, black strands along a path from `ω`
 to the lowest weight of its representation (`KLRW.Certificate.cupStrands?`), and a red strand
@@ -412,7 +437,7 @@ elab_rules : command
   | `(klrw_cup_case? $case in $dir $[with $solver:klrwSolver]? $[using $jobs]?) => do
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   let text ← ofReadResult case.getString
-    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (!isFamilySolver solver))
+    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (Solver.ofSyntax solver))
   let footer := match cupCase.generalMethodReason? with
     | some reason => s!"\n\nThis is the statement: check that it is the case you mean. The \
       fast method of the scripts does not apply ({reason}), so its first command computes \
@@ -474,6 +499,13 @@ states of a covering; `with reductions` before `using n` asks for witnesses at b
 reductions of the other states instead (see `klrw_resolve`). If one of these commands reports
 an error, the commands after it are not run.
 
+`with modules` is for the large cases (10 strands): the command then checks the complex, but
+not the witnesses, and declares no theorem about exactness. It has the solver write the
+witnesses of the families, one Lean module for each of their files and the module
+`Resolution` into the folder `Dir`, which must have the name of the Lean file; the theorems
+are those of the module `Resolution`, which Lake builds after this one, with the checks in
+parallel and each in a process of its own (see `klrw_resolve` and the module docstring).
+
 The structure and the state, which are the statement of these theorems, are then not in the
 file: they are written by `KLRW.Certificate.cupStrands?` and `ExportCase.text?`, code that
 nothing checks. Use `klrw_cup_case?` to see them or to have them in the file, or state them
@@ -490,6 +522,6 @@ elab_rules : command
   | `(klrw_cup_case $case in $dir $[with $solver:klrwSolver]? $[using $jobs]?) => do
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   elabCommandsOfText (← ofReadResult case.getString
-    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (!isFamilySolver solver)))
+    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (Solver.ofSyntax solver)))
 
 end KLRW.Certificate

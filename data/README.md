@@ -556,6 +556,30 @@ The runs that this file describes as made "in the copy of the repository with
 `precompileModules = true`" were made before this file existed, in a clone with that line
 added to `lakefile.toml`; the two are the same configuration.
 
+**Large cases: `with modules`.** A Lean process that reads the witnesses of all families
+needs too much memory from 10 strands on (5.3 GB for the 42 MB of `sl₉ ω₁`). With
+
+```
+klrw_cup_case "A5_w2" in "MyCase" with modules using 3
+```
+
+in the file `KLRW/Certificate/MyCase.lean`, the command computes and checks the complex, has
+the solver write the witnesses, and has it write one Lean module for each file of witnesses
+and a module `Resolution` into the folder `MyCase`; it does not check the witnesses itself.
+Two builds then do the case, the first for the file and the second for the modules that
+it wrote, which Lake checks in parallel, each in a process of its own:
+
+```
+lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase
+lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase.Resolution
+```
+
+The theorems `exists_projectiveResolution` and `exists_projectiveResolution_baseChange` are
+those of the module `Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a small case of
+the build that is done in this way. The solver solves each family in a process of its own;
+at 10 strands with a repeated colour such a process takes up to 4 GB, so the number after
+`using` is limited by the memory.
+
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the
