@@ -29,6 +29,8 @@ are straightened with the same table.
 * `normalizeStepwiseWith θ P x T`: the same computation with the table `T`, which is returned for
   the next raw element. Its result is that of `normalizeStepwise`
   (`normalizeStepwiseWith_fst`), whatever the table.
+* `allZeroStepwise θ P src xs`: whether all raw elements of a list straighten to zero, with one
+  table for the list; it is the test without a table (`allZeroStepwise_eq_all`).
 * `interp_normalizeStepwise`: **soundness**. Straightening one generator at a time does not change
   the value of a raw element.
 * `interp_eq_zero_of_isZero_normalizeStepwise`: so an element that straightens to zero is zero.
@@ -185,6 +187,38 @@ theorem normalizeStepwiseWith_fst (x : RawElt S V numRed) (T : NormalTable θ P 
   refine (List.foldl_hom Prod.fst (init := ([], T)) fun r t => ?_).symm
   obtain ⟨acc, T⟩ := r
   exact congrArg (addTerms · acc) (normalizeWordWith_fst t T).symm
+
+/-- Whether every raw element of the list `xs` straightens to zero. The elements are
+straightened one generator at a time, with one table for all their words from the state `src`
+(words from other states are straightened without it). The table does not change the result
+(`allZeroStepwise_eq_all`). -/
+def allZeroStepwise (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
+    (src : List (StrandData V numRed)) (xs : List (RawElt S V numRed)) : Bool :=
+  (xs.foldl (fun (r : Bool × NormalTable θ P src) x =>
+    match r with
+    | (false, T) => (false, T)
+    | (true, T) =>
+      match normalizeStepwiseWith x T with
+      | (y, T) => (y.isZero, T)) (true, NormalTable.empty θ P src)).1
+
+/-- Folding `&&` over the values of a test is the conjunction of the test over the list. -/
+lemma _root_.List.foldl_and_eq_and_all {α : Type*} (g : α → Bool) (l : List α) (b : Bool) :
+    l.foldl (fun b a => b && g a) b = (b && l.all g) := by
+  induction l generalizing b <;> simp [*, Bool.and_assoc]
+
+/-- **The table of the zero test.** The test with a table is the test whether every element
+straightens to zero one generator at a time. -/
+theorem allZeroStepwise_eq_all (src : List (StrandData V numRed))
+    (xs : List (RawElt S V numRed)) :
+    allZeroStepwise θ P src xs = xs.all fun x => (normalizeStepwise θ P x).isZero := by
+  rw [← Bool.true_and (List.all _ _), ← List.foldl_and_eq_and_all, allZeroStepwise]
+  refine (List.foldl_hom Prod.fst fun r x => ?_).symm
+  obtain ⟨_ | _, T⟩ := r
+  · rfl
+  · dsimp only
+    rw [← normalizeStepwiseWith_fst x T]
+    generalize normalizeStepwiseWith x T = p
+    rfl
 
 end Table
 

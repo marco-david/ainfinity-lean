@@ -277,7 +277,7 @@ theorem interp_twoStep_eq_zero {a : ℕ} (h : checkRow θ P cert a = true) (c : 
     RawElt.interp θ P (cert.twoStep a c) = 0 := by
   rw [checkRow_eq] at h
   by_cases hc : c ∈ cert.twoStepTargets a
-  · exact interp_eq_zero_of_isZero_normalize θ (List.all_eq_true.1 h c hc)
+  · exact interp_eq_zero_of_isZero_normalizeStepwise θ (List.all_eq_true.1 h c hc)
   · rw [RawCertificate.twoStep_eq_nil hc, RawElt.interp_nil]
 
 omit [Fintype V] in

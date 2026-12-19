@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Parallel
-public import KLRW.Straightening.Normalize
+public import KLRW.Straightening.StepTable
 
 /-! # Raw certificates for complexes over the KLRW algebra
 
@@ -21,7 +21,8 @@ components with source `a` and target `b`.
 that makes this a complex. Straightening is defined by well-founded recursion, which the kernel
 does not evaluate, so the checks are evaluated in compiled code (`native_decide`). The check is
 split into named sub-checks, which a soundness proof can consume one at a time and which can be
-evaluated in separate theorems.
+evaluated in separate theorems. The rows of `d ≫ d = 0`, which are most of the work, straighten
+one generator at a time with a table of the words met (`KLRW.Straightening.allZeroStepwise`).
 
 All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then `y`".
 
@@ -155,17 +156,21 @@ def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) :
 
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
 `cert.twoStep a c` straightens to zero. The paths of two steps from `a` are computed once for
-the row, not once for every `c`: finding them reads all components of the certificate. -/
+the row, not once for every `c`: finding them reads all components of the certificate. The
+composites are straightened one generator at a time, with one table for the row
+(`allZeroStepwise`): their words start at the state of the summand `a`. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
   let paths := cert.twoStepPaths a
-  ((paths.map (·.2.tgt)).dedup).all fun c => (normalize θ P
-    ((paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)).isZero
+  allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
+    (((paths.map (·.2.tgt)).dedup).map fun c =>
+      (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)
 
 omit [Fintype V] in
 /-- The check of the row `a` in terms of `twoStepTargets` and `twoStep`. -/
 lemma checkRow_eq (cert : RawCertificate S V numRed) (a : ℕ) :
     checkRow θ P cert a =
-      (cert.twoStepTargets a).all fun c => (normalize θ P (cert.twoStep a c)).isZero :=
+      (cert.twoStepTargets a).all fun c => (normalizeStepwise θ P (cert.twoStep a c)).isZero := by
+  rw [checkRow, allZeroStepwise_eq_all, List.all_map]
   rfl
 
 /-- The check of all summands. -/

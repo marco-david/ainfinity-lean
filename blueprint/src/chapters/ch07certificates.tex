@@ -172,7 +172,9 @@ reduced words). So the test for zero is sound, and it is not known in Lean to be
 \begin{theorem}[Straightening one generator at a time]
 \lean{KLRW.Straightening.interp_normalizeStepwise,
   KLRW.Straightening.normalizeStepwiseWith_fst,
-  KLRW.Certificate.RawVec.isZero_eq_all}
+  KLRW.Straightening.allZeroStepwise_eq_all,
+  KLRW.Certificate.RawVec.isZero_eq_all,
+  KLRW.Certificate.checkRow_eq}
 \label{KLRW.Straightening.interp_normalizeStepwise}
 \leanok
 \uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
@@ -182,8 +184,10 @@ these words $u$ by the straightening of $u$ followed by $g$. This does not chang
 interpretation of a raw element, because a raw word followed by $g$ is the product of the word
 with the sum of the diagrams of $g$ at all objects. The straightenings of ``a straightened word,
 then one generator'' may be read from a table. The table carries the proof that each of its
-values is the straightening of its word, so the result does not depend on the table. The test for
-zero of a family of morphisms straightens in this way, with one table for the family.
+values is the straightening of its word, so the result does not depend on the table. A list of
+raw elements whose words start at one state is tested for zero in this way with one table for the
+list. This is the test for zero of a family of morphisms, with one table for the family, and the
+check of a row of $d \circ d = 0$ of a certificate, with one table for the row.
 \end{theorem}
 
 The words of one check share most of their sub-words, and the table is what uses this: at 10

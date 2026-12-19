@@ -489,9 +489,12 @@ alignment:
         straightenings of a straightened word followed by one generator are read from a table
         that carries the proof that its values are those of `normalize`
         (`KLRW.Straightening.NormalTable`), so the result does not depend on the table
-        (`KLRW.Straightening.normalizeStepwiseWith_fst`). The test for zero of a raw family
-        uses it with one table for the family (`KLRW.Certificate.RawVec.isZero_eq_all`):
-        about 3 times faster on the large families at 10 strands.
+        (`KLRW.Straightening.normalizeStepwiseWith_fst`). A list of raw elements is tested
+        for zero with one table (`KLRW.Straightening.allZeroStepwise_eq_all`). The test for
+        zero of a raw family uses it with one table for the family
+        (`KLRW.Certificate.RawVec.isZero_eq_all`), about 3 times faster on the large families
+        at 10 strands, and the check of a row of `d ≫ d = 0` uses it with one table for the
+        row (`KLRW.Certificate.checkRow_eq`).
     - source: "Blueprint, Theorem (A checked certificate is a complex)"
       lean: "KLRW.Certificate.RawCertificate.toChainComplex"
       module: "KLRW.Certificate.Soundness"
