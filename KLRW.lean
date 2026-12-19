@@ -102,6 +102,7 @@ import KLRW.Straightening.BasisWords
 import KLRW.Straightening.Grading
 import KLRW.Straightening.Interpretation
 import KLRW.Straightening.LocalRule
+import KLRW.Straightening.NormalForm
 import KLRW.Straightening.Normalize
 import KLRW.Straightening.Planner
 import KLRW.Straightening.RawWord
