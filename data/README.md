@@ -495,9 +495,10 @@ not start the scripts.
 Run on 2026-12-19 from an empty folder. The case file is the one command
 `klrw_cup_case "A8_w1" in "A8Omega1G" using 3`, followed by `#eval IO.println cert.summary`
 and `#print axioms`: the command computed the cup state, the complex and the family
-witnesses, and proved both theorems. No colour is repeated in this case; the two other cases
-with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours and are out of reach of the
-solver as it is (`docs/plan-ten-strands.md`, §6.2).
+witnesses, and proved both theorems. No colour is repeated in this case; the two other cases with 10
+strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours. Their family witnesses are solved (all 37 of
+`sl₆ ω₂`, 27 of the 28 of `D₅ ω₁`) but not checked in full, and they are not archived here
+(`docs/plan-ten-strands.md`, §6.2).
 
 | | `sl9_omega1_families.tar.xz` |
 | --- | --- |

@@ -29,8 +29,10 @@ and is marked as one.
 * **`sl₉ ω₁` is done, the first case with 10 strands (2026-12-19, §6.2).** It has no
   repeated colour, 2304 summands and 1 814 400 states. One command computes the complex and
   44 family witnesses and proves both theorems from an empty folder in 23.5 minutes on this
-  machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have
-  repeated colours, and for them the solver of family witnesses is the obstacle (§6.2).
+  machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have repeated
+  colours. For `sl₆ ω₂` the solver now finds all 37 family witnesses, in 4.5 hours on this machine,
+  and the Lean check of them is what costs: about 100 CPU-hours, by the measurement of ten of the
+  families. It was not run in full (§6.2).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -87,8 +89,8 @@ is the number of summands of the complex.
 | `so₈ ω₁` | 8 | 5 040 | 124 (found: 124) | 554 | checked |
 | `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
 | `sl₉ ω₁` | 10 | 1 814 400 | 511 | 2304 (measured) | checked (family witnesses) |
-| `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex computed |
-| `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex computed |
+| `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex checked; 37 family witnesses solved, 10 of them checked |
+| `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex checked; 27 of 28 family witnesses solved, none checked |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times: general method only |
 | `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times: general method only |
 | `D₆ ω₁` | 12 | 14 968 800 | 1 624 | about 14 000 | not tried |
@@ -697,7 +699,7 @@ for every step, and the planner took half of the time of a step: it walked throu
 three times and computed the state after every crossing each time. It needs the state only
 to see red strands and to choose the rule at the pattern that it finds. Now it follows the
 positions of the red strands alone, finds the patterns on the generators, and computes the
-state at the pattern when the rule depends on it (`KLRW/Straightening/Normalize.lean`). The
+state at the pattern when the rule depends on it (`KLRW/Straightening/Planner.lean`). The
 planner needs no proof, since every step it proposes is checked by `applyAt`; the new one
 returns the same plan as the old one on 560 000 random words that reach every rule. Measured
 on `sl₅ ω₂` from family witnesses, compiled, three cores: 25 CPU-minutes in place of 32, and
@@ -734,15 +736,55 @@ have been 511 by the count of §3, with a list of 1.8 million reductions. `sl₁
 strands, 19 958 400 states, 5120 summands) is the next case of this kind; it is beyond the
 limit of the generator, and was not tried.
 
-*At 10 strands with repeated colours the solver is the obstacle (2026-12-19).* For `sl₆ ω₂`
-the covering has 37 families for 226 786 of the 226 800 states (14 are in the cup class),
-with 358 932 rows in all. The first family (blocks of 9 and 1 strands, 22 680 states) was
-given to the solver alone: it had not finished after 2 hours and 13 minutes on one core,
-with 2 GB of memory, when the machine was restarted. Its linear systems have up to 15 886
-unknowns (341 slices with more than 2000), and they are solved in exact arithmetic in
-Python. So the family witnesses of the cases with 10 strands and repeated colours need a
-solver in compiled code, or a larger machine and patience; the format and the check are
-ready for them.
+*At 10 strands with repeated colours the solver gets through, and the check is what costs
+(2026-12-19).* For `sl₆ ω₂` the covering has 37 families for 226 786 of the 226 800 states (14 are
+in the cup class), with 358 932 rows in all: 18 families with a block of 8 or 9 strands (1 or 2 rows
+at a summand, 119 644 rows, 2 to 14 MB each) and 19 families with blocks of 7, 1, 2 to 2, 1, 7
+strands (2 or 4 rows at a summand, 239 288 rows, 14 to 103 MB each). A first attempt on the first
+family alone had not finished after 2 hours and 13 minutes: its linear systems have up to 15 886
+unknowns. The solver now solves by the number of dots, on the elements without dots, and each family
+in a process of its own (`scripts/klrw_families.py`): all 37 families and the comparison at the cup
+state in about 4.5 hours on three processes (the families 9 to 36 and the comparison: 3.6 hours, 5.7
+CPU-hours, at most 4.8 GB in a process; the comparison alone 15 minutes), with 1.2 GB of JSON (89 MB
+as `.tar.xz`, which is not in the repository). Of the 14 states of the cup class one has a witness,
+the comparison, and 13 have reductions. For `D₅ ω₁` Lean accepts the complex (105 s), and the solver
+had 27 of its 28 families (279 MB) when it was stopped; none of them was checked.
+
+*The Lean check of `sl₆ ω₂`, and the end of the fuel (2026-12-19).* `klrw_cup_case "A5_w2" in
+"A5Omega2F" with modules using 3` checks the complex in 4.5 minutes and writes the 39 modules of the
+case. The modules of the families 0 to 8 were accepted: 133 to 2880 CPU-seconds each, 2.3 CPU-hours
+together, 3.2 GB each. Family 9 (blocks of 7, 1 and 2 strands, 8546 rows, 28 MB) was rejected after
+50 minutes, and not because of its witness. The straightening had a bound of 100 000 steps on each
+component, its fuel, and kept the unprocessed terms when the bound was reached, so that a check that
+needed more steps failed. In the summands 0 to 2199 of this family four components, of 270 to 372
+terms, need more; with 10⁶ steps each of them straightens to zero in under a second. The bound is
+gone now: the straightening is a recursion on a well-founded order, and every step of the planner is
+proved to decrease it (`KLRW/Straightening/Termination.lean`). The same diagnosis showed that the
+generators of a family were listed once for every candidate source, 21 946 times for the 8546 rows
+of this family; they are listed once now (`RawFamilyWitness.generators`). With both changes family 9
+is accepted: 3.2 CPU-hours, 67 minutes on three threads, 3.8 GB (measured with the bound at 10¹⁸
+steps, in the code just before the bound was removed, which makes the same steps).
+
+*What the complete check would cost.* By rows the 19 large families are 28 times family 9, and by
+the size of their data 36 times: 90 to 115 CPU-hours. The 18 small families add about 5, and the
+comparison at the cup state (141 MB) about 1, if it is like the witness at a single state of §4.
+That is more than a day on this machine with its 4 cores, and it was not run. The families are
+modules of their own, so a machine with many cores checks them side by side, 4 GB each. For
+comparison, the estimate of §1 for the witnesses state by state was 700 CPU-hours for the solver and
+the check; with family witnesses it is under 10 for the solver and about 100 for the check.
+
+*Where the time goes, and a straightening with a table (measured, not built).* At a large summand of
+family 9 the equations of the rows have 600 to 700 components together, and their straightening goes
+through 2 million terms, of which 1.4 to 1.7 million are different words (counted inside each
+component); the largest components, of 300 terms, go through 100 000 terms, 50 000 different words
+among them, and end in 40 to 60 normal words that cancel. So merging equal words inside one
+straightening gains less than a factor of 2. A prototype that multiplies a word up one generator at
+a time, with the partial product kept in normal form and a table of the normal forms of "a normal
+word, then one generator", gains more. On six large summands it gives the verdicts of `normalize`
+(every component zero) 1.9 to 4 times faster when the summand fills most of the table itself (2.3 s
+in place of 7.7 s for the first, with an empty table), and 13 times faster (0.7 s in place of 9.2 s)
+at a summand whose neighbour had filled it; the table had 235 000 entries after the six. Its
+soundness would follow from `interp_normalize` and an invariant of the table. It is not built.
 
 *What is not built.* The family witnesses are stored in full, not modulo dots ("Both
 together" above). `--family-time-limit` lets the solver give up on a family, whose states
@@ -835,7 +877,8 @@ become cases for one machine with many cores, not for a cluster.
    rewritten in block coordinates and both cases with 8 strands are proved from family
    witnesses (2026-12-19): the data is 15 to 24 times smaller, the solve faster, the check
    as long as before or half as long. The commands now compute family witnesses unless
-   told otherwise (`with reductions`). What remains open is how the solver does at 10
-   strands.
+   told otherwise (`with reductions`). At 10 strands with repeated colours the solver gets through
+   `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): whether to
+   run it as it is, or after a faster straightening, is open.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.

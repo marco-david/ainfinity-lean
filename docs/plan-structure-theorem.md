@@ -654,9 +654,10 @@ comparison), 17 axioms of `native_decide`, and 5.3 GB for the Lean process. It i
 case with 10 strands that Lean has checked. For it the generator's limit on the number of
 arrangements was raised to 2 000 000 for states without a repeated colour (it stays 250 000
 with one, where the script needs a table of all permutations). The data is in
-`data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`,
-have repeated colours; for them the solver of family witnesses is too slow
-(`docs/plan-ten-strands.md`, §6.2).
+`data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have
+repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean has
+checked the complex and ten of the families; the complete check, about 100 CPU-hours by the
+measurement of these ten, was not run (`docs/plan-ten-strands.md`, §6.2).
 
 *The checks of the witnesses use all cores (added 2026-12-19).* The check of a witness is a
 conjunction over the summands of the complex, written with `KLRW.Certificate.allAsync`
