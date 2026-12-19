@@ -8,7 +8,7 @@ module
 public import KLRW.Basis.Enumeration
 public import KLRW.Basis.ReducedBasis
 public import KLRW.Straightening.Progress
-public import KLRW.Straightening.Soundness
+public import KLRW.Straightening.StepTable
 
 /-! # Completeness of straightening
 
@@ -37,6 +37,10 @@ succeeds on exactly the raw elements that are zero in the KLRW algebra.
   normalization is the expansion in the basis**: the coefficient of a term is the coordinate at
   the index of its word, and the coordinates at the other indices vanish.
 * `isZero_normalize_iff`: **completeness of the zero test**.
+* `normalizeStepwise_spec`, `isZero_normalizeStepwise_iff`: the same for straightening one
+  generator at a time (`KLRW/Straightening/StepTable.lean`), which is what the checks of large
+  certificates evaluate: its output has pairwise distinct words in normal form, and its zero
+  test is complete.
 
 ## Proof
 
@@ -264,6 +268,34 @@ lemma repr_interp_eq_sum {y : RawElt S V numRed}
         hji (Subtype.ext (normalFormGens_injOn X Y hj i.2 (hg.symm.trans h)))
       simp [hn, hji]
 
+/-- **Coefficients of a raw element in normal form.** In a raw element with pairwise distinct
+words that are raw words of `normalFormBasis`, the coefficient of a term is the coordinate at the
+index of its word. -/
+lemma repr_interp_eq_coeff_of_normalForm {y : RawElt S V numRed} (hp : y.Pairwise (·.2 ≠ ·.2))
+    (hy : ∀ t ∈ y, t.2.src = X.toList ∧ ∃ i ∈ normalIndexSet Y X, t.2.gens = normalFormGens i)
+    (hmem : RawElt.interp θ P y ∈ klrwHom θ X Y) {t : S × RawWord V numRed} (ht : t ∈ y)
+    {i : normalIndexSet Y X} (hi : t.2.gens = normalFormGens i.1) :
+    (normalFormBasis θ X Y).repr ⟨_, hmem⟩ i = t.1 := by
+  rw [repr_interp_eq_sum θ X Y hy hmem i, ← hi]
+  exact sum_map_fst_filter_gens_eq hp (fun u hu => (hy u hu).1) ht
+
+/-- **The zero test on normal forms.** A raw element with pairwise distinct words that are raw
+words of `normalFormBasis` is zero in the KLRW algebra if and only if all its coefficients
+vanish. -/
+theorem isZero_iff_interp_eq_zero_of_normalForm [DecidableEq S] {y : RawElt S V numRed}
+    (hp : y.Pairwise (·.2 ≠ ·.2))
+    (hy : ∀ t ∈ y, t.2.src = X.toList ∧ ∃ i ∈ normalIndexSet Y X, t.2.gens = normalFormGens i) :
+    y.isZero = true ↔ RawElt.interp θ P y = 0 := by
+  refine ⟨RawElt.interp_eq_zero_of_isZero θ, fun h => ?_⟩
+  simp only [RawElt.isZero, List.all_eq_true, decide_eq_true_eq]
+  intro t ht
+  obtain ⟨-, i, hi, hg⟩ := hy t ht
+  have hmem : RawElt.interp θ P y ∈ klrwHom θ X Y := h ▸ zero_mem _
+  rw [← repr_interp_eq_coeff_of_normalForm θ X Y hp hy hmem ht (i := ⟨i, hi⟩) hg]
+  have h0 : (⟨_, hmem⟩ : klrwHom θ X Y) = 0 := Subtype.ext h
+  rw [h0, map_zero]
+  rfl
+
 variable [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- **The output of normalization is in normal form.** The words of the output of normalization
@@ -306,15 +338,144 @@ if and only if all coefficients of its normalization vanish. -/
 theorem isZero_normalize_iff {x : RawElt S V numRed}
     (hx : RawElt.isFromTo X.toList Y.toList x = true) :
     (normalize θ P x).isZero = true ↔ RawElt.interp θ P x = 0 := by
-  refine ⟨interp_eq_zero_of_isZero_normalize θ, fun h => ?_⟩
-  simp only [RawElt.isZero, List.all_eq_true, decide_eq_true_eq]
-  intro t ht
-  obtain ⟨-, i, hi, hg⟩ := exists_normalFormGens_eq_of_mem_normalize θ X Y hx ht
-  rw [← repr_interp_eq_of_mem_normalize θ X Y hx ht (i := ⟨i, hi⟩) hg]
-  have h0 : (⟨_, RawElt.interp_mem_klrwHom θ hx⟩ : klrwHom θ X Y) = 0 := Subtype.ext h
-  rw [h0, map_zero]
-  rfl
+  rw [isZero_iff_interp_eq_zero_of_normalForm θ X Y (normalize_spec θ P x).1 fun t ht =>
+    exists_normalFormGens_eq_of_mem_normalize θ X Y hx ht, interp_normalize]
 
 end Expansion
+
+/-! ## Straightening one generator at a time -/
+
+section Stepwise
+
+variable [DecidableRel Γ.Adj] [DecidableEq S]
+
+omit [Fintype V] [DecidableEq S] in
+/-- A word of `addTerms x acc` is a word of `acc` or of `x`. -/
+lemma mem_addTerms {x acc : RawElt S V numRed} {u : S × RawWord V numRed}
+    (hu : u ∈ addTerms x acc) : u ∈ acc ∨ ∃ t ∈ x, u.2 = t.2 := by
+  induction x generalizing acc with
+  | nil => exact .inl hu
+  | cons t x ih =>
+    rcases ih (acc := addTerm t acc) hu with h | ⟨v, hv, h⟩
+    · exact (mem_addTerm h).imp id fun h => ⟨t, List.mem_cons_self, h⟩
+    · exact .inr ⟨v, List.mem_cons_of_mem _ hv, h⟩
+
+omit [Fintype V] [DecidableEq S] in
+/-- Adding terms keeps the words pairwise distinct. -/
+lemma pairwise_addTerms (x : RawElt S V numRed) {acc : RawElt S V numRed}
+    (h : acc.Pairwise (·.2 ≠ ·.2)) : (addTerms x acc).Pairwise (·.2 ≠ ·.2) := by
+  induction x generalizing acc with
+  | nil => exact h
+  | cons t x ih => exact ih (pairwise_addTerm t h)
+
+omit [Fintype V] [DecidableEq S] in
+/-- A word of a sum of raw elements `f a`, collected with `addTerms`, is a word of the start or
+of one of the `f a`. -/
+lemma mem_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
+    ∀ (l : List α) {acc : RawElt S V numRed} {u : S × RawWord V numRed},
+      u ∈ l.foldl (fun acc a => addTerms (f a) acc) acc →
+        u ∈ acc ∨ ∃ a ∈ l, ∃ v ∈ f a, u.2 = v.2
+  | [], _, _, h => .inl h
+  | a :: l, _, _, h => by
+    rcases mem_foldl_addTerms f l h with h | ⟨b, hb, h⟩
+    · exact (mem_addTerms h).imp id fun ⟨v, hv, h⟩ => ⟨a, List.mem_cons_self, v, hv, h⟩
+    · exact .inr ⟨b, List.mem_cons_of_mem _ hb, h⟩
+
+omit [Fintype V] [DecidableEq S] in
+/-- A sum of raw elements collected with `addTerms` has pairwise distinct words. -/
+lemma pairwise_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
+    ∀ (l : List α) {acc : RawElt S V numRed}, acc.Pairwise (·.2 ≠ ·.2) →
+      (l.foldl (fun acc a => addTerms (f a) acc) acc).Pairwise (·.2 ≠ ·.2)
+  | [], _, h => h
+  | a :: l, _, h => pairwise_foldl_addTerms f l (pairwise_addTerms (f a) h)
+
+omit [Fintype V] in
+/-- A word of `normalizeCons θ P g N` is a word of the normalization of a word of `N` followed
+by `g`. -/
+lemma exists_mem_normalize_of_mem_normalizeCons {g : RawGen} {N : RawElt S V numRed}
+    {u : S × RawWord V numRed} (hu : u ∈ normalizeCons θ P g N) :
+    ∃ t ∈ N, ∃ v ∈ normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)], u.2 = v.2 := by
+  have he : normalizeCons θ P g N = N.foldl (fun acc t => addTerms (if t.1 = 0 then [] else
+      RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) [] := by
+    refine congrArg (fun f => N.foldl f []) (funext fun acc => funext fun t => ?_)
+    split_ifs <;> rfl
+  rw [he] at hu
+  obtain h | ⟨t, ht, v, hv, h⟩ := mem_foldl_addTerms _ N hu
+  · simp at h
+  · split_ifs at hv
+    · simp at hv
+    · obtain ⟨v', hv', rfl⟩ := List.mem_map.1 hv
+      exact ⟨t, ht, v', hv', h⟩
+
+omit [Fintype V] [DecidableEq S] in
+/-- The planner has nothing to do on the empty word. -/
+lemma plan_nil (src : List (StrandData V numRed)) :
+    plan (Γ := Γ) (⟨src, []⟩ : RawWord V numRed) = none := by
+  simp [plan, findRed, findDotBack, findDotDot, findCross]
+
+omit [Fintype V] in
+/-- **The invariant of straightening one generator at a time.** If the generators `gs` run from
+`src` to `Z`, the words of the straightening of `gs`, read one generator at a time, run from
+`src` to `Z`, and the planner has nothing to do on them. -/
+lemma src_target?_plan_of_mem_foldr_normalizeCons :
+    ∀ (gs : List RawGen) {src Z : List (StrandData V numRed)} (c : S), runGens src gs = some Z →
+      ∀ u ∈ gs.foldr (normalizeCons θ P) [(c, ⟨src, []⟩)],
+        u.2.src = src ∧ u.2.target? = some Z ∧ plan (Γ := Γ) u.2 = none
+  | [], src, Z, c, h, u, hu => by
+    obtain rfl := List.mem_singleton.1 hu
+    exact ⟨rfl, h, plan_nil src⟩
+  | g :: gs, src, Z, c, h, u, hu => by
+    obtain ⟨st, hst, hin, hap⟩ := runGens_cons_eq_some_iff.1 h
+    obtain ⟨t, ht, v, hv, huv⟩ := exists_mem_normalize_of_mem_normalizeCons θ hu
+    obtain ⟨hs, htgt, -⟩ := src_target?_plan_of_mem_foldr_normalizeCons gs c hst t ht
+    have hrun : runGens t.2.src (g :: t.2.gens) = some Z :=
+      runGens_cons_eq_some_iff.2 ⟨st, htgt, hin, hap⟩
+    have hx : RawElt.isFromTo src Z
+        [(1, (⟨t.2.src, g :: t.2.gens⟩ : RawWord V numRed))] = true := by
+      simp only [RawElt.isFromTo, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+        decide_eq_true_eq]
+      exact ⟨hs, hrun⟩
+    have hv' := List.all_eq_true.1 (isFromTo_normalize θ P hx) v hv
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hv'
+    exact huv ▸ ⟨hv'.1, hv'.2, plan_eq_none_of_mem_normalize θ P hx hv⟩
+
+omit [Fintype V] in
+/-- **The output of straightening one generator at a time is in normal form.** For a raw element
+from `X'` to `Y'`, it has pairwise distinct words that run from `X'` to `Y'`, and the planner has
+nothing to do on them. -/
+theorem normalizeStepwise_spec {X' Y' : List (StrandData V numRed)} {x : RawElt S V numRed}
+    (hx : RawElt.isFromTo X' Y' x = true) :
+    (normalizeStepwise θ P x).Pairwise (·.2 ≠ ·.2) ∧ ∀ u ∈ normalizeStepwise θ P x,
+      u.2.src = X' ∧ u.2.target? = some Y' ∧ plan (Γ := Γ) u.2 = none := by
+  refine ⟨pairwise_foldl_addTerms _ x List.Pairwise.nil, fun u hu => ?_⟩
+  obtain h | ⟨t, ht, v, hv, h⟩ := mem_foldl_addTerms _ x hu
+  · simp at h
+  · have hxt := List.all_eq_true.1 hx t ht
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hxt
+    rw [h, ← hxt.1]
+    exact src_target?_plan_of_mem_foldr_normalizeCons θ t.2.gens t.1 hxt.2 v hv
+
+variable (X Y : KLRWObject P)
+
+/-- The words of the output of straightening one generator at a time, of a raw element from `X`
+to `Y`, are raw words of `normalFormBasis`. -/
+theorem exists_normalFormGens_eq_of_mem_normalizeStepwise {x : RawElt S V numRed}
+    (hx : RawElt.isFromTo X.toList Y.toList x = true) {t : S × RawWord V numRed}
+    (ht : t ∈ normalizeStepwise θ P x) :
+    t.2.src = X.toList ∧ ∃ i ∈ normalIndexSet Y X, t.2.gens = normalFormGens i := by
+  obtain ⟨hs, htgt, hplan⟩ := (normalizeStepwise_spec θ hx).2 t ht
+  exact ⟨hs, exists_normalFormGens_eq_of_plan_eq_none X Y hs htgt hplan⟩
+
+/-- **Completeness of the zero test, one generator at a time.** A raw element from `X` to `Y` is
+zero in the KLRW algebra if and only if all coefficients of its straightening, read one generator
+at a time, vanish. This is the test that the checks of a certificate evaluate
+(`allZeroStepwise_eq_all`). -/
+theorem isZero_normalizeStepwise_iff {x : RawElt S V numRed}
+    (hx : RawElt.isFromTo X.toList Y.toList x = true) :
+    (normalizeStepwise θ P x).isZero = true ↔ RawElt.interp θ P x = 0 := by
+  rw [isZero_iff_interp_eq_zero_of_normalForm θ X Y (normalizeStepwise_spec θ hx).1 fun t ht =>
+    exists_normalFormGens_eq_of_mem_normalizeStepwise θ X Y hx ht, interp_normalizeStepwise]
+
+end Stepwise
 
 end KLRW.Straightening

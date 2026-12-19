@@ -495,9 +495,10 @@ alignment:
         (`KLRW.Straightening.exists_normalFormGens_eq_of_plan_eq_none`,
         `KLRW.Straightening.interp_normalFormGens`). The output of `normalize` is the
         expansion in this basis (`KLRW.Straightening.repr_interp_eq_sum_normalize`), so a raw
-        element from `X` to `Y` is zero if and only if it straightens to zero. Stated for
-        `normalize`; the same statement for the variant that reads one generator at a time
-        (`KLRW.Straightening.normalizeStepwise`) is not proved.
+        element from `X` to `Y` is zero if and only if it straightens to zero. The same holds
+        for the variant that reads one generator at a time, which the large checks evaluate
+        (`KLRW.Straightening.normalizeStepwise_spec`,
+        `KLRW.Straightening.isZero_normalizeStepwise_iff`).
     - source: "Blueprint, Theorem (Straightening one generator at a time)"
       lean: "KLRW.Straightening.interp_normalizeStepwise"
       module: "KLRW.Straightening.StepTable"

@@ -170,8 +170,8 @@ alone are the raw words of the elements of one of these bases, `normalFormBasis 
 coordinates of a raw element from `X` to `Y` in this basis (`repr_interp_eq_sum_normalize`), and
 such an element is zero if and only if it straightens to zero (`isZero_normalize_iff`). The checks
 only use "straightens to zero, hence zero"; the other direction says that they reject no true
-equation. It is stated for `normalize` on whole words, not for the variant that reads one
-generator at a time with a table (`normalizeStepwise`), which the large checks use.
+equation. Both directions also hold for the variant that reads one generator at a time with a
+table, which the large checks use (`normalizeStepwise_spec`, `isZero_normalizeStepwise_iff`).
 
 ### 5.3 The criterion, state by state (as implemented)
 

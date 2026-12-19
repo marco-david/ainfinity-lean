@@ -203,13 +203,17 @@ to an element all of whose coefficients are $0$.
 
 The checks use the direction ``straightens to zero, hence is zero'' only. The other direction
 says that a check never rejects a true equation between raw elements with a source and a target.
+The same holds for the straightening one generator at a time of the next theorem, which is the
+one that the large checks evaluate.
 
 \begin{theorem}[Straightening one generator at a time]
 \lean{KLRW.Straightening.interp_normalizeStepwise,
   KLRW.Straightening.normalizeStepwiseWith_fst,
   KLRW.Straightening.allZeroStepwise_eq_all,
   KLRW.Certificate.RawVec.isZero_eq_all,
-  KLRW.Certificate.checkRow_eq}
+  KLRW.Certificate.checkRow_eq,
+  KLRW.Straightening.normalizeStepwise_spec,
+  KLRW.Straightening.isZero_normalizeStepwise_iff}
 \label{KLRW.Straightening.interp_normalizeStepwise}
 \leanok
 \uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
@@ -222,7 +226,10 @@ then one generator'' may be read from a table. The table carries the proof that 
 values is the straightening of its word, so the result does not depend on the table. A list of
 raw elements whose words start at one state is tested for zero in this way with one table for the
 list. This is the test for zero of a family of morphisms, with one table for the family, and the
-check of a row of $d \circ d = 0$ of a certificate, with one table for the row.
+check of a row of $d \circ d = 0$ of a certificate, with one table for the row. The result has
+pairwise distinct words for which the planner proposes nothing, so it is again the expansion in
+the basis of the normal forms: a raw element from $X$ to $Y$ is zero in $A$ if and only if it
+straightens to zero in this way.
 \end{theorem}
 
 The words of one check share most of their sub-words, and the table is what uses this: at 10
