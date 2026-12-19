@@ -39,6 +39,18 @@ the generators, and applying them needs products of diagrams inside the blocks o
 on the generators, once each.  (`solve_conormal`, the first version, composes every basis
 element of a slice with the differential in the whole algebra; that took 83% of its time.)
 
+The solve by the number of dots.  A slice of the complex at a state has every monomial in the
+dots among its unknowns: up to 2219 unknowns at 8 strands and 25 715 at 10, where the
+eliminations took 83% of the time of a family and did not end.  But the complex at a state
+`Y` is free over the polynomial ring of the dots at `Y`, and `D` is linear over it.  So
+`D x = z` is solved by the number of dots (`FamilySolver.solve_by_dots`): the terms of the
+cycle `z` with the fewest dots are `y^e zeta_e` with `zeta_e` a cycle modulo the dots, the
+system `D xi_e = zeta_e` modulo the dots has the elements without dots as its unknowns only,
+and `z - D(y^e xi_e)` is a cycle with more dots.  On the cases compared (`sl_4`, `sl_5` with
+`omega_2`) the witnesses are the same, byte for byte, as with the full slices, which remain
+as the fallback and as a cross-check (`--full-slices`); the families of `sl_5`, `omega_2`
+take 2 minutes in place of 20.
+
 Covering.  `leaves` computes the families `(P | a | rest)` and `(rest | a | S)` of the plan:
 walk from both ends of the states of the cup class; at a pair (content of a beginning, content
 of an ending) choose the cheaper side; a strand that continues a state of the cup class gives
@@ -374,6 +386,11 @@ class FamilySolver:
     basis of the complex at the state of the generator) and `boundary` (generator ->
     `B`-coordinates of its image under the differential)."""
 
+    # True: solve every equation `D x = rhs` on a slice with all monomials in the dots among
+    # the unknowns (`block_slice`), as this script did at first; otherwise that is the
+    # fallback of `solve_by_dots` (`--full-slices`)
+    full_slices = False
+
     def __init__(self, cert, family, log=None):
         self.cert, self.fam = cert, family
         self.n = len(cert.states[0])
@@ -394,6 +411,7 @@ class FamilySolver:
         self.Gg = {}                # gen -> G gen in block coordinates at its state
         self.bprod = {}
         self.block_slices = {}
+        self.dot_slices = {}
         self.degrees = {}
         self.convs = {}
 
@@ -523,6 +541,58 @@ class FamilySolver:
             self.max_slice = max(getattr(self, 'max_slice', 0), len(unk))
         return self.block_slices[key]
 
+    def dot_slice(self, y, hd, d):
+        """`D` modulo the dots at `y`, on the elements of homological degree `hd` and internal
+        degree `d`: the block basis elements without dots `(b, S, u)`, their images under `D`
+        in block coordinates, and a solver for the parts without dots of these images."""
+        key = (y, hd, d)
+        if key not in self.dot_slices:
+            zero = (0,) * self.n
+            unk = [(b, S, u) for b in self.by_hdeg[hd]
+                   for S, u, dd in self.block_basis(y, b) if dd == d]
+            unk.sort(key=lambda t: (len(t[2]), t))      # short words first, as in `block_slice`
+            images = [self.apply_gens(y, {(b, S, u, zero): 1}, self.boundary_of)
+                      for b, S, u in unk]
+            cols = [{k[:3]: c for k, c in im.items() if not any(k[3])} for im in images]
+            self.dot_slices[key] = (unk, images, self.cert.Solver(cols))
+        return self.dot_slices[key]
+
+    def solve_by_dots(self, y, hd, deg, rhs):
+        """A solution `x` of `D x = rhs` at `y` in block coordinates, for a cycle `rhs` of
+        internal degree `deg`, with `x` of homological degree `hd`; None if a step has no
+        solution.
+
+        The complex at `y` is free over the polynomial ring of the dots at `y`, and `D` is
+        linear over it.  So the equation is solved by the number of dots: the terms of `rhs`
+        with the fewest dots are `y^e zeta_e` with `zeta_e` without dots and a cycle modulo
+        the dots; `D xi_e = zeta_e` modulo the dots is a small system (`dot_slice`); and
+        `rhs - D(y^e xi_e)` is a cycle whose terms have more dots.  The number of dots of an
+        element of a given degree is bounded, so this ends, with `x` the sum of the
+        `y^e xi_e`.  The systems are those of the elements without dots, where `block_slice`
+        has all monomials in the dots among its unknowns."""
+        z, x, add = dict(rhs), {}, hm.mono_add
+        while z:
+            j = min(sum(k[3]) for k in z)
+            lead = defaultdict(dict)
+            for (b, S, u, e), c in z.items():
+                if sum(e) == j:
+                    lead[e][(b, S, u)] = c
+            unk, images, solver = self.dot_slice(y, hd, deg - 2 * j)
+            for e, zeta in lead.items():
+                sol = solver.solve(zeta)
+                if sol is None:
+                    return None
+                for i, c in sol.items():
+                    x[unk[i] + (e,)] = c
+                    for (b2, S2, w, e3), c3 in images[i].items():
+                        k = (b2, S2, w, add(e, e3))
+                        nv = z.get(k, 0) - c * c3
+                        if nv:
+                            z[k] = nv
+                        else:
+                            z.pop(k, None)
+        return x
+
     def conormal(self, y, x):
         """An element at `y` in block coordinates, in the conormal basis at `y`:
         `{(b, v, e): c}`."""
@@ -551,6 +621,7 @@ class FamilySolver:
         for a, S, ys, sw in order:
             if (cert.hdeg[a], ys) != cur:
                 self.block_slices.clear()   # the generators are sorted by level and state
+                self.dot_slices.clear()
                 cur = (cert.hdeg[a], ys)
             rhs = dict(self.idem_of(a, S))
             hDg = self.apply_gens(ys, self.boundary_of(a, S), lambda b, T: self.hB[(b, T)])
@@ -561,15 +632,17 @@ class FamilySolver:
                 else:
                     rhs.pop(k, None)
             deg = cert.word_degree(ys, sw) + cert.offset[a] + cert.hdeg[a]
-            unk, solver = self.block_slice(ys, cert.hdeg[a] + 1, deg)
-            sol = solver.solve(rhs)
-            if sol is None:
-                rat = solver.solve(rhs, rational=True) is not None
-                return dict(failure=dict(summand=a, S=[list(s) for s in S],
-                                         state=state_name(ys), hdeg=cert.hdeg[a],
-                                         rational=rat, slice=len(unk)))
-            self.hB[(a, S)] = self.apply_gens(ys, {unk[j]: c for j, c in sol.items()},
-                                              self.idem_of)
+            x = None if self.full_slices else self.solve_by_dots(ys, cert.hdeg[a] + 1, deg, rhs)
+            if x is None:
+                unk, solver = self.block_slice(ys, cert.hdeg[a] + 1, deg)
+                sol = solver.solve(rhs)
+                if sol is None:
+                    rat = solver.solve(rhs, rational=True) is not None
+                    return dict(failure=dict(summand=a, S=[list(s) for s in S],
+                                             state=state_name(ys), hdeg=cert.hdeg[a],
+                                             rational=rat, slice=len(unk)))
+                x = {unk[j]: c for j, c in sol.items()}
+            self.hB[(a, S)] = self.apply_gens(ys, x, self.idem_of)
             self.h[(a, S)] = self.conormal(ys, self.hB[(a, S)])
         return dict(seconds=round(time.time() - t0, 2))
 
@@ -1241,10 +1314,14 @@ def main():
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--conormal', action='store_true',
                     help='solve in the conormal basis at each state (slower; a cross-check)')
+    ap.add_argument('--full-slices', action='store_true',
+                    help='solve on slices with all monomials in the dots among the unknowns, '
+                         'not by the number of dots (slower; a cross-check)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--certificate', default=None, metavar='FILE.json',
                     help='write the witnesses of the solved families for the Lean check')
     args = ap.parse_args()
+    FamilySolver.full_slices = args.full_slices
     if args.summary:
         return summarize(args.summary, args.stored)
     if not args.complex:
