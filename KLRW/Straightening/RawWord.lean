@@ -56,7 +56,7 @@ inductive RawGen where
   | dot (p : ℕ)
   /-- The crossing of the strands at positions `k` and `k + 1`. -/
   | cross (k : ℕ)
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Hashable
 
 /-- Swap the entries at positions `k` and `k + 1` of a list (the identity if `k + 1` is out of
 range). This is the effect of a crossing on a state. -/
@@ -119,6 +119,39 @@ lemma getElem?_swapAdj_of_lt {α : Type*} {k p : ℕ} (l : List α) (h : k + 1 <
     split_ifs <;> first | omega | rfl
   · rw [swapAdj_of_length_le (by omega)]
 
+/-- A swap after the first `b` entries does not change them. -/
+lemma swapAdj_add {α : Type*} (k : ℕ) : ∀ (b : ℕ) (l : List α),
+    swapAdj (b + k) l = l.take b ++ swapAdj k (l.drop b)
+  | 0, l => by simp
+  | b + 1, [] => by simp [swapAdj_nil]
+  | b + 1, a :: l => by
+    rw [show b + 1 + k = (b + k) + 1 by omega]
+    simp only [swapAdj, swapAdj_add k b l, List.take_succ_cons, List.drop_succ_cons,
+      List.cons_append]
+
+/-- A swap among the first `b` entries does not change the entries after them. -/
+lemma swapAdj_eq_of_lt {α : Type*} : ∀ (k b : ℕ) (l : List α), k + 1 < b →
+    swapAdj k l = swapAdj k (l.take b) ++ l.drop b
+  | 0, b + 2, a :: c :: l, _ => by simp [swapAdj]
+  | 0, _, [], _ => by simp [swapAdj]
+  | 0, b, [a], h => by
+    rw [List.take_of_length_le (by rw [List.length_singleton]; omega),
+      List.drop_eq_nil_of_le (by rw [List.length_singleton]; omega)]
+    rfl
+  | k + 1, b + 1, a :: l, h => by
+    simp only [swapAdj, swapAdj_eq_of_lt k b l (by omega), List.take_succ_cons,
+      List.drop_succ_cons, List.cons_append]
+  | _ + 1, _, [], _ => by simp [swapAdj_nil]
+
+lemma swapAdj_comm {α : Type*} : ∀ {k l : ℕ} (st : List α), k + 1 < l →
+    swapAdj k (swapAdj l st) = swapAdj l (swapAdj k st)
+  | 0, l + 2, a :: b :: st, _ => by simp [swapAdj]
+  | 0, _, [], _ => by simp [swapAdj_nil]
+  | 0, _ + 2, [_], _ => rfl
+  | k + 1, l + 1, a :: st, h => by
+    simp only [swapAdj, swapAdj_comm st (by omega : k + 1 < l)]
+  | _ + 1, _ + 1, [], _ => rfl
+
 /-- Whether the strand at position `p` of the state `st` exists and is red. -/
 def isRedAt (st : List (StrandData V numRed)) (p : ℕ) : Bool :=
   match st[p]? with
@@ -132,6 +165,31 @@ lemma isRedAt_swapAdj_left {k : ℕ} {st : List (StrandData V numRed)} (h : k + 
 lemma isRedAt_swapAdj_right {k : ℕ} {st : List (StrandData V numRed)} (h : k + 1 < st.length) :
     isRedAt (swapAdj k st) (k + 1) = isRedAt st k := by
   simp [isRedAt, getElem?_swapAdj k st _ h]
+
+lemma isRedAt_cons_succ (x : StrandData V numRed) (R : List (StrandData V numRed)) (i : ℕ) :
+    isRedAt (x :: R) (i + 1) = isRedAt R i :=
+  rfl
+
+@[simp] lemma isRedAt_red_cons_zero (m : Fin numRed) (R : List (StrandData V numRed)) :
+    isRedAt (.red m :: R) 0 = true :=
+  rfl
+
+@[simp] lemma isRedAt_black_cons_zero (i : V) (R : List (StrandData V numRed)) :
+    isRedAt (.black i :: R) 0 = false :=
+  rfl
+
+lemma isRedAt_append_length_add (L R : List (StrandData V numRed)) (i : ℕ) :
+    isRedAt (L ++ R) (L.length + i) = isRedAt R i := by
+  simp [isRedAt, List.getElem?_append_right]
+
+lemma isRedAt_append_length (L R : List (StrandData V numRed)) :
+    isRedAt (L ++ R) L.length = isRedAt R 0 :=
+  isRedAt_append_length_add L R 0
+
+lemma lt_length_of_isRedAt {s : List (StrandData V numRed)} {p : ℕ} (h : isRedAt s p = true) :
+    p < s.length := by
+  by_contra hp
+  simp [isRedAt, List.getElem?_eq_none (Nat.le_of_not_lt hp)] at h
 
 /-- The strands at positions `k` and `k + 1` of `st`, if both exist: the strands met by the
 crossing `k`. -/
@@ -148,6 +206,11 @@ def sameBlackAt [DecidableEq V] (st : List (StrandData V numRed)) (k : ℕ) : Op
   | some (.black i, .black j) => if i = j then some i else none
   | _ => none
 
+lemma getElem?_of_sameBlackAt [DecidableEq V] {st : List (StrandData V numRed)} {k : ℕ} {i : V}
+    (h : sameBlackAt st k = some i) : st[k]? = some (.black i) ∧ st[k + 1]? = some (.black i) := by
+  rcases h₁ : st[k]? with _ | ⟨a | m⟩ <;> rcases h₂ : st[k + 1]? with _ | ⟨b | m'⟩ <;>
+    simp_all [sameBlackAt, atCross]
+
 /-- The strands at positions `k`, `k + 1` and `k + 2` of `st`, if they exist: the strands of the
 braid at `k`. -/
 def atBraid (st : List (StrandData V numRed)) (k : ℕ) :
@@ -155,6 +218,19 @@ def atBraid (st : List (StrandData V numRed)) (k : ℕ) :
   match st[k]?, st[k + 1]?, st[k + 2]? with
   | some a, some b, some c => some (a, b, c)
   | _, _, _ => none
+
+/-- A braid whose outer strands are equal. -/
+lemma getElem?_eq_of_atBraid {st : List (StrandData V numRed)} {k : ℕ}
+    {a b c : StrandData V numRed} (h : atBraid st k = some (a, b, c)) (hc : c = a) :
+    st[k]? = st[k + 2]? ∧ k + 2 < st.length := by
+  subst hc
+  unfold atBraid at h
+  split at h
+  · rename_i a' b' c' h₁ h₂ h₃
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -, rfl⟩ := h
+    exact ⟨h₁.trans h₃.symm, (List.getElem?_eq_some_iff.1 h₃).1⟩
+  · simp at h
 
 /-- The state reached by applying the generator `g` to the state `st`. A crossing of two red
 strands does not change the state (as in `KLRWObject.afterCross`). -/
@@ -182,6 +258,81 @@ lemma RawGen.getElem?_apply_cross_of_lt {k p : ℕ} (st : List (StrandData V num
   split_ifs
   · rfl
   · exact getElem?_swapAdj_of_lt st h
+
+@[simp] lemma RawGen.apply_dot (p : ℕ) (st : List (StrandData V numRed)) :
+    (RawGen.dot p).apply st = st :=
+  rfl
+
+lemma RawGen.length_apply (g : RawGen) (s : List (StrandData V numRed)) :
+    (g.apply s).length = s.length := by
+  rcases g with p | k
+  · rfl
+  · simp only [RawGen.apply]
+    split_ifs <;> simp [length_swapAdj]
+
+/-- A crossing out of range does not move the strands. -/
+lemma RawGen.apply_cross_of_length_le {s : List (StrandData V numRed)} {k : ℕ}
+    (hn : s.length ≤ k + 1) : (RawGen.cross k).apply s = s := by
+  simp [RawGen.apply, swapAdj_of_length_le hn]
+
+/-- A crossing of two equal black strands does not change the state. -/
+lemma RawGen.apply_cross_of_sameBlackAt [DecidableEq V] {st : List (StrandData V numRed)}
+    {k : ℕ} {i : V} (h : sameBlackAt st k = some i) : (RawGen.cross k).apply st = st := by
+  obtain ⟨h₁, h₂⟩ := getElem?_of_sameBlackAt h
+  have hk : k + 1 < st.length := (List.getElem?_eq_some_iff.1 h₂).1
+  simp only [RawGen.apply, isRedAt, h₁, h₂, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  refine List.ext_getElem? fun p => ?_
+  rw [getElem?_swapAdj k st p hk]
+  split_ifs with hp hp' <;> simp_all
+
+/-- A crossing at `k` of two strands that are not both red moves the red strands as a swap. -/
+lemma isRedAt_apply_cross {s : List (StrandData V numRed)} {k : ℕ}
+    (hk : (isRedAt s k && isRedAt s (k + 1)) = false) (hn : k + 1 < s.length) (p : ℕ) :
+    isRedAt ((RawGen.cross k).apply s) p =
+      isRedAt s (if p = k then k + 1 else if p = k + 1 then k else p) := by
+  simp only [RawGen.apply, hk, Bool.false_eq_true, ↓reduceIte]
+  simp only [isRedAt, getElem?_swapAdj k s p hn]
+  split_ifs <;> rfl
+
+/-- A crossing `k` does not move the strands before the position `k`. -/
+lemma RawGen.getElem?_apply_cross_of_lt_left {k p : ℕ} (st : List (StrandData V numRed))
+    (h : p < k) : ((RawGen.cross k).apply st)[p]? = st[p]? := by
+  simp only [RawGen.apply]
+  split_ifs
+  · rfl
+  by_cases hk : k + 1 < st.length
+  · rw [getElem?_swapAdj k st p hk]
+    split_ifs <;> first | omega | rfl
+  · rw [swapAdj_of_length_le (by omega)]
+
+/-- Crossings at distant positions commute. -/
+lemma RawGen.apply_cross_comm {k l : ℕ} (h : k + 1 < l) (st : List (StrandData V numRed)) :
+    (RawGen.cross l).apply ((RawGen.cross k).apply st) =
+      (RawGen.cross k).apply ((RawGen.cross l).apply st) := by
+  have h₁ : ∀ p, k + 1 < p → isRedAt ((RawGen.cross k).apply st) p = isRedAt st p := fun p hp => by
+    simp only [isRedAt, RawGen.getElem?_apply_cross_of_lt st hp]
+  have h₂ : ∀ p, p < l → isRedAt ((RawGen.cross l).apply st) p = isRedAt st p := fun p hp => by
+    simp only [isRedAt, RawGen.getElem?_apply_cross_of_lt_left st hp]
+  rw [RawGen.apply.eq_2 _ l, RawGen.apply.eq_2 ((RawGen.cross l).apply st) k, h₁ l h,
+    h₁ (l + 1) (by omega), h₂ k (by omega), h₂ (k + 1) h]
+  simp only [RawGen.apply]
+  split_ifs <;> first | rfl | exact (swapAdj_comm st h).symm
+
+lemma RawGen.apply_cross_comm_of_or {k l : ℕ} (h : k + 1 < l ∨ l + 1 < k)
+    (st : List (StrandData V numRed)) :
+    (RawGen.cross l).apply ((RawGen.cross k).apply st) =
+      (RawGen.cross k).apply ((RawGen.cross l).apply st) :=
+  h.elim (fun h => RawGen.apply_cross_comm h st) fun h => (RawGen.apply_cross_comm h st).symm
+
+/-- Crossings at positions below `p - 1` do not change the colour at `p`. -/
+lemma isRedAt_foldl_map_cross {p : ℕ} : ∀ (D : List ℕ) (st : List (StrandData V numRed)),
+    (∀ d ∈ D, d + 1 < p) →
+    isRedAt ((D.map RawGen.cross).foldl (fun s g => g.apply s) st) p = isRedAt st p
+  | [], _, _ => rfl
+  | d :: D, st, h => by
+    rw [List.map_cons, List.foldl_cons,
+      isRedAt_foldl_map_cross D _ fun d' hd' => h d' (List.mem_cons_of_mem d hd')]
+    simp only [isRedAt, RawGen.getElem?_apply_cross_of_lt st (h d List.mem_cons_self)]
 
 /-- Whether the positions used by the generator `g` exist in the state `st`. -/
 def RawGen.inRange (st : List (StrandData V numRed)) : RawGen → Bool
@@ -237,6 +388,17 @@ lemma getElem?_endState_of_forall_succ_lt (st : List (StrandData V numRed)) {w :
     rw [List.map_cons, endState_cons, RawGen.getElem?_apply_cross_of_lt _ (h k (by simp))]
     exact ih fun k hk => h k (by simp [hk])
 
+lemma length_endState (s : List (StrandData V numRed)) :
+    ∀ gens : List RawGen, (endState s gens).length = s.length
+  | [] => rfl
+  | g :: gs => by rw [endState_cons, RawGen.length_apply, length_endState s gs]
+
+/-- The state reached by generators in time order (the head applied first), as computed by the
+planner. -/
+lemma foldl_eq_endState_reverse (src : List (StrandData V numRed)) (ops : List RawGen) :
+    ops.foldl (fun s g => g.apply s) src = endState src ops.reverse := by
+  simp [endState, List.foldr_reverse]
+
 /-- The state reached from `src` by applying `gens` right to left, or `none` if some generator
 uses a position that does not exist in the state at which it is applied. -/
 def runGens (src : List (StrandData V numRed)) : List RawGen → Option (List (StrandData V numRed))
@@ -246,11 +408,107 @@ def runGens (src : List (StrandData V numRed)) : List RawGen → Option (List (S
     | some st => if g.inRange st then some (g.apply st) else none
     | none => none
 
+@[simp] lemma runGens_nil (src : List (StrandData V numRed)) : runGens src [] = some src :=
+  rfl
+
+lemma runGens_cons (src : List (StrandData V numRed)) (g : RawGen) (gs : List RawGen) :
+    runGens src (g :: gs) =
+      (runGens src gs).bind fun st => if g.inRange st then some (g.apply st) else none := by
+  simp only [runGens]
+  cases runGens src gs <;> rfl
+
+lemma runGens_cons_eq_some_iff {src tgt : List (StrandData V numRed)} {g : RawGen}
+    {gs : List RawGen} :
+    runGens src (g :: gs) = some tgt ↔
+      ∃ st, runGens src gs = some st ∧ g.inRange st = true ∧ g.apply st = tgt := by
+  rw [runGens_cons, Option.bind_eq_some_iff]
+  simp
+
+lemma runGens_append (src : List (StrandData V numRed)) (l₁ l₂ : List RawGen) :
+    runGens src (l₁ ++ l₂) = (runGens src l₂).bind fun st => runGens st l₁ := by
+  induction l₁ with
+  | nil => simp [runGens]
+  | cons g l₁ ih => simp [runGens_cons, ih, Option.bind_assoc]
+
+/-- Generators that run from `src` to `Y` end at `Y`, and their crossings are in range. -/
+lemma endState_eq_of_runGens_eq_some {src Y : List (StrandData V numRed)} :
+    ∀ {gens : List RawGen}, runGens src gens = some Y →
+      endState src gens = Y ∧ ∀ k, RawGen.cross k ∈ gens → k + 1 < src.length
+  | [], h => by simp_all [runGens, endState_nil]
+  | g :: gs, h => by
+    simp only [runGens] at h
+    split at h
+    · rename_i st hst
+      obtain ⟨he, hk⟩ := endState_eq_of_runGens_eq_some hst
+      split_ifs at h with hg
+      cases h
+      refine ⟨by rw [endState_cons, he], fun k hk' => ?_⟩
+      rcases List.mem_cons.1 hk' with rfl | hk'
+      · simpa [RawGen.inRange, ← he, length_endState] using hg
+      · exact hk k hk'
+    · simp at h
+
+lemma runGens_eq_some_endState {src st : List (StrandData V numRed)} {gens : List RawGen}
+    (h : runGens src gens = some st) : runGens src gens = some (endState src gens) := by
+  rw [h, (endState_eq_of_runGens_eq_some h).1]
+
+/-- A word that runs, split in time order into three parts: each part runs from where the
+previous one ends. -/
+lemma runGens_reverse_append_append {src Y : List (StrandData V numRed)} {A B C : List RawGen}
+    (h : runGens src (A ++ B ++ C).reverse = some Y) :
+    ∃ tgt, runGens src A.reverse = some (A.foldl (fun s g => g.apply s) src) ∧
+      runGens (A.foldl (fun s g => g.apply s) src) B.reverse = some tgt ∧
+      runGens tgt C.reverse = some Y := by
+  simp only [List.reverse_append, runGens_append, Option.bind_eq_some_iff] at h
+  obtain ⟨t, ⟨s, hs, ht⟩, hY⟩ := h
+  rw [foldl_eq_endState_reverse, (endState_eq_of_runGens_eq_some hs).1]
+  exact ⟨t, hs, ht, hY⟩
+
+lemma runGens_map_dot {st : List (StrandData V numRed)} {ds : List ℕ}
+    (h : ∀ p ∈ ds, p < st.length) : runGens st (ds.map .dot) = some st := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih =>
+    simp only [List.map_cons, runGens, ih fun q hq => h q (by simp [hq])]
+    simp [RawGen.inRange, RawGen.apply, h p (by simp)]
+
+lemma runGens_replicate_dot {st : List (StrandData V numRed)} {p : ℕ} (h : p < st.length)
+    (n : ℕ) : runGens st (List.replicate n (.dot p)) = some st := by
+  rw [← List.map_replicate]
+  exact runGens_map_dot fun q hq => (List.eq_of_mem_replicate hq) ▸ h
+
+/-- Dots that run are at existing positions. -/
+lemma lt_length_of_runGens_map_dot {st tgt : List (StrandData V numRed)} :
+    ∀ {ds : List ℕ}, runGens st (ds.map RawGen.dot) = some tgt → ∀ p ∈ ds, p < st.length
+  | [], _ => by simp
+  | p :: ds, h => by
+    obtain ⟨st', h', hp, -⟩ := runGens_cons_eq_some_iff.1 h
+    obtain rfl : st' = st := (endState_eq_of_runGens_eq_some h').1.symm.trans (endState_map_dot _ _)
+    simp only [RawGen.inRange, decide_eq_true_eq] at hp
+    simpa [hp] using lt_length_of_runGens_map_dot h'
+
+/-- The positions of a braid that runs exist. -/
+lemma add_two_lt_length_of_runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
+    (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt) :
+    k + 2 < st.length := by
+  simp only [runGens] at h
+  split_ifs at h with h₁
+  simp_all [RawGen.inRange]
+
+/-- Dots that run first are at existing positions. -/
+lemma lt_length_of_runGens_append_map_dot {st tgt : List (StrandData V numRed)} {l : List RawGen}
+    {ds : List ℕ} (h : runGens st (l ++ ds.map RawGen.dot) = some tgt) :
+    ∀ p ∈ ds, p < st.length := by
+  rw [runGens_append, Option.bind_eq_some_iff] at h
+  obtain ⟨t, ht, -⟩ := h
+  exact lt_length_of_runGens_map_dot ht
+
 /-! ## Raw words and elements -/
 
 variable (V numRed) in
 /-- A raw word: the source state `src` and the generators `gens`, applied right to left (the
 **head is applied last**, as in `KLRW.strandGenSeq`). -/
+@[ext]
 structure RawWord where
   /-- The state the word starts at. -/
   src : List (StrandData V numRed)

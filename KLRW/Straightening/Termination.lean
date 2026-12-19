@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.List
 public import KLRW.Straightening.Planner
 public import Mathlib.Data.List.Shortlex
 
@@ -168,36 +169,6 @@ theorem LocalRule.stepLT_of_rhs {rule : LocalRule} {st : List (StrandData V numR
 
 end Rules
 
-lemma take_append_take_drop_append_drop (l : List RawGen) (pos len : ℕ) :
-    l.take pos ++ (l.drop pos).take len ++ l.drop (pos + len) = l := by
-  rw [List.append_assoc, ← List.drop_drop, List.take_append_drop, List.take_append_drop]
-
-lemma drop_append_eq_drop_append {A B D : List RawGen} {q : ℕ} (hl : A.length = B.length)
-    (hq : A.length ≤ q) : (A ++ D).drop q = (B ++ D).drop q := by
-  have h1 : A.drop q = [] := List.drop_eq_nil_of_le hq
-  have h2 : B.drop q = [] := List.drop_eq_nil_of_le (hl ▸ hq)
-  rw [List.drop_append, List.drop_append, h1, h2, hl]
-
-lemma countP_replace (l e : List RawGen) (pos len : ℕ) :
-    (l.take pos ++ e ++ l.drop (pos + len)).countP RawGen.isCross +
-      ((l.drop pos).take len).countP RawGen.isCross =
-    l.countP RawGen.isCross + e.countP RawGen.isCross := by
-  conv_rhs => rw [← take_append_take_drop_append_drop l pos len]
-  simp only [List.countP_append]
-  omega
-
-/-- If the sub-list of length `len` at `pos` ends with `a`, then the list from position
-`pos + len - 1` on is `a` followed by the list after the sub-list. -/
-lemma drop_add_sub_one_eq_cons {l A : List RawGen} {a : RawGen} {pos len : ℕ}
-    (hs : (l.drop pos).take len = A ++ [a]) (hA : A.length + 1 = len) :
-    l.drop (pos + len - 1) = a :: l.drop (pos + len) := by
-  have hl := congrArg List.length hs
-  simp only [List.length_take, List.length_drop, List.length_append,
-    List.length_singleton] at hl
-  conv_lhs => rw [← take_append_take_drop_append_drop l pos len, hs, List.append_assoc,
-    List.append_assoc, List.singleton_append, ← List.append_assoc]
-  exact List.drop_left' (by simp; omega)
-
 /-- **A decreasing step decreases the word.** Replacing the sub-list of length `len` at `pos` of
 `g'` by `e`, a decreasing step for it, gives a list smaller than every list `g` with the length and
 number of crossings of `g'` that agrees with `g'` from the last generator of the sub-list on. -/
@@ -207,14 +178,14 @@ theorem straightenLT_of_stepLT {g g' e : List RawGen} {pos len : ℕ}
     (hd : g'.drop (pos + len - 1) = g.drop (pos + len - 1))
     (h : StepLT e ((g'.drop pos).take len)) :
     StraightenLT (g'.take pos ++ e ++ g'.drop (pos + len)) g := by
-  have hcnt := countP_replace g' e pos len
+  have hcnt := List.countP_take_append_append_drop_add_countP RawGen.isCross g' e pos len
   rcases h with h | ⟨hle, hce, A', A, a', a, rfl, hs, ha⟩
   · exact straightenLT_of_countP_lt (by omega)
   have hA := congrArg List.length hs
   simp only [List.length_append, List.length_singleton, List.length_take,
     List.length_drop] at hA hle
   have hD : g'.drop (pos + len - 1) = a :: g'.drop (pos + len) :=
-    drop_add_sub_one_eq_cons hs (by omega)
+    List.drop_add_sub_one_eq_cons hs (by omega)
   have hg : g = g.take (pos + len - 1) ++ a :: g'.drop (pos + len) := by
     rw [← hD, hd, List.take_append_drop]
   have he : g'.take pos ++ (A' ++ [a']) ++ g'.drop (pos + len) =
@@ -280,7 +251,8 @@ lemma applyAt_crossCrossComm {p q : ℕ} {w : RawWord V numRed} {x : RawElt S V 
       w'.gens.drop q = w.gens.drop q := by
   obtain ⟨st, rhs, hrhs, rfl⟩ := applyAt_eq_some θ P h
   obtain ⟨k, l, hs, rfl⟩ := LocalRule.rhs_crossCrossComm θ P hrhs
-  have hc := countP_replace w.gens [.cross k, .cross l] p 2
+  have hc := List.countP_take_append_append_drop_add_countP RawGen.isCross w.gens
+    [.cross k, .cross l] p 2
   have hl := congrArg List.length hs
   have hkl : [RawGen.cross l, .cross k].countP RawGen.isCross =
       [RawGen.cross k, .cross l].countP RawGen.isCross := rfl
@@ -292,8 +264,8 @@ lemma applyAt_crossCrossComm {p q : ℕ} {w : RawWord V numRed} {x : RawElt S V 
     omega
   · change (w.gens.take p ++ [RawGen.cross k, .cross l] ++ w.gens.drop (p + 2)).countP _ = _
     omega
-  conv_rhs => rw [← take_append_take_drop_append_drop w.gens p 2, hs]
-  exact drop_append_eq_drop_append (by simp) (by simp; omega)
+  conv_rhs => rw [← List.take_append_take_drop_append_drop w.gens p 2, hs]
+  exact List.drop_append_eq_drop_append_of_length_eq (by simp) (by simp; omega)
 
 /-- Commutations applied at positions before `q - 1` keep the length, the number of crossings and
 the generators from `q` on; the remaining steps then apply to the resulting main term. -/
@@ -382,18 +354,11 @@ lemma dotBackRule_ne (st : List (StrandData V numRed)) (k p : ℕ) :
 lemma findDotBack_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops : List RawGen}
     {i : ℕ} {r : LocalRule} (h : findDotBack st j ops = some (i, r)) :
     (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧ i + 2 ≤ j + ops.length := by
-  fun_induction findDotBack st j ops with
-  | case1 =>
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    refine ⟨?_, le_rfl, by simp⟩
-    split_ifs
-    · simp
-    · exact dotBackRule_ne _ _ _
-  | case2 _ _ _ _ ih =>
-    obtain ⟨h₁, h₂, h₃⟩ := ih h
-    exact ⟨h₁, by omega, by simp; omega⟩
-  | case3 => simp at h
+  obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec h
+  refine ⟨?_, by omega, by simp; omega⟩
+  split_ifs
+  · simp
+  · exact dotBackRule_ne _ _ _
 
 lemma findDotDot_eq_some {j : ℕ} {ops : List RawGen} {i : ℕ} (h : findDotDot j ops = some i) :
     j ≤ i ∧ ∃ a b rest, ops.drop (i - j) = .dot a :: .dot b :: rest ∧ b < a := by
@@ -418,27 +383,6 @@ lemma braidRule_ne (st : List (StrandData V numRed)) (k : ℕ) :
   unfold braidRule
   split <;> (try split_ifs) <;> simp
 
-/-- The description of the plans of `findCross` (`findCross_eq_some`) passes from the tail of a
-list to the list. -/
-lemma findCross_spec_cons {steps : List (ℕ × ℕ × LocalRule)} {j : ℕ} {g : RawGen}
-    {ops : List RawGen}
-    (h : (∃ i r, steps = [(i, 2, r)] ∧ j + 1 ≤ i ∧ i + 2 ≤ j + 1 + ops.length ∧
-        ((r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∨ r = .crossCrossComm ∧
-          ∃ a b rest, ops.drop (i - (j + 1)) = .cross a :: .cross b :: rest ∧ b < a)) ∨
-      ∃ i n r, steps = ((List.range (n - 1)).map fun q => (i + n - q, 2, .crossCrossComm)) ++
-        [(i, 3, r)] ∧ (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j + 1 ≤ i ∧
-          i + 3 ≤ j + 1 + ops.length) :
-    (∃ i r, steps = [(i, 2, r)] ∧ j ≤ i ∧ i + 2 ≤ j + (g :: ops).length ∧
-      ((r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∨ r = .crossCrossComm ∧
-        ∃ a b rest, (g :: ops).drop (i - j) = .cross a :: .cross b :: rest ∧ b < a)) ∨
-    ∃ i n r, steps = ((List.range (n - 1)).map fun q => (i + n - q, 2, .crossCrossComm)) ++
-      [(i, 3, r)] ∧ (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧
-        i + 3 ≤ j + (g :: ops).length := by
-  rcases h with ⟨i, r, rfl, h₁, h₂, h₃⟩ | ⟨i, n, r, rfl, h₁, h₂, h₃⟩
-  · refine .inl ⟨i, r, rfl, by omega, by simp; omega, ?_⟩
-    rwa [show i - j = i - (j + 1) + 1 by omega, List.drop_succ_cons]
-  · exact .inr ⟨i, n, r, rfl, h₁, by omega, by simp; omega⟩
-
 /-- The plans of `findCross`: a single step (a bigon, or a commutation `a b` → `b a` with
 `b < a` in time order), or the commutations and the braid move of a braid plan. -/
 lemma findCross_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops : List RawGen}
@@ -449,18 +393,13 @@ lemma findCross_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops
           b < a)) ∨
     ∃ i n r, steps = ((List.range (n - 1)).map fun q => (i + n - q, 2, .crossCrossComm)) ++
       [(i, 3, r)] ∧ (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧ i + 3 ≤ j + ops.length := by
-  fun_induction findCross (Γ := Γ) st j ops with
-  | case1 => exact .inl ⟨_, _, (Option.some.inj h).symm, le_rfl, by simp, .inl (bigonRule_ne _ _)⟩
-  | case2 j a b ops _ hab =>
-    exact .inl ⟨_, _, (Option.some.inj h).symm, le_rfl, by simp,
-      .inr ⟨rfl, a, b, ops, by simp, by omega⟩⟩
-  | case3 j a b ops _ _ r hr =>
-    have hlen : r - 1 < ops.length :=
-      (List.getElem?_eq_some_iff.1 ((List.head?_drop ..).symm.trans hr.2)).1
-    exact .inr ⟨_, _, _, (Option.some.inj h).symm, braidRule_ne _ _, le_rfl, by simp; omega⟩
-  | case4 _ _ _ _ _ _ _ _ ih => exact findCross_spec_cons (ih h)
-  | case5 _ _ _ _ ih => exact findCross_spec_cons (ih h)
-  | case6 => simp at h
+  obtain ⟨pre, ⟨a, rest, rfl, rfl⟩ | ⟨a, b, rest, hab, rfl, rfl⟩ | ⟨b, D, rest, -, rfl, rfl⟩⟩ :=
+    findCross_eq_some_spec h
+  · exact .inl ⟨_, _, rfl, by omega, by simp; omega, .inl (bigonRule_ne _ _)⟩
+  · exact .inl ⟨_, _, rfl, by omega, by simp; omega, .inr ⟨rfl, a, b, rest, by simp, by omega⟩⟩
+  · refine .inr ⟨j + pre.length, D.length + 1, _, ?_,
+      braidRule_ne (Γ := Γ) (st (j + pre.length)) b, by omega, by simp; omega⟩
+    simp only [Nat.add_sub_cancel, Nat.add_assoc]
 
 end Planner
 
@@ -470,20 +409,6 @@ section Plan
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-/-- Two generators at the time index `i` are the sub-list of length `2` at the list position
-`g.length - i - 2`, in the other order. -/
-lemma take_drop_eq_of_drop_reverse {g rest : List RawGen} {i : ℕ} {x y : RawGen}
-    (h : g.reverse.drop i = x :: y :: rest) : (g.drop (g.length - i - 2)).take 2 = [y, x] := by
-  rw [List.drop_reverse, List.reverse_eq_iff] at h
-  have hl := congrArg List.length h
-  simp only [List.length_take, List.reverse_cons, List.length_append, List.length_reverse,
-    List.length_singleton] at hl
-  have ht : (g.take (g.length - i)).drop (g.length - i - 2) =
-      (g.drop (g.length - i - 2)).take 2 := by
-    rw [List.drop_take, show g.length - i - (g.length - i - 2) = 2 by omega]
-  rw [← ht, h, show g.length - i - 2 = rest.reverse.length by simp; omega]
-  simp
 
 /-- A plan with one step, given in time order: the step decreases. -/
 lemma straightenLT_of_applySteps_singleton {i len : ℕ} {rule : LocalRule}
@@ -500,7 +425,7 @@ lemma keyLT_of_drop_reverse {g rest : List RawGen} {i : ℕ} {x y : RawGen}
     (h : g.reverse.drop i = x :: y :: rest) (hxy : RawGen.KeyLT y x) :
     ∀ a b, (g.drop (g.length - i - 2)).take 2 = [a, b] → RawGen.KeyLT a b := by
   intro a b hab
-  rw [take_drop_eq_of_drop_reverse h, List.cons.injEq, List.cons.injEq] at hab
+  rw [List.take_drop_eq_of_drop_reverse_eq_cons_cons h, List.cons.injEq, List.cons.injEq] at hab
   obtain ⟨rfl, rfl, -⟩ := hab
   exact hxy
 

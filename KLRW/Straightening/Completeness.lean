@@ -61,65 +61,23 @@ namespace KLRW.Straightening
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
 
-/-! ## Reversed words -/
-
-/-- The reverse of a reduced word that never crosses two red strands of `X` never crosses two
-red strands of the object where it ends. -/
-lemma isCrossable_reverse_of_isReducedWord {X : KLRWObject P} {u : List (Fin (P.numStrands - 1))}
-    (hu : IsReducedWord u) (hc : X.IsCrossable u) :
-    (strandGenSeqEnd X (u.map .cross)).IsCrossable u.reverse := by
-  rw [isCrossable_iff_of_isReducedWord hu.reverse, wordPerm_reverse,
-    strandSeq_strandGenSeqEnd_map_cross hc]
-  intro x hx hred
-  rw [mem_inversions] at hx
-  refine (isCrossable_iff_of_isReducedWord hu).1 hc ((wordPerm u)⁻¹ x.2, (wordPerm u)⁻¹ x.1) ?_
-    ⟨hred.2, hred.1⟩
-  rw [mem_inversions]
-  simpa using ⟨hx.2, hx.1⟩
-
-/-- Sorted lists of positions are determined by their counts. -/
-lemma reverse_flatMap_finRange_replicate_count {n : ℕ} {l : List (Fin n)}
-    (hl : l.Pairwise (· ≥ ·)) :
-    ((List.finRange n).flatMap fun p => List.replicate (l.count p) p).reverse = l := by
-  refine List.Perm.eq_of_pairwise' (r := (· ≥ ·)) ?_ hl
-    (List.perm_iff_count.2 fun p => by rw [List.count_reverse, count_flatMap_finRange_replicate])
-  refine List.pairwise_reverse.2 (List.pairwise_flatMap.2 ⟨fun p _ => ?_, ?_⟩)
-  · exact List.pairwise_replicate.2 (.inr le_rfl)
-  · refine (List.pairwise_lt_finRange n).imp fun hpq x hx y hy => ?_
-    rw [(List.eq_of_mem_replicate hx), (List.eq_of_mem_replicate hy)]
-    exact hpq.le
-
 /-- A crossing word after dots determines the crossings and the dots. -/
-lemma map_cross_append_map_dot_inj : ∀ {u u' ds ds' : List ℕ},
-    u.map RawGen.cross ++ ds.map RawGen.dot = u'.map RawGen.cross ++ ds'.map RawGen.dot →
-      u = u' ∧ ds = ds'
-  | [], [], _, _, h => ⟨rfl, List.map_injective_iff.2 (fun _ _ => RawGen.dot.inj) h⟩
-  | [], _ :: _, ds, _, h => by cases ds <;> simp at h
-  | _ :: _, [], _, ds', h => by cases ds' <;> simp at h
-  | k :: u, k' :: u', ds, ds', h => by
-    simp only [List.map_cons, List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h
-    obtain ⟨rfl, h⟩ := h
-    exact (map_cross_append_map_dot_inj h).imp (congrArg _) id
-
-omit [DecidableEq V] [Fintype V] in
-/-- Dots that run are at existing positions. -/
-lemma lt_length_of_runGens_map_dot {st tgt : List (StrandData V numRed)} :
-    ∀ {ds : List ℕ}, runGens st (ds.map RawGen.dot) = some tgt → ∀ p ∈ ds, p < st.length
-  | [], _ => by simp
-  | p :: ds, h => by
-    obtain ⟨st', h', hp, -⟩ := runGens_cons_eq_some_iff.1 h
-    obtain rfl : st' = st := (endState_eq_of_runGens_eq_some h').1.symm.trans (endState_map_dot _ _)
-    simp only [RawGen.inRange, decide_eq_true_eq] at hp
-    simpa [hp] using lt_length_of_runGens_map_dot h'
-
-omit [DecidableEq V] [Fintype V] in
-/-- Dots that run first are at existing positions. -/
-lemma lt_length_of_runGens_append_map_dot {st tgt : List (StrandData V numRed)} {l : List RawGen}
-    {ds : List ℕ} (h : runGens st (l ++ ds.map RawGen.dot) = some tgt) :
-    ∀ p ∈ ds, p < st.length := by
-  rw [runGens_append, Option.bind_eq_some_iff] at h
-  obtain ⟨t, ht, -⟩ := h
-  exact lt_length_of_runGens_map_dot ht
+lemma map_cross_append_map_dot_inj {u u' ds ds' : List ℕ} :
+    u.map RawGen.cross ++ ds.map RawGen.dot = u'.map RawGen.cross ++ ds'.map RawGen.dot ↔
+      u = u' ∧ ds = ds' := by
+  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  induction u generalizing u' with
+  | nil =>
+    cases u' with
+    | nil => exact ⟨rfl, List.map_injective_iff.2 (fun _ _ => RawGen.dot.inj) h⟩
+    | cons => cases ds <;> simp at h
+  | cons k u ih =>
+    cases u' with
+    | nil => cases ds' <;> simp at h
+    | cons k' u' =>
+      simp only [List.map_cons, List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h
+      obtain ⟨rfl, h⟩ := h
+      exact (ih h).imp (congrArg _) id
 
 /-! ## The basis of the normal forms -/
 
@@ -157,31 +115,13 @@ theorem interp_normalFormGens (i : normalIndexSet Y X) :
 /-- Different indices of `normalFormBasis` have different raw words. -/
 theorem normalFormGens_injOn : Set.InjOn normalFormGens (normalIndexSet Y X) := by
   intro i hi j hj h
-  obtain ⟨h₁, h₂⟩ := map_cross_append_map_dot_inj h
+  obtain ⟨h₁, h₂⟩ := map_cross_append_map_dot_inj.1 h
   have hw := congrArg (fun v => (wordPerm v)⁻¹) (map_val_injective h₁)
   simp only [wordPerm_normalWord, inv_inv] at hw
   refine Prod.ext (funext fun p => ?_) ((normalWord_wordPerm hi.1).symm.trans ?_)
   · rw [← count_flatMap_finRange_replicate i.1 p, ← count_flatMap_finRange_replicate j.1 p,
       List.reverse_injective (map_val_injective h₂)]
   · rw [hw, normalWord_wordPerm hj.1]
-
-/-- The end of the reverse of a normal word from `X` to `Y`, written as a normal word. -/
-lemma strandGenSeqEnd_normalWord_wordPerm_reverse {v : List (Fin (P.numStrands - 1))}
-    (hn : IsNormalWord P.numStrands v) (hc : X.IsCrossable v)
-    (he : strandGenSeqEnd X (v.map .cross) = Y) :
-    Y.IsCrossable (normalWord (wordPerm v.reverse)) ∧
-      strandGenSeqEnd Y ((normalWord (wordPerm v.reverse)).map .cross) = X := by
-  have hc' : Y.IsCrossable v.reverse :=
-    he ▸ isCrossable_reverse_of_isReducedWord hn.isReducedWord hc
-  have hc'' := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord _)
-    hn.isReducedWord.reverse (wordPerm_normalWord _)).2 hc'
-  refine ⟨hc'', ?_⟩
-  have h₁ : strandGenSeqEnd Y (v.reverse.map StrandGenOp.cross) = X := by
-    rw [← he, List.map_reverse, strandGenSeqEnd_reverse]
-  rw [← h₁]
-  ext1
-  rw [strandSeq_strandGenSeqEnd_map_cross hc'', strandSeq_strandGenSeqEnd_map_cross hc',
-    wordPerm_normalWord]
 
 variable [DecidableRel Γ.Adj]
 
@@ -206,7 +146,7 @@ theorem exists_normalFormGens_eq_of_plan_eq_none {w : RawWord V numRed} (hX : w.
   · have := hred p.val (List.mem_map_of_mem hm)
     rw [hX, isRedAt_toList _ _ p.2] at this
     simp_all
-  · have hs : dsF.Pairwise (· ≥ ·) := 
+  · have hs : dsF.Pairwise (· ≥ ·) :=
       hds.of_map (fun x : Fin P.numStrands => x.val) fun _ _ h => h
     rw [hw, normalFormGens, reverse_flatMap_finRange_replicate_count hs]
     simp [wordPerm_reverse, normalWord_wordPerm hn]
@@ -214,14 +154,6 @@ theorem exists_normalFormGens_eq_of_plan_eq_none {w : RawWord V numRed} (hX : w.
 end Basis
 
 /-! ## The output of normalization is the expansion in the basis -/
-
-omit [DecidableEq V] [Fintype V] in
-/-- Raw words with the same source and the same generators are equal. -/
-lemma RawWord.ext {w w' : RawWord V numRed} (h₁ : w.src = w'.src) (h₂ : w.gens = w'.gens) :
-    w = w' := by
-  cases w
-  cases w'
-  simp_all
 
 omit [DecidableEq V] [Fintype V] in
 /-- In a raw element with pairwise distinct words from the same source, the terms with the
@@ -357,46 +289,6 @@ section Stepwise
 
 variable [DecidableRel Γ.Adj] [DecidableEq S]
 
-omit [Fintype V] [DecidableEq S] in
-/-- A word of `addTerms x acc` is a word of `acc` or of `x`. -/
-lemma mem_addTerms {x acc : RawElt S V numRed} {u : S × RawWord V numRed}
-    (hu : u ∈ addTerms x acc) : u ∈ acc ∨ ∃ t ∈ x, u.2 = t.2 := by
-  induction x generalizing acc with
-  | nil => exact .inl hu
-  | cons t x ih =>
-    rcases ih (acc := addTerm t acc) hu with h | ⟨v, hv, h⟩
-    · exact (mem_addTerm h).imp id fun h => ⟨t, List.mem_cons_self, h⟩
-    · exact .inr ⟨v, List.mem_cons_of_mem _ hv, h⟩
-
-omit [Fintype V] [DecidableEq S] in
-/-- Adding terms keeps the words pairwise distinct. -/
-lemma pairwise_addTerms (x : RawElt S V numRed) {acc : RawElt S V numRed}
-    (h : acc.Pairwise (·.2 ≠ ·.2)) : (addTerms x acc).Pairwise (·.2 ≠ ·.2) := by
-  induction x generalizing acc with
-  | nil => exact h
-  | cons t x ih => exact ih (pairwise_addTerm t h)
-
-omit [Fintype V] [DecidableEq S] in
-/-- A word of a sum of raw elements `f a`, collected with `addTerms`, is a word of the start or
-of one of the `f a`. -/
-lemma mem_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
-    ∀ (l : List α) {acc : RawElt S V numRed} {u : S × RawWord V numRed},
-      u ∈ l.foldl (fun acc a => addTerms (f a) acc) acc →
-        u ∈ acc ∨ ∃ a ∈ l, ∃ v ∈ f a, u.2 = v.2
-  | [], _, _, h => .inl h
-  | a :: l, _, _, h => by
-    rcases mem_foldl_addTerms f l h with h | ⟨b, hb, h⟩
-    · exact (mem_addTerms h).imp id fun ⟨v, hv, h⟩ => ⟨a, List.mem_cons_self, v, hv, h⟩
-    · exact .inr ⟨b, List.mem_cons_of_mem _ hb, h⟩
-
-omit [Fintype V] [DecidableEq S] in
-/-- A sum of raw elements collected with `addTerms` has pairwise distinct words. -/
-lemma pairwise_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
-    ∀ (l : List α) {acc : RawElt S V numRed}, acc.Pairwise (·.2 ≠ ·.2) →
-      (l.foldl (fun acc a => addTerms (f a) acc) acc).Pairwise (·.2 ≠ ·.2)
-  | [], _, h => h
-  | a :: l, _, h => pairwise_foldl_addTerms f l (pairwise_addTerms (f a) h)
-
 omit [Fintype V] in
 /-- `normalizeCons` adds up, over the terms `(a, u)` of `N`, the multiples by `a` of the
 straightenings of `u` followed by `g`, where a term with `a = 0` gives nothing. -/
@@ -419,12 +311,6 @@ lemma exists_mem_normalize_of_mem_normalizeCons {g : RawGen} {N : RawElt S V num
     · simp at hv
     · obtain ⟨v', hv', rfl⟩ := List.mem_map.1 hv
       exact ⟨t, ht, v', hv', h⟩
-
-omit [Fintype V] [DecidableEq S] in
-/-- The planner has nothing to do on the empty word. -/
-lemma plan_nil (src : List (StrandData V numRed)) :
-    plan (Γ := Γ) (⟨src, []⟩ : RawWord V numRed) = none := by
-  simp [plan, findRed, findDotBack, findDotDot, findCross]
 
 omit [Fintype V] in
 /-- **The invariant of straightening one generator at a time.** If the generators `gs` run from

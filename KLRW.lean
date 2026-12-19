@@ -78,6 +78,7 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
+import KLRW.ForMathlib.List
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree

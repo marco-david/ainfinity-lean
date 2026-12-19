@@ -472,6 +472,18 @@ lemma perm_flatMap_finRange_replicate_count {n : ℕ} (ds : List (Fin n)) :
     ds.Perm ((List.finRange n).flatMap fun p => List.replicate (ds.count p) p) :=
   List.perm_iff_count.mpr fun q => (count_flatMap_finRange_replicate (ds.count ·) q).symm
 
+/-- Sorted lists of positions are determined by their counts. -/
+lemma reverse_flatMap_finRange_replicate_count {n : ℕ} {l : List (Fin n)}
+    (hl : l.Pairwise (· ≥ ·)) :
+    ((List.finRange n).flatMap fun p => List.replicate (l.count p) p).reverse = l := by
+  refine List.Perm.eq_of_pairwise' (r := (· ≥ ·)) ?_ hl
+    ((List.reverse_perm _).trans (perm_flatMap_finRange_replicate_count l).symm)
+  refine List.pairwise_reverse.2 (List.pairwise_flatMap.2 ⟨fun p _ => ?_, ?_⟩)
+  · exact List.pairwise_replicate.2 (.inr le_rfl)
+  · refine (List.pairwise_lt_finRange n).imp fun hpq x hx y hy => ?_
+    rw [(List.eq_of_mem_replicate hx), (List.eq_of_mem_replicate hy)]
+    exact hpq.le
+
 variable {θ : KLRWParams S Γ} (X : KLRWObject P)
 
 /-- The idempotent generator in a word can be left out. -/

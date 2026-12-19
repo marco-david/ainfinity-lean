@@ -16,8 +16,7 @@ The combinatorics of lists behind the check of a family witness
 (`KLRW/Certificate/Family.lean`): the consecutive blocks of positions (`blockOf`), the test
 `blocksPerm` of having the same entries in each block, the enumeration `blockCandidates`, and the
 list `invPermList` of the inverse of the permutation of a crossing word. It begins with general
-lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, …) and
-about `KLRW.Straightening.swapAdj` (`KLRW.Straightening.swapAdj_add`, ...).
+lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, …).
 
 ## Main results
 
@@ -71,38 +70,6 @@ lemma map_some_eq_map_range_getElem? (l : List α) :
   List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
 
 end List
-
-namespace KLRW.Straightening
-
-/-! ## Swapping neighbouring entries -/
-
-variable {α : Type*}
-
-/-- A swap after the first `b` entries does not change them. -/
-lemma swapAdj_add (k : ℕ) : ∀ (b : ℕ) (l : List α),
-    swapAdj (b + k) l = l.take b ++ swapAdj k (l.drop b)
-  | 0, l => by simp
-  | b + 1, [] => by simp [swapAdj_nil]
-  | b + 1, a :: l => by
-    rw [show b + 1 + k = (b + k) + 1 by omega]
-    simp only [swapAdj, swapAdj_add k b l, List.take_succ_cons, List.drop_succ_cons,
-      List.cons_append]
-
-/-- A swap among the first `b` entries does not change the entries after them. -/
-lemma swapAdj_eq_of_lt : ∀ (k b : ℕ) (l : List α), k + 1 < b →
-    swapAdj k l = swapAdj k (l.take b) ++ l.drop b
-  | 0, b + 2, a :: c :: l, _ => by simp [swapAdj]
-  | 0, _, [], _ => by simp [swapAdj]
-  | 0, b, [a], h => by
-    rw [List.take_of_length_le (by rw [List.length_singleton]; omega),
-      List.drop_eq_nil_of_le (by rw [List.length_singleton]; omega)]
-    rfl
-  | k + 1, b + 1, a :: l, h => by
-    simp only [swapAdj, swapAdj_eq_of_lt k b l (by omega), List.take_succ_cons,
-      List.drop_succ_cons, List.cons_append]
-  | _ + 1, _, [], _ => by simp [swapAdj_nil]
-
-end KLRW.Straightening
 
 namespace KLRW.Certificate
 

@@ -64,17 +64,17 @@ lemma isNormalWordNat_nil : ∀ m : ℕ, isNormalWordNat m [] = true
     simp only [isNormalWordNat, List.any_eq_true, List.mem_range, Bool.and_eq_true]
     exact ⟨m, by omega, by simp, by simpa using isNormalWordNat_nil m⟩
 
-lemma isNormalWordNat_succ_of_isNormalWordNat {m : ℕ} {w : List ℕ}
+lemma isNormalWordNat_succ {m : ℕ} {w : List ℕ}
     (h : isNormalWordNat m w = true) : isNormalWordNat (m + 1) w = true := by
   rw [isNormalWordNat]
   simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true]
   exact ⟨m, by omega, by simp, by simpa using h⟩
 
-lemma isNormalWordNat_of_le {m n : ℕ} {w : List ℕ} (hmn : m ≤ n)
+lemma isNormalWordNat_mono {m n : ℕ} {w : List ℕ} (hmn : m ≤ n)
     (h : isNormalWordNat m w = true) : isNormalWordNat n w = true := by
   induction hmn with
   | refl => exact h
-  | step _ ih => exact isNormalWordNat_succ_of_isNormalWordNat ih
+  | step _ ih => exact isNormalWordNat_succ ih
 
 /-- A cycle word `[e, …, t]` followed by a normal word on `t + 1` strands is a normal word on
 `t + 2` strands. -/
@@ -130,13 +130,6 @@ lemma descRunLength_run {e x : ℕ} (hx : x + 1 ≠ e) (tail : List RawGen) :
       List.cons_append, ← Nat.add_assoc, descRunLength]
     simp only [↓reduceIte, descRunLength_run hx tail c]
 
-lemma range'_reverse_split {e a t : ℕ} (hea : e ≤ a) (hat : a ≤ t) :
-    (List.range' e (t + 1 - e)).reverse =
-      (List.range' (a + 1) (t - a)).reverse ++ (List.range' e (a + 1 - e)).reverse := by
-  have h := List.range'_append_1 (s := e) (m := a + 1 - e) (n := t - a)
-  rw [show e + (a + 1 - e) = a + 1 by omega, show a + 1 - e + (t - a) = t + 1 - e by omega] at h
-  rw [← List.reverse_append, h]
-
 variable {st : ℕ → List (StrandData V numRed)}
 
 /-- A pattern-free crossing word does not contain a bigon or a distant commutation. -/
@@ -170,14 +163,15 @@ lemma succ_eq_or_lt_of_findCross_eq_none {j e t x : ℕ} {tail : List RawGen} (h
       ((List.range' e (t + 1 - e)).reverse.map .cross ++ .cross x :: tail) = none) :
     x + 1 = e ∨ t < x := by
   have h₁ := h
-  rw [range'_reverse_split le_rfl het] at h₁
+  rw [List.reverse_range'_eq_append_of_le le_rfl het] at h₁
   simp only [Nat.add_sub_cancel_left, List.range'_one, List.reverse_singleton, List.map_append,
     List.map_singleton, List.append_assoc, List.singleton_append] at h₁
   have hp := findCross_pair_eq_none (findCross_eq_none_of_append h₁)
   by_cases hxe : x + 1 = e
   · exact .inl hxe
   refine .inr (Nat.lt_of_not_le fun hxt => ?_)
-  rw [range'_reverse_split (a := x) (by omega) hxt, List.map_append, List.append_assoc] at h
+  rw [List.reverse_range'_eq_append_of_le (a := x) (by omega) hxt, List.map_append,
+    List.append_assoc] at h
   have h' := findCross_eq_none_of_append h
   rw [show x + 1 - e = x - e - 1 + 2 by omega] at h'
   exact ne_of_findCross_run_eq_none hxe h' (by omega)
@@ -206,7 +200,7 @@ theorem exists_eq_append_run {j : ℕ} :
       simp
     · refine ⟨rest ++ (List.range' e (t + 1 - e)).reverse, x, x, le_rfl, by simp, ?_⟩
       rw [List.reverse_append, List.reverse_reverse]
-      exact isNormalWordNat_of_le (by omega) (isNormalWordNat_range'_append het hn)
+      exact isNormalWordNat_mono (by omega) (isNormalWordNat_range'_append het hn)
 
 /-- **A pattern-free crossing word is normal.** A crossing word (in time order) in which
 `findCross` finds no pattern, with crossings among the first `n` strands, is the reverse of a
@@ -217,7 +211,7 @@ theorem isNormalWordNat_reverse_of_findCross_eq_none {j n : ℕ} {cs : List ℕ}
   rcases exists_eq_append_run cs [] (by simpa using h) with rfl | ⟨rest, t, e, het, rfl, hr⟩
   · exact isNormalWordNat_nil n
   rw [List.reverse_append, List.reverse_reverse]
-  exact isNormalWordNat_of_le (hn t (by simp; omega)) (isNormalWordNat_range'_append het hr)
+  exact isNormalWordNat_mono (hn t (by simp; omega)) (isNormalWordNat_range'_append het hr)
 
 end FindCross
 
@@ -283,44 +277,10 @@ lemma contains_redPositions (p : ℕ) :
       have h2 : j + 1 + q ≠ j := by omega
       rcases d with i | m <;> simp_all [redPositions, isRedAt]
 
-/-- A crossing at `k` of two strands that are not both red moves the red strands as a swap. -/
-lemma isRedAt_apply_cross {s : List (StrandData V numRed)} {k : ℕ}
-    (hk : (isRedAt s k && isRedAt s (k + 1)) = false) (hn : k + 1 < s.length) (p : ℕ) :
-    isRedAt ((RawGen.cross k).apply s) p =
-      isRedAt s (if p = k then k + 1 else if p = k + 1 then k else p) := by
-  simp only [RawGen.apply, hk, Bool.false_eq_true, ↓reduceIte]
-  simp only [isRedAt, getElem?_swapAdj k s p hn]
-  split_ifs <;> rfl
-
-/-- A crossing out of range does not move the strands. -/
-lemma apply_cross_of_length_le {s : List (StrandData V numRed)} {k : ℕ} (hn : s.length ≤ k + 1) :
-    (RawGen.cross k).apply s = s := by
-  simp [RawGen.apply, swapAdj_of_length_le hn]
-
-lemma length_apply (g : RawGen) (s : List (StrandData V numRed)) :
-    (g.apply s).length = s.length := by
-  rcases g with p | k
-  · rfl
-  · simp only [RawGen.apply]
-    split_ifs <;> simp [length_swapAdj]
-
 /-- The positions of the red strands, as found by `redPositions`. -/
 lemma mem_redPositions_iff (s : List (StrandData V numRed)) (p : ℕ) :
     p ∈ redPositions 0 s ↔ isRedAt s p = true := by
   simpa using congrArg (· = true) (contains_redPositions p 0 s)
-
-lemma lt_length_of_isRedAt {s : List (StrandData V numRed)} {p : ℕ} (h : isRedAt s p = true) :
-    p < s.length := by
-  by_contra hp
-  simp [isRedAt, List.getElem?_eq_none (Nat.le_of_not_lt hp)] at h
-
-/-- The red strands after a crossing at `k` of two strands that are not both red. -/
-lemma isRedAt_apply_cross_iff {s : List (StrandData V numRed)} {reds : List ℕ} {k : ℕ}
-    (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true) (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds))
-    (hn : k + 1 < s.length) (p : ℕ) :
-    isRedAt ((RawGen.cross k).apply s) p = true ↔
-      (if p = k then k + 1 else if p = k + 1 then k else p) ∈ reds := by
-  rw [isRedAt_apply_cross (by simpa [hr] using hk) hn, hr]
 
 /-- A dot on a strand that is not red, in a list without red patterns. -/
 lemma findRed_dot_eq_none {n : ℕ} {reds : List ℕ} {j p : ℕ} {ops : List RawGen}
@@ -329,35 +289,6 @@ lemma findRed_dot_eq_none {n : ℕ} {reds : List ℕ} {j p : ℕ} {ops : List Ra
   simp only [findRed] at h
   split_ifs at h with hp
   exact ⟨by simpa using hp, h⟩
-
-/-- `findRed` follows the red strands through a crossing of two strands that are not both red:
-it continues with the list `reds'` of the red strands after the crossing. -/
-lemma findRed_cross_eq {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
-    {ops : List RawGen} (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true)
-    (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds)) :
-    ∃ reds' : List ℕ, (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
-      findRed s.length reds j (.cross k :: ops) = findRed s.length reds' (j + 1) ops := by
-  have hk1 := hr (k + 1)
-  simp only [findRed]
-  by_cases hck : k ∈ reds <;> by_cases hck1 : k + 1 ∈ reds <;>
-    simp only [List.contains, List.elem_eq_mem, hck, hck1, decide_true, decide_false]
-  · exact absurd ⟨hck, hck1⟩ hk
-  · by_cases hn : k + 1 < s.length
-    · simp only [hn, ↓reduceIte]
-      refine ⟨_, fun p => ?_, rfl⟩
-      rw [isRedAt_apply_cross_iff hr (by simp [hck1]) hn, List.mem_map]
-      grind
-    · simp only [hn, ↓reduceIte]
-      exact ⟨reds, by rwa [apply_cross_of_length_le (by omega)], rfl⟩
-  · have hn := lt_length_of_isRedAt (hk1.1 hck1)
-    refine ⟨_, fun p => ?_, rfl⟩
-    rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn, List.mem_map]
-    grind
-  · refine ⟨reds, fun p => ?_, rfl⟩
-    by_cases hn : k + 1 < s.length
-    · rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn]
-      grind
-    · rw [apply_cross_of_length_le (by omega), hr]
 
 /-- `findRed` follows the red strands through a crossing: the list `reds'` it continues with is
 the list of the red strands after the crossing. -/
@@ -382,7 +313,7 @@ theorem isCrossableRaw_reverse_of_findRed_eq_none :
   | [], _, _, _, _, _ => rfl
   | k :: cs, s, reds, j, hr, h => by
     obtain ⟨hk, reds', hr', h'⟩ := findRed_cross_eq_none hr h
-    rw [← length_apply (.cross k) s] at h'
+    rw [← RawGen.length_apply (.cross k) s] at h'
     rw [List.reverse_cons, isCrossableRaw_append]
     simp [isCrossableRaw, endState, hk, isCrossableRaw_reverse_of_findRed_eq_none cs hr' h']
 
@@ -402,29 +333,6 @@ lemma not_isRedAt_of_findRed_eq_none {s : List (StrandData V numRed)} {n : ℕ} 
 end Red
 
 /-! ## Words without a plan -/
-
-lemma length_endState (s : List (StrandData V numRed)) :
-    ∀ gens : List RawGen, (endState s gens).length = s.length
-  | [] => rfl
-  | g :: gs => by rw [endState_cons, length_apply, length_endState s gs]
-
-/-- Generators that run from `src` to `Y` end at `Y`, and their crossings are in range. -/
-lemma endState_eq_of_runGens_eq_some {src Y : List (StrandData V numRed)} :
-    ∀ {gens : List RawGen}, runGens src gens = some Y →
-      endState src gens = Y ∧ ∀ k, RawGen.cross k ∈ gens → k + 1 < src.length
-  | [], h => by simp_all [runGens, endState_nil]
-  | g :: gs, h => by
-    simp only [runGens] at h
-    split at h
-    · rename_i st hst
-      obtain ⟨he, hk⟩ := endState_eq_of_runGens_eq_some hst
-      split_ifs at h with hg
-      cases h
-      refine ⟨by rw [endState_cons, he], fun k hk' => ?_⟩
-      rcases List.mem_cons.1 hk' with rfl | hk'
-      · simpa [RawGen.inRange, ← he, length_endState] using hg
-      · exact hk k hk'
-    · simp at h
 
 section Plan
 
@@ -472,34 +380,6 @@ section Output
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] [DecidableEq S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-omit [DecidableEq S] in
-lemma mem_addTerm {t u : S × RawWord V numRed} :
-    ∀ {x : RawElt S V numRed}, u ∈ addTerm t x → u ∈ x ∨ u.2 = t.2
-  | [], h => .inr (by simp_all [addTerm])
-  | v :: x, h => by
-    simp only [addTerm] at h
-    split_ifs at h with hv
-    · rcases List.mem_cons.1 h with rfl | h
-      · exact .inr hv
-      · exact .inl (List.mem_cons_of_mem _ h)
-    · rcases List.mem_cons.1 h with rfl | h
-      · exact .inl List.mem_cons_self
-      · exact (mem_addTerm h).imp (List.mem_cons_of_mem _) id
-
-omit [DecidableEq S] in
-lemma pairwise_addTerm (t : S × RawWord V numRed) :
-    ∀ {x : RawElt S V numRed}, x.Pairwise (·.2 ≠ ·.2) → (addTerm t x).Pairwise (·.2 ≠ ·.2)
-  | [], _ => List.pairwise_singleton _ _
-  | v :: x, h => by
-    rw [List.pairwise_cons] at h
-    simp only [addTerm]
-    split_ifs with hv
-    · exact List.pairwise_cons.2 h
-    · refine List.pairwise_cons.2 ⟨fun u hu => ?_, pairwise_addTerm t h.2⟩
-      rcases mem_addTerm hu with hu | hu
-      · exact h.1 u hu
-      · rwa [hu]
 
 /-- The normalization loop collects pairwise distinct words, each of which has no plan or one
 whose steps fail. -/

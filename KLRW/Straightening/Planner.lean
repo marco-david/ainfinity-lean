@@ -34,6 +34,11 @@ applied after a crossing are moved to before it.
 The planner runs once for every rewriting step, so it avoids following the state through the
 word: the patterns are found on the generators alone, the search for red strands follows only
 their positions, and the state at a pattern is computed when a rule depends on it.
+
+## Main statements
+
+* `findRed_eq_some_spec`, `findDotBack_eq_some_spec`, `findCross_eq_some_spec`: the patterns
+  that the planner finds, as splits of the word in time order.
 -/
 
 @[expose] public section
@@ -152,6 +157,11 @@ def plan (w : RawWord V numRed) : Option (List (ℕ × ℕ × LocalRule)) :=
       | some j => some [toList (j, 2, .dotDotComm)]
       | none => (findCross (Γ := Γ) st 0 ops).map (List.map toList)
 
+/-- The planner has nothing to do on the empty word. -/
+lemma plan_nil (src : List (StrandData V numRed)) :
+    plan (Γ := Γ) (⟨src, []⟩ : RawWord V numRed) = none := by
+  simp [plan, findRed, findDotBack, findDotDot, findCross]
+
 end Planner
 
 /-! ## Applying the steps of a plan -/
@@ -175,5 +185,177 @@ def applySteps (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) :
       (applySteps θ P steps (t.1 * u.1, u.2)).map fun x => x ++ RawElt.smul t.1 corr
 
 end Steps
+
+/-! ## The patterns that the planner finds
+
+The patterns that the planner finds, as splits of the word in time order. They are used for the
+termination of straightening (`KLRW.Straightening.Termination`) and to show that the steps of a
+plan apply (`KLRW.Straightening.Progress`). -/
+
+/-- The red strands after a crossing at `k` of two strands that are not both red. -/
+lemma isRedAt_apply_cross_iff {s : List (StrandData V numRed)} {reds : List ℕ} {k : ℕ}
+    (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true) (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds))
+    (hn : k + 1 < s.length) (p : ℕ) :
+    isRedAt ((RawGen.cross k).apply s) p = true ↔
+      (if p = k then k + 1 else if p = k + 1 then k else p) ∈ reds := by
+  rw [isRedAt_apply_cross (by simpa [hr] using hk) hn, hr]
+
+/-- `findRed` follows the red strands through a crossing of two strands that are not both red:
+it continues with the list `reds'` of the red strands after the crossing. -/
+lemma findRed_cross_eq {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
+    {ops : List RawGen} (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true)
+    (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds)) :
+    ∃ reds' : List ℕ, (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
+      findRed s.length reds j (.cross k :: ops) = findRed s.length reds' (j + 1) ops := by
+  have hk1 := hr (k + 1)
+  simp only [findRed]
+  by_cases hck : k ∈ reds <;> by_cases hck1 : k + 1 ∈ reds <;>
+    simp only [List.contains, List.elem_eq_mem, hck, hck1, decide_true, decide_false]
+  · exact absurd ⟨hck, hck1⟩ hk
+  · by_cases hn : k + 1 < s.length
+    · simp only [hn, ↓reduceIte]
+      refine ⟨_, fun p => ?_, rfl⟩
+      rw [isRedAt_apply_cross_iff hr (by simp [hck1]) hn, List.mem_map]
+      grind
+    · simp only [hn, ↓reduceIte]
+      exact ⟨reds, by rwa [RawGen.apply_cross_of_length_le (by omega)], rfl⟩
+  · have hn := lt_length_of_isRedAt (hk1.1 hck1)
+    refine ⟨_, fun p => ?_, rfl⟩
+    rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn, List.mem_map]
+    grind
+  · refine ⟨reds, fun p => ?_, rfl⟩
+    by_cases hn : k + 1 < s.length
+    · rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn]
+      grind
+    · rw [RawGen.apply_cross_of_length_le (by omega), hr]
+
+/-- A descending run, as found by `descRunLength`. -/
+lemma eq_append_of_descRunLength : ∀ (c : ℕ) (l : List RawGen),
+    l = (List.range' (c - descRunLength c l) (descRunLength c l)).reverse.map .cross ++
+      l.drop (descRunLength c l) ∧ descRunLength c l ≤ c
+  | 0, l => by simp [descRunLength]
+  | c + 1, .cross b :: l => by
+    by_cases hb : b = c
+    · subst hb
+      obtain ⟨h₁, h₂⟩ := eq_append_of_descRunLength b l
+      simp only [descRunLength, ↓reduceIte]
+      refine ⟨?_, by omega⟩
+      rw [show b + 1 - (descRunLength b l + 1) = b - descRunLength b l by omega,
+        List.range'_concat, List.reverse_append, show b - descRunLength b l +
+          1 * descRunLength b l = b by omega]
+      simpa using h₁
+    · simp [descRunLength, hb]
+  | c + 1, [] => by simp [descRunLength]
+  | c + 1, .dot _ :: _ => by simp [descRunLength]
+
+/-- The braid pattern found by `findCross`: `(b+1) b` followed by a descending run of
+crossings below `b`, and then `b + 1` (in time order). -/
+lemma exists_eq_of_descRunLength {a b : ℕ} {ops : List RawGen}
+    (hr : 0 < descRunLength a (.cross b :: ops) ∧
+      (ops.drop (descRunLength a (.cross b :: ops) - 1)).head? = some (.cross a)) :
+    ∃ (D : List ℕ) (rest : List RawGen), a = b + 1 ∧ (∀ d ∈ D, d < b) ∧
+      ops = D.map .cross ++ .cross a :: rest ∧
+      descRunLength a (.cross b :: ops) = D.length + 1 := by
+  obtain ⟨h₁, h₂⟩ := eq_append_of_descRunLength a (.cross b :: ops)
+  obtain ⟨r, hr'⟩ : ∃ r, descRunLength a (.cross b :: ops) = r + 1 :=
+    ⟨_, (Nat.succ_pred_eq_of_pos hr.1).symm⟩
+  rw [hr'] at h₁ h₂ hr
+  rw [List.range'_concat, List.reverse_append, List.map_append, List.drop_succ_cons] at h₁
+  simp only [List.reverse_singleton, List.map_singleton,
+    List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h₁
+  obtain ⟨hn, hget⟩ := List.getElem?_eq_some_iff.1 (by simpa using hr.2)
+  refine ⟨(List.range' (a - (r + 1)) r).reverse, ops.drop (r + 1), by omega, fun d hd => ?_, ?_,
+    by simpa using hr'⟩
+  · rw [List.mem_reverse, List.mem_range'_1] at hd
+    omega
+  · rw [← hget, ← List.drop_eq_getElem_cons hn]
+    simpa using h₁.2
+
+section Patterns
+
+variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
+
+/-- **The patterns of `findRed`.** The pattern found by `findRed` is a dot on a red strand or a
+crossing of two red strands at the state where it is applied, so its rule removes it. -/
+lemma findRed_eq_some_spec : ∀ (ops : List RawGen) {s : List (StrandData V numRed)}
+    {reds : List ℕ} {j i : ℕ} {r : LocalRule}, (∀ p, p ∈ reds ↔ isRedAt s p = true) →
+    findRed s.length reds j ops = some (i, r) →
+    ∃ pre g rest, ops = pre ++ g :: rest ∧ i = j + pre.length ∧
+      r.rhs θ P (pre.foldl (fun s g => g.apply s) s) [g] = some []
+  | [], _, _, _, _, _, _, h => by simp [findRed] at h
+  | .dot p :: ops, s, reds, j, i, r, hr, h => by
+    simp only [findRed] at h
+    split_ifs at h with hp
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+      refine ⟨[], .dot p, ops, rfl, rfl, ?_⟩
+      simp [LocalRule.rhs, (hr p).1 (by simpa using hp)]
+    · obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec ops hr h
+      exact ⟨.dot p :: pre, g, rest, rfl, by simp; omega, hg⟩
+  | .cross k :: ops, s, reds, j, i, r, hr, h => by
+    by_cases hk : k ∈ reds ∧ k + 1 ∈ reds
+    · simp only [findRed, List.contains, List.elem_eq_mem, hk.1, hk.2, decide_true,
+        Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      refine ⟨[], .cross k, ops, rfl, rfl, ?_⟩
+      simp [LocalRule.rhs, (hr k).1 hk.1, (hr (k + 1)).1 hk.2]
+    · obtain ⟨reds', hr', he⟩ := findRed_cross_eq (j := j) (ops := ops) hr hk
+      rw [he, ← RawGen.length_apply (.cross k) s] at h
+      obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec ops hr' h
+      exact ⟨.cross k :: pre, g, rest, rfl, by simp; omega, hg⟩
+
+/-- **The plans of `findCross`**, at the time index `j` of the head of `ops`: a bigon, a
+commutation `a b` with `b + 1 < a`, or a braid plan `(b+1) b D (b+1)` with crossings `D` below
+`b`, which moves the last crossing to the left, past `D`, and then applies a braid move. -/
+lemma findCross_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops : List RawGen}
+    {steps : List (ℕ × ℕ × LocalRule)} (h : findCross (Γ := Γ) st j ops = some steps) :
+    ∃ pre : List RawGen, (∃ a rest, ops = pre ++ .cross a :: .cross a :: rest ∧
+      steps = [(j + pre.length, 2, bigonRule (Γ := Γ) (st (j + pre.length)) a)]) ∨
+    (∃ a b rest, b + 1 < a ∧ ops = pre ++ .cross a :: .cross b :: rest ∧
+      steps = [(j + pre.length, 2, .crossCrossComm)]) ∨
+    (∃ (b : ℕ) (D : List ℕ) (rest : List RawGen), (∀ d ∈ D, d < b) ∧
+      ops = pre ++ .cross (b + 1) :: .cross b :: (D.map .cross ++ .cross (b + 1) :: rest) ∧
+      steps = (List.range D.length).map (fun q => (j + pre.length + D.length + 1 - q, 2,
+        LocalRule.crossCrossComm)) ++
+          [(j + pre.length, 3, braidRule (Γ := Γ) (st (j + pre.length)) b)]) := by
+  fun_induction findCross (Γ := Γ) st j ops generalizing steps with
+  | case1 j a ops => exact ⟨[], .inl ⟨a, ops, rfl, by simpa using h.symm⟩⟩
+  | case2 j a b ops _ hab =>
+    exact ⟨[], .inr (.inl ⟨a, b, ops, hab, rfl, by simpa using h.symm⟩)⟩
+  | case3 j a b ops _ _ r hr =>
+    obtain ⟨D, rest, rfl, hD, rfl, hlen⟩ := exists_eq_of_descRunLength hr
+    have hrD : r = D.length + 1 := hlen
+    refine ⟨[], .inr (.inr ⟨b, D, rest, hD, rfl, ?_⟩)⟩
+    rw [← Option.some.inj h, hrD]
+    simp only [List.length_nil, Nat.add_zero, Nat.add_sub_cancel, Nat.add_assoc]
+  | case4 j a b ops _ _ _ _ ih =>
+    obtain ⟨pre, hp⟩ := ih h
+    refine ⟨.cross a :: pre, ?_⟩
+    rw [show j + (RawGen.cross a :: pre).length = j + 1 + pre.length by simp; omega]
+    simpa using hp
+  | case5 j g ops _ ih =>
+    obtain ⟨pre, hp⟩ := ih h
+    refine ⟨g :: pre, ?_⟩
+    rw [show j + (g :: pre).length = j + 1 + pre.length by simp; omega]
+    simpa using hp
+  | case6 => simp at h
+
+/-- **The patterns of `findDotBack`**: a crossing followed (in time order) by a dot, with the
+rule that `findDotBack` chooses for them. -/
+lemma findDotBack_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ}
+    {ops : List RawGen} {i : ℕ} {r : LocalRule} (h : findDotBack st j ops = some (i, r)) :
+    ∃ pre k p rest, ops = pre ++ .cross k :: .dot p :: rest ∧ i = j + pre.length ∧
+      r = if p ≠ k ∧ p ≠ k + 1 then .crossDotFarComm else dotBackRule (st i) k p := by
+  fun_induction findDotBack st j ops with
+  | case1 j k p ops =>
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+    exact ⟨[], k, p, ops, rfl, rfl, rfl⟩
+  | case2 j g ops _ ih =>
+    obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := ih h
+    refine ⟨g :: pre, k, p, rest, rfl, by simp only [List.length_cons]; omega, ?_⟩
+    simp only [Nat.add_right_comm j 1]
+  | case3 => simp at h
+
+end Patterns
 
 end KLRW.Straightening

@@ -56,24 +56,64 @@ namespace KLRW.Straightening
 
 open KLRWObject
 
-/-- A hash of a raw generator, for tables whose keys are lists of raw generators. -/
-instance : Hashable RawGen where
-  hash
-    | .dot p => mixHash 1 (hash p)
-    | .cross k => mixHash 2 (hash k)
-
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] {numRed : ℕ}
-variable {S : Type*} [CommRing S] [DecidableEq S]
+variable {S : Type*}
+
+/-! ## Adding terms -/
+
+section AddTerms
+
+variable [Add S]
+
+/-- Add the terms of `x` to the raw element `acc`, one after the other, merging equal words. -/
+def addTerms (x acc : RawElt S V numRed) : RawElt S V numRed :=
+  x.foldl (fun acc u => addTerm u acc) acc
+
+/-- A word of `addTerms x acc` is a word of `acc` or of `x`. -/
+lemma mem_addTerms {x acc : RawElt S V numRed} {u : S × RawWord V numRed}
+    (hu : u ∈ addTerms x acc) : u ∈ acc ∨ ∃ t ∈ x, u.2 = t.2 := by
+  induction x generalizing acc with
+  | nil => exact .inl hu
+  | cons t x ih =>
+    rcases ih (acc := addTerm t acc) hu with h | ⟨v, hv, h⟩
+    · exact (mem_addTerm h).imp id fun h => ⟨t, List.mem_cons_self, h⟩
+    · exact .inr ⟨v, List.mem_cons_of_mem _ hv, h⟩
+
+/-- Adding terms keeps the words pairwise distinct. -/
+lemma pairwise_addTerms (x : RawElt S V numRed) {acc : RawElt S V numRed}
+    (h : acc.Pairwise (·.2 ≠ ·.2)) : (addTerms x acc).Pairwise (·.2 ≠ ·.2) := by
+  induction x generalizing acc with
+  | nil => exact h
+  | cons t x ih => exact ih (pairwise_addTerm t h)
+
+/-- A word of a sum of raw elements `f a`, collected with `addTerms`, is a word of the start or
+of one of the `f a`. -/
+lemma mem_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
+    ∀ (l : List α) {acc : RawElt S V numRed} {u : S × RawWord V numRed},
+      u ∈ l.foldl (fun acc a => addTerms (f a) acc) acc →
+        u ∈ acc ∨ ∃ a ∈ l, ∃ v ∈ f a, u.2 = v.2
+  | [], _, _, h => .inl h
+  | a :: l, _, _, h => by
+    rcases mem_foldl_addTerms f l h with h | ⟨b, hb, h⟩
+    · exact (mem_addTerms h).imp id fun ⟨v, hv, h⟩ => ⟨a, List.mem_cons_self, v, hv, h⟩
+    · exact .inr ⟨b, List.mem_cons_of_mem _ hb, h⟩
+
+/-- A sum of raw elements collected with `addTerms` has pairwise distinct words. -/
+lemma pairwise_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
+    ∀ (l : List α) {acc : RawElt S V numRed}, acc.Pairwise (·.2 ≠ ·.2) →
+      (l.foldl (fun acc a => addTerms (f a) acc) acc).Pairwise (·.2 ≠ ·.2)
+  | [], _, h => h
+  | a :: l, _, h => pairwise_foldl_addTerms f l (pairwise_addTerms (f a) h)
+
+end AddTerms
+
+variable [CommRing S] [DecidableEq S]
 
 /-! ## The computation without a table -/
 
 section Spec
 
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-/-- Add the terms of `x` to the raw element `acc`, one after the other, merging equal words. -/
-def addTerms (x acc : RawElt S V numRed) : RawElt S V numRed :=
-  x.foldl (fun acc u => addTerm u acc) acc
 
 /-- The raw element `N` followed by the generator `g`, straightened word by word: a term `(a, u)`
 of `N` gives `a` times the straightening of the word `u` followed by `g`. -/
@@ -202,11 +242,6 @@ def allZeroStepwiseWith (xs : List (RawElt S V numRed)) (T : NormalTable θ P sr
     | (true, T) =>
       match normalizeStepwiseWith x T with
       | (y, T) => (y.isZero, T)) (true, T)
-
-/-- Folding `&&` over the values of a test is the conjunction of the test over the list. -/
-lemma _root_.List.foldl_and_eq_and_all {α : Type*} (g : α → Bool) (l : List α) (b : Bool) :
-    l.foldl (fun b a => b && g a) b = (b && l.all g) := by
-  induction l generalizing b <;> simp [*, Bool.and_assoc]
 
 /-- The test with a table does not depend on the table. -/
 lemma allZeroStepwiseWith_fst (xs : List (RawElt S V numRed)) (T : NormalTable θ P src) :

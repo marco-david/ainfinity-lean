@@ -58,6 +58,46 @@ namespace KLRW.Straightening
 
 variable {V : Type*} {numRed : ℕ}
 
+/-! ## Adding a term -/
+
+section AddTerm
+
+variable [DecidableEq V] {S : Type*} [Add S]
+
+/-- Add the term `t` to the raw element `x`, merging it with the term of `x` with the same word if
+there is one. -/
+def addTerm (t : S × RawWord V numRed) : RawElt S V numRed → RawElt S V numRed
+  | [] => [t]
+  | u :: x => if u.2 = t.2 then (u.1 + t.1, u.2) :: x else u :: addTerm t x
+
+lemma mem_addTerm {t u : S × RawWord V numRed} :
+    ∀ {x : RawElt S V numRed}, u ∈ addTerm t x → u ∈ x ∨ u.2 = t.2
+  | [], h => .inr (by simp_all [addTerm])
+  | v :: x, h => by
+    simp only [addTerm] at h
+    split_ifs at h with hv
+    · rcases List.mem_cons.1 h with rfl | h
+      · exact .inr hv
+      · exact .inl (List.mem_cons_of_mem _ h)
+    · rcases List.mem_cons.1 h with rfl | h
+      · exact .inl List.mem_cons_self
+      · exact (mem_addTerm h).imp (List.mem_cons_of_mem _) id
+
+lemma pairwise_addTerm (t : S × RawWord V numRed) :
+    ∀ {x : RawElt S V numRed}, x.Pairwise (·.2 ≠ ·.2) → (addTerm t x).Pairwise (·.2 ≠ ·.2)
+  | [], _ => List.pairwise_singleton _ _
+  | v :: x, h => by
+    rw [List.pairwise_cons] at h
+    simp only [addTerm]
+    split_ifs with hv
+    · exact List.pairwise_cons.2 h
+    · refine List.pairwise_cons.2 ⟨fun u hu => ?_, pairwise_addTerm t h.2⟩
+      rcases mem_addTerm hu with hu | hu
+      · exact h.1 u hu
+      · rwa [hu]
+
+end AddTerm
+
 /-! ## Normalization -/
 
 /-- Replacing a term of a work list by terms with smaller words makes the multiset of its words
@@ -78,12 +118,6 @@ section Normalize
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] [DecidableEq S]
-
-/-- Add the term `t` to the raw element `x`, merging it with the term of `x` with the same word if
-there is one. -/
-def addTerm (t : S × RawWord V numRed) : RawElt S V numRed → RawElt S V numRed
-  | [] => [t]
-  | u :: x => if u.2 = t.2 then (u.1 + t.1, u.2) :: x else u :: addTerm t x
 
 /-- The normalization loop: `work` is the list of terms still to process, `done` the (collected)
 terms in normal form. It terminates because every plan makes the words smaller

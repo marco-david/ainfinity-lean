@@ -182,6 +182,27 @@ theorem isCrossable_of_isReducedWord {X Y : KLRWObject P}
     (hperm : wordPerm w = wordPerm i.2) : X.IsCrossable w :=
   (isCrossable_iff_of_wordPerm_eq hw hi.1.isReducedWord hperm).mpr hi.2.1
 
+/-! ## Reversed normal words -/
+
+/-- The end of the reverse of a normal word from `X` to `Y`, written as a normal word. -/
+lemma strandGenSeqEnd_normalWord_wordPerm_reverse (X Y : KLRWObject P)
+    {v : List (Fin (P.numStrands - 1))}
+    (hn : IsNormalWord P.numStrands v) (hc : X.IsCrossable v)
+    (he : strandGenSeqEnd X (v.map .cross) = Y) :
+    Y.IsCrossable (normalWord (wordPerm v.reverse)) ∧
+      strandGenSeqEnd Y ((normalWord (wordPerm v.reverse)).map .cross) = X := by
+  have hc' : Y.IsCrossable v.reverse :=
+    he ▸ isCrossable_reverse_of_isReducedWord hn.isReducedWord hc
+  have hc'' := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord _)
+    hn.isReducedWord.reverse (wordPerm_normalWord _)).2 hc'
+  refine ⟨hc'', ?_⟩
+  have h₁ : strandGenSeqEnd Y (v.reverse.map StrandGenOp.cross) = X := by
+    rw [← he, List.map_reverse, strandGenSeqEnd_reverse]
+  rw [← h₁]
+  ext1
+  rw [strandSeq_strandGenSeqEnd_map_cross hc'', strandSeq_strandGenSeqEnd_map_cross hc',
+    wordPerm_normalWord]
+
 /-! ## The reflected basis -/
 
 variable (X Y : KLRWObject P) (w : normalIndexSet X Y → List (Fin (P.numStrands - 1)))

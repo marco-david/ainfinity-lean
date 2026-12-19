@@ -224,6 +224,20 @@ lemma isCrossable_iff_of_wordPerm_eq {X : KLRWObject P} {w v : List (Fin (P.numS
     X.IsCrossable w ↔ X.IsCrossable v := by
   rw [isCrossable_iff_of_isReducedWord hw, isCrossable_iff_of_isReducedWord hv, h]
 
+/-- The reverse of a reduced word that never crosses two red strands of `X` never crosses two
+red strands of the object where it ends. -/
+lemma isCrossable_reverse_of_isReducedWord {X : KLRWObject P} {u : List (Fin (P.numStrands - 1))}
+    (hu : IsReducedWord u) (hc : X.IsCrossable u) :
+    (strandGenSeqEnd X (u.map .cross)).IsCrossable u.reverse := by
+  rw [isCrossable_iff_of_isReducedWord hu.reverse, wordPerm_reverse,
+    strandSeq_strandGenSeqEnd_map_cross hc]
+  intro x hx hred
+  rw [mem_inversions] at hx
+  refine (isCrossable_iff_of_isReducedWord hu).1 hc ((wordPerm u)⁻¹ x.2, (wordPerm u)⁻¹ x.1) ?_
+    ⟨hred.2, hred.1⟩
+  rw [mem_inversions]
+  simpa using ⟨hx.2, hx.1⟩
+
 end Crossable
 
 end KLRW

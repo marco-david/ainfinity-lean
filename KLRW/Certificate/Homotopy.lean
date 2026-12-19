@@ -131,7 +131,7 @@ variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 straightened one generator at a time (`normalizeStepwise`), with one table of straightened words
 for the whole family (`allZeroStepwise`): the words of a family start at the same state, that of
 its first word, and share most of their sub-words. The table does not change the result
-(`KLRW.Certificate.RawVec.isZero_eq_all`). -/
+(`KLRW.Certificate.RawVec.isZero_eq_all_components`). -/
 def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (x : RawVec S V numRed) : Bool :=
   allZeroStepwise θ P ((x.findSome? fun t => t.2.head?.map (·.2.src)).getD []) x.components

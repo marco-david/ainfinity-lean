@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Homotopy
+public import KLRW.ForMathlib.List
 
 /-! # Raw witnesses of exactness for a family of states
 
@@ -340,32 +341,6 @@ def checkFamilyWitnessByState (cert : RawCertificate S V numRed)
         allZeroStepwiseBatches θ P st (fun j => familyEntryEquations cert fam j.2.1 j.2.2)
           (js.filter fun j => j.1 = st)
 
-/-- A test of a list of options that fails on `none`: all are `some`, and the values pass. -/
-lemma _root_.List.all_any_eq_all_isSome_and {β : Type*} (q : β → Bool) (l : List (Option β)) :
-    (l.all fun o => o.any q) = (l.all (·.isSome) && l.reduceOption.all q) := by
-  induction l with
-  | nil => rfl
-  | cons o l ih =>
-    cases o <;>
-      simp [List.reduceOption_cons_of_some, List.reduceOption_cons_of_none, ih,
-        Bool.and_left_comm]
-
-/-- Two tests of all elements of a list are one test of both. -/
-lemma _root_.List.all_and_all {α : Type*} (p q : α → Bool) (l : List α) :
-    (l.all p && l.all q) = l.all fun a => p a && q a := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp [← ih, Bool.and_assoc, Bool.and_left_comm]
-
-/-- A test of all elements of a list can be made group by group, for the groups of the elements
-with the same key. -/
-lemma _root_.List.all_dedup_map_filter {α κ : Type*} [DecidableEq κ] (key : α → κ)
-    (p : α → Bool) (l : List α) :
-    ((l.map key).dedup.all fun k => (l.filter fun x => key x = k).all p) = l.all p := by
-  rw [Bool.eq_iff_iff]
-  simp only [List.all_eq_true, List.mem_dedup, List.mem_map, List.mem_filter, decide_eq_true_eq]
-  exact ⟨fun h x hx => h _ ⟨x, hx, rfl⟩ x ⟨hx, rfl⟩, fun h _ _ x hx => h x hx.1⟩
-
 /-- The check of a family witness in terms of the entries of the generators at the summands:
 every generator has an entry, and the entry passes `checkFamilyEntry`. -/
 lemma checkFamilyWitness_eq_all_entriesAt (cert : RawCertificate S V numRed)
@@ -389,10 +364,10 @@ lemma checkFamilyWitness_eq_all_entriesAt (cert : RawCertificate S V numRed)
 theorem checkFamilyWitnessByState_eq (cert : RawCertificate S V numRed)
     (fam : RawFamilyWitness S V numRed) :
     checkFamilyWitnessByState θ P cert fam = checkFamilyWitness θ P cert fam := by
-  rw [checkFamilyWitness_eq_all_entriesAt, List.all_any_eq_all_isSome_and,
+  rw [checkFamilyWitness_eq_all_entriesAt, List.all_any_eq_all_isSome_and_all_reduceOption,
     checkFamilyWitnessByState]
   simp only [allZeroStepwiseBatches_eq_all, checkFamilyEntry_eq]
-  rw [List.all_dedup_map_filter Prod.fst, ← List.all_and_all]
+  rw [List.all_dedup_map_filter Prod.fst, List.all_and]
   exact congrArg _ (Bool.and_assoc _ _ _)
 
 end Check
