@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.Basic
 public import KLRW.Straightening.BasisWords
+public import KLRW.Straightening.StepTable
 public import Std.Data.HashMap
 
 /-! # Raw certificates of contracting homotopies
@@ -121,10 +122,20 @@ def isFrom (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 
-/-- Whether every component of the raw family straightens to zero. -/
+/-- Whether every component of the raw family straightens to zero. The components are
+straightened one generator at a time (`normalizeStepwise`), with one table of straightened words
+for the whole family: the words of a family start at the same state, that of its first word, and
+share most of their sub-words. The table does not change the result
+(`KLRW.Certificate.RawVec.isZero_eq_all`). -/
 def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (x : RawVec S V numRed) : Bool :=
-  (x.map (·.1)).dedup.all fun c => (normalize θ P (x.component c)).isZero
+  ((x.map (·.1)).dedup.foldl (fun (r : Bool × NormalTable θ P
+      ((x.findSome? fun t => t.2.head?.map (·.2.src)).getD [])) c =>
+    match r with
+    | (false, T) => (false, T)
+    | (true, T) =>
+      match normalizeStepwiseWith (x.component c) T with
+      | (y, T) => (y.isZero, T)) (true, NormalTable.empty θ P _)).1
 
 end RawVec
 

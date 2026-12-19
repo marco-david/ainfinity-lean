@@ -269,13 +269,34 @@ lemma RawVec.toHomFrom_sub (x y : RawVec S V numRed) :
   rw [RawVec.sub, RawVec.toHomFrom_append, RawVec.toHomFrom_map_smul, neg_one_smul,
     sub_eq_add_neg]
 
+/-- Folding `&&` over the values of a test is the conjunction of the test over the list. -/
+lemma _root_.List.foldl_and_eq_and_all {α : Type*} (g : α → Bool) (l : List α) (b : Bool) :
+    l.foldl (fun b a => b && g a) b = (b && l.all g) := by
+  induction l generalizing b <;> simp [*, Bool.and_assoc]
+
+omit [Fintype V] in
+/-- **The table of the zero test.** The zero test of a raw family, which straightens with a
+table, tests whether every component straightens to zero one generator at a time. -/
+lemma RawVec.isZero_eq_all (x : RawVec S V numRed) :
+    RawVec.isZero θ P x =
+      (x.map (·.1)).dedup.all fun c => (normalizeStepwise θ P (x.component c)).isZero := by
+  rw [← Bool.true_and (List.all _ _), ← List.foldl_and_eq_and_all, RawVec.isZero]
+  refine (List.foldl_hom Prod.fst fun r c => ?_).symm
+  obtain ⟨_ | _, T⟩ := r
+  · rfl
+  · dsimp only
+    rw [← normalizeStepwiseWith_fst (x.component c) T]
+    generalize normalizeStepwiseWith (x.component c) T = p
+    rfl
+
 /-- A raw family that straightens to zero gives the zero family. -/
 lemma RawVec.toHomFrom_eq_zero_of_isZero {x : RawVec S V numRed}
     (h : RawVec.isZero θ P x = true) : RawVec.toHomFrom hcert Y x = 0 :=
   RawVec.homFrom_ext fun a => by
+    rw [RawVec.isZero_eq_all] at h
     have h0 : RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) = 0 := by
       by_cases ha : Fin.val (n := cert.summands.length) a ∈ (x.map (·.1)).dedup
-      · exact interp_eq_zero_of_isZero_normalize θ (List.all_eq_true.1 h _ ha)
+      · exact interp_eq_zero_of_isZero_normalizeStepwise θ (List.all_eq_true.1 h _ ha)
       · rw [RawVec.component_eq_nil (mt List.mem_dedup.2 ha), RawElt.interp_nil]
     rw [RawVec.toHomFrom_apply_val, h0, mul_zero, zero_mul]
     rfl

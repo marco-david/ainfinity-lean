@@ -107,6 +107,7 @@ import KLRW.Straightening.Normalize
 import KLRW.Straightening.Planner
 import KLRW.Straightening.RawWord
 import KLRW.Straightening.Soundness
+import KLRW.Straightening.StepTable
 import KLRW.Straightening.Termination
 import KLRW.Straightening.WordRelations
 import KLRW.ViolatedIdempotents
