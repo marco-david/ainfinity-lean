@@ -26,11 +26,12 @@ the shuffles into the states of the summands are the witness. Here 10 families h
 the strands of the colours `1` and `3` exchanged, have a comparison with a Koszul complex, as
 before. There are no reductions.
 
-* `klrw_resolve`, with `with families`, reads the files of `Sl4Omega2Families/`: three files
+* `klrw_resolve` reads the files of `Sl4Omega2Families/`: three files
   `families_NNN.json` with the family witnesses, `states_000.json` with the two comparisons,
   `factorizations.json`, and `reductions.json`, which is empty. They are written by the solver
   `scripts/klrw_families.py` if they are missing (a few seconds), from the complex
-  `Sl4Omega2Computed/complex.json`.
+  `Sl4Omega2Computed/complex.json`: this is the solver that `klrw_resolve` runs unless it is
+  told otherwise, and `with families` says so.
 
 The script is not trusted: all theorems are about the data that Lean read and checked.
 

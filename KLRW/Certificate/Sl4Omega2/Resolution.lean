@@ -37,6 +37,8 @@ differential from degree `1` to degree `0` through violated states.
 The data files are written by the solver `scripts/klrw_homotopy.py`, which is not trusted, from
 the export `data/kosz26_A3_w2.json` of the complex by `klrw_project`. If the data files are
 deleted, the command runs the solver again (a few minutes); it writes the same files.
+(`with reductions` chooses this solver; without it the command runs the solver of family
+witnesses, as in `KLRW/Certificate/Sl4Omega2Families.lean`.)
 
 The command evaluates, in compiled code (`native_decide`), the checks of the witnesses, the
 check `checkDegreeZero`, the check of the chain of reductions, and the test that the base states
@@ -65,5 +67,6 @@ def cupState : List (StrandData (Fin 3) 2) :=
   [.red 0, .black 1, .black 0, .black 2, .black 1, .red 1]
 
 klrw_resolve for check_cert at cupState in "." from "../../../data/kosz26_A3_w2.json"
+  with reductions
 
 end KLRW.Certificate.Sl4Omega2

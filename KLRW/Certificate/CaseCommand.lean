@@ -60,7 +60,8 @@ suggests the text of the whole case: the command `klrw_complex` for the cup stat
 klrw_cup_case "A1_w1" in "Sl2Omega1"
 ```
 
-runs this text instead of suggesting it (`KLRW/Certificate/Sl2Omega1.lean`): one command, whose
+runs this text instead of suggesting it (`KLRW/Certificate/Sl2Omega1.lean` has this command,
+with a choice of the solver): one command, whose
 input is the type and the weight, computes the complex and the witnesses of exactness with
 the scripts of this repository if they are missing, checks them, and proves that the complex
 is a projective resolution. The checks of the commands that it runs are compiled evaluations
@@ -237,9 +238,9 @@ def docstring : List String :=
 
 /-- The Lean text of the case: the structure, the command `klrw_certificate` for the export
 `file`, the first state, and the command `klrw_resolve` with the data folder `dir`, which lets
-the solver use `jobs` processes if that is given, and asks for the solver of family witnesses
-if `families` is set. -/
-def text? (file dir : String) (jobs : Option ℕ := none) (families : Bool := false) :
+the solver use `jobs` processes if that is given, and asks for the solver of witnesses at base
+states and reductions, in place of the solver of family witnesses, if `reductions` is set. -/
+def text? (file dir : String) (jobs : Option ℕ := none) (reductions : Bool := false) :
     Except String String := do
   checkFolder? dir
   let diagram ← c.diagram?
@@ -261,7 +262,7 @@ def text? (file dir : String) (jobs : Option ℕ := none) (families : Bool := fa
     "",
     wrap "" "  " " " <|
       [s!"klrw_resolve for check_cert at cupState in {repr dir}", s!"from {repr file}"] ++
-      (if families then ["with families"] else []) ++
+      (if reductions then ["with reductions"] else []) ++
       (jobs.map fun n => s!"using {n}").toList]
 
 /-- The state of the first summand in the notation of the exports, such as
@@ -286,13 +287,13 @@ def generalMethodReason? : Option String :=
 
 /-- The Lean text of a case whose complex is computed here: the command `klrw_complex` for
 the file `complex.json` of the folder `dir`, and then the text of `ExportCase.text?`. -/
-def computedText? (dir : String) (jobs : Option ℕ := none) (families : Bool := false) :
+def computedText? (dir : String) (jobs : Option ℕ := none) (reductions : Bool := false) :
     Except String String := do
   checkFolder? dir
   let file := (System.FilePath.mk dir / "complex.json").toString
   let complex := wrap "" "  " " "
     [s!"klrw_complex {repr file}", s!"for {repr c.name}", s!"at {repr c.stateString}"]
-  return complex ++ "\n\n" ++ (← c.text? file dir jobs families)
+  return complex ++ "\n\n" ++ (← c.text? file dir jobs reductions)
 
 end ExportCase
 
@@ -382,8 +383,9 @@ structure, the command `klrw_certificate`, the definition `cupState`, and the co
 `klrw_resolve` with the data folder `Dir`. With this text the file needs no export of
 `klrw_project`: its commands compute the complex and the witnesses with the scripts of this
 repository (with `python3`) when they are missing, and check them. `using n` at the end lets
-the solver use `n` processes, and `with families` before it asks for the solver of family
-witnesses (see `klrw_resolve`).
+the solver use `n` processes, and `with reductions` before it asks for the solver of
+witnesses at base states and reductions, in place of the solver of family witnesses (see
+`klrw_resolve`).
 
 The cup state is a red strand labeled by the weight `ω`, black strands along a path from `ω`
 to the lowest weight of its representation (`KLRW.Certificate.cupStrands?`), and a red strand
@@ -399,14 +401,14 @@ slow and does not finish for a large case (see `klrw_complex`). The command says
 suggested text (`ExportCase.generalMethodReason?`): read the text then as the statement of
 the case, and compute the file of the complex elsewhere before running its commands. -/
 syntax (name := klrwCupCase)
-  "klrw_cup_case? " str " in " str (" with " &"families")? (" using " num)? : command
+  "klrw_cup_case? " str " in " str (" with " klrwSolver)? (" using " num)? : command
 
 @[inherit_doc klrwCupCase]
 elab_rules : command
-  | `(klrw_cup_case? $case in $dir $[with families%$fam]? $[using $jobs]?) => do
+  | `(klrw_cup_case? $case in $dir $[with $solver:klrwSolver]? $[using $jobs]?) => do
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   let text ← ofReadResult case.getString
-    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) fam.isSome)
+    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (!isFamilySolver solver))
   let footer := match cupCase.generalMethodReason? with
     | some reason => s!"\n\nThis is the statement: check that it is the case you mean. The \
       fast method of the scripts does not apply ({reason}), so its first command computes \
@@ -463,10 +465,10 @@ theorem `exists_projectiveResolution`: the complex of projective left modules of
 certificate `cert` is the complex of a projective resolution of `A e_X / A f A e_X` for the
 cup state `X`, over `ℤ` with all parameters `1`; and `exists_projectiveResolution_baseChange`,
 the same over every commutative ring. `using n` at the end lets the solver use `n`
-processes, and `with families` before it asks for the solver of family witnesses: one
-contracting homotopy for each family of states of a covering, instead of witnesses at base
-states and reductions (see `klrw_resolve`). If one of these commands reports an error, the
-commands after it are not run.
+processes. The witnesses are family witnesses: one contracting homotopy for each family of
+states of a covering; `with reductions` before `using n` asks for witnesses at base states and
+reductions of the other states instead (see `klrw_resolve`). If one of these commands reports
+an error, the commands after it are not run.
 
 The structure and the state, which are the statement of these theorems, are then not in the
 file: they are written by `KLRW.Certificate.cupStrands?` and `ExportCase.text?`, code that
@@ -477,13 +479,13 @@ runs: the theorems depend on the axioms that `native_decide` adds, that is, on t
 of the Lean compiler. The scripts are not trusted. The file needs the imports that `klrw_case?`
 names. -/
 syntax (name := klrwCupCaseRun)
-  "klrw_cup_case " str " in " str (" with " &"families")? (" using " num)? : command
+  "klrw_cup_case " str " in " str (" with " klrwSolver)? (" using " num)? : command
 
 @[inherit_doc klrwCupCaseRun]
 elab_rules : command
-  | `(klrw_cup_case $case in $dir $[with families%$fam]? $[using $jobs]?) => do
+  | `(klrw_cup_case $case in $dir $[with $solver:klrwSolver]? $[using $jobs]?) => do
   let cupCase ← ofReadResult case.getString (ExportCase.ofCupName? case.getString)
   elabCommandsOfText (← ofReadResult case.getString
-    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) fam.isSome))
+    (cupCase.computedText? dir.getString (jobs.map (·.getNat)) (!isFamilySolver solver)))
 
 end KLRW.Certificate

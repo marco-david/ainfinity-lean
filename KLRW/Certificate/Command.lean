@@ -33,11 +33,12 @@ vertices is `Fin n` throughout.
 The other commands take such a proof `hc`, and read the certificate, the parameters, the
 structure and the fuel from its type.
 
-* `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs the
-  solver if the directory `Dir` has no data yet (with `with families` after the export: the
-  solver of family witnesses), and then uses the next three commands. Its result is the
-  theorem `exists_projectiveResolution`: the complex of projective left modules of the
-  certificate is a projective resolution.
+* `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs a
+  solver if the directory `Dir` has no data yet (the solver of family witnesses, or with
+  `with reductions` after the export the solver of witnesses at base states and reductions),
+  and then uses the next three commands. Its result is the theorem
+  `exists_projectiveResolution`: the complex of projective left modules of the certificate is
+  a projective resolution.
 * `klrw_witnesses "states.json" for hc` reads a file of witnesses. It defines `witnesses`, the
   lists `states` and `acyclic` of their states, and proves
   `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
@@ -614,17 +615,17 @@ def familyFiles (names : Array String) : Array String := numberedFiles "families
 witnesses of exactness, the reductions and the factorizations. No solver is trusted: its output
 is data for the checks.
 
-Without `families` this is `scripts/klrw_homotopy.py`: witnesses at base states and reductions
-of the other states to these. The contracting homotopies are written modulo the dots (the
-option `--mod-dots` of the solver, `KLRW/Certificate/HomotopyModDots.lean`), which makes the
-files several times smaller. With `families` it is `scripts/klrw_families.py`: one witness for
-each family of a covering of the states outside the cup class
-(`KLRW/Certificate/Family.lean`), witnesses at the other states, and no reductions.
+With `families` this is `scripts/klrw_families.py`: one witness for each family of a covering
+of the states outside the cup class (`KLRW/Certificate/Family.lean`), witnesses at the other
+states, and no reductions. Without it this is `scripts/klrw_homotopy.py`: witnesses at base
+states and reductions of the other states to these. The contracting homotopies are then
+written modulo the dots (the option `--mod-dots` of the solver,
+`KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller.
 
 The solver writes into a new directory inside `dir`. Only when it has finished are its files
 moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
 data is complete. The solver is stopped if the elaboration is interrupted. -/
-def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool := false) :
+def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool) :
     CommandElabM String := do
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
   IO.FS.createDirAll tmp
@@ -647,18 +648,34 @@ def runSolver (source dir : System.FilePath) (jobs : ℕ) (families : Bool := fa
   finally
     try IO.FS.removeDirAll tmp catch _ => pure ()
 
+/-- The solver that `klrw_resolve` runs when the data folder has no data. `families`, the
+default, is `scripts/klrw_families.py`: one contracting homotopy for each family of states of a
+covering (`KLRW/Certificate/Family.lean`). `reductions` is `scripts/klrw_homotopy.py`: witnesses
+at base states and reductions of the other states to these. -/
+syntax klrwSolver := &"families" <|> &"reductions"
+
+/-- Whether a choice of a solver is the solver of family witnesses, which is the default. -/
+def isFamilySolver : Option (TSyntax ``klrwSolver) → Bool
+  | some s => match s with
+    | `(klrwSolver| reductions) => false
+    | _ => true
+  | none => true
+
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
 certificate of the proof `hc : cert.check θ P fuel = true` is a projective resolution, where
 `st` is the state of its first summand, from the data of the directory `Dir`, next to the Lean
 file.
 
 If the directory has no file `reductions.json`, the command first runs the solver
-`scripts/klrw_homotopy.py` (with `python3`) on `export.json`, the export of the same complex
-by `klrw_project`; this can take long, and `from "export.json" using n` lets it use `n`
-processes. With `from "export.json" with families` (before `using n`) it runs the solver
-`scripts/klrw_families.py` instead, which writes one witness for each family of states of a
-covering (`KLRW/Certificate/Family.lean`). The part `from "export.json"` can be left out when
-the data exist, and then the command never starts a solver. No solver is trusted.
+`scripts/klrw_families.py` (with `python3`) on `export.json`, the export of the same complex:
+it writes one witness for each family of states of a covering
+(`KLRW/Certificate/Family.lean`). This can take long, and `from "export.json" using n` lets it
+use `n` processes. With `from "export.json" with reductions` (before `using n`) the command
+runs the solver `scripts/klrw_homotopy.py` instead, which writes witnesses at base states and
+reductions of the other states; its files are larger and its checks take longer.
+`with families` names the default. The part `from "export.json"` can be left out when the data
+exist, and then the command never starts a solver: it reads the files of both kinds that the
+directory holds. No solver is trusted.
 
 The command then uses `klrw_witnesses` for each file `states_NNN.json` of the directory, in the
 namespace `StatesNNN`, `klrw_families` for each file `families_NNN.json`, in the namespace
@@ -667,12 +684,12 @@ namespace `StatesNNN`, `klrw_families` for each file `families_NNN.json`, in the
 depend on. -/
 syntax (name := klrwResolve)
   "klrw_resolve " "for " term " at " term " in " str
-    (" from " str (" with " &"families")? (" using " num)?)? : command
+    (" from " str (" with " klrwSolver)? (" using " num)?)? : command
 
 @[inherit_doc klrwResolve]
 elab_rules : command
   | `(klrw_resolve for $hc at $st in $dir
-      $[from $source $[with families%$fam]? $[using $jobs]?]?) => do
+      $[from $source $[with $solver:klrwSolver]? $[using $jobs]?]?) => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent
     | throwError "cannot find the directory of the source file"
   if dir.getString.isEmpty then
@@ -682,7 +699,7 @@ elab_rules : command
     let some source := source | throwError "no data in {path}: give the export with `from`"
     IO.FS.createDirAll path
     logInfo (← runSolver (srcDir / source.getString) path ((jobs.join.map (·.getNat)).getD 1)
-      fam.join.isSome)
+      (isFamilySolver solver.join))
   let names := (← path.readDir).map (·.fileName)
   let chunkName (pre : String) (stem : String) (f : String) : Ident :=
     mkIdent (.mkSimple (pre ++ String.ofList ((f.toList.drop stem.length).take 3)))

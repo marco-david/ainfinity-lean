@@ -41,8 +41,9 @@ twice, so the summands are not all of the form `A e_Y`.
 
 The contracting homotopies are stored modulo the dots: only the terms without dots of their
 images and boundaries, which the check lifts to contracting homotopies
-(`KLRW/Certificate/HomotopyModDots.lean`). This is the form in which `klrw_resolve` has the
-solver write them.
+(`KLRW/Certificate/HomotopyModDots.lean`). This is the form in which `klrw_resolve` has this
+solver write them; `with reductions` chooses this solver, in place of the solver of family
+witnesses (`KLRW/Certificate/Family.lean`).
 
 The definitions of the structure and of the state are the ones that `klrw_case?`
 (`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
@@ -86,6 +87,6 @@ def cupState : List (StrandData (Fin 3) 2) :=
   [.red 0, .black 1, .black 0, .black 2, .black 1, .red 1]
 
 klrw_resolve for check_cert at cupState in "Sl4Omega2Computed"
-  from "Sl4Omega2Computed/complex.json"
+  from "Sl4Omega2Computed/complex.json" with reductions
 
 end KLRW.Certificate.Sl4Omega2Computed
