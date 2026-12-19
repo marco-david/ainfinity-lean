@@ -722,8 +722,9 @@ depends on. (The resolution itself is the definition `projectiveResolution`. Its
 says little, because every module has some projective resolution; the content is that its
 complex is the given one.) This file was checked once as written, with the data of
 `KLRW/Certificate/Sl4Omega2/` present: 1 minute, 7 `native_decide` axioms. It is not in the
-repository, where the certificate of `sl₄ ω₂` is checked by the kernel instead, from a
-generated Lean term.
+repository, where the certificate of `sl₄ ω₂` is checked from a generated Lean term instead
+(by the kernel when this was written; by compiled evaluation since the straightening has no
+fuel, 2026-12-19).
 
 | step | done by | trusted? |
 |---|---|---|
@@ -737,9 +738,11 @@ turned into the theorem by proofs that use the three standard axioms only. No fi
 a file that cannot be read gives empty data, which fails a check (for the complex, the theorem
 `cert_summands_length`, which states the number of summands that the command counted in the
 file). For `sl₄ ω₂` the
-certificate itself is checked by the kernel (`decide +kernel`, from a generated Lean term), and
-the resolution depends on 5 `native_decide` axioms. Coefficients are in `ℤ` or `ℚ`
-(any commutative ring with decidable equality and a JSON reader, for the Lean side).
+certificate itself was checked by the kernel (`decide +kernel`, from a generated Lean term),
+and the resolution depended on 5 `native_decide` axioms; since 2026-12-19 the straightening
+is defined by well-founded recursion and that check is a `native_decide` too. Coefficients
+are in `ℤ` or `ℚ` (any commutative ring with decidable equality and a JSON reader, for the
+Lean side).
 
 In the repository: `sl₄ ω₂` uses `klrw_resolve` (part of the build), `sl₅ ω₂` and `D₄ ω₁` use
 `klrw_certificate` (part of the build) and, in the archives of `data/`, one `klrw_witnesses`
@@ -877,7 +880,8 @@ How it is proved (about 600 lines, three new files; the general parts are not ab
 
 Two routes that I did not take. (a) Showing that straightening commutes with the map of the
 coefficients, so that the Boolean checks themselves transfer: this fails for a map that is not
-injective, because the engine drops terms with coefficient `0` and its fuel depends on them.
+injective, because the engine drops terms with coefficient `0`, so that its run depends on
+the coefficients.
 (b) Splitting each soundness proof into "the check gives identities" and "the identities give
 exactness", and proving the second half over `T`: this would have rewritten 2 000 lines; the
 route taken reuses them unchanged.
@@ -911,7 +915,8 @@ I merged the two branches in a scratch copy (nothing of it is pushed). The only 
 generated file `KLRW.lean`, which `lake exe mk_all` resolves, and the merged tree builds up to
 the `sl₄` case. In it, the following compiles as written (in the namespace `KLRW.Certificate`,
 with the variables of `Resolution.lean`). The first proof works because the two modules are
-equal by definition; the last statement is checked by the kernel:
+equal by definition; the last statement is checked by the kernel (the code is as it was then:
+the argument `fuel` of the checks is gone since 2026-12-19):
 
 ```lean
 theorem RawCertificate.exists_projectiveResolution_cupModuleCat

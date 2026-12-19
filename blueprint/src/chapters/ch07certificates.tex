@@ -12,10 +12,12 @@ Lean checks the certificate and concludes that it is a chain complex.
 
 The KLRW algebra $A = A_\theta(P)$ is defined as a quotient of a free algebra, and equality in
 it is not decidable by computation on its elements. The check therefore works on \emph{raw
-words}, which are plain lists, with a rewriting engine that is evaluated by the Lean kernel. The
+words}, which are plain lists, with a rewriting engine that is evaluated by compiled code. The
 engine consists of a table of local rules, one for each defining relation, and a planner that
-chooses which rule to apply where. Only the rule table is proved correct. A wrong plan can make a
-check fail, but it cannot make a false statement pass.
+chooses which rule to apply where. Soundness rests on the rule table alone: a wrong plan can make
+a check fail, but it cannot make a false statement pass. The planner matters for termination:
+every plan makes a word smaller in a well-founded order, so the engine needs no bound on its
+number of steps.
 
 \section{Complexes of formal direct summands}
 
@@ -123,14 +125,53 @@ and $w$ have the same interpretation in $A$.
 \label{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
 \leanok
 \uses{KLRW.Straightening.applyAt_sound}
-\emph{Straightening} applies local rules, chosen by a planner, until no rule is proposed or a
-given number of steps is used up, and collects equal words. It does not change the
+\emph{Straightening} applies local rules, chosen by a planner, until no rule is proposed, and
+collects equal words. It does not change the
 interpretation of a raw element. In particular, if a raw element straightens to an element all of
 whose coefficients are $0$, then its interpretation in $A$ is $0$.
 \end{theorem}
 
-The planner moves dots to the start of a word and reduces the word of crossings. Nothing is
-proved about it, and nothing needs to be: the theorem holds for every planner.
+The planner moves dots to the start of a word and reduces the word of crossings. The theorem
+holds for every planner. Two things are proved about the planner: straightening ends, and the
+words that it leaves alone are the diagrams of the basis theorem of Chapter~8.
+
+\begin{theorem}[Straightening terminates]
+\lean{KLRW.Straightening.wellFounded_straightenLT,
+  KLRW.Straightening.straightenLT_of_mem_applySteps_plan}
+\label{KLRW.Straightening.straightenLT_of_mem_applySteps_plan}
+\leanok
+\uses{KLRW.Straightening.LocalRule}
+Order the lists of raw generators first by the number of crossings and then, among lists with
+the same number of crossings, by length and lexicographically on the list read in the order of
+application, where a dot is smaller than a crossing and two generators of the same kind are
+compared by their positions. This order is well-founded, and every term that the steps of a plan
+produce from a word is smaller than that word. So the multiset of the words that are still to
+be straightened decreases in the multiset order, which is well-founded, and straightening is
+defined by recursion on it, with no bound on the number of steps.
+\end{theorem}
+
+In a plan for a braid move the commutations that come first make the word larger; only the plan
+as a whole makes it smaller.
+
+\begin{theorem}[The normal forms of straightening]
+\lean{KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none,
+  KLRW.Straightening.normalize_spec}
+\label{KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none}
+\leanok
+\uses{KLRW.Straightening.straightenLT_of_mem_applySteps_plan}
+A raw word between raw states for which the planner proposes nothing consists of dots on black
+strands, sorted by position, followed by a normal crossing word that never crosses two red
+strands. The words of a straightened raw element are pairwise distinct, and for each of them
+the planner proposes nothing or a step of its plan fails.
+\end{theorem}
+
+It is not proved that no step of a plan fails on a word between valid states, nor that the
+normal words are linearly independent in $A$ (this is the basis theorem for one more choice of
+reduced words). So the test for zero is sound, and it is not known in Lean to be complete.
+
+The engine is defined by well-founded recursion, which the Lean kernel does not evaluate. So
+every check that straightens is evaluated by compiled code (\texttt{native\_decide}), and the
+statements of the examples below depend on the correctness of the Lean compiler.
 
 \section{Certificates}
 
@@ -200,7 +241,7 @@ $e_1 = y_1 + y_2$ and $e_2 = y_1 y_2$ are central. The Koszul complex
   NH_2 \, e \xrightarrow{(-e_2,\; e_1)} NH_2 \, e \oplus NH_2 \, e
   \xrightarrow{(e_1,\; e_2)} NH_2 \, e
 \]
-written by hand as a raw certificate, passes the check in the Lean kernel, and is therefore a
+written by hand as a raw certificate, passes the check, and is therefore a
 chain complex over every commutative ring. The same certificate with one sign changed fails the
 check.
 \end{proposition}
@@ -208,7 +249,7 @@ check.
 The next three complexes are not written by hand. They are computed by the Python code of
 \texttt{klrw\_project} for the cup module and exported as JSON. Lean does not trust the
 computation: it only checks the result. For the first one the export is turned into Lean lists
-by \texttt{scripts/klrw\_certificate\_to\_lean.py}, so that the kernel can evaluate the check.
+by \texttt{scripts/klrw\_certificate\_to\_lean.py}.
 
 \begin{proposition}[The complex for $\mathfrak{sl}_4$ and $\omega_2$]
 \lean{KLRW.Certificate.Sl4Omega2.complexOver}
@@ -217,7 +258,7 @@ by \texttt{scripts/klrw\_certificate\_to\_lean.py}, so that the kernel can evalu
 \uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
 In type $A_3$ with black strands $\alpha_1 + 2 \alpha_2 + \alpha_3$ and two red strands labeled
 $\omega_2$, the exported complex ($100$ summands, $432$ components of the differential) passes
-the check in the Lean kernel, and is therefore a chain complex over every commutative ring, with
+the check, and is therefore a chain complex over every commutative ring, with
 all parameters equal to $1$. The same data with one component doubled fails the check.
 \end{proposition}
 
@@ -229,9 +270,8 @@ all parameters equal to $1$. The same data with one component doubled fails the 
 In type $A_4$ with black strands $\alpha_1 + 2 \alpha_2 + 2 \alpha_3 + \alpha_4$ and two red
 strands labeled $\omega_2$ and $\omega_3$, the exported complex ($692$ summands, $4847$
 components of the differential) passes the check, and is therefore a chain complex over every
-commutative ring, with all parameters equal to $1$. This check is too large for the kernel: it is
-evaluated by compiled code (\texttt{native\_decide}), so the statement depends on the
-correctness of the Lean compiler.
+commutative ring, with all parameters equal to $1$. The check is evaluated by compiled code
+(\texttt{native\_decide}).
 \end{proposition}
 
 \begin{proposition}[The complex for $\mathfrak{so}_8$ and $\omega_1$]

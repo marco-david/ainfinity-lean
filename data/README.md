@@ -21,8 +21,9 @@ nothing is assumed about these files.
 
 The first two are identical to the upstream files, the third to the unpacked upstream file.
 `KLRW/Certificate/Sl4Omega2Data.lean` is the first one converted to a Lean term by
-`scripts/klrw_certificate_to_lean.py`, so that the kernel can check that certificate; the
-other two cases read the export directly.
+`scripts/klrw_certificate_to_lean.py` (made for a check by the kernel; since the straightening
+is defined by well-founded recursion, that check is a compiled evaluation too); the other two
+cases read the export directly.
 
 ## `sl5_omega2.tar.xz`, `d4_omega1.tar.xz`: witnesses of exactness for the cases with 8 strands
 

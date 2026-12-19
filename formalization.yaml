@@ -135,15 +135,15 @@ status:
     category, its q-grading (as a graded algebra over the coefficient ring, which
     sits in degree 0), base change of the KLRW algebra along a ring homomorphism, and the
     certificate checker for complexes over the KLRW algebra: the defining relations
-    as rewriting rules inside words, a rewriting engine on raw words that the kernel
-    evaluates, its soundness proof, the chain complex of a checked certificate (in
+    as rewriting rules inside words, a rewriting engine on raw words, the proof that it
+    terminates and its soundness proof, the chain complex of a checked certificate (in
     the idempotent completion of the additive completion of the KLRW category), and
     examples: a hand-written complex over the nilHecke algebra on two strands,
     complexes computed in this repository (below),
     and three complexes computed by the external `klrw_project` code, for sl₄ and sl₅
     with the weight ω₂ and for so₈ with the weight ω₁ (the last two are read from the
-    exported JSON files in `data/` and checked by compiled evaluation,
-    `native_decide`, because they are too large for the kernel). Also complete: the
+    exported JSON files in `data/`; every check that straightens is a compiled evaluation,
+    `native_decide`, because the engine is defined by well-founded recursion). Also complete: the
     basis theorem for the KLRW algebra, for every commutative coefficient ring and
     all parameters (the hom-modules e_Y · A · e_X are free with basis the normal
     diagrams: dots on the black strands above a reduced crossing diagram in normal
@@ -455,8 +455,30 @@ alignment:
       module: "KLRW.Straightening.Soundness"
       status: "proved"
       note: >-
-        The rewriting engine (`KLRW.Straightening.normalize`) is computable and is evaluated
-        by the kernel; its planner is not verified and does not need to be.
+        The rewriting engine (`KLRW.Straightening.normalize`) is computable and has no fuel:
+        every plan of its planner makes a word smaller in a well-founded order
+        (`KLRW.Straightening.straightenLT_of_mem_applySteps_plan`), and the engine is defined
+        by well-founded recursion. The kernel does not evaluate it, so checks are compiled
+        evaluations (`native_decide`). Soundness does not depend on the planner. A word without
+        a plan is a diagram of the basis theorem
+        (`KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none`); completeness of the test
+        for zero is not proved.
+    - source: "Blueprint, Theorem (Straightening terminates)"
+      lean: "KLRW.Straightening.straightenLT_of_mem_applySteps_plan"
+      module: "KLRW.Straightening.Termination"
+      status: "proved"
+      note: >-
+        With `KLRW.Straightening.wellFounded_straightenLT`. The order: fewer crossings, or as
+        many and a smaller word in time order (shortlex, dots before crossings).
+    - source: "Blueprint, Theorem (The normal forms of straightening)"
+      lean: "KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none"
+      module: "KLRW.Straightening.NormalForm"
+      status: "proved"
+      note: >-
+        With `KLRW.Straightening.normalize_spec`. Not proved: that no step of a plan fails on
+        a word between valid states, and linear independence of the normal words in the
+        algebra (the basis theorem for this choice of reduced words), which together would
+        make the test for zero complete.
     - source: "Blueprint, Theorem (A checked certificate is a complex)"
       lean: "KLRW.Certificate.RawCertificate.toChainComplex"
       module: "KLRW.Certificate.Soundness"
@@ -477,7 +499,8 @@ alignment:
       module: "KLRW.Certificate.NilHecke"
       status: "proved"
       note: >-
-        The certificate is checked in the kernel (`KLRW.Certificate.NilHecke.check_cert`).
+        The certificate is checked by compiled evaluation (`native_decide`,
+        `KLRW.Certificate.NilHecke.check_cert`).
     - source: "Blueprint, Theorem (Quotients by homogeneous relations are graded)"
       lean: "FreeAlgebra.quotientGradedAlgebra"
       module: "KLRW.Grading.Quotient"
@@ -510,7 +533,8 @@ alignment:
       status: "proved"
       note: >-
         The data (`KLRW.Certificate.Sl4Omega2Data`) is generated from the output of the
-        external `klrw_project` code. The certificate is checked in the kernel.
+        external `klrw_project` code. The certificate is checked by compiled evaluation
+        (`native_decide`).
     - source: "Blueprint, Proposition (The complex for sl₅ and ω₂)"
       lean: "KLRW.Certificate.Sl5Omega2.complexOver"
       module: "KLRW.Certificate.Sl5Omega2"
