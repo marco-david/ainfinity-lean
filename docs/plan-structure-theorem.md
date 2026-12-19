@@ -1556,7 +1556,7 @@ duplication and layers. Applied:
   lists of raw generators or sat in files of the certificates. They are stated for any type, have
   names in the namespace `List`, and are in one file, `KLRW/ForMathlib/List.lean`. None is in
   Mathlib (searched with `exact?`); two became one line with Mathlib's lemmas.
-* *Lemmas next to their definitions.* About forty lemmas on `swapAdj`, `isRedAt`,
+* *Lemmas next to their definitions.* More than thirty lemmas on `swapAdj`, `isRedAt`,
   `RawGen.apply`, `endState` and `runGens` had been proved in the first file that needed them;
   they are in `RawWord.lean` now, with their namespaces. The lemmas on `addTerm` and `addTerms`
   are with these definitions, and three lemmas on reduced words are in `KLRW/Basis/`.
