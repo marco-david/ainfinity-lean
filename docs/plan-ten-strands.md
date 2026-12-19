@@ -830,7 +830,9 @@ what family 9 did. Only family 9 was checked with the final code; the complete c
 *A complete case with the final code.* The stored case `sl₉ ω₁` (10 strands, no repeated colour,
 44 family witnesses) was checked again from its archive, as one command: 14.3 minutes on one core
 (859 s for the module of the case, 5.3 GB), where the checks had taken 13 minutes on three threads.
-So the one command loses nothing by the check of a family running on one core.
+So the one command loses nothing by the check of a family running on one core. The stored case
+`sl₅ ω₂` (8 strands, a repeated colour, seven modules) took 2.3 minutes and 5.7 CPU-minutes, where
+it had taken 11 minutes and 32 CPU-minutes in the morning.
 
 *Tried and not built.* A copy of the check that is compiled for the ring and the graph of the case,
 in place of the code of the library, which works through the instances: 1123 s for family 9 in

@@ -189,6 +189,12 @@ at the end of this file). The archive of `sl₅` was built once more with that c
 cores: 11 minutes (32 CPU-minutes), 10.5 minutes for the module with the four dense
 families, and the same axioms for both theorems.
 
+Since commit `b1bd6bb` the straightening has no bound on its steps and uses tables of
+straightened words, and the check of a family runs on one core (see "Times of the checks").
+The archive of `sl₅` was built with the code of commit `3fab4e4` (2026-12-19, four cores):
+2.3 minutes (137 s, 5.7 CPU-minutes), 114 s for the module with the four dense families and
+73 s for the comparisons, and the same axioms for both theorems.
+
 **To check an archive again.**
 
 ```
