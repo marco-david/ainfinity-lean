@@ -144,8 +144,8 @@ theorem mem_generators (hlen : fam.blocks.sum = P.numStrands) {X : KLRWObject P}
     (hZ : fam.contains (shuffleSource X σ).toList = true) :
     (normalWord σ).map (·.val) ∈ fam.generators X.toList := by
   simp only [RawFamilyWitness.contains, Bool.and_eq_true, beq_iff_eq] at hZ
-  refine List.mem_flatMap.2 ⟨_, mem_blockCandidates _ _ _ _ (by simp [hlen]) hZ.2
-    (blocksSublist_shuffleSource hσ), List.mem_filter.2 ⟨?_, ?_⟩⟩
+  refine List.mem_flatMap.2 ⟨_, List.mem_dedup.2 (mem_blockCandidates _ _ _ _ (by simp [hlen])
+    hZ.2 (blocksSublist_shuffleSource hσ)), List.mem_filter.2 ⟨?_, ?_⟩⟩
   · exact (mem_basisWords_toList_iff _ _ _).2 ⟨_, rfl, isNormalWord_normalWord σ, hσ.2, rfl⟩
   · rw [KLRWObject.length_toList, isShuffleWordRaw_map_val_iff, wordPerm_normalWord]
     exact hσ.1

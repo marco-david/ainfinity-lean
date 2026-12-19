@@ -48,7 +48,8 @@ of `X`, because the inverse of the shuffle is increasing on the block. So the ca
 source are the concatenations `B₁ ++ … ++ B_k` of sublists `B_i` of `X` of length `blocks[i]`
 that are permutations of the `i`-th block of `Y₀` (`blockCandidates`), and the generators with
 the source `st` are the words of `KLRW.Straightening.basisWords X st` whose permutation is a
-shuffle (`isShuffleWordRaw`).
+shuffle (`isShuffleWordRaw`). With a repeated colour the same candidate comes from several
+sublists; `generators` takes it once.
 
 ## Main definitions
 
@@ -168,9 +169,11 @@ def contains (st : List (StrandData V numRed)) : Bool :=
   st.length == fam.state.length && blocksPerm fam.blocks st fam.state
 
 /-- The words of the generators at a summand with the state `X`: the normal words of shuffles
-from a state of the family to `X` that never cross two red strands. -/
+from a state of the family to `X` that never cross two red strands. Every candidate for the
+source is taken once (`dedup`): when a colour is repeated, different sublists of `X` are the
+same state. -/
 def generators (X : List (StrandData V numRed)) : List (List ℕ) :=
-  (blockCandidates X fam.blocks fam.state).flatMap fun st =>
+  (blockCandidates X fam.blocks fam.state).dedup.flatMap fun st =>
     (basisWords X st).filter (isShuffleWordRaw fam.blocks X.length)
 
 /-- The entry of the generator with the word `v` at the summand `a`, if there is one. -/

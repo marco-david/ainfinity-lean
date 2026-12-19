@@ -48,3 +48,5 @@ __pycache__/
 /KLRW/Certificate/D4Omega1ComputedFamilies/
 # working directories of the solver (KLRW/Certificate/Command.lean)
 .klrw-solver-*/
+/KLRW/Certificate/D5Omega1F.lean
+/KLRW/Certificate/D5Omega1F/
