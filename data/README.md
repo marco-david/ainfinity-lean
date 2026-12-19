@@ -523,6 +523,12 @@ after packing). The Lean code was that of the commit that added this archive. An
 before, the same data, computed by the scripts by hand, had been checked with the planner of
 the normalizer as it was until then: the checks took 19 minutes.
 
+The archive was checked again later on 2026-12-19, with the code of commit `b1bd6bb`: the
+straightening without a bound on its steps, with tables of straightened words, and the check
+of a family on one core (`docs/plan-ten-strands.md`, §6.2). The build of the case file with
+`lakefile.compiled.toml` took 14.3 minutes (859 s) on one core and 5.3 GB, with no `sorry` and
+the same 17 axioms of `native_decide`.
+
 This check is **not** part of the build or of CI. To check it again:
 
 ```
