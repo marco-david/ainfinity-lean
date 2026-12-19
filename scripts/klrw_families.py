@@ -390,6 +390,8 @@ class FamilySolver:
     # the unknowns (`block_slice`), as this script did at first; otherwise that is the
     # fallback of `solve_by_dots` (`--full-slices`)
     full_slices = False
+    # print a line to stderr every `progress` generators of a solve (0: never; `--progress`)
+    progress = 0
 
     def __init__(self, cert, family, log=None):
         self.cert, self.fam = cert, family
@@ -618,7 +620,11 @@ class FamilySolver:
         t0 = time.time()
         order = sorted(self.gens, key=lambda g: (cert.hdeg[g[0]], g[2], g[0]))
         cur = None
-        for a, S, ys, sw in order:
+        for count, (a, S, ys, sw) in enumerate(order):
+            if self.progress and count % self.progress == 0:
+                print('progress: %d of %d generators, level %d, %.0f s' % (
+                    count, len(order), cert.hdeg[a], time.time() - t0),
+                    file=sys.stderr, flush=True)
             if (cert.hdeg[a], ys) != cur:
                 self.block_slices.clear()   # the generators are sorted by level and state
                 self.dot_slices.clear()
@@ -1078,14 +1084,9 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0):
     spill = tempfile.mkdtemp(prefix='klrw_families_')
     tasks = [(path, i, os.path.join(spill, 'family_%d.json' % i), limit)
              for i in range(len(fams))]
-    if jobs > 1:
-        from multiprocessing import Pool
-        with Pool(jobs) as pool:
-            recs = list(pool.imap(_family_worker, tasks, chunksize=1))
-    else:
-        recs = [_family_worker(t) for t in tasks]
     solved = []
-    for rec in recs:
+
+    def report(rec):
         ok = 'failure' not in rec
         print('family %d: %-45s rows %5d  %s' % (
             rec['index'], rec['family'], rec['rows'],
@@ -1093,6 +1094,28 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0):
             flush=True)
         if ok:
             solved.append(rec['index'])
+
+    # a family is reported when it and those before it are solved
+    if jobs > 1:
+        from multiprocessing import Pool
+        with Pool(jobs) as pool:
+            for rec in pool.imap(_family_worker, tasks, chunksize=1):
+                report(rec)
+    else:
+        for t in tasks:
+            report(_family_worker(t))
+    # the witnesses of the families are written before the single states are solved, so that
+    # they are not lost if that step fails
+    os.makedirs(directory, exist_ok=True)
+    for j in range(0, len(solved), chunk):
+        ws = []
+        for i in solved[j:j + chunk]:
+            with open(tasks[i][2]) as f:
+                ws.append(json.load(f))
+        with open(os.path.join(directory, 'families_%03d.json' % (j // chunk)), 'w') as f:
+            json.dump(dict(source=source, families=ws), f, separators=(',', ':'))
+            f.write('\n')
+    shutil.rmtree(spill)
     covered = set()
     for i in solved:
         covered |= set(fams[i][1].states(allst))
@@ -1113,22 +1136,12 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0):
         if res['kind'] == 'error':
             raise SystemExit('no witness at the state %s: use scripts/klrw_homotopy.py with '
                              '--reduce for this case' % res['state'])
-    os.makedirs(directory, exist_ok=True)
-    for j in range(0, len(solved), chunk):
-        ws = []
-        for i in solved[j:j + chunk]:
-            with open(tasks[i][2]) as f:
-                ws.append(json.load(f))
-        with open(os.path.join(directory, 'families_%03d.json' % (j // chunk)), 'w') as f:
-            json.dump(dict(source=source, families=ws), f, separators=(',', ':'))
-            f.write('\n')
     for j in range(0, len(results), 15):
         hm.write_json(os.path.join(directory, 'states_%03d.json' % (j // 15)), source,
                       results[j:j + 15], 'boundaries')
     hm.write_factorizations(os.path.join(directory, 'factorizations.json'),
                             hm.factorizations(cert))
     hm.write_reductions(os.path.join(directory, 'reductions.json'), {})
-    shutil.rmtree(spill)
     print('total %.1fs' % (time.time() - t0), flush=True)
 
 
@@ -1314,6 +1327,8 @@ def main():
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--conormal', action='store_true',
                     help='solve in the conormal basis at each state (slower; a cross-check)')
+    ap.add_argument('--progress', type=int, default=0, metavar='N',
+                    help='print a line to stderr every N generators of a solve')
     ap.add_argument('--full-slices', action='store_true',
                     help='solve on slices with all monomials in the dots among the unknowns, '
                          'not by the number of dots (slower; a cross-check)')
@@ -1322,6 +1337,7 @@ def main():
                     help='write the witnesses of the solved families for the Lean check')
     args = ap.parse_args()
     FamilySolver.full_slices = args.full_slices
+    FamilySolver.progress = args.progress
     if args.summary:
         return summarize(args.summary, args.stored)
     if not args.complex:
