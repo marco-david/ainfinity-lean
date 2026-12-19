@@ -169,7 +169,7 @@ status:
     it is given by its values on the shuffles, and the check of these values implies
     a contracting homotopy at every state of the family
     (`KLRW/Certificate/Family.lean`, `FamilySoundness.lean`; the solver is
-    `scripts/klrw_families.py`, the option `with families` of the commands uses it, and
+    `scripts/klrw_families.py`, which the commands run when a case has no data yet, and
     `KLRW/Certificate/Sl4Omega2Families.lean` is the example). The data is computed
     outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands

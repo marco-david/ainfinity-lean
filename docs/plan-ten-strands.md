@@ -33,19 +33,24 @@ and is marked as one.
   smaller and the check no faster. One witness for a family of states, linear over a
   subalgebra, has 53
   times fewer rows for `sl₆ ω₂`, 60 times fewer for `D₅ ω₁` and 23 000 times fewer for `E₆ ω₁`
-  (counted). A prototype (`scripts/klrw_families.py`) found such witnesses over `ℤ`
-  for `sl₃ ω₁`, `sl₄ ω₂` and 19 of the 20 families of `sl₅ ω₂`: for `sl₅ ω₂` they have 18
-  times fewer rows and about 30 times fewer numbers than the present witnesses, and a check
-  has about 50 times less work, but the prototype's solve is slower than the present one. In
-  Lean the format needed a new basis statement, which is now proved: the basis theorem for
-  any choice of reduced words (`KLRW.reducedBasis`), and from it the basis of diagrams
-  inside blocks followed by a shuffle (`KLRW.blockBasis`). **The format is now built in
-  Lean too (2026-12-18, §6.2):** the checker `KLRW.Certificate.checkFamilyWitness`, its
-  soundness (`KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`, with no
-  axioms beyond the three standard ones), and the commands (`klrw_families`, and
-  `with families` in `klrw_resolve` and `klrw_cup_case`). `sl₄ ω₂` is proved from 10 family
-  witnesses in the build (`KLRW/Certificate/Sl4Omega2Families.lean`). What is missing for
-  10 strands is a faster solver for the families.
+  (counted). In Lean the format needed a new basis statement, which is proved: the basis
+  theorem for any choice of reduced words (`KLRW.reducedBasis`), and from it the basis of
+  diagrams inside blocks followed by a shuffle (`KLRW.blockBasis`). **The format is built
+  (2026-12-18, §6.2):** the solver `scripts/klrw_families.py`, the checker
+  `KLRW.Certificate.checkFamilyWitness`, its soundness
+  (`KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`, with no axioms beyond
+  the three standard ones), and the commands (`klrw_families`; `klrw_resolve` and
+  `klrw_cup_case` run the solver of family witnesses when a case has no data). `sl₄ ω₂` is
+  proved from 10 family witnesses in the build (`KLRW/Certificate/Sl4Omega2Families.lean`).
+* **Both cases with 8 strands are proved from family witnesses (2026-12-19, §6.2).**
+  `sl₅ ω₂`: 20 families and 5 comparisons, 23 MB in place of 348 MB (69 MB modulo the
+  dots), the solver 20 minutes on two processes in place of 36 on three, the Lean check 93
+  CPU-minutes, as before. `so₈ ω₁`: 18 families and 2 comparisons, 12 MB in place of
+  287 MB, the solver 6 minutes in place of 33, the Lean check 42 CPU-minutes in place of
+  86. So the data is 15 to 24 times smaller and the solve faster, and the time of the check
+  is that of a few families whose homotopies have many terms. The archives are
+  `data/sl5_omega2_families.tar.xz` (2 MB) and `data/d4_omega1_computed_families.tar.xz`
+  (1 MB).
 * **`E₆`** (§7). With both formats its certificate is of the order of 10¹¹ numbers, on a
   complex of about 2 million summands that has itself to be computed on a cluster. The
   notes of `klrw_project` have a criterion that needs no witnesses, but its proof rests on
@@ -443,8 +448,11 @@ it the factors are 17.8 for the rows and, at the same terms per row, about 30.)
   check compares it and does not have to compute coordinates over `B`.
 * *Work of a check.* 1 600 applications of rules per row, against 4 100 and 5 300 per row at
   two base states of `sl₅ ω₂` now: in total 3.3 × 10⁷ against about 1.8 × 10⁹, 50 times less.
-  For `sl₄ ω₂` it is 10 times less.
-* *The solve is the weak point of the prototype.* For each row it solves an integer system
+  For `sl₄ ω₂` it is 10 times less. (This count was for 19 families in the prototype's
+  rewriting and did not predict the Lean check, which takes as long as before for
+  `sl₅ ω₂`: see "Where the time of the check goes" below.)
+* *The solve is the weak point of the prototype* (replaced on 2026-12-18, see "The solver in
+  block coordinates" below). For each row it solves an integer system
   on a whole slice of the complex at the state of the generator, of up to 7 316 unknowns in
   the 19 families: 0.30 s per row, against 0.009 s per row for the present solver, which
   works modulo the dots (§6.1). For `sl₅ ω₂` that is 104 minutes for 19 families against
@@ -499,8 +507,9 @@ done, in a form without the algebra `B` as an object of its own.
    `RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses` gives witnesses at all of
    them. That is the statement the existing commands use, so the proof of the resolution is
    unchanged: `klrw_families "file" for check_cert` reads a file of family witnesses, and
-   `klrw_resolve … with families` and `klrw_cup_case "A3_w2" in "Dir" with families` run
-   the solver `scripts/klrw_families.py --json-dir` and check its data. States that no
+   `klrw_resolve … from` and `klrw_cup_case "A3_w2" in "Dir"` run the solver
+   `scripts/klrw_families.py --json-dir` and check its data (since 2026-12-19 without the
+   words `with families`, which are the default). States that no
    solved family holds (the cup class, and the states of a family the solver gave up on)
    get single witnesses as before; with all families solved there are no reductions.
 
@@ -510,16 +519,73 @@ families with 1 200 entries hold 178 of the 180 states, the other two have compa
 data is 348 kB against 536 kB for the 28 base states modulo the dots and their reductions,
 and the check of exactness takes 17 s against 33 s (both on one core, with the time for the
 imports subtracted; 2026-12-18). `sl₂ ω₁`, `sl₃ ω₁` and `sl₅ ω₁` (80 summands, 13 families)
-pass through the one command `klrw_cup_case … with families`. A changed coefficient, a
+pass through the one command `klrw_cup_case`. A changed coefficient, a
 deleted entry and a deleted family each make the check fail (tried on `sl₄ ω₂`).
 
-*What is not built.* The solver is the prototype's: an integer solve on a slice of the
-complex for every generator, 0.3 s per generator at 8 strands, so about two hours for
-`sl₅ ω₂` and too slow for 10 strands. `--family-time-limit` lets it give up on a family,
-whose states then get single witnesses. The family witnesses are stored in full, not modulo
-dots ("Both together" above). The check looks an entry up by a linear search, which is
-quadratic in the entries of a family: negligible at 200 entries, to be replaced by a hash
-table before families with 10⁴ entries.
+*The solver in block coordinates (2026-12-18).* A profile of the prototype's solve showed
+83% of its time in composing every basis element of a slice with the differential in the
+whole algebra, and 6% in the integer solver. `FamilySolver.solve` now writes an element at
+a state of the family as a combination of (diagram inside the blocks) ; (generator), and
+the differential, the idempotents and the homotopy as maps that are linear over the
+diagrams inside the blocks, given on the generators; it needs only products of diagrams
+inside the blocks. A family of `sl₅ ω₂` that took 94 s takes 27 s, and the family that did
+not finish before takes 8 minutes. The earlier solve is kept as `--conormal`, for
+cross-checks.
+
+*The two cases with 8 strands (2026-12-19).* Both were solved with two processes, and
+checked in Lean in the copy of the repository with compiled modules, on two cores.
+
+| | `sl₅ ω₂` | `so₈ ω₁` (complex of this repository, over `ℤ`) |
+|---|---|---|
+| families, all solved | 20, for 5035 of 5040 states | 18, for 5038 of 5040 states |
+| other witnesses | 5 comparisons (cup class) | 2 comparisons |
+| solver | 20 minutes (36 CPU-minutes for the families, 23 to 498 s each) | 6 minutes (12 CPU-minutes) |
+| solver before | 36 minutes on three processes | 33 minutes on three processes |
+| entries (generators) | 22 144 | 15 512 |
+| terms of the images / of the boundaries | 165 462 / 253 859 | 72 041 / 163 034 |
+| data | 23 MB (13 MB families, 10 MB comparisons); 2 MB compressed | 12 MB (8 MB, 5 MB); 1 MB compressed |
+| data before | 348 MB; 69 MB modulo the dots | 287 MB |
+| Lean check | 60 minutes, 93 CPU-minutes, 3.4 GB | 23 minutes, 42 CPU-minutes, 3.3 GB |
+| Lean check before | 92 CPU-minutes (modulo the dots), 112 (full) | 86 CPU-minutes |
+| axioms of `native_decide` | 11 (148 before) | 11 (129 before) |
+
+Lean proves `exists_projectiveResolution` and `exists_projectiveResolution_baseChange` for
+both, with the three standard axioms and those of `native_decide`
+(`data/README.md` has the commands and the hashes).
+
+*Where the time of the check goes.* Not where the count of §6.2 above put it: the check is
+no faster than before for `sl₅ ω₂`. Timed on single families (a compiled harness that runs
+the parts of `checkFamilyEntry` one by one): enumerating the generators and looking up the
+entries is under 1% (so the linear search for an entry does not matter at this size);
+comparing the stored boundary with the differential of the generator is 5 to 10%; the rest
+is the straightening of `D(H(a, σ))` and of the terms `β ; H(b, τ)`, in equal parts. The
+time is proportional to the number of products that are straightened, about 9 for each term
+of an image (one for each component of the differential that leaves its summand) and one
+for each pair of a boundary term and a term of the image it refers to, at one to two
+milliseconds each; collecting like terms costs nothing measurable (straightening every
+product by itself takes the same time). So the check of a family costs what its images
+have in terms, and these are unevenly spread: in `sl₅ ω₂` the families with blocks `7, 1`
+have 2 terms for each entry, and the six with blocks such as `2, 1, 5` have 12 to 26, up to
+323 in one image. Four of them are one module, which takes 59 of the 60 minutes. (The same
+harness with Mathlib's instance for the adjacency of `SimpleGraph.pathGraph`, in place of
+the scoped instance of `KLRW/Certificate/TypeA.lean`, is 2.5 times slower: the test of
+adjacency is a large part of a straightening step.)
+
+*What would make the check faster.* (1) Sparser homotopies for the dense families: the
+solver takes the solution that its elimination order gives (unknowns with fewer dots and
+shorter words first), and does not try to shorten it with elements of the kernel. (2) A
+check in block coordinates, as the solver now works: `D(H(a, σ))` is a combination of the
+stored, checked boundaries of the generators in `H(a, σ)`, so only products of two diagrams
+inside the blocks would have to be straightened, and these are short where the images are
+long (blocks of 5 strands at most in the dense families). It needs the images stored as
+block word and shuffle, like the boundaries, and a second soundness proof of the size of the
+first. (3) One module for each family (`--chunk 1`), which uses more cores and changes
+nothing else. None of these is done.
+
+*What is not built.* The family witnesses are stored in full, not modulo dots ("Both
+together" above). `--family-time-limit` lets the solver give up on a family, whose states
+then get single witnesses. The check looks an entry up by a linear search (see above). The
+solver has not been run at 10 strands.
 
 ## 7. Type E, and the smallest certificate
 
@@ -600,10 +666,15 @@ become cases for one machine with many cores, not for a cluster.
 2. **The family witnesses of §6.2** decide whether cases with 11 and 12 strands, and in the
    end `E₆` on a cluster, are certificates at all. They cost a basis theorem of size L in
    Lean and a new solver. The prototype's numbers speak for them: the witnesses exist over
-   `ℤ`, and at 8 strands they are about 30 times smaller and 50 times cheaper to check. I
+   `ℤ`, and at 8 strands they are about 30 times smaller and 50 times cheaper to check (by
+   a count of rewriting steps; measured later, 15 to 24 times smaller and not cheaper). I
    would build them, after §6.1 (which the solver for families needs anyway). The basis
    statement in Lean, which was the uncertain part, is proved (2026-12-18), and so are the
-   checker, its soundness and the commands (§6.2, "What is built in Lean"). What remains
-   is a solver that is fast enough at 10 strands.
+   checker, its soundness and the commands (§6.2, "What is built in Lean"). The solver was
+   rewritten in block coordinates and both cases with 8 strands are proved from family
+   witnesses (2026-12-19): the data is 15 to 24 times smaller, the solve faster, the check
+   as long as before or half as long. The commands now compute family witnesses unless
+   told otherwise (`with reductions`). What remains open is how the solver does at 10
+   strands.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.

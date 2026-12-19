@@ -592,6 +592,23 @@ parallel, and the one command needs no setup.
 
 `using n` at the end lets the solver use `n` processes. If one of the commands that it runs
 fails, the others are not run.
+
+*The solver that the command runs (changed 2026-12-19).* When the folder of a case has no
+data, `klrw_cup_case` and `klrw_resolve … from` now run `scripts/klrw_families.py`, which
+writes one contracting homotopy for each family of states (§9.8); before, they ran
+`scripts/klrw_homotopy.py`, which writes witnesses at base states and reductions (§5.3), and
+they still do after `with reductions` (`with families` names the default). A folder that has
+data is checked as it is, whatever wrote it. The cases of the build that were computed with
+the earlier solver say `with reductions`, so that their folders are what the command
+reproduces. The reason for the change is in §9.8: the data is 15 to 24 times smaller at 8
+strands, the solver faster, and the check not slower.
+
+*Reading the complex (added 2026-12-18).* A certificate is a term, so a case file can print
+the resolution that it proves (`KLRW/Certificate/Display.lean`):
+`#eval IO.println cert.summary` gives the number of summands in each homological degree by
+shift, and `#eval IO.println cert.describe` every summand, as `A e(X) ⟨s⟩` or `A g e(X) ⟨s⟩`
+with the idempotent `g`, and every component of the differential. This is text for a reader:
+no statement depends on it.
 The limits are those of the scripts: the fast method of the generator needs every colour at
 most twice and at most 250000 arrangements of the strands (all cases with at most 9 strands
 are within both; otherwise the generator uses its general method, §9.7, which is slow), and
@@ -633,7 +650,7 @@ generated Lean term.
 |---|---|---|
 | 1. The complex | `klrw_project` (Sage), exported as JSON, stored in `data/`; or `klrw_complex` = `scripts/klrw_complex.py` (§9.6; by a slow general method when a colour occurs three times, §9.7) | no |
 | 2. Read the export, check that it is a complex of projectives | `klrw_certificate` (Lean: `certificateOfExport`, `RawCertificate.check`) | checked |
-| 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_homotopy.py` (Python without dependencies), started by `klrw_resolve` when the data is missing; with `with families`, `scripts/klrw_families.py` (§9.8) | no |
+| 3. Witnesses of exactness, reductions, factorizations | `scripts/klrw_families.py` (Python without dependencies; §9.8), started by `klrw_resolve` when the data is missing; with `with reductions`, `scripts/klrw_homotopy.py` (base states and reductions, §5.3) | no |
 | 4. Read and check the data, state and prove the theorems | `klrw_resolve` = `klrw_witnesses` (and `klrw_families`) for each file + `klrw_resolution` | checked |
 
 "Checked" means: evaluated by `native_decide` (compiled code; one axiom per evaluation), and
@@ -1066,8 +1083,8 @@ diagrams inside the blocks, so it is given by its values on the shuffles, and th
 `(P | a | rest)` and `(rest | a | S)` hold every state outside the cup class.
 
 ```
-klrw_cup_case "A3_w2" in "Dir" with families
-klrw_resolve for check_cert at cupState in "Dir" from "Dir/complex.json" with families using 2
+klrw_cup_case "A3_w2" in "Dir"
+klrw_resolve for check_cert at cupState in "Dir" from "Dir/complex.json" using 2
 klrw_families "Dir/families_000.json" for check_cert
 ```
 
@@ -1088,8 +1105,22 @@ states of a family that the solver gave up on, `--family-time-limit`).
 * In the build: `KLRW/Certificate/Sl4Omega2Families.lean`, the resolution of the complex of
   `Sl4Omega2Computed` from 10 family witnesses and 2 comparisons, with no reductions. Run
   once from an empty folder with the one command: `sl₂ ω₁`, `sl₃ ω₁`, `sl₅ ω₁` (2026-12-18).
-* Not done: a solver that is fast enough beyond 8 strands, and family witnesses modulo dots.
-  The default of the commands is still the format of §5.3.
+* The solver works in block coordinates since 2026-12-18 (`FamilySolver.solve`: an element
+  at a state of the family is a combination of a diagram inside the blocks and a generator,
+  and only diagrams inside the blocks are multiplied), which made it faster than the solver
+  of §5.3 at 8 strands.
+* At 8 strands (2026-12-19, in the copy of the repository with compiled modules, two cores):
+  `sl₅ ω₂` from 20 families and 5 comparisons, 23 MB of data, solver 20 minutes, check 93
+  CPU-minutes; `so₈ ω₁` (the complex of `D4Omega1Computed`) from 18 families and 2
+  comparisons, 12 MB, solver 6 minutes, check 42 CPU-minutes. Both theorems of both cases,
+  with the three standard axioms and 11 of `native_decide`. The data is in
+  `data/sl5_omega2_families.tar.xz` and `data/d4_omega1_computed_families.tar.xz`
+  (`data/README.md`); `docs/plan-ten-strands.md`, §6.2, has the comparison with §5.3 and
+  where the time of the check goes.
+* The commands run this solver by default since 2026-12-19 (§9.1).
+* Not done: family witnesses modulo dots; a check that works in block coordinates, or
+  sparser homotopies, for the few families that take most of the time of the check; a run
+  at 10 strands.
 
 ## 10. Review of the Lean code (2026-12-17)
 

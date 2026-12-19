@@ -682,8 +682,9 @@ for the same complex, has a second proof: $10$ family witnesses, with $100$ or $
 each, for $178$ of the $180$ states, and comparisons with the Koszul complex at the other two,
 $X$ and the state with the strands of the colours $1$ and $3$ exchanged. There are no
 reductions. The data is written by \texttt{scripts/klrw\_families.py}, which the command
-\texttt{klrw\_resolve} runs when it is given the words \texttt{with families}. The checks are
-evaluated by compiled code (\texttt{native\_decide}).
+\texttt{klrw\_resolve} runs when the folder of a case has no data (with the words
+\texttt{with reductions} it runs the solver of base states and reductions instead). The checks
+are evaluated by compiled code (\texttt{native\_decide}).
 \end{theorem}
 
 \subsection{Complexes computed in this project: the general method}
