@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.Display
 public import KLRW.Certificate.Export
 public import KLRW.Certificate.FamilyStates
 public import KLRW.Certificate.ResolutionBaseChange
@@ -60,6 +61,11 @@ modules (`--lean-prefix`). File names are relative to the Lean file.
 
 The commands declare their names in the current namespace, so each use needs a namespace of its
 own.
+
+To read the complex that a certificate describes, print it: `#eval IO.println cert.summary`
+for the number of summands in each homological degree and with each grading shift, and
+`#eval IO.println cert.describe` for every summand and every component of the differential
+(`KLRW/Certificate/Display.lean`).
 
 ## What is trusted
 

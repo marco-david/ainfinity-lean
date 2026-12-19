@@ -24,6 +24,7 @@ import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
+import KLRW.Certificate.Display
 import KLRW.Certificate.Export
 import KLRW.Certificate.Family
 import KLRW.Certificate.FamilyBlocks
