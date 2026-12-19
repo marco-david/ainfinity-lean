@@ -274,7 +274,7 @@ theorem interp_twoStep_eq_zero {a : ℕ} (h : checkRow θ P fuel cert a = true) 
 omit [Fintype V] in
 lemma checkRow_of_checkRows {lo n a : ℕ} (h : checkRows θ P fuel cert lo n = true)
     (ha₁ : lo ≤ a) (ha₂ : a < lo + n) : checkRow θ P fuel cert a = true :=
-  List.all_eq_true.1 h a (List.mem_range'_1.2 ⟨ha₁, ha₂⟩)
+  allAsync_eq_true.1 h a (List.mem_range'_1.2 ⟨ha₁, ha₂⟩)
 
 end Row
 

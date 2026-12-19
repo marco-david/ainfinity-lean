@@ -41,6 +41,7 @@ import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.NilHecke
+import KLRW.Certificate.Parallel
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.Sl2Omega1

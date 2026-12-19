@@ -738,7 +738,7 @@ lemma exists_checkEntry (hY : Y.toList = hom.state)
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
       checkEntry θ P fuel cert hom
         (straightTable θ P fuel hom.state (hom.entries.map (·.word))) en = true := by
-  simp only [checkStateHomotopy, Bool.and_eq_true] at hhom
+  simp only [checkStateHomotopy, checkEntries, allAsync_eq_all, Bool.and_eq_true] at hhom
   exact exists_entry_of_all_basisWords (test := fun _ e => checkEntry θ P fuel cert hom _ e) hY
     hhom.2 a i
 

@@ -578,7 +578,8 @@ lemma exists_checkEntryModDots (hY : Y.toList = hom.state)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
       checkEntryModDots θ P fuel cert hom 𝕥 en = true := by
-  simp only [checkStateHomotopyModDots, Bool.and_eq_true] at hhom
+  simp only [checkStateHomotopyModDots, checkEntriesModDots, allAsync_eq_all,
+    Bool.and_eq_true] at hhom
   exact exists_entry_of_all_basisWords (test := fun _ e => checkEntryModDots θ P fuel cert hom _ e)
     hY hhom.2 a i
 

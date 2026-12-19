@@ -253,11 +253,12 @@ def checkFamilyEntry (cert : RawCertificate S V numRed) (fam : RawFamilyWitness 
 
 /-- **The check of a family witness.** The state of the family is valid, the sizes of the blocks
 add up to its length, and for every summand `a` and every generator at `a` there is an entry
-that passes `checkFamilyEntry`. -/
+that passes `checkFamilyEntry`. Compiled code checks the summands as parallel tasks
+(`allAsync`). -/
 def checkFamilyWitness (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed) :
     Bool :=
   RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
-    (List.range cert.summands.length).all fun a =>
+    allAsync (List.range cert.summands.length) fun a =>
       match cert.summands[a]? with
       | some s => (fam.generators s.state).all fun v =>
           match fam.entry? a v with

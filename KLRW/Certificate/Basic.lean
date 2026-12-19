@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.Parallel
 public import KLRW.Straightening.Normalize
 
 /-! # Raw certificates for complexes over the KLRW algebra
@@ -159,9 +160,10 @@ def checkSummands (cert : RawCertificate S V numRed) : Bool :=
 def checkComponents (cert : RawCertificate S V numRed) : Bool :=
   cert.components.all (checkComponent θ P fuel cert)
 
-/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. -/
+/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. Compiled code checks the
+rows as parallel tasks (`allAsync`). -/
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
-  (List.range' lo n).all (checkRow θ P fuel cert)
+  allAsync (List.range' lo n) (checkRow θ P fuel cert)
 
 omit [Fintype V] in
 /-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/

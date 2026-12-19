@@ -124,10 +124,11 @@ def checkEntryModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy
 
 /-- The check of a homotopy modulo the dots at a state with the table `tbl` of straightened
 basis elements: for every summand and every word of the basis of the morphisms from the state to
-the summand there is an entry that passes `checkEntryModDots`. -/
+the summand there is an entry that passes `checkEntryModDots`. Compiled code checks the summands
+as parallel tasks (`allAsync`). -/
 def checkEntriesModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) : Bool :=
-  (List.range cert.summands.length).all fun a =>
+  allAsync (List.range cert.summands.length) fun a =>
     match cert.summands[a]? with
     | some s =>
       (basisWords s.state hom.state).all fun v =>
