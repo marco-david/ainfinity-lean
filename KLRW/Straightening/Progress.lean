@@ -288,6 +288,17 @@ lemma runGens_replicate_dot {st : List (StrandData V numRed)} {p : ℕ} (h : p <
   rw [← List.map_replicate]
   exact runGens_map_dot fun q hq => (List.eq_of_mem_replicate hq) ▸ h
 
+omit [DecidableEq V] in
+/-- A braid that crosses no two red strands and whose outer strands are equal ends where it
+starts. -/
+lemma eq_of_runGens_braid_of_atBraid {st tgt : List (StrandData V numRed)} {k : ℕ}
+    {a b c : StrandData V numRed}
+    (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt)
+    (hc : isCrossableRaw st [k + 1, k, k + 1] = true) (hb : atBraid st k = some (a, b, c))
+    (hca : c = a) : tgt = st ∧ k + 2 < st.length := by
+  obtain ⟨he, hl⟩ := getElem?_eq_of_atBraid hb hca
+  exact ⟨(runGens_braid h hc).2 he, hl⟩
+
 /-- **The run-time check of a rule.** The replacement words of a rule end where its sub-word
 ends, provided the sub-word runs and, for a braid, crosses no two red strands. -/
 theorem LocalRule.runGens_of_rhs {rule : LocalRule} {st tgt : List (StrandData V numRed)}
@@ -296,11 +307,9 @@ theorem LocalRule.runGens_of_rhs {rule : LocalRule} {st tgt : List (StrandData V
     (hc : ∀ a k b, sub = [.cross a, .cross k, .cross b] → isCrossableRaw st [a, k, b] = true) :
     ∀ e ∈ rhs, runGens st e.2 = some tgt := by
   cases rule <;> unfold LocalRule.rhs at h <;> split at h
-  all_goals
-    repeat' split at h
+  all_goals repeat' split at h
   all_goals try contradiction
-  all_goals
-    try simp only [Option.some.injEq] at h
+  all_goals try simp only [Option.some.injEq] at h
   all_goals
     subst h
     intro e he
@@ -312,8 +321,8 @@ theorem LocalRule.runGens_of_rhs {rule : LocalRule} {st tgt : List (StrandData V
       obtain ⟨hb₁, hb₂⟩ := runGens_braid hsub (hc _ _ _ rfl)
       first
       | exact hb₁
-      | obtain ⟨he, hl⟩ := getElem?_eq_of_atBraid ‹_› (by first | rw [hi.1] | rw [hi])
-        rw [hb₂ he]
+      | obtain ⟨rfl, hl⟩ := eq_of_runGens_braid_of_atBraid hsub (hc _ _ _ rfl) ‹_›
+          (by first | rw [hi.1] | rw [hi])
         simp [runGens_append, runGens_replicate_dot hl,
           runGens_replicate_dot (Nat.lt_of_le_of_lt (Nat.le_add_right _ 2) hl)]
     | simp_all [runGens_cons_eq_some_iff, RawGen.inRange, RawGen.apply_cross_apply_cross,
@@ -558,7 +567,6 @@ lemma exists_eq_append_of_findDotDot_eq_some {ops : List RawGen} {i : ℕ}
   exact ⟨ops.take i, a, b, rest, by simpa [hd] using (List.take_append_drop i ops).symm,
     by simpa using hi⟩
 
-
 end Planner
 
 /-! ## Steps -/
@@ -693,16 +701,12 @@ lemma applySteps_comms {src Y : List (StrandData V numRed)} {a : ℕ} (c : S)
         (E ++ D.map RawGen.cross) ++ [.cross d, .cross a] ++ C := by simp
     have hd : d + 1 < a := hD d (by simp)
     have hcomm := applyAt_crossCrossComm_time θ P (src := src) (C := C) hd (hw ▸ hY)
-    have hY' : runGens src (E ++ D.map RawGen.cross ++ .cross a :: .cross d :: C).reverse =
-        some Y := by
-      have := (src_target?_of_mem_applyAt θ P hcomm _ List.mem_cons_self).2
-      simp only [RawWord.target?] at this
-      rw [← hY, hw, ← this]
-      simp
-    obtain ⟨ih₁, ih₂⟩ := ih (.cross d :: C) (fun d' hd' => hD d' (by simp [hd'])) hY'
-    refine ⟨?_, by simpa using ih₂⟩
     have hw' : E ++ D.map RawGen.cross ++ [RawGen.cross a, .cross d] ++ C =
         E ++ D.map RawGen.cross ++ RawGen.cross a :: .cross d :: C := by simp
+    have hY' := (src_target?_of_mem_applyAt θ P hcomm _ List.mem_cons_self).2
+    rw [RawWord.target?, RawWord.target?, ← hw, hY, hw'] at hY'
+    obtain ⟨ih₁, ih₂⟩ := ih (.cross d :: C) (fun d' hd' => hD d' (by simp [hd'])) hY'
+    refine ⟨?_, by simpa using ih₂⟩
     rw [map_range_comms_append_singleton, List.cons_append, hw,
       applySteps_cons_of_applyAt_eq θ P hcomm, hw', ih₁]
     simp
@@ -800,6 +804,38 @@ lemma applySteps_findCross_ne_none {src Y : List (StrandData V numRed)} {ops : L
   intro q _
   omega
 
+/-- The step for a red pattern found by `findRed` applies. -/
+lemma applySteps_findRed_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
+    (c : S) (hY : runGens src ops.reverse = some Y) {j : ℕ} {r : LocalRule}
+    (hf : findRed src.length (redPositions 0 src) 0 ops = some (j, r)) :
+    applySteps θ P [(ops.length - j - 1, 1, r)] (c, ⟨src, ops.reverse⟩) ≠ none := by
+  obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec θ P ops (mem_redPositions_iff src) hf
+  rw [show pre ++ g :: rest = pre ++ [g] ++ rest by simp] at hY ⊢
+  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ⟨_, hg⟩ (by simp))
+  simp
+
+/-- The step for a dot after a crossing found by `findDotBack` applies. -/
+lemma applySteps_findDotBack_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
+    (c : S) (hY : runGens src ops.reverse = some Y) {j : ℕ} {r : LocalRule}
+    (hf : findDotBack (fun j => (ops.take j).foldl (fun s g => g.apply s) src) 0 ops =
+      some (j, r)) :
+    applySteps θ P [(ops.length - j - 2, 2, r)] (c, ⟨src, ops.reverse⟩) ≠ none := by
+  obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec hf
+  rw [show pre ++ RawGen.cross k :: .dot p :: rest = pre ++ [.cross k, .dot p] ++ rest by
+    simp] at hY ⊢
+  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
+  · simp
+  · simpa using exists_rhs_dotBack θ P (pre.foldl (fun s g => g.apply s) src) k p
+
+/-- The commutation of two dots found by `findDotDot` applies. -/
+lemma applySteps_findDotDot_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
+    (c : S) (hY : runGens src ops.reverse = some Y) {i : ℕ} (hf : findDotDot 0 ops = some i) :
+    applySteps θ P [(ops.length - i - 2, 2, .dotDotComm)] (c, ⟨src, ops.reverse⟩) ≠ none := by
+  obtain ⟨pre, a, b, rest, rfl, rfl⟩ := exists_eq_append_of_findDotDot_eq_some hf
+  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
+  · simp
+  · simp [LocalRule.rhs]
+
 /-- **The steps of a plan apply.** The steps that `plan` finds for a word with a target all
 succeed. -/
 theorem applySteps_plan_ne_none {t : S × RawWord V numRed} {Y : List (StrandData V numRed)}
@@ -810,31 +846,18 @@ theorem applySteps_plan_ne_none {t : S × RawWord V numRed} {Y : List (StrandDat
   simp only [RawWord.target?] at hY
   simp only [plan, List.reverse_reverse] at hp
   split at hp
-  next j r hf =>
-    obtain ⟨pre, g, rest, rfl, rfl, hg⟩ :=
-      findRed_eq_some_spec θ P ops (mem_redPositions_iff src) hf
+  next hf =>
     cases Option.some.inj hp
-    rw [show pre ++ g :: rest = pre ++ [g] ++ rest by simp] at hY ⊢
-    refine applySteps_singleton_ne_none θ P
-      (applyAt_time_ne_none θ P hY ?_ ⟨_, hg⟩ (by simp))
-    simp
+    exact applySteps_findRed_ne_none θ P c hY hf
   rename_i hfr
   split at hp
-  next j r hf =>
-    obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec hf
+  next hf =>
     cases Option.some.inj hp
-    rw [show pre ++ RawGen.cross k :: .dot p :: rest = pre ++ [.cross k, .dot p] ++ rest by
-      simp] at hY ⊢
-    refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-    · simp
-    · simpa using exists_rhs_dotBack θ P (pre.foldl (fun s g => g.apply s) src) k p
+    exact applySteps_findDotBack_ne_none θ P c hY hf
   split at hp
-  next i hf =>
-    obtain ⟨pre, a, b, rest, rfl, rfl⟩ := exists_eq_append_of_findDotDot_eq_some hf
+  next hf =>
     cases Option.some.inj hp
-    refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-    · simp
-    · simp [LocalRule.rhs]
+    exact applySteps_findDotDot_ne_none θ P c hY hf
   obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.1 hp
   exact applySteps_findCross_ne_none θ P c hY hfr hcs
 
