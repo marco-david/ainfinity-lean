@@ -32,7 +32,7 @@ and is marked as one.
   machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have repeated
   colours. For `sl₆ ω₂` the solver now finds all 37 family witnesses, in 4.5 hours on this machine,
   and the Lean check of them is what costs: about 100 CPU-hours, by the measurement of ten of the
-  families, and about 13 with the straightening with tables that was built after it (measured on
+  families, and 13 to 16 with the straightening with tables that was built after it (measured on
   one large family). It was not run in full (§6.2).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
@@ -823,9 +823,11 @@ each in a process of its own, took 106 to 108 s side by side, where one alone to
 check of a family now runs on one core, and the cores are used by checking the families side by
 side, each family being a module of its own (`with modules`).
 
-*What this makes of the complete check.* An eighth of the 100 CPU-hours above: about 13
-CPU-hours, three and a half hours on the 4 cores of this machine, if the other large families gain
-what family 9 did. Only family 9 was checked with the final code; the complete check was not run.
+*What this makes of the complete check.* An eighth of the estimate above for the families (11 to
+14 CPU-hours for the 19 large ones, under one for the 18 small ones), and the comparison as before
+(about 1): 13 to 16 CPU-hours, about four hours on the 4 cores of this machine, if the other large
+families gain what family 9 did. Only family 9 was checked with the final code; the complete check
+was not run.
 
 *A complete case with the final code.* The stored case `sl₉ ω₁` (10 strands, no repeated colour,
 44 family witnesses) was checked again from its archive, as one command: 14.3 minutes on one core
@@ -936,7 +938,7 @@ become cases for one machine with many cores, not for a cluster.
    as long as before or half as long. The commands now compute family witnesses unless
    told otherwise (`with reductions`). At 10 strands with repeated colours the solver gets through
    `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): about 100
-   CPU-hours as it was, about 13 with the straightening with tables (measured on one large
+   CPU-hours as it was, 13 to 16 with the straightening with tables (measured on one large
    family). Whether to run it on this machine is open.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository.

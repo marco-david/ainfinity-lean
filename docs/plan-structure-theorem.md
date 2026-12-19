@@ -669,7 +669,7 @@ with one, where the script needs a table of all permutations). The data is in
 `data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have
 repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean has
 checked the complex and ten of the families; the complete check, about 100 CPU-hours by the
-measurement of these ten and about 13 with the tables of straightened words that were built
+measurement of these ten and 13 to 16 with the tables of straightened words that were built
 after it, was not run (`docs/plan-ten-strands.md`, §6.2).
 
 *The checks of the witnesses use all cores (added 2026-12-19; the check of a family witness
