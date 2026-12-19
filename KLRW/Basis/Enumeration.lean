@@ -109,6 +109,16 @@ lemma toOps?_map_cross (v : List (Fin (P.numStrands - 1))) :
     simp only [List.map_cons, toOps?_cons, RawGen.toOp?_cross_val, ih]
     rfl
 
+omit [DecidableEq V] in
+/-- The raw dots of a list of positions name its moves. -/
+lemma toOps?_map_dot (ds : List (Fin P.numStrands)) :
+    toOps? P ((ds.map (·.val)).map RawGen.dot) = some (ds.map .dot) := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih =>
+    simp only [List.map_cons, toOps?_cons, RawGen.toOp?_dot_val, ih]
+    rfl
+
 /-- The end state of a word of crossings, run from an object. -/
 lemma endState_map_cross_toList (X : KLRWObject P) (v : List (Fin (P.numStrands - 1))) :
     endState X.toList ((v.map (·.val)).map RawGen.cross) =

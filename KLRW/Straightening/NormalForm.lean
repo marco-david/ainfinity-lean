@@ -31,6 +31,11 @@ crossing words of the indices `KLRW.normalIndexSet` of the basis theorem.
 * `exists_eq_normalForm_of_mem_normalize`: hence a word of the output on which no step fails is
   in normal form.
 
+No step fails on a word with a target (`applySteps_plan_ne_none` in
+`KLRW/Straightening/Progress.lean`), so the words of the output of normalization of a raw element
+from `X` to `Y` are in normal form (`plan_eq_none_of_mem_normalize`), and
+`KLRW/Straightening/Completeness.lean` identifies them with the elements of a basis.
+
 ## Proof
 
 For the crossings: in time order, a crossing word without the patterns of `findCross` is a
@@ -325,6 +330,35 @@ lemma findRed_dot_eq_none {n : ℕ} {reds : List ℕ} {j p : ℕ} {ops : List Ra
   split_ifs at h with hp
   exact ⟨by simpa using hp, h⟩
 
+/-- `findRed` follows the red strands through a crossing of two strands that are not both red:
+it continues with the list `reds'` of the red strands after the crossing. -/
+lemma findRed_cross_eq {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
+    {ops : List RawGen} (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true)
+    (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds)) :
+    ∃ reds' : List ℕ, (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
+      findRed s.length reds j (.cross k :: ops) = findRed s.length reds' (j + 1) ops := by
+  have hk1 := hr (k + 1)
+  simp only [findRed]
+  by_cases hck : k ∈ reds <;> by_cases hck1 : k + 1 ∈ reds <;>
+    simp only [List.contains, List.elem_eq_mem, hck, hck1, decide_true, decide_false]
+  · exact absurd ⟨hck, hck1⟩ hk
+  · by_cases hn : k + 1 < s.length
+    · simp only [hn, ↓reduceIte]
+      refine ⟨_, fun p => ?_, rfl⟩
+      rw [isRedAt_apply_cross_iff hr (by simp [hck1]) hn, List.mem_map]
+      grind
+    · simp only [hn, ↓reduceIte]
+      exact ⟨reds, by rwa [apply_cross_of_length_le (by omega)], rfl⟩
+  · have hn := lt_length_of_isRedAt (hk1.1 hck1)
+    refine ⟨_, fun p => ?_, rfl⟩
+    rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn, List.mem_map]
+    grind
+  · refine ⟨reds, fun p => ?_, rfl⟩
+    by_cases hn : k + 1 < s.length
+    · rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn]
+      grind
+    · rw [apply_cross_of_length_le (by omega), hr]
+
 /-- `findRed` follows the red strands through a crossing: the list `reds'` it continues with is
 the list of the red strands after the crossing. -/
 lemma findRed_cross_eq_none {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
@@ -333,29 +367,12 @@ lemma findRed_cross_eq_none {s : List (StrandData V numRed)} {reds : List ℕ} {
     (isRedAt s k && isRedAt s (k + 1)) = false ∧ ∃ reds' : List ℕ,
       (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
         findRed s.length reds' (j + 1) ops = none := by
-  have hk := hr k
-  have hk1 := hr (k + 1)
-  simp only [findRed] at h
-  by_cases hck : k ∈ reds <;> by_cases hck1 : k + 1 ∈ reds <;>
-    simp only [List.contains, List.elem_eq_mem, hck, hck1, decide_true, decide_false] at h
-  · simp at h
-  · refine ⟨by simp [Bool.eq_false_iff.2 (mt hk1.2 hck1)], ?_⟩
-    by_cases hn : k + 1 < s.length
-    · simp only [hn, ↓reduceIte] at h
-      refine ⟨_, fun p => ?_, h⟩
-      rw [isRedAt_apply_cross_iff hr (by simp [hck1]) hn, List.mem_map]
-      grind
-    · simp only [hn, ↓reduceIte] at h
-      exact ⟨reds, by rwa [apply_cross_of_length_le (by omega)], h⟩
-  · have hn := lt_length_of_isRedAt (hk1.1 hck1)
-    refine ⟨by simp [← hk, hck], _, fun p => ?_, h⟩
-    rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn, List.mem_map]
-    grind
-  · refine ⟨by simp [← hk, hck], reds, fun p => ?_, h⟩
-    by_cases hn : k + 1 < s.length
-    · rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn]
-      grind
-    · rw [apply_cross_of_length_le (by omega), hr]
+  have hk : ¬(k ∈ reds ∧ k + 1 ∈ reds) := fun h' => by
+    simp [findRed, h'.1, h'.2] at h
+  obtain ⟨reds', hr', he⟩ := findRed_cross_eq (j := j) (ops := ops) hr hk
+  refine ⟨Bool.eq_false_iff.2 fun hb => hk ?_, reds', hr', he ▸ h⟩
+  simp only [Bool.and_eq_true] at hb
+  exact ⟨(hr k).2 hb.1, (hr (k + 1)).2 hb.2⟩
 
 /-- A crossing word (in time order) without red patterns never crosses two red strands. -/
 theorem isCrossableRaw_reverse_of_findRed_eq_none :

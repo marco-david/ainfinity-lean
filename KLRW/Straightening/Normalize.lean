@@ -25,7 +25,8 @@ normal form is added to the result, collecting like terms; otherwise the steps o
 applied one after the other to the main term (`applySteps`), and the resulting terms (main term
 first, then the corrections) go back to the work list. If a step fails, the term is added to the
 result unchanged. This keeps the value of the element, and makes `RawElt.isZero` fail unless the
-coefficients vanish anyway.
+coefficients vanish anyway. No step fails on a word with a target
+(`applySteps_plan_ne_none`, `KLRW/Straightening/Progress.lean`).
 
 ## Termination
 
@@ -42,6 +43,13 @@ evaluated with `native_decide`.
 `KLRW/Straightening/Soundness.lean` proves that normalization preserves the value of a raw element
 in `KLRWAlg θ P` (`interp_normalize`), whatever the planner does, and hence that an element which
 straightens to zero is zero (`interp_eq_zero_of_isZero_normalize`).
+
+## Completeness
+
+`KLRW/Straightening/Completeness.lean` proves that the output of normalization of a raw element
+from `X` to `Y` is its expansion in a basis of the morphisms from `X` to `Y`
+(`repr_interp_eq_of_mem_normalize`), and hence that the zero test is complete: such an element
+is zero if and only if all coefficients of its normalization vanish (`isZero_normalize_iff`).
 -/
 
 @[expose] public section

@@ -99,12 +99,14 @@ import KLRW.RootLattice
 import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords
+import KLRW.Straightening.Completeness
 import KLRW.Straightening.Grading
 import KLRW.Straightening.Interpretation
 import KLRW.Straightening.LocalRule
 import KLRW.Straightening.NormalForm
 import KLRW.Straightening.Normalize
 import KLRW.Straightening.Planner
+import KLRW.Straightening.Progress
 import KLRW.Straightening.RawWord
 import KLRW.Straightening.Soundness
 import KLRW.Straightening.StepTable

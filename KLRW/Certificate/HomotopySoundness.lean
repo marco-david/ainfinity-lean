@@ -543,15 +543,6 @@ lemma homBasis_eq_homPrecomp_dotlessIndex (T : IdempotentSumComplex (KLRWCat θ 
     simp [dotlessIndex, count_flatMap_finRange_replicate]) rfl))
   exact he.symm
 
-omit [DecidableEq V] in
-lemma toOps?_map_dot (ds : List (Fin P.numStrands)) :
-    toOps? P ((ds.map (·.val)).map RawGen.dot) = some (ds.map .dot) := by
-  induction ds with
-  | nil => rfl
-  | cons p ds ih =>
-    simp only [List.map_cons, toOps?_cons, RawGen.toOp?_dot_val, ih]
-    rfl
-
 /-- The raw word of dots at `Y` is the word of dots. -/
 lemma interp_mk_map_dot (ds : List (Fin P.numStrands)) :
     RawWord.interp θ P ⟨Y.toList, (ds.map (·.val)).map RawGen.dot⟩ =
