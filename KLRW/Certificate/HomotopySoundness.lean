@@ -104,14 +104,6 @@ end Component
 
 section Table
 
-omit [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
-/-- Dots do not change the state. -/
-lemma endState_map_dot (st : List (StrandData V numRed)) (ds : List ℕ) :
-    endState st (ds.map .dot) = st := by
-  induction ds with
-  | nil => rfl
-  | cons p ds ih => rw [List.map_cons, endState_cons, ih]; rfl
-
 omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- Dots in front of a basis element give a basis element. -/
 lemma comp_dots_conormalWord (st : List (StrandData V numRed)) (c c' : S) (ds ds' w : List ℕ) :

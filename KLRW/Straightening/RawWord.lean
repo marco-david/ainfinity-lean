@@ -91,6 +91,19 @@ lemma swapAdj_of_length_le {α : Type*} :
     simp only [swapAdj, List.cons.injEq, true_and]
     exact swapAdj_of_length_le (by simpa using h)
 
+lemma swapAdj_nil {α : Type*} (k : ℕ) : swapAdj (α := α) k [] = [] := by
+  cases k <;> rfl
+
+lemma swapAdj_perm {α : Type*} : ∀ (k : ℕ) (l : List α), (swapAdj k l).Perm l
+  | 0, a :: b :: l => List.Perm.swap a b l
+  | k + 1, a :: l => (swapAdj_perm k l).cons a
+  | 0, [] => .refl _
+  | 0, [_] => .refl _
+  | _ + 1, [] => .refl _
+
+lemma length_swapAdj {α : Type*} (k : ℕ) (l : List α) : (swapAdj k l).length = l.length :=
+  (swapAdj_perm k l).length_eq
+
 lemma swapAdj_swapAdj {α : Type*} : ∀ (k : ℕ) (l : List α), swapAdj k (swapAdj k l) = l
   | 0, [] => rfl
   | 0, [_] => rfl
@@ -189,6 +202,13 @@ lemma endState_cons (st : List (StrandData V numRed)) (g : RawGen) (gens : List 
 lemma endState_append (st : List (StrandData V numRed)) (u v : List RawGen) :
     endState st (u ++ v) = endState (endState st v) u := by
   simp [endState, List.foldr_append]
+
+/-- Dots do not change the state. -/
+lemma endState_map_dot (st : List (StrandData V numRed)) (ds : List ℕ) :
+    endState st (ds.map .dot) = st := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih => rw [List.map_cons, endState_cons, ih]; rfl
 
 /-- Running a crossing word and then its reverse gives back the state. -/
 lemma endState_reverse_endState (st : List (StrandData V numRed)) (u : List ℕ) :

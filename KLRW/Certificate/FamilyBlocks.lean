@@ -17,7 +17,7 @@ The combinatorics of lists behind the check of a family witness
 `blocksPerm` of having the same entries in each block, the enumeration `blockCandidates`, and the
 list `invPermList` of the inverse of the permutation of a crossing word. It begins with general
 lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, …) and
-about `KLRW.Straightening.swapAdj` (`KLRW.Straightening.swapAdj_perm`, ...).
+about `KLRW.Straightening.swapAdj` (`KLRW.Straightening.swapAdj_add`, ...).
 
 ## Main results
 
@@ -77,19 +77,6 @@ namespace KLRW.Straightening
 /-! ## Swapping neighbouring entries -/
 
 variable {α : Type*}
-
-lemma swapAdj_nil (k : ℕ) : swapAdj k ([] : List α) = [] := by
-  cases k <;> rfl
-
-lemma swapAdj_perm : ∀ (k : ℕ) (l : List α), (swapAdj k l).Perm l
-  | 0, a :: b :: l => List.Perm.swap a b l
-  | k + 1, a :: l => (swapAdj_perm k l).cons a
-  | 0, [] => .refl _
-  | 0, [_] => .refl _
-  | _ + 1, [] => .refl _
-
-lemma length_swapAdj (k : ℕ) (l : List α) : (swapAdj k l).length = l.length :=
-  (swapAdj_perm k l).length_eq
 
 /-- A swap after the first `b` entries does not change them. -/
 lemma swapAdj_add (k : ℕ) : ∀ (b : ℕ) (l : List α),
