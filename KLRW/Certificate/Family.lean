@@ -61,7 +61,7 @@ sublists; `generators` takes it once.
 * `KLRW.Certificate.checkFamilyWitnessByState`: the same check
   (`KLRW.Certificate.checkFamilyWitnessByState_eq`), evaluated so that the entries whose generators
   have the same source state share one table of straightened words. This is the one that the
-  commands evaluate.
+  commands evaluate, on one core.
 -/
 
 @[expose] public section
@@ -260,12 +260,12 @@ def checkFamilyEntry (cert : RawCertificate S V numRed) (fam : RawFamilyWitness 
 
 /-- **The check of a family witness.** The state of the family is valid, the sizes of the blocks
 add up to its length, and for every summand `a` and every generator at `a` there is an entry
-that passes `checkFamilyEntry`. Compiled code checks the summands as parallel tasks
-(`allAsync`). -/
+that passes `checkFamilyEntry`. This is the specification, for which soundness is proved; the
+commands evaluate `checkFamilyWitnessByState`, which has the same value. -/
 def checkFamilyWitness (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed) :
     Bool :=
   RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
-    allAsync (List.range cert.summands.length) fun a =>
+    (List.range cert.summands.length).all fun a =>
       match cert.summands[a]? with
       | some s => (fam.generators s.state).all fun v =>
           match fam.entry? a v with
@@ -326,14 +326,17 @@ def RawFamilyWitness.entriesAt (fam : RawFamilyWitness S V numRed)
 (`checkFamilyWitnessByState_eq`), in another order. First the entries of all generators are
 looked up and their shapes are checked. Then the equations of the entries are straightened: the
 entries with the same source state one after the other, with one table of straightened words
-(`allZeroStepwiseBatches`), and the source states as parallel tasks (`allAsync`). -/
+(`allZeroStepwiseBatches`), and the source states one after the other too. The source states
+are not parallel tasks (`allAsync`): the tasks would share the witness, and at 10 strands the
+check then took three times the CPU time (`KLRW/Certificate/Parallel.lean`). The families of a
+large case are checked side by side instead, each in a Lean module of its own. -/
 def checkFamilyWitnessByState (cert : RawCertificate S V numRed)
     (fam : RawFamilyWitness S V numRed) : Bool :=
   RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
     let jobs := (List.range cert.summands.length).flatMap (fam.entriesAt cert)
     let js := jobs.reduceOption
     jobs.all (·.isSome) && js.all (fun j => checkFamilyEntryShape cert fam j.2.1 j.2.2) &&
-      allAsync (js.map (·.1)).dedup fun st =>
+      (js.map (·.1)).dedup.all fun st =>
         allZeroStepwiseBatches θ P st (fun j => familyEntryEquations cert fam j.2.1 j.2.2)
           (js.filter fun j => j.1 = st)
 
@@ -371,7 +374,7 @@ lemma checkFamilyWitness_eq_all_entriesAt (cert : RawCertificate S V numRed)
       (RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&
         ((List.range cert.summands.length).flatMap (fam.entriesAt cert)).all fun o =>
           o.any fun j => checkFamilyEntry θ P cert fam j.2.1 j.2.2) := by
-  rw [checkFamilyWitness, allAsync_eq_all, List.all_flatMap]
+  rw [checkFamilyWitness, List.all_flatMap]
   refine congrArg _ (List.all_congr rfl fun a => ?_)
   rw [RawFamilyWitness.entriesAt]
   cases cert.summands[a]? with
@@ -388,7 +391,7 @@ theorem checkFamilyWitnessByState_eq (cert : RawCertificate S V numRed)
     checkFamilyWitnessByState θ P cert fam = checkFamilyWitness θ P cert fam := by
   rw [checkFamilyWitness_eq_all_entriesAt, List.all_any_eq_all_isSome_and,
     checkFamilyWitnessByState]
-  simp only [allAsync_eq_all, allZeroStepwiseBatches_eq_all, checkFamilyEntry_eq]
+  simp only [allZeroStepwiseBatches_eq_all, checkFamilyEntry_eq]
   rw [List.all_dedup_map_filter Prod.fst, ← List.all_and_all]
   exact congrArg _ (Bool.and_assoc _ _ _)
 

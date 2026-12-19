@@ -23,9 +23,13 @@ Mathlib's `List.mapAsyncChunked` is the same idea for `List.map`; it has no lemm
 to `List.map`, which the soundness proofs of the checks need.
 
 Tasks pay off when a part does work of its own, as the straightening of the products of a
-witness. They do not when the parts mostly read shared data: the reference counts of data that
-several threads share are updated atomically, and the threads wait for each other. For this
-reason the rows of `d ≫ d = 0` (`checkRows`) are checked one after the other.
+witness at a single state. They do not when the parts mostly read shared data: the reference
+counts of data that several threads share are updated atomically, and the threads wait for each
+other. For this reason the rows of `d ≫ d = 0` (`checkRows`) are checked one after the other, and
+so are the source states of a family witness (`checkFamilyWitnessByState`): for a family of a
+case with 10 strands, tasks made that check 15% faster on four cores and three times as
+expensive in CPU time, while four such checks in processes of their own run side by side at
+nearly full speed.
 -/
 
 @[expose] public section

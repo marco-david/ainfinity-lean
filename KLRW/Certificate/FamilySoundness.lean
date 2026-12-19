@@ -399,7 +399,7 @@ theorem exists_checkFamilyEntry {fam : RawFamilyWitness S V numRed}
     ∃ e, fam.entry? (Fin.val (n := cert.summands.length) a) v = some e ∧
       checkFamilyEntry θ P cert fam
         cert.summands[Fin.val (n := cert.summands.length) a].state e = true := by
-  simp only [checkFamilyWitness, allAsync_eq_all, Bool.and_eq_true] at hfam
+  simp only [checkFamilyWitness, Bool.and_eq_true] at hfam
   have h1 := List.all_eq_true.1 hfam.2 _ (List.mem_range.2 a.2)
   rw [List.getElem?_eq_getElem a.2, List.all_eq_true] at h1
   rw [cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert] at hv

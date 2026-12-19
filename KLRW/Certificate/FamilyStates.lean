@@ -82,8 +82,8 @@ variable {cert : RawCertificate S V numRed}
 
 variable (θ P) in
 /-- The check of a list of family witnesses: every one passes `checkFamilyWitness`, which is
-evaluated by source state (`checkFamilyWitnessByState`, `checkFamilyWitnessByState_eq`). Not
-specialized, like `RawCertificate.check`. -/
+evaluated by source state (`checkFamilyWitnessByState`, `checkFamilyWitnessByState_eq`), on one
+core. Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkFamilyWitnesses (cert : RawCertificate S V numRed)
     (fams : List (RawFamilyWitness S V numRed)) : Bool :=
