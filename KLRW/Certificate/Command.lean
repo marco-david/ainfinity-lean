@@ -60,6 +60,10 @@ large one, each file of witnesses gets a module of its own with `klrw_witnesses`
 checks them in parallel, and a last module uses `klrw_resolution`; the solver writes these
 modules (`--lean-prefix`). File names are relative to the Lean file.
 
+The checks of one command also use several cores: a check is a conjunction over the summands
+of the complex, and its parts are evaluated as tasks (`KLRW/Certificate/Parallel.lean`), as many
+at a time as the Lean process has threads (`LEAN_NUM_THREADS`, by default one for each core).
+
 The commands declare their names in the current namespace, so each use needs a namespace of its
 own.
 

@@ -603,6 +603,14 @@ the earlier solver say `with reductions`, so that their folders are what the com
 reproduces. The reason for the change is in §9.8: the data is 15 to 24 times smaller at 8
 strands, the solver faster, and the check not slower.
 
+*At 8 strands with these defaults (tested 2026-12-19).* The same file as on 2026-12-17,
+`klrw_cup_case "D4_w3" in "D4Omega3F" using 3` with an empty folder, in the copy with
+compiled modules and three threads: both theorems for `so₈ ω₃` in 25 minutes (72
+CPU-minutes) in place of 85, of which the solver takes 4.4 minutes in place of 28, with 12 MB
+of data in place of 262 MB (18 family witnesses and 2 comparisons) and 11 axioms of
+`native_decide`. The complex is the same file. The data is in
+`data/d4_omega3_families.tar.xz`.
+
 *The checks use all cores (added 2026-12-19).* The checks of a certificate are conjunctions
 over the summands of the complex, written with `KLRW.Certificate.allAsync`
 (`KLRW/Certificate/Parallel.lean`): as a term `List.all`, evaluated by compiled code with

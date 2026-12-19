@@ -325,6 +325,50 @@ with the same remarks as for the first two archives (compiled modules; the unpac
 are ignored by git; remove them before `lake exe mk_all`). The command of `D4Omega3.lean`
 finds the data and does not start the scripts.
 
+## `d4_omega3_families.tar.xz`: `so₈` with `ω₃` again, by the one command as it is now
+
+The case of `d4_omega3.tar.xz`, run again on 2026-12-19 from an empty folder with the
+commands as they are since commit `6e86d2d`: `klrw_cup_case` computes family witnesses
+unless told otherwise, and the checks evaluate their parts as parallel tasks. The case file
+is the one command `klrw_cup_case "D4_w3" in "D4Omega3F" using 3`, followed by
+`#eval IO.println cert.summary` and `#print axioms`.
+
+| | `d4_omega3_families.tar.xz` |
+| --- | --- |
+| Case | `so₈`, `ω₃`, over `ℤ`, at the state `W3 V3 V2 V1 V4 V2 V3 W3` |
+| Size | 1 083 656 bytes |
+| SHA-256 | `ba9feb6e058a5dfc2221cd5d89a6e6d84db98239e2e45be839f84bfd15ba56c9` |
+| Contents | `D4Omega3F.lean` and the folder `D4Omega3F/`: 9 files, 12 MB |
+| `complex.json` | the file of `d4_omega3.tar.xz`, byte for byte (554 summands, 3874 components) |
+| `families_NNN.json` | 18 family witnesses in 5 files (8 MB, 15 512 entries), for 5038 of the 5040 states |
+| `states_000.json` | comparisons with a Koszul complex at the 2 states of the cup class (4 MB) |
+| `reductions.json`, `factorizations.json` | no reductions; the factorization for the check in degree 0 |
+
+**Status of the check.** The build of the case file was run once, in the copy of the
+repository with `precompileModules = true`, with three threads (`LEAN_NUM_THREADS=3`) on a
+machine with 4 cores of which one was busy, with no `sorry`:
+
+| | 2026-12-19, this archive | 2026-12-17, `d4_omega3.tar.xz` |
+| --- | --- | --- |
+| The complex (`scripts/klrw_complex.py`) | 12 seconds | 12 seconds |
+| The solver | 4.4 minutes (`scripts/klrw_families.py`, 3 processes) | 28 minutes (`scripts/klrw_homotopy.py`, 3 processes) |
+| Whole run | 25 minutes (72 CPU-minutes) | 85 minutes (117 CPU-minutes) |
+| Memory of the Lean process | 3.2 GB | 4 GB |
+| Data | 12 MB | 262 MB |
+| Axioms of `exists_projectiveResolution` | `propext`, `Classical.choice`, `Quot.sound` and 11 axioms of `native_decide` | the same three and 14 of `native_decide` |
+
+`exists_projectiveResolution_baseChange` has the same axioms. The archive holds exactly the
+files of that run (compared after packing). This check is **not** part of the build or of
+CI. To check it again:
+
+```
+tar -xJf data/d4_omega3_families.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.D4Omega3F
+```
+
+with the same remarks as for the first two archives. The command finds the data and does
+not start the scripts.
+
 ## `sl8_omega1.tar.xz`: `sl₈` with `ω₁`, over `ℤ`, the first case with 9 strands
 
 Run on 2026-12-17 from the type and the weight, like `so₈ ω₄` above, after two changes of
