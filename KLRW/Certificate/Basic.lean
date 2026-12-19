@@ -18,9 +18,10 @@ an element `x : a → b` of the KLRW category. The differential from `a` to `b` 
 components with source `a` and target `b`.
 
 `RawCertificate.check` verifies, by straightening (`KLRW.Straightening.normalize`), everything
-that makes this a complex, with every check written so that it can be evaluated by the Lean
-kernel (`decide +kernel`). It is split into named sub-checks, which a soundness proof can consume
-one at a time and which can be evaluated in separate theorems.
+that makes this a complex. Straightening is defined by well-founded recursion, which the kernel
+does not evaluate, so the checks are evaluated in compiled code (`native_decide`). The check is
+split into named sub-checks, which a soundness proof can consume one at a time and which can be
+evaluated in separate theorems.
 
 All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then `y`".
 
@@ -29,11 +30,11 @@ All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then 
 `KLRW/Certificate/Soundness.lean` proves what the checks mean. Write `interp` for the
 interpretation of raw elements in `KLRWAlg θ P` and `e_a` for `interp g_a`.
 
-* `checkSummand θ P fuel s = true` → the state of `s` is a `KLRWObject P` `M`, the idempotent
+* `checkSummand θ P s = true` → the state of `s` is a `KLRWObject P` `M`, the idempotent
   `g` lies in `klrwHom θ M M`, and `interp g * interp g = interp g`.
-* `checkComponent θ P fuel cert x = true` → the indices of `x` are in range, `x` lies in
+* `checkComponent θ P cert x = true` → the indices of `x` are in range, `x` lies in
   `klrwHom θ M_a M_b`, `h_a = h_b + 1`, and `e_b * interp x * e_a = interp x`.
-* `checkRow θ P fuel cert a = true` → for every `c`, the composite `d ≫ d` from `a` to `c`
+* `checkRow θ P cert a = true` → for every `c`, the composite `d ≫ d` from `a` to `c`
   vanishes.
 
 Hence a certificate that passes the check is a chain complex of formal direct summands of the
@@ -116,14 +117,14 @@ section Check
 
 variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable [CommRing S] [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The check of a summand: its state is a valid object, its idempotent goes from the state to
 itself, uses only positions in range, is homogeneous of degree `0`, and is idempotent. -/
 def checkSummand (s : RawSummand S V numRed) : Bool :=
   RawState.isValid P s.state && s.idem.isFromTo s.state s.state &&
     s.idem.isHomogeneous P 0 &&
-    (normalize θ P fuel ((s.idem.comp s.idem).sub s.idem)).isZero
+    (normalize θ P ((s.idem.comp s.idem).sub s.idem)).isZero
 
 /-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
 word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
@@ -133,7 +134,7 @@ def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numR
   | some a, some b =>
     a.hdeg = b.hdeg + 1 && x.elt.isFromTo a.state b.state &&
       x.elt.isHomogeneous P (1 + a.offset - b.offset) &&
-      (normalize θ P fuel (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
+      (normalize θ P (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
   | _, _ => false
 
 /-- The paths of two steps of the differential that start at the summand `a`: the pairs of a
@@ -157,35 +158,35 @@ def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) :
 the row, not once for every `c`: finding them reads all components of the certificate. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
   let paths := cert.twoStepPaths a
-  ((paths.map (·.2.tgt)).dedup).all fun c => (normalize θ P fuel
+  ((paths.map (·.2.tgt)).dedup).all fun c => (normalize θ P
     ((paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)).isZero
 
 omit [Fintype V] in
 /-- The check of the row `a` in terms of `twoStepTargets` and `twoStep`. -/
 lemma checkRow_eq (cert : RawCertificate S V numRed) (a : ℕ) :
-    checkRow θ P fuel cert a =
-      (cert.twoStepTargets a).all fun c => (normalize θ P fuel (cert.twoStep a c)).isZero :=
+    checkRow θ P cert a =
+      (cert.twoStepTargets a).all fun c => (normalize θ P (cert.twoStep a c)).isZero :=
   rfl
 
 /-- The check of all summands. -/
 def checkSummands (cert : RawCertificate S V numRed) : Bool :=
-  cert.summands.all (checkSummand θ P fuel)
+  cert.summands.all (checkSummand θ P)
 
 /-- The check of all components. -/
 def checkComponents (cert : RawCertificate S V numRed) : Bool :=
-  cert.components.all (checkComponent θ P fuel cert)
+  cert.components.all (checkComponent θ P cert)
 
 /-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. The rows are checked one
 after the other, not as parallel tasks (`allAsync`): a row reads all components of the
 certificate several times, and threads that share the certificate slow each other down. -/
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
-  (List.range' lo n).all (checkRow θ P fuel cert)
+  (List.range' lo n).all (checkRow θ P cert)
 
 omit [Fintype V] in
 /-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/
 lemma checkRows_add (cert : RawCertificate S V numRed) (lo m n : ℕ) :
-    checkRows θ P fuel cert lo (m + n) =
-      (checkRows θ P fuel cert lo m && checkRows θ P fuel cert (lo + m) n) := by
+    checkRows θ P cert lo (m + n) =
+      (checkRows θ P cert lo m && checkRows θ P cert (lo + m) n) := by
   simp [checkRows, ← List.range'_append_1, List.all_append]
 
 /-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`.
@@ -195,8 +196,8 @@ The function is not specialized (`@[nospecialize]`): a case file evaluates it wi
 graph, which the compiler would put in the module of the case, where code is interpreted. -/
 @[nospecialize]
 def RawCertificate.check (cert : RawCertificate S V numRed) : Bool :=
-  checkSummands θ P fuel cert && checkComponents θ P fuel cert &&
-    checkRows θ P fuel cert 0 cert.summands.length
+  checkSummands θ P cert && checkComponents θ P cert &&
+    checkRows θ P cert 0 cert.summands.length
 
 end Check
 

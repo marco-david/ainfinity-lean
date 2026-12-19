@@ -60,14 +60,14 @@ open CategoryTheory CategoryTheory.IdempotentSumComplex KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 /-! ## The summands of degree `0` and `1` -/
 
 section DegreeZero
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check on the summands of degree `0` and `1` of a certificate: the first summand has
 degree `0` and the identity as idempotent, no other summand has degree `0`, and the entries of
 the differential from the summands of degree `1` to the first summand pass `isViolatedElt`,
@@ -76,25 +76,25 @@ with the raw elements `facs` as witnesses. Not specialized, like `RawCertificate
 def checkDegreeZero (cert : RawCertificate S V numRed) (facs : List (RawElt S V numRed)) :
     Bool :=
   (cert.summands.head?.any fun s => decide (s.hdeg = 0) &&
-      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero) &&
+      (normalize θ P (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero) &&
     (cert.summands.tail.all fun t => decide (t.hdeg ≠ 0)) &&
     (List.range cert.summands.length).all fun a =>
       (cert.summands[a]?.all fun t => decide (t.hdeg ≠ 1)) ||
-        isViolatedElt θ P fuel facs (cert.dElt a 0)
+        isViolatedElt θ P facs (cert.dElt a 0)
 
 variable {facs : List (RawElt S V numRed)}
 
 omit [Fintype V] in
-lemma checkDegreeZero_eq_true_iff : checkDegreeZero θ P fuel cert facs = true ↔
+lemma checkDegreeZero_eq_true_iff : checkDegreeZero θ P cert facs = true ↔
     (∃ s, cert.summands.head? = some s ∧ s.hdeg = 0 ∧
-      (normalize θ P fuel (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero = true) ∧
+      (normalize θ P (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero = true) ∧
     (∀ t ∈ cert.summands.tail, t.hdeg ≠ 0) ∧
     ∀ a < cert.summands.length, (∀ t, cert.summands[a]? = some t → t.hdeg ≠ 1) ∨
-      isViolatedElt θ P fuel facs (cert.dElt a 0) = true := by
+      isViolatedElt θ P facs (cert.dElt a 0) = true := by
   simp only [checkDegreeZero, Bool.and_eq_true, Option.any_eq_true, decide_eq_true_eq,
     List.all_eq_true, Bool.or_eq_true, and_assoc, List.mem_range, Option.all_eq_true]
 
-variable (hdz : checkDegreeZero θ P fuel cert facs = true)
+variable (hdz : checkDegreeZero θ P cert facs = true)
 
 include hdz in
 omit [Fintype V] in
@@ -138,9 +138,9 @@ lemma hdeg_eq_zero_iff_of_checkDegreeZero (a : Fin cert.summands.length) :
   · rintro rfl
     exact hdeg_zero_of_checkDegreeZero hdz
 
-variable (hcert : cert.check θ P fuel = true)
+variable (hcert : cert.check θ P = true)
 
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- The raw element of the empty word at the state of `M`, with coefficient `1`, is the
@@ -163,7 +163,7 @@ lemma idem_zero_of_checkDegreeZero :
   refine KLRWCat.hom_ext ?_
   have h := interp_eq_zero_of_isZero_normalize θ hid
   rwa [RawElt.interp_sub, sub_eq_zero,
-    ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert ⟨0, hpos⟩,
+    ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert ⟨0, hpos⟩,
     RawElt.interp_one_nil] at h
 
 include hdz in
@@ -203,7 +203,7 @@ def RawStateWitness.state : RawStateWitness S V numRed → List (StrandData V nu
   | .homotopyModDots hom _ => hom.state
   | .comparison c => c.hom.state
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check of a witness of exactness at a state. A contracting homotopy has no defects and
 passes `checkStateHomotopy`. A contracting homotopy modulo the dots passes
 `checkStateHomotopyModDots`, or `checkStateHomotopyModDotsAuto` if its boundaries are to be
@@ -211,22 +211,22 @@ computed. A comparison with the Koszul complex passes
 `checkKoszulComparison`, and is accepted only at a state that is not violated. -/
 def checkStateWitness (cert : RawCertificate S V numRed) : RawStateWitness S V numRed → Bool
   | .homotopy hom =>
-    (hom.entries.all fun e => e.defect.isEmpty) && checkStateHomotopy θ P fuel cert hom
+    (hom.entries.all fun e => e.defect.isEmpty) && checkStateHomotopy θ P cert hom
   | .homotopyModDots hom computeBoundaries =>
-    if computeBoundaries then checkStateHomotopyModDotsAuto θ P fuel cert hom
-    else checkStateHomotopyModDots θ P fuel cert hom
-  | .comparison c => !isViolatedRaw c.hom.state && checkKoszulComparison θ P fuel cert c
+    if computeBoundaries then checkStateHomotopyModDotsAuto θ P cert hom
+    else checkStateHomotopyModDots θ P cert hom
+  | .comparison c => !isViolatedRaw c.hom.state && checkKoszulComparison θ P cert c
 
-variable (hcert : cert.check θ P fuel = true)
+variable (hcert : cert.check θ P = true)
 
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- **Soundness of the check of a contracting homotopy.** A contracting homotopy at the state
 of `Y` that passes `checkStateWitness` is a contracting homotopy of the complex of morphisms
 from `Y` into the complex of the certificate. -/
 theorem hasContractingHomotopy_of_checkStateWitness {hom : RawStateHomotopy S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hw : checkStateWitness θ P fuel cert (.homotopy hom) = true) :
+    (hw : checkStateWitness θ P cert (.homotopy hom) = true) :
     (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) := by
   rw [checkStateWitness, Bool.and_eq_true, List.all_eq_true] at hw
   exact hasContractingHomotopy_of_checkStateHomotopy hcert hY hw.2
@@ -237,7 +237,7 @@ modulo the dots at the state of `Y` that passes `checkStateWitness` lifts to a c
 homotopy of the complex of morphisms from `Y` into the complex of the certificate. -/
 theorem hasContractingHomotopy_of_checkStateWitness_homotopyModDots
     {hom : RawStateHomotopy S V numRed} {b : Bool} {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hw : checkStateWitness θ P fuel cert (.homotopyModDots hom b) = true) :
+    (hw : checkStateWitness θ P cert (.homotopyModDots hom b) = true) :
     (𝕋).HasContractingHomotopy S (KLRWCat.of θ Y) := by
   cases b
   · exact hasContractingHomotopy_of_checkStateHomotopyModDots hcert hY hw
@@ -248,7 +248,7 @@ theorem hasContractingHomotopy_of_checkStateWitness_homotopyModDots
 certificate with the Koszul complex of the black dots of `Y`, and `Y` is not violated. -/
 theorem hasKoszulComparison_of_checkStateWitness {c : RawKoszulComparison S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = c.hom.state)
-    (hw : checkStateWitness θ P fuel cert (.comparison c) = true) :
+    (hw : checkStateWitness θ P cert (.comparison c) = true) :
     ¬IsViolated Y ∧ (𝕋).HasKoszulComparison S (KLRWCat.of θ Y)
       {p : Fin P.numStrands // (Y.strandSeq p).color = .black} := by
   rw [checkStateWitness, Bool.and_eq_true, Bool.not_eq_true'] at hw
@@ -263,7 +263,7 @@ contracting homotopy or from one modulo the dots), or a comparison with the Kosz
 black dots of `Y`, which is then not violated. -/
 theorem hasExactnessWitness_of_checkStateWitness {w : RawStateWitness S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = w.state)
-    (hw : checkStateWitness θ P fuel cert w = true) : HasExactnessWitness (𝕋) Y := by
+    (hw : checkStateWitness θ P cert w = true) : HasExactnessWitness (𝕋) Y := by
   cases w with
   | homotopy hom => exact .inl (hasContractingHomotopy_of_checkStateWitness hcert hY hw)
   | homotopyModDots hom b =>
@@ -278,7 +278,7 @@ generated by `e_X` in `A / A f A`, that is of the module `A e_X / A f A e_X`, wh
 violated idempotent. -/
 noncomputable def RawCertificate.projectiveResolution
     {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk
@@ -291,24 +291,24 @@ noncomputable def RawCertificate.projectiveResolution
 /-- The complex of the projective resolution of a certificate is its complex of projective left
 modules. -/
 lemma RawCertificate.projectiveResolution_complex {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) :
     (cert.projectiveResolution hcert hdz hex).complex = leftChainComplex (𝕋) :=
   rfl
 
 /-- The object of the first summand of a checked certificate is the object `X` with its state. -/
 lemma RawCertificate.toKLRWObject_obj_zero_eq {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true) {X : KLRWObject P}
+    (hdz : checkDegreeZero θ P cert facs = true) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject = X :=
   KLRWObject.toList_injective
-    ((cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert _).trans hX.symm)
+    ((cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert _).trans hX.symm)
 
 /-- **The projective resolution of a certificate, at a given object.** The resolution
 `RawCertificate.projectiveResolution`, for an object `X` with the state of the first summand:
 a projective resolution of the left ideal generated by `e_X` in `A / A f A`. -/
 noncomputable def RawCertificate.projectiveResolutionAt {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
@@ -320,7 +320,7 @@ noncomputable def RawCertificate.projectiveResolutionAt {facs : List (RawElt S V
 /-- The complex of `RawCertificate.projectiveResolutionAt` is the complex of projective left
 modules of the certificate. -/
 lemma RawCertificate.projectiveResolutionAt_complex {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     (cert.projectiveResolutionAt hcert hdz hex hX).complex = leftChainComplex (𝕋) :=
@@ -334,7 +334,7 @@ generated by `e_X` in `A / A f A`, for an object `X` with the state of the first
 the violated idempotent `f`. (The type `ProjectiveResolution M` alone would say little: every
 module has a projective resolution.) -/
 theorem RawCertificate.exists_projectiveResolution {facs : List (RawElt S V numRed)}
-    (hdz : checkDegreeZero θ P fuel cert facs = true)
+    (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
@@ -349,7 +349,7 @@ in the ring `A / A f A`, as an `A`-module by restriction of scalars along `A →
 (`Ideal.Quotient.spanRestrictScalarsIso`). This is the form in which the cup module is defined
 on the branch `L_lambda` (`KLRW.cupModuleCat`). -/
 theorem RawCertificate.exists_projectiveResolution_restrictScalars
-    {facs : List (RawElt S V numRed)} (hdz : checkDegreeZero θ P fuel cert facs = true)
+    {facs : List (RawElt S V numRed)} (hdz : checkDegreeZero θ P cert facs = true)
     (hex : ∀ Y : KLRWObject P, IsExactAt (𝕋) Y) {X : KLRWObject P}
     (hX : X.toList = (cert.summands[0]'(length_pos_of_checkDegreeZero hdz)).state) :
     ∃ R : ProjectiveResolution ((ModuleCat.restrictScalars

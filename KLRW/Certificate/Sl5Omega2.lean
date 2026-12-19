@@ -20,8 +20,8 @@ over `ℤ` with all parameters equal to `1`.
 
 The command `klrw_certificate` (`KLRW/Certificate/Command.lean`) reads the certificate `cert`
 from the export `data/kosz26_A4_w2.json` of `klrw_project`: a complex of 692 summands with
-4847 components of the differential. It is too large for the kernel, so the command evaluates
-`KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
+4847 components of the differential. The kernel does not evaluate straightening, so the command
+evaluates `KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
 **`cert_summands_length` and `check_cert` each depend on an axiom that `native_decide` adds**,
 that is, on the correctness of the Lean compiler. So do the chain complex `complex` over `ℤ`
 and `complexOver S` over every commutative ring `S`.
@@ -53,6 +53,6 @@ equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. 
 noncomputable def complexOver (S : Type*) [CommRing S] :
     ChainComplex (Idempotents.Karoubi
       (Mat_ (KLRWCat ((θ₁).map (Int.castRingHom S)) structureA4))) ℕ :=
-  cert.toChainComplexOver θ₁ structureA4 fuel (Int.castRingHom S) check_cert
+  cert.toChainComplexOver θ₁ structureA4 (Int.castRingHom S) check_cert
 
 end KLRW.Certificate.Sl5Omega2

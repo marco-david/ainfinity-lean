@@ -124,9 +124,9 @@ variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] 
 
 /-- Whether every coefficient of the raw element of the Koszul complex straightens to zero, as
 an element of the KLRW algebra with straight strands at the state `st`. -/
-def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (st : List (StrandData V numRed)) (x : RawKoszulVec S) : Bool :=
-  (x.map (·.1)).dedup.all fun J => (normalize θ P fuel ((x.component J).toElt st)).isZero
+  (x.map (·.1)).dedup.all fun J => (normalize θ P ((x.component J).toElt st)).isZero
 
 end RawKoszulVec
 
@@ -172,13 +172,13 @@ def toStateHomotopy (c : RawKoszulComparison S V numRed) : RawStateHomotopy S V 
     { e with defect := c.applyLift (c.projAt e.src e.word) }
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- Whether `g` is a chain map at $e_J$: the differential of the family $g(e_J)$ is
 $\sum_{i ∈ J} ± g(e_{J ∖ \{i\}})\, y_i$. -/
 def checkLift (cert : RawCertificate S V numRed) (c : RawKoszulComparison S V numRed)
     (J : List ℕ) : Bool :=
-  RawVec.isZero θ P fuel ((RawVec.applyD cert (c.liftAt J)).sub
+  RawVec.isZero θ P ((RawVec.applyD cert (c.liftAt J)).sub
     (J.flatMap fun i => RawVec.precomp
       [(RawKoszulVec.koszulSign i (J.erase i), ⟨c.hom.state, [.dot i]⟩)] (c.liftAt (J.erase i))))
 
@@ -189,25 +189,25 @@ def checkProj (c : RawKoszulComparison S V numRed) (hdeg : ℕ)
     (e : RawHomotopyEntry S V numRed) : Bool :=
   let x := c.projAt e.src e.word
   x.isValid c.hom.state && (x.all fun t => t.1.length = hdeg) &&
-    RawKoszulVec.isZero θ P fuel c.hom.state (x.applyD.sub (c.applyProj e.boundary))
+    RawKoszulVec.isZero θ P c.hom.state (x.applyD.sub (c.applyProj e.boundary))
 
 end RawKoszulComparison
 
 variable [CommRing S] [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
   [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The check of a comparison with the Koszul complex at a state: the maps `g` and `p` are chain
 maps, and `D h + h D + g p = G` on the basis elements without dots. -/
 def checkKoszulComparison (cert : RawCertificate S V numRed)
     (c : RawKoszulComparison S V numRed) : Bool :=
-  checkStateHomotopy θ P fuel cert c.toStateHomotopy &&
-    ((blackPositions c.hom.state).sublists.all fun J => c.checkLift θ P fuel cert J) &&
+  checkStateHomotopy θ P cert c.toStateHomotopy &&
+    ((blackPositions c.hom.state).sublists.all fun J => c.checkLift θ P cert J) &&
     (List.range cert.summands.length).all fun a =>
       match cert.summands[a]? with
       | some s => (basisWords s.state c.hom.state).all fun v =>
           match c.hom.entry? a v with
-          | some e => c.checkProj θ P fuel s.hdeg e
+          | some e => c.checkProj θ P s.hdeg e
           | none => false
       | none => false
 

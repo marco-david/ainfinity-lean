@@ -50,7 +50,7 @@ open CategoryTheory IdempotentSumComplex KLRW.Straightening MvPolynomial
 
 variable {S V : Type*} {numRed : ℕ} [CommRing S] [DecidableEq V] [Fintype V]
   {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 /-! ## Reading off the check -/
@@ -83,48 +83,48 @@ lemma RawKoszulComparison.toStateHomotopy_defect {a : ℕ} {v : List ℕ}
 
 omit [Fintype V] in
 lemma RawKoszulComparison.checkProj_spec {hdeg : ℕ} {e : RawHomotopyEntry S V numRed}
-    (h : c.checkProj θ P fuel hdeg e = true) :
+    (h : c.checkProj θ P hdeg e = true) :
     (c.projAt e.src e.word).isValid c.hom.state = true ∧
       (∀ t ∈ c.projAt e.src e.word, t.1.length = hdeg) ∧
-      RawKoszulVec.isZero θ P fuel c.hom.state
+      RawKoszulVec.isZero θ P c.hom.state
         (((c.projAt e.src e.word).applyD).sub (c.applyProj e.boundary)) = true := by
   simp only [RawKoszulComparison.checkProj, Bool.and_eq_true, List.all_eq_true,
     decide_eq_true_eq] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
 lemma checkStateHomotopy_of_checkKoszulComparison
-    (hc : checkKoszulComparison θ P fuel cert c = true) :
-    checkStateHomotopy θ P fuel cert c.toStateHomotopy = true := by
+    (hc : checkKoszulComparison θ P cert c = true) :
+    checkStateHomotopy θ P cert c.toStateHomotopy = true := by
   simp only [checkKoszulComparison, Bool.and_eq_true] at hc
   exact hc.1.1
 
-lemma checkLift_of_checkKoszulComparison (hc : checkKoszulComparison θ P fuel cert c = true)
+lemma checkLift_of_checkKoszulComparison (hc : checkKoszulComparison θ P cert c = true)
     {J : List ℕ} (hJ : J ∈ (blackPositions c.hom.state).sublists) :
-    c.checkLift θ P fuel cert J = true := by
+    c.checkLift θ P cert J = true := by
   simp only [checkKoszulComparison, Bool.and_eq_true, List.all_eq_true] at hc
   exact hc.1.2 J hJ
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {hcert Y}
 
 /-- A checked comparison has an entry, which passes `checkProj`, for every basis element without
 dots. -/
 lemma exists_checkProj (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
+    (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∃ e, c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e ∧
-      c.checkProj θ P fuel cert.summands[Fin.val (n := cert.summands.length) a].hdeg e = true := by
+      c.checkProj θ P cert.summands[Fin.val (n := cert.summands.length) a].hdeg e = true := by
   simp only [checkKoszulComparison, Bool.and_eq_true] at hc
-  exact exists_entry_of_all_basisWords (test := fun s e => c.checkProj θ P fuel s.hdeg e) hY
+  exact exists_entry_of_all_basisWords (test := fun s e => c.checkProj θ P s.hdeg e) hY
     hc.2 a i
 
 /-- The image under `p` of a basis element without dots is valid. -/
 lemma isValid_projAt (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
+    (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     (c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))).isValid Y.toList =
       true := by
@@ -136,7 +136,7 @@ lemma isValid_projAt (hY : Y.toList = c.hom.state)
 /-- The image under `p` of a basis element without dots at the summand `a` is a combination of
 the $e_J$ with `|J|` the degree of `a`. -/
 lemma length_of_mem_projAt (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
+    (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∀ t ∈ c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)),
       t.1.length = (𝕋).deg a := by
@@ -151,10 +151,10 @@ end Check
 
 section Maps
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The black positions of the object `Y`. -/
 local notation "𝔹" =>
@@ -246,10 +246,10 @@ end Maps
 
 section Identities
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The black positions of the object `Y`. -/
 local notation "𝔹" =>
@@ -260,7 +260,7 @@ variable {hcert Y} {c : RawKoszulComparison S V numRed}
 /-- **The defects are `g ∘ p`.** The defects of the homotopy of a checked comparison are the
 composite of `p` and `g`. -/
 theorem dotsExtension_defect_eq (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) :
+    (hc : checkKoszulComparison θ P cert c = true) :
     dotsExtension hcert Y c.toStateHomotopy.defect =
       koszulLift hcert Y c ∘ₗ koszulProj hcert Y c := by
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
@@ -287,7 +287,7 @@ lemma RawVec.toHomFrom_precomp_dot {st : List (StrandData V numRed)} (hY : Y.toL
 
 /-- The check of `g` at $e_F$: the differential of `g (e_F)`. -/
 lemma homD_toHomFrom_liftAt (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (F : Finset 𝔹) :
+    (hc : checkKoszulComparison θ P cert c = true) (F : Finset 𝔹) :
     (𝕋).homD S _ (RawVec.toHomFrom hcert Y (c.liftAt (positionsOf F))) =
       ∑ q ∈ F, MvPolynomial.koszulSign q (F.erase q) •
         dotPolyAct θ Y 𝕋 (X q) (RawVec.toHomFrom hcert Y (c.liftAt (positionsOf (F.erase q)))) := by
@@ -303,7 +303,7 @@ lemma homD_toHomFrom_liftAt (hY : Y.toList = c.hom.state)
 
 /-- **`g` is a chain map.** -/
 theorem homD_koszulLift (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (x : Finset 𝔹 → MvPolynomial 𝔹 S) :
+    (hc : checkKoszulComparison θ P cert c = true) (x : Finset 𝔹 → MvPolynomial 𝔹 S) :
     (𝕋).homD S _ (koszulLift hcert Y c x) = koszulLift hcert Y c (koszulD x) := by
   suffices key : (𝕋).homD S _ ∘ₗ koszulLift hcert Y c =
       koszulLift hcert Y c ∘ₗ koszulD.restrictScalars S from LinearMap.congr_fun key x
@@ -352,7 +352,7 @@ lemma koszulProj_toHomFrom_boundaryVec (hY : Y.toList = c.hom.state)
 include hcert in
 /-- `applyProj` of a checked boundary is valid. -/
 lemma isValid_applyProj (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) {bd : List (RawBoundaryTerm S)}
+    (hc : checkKoszulComparison θ P cert c = true) {bd : List (RawBoundaryTerm S)}
     (hbd : ∀ t ∈ bd, checkBoundaryTerm cert c.hom.state t = true) :
     (c.applyProj bd).isValid Y.toList = true := by
   rw [RawKoszulVec.isValid_iff]
@@ -368,7 +368,7 @@ lemma isValid_applyProj (hY : Y.toList = c.hom.state)
 /-- The entry of a basis element without dots in a checked comparison has a checked boundary,
 which is the differential of the basis element. -/
 lemma homD_homBasis_of_checkKoszulComparison (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) {a : (𝕋).ι}
+    (hc : checkKoszulComparison θ P cert c = true) {a : (𝕋).ι}
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
     {e : RawHomotopyEntry S V numRed}
     (he : c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e) :
@@ -387,7 +387,7 @@ lemma homD_homBasis_of_checkKoszulComparison (hY : Y.toList = c.hom.state)
 
 /-- `p` commutes with the differentials on a basis element without dots, by the check of `p`. -/
 lemma koszulProj_homD_homBasis_of_eq_zero (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (a : (𝕋).ι)
+    (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) (hi : i.1.1 = 0) :
     koszulProj hcert Y c ((𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩)) =
       koszulD (koszulProj hcert Y c (homBasis Y (𝕋) ⟨a, i⟩)) := by
@@ -408,10 +408,10 @@ end Identities
 
 section Soundness
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The black positions of the object `Y`. -/
 local notation "𝔹" =>
@@ -421,7 +421,7 @@ variable {hcert Y} {c : RawKoszulComparison S V numRed}
 
 /-- **`p` is a chain map.** -/
 theorem koszulProj_homD (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
+    (hc : checkKoszulComparison θ P cert c = true) (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
     koszulProj hcert Y c ((𝕋).homD S _ z) = koszulD (koszulProj hcert Y c z) := by
   suffices key : koszulProj hcert Y c ∘ₗ (𝕋).homD S _ =
       koszulD.restrictScalars S ∘ₗ koszulProj hcert Y c from LinearMap.congr_fun key z
@@ -446,7 +446,7 @@ lemma homRestrict_homBasis (n : ℕ) (a : (𝕋).ι) (i : normalIndexSet ((𝕋)
 
 /-- `p` maps the degree `n` to the sets with `n` elements. -/
 lemma koszulProj_homRestrict_apply (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) {n : ℕ} {F : Finset 𝔹} (hF : F.card ≠ n)
+    (hc : checkKoszulComparison θ P cert c = true) {n : ℕ} {F : Finset 𝔹} (hF : F.card ≠ n)
     (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
     koszulProj hcert Y c ((𝕋).homRestrict S _ n z) F = 0 := by
   suffices key : LinearMap.proj F ∘ₗ koszulProj hcert Y c ∘ₗ (𝕋).homRestrict S _ n = 0 from
@@ -466,10 +466,10 @@ complex of the morphisms from `Y` into the complex of the certificate has a comp
 Koszul complex of the black dots of `Y`: the maps `h`, `g` and `p` of the comparison. Hence it
 is exact in positive degrees
 (`CategoryTheory.IdempotentSumComplex.HasKoszulComparison.isExactInDegree_succ`). -/
-theorem hasKoszulComparison_of_checkKoszulComparison (hcert : cert.check θ P fuel = true)
+theorem hasKoszulComparison_of_checkKoszulComparison (hcert : cert.check θ P = true)
     {c : RawKoszulComparison S V numRed} {Y : KLRWObject P} (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P fuel cert c = true) :
-    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasKoszulComparison S (KLRWCat.of θ Y)
+    (hc : checkKoszulComparison θ P cert c = true) :
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasKoszulComparison S (KLRWCat.of θ Y)
       {p : Fin P.numStrands // (Y.strandSeq p).color = .black} :=
   ⟨dotsExtension hcert Y c.toStateHomotopy.image, koszulLift hcert Y c, koszulProj hcert Y c,
     fun z => by

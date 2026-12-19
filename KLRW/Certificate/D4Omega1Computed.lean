@@ -28,7 +28,7 @@ of the form `A g` for the idempotent `g` of one and of two pairs of neighbouring
 same colour.
 
 The command `klrw_certificate` (`KLRW/Certificate/Command.lean`) reads the certificate `cert`
-from the file. It is too large for the kernel, so the command evaluates
+from the file. The kernel does not evaluate straightening, so the command evaluates
 `KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
 **`cert_summands_length` and `check_cert` each depend on an axiom that `native_decide` adds**,
 that is, on the correctness of the Lean compiler. So do the chain complex `complex` over `ℤ`
@@ -69,6 +69,6 @@ equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. 
 noncomputable def complexOver (S : Type*) [CommRing S] :
     ChainComplex (Idempotents.Karoubi
       (Mat_ (KLRWCat ((θ₁).map (Int.castRingHom S)) structureD4))) ℕ :=
-  cert.toChainComplexOver θ₁ structureD4 fuel (Int.castRingHom S) check_cert
+  cert.toChainComplexOver θ₁ structureD4 (Int.castRingHom S) check_cert
 
 end KLRW.Certificate.D4Omega1Computed

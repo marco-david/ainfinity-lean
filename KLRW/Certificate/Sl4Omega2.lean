@@ -8,6 +8,9 @@ module
 public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.TypeA
 public import KLRW.Certificate.Sl4Omega2Data
+meta import KLRW.Certificate.Command
+meta import KLRW.Certificate.TypeA
+meta import KLRW.Certificate.Sl4Omega2Data
 
 /-! # A certificate for `sl₄`, weight `ω₂`
 
@@ -17,8 +20,10 @@ strands, both labeled by the fundamental weight `ω₂`, over `ℤ` with all par
 
 The certificate `cert` (from `KLRW.Certificate.Sl4Omega2Data`) is a complex of 100 summands with
 432 components of the differential. The theorems below check it with
-`KLRW.Certificate.RawCertificate.check`, evaluated by the Lean kernel (`decide +kernel`), so they
-depend on no axiom beyond the three standard ones. The result is the chain complex `complex` of
+`KLRW.Certificate.RawCertificate.check`, evaluated in compiled code (`native_decide`): the kernel
+cannot evaluate the straightening, which is defined by well-founded recursion. So `check_cert`,
+`complex`, `complexOver` and `checkRow_certDoubled` depend on an axiom that `native_decide` adds,
+that is, on the correctness of the Lean compiler. The result is the chain complex `complex` of
 formal direct summands of the KLRW category over `ℤ`, and `complexOver S` over every commutative
 ring `S`.
 
@@ -46,135 +51,31 @@ local notation "θ₁" => KLRWParams.one ℤ (pathGraph 3)
 def cert : RawCertificate ℤ (Fin 3) 2 :=
   RawCertificate.ofCompact id summandData componentData
 
-/-- The fuel for each straightening (far more than needed: the longest straightening of `d ≫ d`
-here takes 180 steps). -/
-def fuel : ℕ := 100000
-
-/-! ## The certificate passes the check
-
-Each theorem is a separate kernel evaluation (`decide +kernel`), so that no single evaluation
-needs much memory. -/
+/-! ## The certificate passes the check -/
 
 /-- The certificate has 100 summands. -/
 theorem cert_summands_length : cert.summands.length = 100 := by decide +kernel
 
-/-- Every summand is valid: its state is an object and its idempotent is idempotent. -/
-theorem checkSummands_cert : checkSummands θ₁ structureA3 fuel cert = true := by
-  decide +kernel
-
-/-- Every component is a homogeneous morphism between its summands, in the right degrees. -/
-theorem checkComponents_cert : checkComponents θ₁ structureA3 fuel cert = true := by
-  decide +kernel
-
-/-- Rows `0` to `4` of `d ≫ d = 0`. -/
-theorem checkRows_cert_0 : checkRows θ₁ structureA3 fuel cert 0 5 = true := by
-  decide +kernel
-
-/-- Rows `5` to `9` of `d ≫ d = 0`. -/
-theorem checkRows_cert_5 : checkRows θ₁ structureA3 fuel cert 5 5 = true := by
-  decide +kernel
-
-/-- Rows `10` to `14` of `d ≫ d = 0`. -/
-theorem checkRows_cert_10 : checkRows θ₁ structureA3 fuel cert 10 5 = true := by
-  decide +kernel
-
-/-- Rows `15` to `19` of `d ≫ d = 0`. -/
-theorem checkRows_cert_15 : checkRows θ₁ structureA3 fuel cert 15 5 = true := by
-  decide +kernel
-
-/-- Rows `20` to `24` of `d ≫ d = 0`. -/
-theorem checkRows_cert_20 : checkRows θ₁ structureA3 fuel cert 20 5 = true := by
-  decide +kernel
-
-/-- Rows `25` to `29` of `d ≫ d = 0`. -/
-theorem checkRows_cert_25 : checkRows θ₁ structureA3 fuel cert 25 5 = true := by
-  decide +kernel
-
-/-- Rows `30` to `34` of `d ≫ d = 0`. -/
-theorem checkRows_cert_30 : checkRows θ₁ structureA3 fuel cert 30 5 = true := by
-  decide +kernel
-
-/-- Rows `35` to `39` of `d ≫ d = 0`. -/
-theorem checkRows_cert_35 : checkRows θ₁ structureA3 fuel cert 35 5 = true := by
-  decide +kernel
-
-/-- Rows `40` to `44` of `d ≫ d = 0`. -/
-theorem checkRows_cert_40 : checkRows θ₁ structureA3 fuel cert 40 5 = true := by
-  decide +kernel
-
-/-- Rows `45` to `49` of `d ≫ d = 0`. -/
-theorem checkRows_cert_45 : checkRows θ₁ structureA3 fuel cert 45 5 = true := by
-  decide +kernel
-
-/-- Rows `50` to `54` of `d ≫ d = 0`. -/
-theorem checkRows_cert_50 : checkRows θ₁ structureA3 fuel cert 50 5 = true := by
-  decide +kernel
-
-/-- Rows `55` to `59` of `d ≫ d = 0`. -/
-theorem checkRows_cert_55 : checkRows θ₁ structureA3 fuel cert 55 5 = true := by
-  decide +kernel
-
-/-- Rows `60` to `64` of `d ≫ d = 0`. -/
-theorem checkRows_cert_60 : checkRows θ₁ structureA3 fuel cert 60 5 = true := by
-  decide +kernel
-
-/-- Rows `65` to `69` of `d ≫ d = 0`. -/
-theorem checkRows_cert_65 : checkRows θ₁ structureA3 fuel cert 65 5 = true := by
-  decide +kernel
-
-/-- Rows `70` to `74` of `d ≫ d = 0`. -/
-theorem checkRows_cert_70 : checkRows θ₁ structureA3 fuel cert 70 5 = true := by
-  decide +kernel
-
-/-- Rows `75` to `79` of `d ≫ d = 0`. -/
-theorem checkRows_cert_75 : checkRows θ₁ structureA3 fuel cert 75 5 = true := by
-  decide +kernel
-
-/-- Rows `80` to `84` of `d ≫ d = 0`. -/
-theorem checkRows_cert_80 : checkRows θ₁ structureA3 fuel cert 80 5 = true := by
-  decide +kernel
-
-/-- Rows `85` to `89` of `d ≫ d = 0`. -/
-theorem checkRows_cert_85 : checkRows θ₁ structureA3 fuel cert 85 5 = true := by
-  decide +kernel
-
-/-- Rows `90` to `94` of `d ≫ d = 0`. -/
-theorem checkRows_cert_90 : checkRows θ₁ structureA3 fuel cert 90 5 = true := by
-  decide +kernel
-
-/-- Rows `95` to `99` of `d ≫ d = 0`. -/
-theorem checkRows_cert_95 : checkRows θ₁ structureA3 fuel cert 95 5 = true := by
-  decide +kernel
-
-/-- All rows of `d ≫ d = 0`. -/
-theorem checkRows_cert : checkRows θ₁ structureA3 fuel cert 0 100 = true := by
-  simp only [show (100 : ℕ) = 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 + 5 +
-    5 + 5 + 5 from rfl, checkRows_add]
-  simp only [Nat.reduceAdd, checkRows_cert_0, checkRows_cert_5, checkRows_cert_10,
-    checkRows_cert_15, checkRows_cert_20, checkRows_cert_25, checkRows_cert_30, checkRows_cert_35,
-    checkRows_cert_40, checkRows_cert_45, checkRows_cert_50, checkRows_cert_55, checkRows_cert_60,
-    checkRows_cert_65, checkRows_cert_70, checkRows_cert_75, checkRows_cert_80, checkRows_cert_85,
-    checkRows_cert_90, checkRows_cert_95, Bool.and_self]
-
-/-- The certificate passes the check. -/
-theorem check_cert : cert.check θ₁ structureA3 fuel = true := by
-  rw [RawCertificate.check, checkSummands_cert, checkComponents_cert, cert_summands_length,
-    checkRows_cert, Bool.and_self, Bool.and_self]
+/-- The certificate passes the check. This is a compiled evaluation: it depends on an axiom that
+`native_decide` adds for it. -/
+theorem check_cert : cert.check θ₁ structureA3 = true := by
+  native_decide
 
 /-! ## The complex -/
 
 /-- The complex of the certificate as a chain complex of formal direct summands of the KLRW
-category over `ℤ`. -/
+category over `ℤ`. It depends on the `native_decide` axiom of `check_cert`. -/
 noncomputable def complex :
     ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ₁ structureA3))) ℕ :=
-  cert.toChainComplexOfCheck θ₁ structureA3 fuel check_cert
+  cert.toChainComplexOfCheck θ₁ structureA3 check_cert
 
 /-- The complex of the certificate over an arbitrary commutative ring `S`, with all parameters
-equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. -/
+equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. It depends on the
+`native_decide` axiom of `check_cert`. -/
 noncomputable def complexOver (S : Type*) [CommRing S] :
     ChainComplex (Idempotents.Karoubi
       (Mat_ (KLRWCat ((θ₁).map (Int.castRingHom S)) structureA3))) ℕ :=
-  cert.toChainComplexOver θ₁ structureA3 fuel (Int.castRingHom S) check_cert
+  cert.toChainComplexOver θ₁ structureA3 (Int.castRingHom S) check_cert
 
 /-! ## Negative control -/
 
@@ -185,8 +86,9 @@ def certDoubled : RawCertificate ℤ (Fin 3) 2 :=
     components := cert.components.map fun x =>
       if x.src = 46 ∧ x.tgt = 30 then { x with elt := x.elt.smul 2 } else x }
 
-/-- The check of row `46` fails on `certDoubled`. -/
-theorem checkRow_certDoubled : checkRow θ₁ structureA3 fuel certDoubled 46 = false := by
-  decide +kernel
+/-- The check of row `46` fails on `certDoubled`. This is a compiled evaluation: it depends on an
+axiom that `native_decide` adds for it. -/
+theorem checkRow_certDoubled : checkRow θ₁ structureA3 certDoubled 46 = false := by
+  native_decide
 
 end KLRW.Certificate.Sl4Omega2

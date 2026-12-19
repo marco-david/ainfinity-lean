@@ -28,10 +28,10 @@ vertices is `Fin n` throughout.
   states in which every colour occurs at most twice, and otherwise a general method for the
   cup states of minuscule weights, which is slow). It declares nothing.
 * `klrw_certificate "export.json" for P with θ` reads the complex. It defines `cert` and proves
-  `check_cert : cert.check θ P fuel = true`.
+  `check_cert : cert.check θ P = true`.
 
 The other commands take such a proof `hc`, and read the certificate, the parameters, the
-structure and the fuel from its type.
+and the structure from its type.
 
 * `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs a
   solver if the directory `Dir` has no data yet (the solver of family witnesses, or with
@@ -108,7 +108,7 @@ namespace KLRW.Certificate
 
 open Lean Elab Command Meta KLRW.Straightening CategoryTheory
 
-/-- The parts of the type `cert.check θ P fuel = true` of a proof, as syntax for the
+/-- The parts of the type `cert.check θ P = true` of a proof, as syntax for the
 declarations that the commands generate. -/
 structure CheckSyntax where
   /-- The coefficient ring. -/
@@ -121,8 +121,6 @@ structure CheckSyntax where
   params : Term
   /-- The KLRW structure `P`. -/
   struct : Term
-  /-- The fuel of the straightening. -/
-  fuel : Term
   /-- The certificate. -/
   cert : Term
   /-- Whether the kernel can evaluate the certificate: not if it is read from a file
@@ -163,16 +161,16 @@ def isKernelCertificate (cert : Expr) : MetaM Bool := do
   let some value := (← getConstInfo n).value? | return false
   return (value.find? (·.isConstOf ``certificateOfExport)).isNone
 
-/-- Read the parts of the type of a proof of `cert.check θ P fuel = true`. -/
+/-- Read the parts of the type of a proof of `cert.check θ P = true`. -/
 def CheckSyntax.ofProof (hc : Term) : TermElabM CheckSyntax := do
   let e ← Term.elabTerm hc none
   Term.synthesizeSyntheticMVarsNoPostponing
   let type ← instantiateMVars (← inferType e)
   let some (_, lhs, _) := type.eq? | throwError "{hc} does not prove an equation"
-  let (``RawCertificate.check, #[S, V, numRed, _, _, _, _, _, _, θ, P, fuel, cert]) :=
-    lhs.getAppFnArgs | throwError "{hc} does not prove `cert.check θ P fuel = true`"
+  let (``RawCertificate.check, #[S, V, numRed, _, _, _, _, _, _, θ, P, cert]) :=
+    lhs.getAppFnArgs | throwError "{hc} does not prove `cert.check θ P = true`"
   return ⟨← termOfExpr S, ← numVerticesOfType V, ← natOfExpr numRed, ← termOfExpr θ,
-    ← termOfExpr P, ← termOfExpr fuel, ← termOfExpr cert, ← isKernelCertificate cert⟩
+    ← termOfExpr P, ← termOfExpr cert, ← isKernelCertificate cert⟩
 
 /-- The coefficient ring, the number `n` of vertices (the type of vertices is `Fin n`) and the
 number of red strands of parameters `θ : KLRWParams S Γ` and a structure
@@ -209,11 +207,11 @@ for the KLRW structure `P` and the parameters `θ`, and checks it. The type of v
 `Fin n`, and the coefficients of the export must lie in the ring of `θ`. It declares, in the
 current namespace:
 
-* `cert`: the certificate (`certificateOfExport`), and `fuel`, the fuel of the straightening;
+* `cert`: the certificate (`certificateOfExport`);
 * `cert_summands_length`: the certificate has as many summands as the file. An export that
   cannot be read gives the empty certificate, which passes the check, so this theorem is what
   shows that the export was read;
-* `check_cert : cert.check θ P fuel = true`;
+* `check_cert : cert.check θ P = true`;
 * `complex`: the chain complex of formal direct summands of the KLRW category.
 
 The export gives the parameters of each term as a monomial, which is not read: the certificate
@@ -229,15 +227,11 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
   let n := Syntax.mkNatLit numVertices
   let numRed := Syntax.mkNatLit numRed
   let cert := mkIdent `cert
-  let fuel := mkIdent `fuel
   let check := mkIdent `check_cert
   elabCommand (← `(
     /-- The certificate: the complex of the export of `klrw_project`. -/
     def $cert : RawCertificate $ring (Fin $n) $numRed :=
       certificateOfExport (finOfNat? $n) (include_str $file)
-
-    /-- The fuel for each straightening. -/
-    def $fuel : ℕ := 100000
 
     /-- The certificate has as many summands as the export, so the export was read. This is a
     compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
@@ -248,13 +242,13 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
     /-- The certificate passes the check: its summands are idempotents, its components are
     homogeneous morphisms between them, and the differential squares to zero. This is a
     compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
-    theorem $check : RawCertificate.check $θ $P $fuel $cert = true := by native_decide
+    theorem $check : RawCertificate.check $θ $P $cert = true := by native_decide
 
     /-- The complex of the certificate as a chain complex of formal direct summands of the KLRW
     category. It depends on the `native_decide` axiom of `check_cert`. -/
     noncomputable def $(mkIdent `complex) :
         ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat $θ $P))) ℕ :=
-      RawCertificate.toChainComplexOfCheck $θ $P $fuel $cert $check))
+      RawCertificate.toChainComplexOfCheck $θ $P $cert $check))
 
 /-- The states of the witnesses of a JSON file of witnesses (`KLRW/Certificate/Json.lean`), as
 lists of integers, in the order of the file: the states of all witnesses, and the states of the
@@ -283,7 +277,7 @@ def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Ter
 
 /-- `klrw_witnesses "states.json" for hc` reads the witnesses of exactness of the JSON file
 `states.json`, next to the Lean file, for the certificate of the proof
-`hc : cert.check θ P fuel = true`. It declares, in the current namespace:
+`hc : cert.check θ P = true`. It declares, in the current namespace:
 
 * `witnesses`: the witnesses of the file;
 * `states`, `acyclic`: the states of the witnesses, and the states of those that are
@@ -326,7 +320,7 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
 
 /-- `klrw_families "families.json" for hc` reads the family witnesses of the JSON file
 `families.json`, next to the Lean file, for the certificate of the proof
-`hc : cert.check θ P fuel = true`: each is one contracting homotopy for all states that have
+`hc : cert.check θ P = true`: each is one contracting homotopy for all states that have
 the same strands in each block of positions (`KLRW/Certificate/Family.lean`). It declares, in
 the current namespace:
 
@@ -369,7 +363,7 @@ elab "klrw_families " file:str " for " hc:term : command => do
 check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
 def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident)
     (reductionFile factorizationFile : StrLit) : CommandElabM Command := do
-  let (ring, θ, P, fuel, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.fuel, ctx.cert)
+  let (ring, θ, P, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.cert)
   let n := Syntax.mkNatLit ctx.numVertices
   let numRed := Syntax.mkNatLit ctx.numRed
   let field (c : Ident) (x : Name) : Ident := mkIdentFrom c (c.getId ++ x)
@@ -400,7 +394,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     /-- The certificate passes `checkDegreeZero`. This is a compiled evaluation: it depends on
     an axiom that `native_decide` adds for it. -/
     theorem $(mkIdent `checkDegreeZero_cert) :
-        checkDegreeZero $θ $P $fuel $cert $factorizations = true := by
+        checkDegreeZero $θ $P $cert $factorizations = true := by
       native_decide
 
     /-- The reductions of the other states to the base states, read from the data file. -/
@@ -430,7 +424,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     states. This is a compiled evaluation: it depends on an axiom that `native_decide` adds for
     it. -/
     theorem $checkChain :
-        checkStateReductionChain $θ $P $fuel (Std.HashSet.ofList $acyclicBaseStates)
+        checkStateReductionChain $θ $P (Std.HashSet.ofList $acyclicBaseStates)
           (Std.HashSet.ofList $baseStates) $reductions = true := by
       native_decide
 
@@ -445,7 +439,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     `native_decide` axioms: those of the witnesses, of the chain of reductions and of the test
     that all states are covered. -/
     theorem $(mkIdent `isExactAt_cert) (Y : KLRWObject $P) :
-        IsExactAt (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc) Y :=
+        IsExactAt (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc) Y :=
       RawCertificate.isExactAt_of_checkStateReductions $hasWitnesses $checkChain $isValid
         $covers Y
 
@@ -455,7 +449,7 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     `native_decide` axioms of `isExactAt_cert`. -/
     theorem $(mkIdent `isExactAt_cert_baseChange) {T : Type*} [CommRing T] (f : $ring →+* T)
         (Y : KLRWObject $P) :
-        IsExactAt ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc).map
+        IsExactAt ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc).map
           (KLRWCat.baseChange f $θ)) Y :=
       RawCertificate.isExactAt_map_of_checkStateReductions f $hasWitnesses $checkChain
         $isValid $covers Y)
@@ -486,7 +480,7 @@ def resolutionFirstSummand (ctx : CheckSyntax) : CommandElabM Command := do
 /-- The last declarations of `klrw_resolution`: the projective resolution, and the theorem that
 the complex of the certificate is a projective resolution. -/
 def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
-  let (θ, P, fuel, cert, ring) := (ctx.params, ctx.struct, ctx.fuel, ctx.cert, ctx.ring)
+  let (θ, P, cert, ring) := (ctx.params, ctx.struct, ctx.cert, ctx.ring)
   let checkDegreeZero := mkIdent `checkDegreeZero_cert
   let isExactAt := mkIdent `isExactAt_cert
   let resolution := mkIdent `projectiveResolution
@@ -495,7 +489,7 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
     {(Submodule.Quotient.mk (idemMorph $θ $(mkIdent `cupObject)) :
       KLRWAlg $θ $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ:term $P:term}).asIdeal)}))
   let leftComplex ←
-    `(leftChainComplex (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc))
+    `(leftChainComplex (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc))
   `(
     /-- A projective resolution of the left ideal generated by `e_X` in `A / A f A`, for the
     object `X = cupObject` and the violated idempotent `f`, whose complex is the complex of
@@ -538,13 +532,13 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
                 KLRWAlg (KLRWParams.map f $θ) $P ⧸ (TwoSidedIdeal.span
                   {violatedIdem (KLRWParams.map f $θ) $P:term}).asIdeal)})),
           R.complex = leftChainComplex
-            ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $fuel $cert $hc).map
+            ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc).map
               (KLRWCat.baseChange f $θ)) :=
       RawCertificate.exists_projectiveResolution_baseChange f $hc $checkDegreeZero
         ($(mkIdent `isExactAt_cert_baseChange) f) $(mkIdent `cupObject_toList))
 
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
-shows that the complex of the certificate of the proof `hc : cert.check θ P fuel = true` is a
+shows that the complex of the certificate of the proof `hc : cert.check θ P = true` is a
 projective resolution. Here `st` is the state of the first summand of the certificate, the `Mᵢ`
 are the namespaces of uses of `klrw_witnesses` or `klrw_families`, and the two JSON files, next
 to the Lean file,
@@ -755,7 +749,7 @@ def resolveAsModules (hc st : Term) (source : Option StrLit) (srcDir path : Syst
     lake -f lakefile.compiled.toml build {main}.Resolution"
 
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
-certificate of the proof `hc : cert.check θ P fuel = true` is a projective resolution, where
+certificate of the proof `hc : cert.check θ P = true` is a projective resolution, where
 `st` is the state of its first summand, from the data of the directory `Dir`, next to the Lean
 file.
 

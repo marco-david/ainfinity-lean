@@ -55,7 +55,7 @@ open CategoryTheory IdempotentSumComplex KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
   [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 /-! ## Blocks and shuffles -/
@@ -174,14 +174,14 @@ section Interp
 
 /-- The summands of the complex of a checked certificate have decidable equality: they are the
 indices of the summands of the certificate. -/
-instance (hcert : cert.check θ P fuel = true) :
-    DecidableEq (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).ι :=
+instance (hcert : cert.check θ P = true) :
+    DecidableEq (cert.toIdempotentSumComplexOfCheck θ P hcert).ι :=
   inferInstanceAs (DecidableEq (Fin cert.summands.length))
 
-variable {hcert : cert.check θ P fuel = true}
+variable {hcert : cert.check θ P = true}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- Composing a raw family after a raw element `u` from `Z` to `Z'` is precomposition with the
 morphism given by `u`. -/
@@ -254,10 +254,10 @@ end Ext
 
 section Check
 
-variable {hcert : cert.check θ P fuel = true}
+variable {hcert : cert.check θ P = true}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {blocks : List ℕ}
 
@@ -333,7 +333,7 @@ theorem exists_of_checkFamilyTerm {Z : KLRWObject P} {t : RawFamilyTerm S}
     fun k hk => by have := (hbl k hk).1; omega with bl
   have hmid := RawFamilyTerm.midState_toList Z ⟨tgt, coeff, ds.map (·.val), bl.map (·.val),
     shuffle⟩ rfl
-  rw [hmid, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert ⟨tgt, htgt⟩] at hg
+  rw [hmid, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert ⟨tgt, htgt⟩] at hg
   obtain ⟨σ, hσ, rfl, hsrc⟩ := exists_shuffle_of_isGeneratorRaw hg
   exact ⟨⟨tgt, htgt⟩, σ, conormalMorph θ Z ds bl, rfl, hσ, rfl, by rw [hsrc, hmid],
     hsrc ▸ conormalMorph_mem_blockHom_of_blockOf Z ds fun k hk =>
@@ -358,7 +358,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
     {σ : Equiv.Perm (Fin P.numStrands)} {e : RawFamilyEntry S V numRed}
     (hsrc : e.src = Fin.val (n := cert.summands.length) a)
     (hword : e.word = (normalWord σ).map (·.val))
-    (he : checkFamilyEntry θ P fuel cert fam
+    (he : checkFamilyEntry θ P cert fam
       cert.summands[Fin.val (n := cert.summands.length) a].state e = true) :
     (∀ t ∈ e.boundary, checkFamilyTerm cert fam.blocks
       (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList t = true) ∧
@@ -374,7 +374,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
         ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
   have hst : endState cert.summands[Fin.val (n := cert.summands.length) a].state
       (e.word.map .cross) = (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList := by
-    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, hword,
+    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert, hword,
       endState_map_cross_toList]
   have hint := hword ▸ interp_shuffleWord (θ := θ) ((𝕋).obj a).toKLRWObject σ
   have hgen := RawVec.toHomFrom_singleton_eq_single (hcert := hcert) a
@@ -394,15 +394,15 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
 /-- A checked family witness has a checked entry for every generator found by the
 enumeration. -/
 theorem exists_checkFamilyEntry {fam : RawFamilyWitness S V numRed}
-    (hfam : checkFamilyWitness θ P fuel cert fam = true) (a : (𝕋).ι) {v : List ℕ}
+    (hfam : checkFamilyWitness θ P cert fam = true) (a : (𝕋).ι) {v : List ℕ}
     (hv : v ∈ fam.generators ((𝕋).obj a).toKLRWObject.toList) :
     ∃ e, fam.entry? (Fin.val (n := cert.summands.length) a) v = some e ∧
-      checkFamilyEntry θ P fuel cert fam
+      checkFamilyEntry θ P cert fam
         cert.summands[Fin.val (n := cert.summands.length) a].state e = true := by
   simp only [checkFamilyWitness, allAsync_eq_all, Bool.and_eq_true] at hfam
   have h1 := List.all_eq_true.1 hfam.2 _ (List.mem_range.2 a.2)
   rw [List.getElem?_eq_getElem a.2, List.all_eq_true] at h1
-  rw [cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert] at hv
+  rw [cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert] at hv
   have h2 := h1 _ hv
   cases he : fam.entry? (Fin.val (n := cert.summands.length) a) v with
   | none => simp [he] at h2
@@ -417,7 +417,7 @@ lemma RawFamilyWitness.entry?_spec {fam : RawFamilyWitness S V numRed} {a : ℕ}
 
 /-- The sizes of the blocks of a checked family witness add up to the number of strands. -/
 lemma sum_blocks_of_checkFamilyWitness {fam : RawFamilyWitness S V numRed}
-    (hfam : checkFamilyWitness θ P fuel cert fam = true) : fam.blocks.sum = P.numStrands := by
+    (hfam : checkFamilyWitness θ P cert fam = true) : fam.blocks.sum = P.numStrands := by
   simp only [checkFamilyWitness, Bool.and_eq_true, beq_iff_eq] at hfam
   rw [hfam.1.2, RawState.length_eq_of_isValid hfam.1.1]
 
@@ -427,10 +427,10 @@ end Check
 
 section Homotopy
 
-variable (hcert : cert.check θ P fuel = true) (fam : RawFamilyWitness S V numRed)
+variable (hcert : cert.check θ P = true) (fam : RawFamilyWitness S V numRed)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 omit [DecidableEq S] in
 variable (θ) in
@@ -552,10 +552,10 @@ end Homotopy
 
 section Soundness
 
-variable {hcert : cert.check θ P fuel = true} {fam : RawFamilyWitness S V numRed}
+variable {hcert : cert.check θ P = true} {fam : RawFamilyWitness S V numRed}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The value of the homotopy on a generator with an entry is the image of the entry. -/
 lemma familyImage_eq_of_entry? {a : (𝕋).ι} {σ : Equiv.Perm (Fin P.numStrands)}
@@ -577,7 +577,7 @@ theorem familyHomotopy_identity_single_of_entry {Y : KLRWObject P} {a : (𝕋).�
     {e : RawFamilyEntry S V numRed}
     (he : fam.entry? (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val)) =
       some e)
-    (hchk : checkFamilyEntry θ P fuel cert fam
+    (hchk : checkFamilyEntry θ P cert fam
       cert.summands[Fin.val (n := cert.summands.length) a].state e = true)
     (x : KLRWCat.of θ Y ⟶ (𝕋).obj a)
     (hx : x.val = shuffleMorph θ ((𝕋).obj a).toKLRWObject σ * u) :
@@ -604,7 +604,7 @@ theorem familyHomotopy_identity_single_of_entry {Y : KLRWObject P} {a : (𝕋).�
     homIdem_homPrecomp, ← e2, map_add, familyImage_eq_of_entry? he]
 
 /-- The identity `D h + h D = G` on the morphisms into the summand `a`. -/
-theorem familyHomotopy_identity_single (hfam : checkFamilyWitness θ P fuel cert fam = true)
+theorem familyHomotopy_identity_single (hfam : checkFamilyWitness θ P cert fam = true)
     {Y : KLRWObject P} (hY : fam.contains Y.toList = true) (a : (𝕋).ι)
     (x : KLRWCat.of θ Y ⟶ (𝕋).obj a) :
     (𝕋).homD S _ (familyHomotopy hcert fam Y
@@ -626,7 +626,7 @@ theorem familyHomotopy_identity_single (hfam : checkFamilyWitness θ P fuel cert
 
 /-- **The homotopy identity** `D h + h D = G` for the homotopy of a checked family witness, at
 a state of the family. -/
-theorem familyHomotopy_homotopy (hfam : checkFamilyWitness θ P fuel cert fam = true)
+theorem familyHomotopy_homotopy (hfam : checkFamilyWitness θ P cert fam = true)
     {Y : KLRWObject P} (hY : fam.contains Y.toList = true) :
     (𝕋).homD S _ ∘ₗ familyHomotopy hcert fam Y + familyHomotopy hcert fam Y ∘ₗ (𝕋).homD S _ =
       (𝕋).homIdem S _ :=
@@ -638,10 +638,10 @@ theorem familyHomotopy_homotopy (hfam : checkFamilyWitness θ P fuel cert fam = 
 `checkFamilyWitness`, then for every state `Y` of the family the complex of morphisms from `Y`
 into the complex of the certificate has a contracting homotopy, hence is exact
 (`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree`). -/
-theorem hasContractingHomotopy_of_checkFamilyWitness (hcert : cert.check θ P fuel = true)
-    {fam : RawFamilyWitness S V numRed} (hfam : checkFamilyWitness θ P fuel cert fam = true)
+theorem hasContractingHomotopy_of_checkFamilyWitness (hcert : cert.check θ P = true)
+    {fam : RawFamilyWitness S V numRed} (hfam : checkFamilyWitness θ P cert fam = true)
     {Y : KLRWObject P} (hY : fam.contains Y.toList = true) :
-    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
       (KLRWCat.of θ Y) :=
   ⟨familyHomotopy hcert fam Y, fun z => by
     simpa only [LinearMap.add_apply, LinearMap.comp_apply] using

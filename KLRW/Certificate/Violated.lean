@@ -66,7 +66,7 @@ theorem isViolatedRaw_toList {P : KLRWStructure Γ numRed} (Y : KLRWObject P) :
   · simp [isViolatedRaw, IsViolated, IsLeftViolated, IsRightViolated, h]
 
 variable [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 
 /-! ## Elements of the two-sided ideal of the violated idempotent -/
 
@@ -123,18 +123,18 @@ theorem interp_mem_span_violatedIdem_of_all_passesViolated {x : RawElt S V numRe
     exact add_mem (TwoSidedIdeal.mul_mem_left _ _ _
       (interp_mem_span_violatedIdem_of_passesViolated h.1)) (ih h.2)
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- A test that a raw element is in the two-sided ideal `A f A` of the violated idempotent: all
 its words pass through a violated state, or it straightens to the same element as one of the
 given raw elements `facs`, all of whose words pass through a violated state. -/
 def isViolatedElt (facs : List (RawElt S V numRed)) (x : RawElt S V numRed) : Bool :=
   (x.all fun t => passesViolated t.2) || facs.any fun y =>
-    (y.all fun t => passesViolated t.2) && (normalize θ P fuel (x.sub y)).isZero
+    (y.all fun t => passesViolated t.2) && (normalize θ P (x.sub y)).isZero
 
 /-- A raw element that passes `isViolatedElt` is in the two-sided ideal `A f A` of the violated
 idempotent. -/
 theorem interp_mem_span_violatedIdem_of_isViolatedElt {facs : List (RawElt S V numRed)}
-    {x : RawElt S V numRed} (h : isViolatedElt θ P fuel facs x = true) :
+    {x : RawElt S V numRed} (h : isViolatedElt θ P facs x = true) :
     RawElt.interp θ P x ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
   rw [isViolatedElt, Bool.or_eq_true, List.any_eq_true] at h
   obtain h | ⟨y, -, hy⟩ := h

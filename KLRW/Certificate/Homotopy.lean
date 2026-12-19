@@ -122,9 +122,9 @@ def isFrom (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- Whether every component of the raw family straightens to zero. -/
-def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (x : RawVec S V numRed) : Bool :=
-  (x.map (·.1)).dedup.all fun c => (normalize θ P fuel (x.component c)).isZero
+  (x.map (·.1)).dedup.all fun c => (normalize θ P (x.component c)).isZero
 
 end RawVec
 
@@ -258,7 +258,7 @@ def RawStateHomotopy.ofCompact (st : List (StrandData V numRed))
       defect := [] }
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The table of the straightened basis elements without dots of the morphisms from the state
 `st`: for each word `v` of `ws`, the straightening of the raw element $ψ_{\bar v}$
@@ -266,7 +266,7 @@ variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
 def straightTable (st : List (StrandData V numRed)) (ws : List (List ℕ)) :
     Std.HashMap (List ℕ) (RawElt S V numRed) :=
   ws.foldl (fun m v => if m.contains v then m
-    else m.insert v (normalize θ P fuel [(1, conormalWord st [] v)])) ∅
+    else m.insert v (normalize θ P [(1, conormalWord st [] v)])) ∅
 
 /-- The straightened basis element $ψ_{\bar v}$ of the morphisms from `st`: the value of the
 table `tbl` at `v`, or, if `v` is not in the table, the straightening of `conormalWord st [] v`.
@@ -276,7 +276,7 @@ def straightAt (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (St
     (v : List ℕ) : RawElt S V numRed :=
   match tbl[v]? with
   | some x => x
-  | none => normalize θ P fuel [(1, conormalWord st [] v)]
+  | none => normalize θ P [(1, conormalWord st [] v)]
 
 /-- The raw family with the expansion `bd` in the basis of the morphisms from `st`, built from
 straightened basis elements: the term `c · ψ_{\bar w} y^{ds}` gives the dots `ds` at `st`, with
@@ -285,7 +285,7 @@ morphisms as `boundaryVec st bd`, and is much closer to the normal form. -/
 def termsVec (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
     (bd : List (RawBoundaryTerm S)) : RawVec S V numRed :=
   bd.map fun t =>
-    (t.tgt, RawElt.comp [(t.coeff, ⟨st, t.dots.map .dot⟩)] (straightAt θ P fuel tbl st t.word))
+    (t.tgt, RawElt.comp [(t.coeff, ⟨st, t.dots.map .dot⟩)] (straightAt θ P tbl st t.word))
 
 /-- The check of one entry of a homotopy, with the table `tbl` of straightened basis elements:
 the image and the boundary are combinations of basis elements, the defect is a family of
@@ -296,13 +296,13 @@ all entries pass the first test, and the expansion of `D (image) + h (boundary)`
 before it is straightened. -/
 def checkEntry (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
-  let b : RawVec S V numRed := [(e.src, straightAt θ P fuel tbl hom.state e.word)]
+  let b : RawVec S V numRed := [(e.src, straightAt θ P tbl hom.state e.word)]
   e.image.all (checkBoundaryTerm cert hom.state) && RawVec.isFrom cert hom.state e.defect &&
     e.boundary.all (checkBoundaryTerm cert hom.state) &&
-    RawVec.isZero θ P fuel
-      ((RawVec.applyD cert b).sub (termsVec θ P fuel tbl hom.state e.boundary)) &&
-    RawVec.isZero θ P fuel
-      ((termsVec θ P fuel tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
+    RawVec.isZero θ P
+      ((RawVec.applyD cert b).sub (termsVec θ P tbl hom.state e.boundary)) &&
+    RawVec.isZero θ P
+      ((termsVec θ P tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
         dotsExtendTerms hom.imageTerms e.boundary)) ++ e.defect).sub (RawVec.applyIdem cert b))
 
 /-- The check of a homotopy at a state with the table `tbl` of straightened basis elements: for
@@ -316,7 +316,7 @@ def checkEntries (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V 
     | some s =>
       (basisWords s.state hom.state).all fun v =>
         match hom.entry? a v with
-        | some e => checkEntry θ P fuel cert hom tbl e
+        | some e => checkEntry θ P cert hom tbl e
         | none => false
     | none => false
 
@@ -326,7 +326,7 @@ word of the basis of the morphisms from the state to the summand there is an ent
 def checkStateHomotopy (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed) :
     Bool :=
   RawState.isValid P hom.state &&
-    checkEntries θ P fuel cert hom (straightTable θ P fuel hom.state (hom.entries.map (·.word)))
+    checkEntries θ P cert hom (straightTable θ P hom.state (hom.entries.map (·.word)))
 
 end Check
 

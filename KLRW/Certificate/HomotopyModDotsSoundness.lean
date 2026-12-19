@@ -73,7 +73,7 @@ open CategoryTheory IdempotentSumComplex KLRW.Straightening KLRWAlg
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
   [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 /-! ## The span of the basis elements with dots -/
@@ -219,10 +219,10 @@ lemma idemMorph_mul_mul_idemMorph_mem_grading (X Y : KLRWObject P) {x : KLRWAlg 
   simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded (idemMorph_mem_grading θ X) hx)
     (idemMorph_mem_grading θ Y)
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The families of weight `n` of morphisms from `Y` into the summands of the complex of a checked
 certificate: the component at each summand `a` is homogeneous of degree `n - weightShift a`
@@ -258,7 +258,7 @@ lemma d_val_mul_mem_grading {n : ℤ} (a b : (𝕋).ι) {x : KLRWAlg θ P}
       rw [RawCertificate.weightShift_of_lt a.2, RawCertificate.weightShift_of_lt b.2]
       omega
     exact key ▸ SetLike.mul_mem_graded
-      (cert.toIdempotentSumComplexOfCheck_d_mem_grading θ P fuel hcert a b) hx
+      (cert.toIdempotentSumComplexOfCheck_d_mem_grading θ P hcert a b) hx
   · rw [(𝕋).d_eq_zero a b hab]
     exact (zero_mul x).symm ▸ zero_mem _
 
@@ -272,7 +272,7 @@ lemma homD_mem_weightSpan {n : ℤ} {z : (𝕋).HomFrom (KLRWCat.of θ Y)}
 lemma homIdem_mem_weightSpan {n : ℤ} {z : (𝕋).HomFrom (KLRWCat.of θ Y)}
     (hz : z ∈ weightSpan hcert Y n) : (𝕋).homIdem S _ z ∈ weightSpan hcert Y n := fun a => by
   have h := SetLike.mul_mem_graded
-    (cert.toIdempotentSumComplexOfCheck_idem_mem_grading θ P fuel hcert a) (hz a)
+    (cert.toIdempotentSumComplexOfCheck_idem_mem_grading θ P hcert a) (hz a)
   rw [zero_add] at h
   exact h
 
@@ -362,10 +362,10 @@ end Weight
 
 section Projection
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The part of weight `n` of a family of morphisms from `Y` into the summands of the complex of
 a checked certificate: at each summand `a`, the homogeneous component of degree
@@ -435,10 +435,10 @@ end Projection
 
 section ModDots
 
-variable {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
+variable {hcert : cert.check θ P = true} {Y : KLRWObject P}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- A raw word that starts at `Y` with a dot at `q` is the rest of the word after the dot. -/
 lemma RawVec.toHomFrom_dot_append (c : ℕ) (coeff : S) (rest : List RawGen) (q : Fin P.numStrands) :
@@ -539,9 +539,9 @@ lemma RawVec.toHomFrom_mem_of_forall {p : Submodule S ((𝕋).HomFrom (KLRWCat.o
 state of `Y` is in `𝔪M`. -/
 lemma RawVec.toHomFrom_mem_dotsSpan_of_isZeroModDots {st : List (StrandData V numRed)}
     (hY : Y.toList = st) {x : RawVec S V numRed}
-    (h : RawVec.isZeroModDots θ P fuel st x = true) :
+    (h : RawVec.isZeroModDots θ P st x = true) :
     RawVec.toHomFrom hcert Y x ∈ dotsSpan Y (𝕋) := by
-  rw [RawVec.toHomFrom_eq_map_dedup x _ fun c => interp_normalize θ fuel (x.component c)]
+  rw [RawVec.toHomFrom_eq_map_dedup x _ fun c => interp_normalize θ (x.component c)]
   refine RawVec.toHomFrom_mem_of_forall fun t ht => ?_
   obtain ⟨c, hc, rfl⟩ := List.mem_map.1 ht
   refine RawVec.toHomFrom_singleton_mem_dotsSpan c fun u hu => ?_
@@ -554,14 +554,14 @@ end ModDots
 
 section Check
 
-variable {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
+variable {hcert : cert.check θ P = true} {Y : KLRWObject P}
   {hom : RawStateHomotopy S V numRed}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The table of straightened basis elements of the check. -/
-local notation "𝕥" => straightTable θ P fuel hom.state (hom.entries.map RawHomotopyEntry.word)
+local notation "𝕥" => straightTable θ P hom.state (hom.entries.map RawHomotopyEntry.word)
 
 /-- The map `B` that commutes with the dots and is given on the basis elements without dots by
 the boundaries of the entries. -/
@@ -574,13 +574,13 @@ local notation "𝕙" => dotsExtension hcert Y hom.image
 /-- A checked homotopy modulo the dots has a checked entry for every basis element without
 dots. -/
 lemma exists_checkEntryModDots (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) (a : (𝕋).ι)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
-      checkEntryModDots θ P fuel cert hom 𝕥 en = true := by
+      checkEntryModDots θ P cert hom 𝕥 en = true := by
   simp only [checkStateHomotopyModDots, checkEntriesModDots, allAsync_eq_all,
     Bool.and_eq_true] at hhom
-  exact exists_entry_of_all_basisWords (test := fun _ e => checkEntryModDots θ P fuel cert hom _ e)
+  exact exists_entry_of_all_basisWords (test := fun _ e => checkEntryModDots θ P cert hom _ e)
     hY hhom.2 a i
 
 /-- `dotsExtension` commutes with the dots. -/
@@ -598,7 +598,7 @@ lemma dotsExtension_homBasis_of_dotless (f : ℕ → List ℕ → RawVec S V num
 /-- **Test 3 of `checkEntryModDots`.** The differential and the map of the boundaries agree
 modulo the dots. -/
 lemma homD_sub_boundaries_mem_dotsSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true)
     (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
     ((𝕋).homD S (KLRWCat.of θ Y) - 𝔹 : Module.End S _) z ∈ dotsSpan Y (𝕋) := by
   refine CommutesWithDots.apply_mem_dotsSpan_of_dotless
@@ -614,7 +614,7 @@ lemma homD_sub_boundaries_mem_dotsSpan (hY : Y.toList = hom.state)
 /-- **Test 4 of `checkEntryModDots`.** `B h̃ + h̃ B` is the idempotent modulo the dots, on the
 basis elements without dots. -/
 lemma boundaries_homotopy_sub_mem_dotsSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) {a : (𝕋).ι}
+    (hhom : checkStateHomotopyModDots θ P cert hom = true) {a : (𝕋).ι}
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0) :
     𝔹 (𝕙 (homBasis Y (𝕋) ⟨a, i⟩)) + 𝕙 (𝔹 (homBasis Y (𝕋) ⟨a, i⟩)) -
       (𝕋).homIdem S _ (homBasis Y (𝕋) ⟨a, i⟩) ∈ dotsSpan Y (𝕋) := by
@@ -633,7 +633,7 @@ lemma boundaries_homotopy_sub_mem_dotsSpan (hY : Y.toList = hom.state)
 
 /-- **Test 2 of `checkEntryModDots`.** `h̃` maps a basis element to a family of its weight. -/
 lemma dotsExtension_image_mem_weightSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true)
     (β : Σ a : (𝕋).ι, normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     𝕙 (homBasis Y (𝕋) β) ∈ weightSpan hcert Y (basisWeight hcert Y β) := by
   obtain ⟨a, i⟩ := β
@@ -653,11 +653,11 @@ end Check
 
 section Nilpotent
 
-variable {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
+variable {hcert : cert.check θ P = true} {Y : KLRWObject P}
   {hom : RawStateHomotopy S V numRed}
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The map `B` that commutes with the dots and is given on the basis elements without dots by
 the boundaries of the entries. -/
@@ -669,11 +669,11 @@ local notation "𝕙" => dotsExtension hcert Y hom.image
 
 /-- The differential. -/
 local notation "𝔻" => IdempotentSumComplex.homD S
-  (cert.toIdempotentSumComplexOfCheck θ P fuel hcert) (KLRWCat.of θ Y)
+  (cert.toIdempotentSumComplexOfCheck θ P hcert) (KLRWCat.of θ Y)
 
 /-- The idempotent. -/
 local notation "𝔾" => IdempotentSumComplex.homIdem S
-  (cert.toIdempotentSumComplexOfCheck θ P fuel hcert) (KLRWCat.of θ Y)
+  (cert.toIdempotentSumComplexOfCheck θ P hcert) (KLRWCat.of θ Y)
 
 /-- The error `E = G - (D h̃ + h̃ D)` commutes with the dots. -/
 lemma commutesWithDots_error : CommutesWithDots Y (𝕋) (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) :=
@@ -684,7 +684,7 @@ lemma commutesWithDots_error : CommutesWithDots Y (𝕋) (𝔾 - (𝔻 * 𝕙 + 
 /-- **The error is zero modulo the dots.** The error `E = G - (D h̃ + h̃ D)` maps everything into
 `𝔪M`. -/
 lemma error_mem_dotsSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true)
     (z : (𝕋).HomFrom (KLRWCat.of θ Y)) : (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) z ∈ dotsSpan Y (𝕋) := by
   refine commutesWithDots_error.apply_mem_dotsSpan_of_dotless (fun a i hi => ?_) z
   have he : (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) (homBasis Y (𝕋) ⟨a, i⟩) =
@@ -701,14 +701,14 @@ lemma error_mem_dotsSpan (hY : Y.toList = hom.state)
 
 /-- The error `ε = G E G` maps everything into `𝔪M`. -/
 lemma errorMap_mem_dotsSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true)
     (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
     (𝔾 * (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) * 𝔾) z ∈ dotsSpan Y (𝕋) :=
   (commutesWithDots_homIdem Y _).apply_mem_dotsSpan (error_mem_dotsSpan hY hhom _)
 
 /-- The error `ε = G E G` preserves the weight. -/
 lemma errorMap_mem_weightSpan (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) {n : ℤ}
+    (hhom : checkStateHomotopyModDots θ P cert hom = true) {n : ℤ}
     {z : (𝕋).HomFrom (KLRWCat.of θ Y)} (hz : z ∈ weightSpan hcert Y n) :
     (𝔾 * (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) * 𝔾) z ∈ weightSpan hcert Y n := by
   have hk {w : (𝕋).HomFrom (KLRWCat.of θ Y)} (hw : w ∈ weightSpan hcert Y n) :
@@ -740,7 +740,7 @@ lemma homPrecomp_dotsHom_mem_span_lt {ds : List (Fin P.numStrands)}
 
 /-- **The error lowers the weight without dots.** -/
 lemma errorMap_homBasis_mem_span (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true)
+    (hhom : checkStateHomotopyModDots θ P cert hom = true)
     (β : Σ a : (𝕋).ι, normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     (𝔾 * (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) * 𝔾) (homBasis Y (𝕋) β) ∈ Submodule.span S
       (homBasis Y (𝕋) '' {γ | dotlessWeight hcert Y γ < dotlessWeight hcert Y β}) := by
@@ -775,7 +775,7 @@ lemma exists_bounds_dotlessWeight (hY : Y.toList = hom.state) : ∃ L U : ℤ,
 /-- **The error is nilpotent.** For a checked homotopy modulo the dots, the error
 `G (G - (D h̃ + h̃ D)) G` of the map `h̃` given by the images of the entries is nilpotent. -/
 theorem isNilpotent_error (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) :
+    (hhom : checkStateHomotopyModDots θ P cert hom = true) :
     IsNilpotent (𝔾 * (𝔾 - (𝔻 * 𝕙 + 𝕙 * 𝔻)) * 𝔾) := by
   obtain ⟨L, U, hb⟩ := exists_bounds_dotlessWeight (hcert := hcert) hY
   exact LinearMap.isNilpotent_of_lt (homBasis Y (𝕋)).span_eq hb
@@ -790,10 +790,10 @@ the state of `Y` passes `checkStateHomotopyModDots`, then the complex of the mor
 into the complex of the certificate has a contracting homotopy: an `S`-linear `h` with
 `D h + h D = G`. Hence it is exact
 (`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree`). -/
-theorem hasContractingHomotopy_of_checkStateHomotopyModDots (hcert : cert.check θ P fuel = true)
+theorem hasContractingHomotopy_of_checkStateHomotopyModDots (hcert : cert.check θ P = true)
     {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopyModDots θ P fuel cert hom = true) :
-    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+    (hhom : checkStateHomotopyModDots θ P cert hom = true) :
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
       (KLRWCat.of θ Y) := by
   obtain ⟨h, hh⟩ := exists_mul_add_mul_eq_of_isNilpotent (LinearMap.ext fun z => homD_homD z)
     (LinearMap.ext fun z => homIdem_homIdem z) (LinearMap.ext fun z => homD_homIdem z)
@@ -806,12 +806,12 @@ replaces its boundaries by the candidates of `boundaryModDots` and checks the re
 complex of the morphisms from `Y` into the complex of the certificate has a contracting
 homotopy. The candidates are not trusted. -/
 theorem hasContractingHomotopy_of_checkStateHomotopyModDotsAuto
-    (hcert : cert.check θ P fuel = true) {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P}
-    (hY : Y.toList = hom.state) (hhom : checkStateHomotopyModDotsAuto θ P fuel cert hom = true) :
-    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+    (hcert : cert.check θ P = true) {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P}
+    (hY : Y.toList = hom.state) (hhom : checkStateHomotopyModDotsAuto θ P cert hom = true) :
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
       (KLRWCat.of θ Y) :=
   hasContractingHomotopy_of_checkStateHomotopyModDots
-    (hom := hom.withBoundariesModDots θ P fuel cert _) hcert hY
-    ((checkStateHomotopyModDotsAuto_eq θ P fuel cert hom).symm.trans hhom)
+    (hom := hom.withBoundariesModDots θ P cert _) hcert hY
+    ((checkStateHomotopyModDotsAuto_eq θ P cert hom).symm.trans hhom)
 
 end KLRW.Certificate

@@ -301,9 +301,9 @@ theorem RawPoly.interp_toElt {f : RawPoly S} (hf : f.isValid Y.toList = true) :
 
 /-- A raw polynomial with its dots on black strands of `Y` that straightens to zero is the zero
 polynomial. -/
-theorem RawPoly.toPoly_eq_zero_of_isZero [DecidableRel Γ.Adj] [DecidableEq S] {fuel : ℕ}
+theorem RawPoly.toPoly_eq_zero_of_isZero [DecidableRel Γ.Adj] [DecidableEq S]
     {f : RawPoly S} (hf : f.isValid Y.toList = true)
-    (h : (normalize θ P fuel (f.toElt Y.toList)).isZero = true) : f.toPoly Y = 0 := by
+    (h : (normalize θ P (f.toElt Y.toList)).isZero = true) : f.toPoly Y = 0 := by
   have h0 := interp_eq_zero_of_isZero_normalize θ h
   rw [RawPoly.interp_toElt θ hf] at h0
   exact dotPoly_rename_injective θ Y (h0.trans (by simp))
@@ -459,8 +459,8 @@ theorem RawKoszulVec.toKoszul_applyD {x : RawKoszulVec S} (hx : x.isValid Y.toLi
 variable (θ : KLRWParams S Γ) [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- A valid raw element of the Koszul complex that straightens to zero is zero. -/
-theorem RawKoszulVec.toKoszul_eq_zero_of_isZero {fuel : ℕ} {x : RawKoszulVec S}
-    (hx : x.isValid Y.toList = true) (h : RawKoszulVec.isZero θ P fuel Y.toList x = true) :
+theorem RawKoszulVec.toKoszul_eq_zero_of_isZero {x : RawKoszulVec S}
+    (hx : x.isValid Y.toList = true) (h : RawKoszulVec.isZero θ P Y.toList x = true) :
     RawKoszulVec.toKoszul Y x = 0 := by
   funext F
   rw [RawKoszulVec.toKoszul_apply hx, Pi.zero_apply]

@@ -21,8 +21,8 @@ complex are not all integers (some are `±1/2`), so it is not defined over `ℤ`
 
 The command `klrw_certificate` (`KLRW/Certificate/Command.lean`) reads the certificate `cert`
 from the export `data/kosz26L_D4_w1.json` of `klrw_project`: a complex of 554 summands with
-3888 components of the differential. It is too large for the kernel, so the command evaluates
-`KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
+3888 components of the differential. The kernel does not evaluate straightening, so the command
+evaluates `KLRW.Certificate.RawCertificate.check` in compiled code (`native_decide`):
 **`cert_summands_length` and `check_cert` each depend on an axiom that `native_decide` adds**,
 that is, on the correctness of the Lean compiler. So does the chain complex `complex` over `ℚ`.
 

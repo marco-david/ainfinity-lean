@@ -77,27 +77,27 @@ def familyStates (fams : List (RawFamilyWitness S V numRed)) :
   fams.flatMap (·.states)
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check of a list of family witnesses: every one passes `checkFamilyWitness`. Not
 specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkFamilyWitnesses (cert : RawCertificate S V numRed)
     (fams : List (RawFamilyWitness S V numRed)) : Bool :=
-  fams.all (checkFamilyWitness θ P fuel cert)
+  fams.all (checkFamilyWitness θ P cert)
 
 /-- **Soundness of the check of a list of family witnesses.** If the family witnesses `fams`
 pass `checkFamilyWitnesses`, then the complex of morphisms from every state of their families
 into the complex of the certificate has a contracting homotopy: the states of the families have
 witnesses of exactness. -/
 theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses
-    (hcert : cert.check θ P fuel = true) {fams : List (RawFamilyWitness S V numRed)}
-    (h : checkFamilyWitnesses θ P fuel cert fams = true) :
+    (hcert : cert.check θ P = true) {fams : List (RawFamilyWitness S V numRed)}
+    (h : checkFamilyWitnesses θ P cert fams = true) :
     cert.HasWitnessesAtStates hcert (familyStates fams) (familyStates fams) := by
   have hY (Y : KLRWObject P) (hY : Y.toList ∈ familyStates fams) :
-      (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+      (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
         (KLRWCat.of θ Y) := by
     obtain ⟨fam, hfam, hst⟩ := List.mem_flatMap.1 hY
     exact hasContractingHomotopy_of_checkFamilyWitness hcert (List.all_eq_true.1 h fam hfam)

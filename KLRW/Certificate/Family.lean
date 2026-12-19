@@ -237,7 +237,7 @@ def checkFamilyTerm (cert : RawCertificate S V numRed) (blocks : List ℕ)
   | none => false
 
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The check of the entry `e` of a generator at a summand with the state `X`, with the source
 `st` (the state that the word of `e` makes from `X`): the image is a family from `st`, every
@@ -250,8 +250,8 @@ def checkFamilyEntry (cert : RawCertificate S V numRed) (fam : RawFamilyWitness 
   let gen : RawVec S V numRed := [(e.src, [(1, conormalWord st [] e.word)])]
   RawVec.isFrom cert st (boundaryVec st e.image) &&
     e.boundary.all (checkFamilyTerm cert fam.blocks st) &&
-    RawVec.isZero θ P fuel ((RawVec.applyD cert gen).sub (familyBoundaryVec st e.boundary)) &&
-    RawVec.isZero θ P fuel ((RawVec.applyD cert (boundaryVec st e.image) ++
+    RawVec.isZero θ P ((RawVec.applyD cert gen).sub (familyBoundaryVec st e.boundary)) &&
+    RawVec.isZero θ P ((RawVec.applyD cert (boundaryVec st e.image) ++
       e.boundary.flatMap (fam.termImage st)).sub (RawVec.applyIdem cert gen))
 
 /-- **The check of a family witness.** The state of the family is valid, the sizes of the blocks
@@ -265,7 +265,7 @@ def checkFamilyWitness (cert : RawCertificate S V numRed) (fam : RawFamilyWitnes
       match cert.summands[a]? with
       | some s => (fam.generators s.state).all fun v =>
           match fam.entry? a v with
-          | some e => checkFamilyEntry θ P fuel cert fam s.state e
+          | some e => checkFamilyEntry θ P cert fam s.state e
           | none => false
       | none => false
 

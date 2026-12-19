@@ -7,6 +7,8 @@ module
 
 public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.TypeA
+meta import KLRW.Certificate.Command
+meta import KLRW.Certificate.TypeA
 
 /-! # A certificate over the nilHecke algebra on two strands
 
@@ -20,7 +22,10 @@ central, so there is a Koszul complex
 
 with differentials `(-e₂, e₁)` and `(e₁, e₂)`. This file writes it down by hand as a raw
 certificate over `ℤ`, with the parameter `r = 1`, and checks it with
-`KLRW.Certificate.RawCertificate.check`, evaluated by the Lean kernel (`decide +kernel`).
+`KLRW.Certificate.RawCertificate.check`, evaluated in compiled code (`native_decide`): the kernel
+cannot evaluate the straightening, which is defined by well-founded recursion. So `check_cert`,
+`complex`, `complexOver` and `checkRow_certWrongSign` depend on an axiom that `native_decide`
+adds, that is, on the correctness of the Lean compiler.
 
 The example is small, but the check is not trivial: `d ≫ d = 0` holds because `e₁` and `e₂`
 commute past the crossing, which the straightening has to find from the relations between dots
@@ -73,27 +78,26 @@ def cert : RawCertificate ℤ (Fin 1) 0 :=
     [(1, 0, e1Terms), (2, 0, e2Terms), (3, 1, e2Terms.map fun t => (-t.1, t.2)),
       (3, 2, e1Terms)]
 
-/-- The fuel for each straightening. -/
-def fuel : ℕ := 1000
-
-/-- The certificate passes the check: it describes a complex of graded projective modules. -/
-theorem check_cert : cert.check θ₁ structureNH2 fuel = true := by
-  decide +kernel
+/-- The certificate passes the check: it describes a complex of graded projective modules. This
+is a compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem check_cert : cert.check θ₁ structureNH2 = true := by
+  native_decide
 
 /-- The Koszul complex of `e₁`, `e₂` as a chain complex of formal direct summands of the KLRW
-category of `NH₂` over `ℤ`. -/
+category of `NH₂` over `ℤ`. It depends on the `native_decide` axiom of `check_cert`. -/
 noncomputable def complex :
     ChainComplex (Idempotents.Karoubi (Mat_ (KLRWCat θ₁ structureNH2))) ℕ :=
-  cert.toChainComplexOfCheck θ₁ structureNH2 fuel check_cert
+  cert.toChainComplexOfCheck θ₁ structureNH2 check_cert
 
 /-- The Koszul complex of `e₁`, `e₂` over an arbitrary commutative ring `S`, with all parameters
 equal to `1` (`KLRWParams.one_map`): the base change of the complex over `ℤ`. Its idempotents and
 differential are the interpretations of the raw data of `cert` in the KLRW algebra over `S`
-(`KLRW.Certificate.RawCertificate.map_baseChange_d_val`). -/
+(`KLRW.Certificate.RawCertificate.map_baseChange_d_val`). It depends on the `native_decide` axiom
+of `check_cert`. -/
 noncomputable def complexOver (S : Type*) [CommRing S] :
     ChainComplex (Idempotents.Karoubi
       (Mat_ (KLRWCat ((θ₁).map (Int.castRingHom S)) structureNH2))) ℕ :=
-  cert.toChainComplexOver θ₁ structureNH2 fuel (Int.castRingHom S) check_cert
+  cert.toChainComplexOver θ₁ structureNH2 (Int.castRingHom S) check_cert
 
 /-- The certificate `cert` with the wrong sign on the component from summand `3` to summand `1`.
 It is not a complex. -/
@@ -103,9 +107,10 @@ def certWrongSign : RawCertificate ℤ (Fin 1) 0 :=
       (state, 2, 4, 0, idemTerms)]
     [(1, 0, e1Terms), (2, 0, e2Terms), (3, 1, e2Terms), (3, 2, e1Terms)]
 
-/-- The check of `d ≫ d = 0` fails on `certWrongSign`. -/
+/-- The check of `d ≫ d = 0` fails on `certWrongSign`. This is a compiled evaluation: it depends
+on an axiom that `native_decide` adds for it. -/
 theorem checkRow_certWrongSign :
-    checkRow θ₁ structureNH2 fuel certWrongSign 3 = false := by
-  decide +kernel
+    checkRow θ₁ structureNH2 certWrongSign 3 = false := by
+  native_decide
 
 end KLRW.Certificate.NilHecke

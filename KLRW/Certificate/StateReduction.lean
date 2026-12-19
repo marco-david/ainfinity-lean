@@ -95,10 +95,10 @@ def passesThrough (base : List (StrandData V numRed) → Bool) (w : RawWord V nu
 
 variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [CommRing S] [DecidableRel Γ.Adj]
 variable [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check of a reduction of a state `Y`: the words of the factorization go from `Y` to `Y`,
 the factorization straightens to the identity of `Y`, and either all its words pass through a
 state that satisfies `acyclic`, or `Y` is not violated and all its words pass through a state
@@ -106,7 +106,7 @@ that satisfies `base`. -/
 def checkStateReduction (acyclic base : List (StrandData V numRed) → Bool)
     (r : RawStateReduction S V numRed) : Bool :=
   RawElt.isFromTo r.state r.state r.fac &&
-    (normalize θ P fuel (r.fac.sub [(1, ⟨r.state, []⟩)])).isZero &&
+    (normalize θ P (r.fac.sub [(1, ⟨r.state, []⟩)])).isZero &&
     ((r.fac.all fun t => passesThrough acyclic t.2) ||
       (!isViolatedRaw r.state && r.fac.all fun t => passesThrough base t.2))
 
@@ -204,7 +204,7 @@ include hθ in
 mapped by `f`, is the identity of the state, for the parameters `θ.map f`. -/
 lemma interp_mapCoeff_fac_of_checkStateReduction {r : RawStateReduction S V numRed}
     {Y : KLRWObject P} (hY : Y.toList = r.state)
-    (hr : checkStateReduction θ P fuel acyclic base r = true) :
+    (hr : checkStateReduction θ P acyclic base r = true) :
     RawElt.interp θ' P (r.fac.mapCoeff f) = idemMorph θ' Y := by
   subst hθ
   rw [checkStateReduction, ← hY, Bool.and_eq_true, Bool.and_eq_true] at hr
@@ -219,7 +219,7 @@ theorem isExactInDegree_of_checkStateReduction {through : List (StrandData V num
     {n : ℕ} (hthrough : ∀ Z : KLRWObject P, through Z.toList = true →
       𝕋'.IsExactInDegree T (KLRWCat.of θ' Z) n)
     {r : RawStateReduction S V numRed} {Y : KLRWObject P} (hY : Y.toList = r.state)
-    (hr : checkStateReduction θ P fuel acyclic base r = true)
+    (hr : checkStateReduction θ P acyclic base r = true)
     (h : (r.fac.all fun t => passesThrough through t.2) = true) :
     𝕋'.IsExactInDegree T (KLRWCat.of θ' Y) n := by
   have hid := interp_mapCoeff_fac_of_checkStateReduction hθ hY hr
@@ -241,7 +241,7 @@ theorem isExactAt_of_checkStateReduction
     (hbase : ∀ Z : KLRWObject P, base Z.toList = true →
       ∀ n, 𝕋'.IsExactInDegree T (KLRWCat.of θ' Z) (n + 1))
     {r : RawStateReduction S V numRed} {Y : KLRWObject P} (hY : Y.toList = r.state)
-    (hr : checkStateReduction θ P fuel acyclic base r = true) : IsExactAt 𝕋' Y := by
+    (hr : checkStateReduction θ P acyclic base r = true) : IsExactAt 𝕋' Y := by
   have hr' := hr
   rw [checkStateReduction, ← hY, Bool.and_eq_true, Bool.and_eq_true, Bool.or_eq_true,
     Bool.and_eq_true, Bool.not_eq_true'] at hr'
@@ -260,7 +260,7 @@ section Chain
 
 variable [Hashable V]
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check of a chain of reductions. Each reduction is checked by `checkStateReduction`,
 through the states of the tables `acyclic` and `base`; then its state is added to `base`, and
 also to `acyclic` if all words of the reduction pass through states of `acyclic`. Not
@@ -270,7 +270,7 @@ def checkStateReductionChain (acyclic base : Std.HashSet (List (StrandData V num
     List (RawStateReduction S V numRed) → Bool
   | [] => true
   | r :: rs =>
-    checkStateReduction θ P fuel acyclic.contains base.contains r &&
+    checkStateReduction θ P acyclic.contains base.contains r &&
       if r.fac.all fun t => passesThrough acyclic.contains t.2 then
         checkStateReductionChain (acyclic.insert r.state) (base.insert r.state) rs
       else checkStateReductionChain acyclic (base.insert r.state) rs
@@ -295,7 +295,7 @@ states of the table `acyclic` be exact in all degrees, and those from the states
 `base` in positive degrees. If a chain of reductions passes `checkStateReductionChain`, the
 complex of morphisms from the state of each of its reductions is exact. -/
 theorem isExactAt_of_checkStateReductionChain {reds : List (RawStateReduction S V numRed)}
-    (hreds : checkStateReductionChain θ P fuel acyclic base reds = true)
+    (hreds : checkStateReductionChain θ P acyclic base reds = true)
     (hacyclic : ∀ Z : KLRWObject P, Z.toList ∈ acyclic →
       ∀ n, 𝕋'.IsExactInDegree T (KLRWCat.of θ' Z) n)
     (hbase : ∀ Z : KLRWObject P, Z.toList ∈ base →
@@ -332,7 +332,7 @@ theorem isExactAt_of_coversAllStates {base acyclic : List (List (StrandData V nu
     (hacyclic : ∀ Y : KLRWObject P, Y.toList ∈ acyclic →
       ∀ n, 𝕋'.IsExactInDegree T (KLRWCat.of θ' Y) n)
     {reds : List (RawStateReduction S V numRed)}
-    (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList acyclic)
+    (hreds : checkStateReductionChain θ P (Std.HashSet.ofList acyclic)
       (Std.HashSet.ofList base) reds = true)
     {st : List (StrandData V numRed)} (hst : RawState.isValid P st = true)
     (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)
@@ -348,9 +348,9 @@ end Chain
 
 /-! ## The base states of a certificate -/
 
-variable (hcert : cert.check θ P fuel = true)
+variable (hcert : cert.check θ P = true)
 
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 section States
 
@@ -395,7 +395,7 @@ lemma RawCertificate.HasWitnessesAtStates.flatMap
     obtain ⟨c, hc, hYc⟩ := List.mem_flatMap.1 hY
     exact (h c hc).hasContractingHomotopy Y hYc
 
-variable (θ P fuel) in
+variable (θ P) in
 /-- The check of a list of witnesses of exactness with the lists of their states: every witness
 passes `checkStateWitness`, the states of the witnesses are the list `states`, and the states of
 the witnesses that are contracting homotopies are the list `acyclic`. Not specialized, like
@@ -404,7 +404,7 @@ the witnesses that are contracting homotopies are the list `acyclic`. Not specia
 def checkStateWitnesses (cert : RawCertificate S V numRed)
     (ws : List (RawStateWitness S V numRed))
     (states acyclic : List (List (StrandData V numRed))) : Bool :=
-  ws.all (checkStateWitness θ P fuel cert) && decide (ws.map (·.state) = states) &&
+  ws.all (checkStateWitness θ P cert) && decide (ws.map (·.state) = states) &&
     decide (acyclicStates ws = acyclic)
 
 variable (hcert) in
@@ -413,7 +413,7 @@ variable (hcert) in
 exactness of the complexes of morphisms at the states of these lists. -/
 theorem RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses
     {ws : List (RawStateWitness S V numRed)} {states acyclic : List (List (StrandData V numRed))}
-    (h : checkStateWitnesses θ P fuel cert ws states acyclic = true) :
+    (h : checkStateWitnesses θ P cert ws states acyclic = true) :
     cert.HasWitnessesAtStates hcert states acyclic := by
   simp only [checkStateWitnesses, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hws, rfl⟩, rfl⟩ := h
@@ -440,7 +440,7 @@ theorem RawCertificate.isExactAt_of_checkStateReductions [Hashable V]
     {base acyclic : List (List (StrandData V numRed))}
     (hbase : cert.HasWitnessesAtStates hcert base acyclic)
     {reds : List (RawStateReduction S V numRed)}
-    (hreds : checkStateReductionChain θ P fuel (Std.HashSet.ofList acyclic)
+    (hreds : checkStateReductionChain θ P (Std.HashSet.ofList acyclic)
       (Std.HashSet.ofList base) reds = true)
     {st : List (StrandData V numRed)} (hst : RawState.isValid P st = true)
     (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)

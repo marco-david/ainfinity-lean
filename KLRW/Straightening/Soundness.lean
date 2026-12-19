@@ -463,29 +463,28 @@ variable [DecidableEq S]
 
 /-- **Soundness of the normalization loop.** The result has the value of the work list and the
 done list together. -/
-theorem interp_normalizeLoop (n : ℕ) (work done : RawElt S V numRed) :
-    RawElt.interp θ P (normalizeLoop θ P n work done) =
+theorem interp_normalizeLoop (work done : RawElt S V numRed) :
+    RawElt.interp θ P (normalizeLoop θ P work done) =
       RawElt.interp θ P work + RawElt.interp θ P done := by
-  fun_induction normalizeLoop θ P n work done with
+  fun_induction normalizeLoop θ P work done with
   | case1 => simp
-  | case2 => simp
-  | case3 _ _ _ _ ht ih => rw [ih, RawElt.interp_cons, ht, zero_smul, zero_add]
-  | case4 _ _ _ _ _ _ ih | case6 _ _ _ _ _ _ _ _ ih =>
+  | case2 _ _ _ ht ih => rw [ih, RawElt.interp_cons, ht, zero_smul, zero_add]
+  | case3 _ _ _ _ _ ih | case5 _ _ _ _ _ _ _ ih =>
     rw [ih, interp_addTerm, RawElt.interp_cons]
     abel
-  | case5 _ _ _ _ _ _ _ _ hx ih =>
+  | case4 _ _ _ _ _ _ _ hx ih =>
     rw [ih, RawElt.interp_append, applySteps_sound θ hx, RawElt.interp_cons, add_assoc]
 
 /-- **Soundness of normalization.** Straightening does not change the value of a raw element. -/
-theorem interp_normalize (fuel : ℕ) (x : RawElt S V numRed) :
-    RawElt.interp θ P (normalize θ P fuel x) = RawElt.interp θ P x := by
+theorem interp_normalize (x : RawElt S V numRed) :
+    RawElt.interp θ P (normalize θ P x) = RawElt.interp θ P x := by
   rw [normalize, interp_normalizeLoop, RawElt.interp_nil, add_zero]
 
 /-- **Soundness of straightening.** If the raw element `x` straightens to an element all of
 whose coefficients vanish, then `x` is zero in the KLRW algebra. -/
-theorem interp_eq_zero_of_isZero_normalize {x : RawElt S V numRed} {fuel : ℕ}
-    (h : RawElt.isZero (normalize θ P fuel x) = true) : RawElt.interp θ P x = 0 := by
-  rw [← interp_normalize θ fuel x]
+theorem interp_eq_zero_of_isZero_normalize {x : RawElt S V numRed}
+    (h : RawElt.isZero (normalize θ P x) = true) : RawElt.interp θ P x = 0 := by
+  rw [← interp_normalize θ x]
   exact RawElt.interp_eq_zero_of_isZero θ h
 
 end KLRW.Straightening

@@ -72,7 +72,7 @@ open CategoryTheory IdempotentSumComplex KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
   [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} {fuel : ℕ}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
 /-! ## Components of raw families -/
@@ -124,11 +124,11 @@ omit [Fintype V] in
 straightened basis elements of their words is the straightened basis element of its word. -/
 lemma eq_normalize_of_getElem?_foldl {st : List (StrandData V numRed)} {ws : List (List ℕ)}
     {m : Std.HashMap (List ℕ) (RawElt S V numRed)}
-    (hm : ∀ v x, m[v]? = some x → x = normalize θ P fuel [(1, conormalWord st [] v)])
+    (hm : ∀ v x, m[v]? = some x → x = normalize θ P [(1, conormalWord st [] v)])
     {v : List ℕ} {x : RawElt S V numRed}
     (h : (ws.foldl (fun m v => if m.contains v then m
-      else m.insert v (normalize θ P fuel [(1, conormalWord st [] v)])) m)[v]? = some x) :
-    x = normalize θ P fuel [(1, conormalWord st [] v)] := by
+      else m.insert v (normalize θ P [(1, conormalWord st [] v)])) m)[v]? = some x) :
+    x = normalize θ P [(1, conormalWord st [] v)] := by
   induction ws generalizing m with
   | nil => exact hm v x h
   | cons w ws ih =>
@@ -146,8 +146,8 @@ omit [Fintype V] in
 /-- **The table of the check.** Looking up a word in a table made by `straightTable` gives the
 straightened basis element of the word. -/
 lemma straightAt_straightTable (st : List (StrandData V numRed)) (ws : List (List ℕ))
-    (v : List ℕ) : straightAt θ P fuel (straightTable θ P fuel st ws) st v =
-      normalize θ P fuel [(1, conormalWord st [] v)] := by
+    (v : List ℕ) : straightAt θ P (straightTable θ P st ws) st v =
+      normalize θ P [(1, conormalWord st [] v)] := by
   unfold straightAt
   split
   · next x hx => exact eq_normalize_of_getElem?_foldl (by simp) hx
@@ -158,7 +158,7 @@ dots. -/
 lemma interp_comp_straightAt (st : List (StrandData V numRed)) (ws : List (List ℕ)) (c : S)
     (ds w : List ℕ) :
     RawElt.interp θ P (RawElt.comp [(c, ⟨st, ds.map .dot⟩)]
-        (straightAt θ P fuel (straightTable θ P fuel st ws) st w)) =
+        (straightAt θ P (straightTable θ P st ws) st w)) =
       RawElt.interp θ P [(c, conormalWord st ds w)] := by
   rw [RawElt.interp_comp, straightAt_straightTable, interp_normalize, ← RawElt.interp_comp,
     comp_dots_conormalWord, mul_one, List.nil_append]
@@ -169,10 +169,10 @@ end Table
 
 section Interp
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 /-- The family of morphisms from `Y` into the summands of the complex of a checked certificate
 given by a raw family `x`: its component at the summand `a` is the interpretation of the
@@ -279,7 +279,7 @@ lemma RawVec.toHomFrom_sub (x y : RawVec S V numRed) :
 
 /-- A raw family that straightens to zero gives the zero family. -/
 lemma RawVec.toHomFrom_eq_zero_of_isZero {x : RawVec S V numRed}
-    (h : RawVec.isZero θ P fuel x = true) : RawVec.toHomFrom hcert Y x = 0 :=
+    (h : RawVec.isZero θ P x = true) : RawVec.toHomFrom hcert Y x = 0 :=
   RawVec.homFrom_ext fun a => by
     have h0 : RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) = 0 := by
       by_cases ha : Fin.val (n := cert.summands.length) a ∈ (x.map (·.1)).dedup
@@ -329,7 +329,7 @@ lemma RawVec.interp_component_applyD_singleton (c : ℕ) (w : RawElt S V numRed)
     RawCertificate.interp_dElt]
 
 /-- A checked certificate has no components with source `c` out of range. -/
-lemma outgoing_eq_nil_of_check (hcert : cert.check θ P fuel = true) {c : ℕ}
+lemma outgoing_eq_nil_of_check (hcert : cert.check θ P = true) {c : ℕ}
     (hc : cert.summands.length ≤ c) : cert.outgoing c = [] :=
   List.filter_eq_nil_iff.2 fun x hx hxc => by
     have := src_lt_of_checkComponent
@@ -418,7 +418,7 @@ lemma RawVec.toHomFrom_applyIdem (x : RawVec S V numRed) :
 expansion. -/
 lemma RawVec.toHomFrom_termsVec (st : List (StrandData V numRed)) (ws : List (List ℕ))
     (bd : List (RawBoundaryTerm S)) :
-    RawVec.toHomFrom hcert Y (termsVec θ P fuel (straightTable θ P fuel st ws) st bd) =
+    RawVec.toHomFrom hcert Y (termsVec θ P (straightTable θ P st ws) st bd) =
       RawVec.toHomFrom hcert Y (boundaryVec st bd) :=
   RawVec.toHomFrom_congr fun c => by
     simp only [termsVec, boundaryVec, RawVec.interp_component_map, interp_comp_straightAt]
@@ -426,7 +426,7 @@ lemma RawVec.toHomFrom_termsVec (st : List (StrandData V numRed)) (ws : List (Li
 /-- A straightened basis element of the table has the family of the basis element. -/
 lemma RawVec.toHomFrom_straightAt (st : List (StrandData V numRed)) (ws : List (List ℕ)) (c : ℕ)
     (v : List ℕ) :
-    RawVec.toHomFrom hcert Y [(c, straightAt θ P fuel (straightTable θ P fuel st ws) st v)] =
+    RawVec.toHomFrom hcert Y [(c, straightAt θ P (straightTable θ P st ws) st v)] =
       RawVec.toHomFrom hcert Y [(c, [(1, conormalWord st [] v)])] :=
   RawVec.toHomFrom_congr fun b => by
     rw [RawVec.interp_component_singleton, RawVec.interp_component_singleton,
@@ -573,10 +573,10 @@ end Basis
 
 section Extension
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {hcert Y}
 
@@ -694,10 +694,10 @@ lemma checkBoundaryTerm_eq_true_iff {st : List (StrandData V numRed)} {t : RawBo
   unfold checkBoundaryTerm
   cases cert.summands[t.tgt]? <;> simp
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 
@@ -707,7 +707,7 @@ lemma map_val_mem_basisWords {st : List (StrandData V numRed)} (hY : Y.toList = 
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     i.1.2.map (·.val) ∈
       basisWords cert.summands[Fin.val (n := cert.summands.length) a].state st := by
-  rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY]
+  rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert, ← hY]
   exact (mem_basisWords_toList_iff _ _ _).2 ⟨i.1.2, rfl, i.2.1, i.2.2.1, i.2.2.2.1⟩
 
 /-- The loop of `checkEntries` and `checkKoszulComparison`: if every basis word from the state
@@ -733,13 +733,13 @@ lemma exists_entry_of_all_basisWords (hY : Y.toList = hom.state)
 
 /-- A checked homotopy has a checked entry for every basis element without dots. -/
 lemma exists_checkEntry (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true) (a : (𝕋).ι)
+    (hhom : checkStateHomotopy θ P cert hom = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
-      checkEntry θ P fuel cert hom
-        (straightTable θ P fuel hom.state (hom.entries.map (·.word))) en = true := by
+      checkEntry θ P cert hom
+        (straightTable θ P hom.state (hom.entries.map (·.word))) en = true := by
   simp only [checkStateHomotopy, checkEntries, allAsync_eq_all, Bool.and_eq_true] at hhom
-  exact exists_entry_of_all_basisWords (test := fun _ e => checkEntry θ P fuel cert hom _ e) hY
+  exact exists_entry_of_all_basisWords (test := fun _ e => checkEntry θ P cert hom _ e) hY
     hhom.2 a i
 
 /-- A checked term of a boundary is a multiple of a basis element. -/
@@ -754,7 +754,7 @@ lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawB
   obtain ⟨htgt, rfl⟩ := List.getElem?_eq_some_iff.1 hs
   obtain ⟨a, rfl⟩ : ∃ a : (𝕋).ι, Fin.val (n := cert.summands.length) a = tgt :=
     ⟨⟨tgt, htgt⟩, rfl⟩
-  rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P fuel hcert, ← hY,
+  rw [isBasisWord_iff_mem, ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert, ← hY,
     mem_basisWords_toList_iff] at hw
   obtain ⟨w, hw, hn, hc, he⟩ := hw
   lift dots to List (Fin P.numStrands) using fun p hp =>
@@ -899,10 +899,10 @@ end Collect
 
 section Homotopy
 
-variable (hcert : cert.check θ P fuel = true) (Y : KLRWObject P)
+variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
 /-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P fuel hcert
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 
@@ -913,7 +913,7 @@ lemma toHomFrom_straightAt_eq_homBasis (hY : Y.toList = hom.state) {a : (𝕋).�
     {en : RawHomotopyEntry S V numRed} {ws : List (List ℕ)}
     (hen : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en) :
     RawVec.toHomFrom hcert Y
-        [(en.src, straightAt θ P fuel (straightTable θ P fuel hom.state ws) hom.state en.word)] =
+        [(en.src, straightAt θ P (straightTable θ P hom.state ws) hom.state en.word)] =
       homBasis Y (𝕋) ⟨a, i⟩ := by
   obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec hen
   have h0 : ∀ p, ([] : List (Fin P.numStrands)).count p = i.1.1 p := fun p => by simp [hi]
@@ -927,7 +927,7 @@ lemma homD_homBasis_eq_toHomFrom_boundaryVec (hY : Y.toList = hom.state) {a : (�
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
     {en : RawHomotopyEntry S V numRed} {ws : List (List ℕ)}
     (hen : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en)
-    (hchk : checkEntry θ P fuel cert hom (straightTable θ P fuel hom.state ws) en = true) :
+    (hchk : checkEntry θ P cert hom (straightTable θ P hom.state ws) en = true) :
     (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
       RawVec.toHomFrom hcert Y (boundaryVec hom.state en.boundary) := by
   simp only [checkEntry, Bool.and_eq_true] at hchk
@@ -997,7 +997,7 @@ lemma dotsExtension_toHomFrom_boundaryVec (hY : Y.toList = hom.state)
 map that commutes with the dots and is given on the basis elements without dots by the
 boundaries of the entries. -/
 lemma homD_eq_dotsExtension (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true) :
+    (hhom : checkStateHomotopy θ P cert hom = true) :
     (𝕋).homD S _ =
       dotsExtension hcert Y fun a v => boundaryVec hom.state (hom.boundaryTerms a v) := by
   refine (homBasis Y (𝕋)).ext fun ⟨a, i⟩ => ?_
@@ -1009,7 +1009,7 @@ lemma homD_eq_dotsExtension (hY : Y.toList = hom.state)
 /-- The identity `D h + h D + r = G` on a basis element without dots, from the check of its
 entry. -/
 lemma homotopy_homBasis_of_eq_zero (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true) (a : (𝕋).ι)
+    (hhom : checkStateHomotopy θ P cert hom = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) (hi : i.1.1 = 0) :
     (𝕋).homD S _ (dotsExtension hcert Y hom.image (homBasis Y (𝕋) ⟨a, i⟩)) +
         dotsExtension hcert Y hom.image ((𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩)) +
@@ -1036,7 +1036,7 @@ lemma homotopy_homBasis_of_eq_zero (hY : Y.toList = hom.state)
 /-- **The homotopy identity.** The maps `h` and `r` given on the basis by the images and the
 defects of a checked homotopy satisfy `D h + h D + r = G`. -/
 theorem homotopy_dotsExtension (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true) (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
+    (hhom : checkStateHomotopy θ P cert hom = true) (z : (𝕋).HomFrom (KLRWCat.of θ Y)) :
     (𝕋).homD S _ (dotsExtension hcert Y hom.image z) +
         dotsExtension hcert Y hom.image ((𝕋).homD S _ z) + dotsExtension hcert Y hom.defect z =
       (𝕋).homIdem S _ z := by
@@ -1065,7 +1065,7 @@ lemma RawStateHomotopy.defect_eq_nil {hom : RawStateHomotopy S V numRed}
     rw [RawStateHomotopy.defect_eq_of_entry? h, hdef en (RawStateHomotopy.entry?_spec h).1]
 
 /-- If all defects of a homotopy are empty, the map `r` of its defects is zero. -/
-lemma dotsExtension_defect_eq_zero {hcert : cert.check θ P fuel = true} {Y : KLRWObject P}
+lemma dotsExtension_defect_eq_zero {hcert : cert.check θ P = true} {Y : KLRWObject P}
     {hom : RawStateHomotopy S V numRed} (hdef : ∀ e ∈ hom.entries, e.defect = []) :
     dotsExtension hcert Y hom.defect = 0 :=
   (homBasis Y _).ext fun ⟨a, i⟩ => by
@@ -1078,16 +1078,16 @@ lemma dotsExtension_defect_eq_zero {hcert : cert.check θ P fuel = true} {Y : KL
 $ψ_{\bar v}\, y^e$ at the summand `a` (`homBasis`), `h` and `r` are the families of the image
 and of the defect of the entry of `(a, v)`, composed with dots `ds` with `e p` dots at each
 position `p`. -/
-theorem exists_homotopy_add_defect_of_checkStateHomotopy (hcert : cert.check θ P fuel = true)
+theorem exists_homotopy_add_defect_of_checkStateHomotopy (hcert : cert.check θ P = true)
     {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true) :
-    ∃ h r : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y) →ₗ[S]
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HomFrom (KLRWCat.of θ Y),
-      (∀ z, (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ (h z) +
-          h ((cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homD S _ z) + r z =
-        (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).homIdem S _ z) ∧
-      ∀ (a : (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).ι)
-        (i : normalIndexSet ((cert.toIdempotentSumComplexOfCheck θ P fuel hcert).obj a).toKLRWObject
+    (hhom : checkStateHomotopy θ P cert hom = true) :
+    ∃ h r : (cert.toIdempotentSumComplexOfCheck θ P hcert).HomFrom (KLRWCat.of θ Y) →ₗ[S]
+        (cert.toIdempotentSumComplexOfCheck θ P hcert).HomFrom (KLRWCat.of θ Y),
+      (∀ z, (cert.toIdempotentSumComplexOfCheck θ P hcert).homD S _ (h z) +
+          h ((cert.toIdempotentSumComplexOfCheck θ P hcert).homD S _ z) + r z =
+        (cert.toIdempotentSumComplexOfCheck θ P hcert).homIdem S _ z) ∧
+      ∀ (a : (cert.toIdempotentSumComplexOfCheck θ P hcert).ι)
+        (i : normalIndexSet ((cert.toIdempotentSumComplexOfCheck θ P hcert).obj a).toKLRWObject
           Y) (ds : List (Fin P.numStrands)), (∀ p, ds.count p = i.1.1 p) →
         h (homBasis Y _ ⟨a, i⟩) = RawVec.toHomFrom hcert Y
           (RawVec.precomp [(1, ⟨hom.state, (ds.map (·.val)).map RawGen.dot⟩)]
@@ -1104,11 +1104,11 @@ theorem exists_homotopy_add_defect_of_checkStateHomotopy (hcert : cert.check θ 
 passes `checkStateHomotopy`, then the complex of the morphisms from `Y` into the complex of the
 certificate has a contracting homotopy: an `S`-linear `h` with `D h + h D = G`. Hence it is exact
 (`CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.isExactInDegree`). -/
-theorem hasContractingHomotopy_of_checkStateHomotopy (hcert : cert.check θ P fuel = true)
+theorem hasContractingHomotopy_of_checkStateHomotopy (hcert : cert.check θ P = true)
     {hom : RawStateHomotopy S V numRed} {Y : KLRWObject P} (hY : Y.toList = hom.state)
-    (hhom : checkStateHomotopy θ P fuel cert hom = true)
+    (hhom : checkStateHomotopy θ P cert hom = true)
     (hdef : ∀ e ∈ hom.entries, e.defect = []) :
-    (cert.toIdempotentSumComplexOfCheck θ P fuel hcert).HasContractingHomotopy S
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
       (KLRWCat.of θ Y) :=
   ⟨dotsExtension hcert Y hom.image, fun z => by
     simpa [dotsExtension_defect_eq_zero hdef] using homotopy_dotsExtension hY hhom z⟩

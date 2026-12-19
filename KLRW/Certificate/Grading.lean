@@ -37,24 +37,24 @@ open KLRW.Straightening KLRWAlg
 variable {S V : Type*} {numRed : ℕ}
 variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable [CommRing S] [DecidableEq S]
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
   (cert : RawCertificate S V numRed)
 
 section Checks
 
-variable (hs : checkSummands θ P fuel cert = true) (hc : checkComponents θ P fuel cert = true)
-  (hr : checkRows θ P fuel cert 0 cert.summands.length = true)
+variable (hs : checkSummands θ P cert = true) (hc : checkComponents θ P cert = true)
+  (hr : checkRows θ P cert 0 cert.summands.length = true)
 
 /-- In the complex of a checked certificate, the idempotent of every summand is homogeneous of
 degree `0`. -/
 theorem RawCertificate.toIdempotentSumComplex_idem_mem_grading (a : Fin cert.summands.length) :
-    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).idem a).val ∈ grading θ P 0 :=
+    ((cert.toIdempotentSumComplex θ P hs hc hr).idem a).val ∈ grading θ P 0 :=
   RawElt.interp_mem_grading θ (isHomogeneous_of_checkSummand (checkSummand_getElem hs a))
 
 /-- In the complex of a checked certificate, the entry of the differential from the summand `a`
 to the summand `b` is homogeneous of degree `1 + offset_a - offset_b`. -/
 theorem RawCertificate.toIdempotentSumComplex_d_mem_grading (a b : Fin cert.summands.length) :
-    ((cert.toIdempotentSumComplex θ P fuel hs hc hr).d a b).val ∈
+    ((cert.toIdempotentSumComplex θ P hs hc hr).d a b).val ∈
       grading θ P (1 + cert.summands[a.1].offset - cert.summands[b.1].offset) := by
   rw [RawCertificate.toIdempotentSumComplex_d_val_eq_interp_dElt]
   exact RawElt.interp_mem_grading θ
@@ -64,22 +64,22 @@ end Checks
 
 section FullCheck
 
-variable (h : cert.check θ P fuel = true)
+variable (h : cert.check θ P = true)
 
 /-- In the complex of a certificate that passes the full check, the idempotent of every summand
 is homogeneous of degree `0`. -/
 theorem RawCertificate.toIdempotentSumComplexOfCheck_idem_mem_grading
     (a : Fin cert.summands.length) :
-    ((cert.toIdempotentSumComplexOfCheck θ P fuel h).idem a).val ∈ grading θ P 0 :=
-  cert.toIdempotentSumComplex_idem_mem_grading θ P fuel _ _ _ a
+    ((cert.toIdempotentSumComplexOfCheck θ P h).idem a).val ∈ grading θ P 0 :=
+  cert.toIdempotentSumComplex_idem_mem_grading θ P _ _ _ a
 
 /-- In the complex of a certificate that passes the full check, the entry of the differential
 from the summand `a` to the summand `b` is homogeneous of degree `1 + offset_a - offset_b`. -/
 theorem RawCertificate.toIdempotentSumComplexOfCheck_d_mem_grading
     (a b : Fin cert.summands.length) :
-    ((cert.toIdempotentSumComplexOfCheck θ P fuel h).d a b).val ∈
+    ((cert.toIdempotentSumComplexOfCheck θ P h).d a b).val ∈
       grading θ P (1 + cert.summands[a.1].offset - cert.summands[b.1].offset) :=
-  cert.toIdempotentSumComplex_d_mem_grading θ P fuel _ _ _ a b
+  cert.toIdempotentSumComplex_d_mem_grading θ P _ _ _ a b
 
 end FullCheck
 

@@ -96,12 +96,12 @@ variable [Fintype V] [CommRing S] [DecidableEq S]
 /-- Whether the raw family `x` of morphisms from the state `st` is zero modulo the dots at `st`:
 after straightening each component, every term has coefficient `0` or starts at `st` with a dot
 at a black position (`startsWithDot`). -/
-def RawVec.isZeroModDots (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+def RawVec.isZeroModDots (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (st : List (StrandData V numRed)) (x : RawVec S V numRed) : Bool :=
   (x.map (·.1)).dedup.all fun c =>
-    (normalize θ P fuel (x.component c)).all fun t => t.1 = 0 || startsWithDot st t.2
+    (normalize θ P (x.component c)).all fun t => t.1 = 0 || startsWithDot st t.2
 
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The check of one entry of a homotopy modulo the dots, with the table `tbl` of straightened
 basis elements: the image and the boundary are combinations of basis elements, the defect is
@@ -111,15 +111,15 @@ basis element composed with the idempotent of its summand modulo the dots. Here 
 computed from the boundaries of the entries, as in `checkEntry`. -/
 def checkEntryModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
-  let b : RawVec S V numRed := [(e.src, straightAt θ P fuel tbl hom.state e.word)]
+  let b : RawVec S V numRed := [(e.src, straightAt θ P tbl hom.state e.word)]
   let wt := termWeight P cert hom.state ⟨e.src, 1, [], e.word⟩
   e.image.all (checkBoundaryTerm cert hom.state) && e.defect.isEmpty &&
     e.boundary.all (checkBoundaryTerm cert hom.state) &&
     e.image.all (fun t => termWeight P cert hom.state t = wt) &&
-    RawVec.isZeroModDots θ P fuel hom.state
-      ((RawVec.applyD cert b).sub (termsVec θ P fuel tbl hom.state e.boundary)) &&
-    RawVec.isZeroModDots θ P fuel hom.state
-      ((termsVec θ P fuel tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
+    RawVec.isZeroModDots θ P hom.state
+      ((RawVec.applyD cert b).sub (termsVec θ P tbl hom.state e.boundary)) &&
+    RawVec.isZeroModDots θ P hom.state
+      ((termsVec θ P tbl hom.state (collectTerms (dotsExtendTerms hom.boundaryTerms e.image ++
         dotsExtendTerms hom.imageTerms e.boundary))).sub (RawVec.applyIdem cert b))
 
 /-- The check of a homotopy modulo the dots at a state with the table `tbl` of straightened
@@ -133,7 +133,7 @@ def checkEntriesModDots (cert : RawCertificate S V numRed) (hom : RawStateHomoto
     | some s =>
       (basisWords s.state hom.state).all fun v =>
         match hom.entry? a v with
-        | some e => checkEntryModDots θ P fuel cert hom tbl e
+        | some e => checkEntryModDots θ P cert hom tbl e
         | none => false
     | none => false
 
@@ -143,8 +143,8 @@ entry that passes `checkEntryModDots`. The basis elements of the entries are str
 in `straightTable`. -/
 def checkStateHomotopyModDots (cert : RawCertificate S V numRed)
     (hom : RawStateHomotopy S V numRed) : Bool :=
-  RawState.isValid P hom.state && checkEntriesModDots θ P fuel cert hom
-    (straightTable θ P fuel hom.state (hom.entries.map (·.word)))
+  RawState.isValid P hom.state && checkEntriesModDots θ P cert hom
+    (straightTable θ P hom.state (hom.entries.map (·.word)))
 
 end Check
 
@@ -183,7 +183,7 @@ def RawElt.longestTerm? (x : RawElt S V numRed) : Option (S × RawWord V numRed)
     | some u => if u.2.gens.length < t.2.gens.length then some t else some u
     | none => some t) none
 
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (fuel : ℕ)
+variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- A candidate expansion modulo the dots at the state `st` of the raw element `x`, in the basis
 `basis` of triples `(w, y, l)`: a basis element $ψ_{\bar w}$, its straightening `y` without the
@@ -197,7 +197,7 @@ def expandModDots (st : List (StrandData V numRed))
     ℕ → RawElt S V numRed → List (S × List ℕ)
   | 0, _ => []
   | n + 1, x =>
-    let r := RawElt.dropDots st (normalize θ P fuel x)
+    let r := RawElt.dropDots st (normalize θ P x)
     match RawElt.longestTerm? r with
     | none => []
     | some t =>
@@ -215,7 +215,7 @@ def basisModDots (cert : RawCertificate S V numRed)
     List (List ℕ × RawElt S V numRed × Option (S × RawWord V numRed)) :=
   match cert.summands[c]? with
   | some s => (basisWords s.state st).map fun w =>
-      let y := RawElt.dropDots st (straightAt θ P fuel tbl st w)
+      let y := RawElt.dropDots st (straightAt θ P tbl st w)
       (w, y, RawElt.longestTerm? y)
   | none => []
 
@@ -226,10 +226,10 @@ def boundaryModDots (cert : RawCertificate S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
     (bases : Array (List (List ℕ × RawElt S V numRed × Option (S × RawWord V numRed))))
     (src : ℕ) (v : List ℕ) : List (RawBoundaryTerm S) :=
-  let d := RawVec.applyD cert [(src, straightAt θ P fuel tbl st v)]
+  let d := RawVec.applyD cert [(src, straightAt θ P tbl st v)]
   (d.map (·.1)).dedup.flatMap fun c =>
     let basis := bases.getD c []
-    (expandModDots θ P fuel st basis (2 * basis.length + 2) (d.component c)).map fun t =>
+    (expandModDots θ P st basis (2 * basis.length + 2) (d.component c)).map fun t =>
       ⟨c, t.1, [], t.2⟩
 
 /-- The homotopy with the boundaries of all entries replaced by the candidates of
@@ -238,25 +238,25 @@ def RawStateHomotopy.withBoundariesModDots (cert : RawCertificate S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (hom : RawStateHomotopy S V numRed) :
     RawStateHomotopy S V numRed :=
   let bases := (List.range cert.summands.length).toArray.map
-    (basisModDots θ P fuel cert tbl hom.state)
+    (basisModDots θ P cert tbl hom.state)
   { hom with entries := hom.entries.map fun e =>
-      { e with boundary := boundaryModDots θ P fuel cert tbl hom.state bases e.src e.word } }
+      { e with boundary := boundaryModDots θ P cert tbl hom.state bases e.src e.word } }
 
 /-- The check of a homotopy modulo the dots whose boundaries are computed by Lean: the check
 `checkStateHomotopyModDots` of `RawStateHomotopy.withBoundariesModDots`, with one table of
 straightened basis elements for both (`checkStateHomotopyModDotsAuto_eq`). -/
 def checkStateHomotopyModDotsAuto (cert : RawCertificate S V numRed)
     (hom : RawStateHomotopy S V numRed) : Bool :=
-  let tbl := straightTable θ P fuel hom.state (hom.entries.map (·.word))
+  let tbl := straightTable θ P hom.state (hom.entries.map (·.word))
   RawState.isValid P hom.state &&
-    checkEntriesModDots θ P fuel cert (hom.withBoundariesModDots θ P fuel cert tbl) tbl
+    checkEntriesModDots θ P cert (hom.withBoundariesModDots θ P cert tbl) tbl
 
 /-- The check with computed boundaries is the check of the homotopy with these boundaries. -/
 lemma checkStateHomotopyModDotsAuto_eq (cert : RawCertificate S V numRed)
     (hom : RawStateHomotopy S V numRed) :
-    checkStateHomotopyModDotsAuto θ P fuel cert hom = checkStateHomotopyModDots θ P fuel cert
-      (hom.withBoundariesModDots θ P fuel cert
-        (straightTable θ P fuel hom.state (hom.entries.map (·.word)))) := by
+    checkStateHomotopyModDotsAuto θ P cert hom = checkStateHomotopyModDots θ P cert
+      (hom.withBoundariesModDots θ P cert
+        (straightTable θ P hom.state (hom.entries.map (·.word)))) := by
   simp only [checkStateHomotopyModDotsAuto, checkStateHomotopyModDots,
     RawStateHomotopy.withBoundariesModDots, List.map_map]
   rfl
