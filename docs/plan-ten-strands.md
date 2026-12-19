@@ -530,6 +530,10 @@ done, in a form without the algebra `B` as an object of its own.
    words `with families`, which are the default). States that no
    solved family holds (the cup class, and the states of a family the solver gave up on)
    get single witnesses as before; with all families solved there are no reductions.
+   Since 2026-12-19 only the cup state gets a witness (a comparison), and the other states
+   of the cup class are reduced to it, each by a double crossing that is the identity
+   (`cup_reductions`): a comparison is expensive at 10 strands, and `sl₆ ω₂` has 14 states in
+   the cup class.
 
 *Checked in Lean.* `sl₄ ω₂` is in the build in this form
 (`KLRW/Certificate/Sl4Omega2Families.lean`, for the complex of `Sl4Omega2Computed`): 10

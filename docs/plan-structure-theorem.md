@@ -1166,7 +1166,9 @@ states of a family that the solver gave up on, `--family-time-limit`).
   `KLRW/Basis/BlockSpan.lean`. Blueprint: "Diagrams inside the blocks" in the chapter on the
   basis theorem, "One homotopy for a family of states" in the chapter on certificates.
 * In the build: `KLRW/Certificate/Sl4Omega2Families.lean`, the resolution of the complex of
-  `Sl4Omega2Computed` from 10 family witnesses and 2 comparisons, with no reductions. Run
+  `Sl4Omega2Computed` from 10 family witnesses, one comparison and one reduction (until
+  2026-12-19: 2 comparisons and no reductions; the solver now reduces the cup class to the cup
+  state). Run
   once from an empty folder with the one command: `sl₂ ω₁`, `sl₃ ω₁`, `sl₅ ω₁` (2026-12-18).
 * The solver works in block coordinates since 2026-12-18 (`FamilySolver.solve`: an element
   at a state of the family is a combination of a diagram inside the blocks and a generator,

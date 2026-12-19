@@ -22,14 +22,15 @@ positions into consecutive blocks. The complexes of morphisms from the states of
 one contracting homotopy that is linear over the diagrams inside the blocks, and its values on
 the shuffles into the states of the summands are the witness. Here 10 families hold 178 of the
 180 states (five have blocks of the sizes `5, 1` or `1, 5`, and five of the sizes `4, 1, 1` or
-`1, 1, 4`), with 100 or 200 values each. The other two states, the cup state and the state with
-the strands of the colours `1` and `3` exchanged, have a comparison with a Koszul complex, as
-before. There are no reductions.
+`1, 1, 4`), with 100 or 200 values each. Of the other two states, the cup state has a
+comparison with a Koszul complex, as before, and the state with the strands of the colours `1`
+and `3` exchanged is reduced to the cup state: the double crossing of these two strands is the
+identity, which factors the identity of that state through the cup state.
 
 * `klrw_resolve` reads the files of `Sl4Omega2Families/`: three files
-  `families_NNN.json` with the family witnesses, `states_000.json` with the two comparisons,
-  `factorizations.json`, and `reductions.json`, which is empty. They are written by the solver
-  `scripts/klrw_families.py` if they are missing (a few seconds), from the complex
+  `families_NNN.json` with the family witnesses, `states_000.json` with the comparison,
+  `factorizations.json`, and `reductions.json` with the one reduction. They are written by the
+  solver `scripts/klrw_families.py` if they are missing (a few seconds), from the complex
   `Sl4Omega2Computed/complex.json`: this is the solver that `klrw_resolve` runs unless it is
   told otherwise, and `with families` says so.
 
@@ -46,9 +47,9 @@ rebuilt when the data is regenerated (`families_000.json`, `families_001.json`,
 `0cb3879e8715eca37f4e1cc673b35ab4e48c5c56aac1206dfd400fa9b56a2db4`
 `519b3302b7343495fad33eb6a7eafbfade8aee60cfa197df10d7deed0ac829df`
 `70c4515fef4fb0ad6bfba3da8f608a5474ae03ce2ea452aa400d45d7b24f9d2d`
-`e53eb82026cc4fcd51da3f34f8e0a4181c84b376aadf3d990e8369168488b1fa`
+`6d57e322a4e079e14fa139d3ee3c0d9be4bfd678721e5c71edeb59d5e41ea5c1`
 `f620d512654b52b26ba9924acd842a0fd9cb53bf64535730cc8adb88754e3f02`
-`b06f589b478db06ad1bdf28beef1d0f7839ee742f614d72144bbbd1ad934b6ca`
+`bfb76ced215c6167bee703ed96661a40f32105e050ef8bffbdd7a664fb6f9dfc`
 -/
 
 @[expose] public section

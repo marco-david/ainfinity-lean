@@ -623,8 +623,9 @@ witnesses of exactness, the reductions and the factorizations. No solver is trus
 is data for the checks.
 
 With `families` this is `scripts/klrw_families.py`: one witness for each family of a covering
-of the states outside the cup class (`KLRW/Certificate/Family.lean`), witnesses at the other
-states, and no reductions. Without it this is `scripts/klrw_homotopy.py`: witnesses at base
+of the states outside the cup class (`KLRW/Certificate/Family.lean`), a comparison with the
+Koszul complex at the cup state, and reductions of the other states of the cup class to the
+cup state. Without it this is `scripts/klrw_homotopy.py`: witnesses at base
 states and reductions of the other states to these. The contracting homotopies are then
 written modulo the dots (the option `--mod-dots` of the solver,
 `KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller.
