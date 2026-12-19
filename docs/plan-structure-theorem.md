@@ -1533,3 +1533,45 @@ changes) went through the code written on 2026-12-18 with the same three questio
   theorems (spanning there, independence in `BlockIndex.lean`); one lemma "two linear maps
   on a submodule agree if they agree on a spanning set" would serve both
   `linearMap_ext_of_shuffles` and `linearMap_apply_eq_of_mem_blockHom`.
+
+## 12. Review of the Lean code of 2026-12-19
+
+The code of 2026-12-19 is the straightening without a bound on its steps: its termination
+(`Termination.lean`), the shape of its normal forms (`NormalForm.lean`), that no step of a plan
+fails (`Progress.lean`), that the normal forms are a basis and the test for zero is complete
+(`Completeness.lean`), the straightening with tables (`StepTable.lean`), and the check of a family
+by source state (`KLRW/Certificate/Family.lean`). Two passes by subagents, each in a worktree with
+a full build after its changes, and a full build and the checks of the axioms here afterwards.
+
+**A pass for the form of the proofs.** Every `have` of more than three lines became shorter or a
+lemma, and `straightenLT_of_mem_applySteps_plan` (34 lines) is split by the case of the planner.
+The longest proof of these files is now `LocalRule.runGens_of_rhs` (28 lines, one case analysis
+over the rules).
+
+**An independent review** (a reviewer that had not seen the code, read-only, with every claim
+of a duplicate checked by compiling) found nothing that concerns soundness, and 14 points about
+duplication and layers. Applied:
+
+* *General lemmas on lists.* Eleven lemmas that are not about KLRW algebras were stated for
+  lists of raw generators or sat in files of the certificates. They are stated for any type, have
+  names in the namespace `List`, and are in one file, `KLRW/ForMathlib/List.lean`. None is in
+  Mathlib (searched with `exact?`); two became one line with Mathlib's lemmas.
+* *Lemmas next to their definitions.* About forty lemmas on `swapAdj`, `isRedAt`,
+  `RawGen.apply`, `endState` and `runGens` had been proved in the first file that needed them;
+  they are in `RawWord.lean` now, with their namespaces. The lemmas on `addTerm` and `addTerms`
+  are with these definitions, and three lemmas on reduced words are in `KLRW/Basis/`.
+* *The planner, described once.* `Termination.lean` and `Progress.lean` each characterised what
+  `findRed`, `findDotBack` and `findCross` find, by an induction of its own. The strong forms are
+  in `Planner.lean`, and the weak forms of `findDotBack` and `findCross` follow from them in a few
+  lines. (`findRed_eq_some` keeps its induction: the strong form needs the red positions of the
+  word, which the weak one does not assume.)
+* *Smaller ones.* `swapAdj_add` replaces a copy of itself; four special cases that saved typing
+  in one proof are gone; `Hashable RawGen` is derived (the family check is as fast as before:
+  86 to 88 s for a sample that took 79 to 88 s); `RawWord.ext` comes from `@[ext]`; `addTerm`
+  and `addTerms` need an addition only; two lemmas are renamed after Mathlib's conventions.
+
+**Not applied.** `runGens` is `List.foldrM` of one step, and two of its lemmas are then lemmas
+of `foldrM`: the definition is used everywhere, so it was left. The checks at single states keep
+their own table of straightened words (a hash map with a lemma about it, `straightAt` in
+`KLRW/Certificate/Homotopy.lean`), next to `NormalTable`, which carries its invariant; one
+mechanism would do for both. Nothing in Tau Ceti matched these lemmas.
