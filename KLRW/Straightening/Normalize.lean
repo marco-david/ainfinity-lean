@@ -29,6 +29,10 @@ sorted by position, then a crossing word that is reduced for the rewriting syste
 Before that, dots on red strands and crossings of two red strands are removed, and dots that are
 applied after a crossing are moved to before it.
 
+The planner runs once for every rewriting step, so it avoids following the state through the
+word: the patterns are found on the generators alone, the search for red strands follows only
+their positions, and the state at a pattern is computed when a rule depends on it.
+
 ## Normalization
 
 `normalize fuel x` processes a work list of terms. A term with coefficient `0` is dropped; a term
@@ -58,15 +62,27 @@ section Planner
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 
+/-- The positions of the red strands of a state whose first strand has the position `j`. -/
+def redPositions (j : ℕ) : List (StrandData V numRed) → List ℕ
+  | [] => []
+  | .red _ :: st => j :: redPositions (j + 1) st
+  | .black _ :: st => redPositions (j + 1) st
+
 /-- The first dot on a red strand or crossing of two red strands, with its time index and the
-rule that removes it. `ops` is in time order, `st` is the state before `ops`, `j` the time index
-of the head of `ops`. -/
-def findRed (st : List (StrandData V numRed)) (j : ℕ) : List RawGen → Option (ℕ × LocalRule)
+rule that removes it. `ops` is in time order and `j` is the time index of its head. Of the state
+before `ops` only the number `n` of strands and the positions `reds` of the red strands are
+given: a crossing moves a red strand, and the other strands do not matter here. -/
+def findRed (n : ℕ) (reds : List ℕ) (j : ℕ) : List RawGen → Option (ℕ × LocalRule)
   | [] => none
-  | .dot p :: ops => if isRedAt st p then some (j, .dotOnRed) else findRed st (j + 1) ops
+  | .dot p :: ops => if reds.contains p then some (j, .dotOnRed) else findRed n reds (j + 1) ops
   | .cross k :: ops =>
-    if isRedAt st k && isRedAt st (k + 1) then some (j, .crossTwoRed)
-    else findRed ((RawGen.cross k).apply st) (j + 1) ops
+    match reds.contains k, reds.contains (k + 1) with
+    | true, true => some (j, .crossTwoRed)
+    | true, false =>
+      let reds' := if k + 1 < n then reds.map fun r => if r = k then k + 1 else r else reds
+      findRed n reds' (j + 1) ops
+    | false, true => findRed n (reds.map fun r => if r = k + 1 then k else r) (j + 1) ops
+    | false, false => findRed n reds (j + 1) ops
 
 /-- The rule that moves a dot on strand `p`, applied after the crossing `k` at the state `st`, to
 before the crossing. -/
@@ -77,10 +93,13 @@ def dotBackRule (st : List (StrandData V numRed)) (k p : ℕ) : LocalRule :=
   else if (sameBlackAt st k).isSome then .dotCrossRight else .dotSlideRight
 
 /-- The first crossing immediately followed (in time) by a dot, with its time index and the rule
-that moves the dot to before the crossing. -/
-def findDotBack (st : List (StrandData V numRed)) (j : ℕ) : List RawGen → Option (ℕ × LocalRule)
-  | .cross k :: .dot p :: _ => some (j, dotBackRule st k p)
-  | g :: ops => findDotBack (g.apply st) (j + 1) ops
+that moves the dot to before the crossing. `st i` is the state before the generator with the time
+index `i`; it is computed only if the dot is on a strand of the crossing. -/
+def findDotBack (st : ℕ → List (StrandData V numRed)) (j : ℕ) :
+    List RawGen → Option (ℕ × LocalRule)
+  | .cross k :: .dot p :: _ =>
+    some (j, if p ≠ k ∧ p ≠ k + 1 then .crossDotFarComm else dotBackRule (st j) k p)
+  | _ :: ops => findDotBack st (j + 1) ops
   | [] => none
 
 /-- The time index of the first pair of consecutive dots that are not sorted by position. -/
@@ -110,21 +129,22 @@ def descRunLength : ℕ → List RawGen → ℕ
   | c + 1, .cross b :: ops => if b = c then descRunLength c ops + 1 else 0
   | _, _ => 0
 
-/-- The plan for the first reducible pattern of the crossing word `ops` (time order; `st` is the
-state before `ops`, `j` the time index of its head), as a list of steps
-`(time index, length, rule)`. -/
-def findCross (st : List (StrandData V numRed)) (j : ℕ) :
+/-- The plan for the first reducible pattern of the crossing word `ops` (time order; `j` is the
+time index of its head), as a list of steps `(time index, length, rule)`. `st i` is the state
+before the generator with the time index `i`; it is computed only for a bigon or a braid, whose
+rules depend on the strands. -/
+def findCross (st : ℕ → List (StrandData V numRed)) (j : ℕ) :
     List RawGen → Option (List (ℕ × ℕ × LocalRule))
   | .cross a :: .cross b :: ops =>
-    if b = a then some [(j, 2, bigonRule (Γ := Γ) st a)]
+    if b = a then some [(j, 2, bigonRule (Γ := Γ) (st j) a)]
     else if b + 1 < a then some [(j, 2, .crossCrossComm)]
     else
       let r := descRunLength a (.cross b :: ops)
       if 0 < r ∧ (ops.drop (r - 1)).head? = some (.cross a) then
         some (((List.range (r - 1)).map fun q => (j + r - q, 2, LocalRule.crossCrossComm)) ++
-          [(j, 3, braidRule (Γ := Γ) st (a - 1))])
-      else findCross ((RawGen.cross a).apply st) (j + 1) (.cross b :: ops)
-  | g :: ops => findCross (g.apply st) (j + 1) ops
+          [(j, 3, braidRule (Γ := Γ) (st j) (a - 1))])
+      else findCross st (j + 1) (.cross b :: ops)
+  | _ :: ops => findCross st (j + 1) ops
   | [] => none
 
 /-- The plan for the raw word `w`: a list of steps `(position, length, rule)`, with positions in
@@ -134,15 +154,17 @@ def plan (w : RawWord V numRed) : Option (List (ℕ × ℕ × LocalRule)) :=
   let ops := w.gens.reverse
   let toList : ℕ × ℕ × LocalRule → ℕ × ℕ × LocalRule :=
     fun s => (ops.length - s.1 - s.2.1, s.2.1, s.2.2)
-  match findRed w.src 0 ops with
+  let st : ℕ → List (StrandData V numRed) :=
+    fun j => (ops.take j).foldl (fun s g => g.apply s) w.src
+  match findRed w.src.length (redPositions 0 w.src) 0 ops with
   | some (j, r) => some [toList (j, 1, r)]
   | none =>
-    match findDotBack w.src 0 ops with
+    match findDotBack st 0 ops with
     | some (j, r) => some [toList (j, 2, r)]
     | none =>
       match findDotDot 0 ops with
       | some j => some [toList (j, 2, .dotDotComm)]
-      | none => (findCross (Γ := Γ) w.src 0 ops).map (List.map toList)
+      | none => (findCross (Γ := Γ) st 0 ops).map (List.map toList)
 
 end Planner
 

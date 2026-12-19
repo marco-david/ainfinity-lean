@@ -25,11 +25,11 @@ ring with a homomorphism from that ring, so in all cases over every commutative 
 (`KLRW.Certificate.RawCertificate.exists_projectiveResolution` and
 `…exists_projectiveResolution_baseChange`) use only the three standard axioms; a case evaluates
 its finite checks with `native_decide`, once. A case can be one Lean command (§9.1): for a
-minuscule fundamental weight of type `A` or `D` with at most 9 strands,
-`klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else (run
-for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and with compiled
-modules at 8 strands, for `so₈ ω₃`, and at 9, for `sl₈ ω₁`). All three minuscule weights of `D₄` are
-checked (§5.5).
+minuscule fundamental weight of type `A` or `D` with at most 9 strands, and for `sl₉ ω₁` with
+10, `klrw_cup_case "A3_w2" in "Dir"` takes the type and the weight and does everything else
+(run for `sl₂ ω₁` in the build, for `sl₃ ω₁` and `sl₄ ω₂` from an empty folder, and with
+compiled modules at 8 strands, for `so₈ ω₃`, at 9, for `sl₈ ω₁`, and at 10, for `sl₉ ω₁`).
+All three minuscule weights of `D₄` are checked (§5.5).
 What is still open is in §5.5, §7 and §9.3; what was decided without
 you during the night of 2026-12-17 is in §7.1; the review of the code is in §10.
 
@@ -622,6 +622,18 @@ colour is repeated in this case, so every family is one block of states and its 
 small; the cases with 10 strands and repeated colours are not of this kind
 (`docs/plan-ten-strands.md`, §6.2). The data is in `data/sl8_omega1_families.tar.xz`.
 
+*At 10 strands (tested 2026-12-19).* `klrw_cup_case "A8_w1" in "A8Omega1G" using 3` with an
+empty folder, in the same setting: both theorems for `sl₉ ω₁` (2304 summands in the degrees 0
+to 16, 1 814 400 states) in 23.5 minutes (44 CPU-minutes): 3.5 minutes for the complex, 6.9
+for the solver, 13 for the checks, with 45 MB of data (44 family witnesses and one
+comparison), 17 axioms of `native_decide`, and 5.3 GB for the Lean process. It is the first
+case with 10 strands that Lean has checked. For it the generator's limit on the number of
+arrangements was raised to 2 000 000 for states without a repeated colour (it stays 250 000
+with one, where the script needs a table of all permutations). The data is in
+`data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`,
+have repeated colours; for them the solver of family witnesses is too slow
+(`docs/plan-ten-strands.md`, §6.2).
+
 *The checks of the witnesses use all cores (added 2026-12-19).* The check of a witness is a
 conjunction over the summands of the complex, written with `KLRW.Certificate.allAsync`
 (`KLRW/Certificate/Parallel.lean`): as a term `List.all`, evaluated by compiled code with
@@ -650,8 +662,10 @@ shift, and `#eval IO.println cert.describe` every summand, as `A e(X) ⟨s⟩` o
 with the idempotent `g`, and every component of the differential. This is text for a reader:
 no statement depends on it.
 The limits are those of the scripts: the fast method of the generator needs every colour at
-most twice and at most 250000 arrangements of the strands (all cases with at most 9 strands
-are within both; otherwise the generator uses its general method, §9.7, which is slow), and
+most twice and at most 250000 arrangements of the strands, or 2000000 if no colour is
+repeated (all cases with at most 9 strands are within both, and so are the three with 10 in
+which no colour occurs three times; otherwise the generator uses its general method, §9.7,
+which is slow), and
 the time
 of the solver (1.5 to 20 minutes for the cases with 8 and 9 strands above, with family
 witnesses) and of the checks, which from 8 strands on need compiled modules (§5.5). The
@@ -761,7 +775,9 @@ a third archive.
    `sl₈ ω₁` (9 strands, 181 440 states) was checked on 2026-12-17, after two changes of the
    solver: 35 minutes for the scripts and 28 for Lean, data in `data/sl8_omega1.tar.xz`
    (`data/README.md`); and again on 2026-12-19 by the one command with family witnesses, in
-   4.8 minutes (§9.1, `data/sl8_omega1_families.tar.xz`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
+   4.8 minutes (§9.1, `data/sl8_omega1_families.tar.xz`). `sl₉ ω₁` (10 strands, 1 814 400
+   states) was checked on 2026-12-19 in the same way, in 23.5 minutes (§9.1,
+   `data/sl9_omega1_families.tar.xz`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
    strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
    4 989 600); the method state by state does not reach the cases with 10 strands or more
    on one machine in a day (§7, question 5). What these cases would take, with measurements

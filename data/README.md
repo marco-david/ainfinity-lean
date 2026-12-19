@@ -489,6 +489,48 @@ lake build KLRW.Certificate.A7Omega1F
 with the same remarks as for the first two archives. The command finds the data and does
 not start the scripts.
 
+## `sl9_omega1_families.tar.xz`: `sl₉` with `ω₁`, the first case with 10 strands
+
+Run on 2026-12-19 from an empty folder. The case file is the one command
+`klrw_cup_case "A8_w1" in "A8Omega1G" using 3`, followed by `#eval IO.println cert.summary`
+and `#print axioms`: the command computed the cup state, the complex and the family
+witnesses, and proved both theorems. No colour is repeated in this case; the two other cases
+with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours and are out of reach of the
+solver as it is (`docs/plan-ten-strands.md`, §6.2).
+
+| | `sl9_omega1_families.tar.xz` |
+| --- | --- |
+| Case | `sl₉`, `ω₁`, over `ℤ`, at the state `W1 V1 V2 V3 V4 V5 V6 V7 V8 W8` |
+| Size | 3 945 552 bytes |
+| SHA-256 | `319c4a20bbe298d90bf6f676741a1a1d4b128185b059a39eb4933ce97c149be3` |
+| Contents | `A8Omega1G.lean` and the folder `A8Omega1G/`: 15 files, 45 MB |
+| `complex.json` | 2304 summands in the degrees 0 to 16, 18 432 components (3 MB) |
+| `families_NNN.json` | 44 family witnesses in 11 files (40 MB, 101 376 entries), for 1 814 399 of the 1 814 400 states |
+| `states_000.json` | the comparison with a Koszul complex at the cup state (2 MB) |
+| `reductions.json`, `factorizations.json` | no reductions; the factorization for the check in degree 0 |
+
+**Status of the check.** The build of the case file was run once, in the copy of the
+repository with `precompileModules = true`, with three threads (`LEAN_NUM_THREADS=3`) on a
+machine with 4 cores of which one was busy, with no `sorry`: 23.5 minutes in all (44
+CPU-minutes), of which the complex takes 3.5 minutes (`scripts/klrw_complex.py`, 0.7 GB), the
+solver 6.9 minutes (`scripts/klrw_families.py`, 3 processes) and the checks 13 minutes; the
+Lean process needs 5.3 GB. The axioms of `exists_projectiveResolution` and of
+`exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound` and
+17 axioms of `native_decide`. The archive holds exactly the files of that run (compared
+after packing). The Lean code was that of the commit that added this archive. An hour
+before, the same data, computed by the scripts by hand, had been checked with the planner of
+the normalizer as it was until then: the checks took 19 minutes.
+
+This check is **not** part of the build or of CI. To check it again:
+
+```
+tar -xJf data/sl9_omega1_families.tar.xz -C KLRW/Certificate
+lake build KLRW.Certificate.A8Omega1G
+```
+
+with the same remarks as for the first two archives. The command finds the data and does
+not start the scripts.
+
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the

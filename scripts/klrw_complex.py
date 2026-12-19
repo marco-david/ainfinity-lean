@@ -37,9 +37,11 @@ with that error instead.
 Scope of the linear strand.  Every colour occurs at most twice among the black strands of the
 state (for example `sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is
 repeated, or `sl_4` with `omega_2`, `W2 V2 V1 V3 V2 W2`), and the strands have at most
-`--max-states` arrangements (250000 if it is not given: the cup state of `sl_8`, with 9
-strands, has 181440, and those of `sl_6` with `omega_2` and of `D_5` with `omega_1`, with 10
-strands, have 226800, which takes 20 minutes).  The linear strand stops otherwise, and also if
+`--max-states` arrangements.  If the option is not given, the limit is 250000 for a state with
+a repeated colour (the cup states of `sl_6` with `omega_2` and of `D_5` with `omega_1`, with 10
+strands, have 226800, which takes 20 minutes and 3 GB) and 2000000 for a state without one
+(the cup state of `sl_9` with `omega_1`, with 10 strands, has 1814400, which takes 4 minutes
+and 0.7 GB).  The linear strand stops otherwise, and also if
 the endomorphisms of `A e_X` of degree at most 0 are more than the multiples of the identity
 (for example if `X` has a pair, see below), or if the module is zero.
 
@@ -423,14 +425,17 @@ def export_json(case, reds, summands, comps, sm):
     }
 
 
-def linear_scope(tokens, max_states):
+def linear_scope(tokens, max_states=None):
     """Why the linear strand does not apply, from the strands alone (before any algebra), or
     None: a colour occurs three times or more, or the strands have more than `max_states`
-    arrangements (a multinomial coefficient)."""
+    arrangements (a multinomial coefficient).  Without `max_states` the limit is 250000 if a
+    colour is repeated and 2000000 if none is."""
     blacks = [tok for tok in tokens if tok[0] == 'V']
     if any(blacks.count(tok) > 2 for tok in blacks):
         return ('a colour occurs three times: the linear strand only treats states in which '
                 'every colour occurs at most twice')
+    if max_states is None:
+        max_states = 250000 if len(set(blacks)) < len(blacks) else 2000000
     count = math.factorial(len(tokens)) // math.factorial(len(tokens) - len(blacks))
     for tok in set(blacks):
         count //= math.factorial(blacks.count(tok))
@@ -485,9 +490,9 @@ def main():
     ap.add_argument('--case', required=True, help='for example A2_w1: type A, rank 2')
     ap.add_argument('--state', required=True, help='for example "W1 V1 V2 W2"')
     ap.add_argument('--out', required=True, help='the JSON file to write')
-    ap.add_argument('--max-states', type=int, default=250000,
+    ap.add_argument('--max-states', type=int, default=None,
                     help='no linear strand if the strands have more arrangements than this '
-                    '(default 250000)')
+                    '(default: 250000 with a repeated colour, 2000000 without)')
     ap.add_argument('--method', choices=('auto', 'linear', 'brane'), default='auto',
                     help='linear: the linear strand; brane: the general method; auto (the '
                     'default): the linear strand if it applies, otherwise the general method')

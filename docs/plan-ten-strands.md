@@ -26,6 +26,11 @@ and is marked as one.
   and Lean proves `exists_projectiveResolution` over `ℤ` and over every commutative ring.
   The data is in `data/sl8_omega1.tar.xz` (10 MB). With family witnesses the same case is
   one command and 4.8 minutes (2026-12-19, §6.2; `data/sl8_omega1_families.tar.xz`, 1 MB).
+* **`sl₉ ω₁` is done, the first case with 10 strands (2026-12-19, §6.2).** It has no
+  repeated colour, 2304 summands and 1 814 400 states. One command computes the complex and
+  44 family witnesses and proves both theorems from an empty folder in 23.5 minutes on this
+  machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have
+  repeated colours, and for them the solver of family witnesses is the obstacle (§6.2).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -81,6 +86,7 @@ is the number of summands of the complex.
 | `sl₅ ω₂` | 8 | 5 040 | 143 (found: 143) | 692 | checked |
 | `so₈ ω₁` | 8 | 5 040 | 124 (found: 124) | 554 | checked |
 | `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
+| `sl₉ ω₁` | 10 | 1 814 400 | 511 | 2304 (measured) | checked (family witnesses) |
 | `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex computed |
 | `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex computed |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times: general method only |
@@ -89,11 +95,12 @@ is the number of summands of the complex.
 | `sl₇ ω₂` | 12 | 14 968 800 | 2 122 | about 24 000 | not tried |
 | `E₆ ω₁` | 18 | 4.6 × 10¹¹ | 50 604 | about 2 million | a cluster computation (§7) |
 
-* The cup states: `sl₈ ω₁` is `W1 V1 V2 V3 V4 V5 V6 V7 W7`, `sl₆ ω₂` is
+* The cup states: `sl₈ ω₁` is `W1 V1 V2 V3 V4 V5 V6 V7 W7`, `sl₉ ω₁` is
+  `W1 V1 V2 V3 V4 V5 V6 V7 V8 W8`, `sl₆ ω₂` is
   `W2 V2 V1 V3 V2 V4 V3 V5 V4 W4`, `D₅ ω₁` is `W1 V1 V2 V3 V4 V5 V3 V2 V1 W1`.
 * The expected numbers of summands are `dim V(ω) · 2^(black strands)`, times 1.1 when a
-  colour is repeated. For `sl_n ω₁` the product is exact in the seven cases computed (`sl₂`
-  to `sl₈`: 80 for `sl₅`, 1024 for `sl₈`); with repeated colours the ratio was 1.04
+  colour is repeated. For `sl_n ω₁` the product is exact in the eight cases computed (`sl₂`
+  to `sl₉`: 80 for `sl₅`, 1024 for `sl₈`, 2304 for `sl₉`); with repeated colours the ratio was 1.04
   (`sl₄ ω₂`), 1.08 (`sl₅ ω₂`, `so₈ ω₁`) and 1.11 (`sl₆ ω₂`, `D₅ ω₁`).
 * `sl₆ ω₃` and `D₅ ω₅` (`W5 V5 V3 V2 V1 V4 V3 V2 V5 V3 V4 W4`) have a colour three times,
   which the linear strand of the generator does not treat (`docs/plan-structure-theorem.md`,
@@ -397,7 +404,8 @@ the cup states gives a covering: at a node `(P, S)`, with `P` the content of a b
 `S` of an ending of a cup state, choose a side; each strand `a` that is still free either
 continues a cup state, which gives the node `(P + a, S)`, or it does not, which gives the
 family `(P | a | rest)`. Every state outside the cup class is in one of these families and no
-cup state is: *checked* by listing all states for `sl₄ ω₂`, `sl₅ ω₂`, `so₈ ω₁` and `sl₈ ω₁`.
+cup state is: *checked* by listing all states for `sl₄ ω₂`, `sl₅ ω₂`, `so₈ ω₁`, `sl₈ ω₁`
+and `sl₉ ω₁`.
 
 The rows of the witnesses, in units of the number of summands of the complex (a witness at
 one state has as many rows per summand as there are words between two states):
@@ -408,6 +416,7 @@ one state has as many rows per summand as there are words between two states):
 | `sl₅ ω₂` | 143 × 4 = 572 | 20 | 32 | 18 | 2 |
 | `so₈ ω₁` | 124 × 4 = 496 | 18 | 28 | 18 | 2 |
 | `sl₈ ω₁` | 255 × 1 = 255 | 35 | 35 | 7 | 1 |
+| `sl₉ ω₁` | 511 × 1 = 511 (predicted) | 44 | 44 | 12 | 1 |
 | `sl₆ ω₂` | 561 × 8 = 4 488 | 37 | 84 | 53 | 4 |
 | `D₅ ω₁` | 449 × 8 = 3 592 | 28 | 60 | 60 | 4 |
 | `sl₆ ω₃` | 1 120 × 24 = 26 880 | 48 | 270 | 100 | 12 |
@@ -594,10 +603,10 @@ straighten is not smaller (for the densest family 441 086 for `D(H)` in place of
 the same 420 672 for the terms `β ; H`). Only the words of the second kind of product would
 be half as long. Since it would also need a second soundness proof of the size of the first,
 this is dropped. (3) More cores: done, see the next paragraph. (4) Compiled code: the largest
-gain, found by accident, see "Interpreted copies of the checks" below. What is left after
-these: (1); a copy of the checks that is compiled *and* specialized for the ring and the graph
-(a factor near 1.5); a faster planner in the normalizer, which takes half of the time of a
-rewriting step; and for the check of `d ≫ d = 0` a table of the components by source (below).
+gain, found by accident, see "Interpreted copies of the checks" below. (5) A cheaper planner
+in the normalizer: done, see "The planner" below. What is left after these: (1); a copy of
+the checks that is compiled *and* specialized for the ring and the graph (a factor near 1.5);
+and for the check of `d ≫ d = 0` a table of the components by source (below).
 
 *The parts of a check as tasks (2026-12-19).* The check of a family witness is a conjunction
 over the summands of the complex, and so is the check of a homotopy at a state (in full or
@@ -640,14 +649,17 @@ took 123 with the rows as tasks and about 190 without. What is left is still lin
 number of components for each row; a table of the components by source would remove that
 too, and is not built.
 
-*Tasks do not help a witness at a single state at 10 strands.* The stored witness of
-`sl₆ ω₂` (§4) was checked again with all of this: 18 minutes on three threads, and 47
-CPU-minutes, where the interpreted check on one thread had taken 41 minutes. So the elapsed
-time is 2.3 times shorter, but the CPU time is not smaller at all, although the code is
-compiled now: the tasks of this check share the table of straightened basis elements and the
-homotopy, which are data of the module of the witness, and the same atomic reference counts
-that slowed the rows down eat the gain. The family witnesses at 8 strands do not show this
-(32 CPU-minutes on three cores in 11 minutes).
+*A witness at a single state at 10 strands gains little.* The stored witness of `sl₆ ω₂`
+(§4) was checked again with all of this: 18 minutes on three threads (1072 s) and 47
+CPU-minutes (2825 s), where the interpreted check on one thread had taken 41 minutes. With
+`LEAN_NUM_THREADS=1` it took 22 minutes (1316 s) and 40 CPU-minutes (2429 s): that setting
+does not make the tasks sequential, the process still used two threads. So the elapsed time
+is 2.3 times shorter and the CPU time is no smaller, although the code is compiled now. The
+time of this check on one thread with no tasks was not measured, so the reason is not
+established. My guess is that the tasks slow each other down: they share the table of
+straightened basis elements and the homotopy, which are data of the module of the witness,
+with atomic reference counts, as the rows did. The family witnesses at 8 strands do not show
+this (32 CPU-minutes on three cores in 11 minutes).
 
 *Interpreted copies of the checks (found 2026-12-19).* A harness that calls the check of a
 family from a compiled module took 19 s for four families of `sl₅ ω₂` whose module took 286 s.
@@ -676,6 +688,18 @@ in the planner that finds the next step). A copy specialized for the ring and th
 need a compiled module for each case, or library functions for the common rings and graphs.
 That is not done.
 
+*The planner (2026-12-19).* The normalizer asks a planner for the next rewriting step, once
+for every step, and the planner took half of the time of a step: it walked through the word
+three times and computed the state after every crossing each time. It needs the state only
+to see red strands and to choose the rule at the pattern that it finds. Now it follows the
+positions of the red strands alone, finds the patterns on the generators, and computes the
+state at the pattern when the rule depends on it (`KLRW/Straightening/Normalize.lean`). The
+planner needs no proof, since every step it proposes is checked by `applyAt`; the new one
+returns the same plan as the old one on 560 000 random words that reach every rule. Measured
+on `sl₅ ω₂` from family witnesses, compiled, three cores: 25 CPU-minutes in place of 32, and
+8.4 minutes in place of 11; in the default build the certificate of `sl₅ ω₂` takes 51 seconds
+in place of 63.
+
 *What this changes in the estimates.* Every time of a "compiled" Lean check in this
 document and in `data/README.md` that was measured before commit `90dd683` is the time of
 interpreted code, and is too high by a factor of about 3.5 in CPU time (more in elapsed time,
@@ -689,6 +713,22 @@ cover all 181 440 states but the cup state. The solver takes 83 seconds on three
 the one command `klrw_cup_case "A7_w1" in "A7Omega1F" using 3` proves both theorems from an
 empty folder in 4.8 minutes, in the copy with compiled modules
 (`data/sl8_omega1_families.tar.xz`).
+
+*The first case with 10 strands: `sl₉ ω₁` (2026-12-19).* It has no repeated colour, so its
+families are single blocks, as for `sl₈ ω₁`: 44 families cover all 1 814 400 states but the
+cup state. Three things were in the way, and none of them in Lean. The generator refused
+more than 250 000 arrangements; its limit is now 2 000 000 when no colour is repeated (with
+a repeated colour it keeps a table of all permutations, and the limit stays). Measured: the
+complex (2304 summands in the degrees 0 to 16, 18 432 components) in 3.4 minutes and 0.7 GB;
+the list of the families in 66 seconds; the solver in 6.9 minutes on three processes (9.3 on
+two), 42 MB of witnesses with 101 376 rows. The Lean checks take 13 minutes with the new
+planner (19 with the old one) and 5.3 GB. The one command
+`klrw_cup_case "A8_w1" in "A8Omega1G" using 3` proves both theorems from an empty folder in
+23.5 minutes (44 CPU-minutes), in the copy with compiled modules, with 17 axioms of
+`native_decide` (`data/sl9_omega1_families.tar.xz`). The witnesses at single states would
+have been 511 by the count of §3, with a list of 1.8 million reductions. `sl₁₀ ω₁` (11
+strands, 19 958 400 states, 5120 summands) is the next case of this kind; it is beyond the
+limit of the generator, and was not tried.
 
 *At 10 strands with repeated colours the solver is the obstacle (2026-12-19).* For `sl₆ ω₂`
 the covering has 37 families for 226 786 of the 226 800 states (14 are in the cup class),

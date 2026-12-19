@@ -204,7 +204,9 @@ status:
     build; it is stored compressed in `data/` (see `data/README.md` and
     `docs/plan-structure-theorem.md`). The same for so₈ with ω₃ and with ω₄ (over ℤ,
     from the type and the weight alone; 262 MB and 238 MB), whose case files are
-    stored with the data and are not in the build.
+    stored with the data and are not in the build. From family witnesses, in one
+    command each, with compiled modules: sl₈ with ω₁ (9 strands, 14 MB of data) and
+    sl₉ with ω₁ (10 strands, 45 MB); their case files and data are in `data/` too.
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are

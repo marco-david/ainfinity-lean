@@ -742,11 +742,13 @@ the file exists, it must be the complex of this case at this state, and it is le
 The script chooses between two methods. The fast one (the linear strand, with divided-power
 idempotents) treats states in which every colour occurs at most twice, and not all of them:
 not a state with two neighbouring strands of the same colour, for example, and not a state
-whose strands have more than 250000 arrangements, which leaves all such states with at most 8
-strands and the cup states with 9. For every other state the script uses its general method
-(`scripts/klrw_brane.py`, after `standard_ebranes` of `klrw_project`): the state must then
-be the cup state of a minuscule fundamental weight (a red strand `ω`, black strands along a
-path from `ω` to the lowest weight, a red strand labeled by the dual weight), and the complex
+whose strands have more than 250000 arrangements (2000000 if no colour is repeated), which
+leaves all such states with at most 8 strands, the cup states with 9, and the three cup states
+with 10 in which no colour occurs three times. For every other state the script uses its
+general method (`scripts/klrw_brane.py`, after `standard_ebranes` of `klrw_project`): the state
+must then be the cup state of a minuscule fundamental weight (a red strand `ω`, black strands
+along a path from `ω` to the lowest weight, a red strand labeled by the dual weight), and the
+complex
 has `dim V(ω) · 2 ^ n` summands `A e_Y` for `n` black strands. **The general method is slow**,
 and this command waits for it: it took under a second for `sl₄` and `ω₂` and a minute for
 `so₈` and `ω₁` (512 summands), and it did not get past its first steps for `sl₆` and `ω₃`

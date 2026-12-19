@@ -272,17 +272,19 @@ def stateString : String :=
 
 /-- Why `scripts/klrw_complex.py` computes the complex of the first state by its general
 method, which is slow, if it does: its fast method treats the states in which every colour
-occurs at most twice, with at most `250000` arrangements of the strands (the default of its
-option `--max-states`). This repeats the first test of the script; the script can also turn to
-the general method later, when the fast one stops. -/
+occurs at most twice, with at most `250000` arrangements of the strands if a colour is repeated
+and at most `2000000` if none is (the defaults of its option `--max-states`). This repeats the
+first test of the script; the script can also turn to the general method later, when the fast
+one stops. -/
 def generalMethodReason? : Option String :=
   let counts := c.blackCounts.map (·.2)
   let total := c.strands.length
   let arrangements :=
     counts.foldl (· / ·.factorial) (total.factorial / (total - counts.sum).factorial)
+  let limit := if counts.any (1 < ·) then 250000 else 2000000
   if counts.any (2 < ·) then some "a colour occurs three times or more"
-  else if 250000 < arrangements then
-    some s!"the strands have {arrangements} arrangements, more than 250000"
+  else if limit < arrangements then
+    some s!"the strands have {arrangements} arrangements, more than {limit}"
   else none
 
 /-- The Lean text of a case whose complex is computed here: the command `klrw_complex` for
@@ -394,8 +396,9 @@ suggested structure and state, which are the statement of the theorems and are w
 code that nothing checks. The text is meant for a namespace under `KLRW.Certificate`, with the
 imports that `klrw_case?` names. The script `klrw_complex.py` has a fast method for the cup
 states in which every colour occurs at most twice and the strands have at most 250000
-arrangements (all cases with at most 9 strands, and `sl₆ ω₂` and `D₅ ω₁` with 10), and
-`klrw_resolve` takes minutes for 6 strands and hours for 8. For any other case,
+arrangements, or 2000000 if no colour is repeated (all cases with at most 9 strands, and
+`sl₉ ω₁`, `sl₆ ω₂` and `D₅ ω₁` with 10), and `klrw_resolve` takes minutes up to 9 strands with
+compiled modules, and much longer without them from 8 strands on. For any other case,
 such as `sl₆` with `ω₃` or the cases of type `E`, the script uses its general method, which is
 slow and does not finish for a large case (see `klrw_complex`). The command says so under the
 suggested text (`ExportCase.generalMethodReason?`): read the text then as the statement of
