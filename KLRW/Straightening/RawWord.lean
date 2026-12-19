@@ -297,6 +297,12 @@ def RawElt.isFromTo [DecidableEq V] (a b : List (StrandData V numRed)) (x : RawE
     Bool :=
   x.all fun t => t.2.src = a && t.2.target? = some b
 
+omit [CommRing S] in
+lemma RawElt.isFromTo_singleton [DecidableEq V] {a b : List (StrandData V numRed)} {c : S}
+    {w : RawWord V numRed} :
+    RawElt.isFromTo a b [(c, w)] = true ↔ w.src = a ∧ w.target? = some b := by
+  simp [RawElt.isFromTo]
+
 end Elt
 
 /-! ## Degrees -/

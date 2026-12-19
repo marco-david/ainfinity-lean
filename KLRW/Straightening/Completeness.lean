@@ -112,6 +112,15 @@ lemma lt_length_of_runGens_map_dot {st tgt : List (StrandData V numRed)} :
     simp only [RawGen.inRange, decide_eq_true_eq] at hp
     simpa [hp] using lt_length_of_runGens_map_dot h'
 
+omit [DecidableEq V] [Fintype V] in
+/-- Dots that run first are at existing positions. -/
+lemma lt_length_of_runGens_append_map_dot {st tgt : List (StrandData V numRed)} {l : List RawGen}
+    {ds : List ℕ} (h : runGens st (l ++ ds.map RawGen.dot) = some tgt) :
+    ∀ p ∈ ds, p < st.length := by
+  rw [runGens_append, Option.bind_eq_some_iff] at h
+  obtain ⟨t, ht, -⟩ := h
+  exact lt_length_of_runGens_map_dot ht
+
 /-! ## The basis of the normal forms -/
 
 section Basis
@@ -186,10 +195,9 @@ theorem exists_normalFormGens_eq_of_plan_eq_none {w : RawWord V numRed} (hX : w.
   obtain ⟨u, ds, hw, hds, hred, hb⟩ := exists_eq_normalForm_of_plan_eq_none hY h
   rw [hX, isBasisWord_iff_mem, mem_basisWords_toList_iff] at hb
   obtain ⟨v, rfl, hn, hc, he⟩ := hb
+  rw [RawWord.target?, hw, hX] at hY
   have hlt : ∀ p ∈ ds, p < P.numStrands := by
-    rw [RawWord.target?, hw, runGens_append, Option.bind_eq_some_iff, hX] at hY
-    obtain ⟨t, ht, -⟩ := hY
-    simpa using lt_length_of_runGens_map_dot ht
+    simpa using lt_length_of_runGens_append_map_dot hY
   obtain ⟨dsF, rfl⟩ : ∃ dsF : List (Fin P.numStrands), dsF.map (·.val) = ds :=
     ⟨ds.pmap Fin.mk hlt, by simp [List.map_pmap]⟩
   obtain ⟨hc', he'⟩ := strandGenSeqEnd_normalWord_wordPerm_reverse X Y hn hc he
@@ -390,16 +398,21 @@ lemma pairwise_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) :
   | a :: l, _, h => pairwise_foldl_addTerms f l (pairwise_addTerms (f a) h)
 
 omit [Fintype V] in
+/-- `normalizeCons` adds up, over the terms `(a, u)` of `N`, the multiples by `a` of the
+straightenings of `u` followed by `g`, where a term with `a = 0` gives nothing. -/
+lemma normalizeCons_eq_foldl (g : RawGen) (N : RawElt S V numRed) :
+    normalizeCons θ P g N = N.foldl (fun acc t => addTerms (if t.1 = 0 then [] else
+      RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) [] := by
+  refine congrArg (fun f => N.foldl f []) (funext fun acc => funext fun t => ?_)
+  split_ifs <;> rfl
+
+omit [Fintype V] in
 /-- A word of `normalizeCons θ P g N` is a word of the normalization of a word of `N` followed
 by `g`. -/
 lemma exists_mem_normalize_of_mem_normalizeCons {g : RawGen} {N : RawElt S V numRed}
     {u : S × RawWord V numRed} (hu : u ∈ normalizeCons θ P g N) :
     ∃ t ∈ N, ∃ v ∈ normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)], u.2 = v.2 := by
-  have he : normalizeCons θ P g N = N.foldl (fun acc t => addTerms (if t.1 = 0 then [] else
-      RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) [] := by
-    refine congrArg (fun f => N.foldl f []) (funext fun acc => funext fun t => ?_)
-    split_ifs <;> rfl
-  rw [he] at hu
+  rw [normalizeCons_eq_foldl] at hu
   obtain h | ⟨t, ht, v, hv, h⟩ := mem_foldl_addTerms _ N hu
   · simp at h
   · split_ifs at hv
@@ -431,10 +444,8 @@ lemma src_target?_plan_of_mem_foldr_normalizeCons :
     have hrun : runGens t.2.src (g :: t.2.gens) = some Z :=
       runGens_cons_eq_some_iff.2 ⟨st, htgt, hin, hap⟩
     have hx : RawElt.isFromTo src Z
-        [(1, (⟨t.2.src, g :: t.2.gens⟩ : RawWord V numRed))] = true := by
-      simp only [RawElt.isFromTo, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
-        decide_eq_true_eq]
-      exact ⟨hs, hrun⟩
+        [((1 : S), (⟨t.2.src, g :: t.2.gens⟩ : RawWord V numRed))] = true :=
+      RawElt.isFromTo_singleton.2 ⟨hs, hrun⟩
     have hv' := List.all_eq_true.1 (isFromTo_normalize θ P hx) v hv
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hv'
     exact huv ▸ ⟨hv'.1, hv'.2, plan_eq_none_of_mem_normalize θ P hx hv⟩

@@ -63,9 +63,10 @@ with modules`, have the solver write these modules into the data folder
 (`KLRW/Certificate/Sl3Omega1Modules.lean` is an example); the theorems are then those of the
 module `Resolution` of that folder. File names are relative to the Lean file.
 
-The checks of one command also use several cores: a check is a conjunction over the summands
-of the complex, and its parts are evaluated as tasks (`KLRW/Certificate/Parallel.lean`), as many
-at a time as the Lean process has threads (`LEAN_NUM_THREADS`, by default one for each core).
+The check of a witness at a single state also uses several cores: it is a conjunction over the
+summands of the complex, and its parts are evaluated as tasks (`KLRW/Certificate/Parallel.lean`),
+as many at a time as the Lean process has threads. The check of a family witness runs on one
+core (`checkFamilyWitnessByState`), so the families of a large case use the cores as modules.
 
 The commands declare their names in the current namespace, so each use needs a namespace of its
 own.

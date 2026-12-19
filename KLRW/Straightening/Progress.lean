@@ -192,6 +192,14 @@ lemma swapAdj_one {α : Type*} (a : α) (l : List α) : swapAdj 1 (a :: l) = a :
     isRedAt (.black i :: R) 0 = false :=
   rfl
 
+/-- The positions of a braid that runs exist. -/
+lemma add_two_lt_length_of_runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
+    (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt) :
+    k + 2 < st.length := by
+  simp only [runGens] at h
+  split_ifs at h with h₁
+  simp_all [RawGen.inRange]
+
 /-- **The braid move on states.** A braid that crosses no two red strands ends where the other
 side of the braid relation ends; if its outer strands are equal, it ends where it starts. -/
 lemma runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
@@ -199,10 +207,7 @@ lemma runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
     (hc : isCrossableRaw st [k + 1, k, k + 1] = true) :
     runGens st [.cross k, .cross (k + 1), .cross k] = some tgt ∧
       (st[k]? = st[k + 2]? → tgt = st) := by
-  have hlen : k + 2 < st.length := by
-    simp only [runGens] at h
-    split_ifs at h with h₁
-    simp_all [RawGen.inRange]
+  have hlen := add_two_lt_length_of_runGens_braid h
   obtain ⟨L, x, y, z, R, rfl, rfl⟩ := exists_eq_append_cons_cons_cons hlen
   simp only [List.length_append, List.length_cons] at hlen
   have h₁ : L.length + 1 < L.length + (R.length + 1 + 1 + 1) := by omega
@@ -560,10 +565,8 @@ lemma exists_eq_append_of_findDotDot_eq_some {ops : List RawGen} {i : ℕ}
     ∃ pre a b rest, ops = pre ++ [.dot a, .dot b] ++ rest ∧ pre.length = i := by
   obtain ⟨-, a, b, rest, hd, -⟩ := findDotDot_eq_some h
   rw [Nat.sub_zero] at hd
-  have hi : i ≤ ops.length := by
-    by_contra
-    rw [List.drop_of_length_le (by omega)] at hd
-    simp at hd
+  have hi : i ≤ ops.length := Nat.le_of_not_lt fun hlt => by
+    simp [List.drop_of_length_le hlt.le] at hd
   exact ⟨ops.take i, a, b, rest, by simpa [hd] using (List.take_append_drop i ops).symm,
     by simpa using hi⟩
 

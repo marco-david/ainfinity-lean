@@ -89,6 +89,18 @@ def checkFamilyWitnesses (cert : RawCertificate S V numRed)
     (fams : List (RawFamilyWitness S V numRed)) : Bool :=
   fams.all (checkFamilyWitnessByState θ P cert)
 
+/-- The complex of morphisms from a state of the families of family witnesses that pass
+`checkFamilyWitnesses` into the complex of the certificate has a contracting homotopy. -/
+theorem hasContractingHomotopy_of_checkFamilyWitnesses (hcert : cert.check θ P = true)
+    {fams : List (RawFamilyWitness S V numRed)} (h : checkFamilyWitnesses θ P cert fams = true)
+    {Y : KLRWObject P} (hY : Y.toList ∈ familyStates fams) :
+    (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
+      (KLRWCat.of θ Y) := by
+  obtain ⟨fam, hfam, hst⟩ := List.mem_flatMap.1 hY
+  exact hasContractingHomotopy_of_checkFamilyWitness hcert
+    ((checkFamilyWitnessByState_eq θ P cert fam).symm.trans (List.all_eq_true.1 h fam hfam))
+    (fam.contains_of_mem_states hst)
+
 /-- **Soundness of the check of a list of family witnesses.** If the family witnesses `fams`
 pass `checkFamilyWitnesses`, then the complex of morphisms from every state of their families
 into the complex of the certificate has a contracting homotopy: the states of the families have
@@ -96,14 +108,8 @@ witnesses of exactness. -/
 theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses
     (hcert : cert.check θ P = true) {fams : List (RawFamilyWitness S V numRed)}
     (h : checkFamilyWitnesses θ P cert fams = true) :
-    cert.HasWitnessesAtStates hcert (familyStates fams) (familyStates fams) := by
-  have hY (Y : KLRWObject P) (hY : Y.toList ∈ familyStates fams) :
-      (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
-        (KLRWCat.of θ Y) := by
-    obtain ⟨fam, hfam, hst⟩ := List.mem_flatMap.1 hY
-    exact hasContractingHomotopy_of_checkFamilyWitness hcert
-      ((checkFamilyWitnessByState_eq θ P cert fam).symm.trans (List.all_eq_true.1 h fam hfam))
-      (fam.contains_of_mem_states hst)
-  exact ⟨fun Y h => .inl (hY Y h), hY⟩
+    cert.HasWitnessesAtStates hcert (familyStates fams) (familyStates fams) :=
+  ⟨fun _ hY => .inl (hasContractingHomotopy_of_checkFamilyWitnesses hcert h hY),
+    fun _ hY => hasContractingHomotopy_of_checkFamilyWitnesses hcert h hY⟩
 
 end KLRW.Certificate

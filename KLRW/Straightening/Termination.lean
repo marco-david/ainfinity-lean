@@ -186,6 +186,18 @@ lemma countP_replace (l e : List RawGen) (pos len : ℕ) :
   simp only [List.countP_append]
   omega
 
+/-- If the sub-list of length `len` at `pos` ends with `a`, then the list from position
+`pos + len - 1` on is `a` followed by the list after the sub-list. -/
+lemma drop_add_sub_one_eq_cons {l A : List RawGen} {a : RawGen} {pos len : ℕ}
+    (hs : (l.drop pos).take len = A ++ [a]) (hA : A.length + 1 = len) :
+    l.drop (pos + len - 1) = a :: l.drop (pos + len) := by
+  have hl := congrArg List.length hs
+  simp only [List.length_take, List.length_drop, List.length_append,
+    List.length_singleton] at hl
+  conv_lhs => rw [← take_append_take_drop_append_drop l pos len, hs, List.append_assoc,
+    List.append_assoc, List.singleton_append, ← List.append_assoc]
+  exact List.drop_left' (by simp; omega)
+
 /-- **A decreasing step decreases the word.** Replacing the sub-list of length `len` at `pos` of
 `g'` by `e`, a decreasing step for it, gives a list smaller than every list `g` with the length and
 number of crossings of `g'` that agrees with `g'` from the last generator of the sub-list on. -/
@@ -201,10 +213,8 @@ theorem straightenLT_of_stepLT {g g' e : List RawGen} {pos len : ℕ}
   have hA := congrArg List.length hs
   simp only [List.length_append, List.length_singleton, List.length_take,
     List.length_drop] at hA hle
-  have hD : g'.drop (pos + len - 1) = a :: g'.drop (pos + len) := by
-    conv_lhs => rw [← take_append_take_drop_append_drop g' pos len, hs, List.append_assoc,
-      List.append_assoc, List.singleton_append, ← List.append_assoc]
-    exact List.drop_left' (by simp; omega)
+  have hD : g'.drop (pos + len - 1) = a :: g'.drop (pos + len) :=
+    drop_add_sub_one_eq_cons hs (by omega)
   have hg : g = g.take (pos + len - 1) ++ a :: g'.drop (pos + len) := by
     rw [← hD, hd, List.take_append_drop]
   have he : g'.take pos ++ (A' ++ [a']) ++ g'.drop (pos + len) =
@@ -445,10 +455,8 @@ lemma findCross_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops
     exact .inl ⟨_, _, (Option.some.inj h).symm, le_rfl, by simp,
       .inr ⟨rfl, a, b, ops, by simp, by omega⟩⟩
   | case3 j a b ops _ _ r hr =>
-    have hlen : r - 1 < ops.length := by
-      have := hr.2
-      rw [List.head?_drop, List.getElem?_eq_some_iff] at this
-      exact this.1
+    have hlen : r - 1 < ops.length :=
+      (List.getElem?_eq_some_iff.1 ((List.head?_drop ..).symm.trans hr.2)).1
     exact .inr ⟨_, _, _, (Option.some.inj h).symm, braidRule_ne _ _, le_rfl, by simp; omega⟩
   | case4 _ _ _ _ _ _ _ _ ih => exact findCross_spec_cons (ih h)
   | case5 _ _ _ _ ih => exact findCross_spec_cons (ih h)
@@ -471,12 +479,10 @@ lemma take_drop_eq_of_drop_reverse {g rest : List RawGen} {i : ℕ} {x y : RawGe
   have hl := congrArg List.length h
   simp only [List.length_take, List.reverse_cons, List.length_append, List.length_reverse,
     List.length_singleton] at hl
-  have ht : (g.drop (g.length - i - 2)).take 2 = (g.take (g.length - i)).drop
-      (g.length - i - 2) := by
-    rw [List.drop_take]
-    congr 1
-    omega
-  rw [ht, h, show g.length - i - 2 = rest.reverse.length by simp; omega]
+  have ht : (g.take (g.length - i)).drop (g.length - i - 2) =
+      (g.drop (g.length - i - 2)).take 2 := by
+    rw [List.drop_take, show g.length - i - (g.length - i - 2) = 2 by omega]
+  rw [← ht, h, show g.length - i - 2 = rest.reverse.length by simp; omega]
   simp
 
 /-- A plan with one step, given in time order: the step decreases. -/
@@ -498,33 +504,45 @@ lemma keyLT_of_drop_reverse {g rest : List RawGen} {i : ℕ} {x y : RawGen}
   obtain ⟨rfl, rfl, -⟩ := hab
   exact hxy
 
-/-- **Every plan decreases.** The words produced by the steps of a plan of `plan` are smaller in
-the order of straightening than the word they are applied to. -/
-theorem straightenLT_of_mem_applySteps_plan {t : S × RawWord V numRed}
-    {steps : List (ℕ × ℕ × LocalRule)} {x : RawElt S V numRed}
-    (hp : plan (Γ := Γ) t.2 = some steps) (h : applySteps θ P steps t = some x) :
+/-- The step for a red pattern found by `findRed` decreases. -/
+lemma straightenLT_of_findRed {n : ℕ} {reds : List ℕ} {t : S × RawWord V numRed} {j : ℕ}
+    {r : LocalRule} {x : RawElt S V numRed} (hf : findRed n reds 0 t.2.gens.reverse = some (j, r))
+    (h : applySteps θ P [(t.2.gens.length - j - 1, 1, r)] t = some x) :
     ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
-  simp only [plan, List.length_reverse] at hp
-  split at hp
-  · obtain ⟨hr, -, hi⟩ := findRed_eq_some ‹_›
-    cases Option.some.inj hp
-    refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
-    rcases hr with rfl | rfl <;> simp
-  split at hp
-  · obtain ⟨hr, -, hi⟩ := findDotBack_eq_some ‹_›
-    cases Option.some.inj hp
-    refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
-    simp [hr.1, hr.2]
-  split at hp
-  · obtain ⟨-, a, b, rest, hd, hab⟩ := findDotDot_eq_some ‹_›
-    cases Option.some.inj hp
-    simp only [Nat.sub_zero] at hd
-    refine straightenLT_of_applySteps_singleton θ P ?_
-      (fun _ => keyLT_of_drop_reverse hd (RawGen.keyLT_dot_dot hab)) h
-    have := congrArg List.length hd
-    simp only [List.length_drop, List.length_reverse, List.length_cons] at this
-    omega
-  obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.1 hp
+  obtain ⟨hr, -, hi⟩ := findRed_eq_some hf
+  refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
+  rcases hr with rfl | rfl <;> simp
+
+/-- The step for a dot after a crossing found by `findDotBack` decreases. -/
+lemma straightenLT_of_findDotBack {st : ℕ → List (StrandData V numRed)}
+    {t : S × RawWord V numRed} {j : ℕ} {r : LocalRule} {x : RawElt S V numRed}
+    (hf : findDotBack st 0 t.2.gens.reverse = some (j, r))
+    (h : applySteps θ P [(t.2.gens.length - j - 2, 2, r)] t = some x) :
+    ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
+  obtain ⟨hr, -, hi⟩ := findDotBack_eq_some hf
+  refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
+  simp [hr.1, hr.2]
+
+/-- The commutation of two dots found by `findDotDot` decreases. -/
+lemma straightenLT_of_findDotDot {t : S × RawWord V numRed} {i : ℕ} {x : RawElt S V numRed}
+    (hf : findDotDot 0 t.2.gens.reverse = some i)
+    (h : applySteps θ P [(t.2.gens.length - i - 2, 2, .dotDotComm)] t = some x) :
+    ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
+  obtain ⟨-, a, b, rest, hd, hab⟩ := findDotDot_eq_some hf
+  simp only [Nat.sub_zero] at hd
+  refine straightenLT_of_applySteps_singleton θ P ?_
+    (fun _ => keyLT_of_drop_reverse hd (RawGen.keyLT_dot_dot hab)) h
+  have := congrArg List.length hd
+  simp only [List.length_drop, List.length_reverse, List.length_cons] at this
+  omega
+
+/-- The plans of `findCross` decrease. -/
+lemma straightenLT_of_findCross {st : ℕ → List (StrandData V numRed)}
+    {t : S × RawWord V numRed} {cs : List (ℕ × ℕ × LocalRule)} {x : RawElt S V numRed}
+    (hcs : findCross (Γ := Γ) st 0 t.2.gens.reverse = some cs)
+    (h : applySteps θ P (cs.map fun s => (t.2.gens.length - s.1 - s.2.1, s.2.1, s.2.2)) t =
+      some x) :
+    ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
   rcases findCross_eq_some hcs with ⟨i, r, rfl, -, hi, hr⟩ | ⟨i, n, r, rfl, hr, -, hi⟩
   · refine straightenLT_of_applySteps_singleton θ P (by simpa using hi) ?_ h
     rcases hr with hr | ⟨rfl, a, b, rest, hd, hab⟩
@@ -538,6 +556,25 @@ theorem straightenLT_of_mem_applySteps_plan {t : S × RawWord V numRed}
   simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hs
   obtain ⟨q, hq, rfl⟩ := hs
   exact ⟨rfl, by simp; omega⟩
+
+/-- **Every plan decreases.** The words produced by the steps of a plan of `plan` are smaller in
+the order of straightening than the word they are applied to. -/
+theorem straightenLT_of_mem_applySteps_plan {t : S × RawWord V numRed}
+    {steps : List (ℕ × ℕ × LocalRule)} {x : RawElt S V numRed}
+    (hp : plan (Γ := Γ) t.2 = some steps) (h : applySteps θ P steps t = some x) :
+    ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
+  simp only [plan, List.length_reverse] at hp
+  split at hp
+  · cases Option.some.inj hp
+    exact straightenLT_of_findRed θ P ‹_› h
+  split at hp
+  · cases Option.some.inj hp
+    exact straightenLT_of_findDotBack θ P ‹_› h
+  split at hp
+  · cases Option.some.inj hp
+    exact straightenLT_of_findDotDot θ P ‹_› h
+  obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.1 hp
+  exact straightenLT_of_findCross θ P hcs h
 
 end Plan
 

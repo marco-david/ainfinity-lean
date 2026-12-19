@@ -591,7 +591,7 @@ at 10 strands with a repeated colour such a process takes up to 4 GB, so the num
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the
-commits named there. Two changes of 2026-12-19 make the same checks faster, and no archive
+commits named there. Three changes of 2026-12-19 make the same checks faster, and no archive
 was changed by them:
 
 * Since commit `6e86d2d` the check of a witness evaluates its parts as parallel tasks
@@ -605,6 +605,11 @@ was changed by them:
   into that module, where code is run by the interpreter. The functions that the commands
   evaluate are now marked `@[nospecialize]`, and a case runs the compiled code of the
   library. Measured on `sl5_omega2_families.tar.xz`: 32 CPU-minutes in place of 110.
+* Since commit `b1bd6bb` the straightening has no bound on its steps, the checks straighten
+  with tables of straightened words, and the check of a family witness runs on one core
+  again, with one table for each source state (`docs/plan-ten-strands.md`, §6.2). Measured on
+  one large family of `sl₆ ω₂`: an eighth of the CPU time. The checks of the witnesses at
+  single states keep their tasks.
 
 So a time of a Lean check above that was measured before these commits is too high: by about
 3.5 in CPU time, and by more in elapsed time on a machine with several cores. The times of

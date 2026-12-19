@@ -648,13 +648,16 @@ lemma RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed) (l : Lis
   | nil => simp [RawElt.smul]
   | cons t x ih => simp_all [RawElt.smul, mul_smul, smul_add]
 
+/-- Negating the coefficients of a raw element negates its interpretation. -/
+@[simp] lemma RawElt.interp_map_neg (x : RawElt S V numRed) :
+    RawElt.interp θ P (x.map fun t => (-t.1, t.2)) = -RawElt.interp θ P x := by
+  induction x with
+  | nil => simp
+  | cons t x ih => simp [ih, neg_smul, add_comm]
+
 @[simp] lemma RawElt.interp_sub (x y : RawElt S V numRed) :
     RawElt.interp θ P (RawElt.sub x y) = RawElt.interp θ P x - RawElt.interp θ P y := by
-  have hneg : RawElt.interp θ P (y.map fun t => (-t.1, t.2)) = -RawElt.interp θ P y := by
-    induction y with
-    | nil => simp
-    | cons t y ih => simp [ih, neg_smul, add_comm]
-  rw [RawElt.sub, RawElt.interp_append, hneg, sub_eq_add_neg]
+  rw [RawElt.sub, RawElt.interp_append, RawElt.interp_map_neg, sub_eq_add_neg]
 
 /-- A raw element all of whose words are zero is zero. -/
 lemma RawElt.interp_eq_zero {x : RawElt S V numRed} (h : ∀ t ∈ x, t.2.interp θ P = 0) :
