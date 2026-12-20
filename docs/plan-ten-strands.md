@@ -10,7 +10,9 @@ and is marked as one.
 * **The two cases with 10 strands are within reach of the present method.** They need no new
   mathematics in Lean, and a machine with more cores than this one: my estimate is about
   700 CPU-hours for `sl₆ ω₂` and half of that for `D₅ ω₁`, for the solver and the Lean
-  check together, and 50 GB of data per case, 2.5 GB compressed (§4).
+  check together, and 50 GB of data per case, 2.5 GB compressed (§4). That estimate was for
+  witnesses state by state. With family witnesses `sl₆ ω₂` took under 10 CPU-hours for the
+  solver and 16.6 for the check, on this machine (below).
 * **Measured.** The generator of this repository computes the complex of `sl₆ ω₂`: 4273
   summands, 42 373 components, 20 minutes. It also computes the complexes of `D₅ ω₁` (2854
   summands, 15 minutes) and `sl₈ ω₁` (1024 summands, 30 seconds), and Lean has accepted all
@@ -30,10 +32,13 @@ and is marked as one.
   repeated colour, 2304 summands and 1 814 400 states. One command computes the complex and
   44 family witnesses and proves both theorems from an empty folder in 23.5 minutes on this
   machine (`data/sl9_omega1_families.tar.xz`, 4 MB). The two cases of the title have repeated
-  colours. For `sl₆ ω₂` the solver now finds all 37 family witnesses, in 4.5 hours on this machine,
-  and the Lean check of them is what costs: about 100 CPU-hours, by the measurement of ten of the
-  families, and 13 to 16 with the straightening with tables that was built after it (measured on
-  one large family). It was not run in full (§6.2).
+  colours.
+* **`sl₆ ω₂` is done, the first case with 10 strands and repeated colours (2026-12-20, §6.2).**
+  The solver finds all 37 family witnesses in 4.5 hours on this machine. Lean has checked the
+  complete case, that is the complex, the 37 families and the comparison at the cup state, in
+  16.6 CPU-hours (4.8 hours on the 4 cores of this machine, at most 5.9 GB in a process), and
+  proves both theorems. The witnesses (1.2 GB, 89 MB compressed) are not in the repository.
+  `D₅ ω₁` is not checked: the solver was stopped at 27 of its 28 families.
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -90,7 +95,7 @@ is the number of summands of the complex.
 | `so₈ ω₁` | 8 | 5 040 | 124 (found: 124) | 554 | checked |
 | `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
 | `sl₉ ω₁` | 10 | 1 814 400 | 511 | 2304 (measured) | checked (family witnesses) |
-| `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | complex checked; 37 family witnesses solved, 10 of them checked |
+| `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | checked (family witnesses, 2026-12-20) |
 | `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex checked; 27 of 28 family witnesses solved, none checked |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times: general method only |
 | `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times: general method only |
@@ -826,8 +831,8 @@ side, each family being a module of its own (`with modules`).
 *What this makes of the complete check.* An eighth of the estimate above for the families (11 to
 14 CPU-hours for the 19 large ones, under one for the 18 small ones), and the comparison as before
 (about 1): 13 to 16 CPU-hours, about four hours on the 4 cores of this machine, if the other large
-families gain what family 9 did. Only family 9 was checked with the final code; the complete check
-was not run.
+families gain what family 9 did. Only family 9 had been checked with the final code when this was
+written; the complete check was run the next day (below).
 
 *A complete case with the final code.* The stored case `sl₉ ω₁` (10 strands, no repeated colour,
 44 family witnesses) was checked again from its archive, as one command: 14.3 minutes on one core
@@ -835,6 +840,54 @@ was not run.
 So the one command loses nothing by the check of a family running on one core. The stored case
 `sl₅ ω₂` (8 strands, a repeated colour, seven modules) took 2.3 minutes and 5.7 CPU-minutes, where
 it had taken 11 minutes and 32 CPU-minutes in the morning.
+
+*The complete check of `sl₆ ω₂` (2026-12-20).* Run on this machine (4 cores, 16 GB) in the
+compiled build (`lakefile.compiled.toml`), from the witnesses that the solver had written the
+day before. Lean accepted every part:
+
+| Part | CPU time | Elapsed | Memory |
+| --- | --- | --- | --- |
+| The complex (the file of the case, `check_cert`) | 3.8 minutes | 3.3 minutes | 3.3 GB resident |
+| The comparison at the cup state (`States000`, 141 MB) | 2.36 hours | 52 minutes on four cores | 5.9 GB |
+| The 20 families of 3 to 15 MB | 1.03 hours | 21 minutes, four at a time | 0.5 to 0.8 GB each |
+| The 17 families of 21 to 103 MB | 13.14 hours | 3.5 hours, four at a time | 0.8 to 2.9 GB each |
+| The module `Resolution` | 55 seconds | 48 seconds | 1.3 GB |
+| **Total** | **16.6 hours** | **4.8 hours** | |
+
+The memory is the largest anonymous memory of the Lean process, sampled every 10 seconds (for the
+file of the case, the resident size, which includes the mapped files of Mathlib). A large family
+takes about 45 seconds of one core for each MB of its witness (4670 s for the 103 MB of family
+16). The estimate of 13 to 16 CPU-hours held for the families, which took 14.2; the comparison
+took 2.4 CPU-hours where the estimate had 1. `exists_projectiveResolution` and
+`exists_projectiveResolution_baseChange` depend on `propext`, `Classical.choice`, `Quot.sound` and
+43 axioms of `native_decide`: one for each of the 37 families, one for the comparison, and five for
+the checks of the file of the case and of `Resolution` (`check_cert`, the object of the cup state,
+`checkDegreeZero`, the chain of reductions, and that the families and the cup class are all
+states). The case files and the witnesses are not in the repository.
+
+*What the run needed first: a module of witnesses keeps no parsed data in compiled code.* A
+module that is compiled (`precompileModules`) initializes all its compiled constants when its
+code is loaded, and `Resolution` loads the code of all 38 modules of witnesses, because it
+evaluates their lists of states. While the witnesses were a compiled constant of their module,
+each module would have read its file again and kept the parsed witnesses: 9.2 MB of memory for
+each MB of JSON (258 MB for the 28 MB of family 9), about 12 GB for this case before the
+strings and the parser, on a machine with 16. Since commit `7b2547a`, `klrw_families` and
+`klrw_witnesses` declare the witnesses as `noncomputable` definitions, which have no compiled
+code; the checks unfold them for `native_decide`. `klrw_families` writes the blocks and the
+first state of each family, its shape, into the module, the lists of states are computed from
+the shapes, and the check compares the shapes with those of the file
+(`checkFamilyWitnessesWithShapes`, sound by `familyStates_congr`). `Resolution` then needed 48
+seconds and 1.3 GB. A check that `native_decide` has evaluated is not part of the compiled code
+of its module, so loading a module does not repeat it.
+
+*How the modules were run.* The check of a family is one Lean process on one core. Lake starts
+as many jobs as there are cores and does not know their memory, which was enough for the 20
+small modules (one call of `lake build` with their names). The 17 large ones were started by a
+script, each as a `lake build` of its own on the same build directory, at most four at a time
+and only when 600 MB and 45 MB for each MB of the witness were free beyond a reserve of 2 GB.
+Four of the largest side by side held about 1.5 GB each for most of their time. The comparison
+is a witness at a single state, whose check still uses tasks: of the four cores it used 2.7 on
+average.
 
 *Tried and not built.* A copy of the check that is compiled for the ring and the graph of the case,
 in place of the code of the library, which works through the instances: 1123 s for family 9 in
@@ -937,8 +990,10 @@ become cases for one machine with many cores, not for a cluster.
    witnesses (2026-12-19): the data is 15 to 24 times smaller, the solve faster, the check
    as long as before or half as long. The commands now compute family witnesses unless
    told otherwise (`with reductions`). At 10 strands with repeated colours the solver gets through
-   `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2, 2026-12-19): about 100
-   CPU-hours as it was, 13 to 16 with the straightening with tables (measured on one large
-   family). Whether to run it on this machine is open.
+   `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2): about 100
+   CPU-hours as it was on 2026-12-19, and 16.6 with the straightening with tables. You asked
+   for the run on 2026-12-20, and the case is proved (§6.2, "The complete check").
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
-   format does not belong in the repository.
+   format does not belong in the repository. With family witnesses `sl₆ ω₂` is 89 MB
+   compressed. It is in no durable place yet: whether it goes into `data/`, which holds 115 MB
+   now and whose largest archive has 25 MB, is open.

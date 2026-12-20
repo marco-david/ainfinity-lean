@@ -502,9 +502,10 @@ Run on 2026-12-19 from an empty folder. The case file is the one command
 `klrw_cup_case "A8_w1" in "A8Omega1G" using 3`, followed by `#eval IO.println cert.summary`
 and `#print axioms`: the command computed the cup state, the complex and the family
 witnesses, and proved both theorems. No colour is repeated in this case; the two other cases with 10
-strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours. Their family witnesses are solved (all 37 of
-`sl₆ ω₂`, 27 of the 28 of `D₅ ω₁`) but not checked in full, and they are not archived here
-(`docs/plan-ten-strands.md`, §6.2).
+strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours. `sl₆ ω₂` was checked in full on 2026-12-20
+(37 family witnesses and one comparison, 16.6 CPU-hours), and of `D₅ ω₁` 27 of the 28 family
+witnesses are solved and none is checked. Neither is archived here: the witnesses of `sl₆ ω₂` are
+1.2 GB, 89 MB compressed (`docs/plan-ten-strands.md`, §6.2).
 
 | | `sl9_omega1_families.tar.xz` |
 | --- | --- |
@@ -591,8 +592,14 @@ lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase.Resolution
 The theorems `exists_projectiveResolution` and `exists_projectiveResolution_baseChange` are
 those of the module `Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a small case of
 the build that is done in this way. The solver solves each family in a process of its own;
-at 10 strands with a repeated colour such a process takes up to 4 GB, so the number after
-`using` is limited by the memory.
+at 10 strands with a repeated colour such a process takes up to 4.8 GB, so the number after
+`using` is limited by the memory. The same holds for the second build: the check of a family
+of `sl₆ ω₂` needs up to 2.9 GB and the comparison at its cup state 5.9 GB, and Lake starts as
+many modules as there are cores without regard to their memory. On a machine with little
+memory, build the modules by name, a few at a time
+(`lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase.Families016`); calls for
+different modules can run side by side. The module `Resolution` itself is small (48 seconds and
+1.3 GB for `sl₆ ω₂`), because a module of witnesses keeps no parsed data in its compiled code.
 
 ## Times of the checks
 

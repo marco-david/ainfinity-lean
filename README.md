@@ -32,7 +32,9 @@ its own (`.lake/build-compiled`), so that the checks of a large case run compile
 (see [`data/README.md`](data/README.md), "Compiled checks"). For a case with 10 strands the
 one command `klrw_cup_case "A5_w2" in "MyCase" with modules` writes the case as a tree of
 modules, one for each file of witnesses, which Lake checks in parallel
-(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example).
+(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` was checked in this
+way, in 16.6 CPU-hours on a machine with 4 cores and 16 GB
+([`docs/plan-ten-strands.md`](docs/plan-ten-strands.md), §6.2).
 
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for
 every pull request and for `master`, by the build script of `docgen-action`, which generates a

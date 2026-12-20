@@ -614,7 +614,7 @@ fails, the others are not run.
 modules` (and `klrw_resolve … from "export.json" with modules`) is the form for the cases
 whose witnesses are too many for one Lean process, which is so from 10 strands on: a
 process that has read all family witnesses of `sl₉ ω₁` (42 MB) needs 5.3 GB, and `sl₆ ω₂`
-has four times as much. The command then checks the complex only. It has
+has 27 times as much. The command then checks the complex only. It has
 `scripts/klrw_families.py` write the witnesses, with one family in a file, and then one
 Lean module for each file (`FamiliesNNN` with `klrw_families`, `StatesNNN` with
 `klrw_witnesses`) and the module `Resolution` with `klrw_resolution`, into the folder `Dir`,
@@ -667,10 +667,11 @@ case with 10 strands that Lean has checked. For it the generator's limit on the 
 arrangements was raised to 2 000 000 for states without a repeated colour (it stays 250 000
 with one, where the script needs a table of all permutations). The data is in
 `data/sl9_omega1_families.tar.xz`. The other two cases with 10 strands, `sl₆ ω₂` and `D₅ ω₁`, have
-repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean has
-checked the complex and ten of the families; the complete check, about 100 CPU-hours by the
-measurement of these ten and 13 to 16 with the tables of straightened words that were built
-after it, was not run (`docs/plan-ten-strands.md`, §6.2).
+repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean
+checked the complete case on 2026-12-20, as a tree of modules: 16.6 CPU-hours, 4.8 hours on the 4
+cores of this machine, at most 5.9 GB in a process, and 43 axioms of `native_decide`
+(`docs/plan-ten-strands.md`, §6.2). Its witnesses (1.2 GB, 89 MB compressed) are not in the
+repository. `D₅ ω₁` is not checked.
 
 *The checks of the witnesses use all cores (added 2026-12-19; the check of a family witness
 runs on one core again, since it has a table of straightened words for each source state:
@@ -821,8 +822,9 @@ a third archive.
    (`data/README.md`); and again on 2026-12-19 by the one command with family witnesses, in
    4.8 minutes (§9.1, `data/sl8_omega1_families.tar.xz`). `sl₉ ω₁` (10 strands, 1 814 400
    states) was checked on 2026-12-19 in the same way, in 23.5 minutes (§9.1,
-   `data/sl9_omega1_families.tar.xz`). The next ones are `sl₆ ω₂` and `D₅ ω₁` (10
-   strands, 226 800 states each), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
+   `data/sl9_omega1_families.tar.xz`). `sl₆ ω₂` (10 strands, 226 800 states, repeated
+   colours) was checked on 2026-12-20, in 16.6 CPU-hours (§9.1). The next ones are `D₅ ω₁`
+   (10 strands, 226 800 states), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
    4 989 600); the method state by state does not reach the cases with 10 strands or more
    on one machine in a day (§7, question 5). What these cases would take, with measurements
    of 2026-12-17 (the complexes of `sl₈ ω₁`, `sl₆ ω₂` and `D₅ ω₁`, and one witness at 10

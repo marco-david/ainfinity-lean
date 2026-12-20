@@ -206,7 +206,8 @@ klrw_resolve for check_cert at cupState in "Dir"
   The command then checks nothing and declares nothing. It has the script write one Lean
   module for each data file and the module `Resolution` into the data folder, which must have
   the name of the Lean file. The theorems are those of the module `Resolution`, built with
-  `lake -f lakefile.compiled.toml build <module>.Resolution`.
+  `lake -f lakefile.compiled.toml build <module>.Resolution`. The largest case done in this
+  way is `sl₆ ω₂`: 38 modules of witnesses, 16.6 CPU-hours (`docs/plan-ten-strands.md`, §6.2).
 
 ### `klrw_witnesses`
 
