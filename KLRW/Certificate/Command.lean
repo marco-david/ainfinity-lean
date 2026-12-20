@@ -43,8 +43,9 @@ and the structure from its type.
   lists `states` and `acyclic` of their states, and proves
   `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
 * `klrw_families "families.json" for hc` reads a file of family witnesses, each one contracting
-  homotopy for a family of states (`KLRW/Certificate/Family.lean`). It defines `families` and
-  the same lists and theorem as `klrw_witnesses`, for the states of the families.
+  homotopy for a family of states (`KLRW/Certificate/Family.lean`). It defines `families`,
+  their blocks and states `shapes`, and the same lists and theorem as `klrw_witnesses`, for the
+  states of the families.
 * `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
   takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` or `klrw_families` and the state
   `st` of the first summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
@@ -270,10 +271,10 @@ def witnessStrands (text : String) : Except String (List (List ℤ) × List (Lis
   return (states.map (·.2),
     (states.filter fun s => s.1 == "homotopy" || s.1 == "homotopy_mod_dots").map (·.2))
 
-/-- Syntax for a list of states of `numRed` red strands and black strands labeled in `Fin n`,
-each a list of integers: `i ≥ 0` is the black strand labeled by the vertex `i`, and `-(m + 1)`
-is the red strand `m`. -/
-def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Term := do
+/-- Syntax for a state of `numRed` red strands and black strands labeled in `Fin n`, a list of
+integers: `i ≥ 0` is the black strand labeled by the vertex `i`, and `-(m + 1)` is the red
+strand `m`. -/
+def stateTerm (n numRed : ℕ) (st : List ℤ) : CommandElabM Term := do
   let strand (i : ℤ) : CommandElabM Term := do
     if 0 ≤ i then
       unless i.toNat < n do throwError "the data has a black strand labeled {i}, not in `Fin {n}`"
@@ -281,14 +282,26 @@ def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Ter
     else
       unless (-i - 1).toNat < numRed do throwError "the data has the red strand {-i - 1}"
       `(StrandData.red $(Syntax.mkNatLit (-i - 1).toNat))
-  let states ← states.toArray.mapM fun st => do `([$(← st.toArray.mapM strand),*])
-  `([$states,*])
+  `([$(← st.toArray.mapM strand),*])
+
+/-- Syntax for a list of states, each a list of integers as for `stateTerm`. -/
+def stateListTerm (n numRed : ℕ) (states : List (List ℤ)) : CommandElabM Term := do
+  `([$(← states.toArray.mapM (stateTerm n numRed)),*])
+
+/-- The blocks and the states of the family witnesses of a JSON file of family witnesses
+(`KLRW/Certificate/Json.lean`), in the order of the file; the states are lists of integers. -/
+def familyShapes (text : String) : Except String (List (List ℕ × List ℤ)) := do
+  let objects ← (← (← Json.parse text).getObjVal? "families").getArr?
+  objects.toList.mapM fun o => do
+    pure (← fromJson? (← o.getObjVal? "blocks"), ← fromJson? (← o.getObjVal? "strands"))
 
 /-- `klrw_witnesses "states.json" for hc` reads the witnesses of exactness of the JSON file
 `states.json`, next to the Lean file, for the certificate of the proof
 `hc : cert.check θ P = true`. It declares, in the current namespace:
 
-* `witnesses`: the witnesses of the file;
+* `witnesses`: the witnesses of the file. The definition is not compiled (`noncomputable`), so
+  that a module that imports this one does not read the data file again when it loads the
+  compiled code of this one; the check reads the file where it is evaluated;
 * `states`, `acyclic`: the states of the witnesses, and the states of those that are
   contracting homotopies, as explicit lists;
 * `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
@@ -307,8 +320,10 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
   let states := mkIdent `states
   let acyclic := mkIdent `acyclic
   elabCommand (← `(
-    /-- The witnesses of exactness of the data file. -/
-    def $witnesses : List (RawStateWitness $ring (Fin $n) $numRed) :=
+    /-- The witnesses of exactness of the data file. This definition is not compiled: the
+    compiled code of this module would otherwise read the data file again whenever a module
+    that imports this one loads it. -/
+    noncomputable def $witnesses : List (RawStateWitness $ring (Fin $n) $numRed) :=
       witnessesOfString (finOfNat? $n) (include_str $file)
 
     /-- The states of the witnesses. -/
@@ -325,7 +340,7 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
     theorem $(mkIdent `hasWitnessesAtStates) :
         RawCertificate.HasWitnessesAtStates _ $hc $states $acyclic :=
       RawCertificate.hasWitnessesAtStates_of_checkStateWitnesses $hc (ws := $witnesses)
-        (by native_decide)))
+        (by unfold $witnesses; native_decide)))
 
 /-- `klrw_families "families.json" for hc` reads the family witnesses of the JSON file
 `families.json`, next to the Lean file, for the certificate of the proof
@@ -333,42 +348,57 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
 the same strands in each block of positions (`KLRW/Certificate/Family.lean`). It declares, in
 the current namespace:
 
-* `families`: the family witnesses of the file;
-* `states`, `acyclic`: the states of the families, twice (`familyStates`). The lists are
-  computed from the witnesses, not written out;
+* `families`: the family witnesses of the file (not compiled, like `witnesses`);
+* `shapes`: the same witnesses without their entries, written out by the command: the blocks
+  and one state of each family;
+* `states`, `acyclic`: the states of the families, twice (`familyStates shapes`). The lists are
+  computed from the blocks and the states, not written out, and not from the witnesses: a
+  module that imports this one for these lists does not read the data file;
 * `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
 
 These are the declarations of `klrw_witnesses`, so `klrw_resolution` takes the namespaces of
-both commands. The theorem evaluates `checkFamilyWitnesses` in compiled code: it depends on an
-axiom that `native_decide` adds for it. A file that is not JSON, or has no list `"families"`,
-is an error of the command. -/
+both commands. The theorem evaluates `checkFamilyWitnessesWithShapes` in compiled code: it
+depends on an axiom that `native_decide` adds for it. This check includes that `shapes` has the
+blocks and the states of `families`. A file that is not JSON, or whose list `"families"` lacks
+the blocks or the state of a family, is an error of the command. -/
 elab "klrw_families " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
-  checkDataField "families" file
+  let shapeData ← ofReadResult file.getString (familyShapes (← readDataFile file.getString))
+  let shapeTerms ← shapeData.toArray.mapM fun (blocks, st) => do
+    `({ blocks := [$(blocks.toArray.map Syntax.mkNatLit),*],
+        state := $(← stateTerm ctx.numVertices ctx.numRed st), entries := [] })
   let ring := ctx.ring
   let n := Syntax.mkNatLit ctx.numVertices
   let numRed := Syntax.mkNatLit ctx.numRed
   let families := mkIdent `families
+  let shapes := mkIdent `shapes
   let states := mkIdent `states
   let acyclic := mkIdent `acyclic
   elabCommand (← `(
-    /-- The family witnesses of the data file. -/
-    def $families : List (RawFamilyWitness $ring (Fin $n) $numRed) :=
+    /-- The family witnesses of the data file. This definition is not compiled: the compiled
+    code of this module would otherwise read the data file again whenever a module that imports
+    this one loads it. -/
+    noncomputable def $families : List (RawFamilyWitness $ring (Fin $n) $numRed) :=
       familiesOfString (finOfNat? $n) (include_str $file)
 
+    /-- The family witnesses of the data file without their entries: the blocks and one state
+    of each family, written out. -/
+    def $shapes : List (RawFamilyWitness $ring (Fin $n) $numRed) := [$shapeTerms,*]
+
     /-- The states of the families. -/
-    def $states : List (List (StrandData (Fin $n) $numRed)) := familyStates $families
+    def $states : List (List (StrandData (Fin $n) $numRed)) := familyStates $shapes
 
     /-- The states with a contracting homotopy: the states of the families. -/
-    def $acyclic : List (List (StrandData (Fin $n) $numRed)) := familyStates $families
+    def $acyclic : List (List (StrandData (Fin $n) $numRed)) := familyStates $shapes
 
     /-- The states of the families have witnesses of exactness of the complexes of morphisms:
     contracting homotopies. The check of the family witnesses is a compiled evaluation: this
-    depends on an axiom that `native_decide` adds for it. -/
+    depends on an axiom that `native_decide` adds for it. This check includes that `shapes` has
+    the blocks and the states of `families`. -/
     theorem $(mkIdent `hasWitnessesAtStates) :
         RawCertificate.HasWitnessesAtStates _ $hc $states $acyclic :=
-      RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses $hc (fams := $families)
-        (by native_decide)))
+      RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnessesWithShapes $hc
+        (fams := $families) (shapes := $shapes) (by unfold $families; native_decide)))
 
 /-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
 check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/

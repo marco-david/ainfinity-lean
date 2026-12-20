@@ -27,6 +27,13 @@ single states and with the same reductions.
 * `KLRW.Certificate.checkFamilyWitnesses`: the check of a list of family witnesses.
 * `KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses`: the states of
   families whose witnesses pass the check have witnesses of exactness.
+* `KLRW.Certificate.familyStates_congr`: the states of families depend on their blocks and
+  states only.
+* `KLRW.Certificate.checkFamilyWitnessesWithShapes` and
+  `KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnessesWithShapes`: the
+  check and its soundness for a list of states that is computed from the blocks and the states
+  alone. The command `klrw_families` uses them, so that a module that needs the list of states
+  does not need the witnesses.
 
 The list of states is not trusted to be complete: nothing here says that it holds every state
 of the family. The test `coversAllStates` of the lists of all witnesses finds a state that is
@@ -76,6 +83,23 @@ def familyStates (fams : List (RawFamilyWitness S V numRed)) :
     List (List (StrandData V numRed)) :=
   fams.flatMap (·.states)
 
+/-- The states of families are determined by the blocks and the state of each family. -/
+lemma familyStates_eq_flatMap_blockPermutations (fams : List (RawFamilyWitness S V numRed)) :
+    familyStates fams = (fams.map fun fam => (fam.blocks, fam.state)).flatMap fun s =>
+      (blockPermutations s.1 s.2).filter fun st =>
+        st.length == s.2.length && blocksPerm s.1 st s.2 := by
+  rw [List.flatMap_map]
+  rfl
+
+/-- Lists of families with the same blocks and the same states have the same states, whatever
+their entries are, and whatever ring their entries have coefficients in. -/
+lemma familyStates_congr {S' : Type*} {fams : List (RawFamilyWitness S V numRed)}
+    {fams' : List (RawFamilyWitness S' V numRed)}
+    (h : (fams.map fun fam => (fam.blocks, fam.state)) =
+      fams'.map fun fam => (fam.blocks, fam.state)) :
+    familyStates fams = familyStates fams' := by
+  rw [familyStates_eq_flatMap_blockPermutations, h, familyStates_eq_flatMap_blockPermutations]
+
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
 variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
@@ -111,5 +135,25 @@ theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses
     cert.HasWitnessesAtStates hcert (familyStates fams) (familyStates fams) :=
   ⟨fun _ hY => .inl (hasContractingHomotopy_of_checkFamilyWitnesses hcert h hY),
     fun _ hY => hasContractingHomotopy_of_checkFamilyWitnesses hcert h hY⟩
+
+variable (θ P) in
+/-- The check of a list of family witnesses whose blocks and states are listed apart: the
+witnesses `fams` pass `checkFamilyWitnesses`, and `shapes` are family witnesses with the blocks
+and the states of `fams`, in the same order, for example `fams` without their entries. -/
+def checkFamilyWitnessesWithShapes (cert : RawCertificate S V numRed)
+    (fams shapes : List (RawFamilyWitness S V numRed)) : Bool :=
+  checkFamilyWitnesses θ P cert fams && (fams.map fun fam => (fam.blocks, fam.state)) ==
+    shapes.map fun fam => (fam.blocks, fam.state)
+
+/-- **Soundness of the check of family witnesses whose blocks and states are listed apart.** If
+`fams` and `shapes` pass `checkFamilyWitnessesWithShapes`, then the states of the families of
+`shapes` have witnesses of exactness. So a list of the states of the families needs the blocks
+and one state of each family only, and not the witnesses, which are large. -/
+theorem RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnessesWithShapes
+    (hcert : cert.check θ P = true) {fams shapes : List (RawFamilyWitness S V numRed)}
+    (h : checkFamilyWitnessesWithShapes θ P cert fams shapes = true) :
+    cert.HasWitnessesAtStates hcert (familyStates shapes) (familyStates shapes) := by
+  rw [checkFamilyWitnessesWithShapes, Bool.and_eq_true, beq_iff_eq] at h
+  exact familyStates_congr h.2 ▸ cert.hasWitnessesAtStates_of_checkFamilyWitnesses hcert h.1
 
 end KLRW.Certificate

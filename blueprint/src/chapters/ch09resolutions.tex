@@ -294,13 +294,17 @@ This has the same value as the check generator by generator.
 \begin{theorem}[Soundness of the check of a family witness]
 \lean{KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness,
   KLRW.Certificate.RawFamilyWitness.states, KLRW.Certificate.checkFamilyWitnesses,
-  KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses}
+  KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnesses,
+  KLRW.Certificate.familyStates_congr, KLRW.Certificate.checkFamilyWitnessesWithShapes,
+  KLRW.Certificate.RawCertificate.hasWitnessesAtStates_of_checkFamilyWitnessesWithShapes}
 \label{KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness}
 \leanok
 \uses{KLRW.Certificate.checkFamilyWitness, KLRW.exists_linearMap_of_shuffles,
   KLRW.mul_mem_blockHom, KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy}
 If a family witness passes the check, the complex of morphisms from every state of its family
-has a contracting homotopy.
+has a contracting homotopy. The states of a family depend on its blocks and its state only, so
+the list of the states of checked families can be computed from these alone, without the
+entries of the witnesses.
 \end{theorem}
 \begin{proof}
 \leanok
