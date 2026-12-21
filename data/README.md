@@ -737,7 +737,10 @@ script: from the Actions tab with a list of archives, every Monday, on pull requ
 checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families` and
 `sl8_omega1_families`, a few minutes each after about 15 minutes for the C code of Mathlib.
 GitHub starts the weekly run and offers the button of the Actions tab only for a workflow
-that is on `master`, so until this branch is merged only the push runs it.
+that is on `master`, so until this branch is merged only the push runs it. Its first run, on
+2026-12-21 for commit `b4a9454`, accepted the four archives in 16 minutes in all (11 minutes
+for the first archive, which includes the C code of Mathlib and of this project, then 68, 110
+and 83 seconds).
 
 **Re-checks of 2026-12-21.** With the Lean code of commit `c26cfd4` (the Lean files are those
 of `7b2547a`), through the script, on 4 cores and 16 GB, the compiled library being built
