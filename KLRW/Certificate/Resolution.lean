@@ -44,6 +44,8 @@ degree `0` and the violated idempotent `f`.
 * `KLRW.Certificate.RawCertificate.exists_projectiveResolution`: the complex of projective left
   modules of a certificate that passes the checks is the complex of a projective resolution of
   `A e_X / A f A e_X`.
+* `KLRW.Certificate.RawCertificate.nonempty_homotopyEquiv_leftChainComplex`: the complexes of
+  two certificates that pass the checks, with the same object `X`, are homotopy equivalent.
 
 Exactness at every object, from checked witnesses at some of the states, is in
 `KLRW/Certificate/StateReduction.lean`.
@@ -364,5 +366,30 @@ theorem RawCertificate.exists_projectiveResolution_restrictScalars
     (cert.exists_projectiveResolution hcert hdz hex hX)
 
 end Exactness
+
+/-! ## Uniqueness up to homotopy equivalence -/
+
+/-- **Two certified complexes of the same module are homotopy equivalent.** Let two
+certificates pass `RawCertificate.check` and `checkDegreeZero`, with exact complexes of
+morphisms from all objects (`KLRW.IsExactAt`) and with first summands at the same object `X`.
+Their complexes of projective left modules both resolve `A e_X / A f A e_X`, so they are
+homotopy equivalent (`CategoryTheory.ProjectiveResolution.homotopyEquiv`), whatever the
+summands and the differentials of the two certificates are. In particular the result of an
+untrusted computation of the resolution is determined up to homotopy equivalence, once it
+passes the checks. -/
+theorem RawCertificate.nonempty_homotopyEquiv_leftChainComplex
+    {cert₁ cert₂ : RawCertificate S V numRed} (h₁ : cert₁.check θ P = true)
+    (h₂ : cert₂.check θ P = true) {facs₁ facs₂ : List (RawElt S V numRed)}
+    (hdz₁ : checkDegreeZero θ P cert₁ facs₁ = true)
+    (hdz₂ : checkDegreeZero θ P cert₂ facs₂ = true)
+    (hex₁ : ∀ Y : KLRWObject P, IsExactAt (cert₁.toIdempotentSumComplexOfCheck θ P h₁) Y)
+    (hex₂ : ∀ Y : KLRWObject P, IsExactAt (cert₂.toIdempotentSumComplexOfCheck θ P h₂) Y)
+    {X : KLRWObject P}
+    (hX₁ : X.toList = (cert₁.summands[0]'(length_pos_of_checkDegreeZero hdz₁)).state)
+    (hX₂ : X.toList = (cert₂.summands[0]'(length_pos_of_checkDegreeZero hdz₂)).state) :
+    Nonempty (HomotopyEquiv (leftChainComplex (cert₁.toIdempotentSumComplexOfCheck θ P h₁))
+      (leftChainComplex (cert₂.toIdempotentSumComplexOfCheck θ P h₂))) :=
+  ⟨(cert₁.projectiveResolutionAt h₁ hdz₁ hex₁ hX₁).homotopyEquiv
+    (cert₂.projectiveResolutionAt h₂ hdz₂ hex₂ hX₂)⟩
 
 end KLRW.Certificate
