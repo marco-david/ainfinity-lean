@@ -504,8 +504,8 @@ and `#print axioms`: the command computed the cup state, the complex and the fam
 witnesses, and proved both theorems. No colour is repeated in this case; the two other cases with 10
 strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours. `sl₆ ω₂` was checked in full on 2026-12-20
 (37 family witnesses and one comparison, 16.6 CPU-hours), and of `D₅ ω₁` 27 of the 28 family
-witnesses are solved and none is checked. Neither is archived here: the witnesses of `sl₆ ω₂` are
-1.2 GB, 89 MB compressed (`docs/plan-ten-strands.md`, §6.2).
+witnesses are solved and none is checked. `sl₆ ω₂` is the next archive of this file; nothing of
+`D₅ ω₁` is archived (`docs/plan-ten-strands.md`, §6.2).
 
 | | `sl9_omega1_families.tar.xz` |
 | --- | --- |
@@ -545,6 +545,56 @@ lake build KLRW.Certificate.A8Omega1G
 
 with the same remarks as for the first two archives. The command finds the data and does
 not start the scripts.
+
+## `sl6_omega2_families.tar.xz`: `sl₆` with `ω₂`, 10 strands with repeated colours
+
+Checked on 2026-12-20 as a tree of modules (see "Large cases" below) and stored at your word
+of 2026-12-21. The case file is the one command
+`klrw_cup_case "A5_w2" in "A5Omega2F" with modules using 3`, followed by
+`#eval IO.println cert.summary` and two `example`s that state the KLRW structure and the cup
+state again. The folder holds the data and the 39 modules that the command had the solver
+write: `Families000` to `Families036`, `States000` and `Resolution`. The theorems
+`exists_projectiveResolution` and `exists_projectiveResolution_baseChange` are those of
+`Resolution`.
+
+| | `sl6_omega2_families.tar.xz` |
+| --- | --- |
+| Case | `sl₆`, `ω₂`, over `ℤ`, at the state `W2 V2 V1 V3 V2 V4 V3 V5 V4 W4` |
+| Size | 86 702 576 bytes |
+| SHA-256 | `839f94654c962b15f9b4ad13337ba629b5fa3a320b5270ffe9ca1a74267fc1da` |
+| Contents | `A5Omega2F.lean` and the folder `A5Omega2F/`: 81 files, 1220 MB |
+| `complex.json` | 4273 summands in the degrees 0 to 16, 42 373 components (7 MB) |
+| `families_NNN.json` | 37 family witnesses, one in a file (2 to 103 MB, 1130 MB together, 358 932 rows), for 226 786 of the 226 800 states |
+| `states_000.json` | the comparison with a Koszul complex at the cup state (141 MB) |
+| `reductions.json`, `factorizations.json` | the reductions of the 13 other states of the cup class; the factorization for the check in degree 0 |
+| `FamiliesNNN.lean`, `States000.lean`, `Resolution.lean` | the 39 generated modules; each records the SHA-256 hash of its data |
+
+**Status of the check.** The case was built once with `lakefile.compiled.toml` and the code
+of commit `7b2547a`, on a machine with 4 cores and 16 GB, with no `sorry`. Lean accepted every
+module: 16.6 CPU-hours and 4.8 hours in all. Of these the complex takes 3.8 CPU-minutes, the
+comparison at the cup state 2.4 CPU-hours (52 minutes on four cores, 5.9 GB), the 37 families
+14.2 CPU-hours (each on one core, with 0.5 to 2.9 GB) and the module `Resolution` 55 seconds;
+the table is in `docs/plan-ten-strands.md`, §6.2. The solver had written the witnesses the
+day before, in 4.5 hours on three processes. The axioms of `exists_projectiveResolution` and
+of `exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound`
+and 43 axioms of `native_decide`: one for each of the 38 modules of witnesses, and five for
+the checks of the case file and of `Resolution`. The archive holds exactly the files of that
+build: the hashes that the modules record are those of the data files, a build of
+`Resolution` right before packing rebuilt nothing, and the unpacked archive was compared with
+the folder of the build file by file.
+
+This check is **not** part of the build or of CI. To check it again:
+
+```
+tar -xJf data/sl6_omega2_families.tar.xz -C KLRW/Certificate
+lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2F
+lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2F.Resolution
+```
+
+The unpacked files are ignored by git. The commands find the data and do not start the
+scripts. The second build checks the modules of the witnesses, as many at a time as the
+machine has cores. That needs about 3 GB for each core, and 6 GB for `States000`; with less
+memory, build the modules by name, a few at a time (see "Large cases" below).
 
 ## Compiled checks
 

@@ -23,7 +23,9 @@ and checked in CI, so rerun that command after adding a file.
 `data/` holds data computed outside Lean (see [`data/README.md`](data/README.md)): the complexes
 exported by `klrw_project`, which the build reads and checks, and, compressed and not used by
 the build, the witnesses of exactness for $$\mathfrak{sl}_5$$, $$\omega_2$$ and for
-$$\mathfrak{so}_8$$, $$\omega_1$$ with the Lean modules that check them.
+$$\mathfrak{so}_8$$, $$\omega_1$$ with the Lean modules that check them, and those of the
+larger cases up to 10 strands ($$\mathfrak{sl}_8$$ and $$\mathfrak{sl}_9$$ with
+$$\omega_1$$, $$\mathfrak{sl}_6$$ with $$\omega_2$$).
 
 `lakefile.compiled.toml` is a second Lake configuration of the same package, which the default
 build and CI do not read. With it, `lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase`

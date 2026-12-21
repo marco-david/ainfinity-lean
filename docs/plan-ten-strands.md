@@ -37,7 +37,8 @@ and is marked as one.
   The solver finds all 37 family witnesses in 4.5 hours on this machine. Lean has checked the
   complete case, that is the complex, the 37 families and the comparison at the cup state, in
   16.6 CPU-hours (4.8 hours on the 4 cores of this machine, at most 5.9 GB in a process), and
-  proves both theorems. The witnesses (1.2 GB, 89 MB compressed) are not in the repository.
+  proves both theorems. The case and its witnesses (1.2 GB) are in
+  `data/sl6_omega2_families.tar.xz` (87 MB).
   `D₅ ω₁` is not checked: the solver was stopped at 27 of its 28 families.
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
@@ -753,10 +754,10 @@ family alone had not finished after 2 hours and 13 minutes: its linear systems h
 unknowns. The solver now solves by the number of dots, on the elements without dots, and each family
 in a process of its own (`scripts/klrw_families.py`): all 37 families and the comparison at the cup
 state in about 4.5 hours on three processes (the families 9 to 36 and the comparison: 3.6 hours, 5.7
-CPU-hours, at most 4.8 GB in a process; the comparison alone 15 minutes), with 1.2 GB of JSON (89 MB
-as `.tar.xz`, which is not in the repository). Of the 14 states of the cup class one has a witness,
-the comparison, and 13 have reductions. For `D₅ ω₁` Lean accepts the complex (105 s), and the solver
-had 27 of its 28 families (279 MB) when it was stopped; none of them was checked.
+CPU-hours, at most 4.8 GB in a process; the comparison alone 15 minutes), with 1.2 GB of JSON (87 MB
+as `.tar.xz`, in `data/` since 2026-12-21, see below). Of the 14 states of the cup class one has a
+witness, the comparison, and 13 have reductions. For `D₅ ω₁` Lean accepts the complex (105 s), and
+the solver had 27 of its 28 families (279 MB) when it was stopped; none of them was checked.
 
 *The Lean check of `sl₆ ω₂`, and the end of the fuel (2026-12-19).* `klrw_cup_case "A5_w2" in
 "A5Omega2F" with modules using 3` checks the complex in 4.5 minutes and writes the 39 modules of the
@@ -863,7 +864,10 @@ took 2.4 CPU-hours where the estimate had 1. `exists_projectiveResolution` and
 43 axioms of `native_decide`: one for each of the 37 families, one for the comparison, and five for
 the checks of the file of the case and of `Resolution` (`check_cert`, the object of the cup state,
 `checkDegreeZero`, the chain of reductions, and that the families and the cup class are all
-states). The case files and the witnesses are not in the repository.
+states). The case file, the generated modules and the witnesses are stored in
+`data/sl6_omega2_families.tar.xz` (87 MB, added on 2026-12-21 at your word; `data/README.md`
+has its hash and how to check it again). Before packing, the hashes that the modules record
+were compared with the data files, and a build of `Resolution` rebuilt nothing.
 
 *What the run needed first: a module of witnesses keeps no parsed data in compiled code.* A
 module that is compiled (`precompileModules`) initializes all its compiled constants when its
@@ -994,6 +998,7 @@ become cases for one machine with many cores, not for a cluster.
    CPU-hours as it was on 2026-12-19, and 16.6 with the straightening with tables. You asked
    for the run on 2026-12-20, and the case is proved (§6.2, "The complete check").
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
-   format does not belong in the repository. With family witnesses `sl₆ ω₂` is 89 MB
-   compressed. It is in no durable place yet: whether it goes into `data/`, which holds 115 MB
-   now and whose largest archive has 25 MB, is open.
+   format does not belong in the repository. With family witnesses `sl₆ ω₂` is 87 MB
+   compressed, and you had it stored in `data/` on 2026-12-21, which held 115 MB before.
+   GitHub refuses a file of more than 100 MB, so a larger case needs another place or an
+   archive in parts.

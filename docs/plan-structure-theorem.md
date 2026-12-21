@@ -670,8 +670,8 @@ with one, where the script needs a table of all permutations). The data is in
 repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean
 checked the complete case on 2026-12-20, as a tree of modules: 16.6 CPU-hours, 4.8 hours on the 4
 cores of this machine, at most 5.9 GB in a process, and 43 axioms of `native_decide`
-(`docs/plan-ten-strands.md`, §6.2). Its witnesses (1.2 GB, 89 MB compressed) are not in the
-repository. `D₅ ω₁` is not checked.
+(`docs/plan-ten-strands.md`, §6.2). The case and its witnesses (1.2 GB) are in
+`data/sl6_omega2_families.tar.xz` (87 MB). `D₅ ω₁` is not checked.
 
 *The checks of the witnesses use all cores (added 2026-12-19; the check of a family witness
 runs on one core again, since it has a table of straightened words for each source state:
