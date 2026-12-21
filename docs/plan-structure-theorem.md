@@ -391,12 +391,14 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
   as the left ideal of the quotient ring; the two are identified, and the theorem for
   `cupModuleCat` is tested in a merge of the branches (§9.5). It lands with that branch.
 * **Minimal and linear.** The complex is graded with components of degree 1
-  (`toIdempotentSumComplex_d_mem_grading`). The grading of the modules `P_n`, and minimality as
-  a statement about the resolution, are not formalized.
+  (`toIdempotentSumComplex_d_mem_grading`). Done on 2026-12-21: the modules `P_n` are graded
+  modules and the maps have degree 0 (§9.9). Minimality as a statement about the resolution
+  is not formalized; §9.9 lists three forms it could take.
 * **Parameters.** The data is at `r = t = u = 1` over `ℤ`. Done since: the complex is a
   projective resolution over every ring with a homomorphism from the ring of the checks, with
-  the parameters in the image (§9.4). Parameters that are not in the image of `ℤ` need data
-  computed with generic parameters.
+  the parameters in the image (§9.4). Done on 2026-12-21: all parameters that are units, by a
+  rescaling of the generators (§9.9). Parameters that are not units need data computed with
+  generic parameters.
 * **A command.** Done: `klrw_certificate`, `klrw_resolve` and the two commands it is made of,
   `klrw_complex`, `klrw_case?`, and `klrw_cup_case`, which does a whole case from the type and
   the weight (§9). For the cases with 8 strands the checks are still better built by Lake in
@@ -810,11 +812,13 @@ a third archive.
    `L_lambda`, once that branch lands (§7, question 6). Until then the theorem is about a module
    that only this development names. Prepared on 2026-12-17: §9.5.
 2. **Other coefficient rings.** Done on 2026-12-17: §9.4.
-3. **Parameters.** The exports carry the parameters as Laurent monomials (the importer drops
-   them). Checking with generic parameters needs a computable ring of Laurent polynomials in
-   Lean with decidable equality, and solver runs over it. Size M–L.
-4. **Minimal and linear.** The grading of the modules `P_n` and the statement that the
-   resolution is linear (§5.5). Needs graded modules over the graded algebra; size M.
+3. **Parameters.** Done on 2026-12-21 for all parameters that are units, without computing
+   any case again (§9.9). For parameters that are not units (the universal ones, or `r = 0`):
+   the exports carry the parameters as Laurent monomials (the importer drops them), and
+   checking with generic parameters needs a computable ring of polynomials in Lean with
+   decidable equality, and solver runs over it. Size M–L.
+4. **Minimal and linear.** Graded and linear: done on 2026-12-21 (§9.9). Minimal: open, and
+   first a question of what the statement should be (§9.9).
 5. **More cases.** All exports of `klrw_project` with at most 8 strands are done (`sl₄ ω₂`,
    `sl₅ ω₂`, `D₄ ω₁`), and `D₄ ω₃` and `ω₄`, which have no export, were run from the type and
    the weight (§9.1). With `sl₆ ω₁` and `sl₇ ω₁` (§9.6), every minuscule weight of type `A`
@@ -1233,6 +1237,87 @@ states of a family that the solver gave up on, `--family-time-limit`).
 * Not done: family witnesses modulo dots; a check that works in block coordinates, or
   sparser homotopies, for the few families that take most of the time of the check; a run
   at 10 strands.
+
+### 9.9 Parameters that are units, and the grading of the resolution (2026-12-21)
+
+Both were written by subagents and reviewed, built and committed by me; neither computes a
+case again, and the general theorems use no axiom beyond the three standard ones.
+
+**Parameters.** `KLRW/Rescaling/` (`Basic`, `Algebra`, `Category`, `Normalization`),
+`KLRW/ForMathlib/SimpleGraph.lean`, `KLRW/Certificate/DynkinAcyclic.lean`,
+`KLRW/Certificate/ResolutionRescaling.lean`.
+
+* A rescaling `ρ : KLRWRescaling S Γ` multiplies a dot on a black strand `i` by `β i`, a
+  crossing of black strands `i`, `j` by `γ i j`, and a crossing of a red strand `m` with a
+  black strand `i` by `δ i ^ ⟨αᵢ^∨, λₘ⟩`. It carries the relations for `θ` to those for `θ'`
+  when `r i = β i γ i i r' i`, `β i t(i,j) = γ i j γ j i t'(i,j)`, `β i u i = δ i u' i`, and
+  `γ i j γ j i = 1` for distinct non-adjacent `i`, `j` (`KLRWRescaling.IsCompatible`).
+* With inverse scalars it is an isomorphism `KLRWAlg θ P ≃ₐ[S] KLRWAlg θ' P`
+  (`KLRWRescaling.algEquiv`) that fixes the idempotents and preserves the spaces of morphisms,
+  the ideal of the violated idempotent and the `q`-grading; on the categories,
+  `KLRWCat.rescaleEquiv`.
+* On an acyclic graph all parameters that are units are carried to `1`
+  (`KLRWRescaling.exists_isCompatible_one`). The only obstruction on a general graph is the
+  product of `t(i,j) / t(j,i)` around a cycle. Types `A`, `D`, `E` are acyclic
+  (`isAcyclic_pathGraph` of Mathlib, `isAcyclic_dynkinD`, `isAcyclic_dynkinE`).
+* `RawCertificate.exists_projectiveResolution_of_isUnit`: a certificate checked at the
+  parameters `1` over `S` gives, for `f : S →+* T` and any parameters over `T` that are units,
+  a projective resolution of `A e_X / A f A e_X` over the KLRW algebra with those parameters.
+  Stated for one case, `Sl3Omega1.exists_projectiveResolution_of_isUnit`; the commands do not
+  state it for every case yet (a few lines in `klrw_resolution`, not done).
+
+*Not covered:* parameters that are not units. Two of the three proofs with a case analysis
+over the relations (`klrwRel_freeMap_of_implicit`, 52 lines, and `klrwRel_freeMap_of_explicit`,
+61 lines) are longer than the 30 lines of `AGENTS.md`: one short branch for each of the 13 and
+8 relations.
+
+**Graded and linear.** `KLRW/ForMathlib/GradedModule.lean`, `KLRW/Grading/Flip.lean`,
+`KLRW/Grading/LeftModule.lean`, `KLRW/Certificate/GradedResolution.lean`.
+
+* A graded module is Mathlib's: submodules `ℳ : ℤ → Submodule S M` with a
+  `DirectSum.Decomposition` and `SetLike.GradedSMul`. No new notion of graded module or of
+  graded map was added; "degree 0" is stated as `x ∈ ℳ j → f x ∈ 𝒩 j`.
+* `IsGradedComplex T s`: the idempotents have degree 0 and the component from `a` to `b` has
+  degree `s a - s b`. Then `P_n` is a graded module generated by the idempotents in the
+  degrees `s a`, the differential has degree 0, `A / A f A` and `L = A e_X / A f A e_X` are
+  graded, and the augmentation has degree `-s a₀`.
+* For a checked certificate `s a = h_a + o_a` (`RawCertificate.isGradedComplex`); with all
+  offsets 0, `P_n` is generated in degree `n` (`isGradedComplex_deg`).
+* Cases: `Sl3Omega1` (offsets 0) and `Sl4Omega2Families` (the offset is `stateOffset`, the
+  number of pairs of neighbouring strands of one colour), both with the augmentation of
+  degree 0. The offsets are compared by `native_decide`.
+
+*Not covered.* (1) The offset is a convention of the generator, not a property that Lean
+derives from the idempotent: that `stateOffset` is the shift for which `A g_Y` is the self-dual
+indecomposable projective is in the docstrings and not proved. If "linear" is to mean
+"`P_n` is a sum of self-dual indecomposable projectives shifted by `n`", this is the missing
+link. (2) The degree of the augmentation is stated for `projectiveResolutionAt`, the
+definition the commands use, not for an arbitrary resolution with the same complex. (3) The
+other cases, and the archives, do not state their shifts; one line each in the commands.
+
+**Minimal: three forms, for you to choose.** Not started.
+
+* *(M1) No component of the differential is an isomorphism.* By the grading this follows from
+  two facts: each summand is graded-local (`g A_{<0} g = 0`, `g A_0 g = S g`), a finite check
+  per summand with the basis theorem, and an isomorphism between such summands preserves the
+  degree of the generator. A component has degree `1 + o_a - o_b`, so only pairs with
+  `o_b = o_a + 1` need the check. Size M. Elementary, and weaker than what "minimal" usually
+  means.
+* *(M2) The image of the differential lies in the radical.* The algebra is not graded in
+  non-negative degrees (a crossing of two strands of one colour has degree -2), so the radical
+  is not `A_{>0} P`; it would have to be defined (graded Jacobson radical), which Mathlib does
+  not have. Size L. The textbook definition.
+* *(M3) `Hom_A(P_•, L)` has zero differential,* so that `Ext^n(L, L)` is read off the summands
+  of `P_n`. A finite check of the kind of `checkDegreeZero`: each component, multiplied with a
+  basis of `g_b A e_X`, lies in `A f A`. Size M. It is the form that gives a result one can
+  quote (the `Ext` groups). It follows from M2 when `L` is simple and does not imply it
+  (that would need all simple modules in place of `L`).
+
+I would take M3, with M1 as a corollary where the offsets allow it.
+
+**Also on 2026-12-21:** the archives of `data/` can be checked again by a script and a
+workflow (`data/README.md`, "Checking an archive again"), and a study of type `E` is in
+`docs/plan-type-e.md`.
 
 ## 10. Review of the Lean code (2026-12-17)
 
