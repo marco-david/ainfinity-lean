@@ -12,7 +12,7 @@ and is marked as one.
   700 CPU-hours for `sl₆ ω₂` and half of that for `D₅ ω₁`, for the solver and the Lean
   check together, and 50 GB of data per case, 2.5 GB compressed (§4). That estimate was for
   witnesses state by state. With family witnesses `sl₆ ω₂` took under 10 CPU-hours for the
-  solver and 16.6 for the check, on this machine (below).
+  solver and 16.6 for the check, on this machine, and `D₅ ω₁` 3.3 and 5.5 (below).
 * **Measured.** The generator of this repository computes the complex of `sl₆ ω₂`: 4273
   summands, 42 373 components, 20 minutes. It also computes the complexes of `D₅ ω₁` (2854
   summands, 15 minutes) and `sl₈ ω₁` (1024 summands, 30 seconds), and Lean has accepted all
@@ -37,9 +37,13 @@ and is marked as one.
   The solver finds all 37 family witnesses in 4.5 hours on this machine. Lean has checked the
   complete case, that is the complex, the 37 families and the comparison at the cup state, in
   16.6 CPU-hours (4.8 hours on the 4 cores of this machine, at most 5.9 GB in a process), and
-  proves both theorems. The case and its witnesses (1.2 GB) are in
+  proves both theorems. The case and its witnesses (1.3 GB) are in
   `data/sl6_omega2_families.tar.xz` (87 MB).
-  `D₅ ω₁` is not checked: the solver was stopped at 27 of its 28 families.
+* **`D₅ ω₁` is done, the second case with 10 strands and repeated colours (2026-12-21,
+  §6.2).** The solver finds its 28 family witnesses and the comparison at the cup state in
+  3.3 hours of process time. Lean has checked the complete case in 5.5 CPU-hours (1.7 hours
+  on the 4 cores of this machine, at most 7.9 GB in a process), and proves both theorems.
+  The case and its witnesses (457 MB) are in `data/d5_omega1_families.tar.xz` (29 MB).
 * **Two smaller formats for the witnesses** (§6). Storing the homotopy modulo the dots cuts
   the data of the witnesses by 5, or by 12 if Lean computes the boundary modulo the dots
   itself. This format is done (§6.1): the solver writes it, Lean checks it
@@ -97,7 +101,7 @@ is the number of summands of the complex.
 | `sl₈ ω₁` | 9 | 181 440 | 255 (found: 255) | 1024 (measured) | checked |
 | `sl₉ ω₁` | 10 | 1 814 400 | 511 | 2304 (measured) | checked (family witnesses) |
 | `sl₆ ω₂` | 10 | 226 800 | 561 | 4273 (measured) | checked (family witnesses, 2026-12-20) |
-| `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | complex checked; 27 of 28 family witnesses solved, none checked |
+| `D₅ ω₁` | 10 | 226 800 | 449 | 2854 (measured) | checked (family witnesses, 2026-12-21) |
 | `sl₆ ω₃` | 11 | 831 600 | 1 120 | about 11 000 | a colour three times: general method only |
 | `D₅ ω₅` | 12 | 4 989 600 | 1 630 | about 18 000 | a colour three times: general method only |
 | `D₆ ω₁` | 12 | 14 968 800 | 1 624 | about 14 000 | not tried |
@@ -754,10 +758,11 @@ family alone had not finished after 2 hours and 13 minutes: its linear systems h
 unknowns. The solver now solves by the number of dots, on the elements without dots, and each family
 in a process of its own (`scripts/klrw_families.py`): all 37 families and the comparison at the cup
 state in about 4.5 hours on three processes (the families 9 to 36 and the comparison: 3.6 hours, 5.7
-CPU-hours, at most 4.8 GB in a process; the comparison alone 15 minutes), with 1.2 GB of JSON (87 MB
+CPU-hours, at most 4.8 GB in a process; the comparison alone 15 minutes), with 1.3 GB of JSON (87 MB
 as `.tar.xz`, in `data/` since 2026-12-21, see below). Of the 14 states of the cup class one has a
-witness, the comparison, and 13 have reductions. For `D₅ ω₁` Lean accepts the complex (105 s), and
-the solver had 27 of its 28 families (279 MB) when it was stopped; none of them was checked.
+witness, the comparison, and 13 have reductions. For `D₅ ω₁` Lean accepted the complex (105 s), and
+the solver had 27 of its 28 families (292 MB) when it was stopped; the case was finished on
+2026-12-21 ("The complete check of `D₅ ω₁`" below).
 
 *The Lean check of `sl₆ ω₂`, and the end of the fuel (2026-12-19).* `klrw_cup_case "A5_w2" in
 "A5Omega2F" with modules using 3` checks the complex in 4.5 minutes and writes the 39 modules of the
@@ -893,6 +898,39 @@ Four of the largest side by side held about 1.5 GB each for most of their time. 
 is a witness at a single state, whose check still uses tasks: of the four cores it used 2.7 on
 average.
 
+*The complete check of `D₅ ω₁` (2026-12-21).* The solver had been stopped on 2026-12-19 with 27
+of its 28 families. It keeps every solved family in a file (`--keep-families`), so the run of
+2026-12-21 solved the last family (15 minutes) and the comparison at the cup state (13 minutes)
+and nothing else. The covering has 28 families for 226 798 of the 226 800 states, with 171 240
+rows in all (1, 2 or 4 rows at a summand; 1.4 to 42 MB each, 334 MB together). The two other
+states are the cup class: the cup state has the comparison (118 MB), the other one a reduction.
+The solver took 48 to 1306 seconds for a family and 3.3 hours of process time for everything,
+with at most 2.3 GB in a process; its three runs took about 2.1 hours together. Lean then
+accepted every part, in the compiled build, with the code that had checked `sl₆ ω₂` (no Lean
+file and no script has changed since commit `7b2547a`):
+
+| Part | CPU time | Elapsed | Memory |
+| --- | --- | --- | --- |
+| The complex (the file of the case, `check_cert`) | 2.3 minutes | 5.5 minutes | 3.2 GB resident |
+| The comparison at the cup state (`States000`, 118 MB) | 1.81 hours | 56 minutes | 7.9 GB |
+| The 28 families of 1.4 to 42 MB | 3.62 hours | 93 minutes, four modules at a time | 0.5 to 1.5 GB each |
+| The module `Resolution` | 34 seconds | 38 seconds | 1.0 GB |
+| **Total** | **5.5 hours** | **1.7 hours** | |
+
+The time of the file of the case includes the script that writes the 30 modules. The witnesses
+were checked by one call of `lake build` for `Resolution`, which ran four modules at a time: the
+comparison and three families at first, and the comparison used 1.9 cores on average. The least
+free memory during that call was 2.6 GB. A large family again takes about 45 seconds of one core
+for each MB of its witness (1907 s for the 42 MB of family 27). The comparison needs more memory
+than that of `sl₆ ω₂`, 7.9 GB for 118 MB against 5.9 GB for 141 MB, so its memory does not follow
+the size of its file; it is the module that decides how much memory a machine needs for this
+case. `exists_projectiveResolution` and `exists_projectiveResolution_baseChange` depend on
+`propext`, `Classical.choice`, `Quot.sound` and 34 axioms of `native_decide`: one for each of the
+28 families, one for the comparison, and the same five as for `sl₆ ω₂`. The case file, the
+generated modules and the witnesses are stored in `data/d5_omega1_families.tar.xz` (29 MB), after
+the same comparisons as for `sl₆ ω₂`: the recorded hashes against the data files, a build of
+`Resolution` that rebuilt nothing, and the unpacked archive against the folder.
+
 *Tried and not built.* A copy of the check that is compiled for the ring and the graph of the case,
 in place of the code of the library, which works through the instances: 1123 s for family 9 in
 place of about 1410 s, a factor of 1.26. It would need a definition in the module of each case. A
@@ -997,8 +1035,12 @@ become cases for one machine with many cores, not for a cluster.
    `sl₆ ω₂` in 4.5 hours, and the Lean check is the expensive part (§6.2): about 100
    CPU-hours as it was on 2026-12-19, and 16.6 with the straightening with tables. You asked
    for the run on 2026-12-20, and the case is proved (§6.2, "The complete check").
+   `D₅ ω₁` followed on 2026-12-21, at your word, in 5.5 CPU-hours.
 3. **Where large data goes:** 2.5 GB compressed per case at 10 strands in the present
    format does not belong in the repository. With family witnesses `sl₆ ω₂` is 87 MB
    compressed, and you had it stored in `data/` on 2026-12-21, which held 115 MB before.
    GitHub refuses a file of more than 100 MB, so a larger case needs another place or an
-   archive in parts.
+   archive in parts. `D₅ ω₁` (29 MB) is stored beside it since the same day. You asked
+   for that case to be finished and not for its archive; I added it as for the other
+   cases, so that the witnesses are not lost with this machine, and it can be taken out
+   again.

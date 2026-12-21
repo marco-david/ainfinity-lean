@@ -25,7 +25,8 @@ exported by `klrw_project`, which the build reads and checks, and, compressed an
 the build, the witnesses of exactness for $$\mathfrak{sl}_5$$, $$\omega_2$$ and for
 $$\mathfrak{so}_8$$, $$\omega_1$$ with the Lean modules that check them, and those of the
 larger cases up to 10 strands ($$\mathfrak{sl}_8$$ and $$\mathfrak{sl}_9$$ with
-$$\omega_1$$, $$\mathfrak{sl}_6$$ with $$\omega_2$$).
+$$\omega_1$$, $$\mathfrak{sl}_6$$ with $$\omega_2$$, $$\mathfrak{so}_{10}$$ with
+$$\omega_1$$).
 
 `lakefile.compiled.toml` is a second Lake configuration of the same package, which the default
 build and CI do not read. With it, `lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase`
@@ -34,8 +35,8 @@ its own (`.lake/build-compiled`), so that the checks of a large case run compile
 (see [`data/README.md`](data/README.md), "Compiled checks"). For a case with 10 strands the
 one command `klrw_cup_case "A5_w2" in "MyCase" with modules` writes the case as a tree of
 modules, one for each file of witnesses, which Lake checks in parallel
-(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` was checked in this
-way, in 16.6 CPU-hours on a machine with 4 cores and 16 GB
+(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` and `D₅ ω₁` were
+checked in this way, in 16.6 and 5.5 CPU-hours on a machine with 4 cores and 16 GB
 ([`docs/plan-ten-strands.md`](docs/plan-ten-strands.md), §6.2).
 
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for

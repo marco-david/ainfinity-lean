@@ -211,8 +211,10 @@ status:
     command each, with compiled modules: sl₈ with ω₁ (9 strands, 14 MB of data) and
     sl₉ with ω₁ (10 strands, 45 MB); their case files and data are in `data/` too.
     Checked in the same way, as a tree of modules: sl₆ with ω₂ (10 strands,
-    repeated colours, 1.2 GB of data, 16.6 CPU-hours for the Lean check;
-    `docs/plan-ten-strands.md`, §6.2), stored as `data/sl6_omega2_families.tar.xz`.
+    repeated colours, 1.3 GB of data, 16.6 CPU-hours for the Lean check;
+    `docs/plan-ten-strands.md`, §6.2), stored as `data/sl6_omega2_families.tar.xz`,
+    and so₁₀ (type D₅) with ω₁ (10 strands, repeated colours, 0.5 GB of data,
+    5.5 CPU-hours), stored as `data/d5_omega1_families.tar.xz`.
     In progress: the computable additive
     completion and
     bounded cochain complexes, and the braiding functor, whose definitions are

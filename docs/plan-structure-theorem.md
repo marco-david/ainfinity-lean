@@ -670,8 +670,11 @@ with one, where the script needs a table of all permutations). The data is in
 repeated colours. For `sl₆ ω₂` the solver finds all 37 family witnesses in 4.5 hours, and Lean
 checked the complete case on 2026-12-20, as a tree of modules: 16.6 CPU-hours, 4.8 hours on the 4
 cores of this machine, at most 5.9 GB in a process, and 43 axioms of `native_decide`
-(`docs/plan-ten-strands.md`, §6.2). The case and its witnesses (1.2 GB) are in
-`data/sl6_omega2_families.tar.xz` (87 MB). `D₅ ω₁` is not checked.
+(`docs/plan-ten-strands.md`, §6.2). The case and its witnesses (1.3 GB) are in
+`data/sl6_omega2_families.tar.xz` (87 MB). `D₅ ω₁` was checked in the same way on 2026-12-21:
+28 family witnesses and one comparison, 5.5 CPU-hours, 1.7 hours, at most 7.9 GB in a process,
+and 34 axioms of `native_decide`. Its 457 MB of data are in
+`data/d5_omega1_families.tar.xz` (29 MB).
 
 *The checks of the witnesses use all cores (added 2026-12-19; the check of a family witness
 runs on one core again, since it has a table of straightened words for each source state:
@@ -823,10 +826,11 @@ a third archive.
    4.8 minutes (§9.1, `data/sl8_omega1_families.tar.xz`). `sl₉ ω₁` (10 strands, 1 814 400
    states) was checked on 2026-12-19 in the same way, in 23.5 minutes (§9.1,
    `data/sl9_omega1_families.tar.xz`). `sl₆ ω₂` (10 strands, 226 800 states, repeated
-   colours) was checked on 2026-12-20, in 16.6 CPU-hours (§9.1). The next ones are `D₅ ω₁`
-   (10 strands, 226 800 states), `sl₆ ω₃` (11 strands, 831 600) and `D₅ ω₅` (12 strands,
-   4 989 600); the method state by state does not reach the cases with 10 strands or more
-   on one machine in a day (§7, question 5). What these cases would take, with measurements
+   colours) was checked on 2026-12-20, in 16.6 CPU-hours, and `D₅ ω₁` (the same numbers of
+   strands and states) on 2026-12-21, in 5.5 CPU-hours (§9.1). The next ones are `sl₆ ω₃`
+   (11 strands, 831 600 states) and `D₅ ω₅` (12 strands, 4 989 600); the method state by
+   state does not reach the cases with 10 strands or more on one machine in a day (§7,
+   question 5). What these cases would take, with measurements
    of 2026-12-17 (the complexes of `sl₈ ω₁`, `sl₆ ω₂` and `D₅ ω₁`, and one witness at 10
    strands), is in a plan of its own: `docs/plan-ten-strands.md`. Added on 2026-12-17:
    `sl_n ω₁` for `n ≤ 5`, from complexes computed here (§9.6).

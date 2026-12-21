@@ -503,9 +503,9 @@ Run on 2026-12-19 from an empty folder. The case file is the one command
 and `#print axioms`: the command computed the cup state, the complex and the family
 witnesses, and proved both theorems. No colour is repeated in this case; the two other cases with 10
 strands, `sl₆ ω₂` and `D₅ ω₁`, have repeated colours. `sl₆ ω₂` was checked in full on 2026-12-20
-(37 family witnesses and one comparison, 16.6 CPU-hours), and of `D₅ ω₁` 27 of the 28 family
-witnesses are solved and none is checked. `sl₆ ω₂` is the next archive of this file; nothing of
-`D₅ ω₁` is archived (`docs/plan-ten-strands.md`, §6.2).
+(37 family witnesses and one comparison, 16.6 CPU-hours), and `D₅ ω₁` on 2026-12-21 (28 family
+witnesses and one comparison, 5.5 CPU-hours). They are the next two archives of this file
+(`docs/plan-ten-strands.md`, §6.2).
 
 | | `sl9_omega1_families.tar.xz` |
 | --- | --- |
@@ -562,7 +562,7 @@ write: `Families000` to `Families036`, `States000` and `Resolution`. The theorem
 | Case | `sl₆`, `ω₂`, over `ℤ`, at the state `W2 V2 V1 V3 V2 V4 V3 V5 V4 W4` |
 | Size | 86 702 576 bytes |
 | SHA-256 | `839f94654c962b15f9b4ad13337ba629b5fa3a320b5270ffe9ca1a74267fc1da` |
-| Contents | `A5Omega2F.lean` and the folder `A5Omega2F/`: 81 files, 1220 MB |
+| Contents | `A5Omega2F.lean` and the folder `A5Omega2F/`: 81 files, 1278 MB |
 | `complex.json` | 4273 summands in the degrees 0 to 16, 42 373 components (7 MB) |
 | `families_NNN.json` | 37 family witnesses, one in a file (2 to 103 MB, 1130 MB together, 358 932 rows), for 226 786 of the 226 800 states |
 | `states_000.json` | the comparison with a Koszul complex at the cup state (141 MB) |
@@ -595,6 +595,58 @@ The unpacked files are ignored by git. The commands find the data and do not sta
 scripts. The second build checks the modules of the witnesses, as many at a time as the
 machine has cores. That needs about 3 GB for each core, and 6 GB for `States000`; with less
 memory, build the modules by name, a few at a time (see "Large cases" below).
+
+## `d5_omega1_families.tar.xz`: `D₅` with `ω₁`, 10 strands with repeated colours
+
+Checked on 2026-12-21 as a tree of modules (see "Large cases" below), in the same way as
+`sl₆ ω₂`. The case file is the one command
+`klrw_cup_case "D5_w1" in "D5Omega1F" with modules using 3`, followed by
+`#eval IO.println cert.summary` and two `example`s that state the KLRW structure and the cup
+state again. The folder holds the data and the 30 modules that the command had the solver
+write: `Families000` to `Families027`, `States000` and `Resolution`. The theorems
+`exists_projectiveResolution` and `exists_projectiveResolution_baseChange` are those of
+`Resolution`.
+
+| | `d5_omega1_families.tar.xz` |
+| --- | --- |
+| Case | `so₁₀` (type `D₅`), `ω₁`, over `ℤ`, at the state `W1 V1 V2 V3 V4 V5 V3 V2 V1 W1` |
+| Size | 29 275 544 bytes |
+| SHA-256 | `21b7cff5b2ee0c9792bf7713fde8fe51ced628e50c889ce8e04a9a6166a884da` |
+| Contents | `D5Omega1F.lean` and the folder `D5Omega1F/`: 63 files, 457 MB |
+| `complex.json` | 2854 summands in the degrees 0 to 16, 26 816 components (5 MB) |
+| `families_NNN.json` | 28 family witnesses, one in a file (1.4 to 42 MB, 334 MB together, 171 240 rows), for 226 798 of the 226 800 states |
+| `states_000.json` | the comparison with a Koszul complex at the cup state (118 MB) |
+| `reductions.json`, `factorizations.json` | the reduction of the other state of the cup class; the factorization for the check in degree 0 |
+| `FamiliesNNN.lean`, `States000.lean`, `Resolution.lean` | the 30 generated modules; each records the SHA-256 hash of its data |
+
+**Status of the check.** The case was built once with `lakefile.compiled.toml` and the code
+of commit `a9fad73` (the Lean files and the scripts are those of `7b2547a`), on a machine with
+4 cores and 16 GB, with no `sorry`. Lean accepted every module: 5.5 CPU-hours and 1.7 hours in
+all. Of these the complex takes 2.3 CPU-minutes, the comparison at the cup state 1.8 CPU-hours
+(56 minutes, 7.9 GB), the 28 families 3.6 CPU-hours (each on one core, with 0.5 to 1.5 GB) and
+the module `Resolution` 38 seconds; the table is in `docs/plan-ten-strands.md`, §6.2. The
+solver wrote 27 of the family witnesses on 2026-12-19, and the last one and the comparison on
+the day of the check: 3.3 hours of process time in all. The axioms of
+`exists_projectiveResolution` and of `exists_projectiveResolution_baseChange` are `propext`,
+`Classical.choice`, `Quot.sound` and 34 axioms of `native_decide`: one for each of the 29
+modules of witnesses, and five for the checks of the case file and of `Resolution`. The
+archive holds exactly the files of that build: the hashes that the modules record are those
+of the data files, a build of `Resolution` right before packing rebuilt nothing, and the
+unpacked archive was compared with the folder of the build file by file.
+
+This check is **not** part of the build or of CI. To check it again:
+
+```
+tar -xJf data/d5_omega1_families.tar.xz -C KLRW/Certificate
+lake -f lakefile.compiled.toml build KLRW.Certificate.D5Omega1F
+lake -f lakefile.compiled.toml build KLRW.Certificate.D5Omega1F.Resolution
+```
+
+The unpacked files are ignored by git. The commands find the data and do not start the
+scripts. The second build checks the modules of the witnesses, as many at a time as the
+machine has cores. `States000` needs 8 GB and a family up to 1.5 GB; on 16 GB the one call
+had at least 2.6 GB free. With less memory, build `States000` by name first and the other
+modules after it (see "Large cases" below).
 
 ## Compiled checks
 
@@ -644,9 +696,9 @@ those of the module `Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a 
 the build that is done in this way. The solver solves each family in a process of its own;
 at 10 strands with a repeated colour such a process takes up to 4.8 GB, so the number after
 `using` is limited by the memory. The same holds for the second build: the check of a family
-of `sl₆ ω₂` needs up to 2.9 GB and the comparison at its cup state 5.9 GB, and Lake starts as
-many modules as there are cores without regard to their memory. On a machine with little
-memory, build the modules by name, a few at a time
+of `sl₆ ω₂` needs up to 2.9 GB and the comparison at its cup state 5.9 GB (that of `D₅ ω₁`
+7.9 GB), and Lake starts as many modules as there are cores without regard to their memory.
+On a machine with little memory, build the modules by name, a few at a time
 (`lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase.Families016`); calls for
 different modules can run side by side. The module `Resolution` itself is small (48 seconds and
 1.3 GB for `sl₆ ω₂`), because a module of witnesses keeps no parsed data in its compiled code.
