@@ -25,6 +25,7 @@ import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.Display
+import KLRW.Certificate.DynkinAcyclic
 import KLRW.Certificate.Export
 import KLRW.Certificate.Family
 import KLRW.Certificate.FamilyBlocks
@@ -44,6 +45,7 @@ import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Parallel
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
+import KLRW.Certificate.ResolutionRescaling
 import KLRW.Certificate.Sl2Omega1
 import KLRW.Certificate.Sl3Omega1
 import KLRW.Certificate.Sl3Omega1Modules
@@ -54,6 +56,7 @@ import KLRW.Certificate.Sl3Omega1Modules.Families003
 import KLRW.Certificate.Sl3Omega1Modules.Families004
 import KLRW.Certificate.Sl3Omega1Modules.Resolution
 import KLRW.Certificate.Sl3Omega1Modules.States000
+import KLRW.Certificate.Sl3Omega1Rescaled
 import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution

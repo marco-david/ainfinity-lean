@@ -197,8 +197,15 @@ status:
     parameters 1 (checked by compiled evaluation, `native_decide`), and hence over every
     commutative ring: the witnesses of exactness survive a change of the coefficients
     (`KLRW/Certificate/ResolutionBaseChange.lean`), so no check is evaluated again.
+    Rescaling the generators by units is an isomorphism of KLRW algebras with other
+    parameters (`KLRW/Rescaling/`); on an acyclic graph, such as a Dynkin diagram of
+    finite type (types D and E: `KLRW/Certificate/DynkinAcyclic.lean`), it carries all
+    parameters that are units to the parameters 1, so the resolution also holds for
+    all unit parameters (`KLRW/Certificate/ResolutionRescaling.lean`; example:
+    `KLRW/Certificate/Sl3Omega1Rescaled.lean`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
-    the project, that the resolution is minimal and linear, generic parameters, and
+    the project, that the resolution is minimal and linear, generic parameters (other than
+    units), and
     larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
     states) and for so₈ with ω₁ (over ℚ for the exported complex, and over ℤ for the
     complex computed in this repository, `KLRW/Certificate/D4Omega1Computed.lean`; 124
