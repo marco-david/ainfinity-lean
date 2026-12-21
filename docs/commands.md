@@ -46,7 +46,10 @@ computation on the witnesses (§3, `klrw_resolution`):
   with a differential of degree `0`; with it `isGradedComplex_deg` (the module `P_n` is
   generated in degree `n`) or `isGradedComplex_stateOffset` (in the degrees `n + stateOffset`,
   for states with a repeated colour), and `projectiveResolution_π_f_zero_mem_grading` (the
-  augmentation has degree `0`).
+  augmentation has degree `0`);
+* `comp_leftDRestrict_eq_zero`: the resolution is minimal, in the sense that every `A`-linear
+  map `P_n → M` vanishes on the boundaries; with it `projectiveResolution_extMk_bijective`:
+  `Ext^n_A(M, M)` is `Hom_A(P_n, M)`.
 
 ## 2. Which command runs which
 
@@ -96,7 +99,7 @@ What passes from one step to the next:
 | `klrw_certificate` | all later commands | the proof `check_cert : cert.check θ P = true`. The later commands read the ring, the parameters `θ`, the structure `P` and the certificate `cert` off its type. |
 | the solver | `klrw_families`, `klrw_witnesses`, `klrw_resolution` | the files of the data folder (§4) |
 | `klrw_families`, `klrw_witnesses` | `klrw_resolution` | the namespace of each use: its lists `states`, `acyclic` and its theorem `hasWitnessesAtStates` |
-| `klrw_resolution` | the user | `projectiveResolution`, `exists_projectiveResolution`, `exists_projectiveResolution_baseChange`, `exists_projectiveResolution_of_isUnit`, `isGradedComplex` and the statements on the shifts |
+| `klrw_resolution` | the user | `projectiveResolution`, `exists_projectiveResolution`, `exists_projectiveResolution_baseChange`, `exists_projectiveResolution_of_isUnit`, `isGradedComplex` and the statements on the shifts, `comp_leftDRestrict_eq_zero` (minimality) |
 
 The scripts are in `scripts/` and need `python3` only, with no packages. The commands start
 three of them: `klrw_complex.py`, `klrw_families.py` and `klrw_homotopy.py`. These share code:
@@ -276,12 +279,20 @@ klrw_resolution for check_cert at cupState from [Families000, Families001, State
     `stateOffset` of its state, and `P_n` is generated in the degrees `n + stateOffset`;
   * `offset_getElem_zero`, `projectiveResolution_π_f_zero_mem_grading`: the first summand has
     offset `0`, and the augmentation `P_0 → M` has degree `0`;
+  * `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`, `projectiveResolution_d_comp_eq_zero`,
+    `projectiveResolution_extMk_bijective`: minimality. The check looks at the components of
+    the differential between two summands at the *non-acyclic states*, the states at which
+    the witnesses and reductions do not give exactness in degree `0` (the cup state and the
+    states reduced to it), and passes if each of them goes through a violated state or
+    straightens to zero. Then `φ ∘ ∂ = 0` for every `A`-linear `φ : P_n → M`, and the class
+    map of Mathlib is a bijection from `Hom_A(P_n, M)` onto `Ext^n_A(M, M)`;
   * `exists_projectiveResolution_of_isUnit`: the resolution for all parameters that are
     units, over every commutative ring with a homomorphism from the ring of the checks. It
     needs the parameters `KLRWParams.one` in the certificate and a graph that the command
     knows to be acyclic: `SimpleGraph.pathGraph n`, `dynkinD n`, `dynkinE n`.
 
-  The three statements on offsets are compiled evaluations, linear in the number of summands.
+  The three statements on offsets and `checkMinimal_cert` are compiled evaluations, linear in
+  the number of summands and of components.
 
 ## 4. The data folder
 

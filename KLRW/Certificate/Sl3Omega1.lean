@@ -51,6 +51,12 @@ the graded KLRW algebra, generated in degree `n`, and the differential has degre
 (`isGradedComplex_deg`); the augmentation of `projectiveResolution` to the graded module
 `A e_X / A f A e_X` has degree `0` (`projectiveResolution_π_f_zero_mem_grading`).
 
+**The resolution is minimal** (`KLRW/Certificate/Minimal.lean`): every `A`-linear map from
+`P_n` to `L = A e_X / A f A e_X` vanishes on the boundaries (`comp_leftDRestrict_eq_zero`), so
+`Ext^n_A(L, L)` is `Hom_A(P_n, L)` (`projectiveResolution_extMk_bijective`). The command states
+this too. Here the cup state is the only non-acyclic state, and its summands are in the
+degrees `0`, `2`, `4`, so no component of the differential joins two of them.
+
 **All parameters that are units.** The certificate is checked with all parameters equal to `1`.
 The theorem `exists_projectiveResolution_of_isUnit`, also stated by the command, gives the
 resolution over every commutative ring `T` for all parameters whose values are units, after a
@@ -59,8 +65,9 @@ rescaling of the generators (`KLRW/Certificate/ResolutionRescaling.lean`).
 **The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
 `complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
 versions over other rings and for other parameters, `offset_eq_zero`, `isGradedComplex`,
-`isGradedComplex_deg`, `isGradedComplex_stateOffset` and
-`projectiveResolution_π_f_zero_mem_grading` depend on the axioms that `native_decide` adds for
+`isGradedComplex_deg`, `isGradedComplex_stateOffset`,
+`projectiveResolution_π_f_zero_mem_grading`, `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`
+and `projectiveResolution_extMk_bijective` depend on the axioms that `native_decide` adds for
 these evaluations, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is

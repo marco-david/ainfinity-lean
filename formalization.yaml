@@ -212,9 +212,17 @@ status:
     (the offsets are the numbers of pairs of neighbouring strands of the same colour) as for
     sl₄ and ω₂. `klrw_resolution` evaluates the offsets of every case and states the theorems
     that hold.
+    The resolution is minimal in the sense that Hom_A(P_•, L) has zero differential, so that
+    Ext^n_A(L, L) is Hom_A(P_n, L) (`KLRW/Exactness/Minimal.lean`,
+    `KLRW/Certificate/Minimal.lean`, `KLRW/ForMathlib/ProjectiveResolutionExt.lean`): the
+    witnesses give exactness in degree 0 at all states but the cup state and the states
+    reduced to it, and a finite check covers the components between summands at these;
+    `klrw_resolution` evaluates it for every case. Two certificates that pass the checks for
+    the same module have homotopy equivalent complexes
+    (`RawCertificate.nonempty_homotopyEquiv_leftChainComplex`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
-    the project, that the resolution is minimal, generic parameters (other than units), and
-    larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
+    the project, that the image of the differential lies in the graded radical, generic
+    parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
     states) and for so₈ with ω₁ (over ℚ for the exported complex, and over ℤ for the
     complex computed in this repository, `KLRW/Certificate/D4Omega1Computed.lean`; 124
     base states each) the data is computed and passes the same checks with compiled

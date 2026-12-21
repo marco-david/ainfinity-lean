@@ -1298,7 +1298,7 @@ indecomposable projective is in the docstrings and not proved. If "linear" is to
 link. (2) The degree of the augmentation is stated for `projectiveResolutionAt`, the
 definition the commands use, not for an arbitrary resolution with the same complex.
 
-**Minimal: three forms, for you to choose.** Not started.
+**Minimal: three forms.** M3 was chosen on 2026-12-21 and is done, see below.
 
 * *(M1) No component of the differential is an isomorphism.* By the grading this follows from
   two facts: each summand is graded-local (`g A_{<0} g = 0`, `g A_0 g = S g`), a finite check
@@ -1317,6 +1317,66 @@ definition the commands use, not for an arbitrary resolution with the same compl
   (that would need all simple modules in place of `L`).
 
 I would take M3, with M1 as a corollary where the offsets allow it.
+
+**M3, done (2026-12-21).** `KLRW/Exactness/Minimal.lean`, `KLRW/Certificate/Minimal.lean`,
+`KLRW/ForMathlib/ProjectiveResolutionExt.lean`, additions to
+`KLRW/Certificate/StateReduction.lean`.
+
+* The check turned out smaller than the sketch above. A component `d_ab` acts by zero on `L`
+  as soon as the complex of morphisms from the state of `a` *or* of `b` is exact in degree 0
+  (`KLRW.comp_leftDRestrict_eq_zero`), and the checked witnesses and reductions already give
+  this at every state outside a short list, the non-acyclic states: the cup state and the
+  states reduced to it (`nonAcyclicStates`,
+  `RawCertificate.isExactInDegree_of_not_mem_nonAcyclicStates`; 1 state for `sl₃ ω₁`, 2 for
+  `sl₄ ω₂`). No basis of `g_b A e_X` is needed.
+* What is left is `checkMinimal`: every component between two summands at non-acyclic states
+  passes through a violated state or straightens to zero. In both cases of the build the
+  summands at these states have even homological degree (`sl₃ ω₁`: degrees 0, 2, 4;
+  `sl₄ ω₂`: 0, 2, 4, 4, 6, 8), so there is no such component and the check is empty. If a
+  case has such a component that is not in `A f A`, the check fails and the command leaves
+  the statement out; the composites with a spanning set of morphisms would then have to be
+  checked, which is not implemented.
+* Results: `RawCertificate.comp_leftDRestrict_eq_zero` (`φ ∘ ∂ = 0` for every `A`-linear
+  `φ : P_n → L`), `…projectiveResolutionAt_d_comp_eq_zero`, and
+  `…projectiveResolutionAt_extMk_bijective`: the class map of Mathlib is a bijection
+  `Hom_A(P_n, L) → Ext^n_A(L, L)` for all `n`. `klrw_resolution` states them for every case
+  (`checkMinimal_cert`, `comp_leftDRestrict_eq_zero`, `projectiveResolution_d_comp_eq_zero`,
+  `projectiveResolution_extMk_bijective`).
+* Not done: the same over other rings and parameters (the base change of the minimality
+  statements), and the description of `Hom_A(P_n, L)` as a free module on the summands of
+  `P_n` at the cup-class states, which would give the ranks of the `Ext` groups.
+
+**Uniqueness (question of 2026-12-21: are the `ħ` corrections of the reference code unique up
+to chain homotopy?).** Three statements have to be kept apart.
+
+* *(U1) Two complexes that both pass the checks for the same `L` are homotopy equivalent.*
+  Done: `RawCertificate.nonempty_homotopyEquiv_leftChainComplex`, from Mathlib's
+  `ProjectiveResolution.homotopyEquiv`. It needs no assumption on how the complexes were
+  found, and it holds where our theorems hold: over a ring in which the parameters are units.
+  Example of two different complexes for one module: `sl₄ ω₂`, the export of `klrw_project`
+  (432 components) and the complex of `scripts/klrw_complex.py` (435 components); the two
+  files define the same KLRW structure by two terms that are equal but not definitionally
+  equal, so the instance is not stated in Lean.
+* *(U2) Isomorphic, not only homotopy equivalent.* For minimal complexes of graded projectives
+  a homotopy equivalence is an isomorphism. This needs minimality in the form M2 (radical),
+  which we do not have; M3 is not enough.
+* *(U3) The literal statement about the corrections.* Over the polynomial ring of the
+  parameters, with the grading in which the parameters have their own degrees: any two
+  homogeneous `∂`, `∂'` with `∂² = ∂'² = 0` and the same part `∂₀` free of parameters are
+  conjugate by an automorphism `1 + (terms of positive order)`. Order by order this is the
+  vanishing of `H¹` of the complex of endomorphisms `(End(P), [∂₀, ·])` at parameters 0, in
+  the degree of each parameter monomial: a finite problem of linear algebra per case and per
+  monomial. U1 does not give it: U1 needs both complexes to be resolutions of `L`, which we
+  know only where the parameters are units (over the polynomial ring the reference proof for
+  `ω₁` says that the homology is different, and does not compute it), so exactness of a second
+  solution cannot be taken for granted; and a conjugation found over the ring with inverted
+  parameters may have denominators. The notes of the reference project record U3 as verified
+  by computer in the minuscule cases tested (there the linear system at every order even has
+  a unique solution, so there is no freedom at all), and as false in the strict form for a
+  non-minuscule word (`1212` with red `2`), where it can hold only up to conjugation. They
+  give no proof for all minuscule cases. In Lean it would need the algebra over the
+  polynomial ring with the grading by the parameters, the order-by-order lemma, and a
+  certificate of the rank of one matrix per parameter monomial; not started.
 
 **Also on 2026-12-21:** the archives of `data/` can be checked again by a script and a
 workflow (`data/README.md`, "Checking an archive again"), and a study of type `E` is in

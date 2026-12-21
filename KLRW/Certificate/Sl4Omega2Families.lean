@@ -47,6 +47,13 @@ and the differential has degree `0` (`isGradedComplex_stateOffset`); the augment
 `projectiveResolution` to the graded module `A e_X / A f A e_X` has degree `0`
 (`projectiveResolution_π_f_zero_mem_grading`).
 
+**The resolution is minimal** (`KLRW/Certificate/Minimal.lean`): every `A`-linear map from
+`P_n` to `L = A e_X / A f A e_X` vanishes on the boundaries (`comp_leftDRestrict_eq_zero`), so
+`Ext^n_A(L, L)` is `Hom_A(P_n, L)` (`projectiveResolution_extMk_bijective`). The command states
+this too. Here the non-acyclic states are the cup state and the state reduced to it, and their
+summands are in the degrees `0`, `2`, `4`, `4`, `6`, `8`, so no component of the differential
+joins two of them.
+
 **All parameters that are units.** The certificate is checked with all parameters equal to `1`.
 The theorem `exists_projectiveResolution_of_isUnit`, also stated by the command, gives the
 resolution over every commutative ring `T` for all parameters whose values are units, after a
@@ -55,8 +62,9 @@ rescaling of the generators (`KLRW/Certificate/ResolutionRescaling.lean`).
 **The checks are compiled evaluations** (`native_decide`): `isExactAt_cert`,
 `projectiveResolution`, `exists_projectiveResolution` and their versions over other rings and
 for other parameters, `offset_eq_stateOffset`, `exists_offset_ne_zero`, `isGradedComplex`,
-`isGradedComplex_stateOffset` and
-`projectiveResolution_π_f_zero_mem_grading` depend on the axioms that `native_decide` adds for
+`isGradedComplex_stateOffset`, `projectiveResolution_π_f_zero_mem_grading`,
+`checkMinimal_cert`, `comp_leftDRestrict_eq_zero` and `projectiveResolution_extMk_bijective`
+depend on the axioms that `native_decide` adds for
 these evaluations, and on those of `Sl4Omega2Computed.check_cert`, that is, on the correctness of
 the Lean compiler.
 
