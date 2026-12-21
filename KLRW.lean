@@ -79,6 +79,7 @@ import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
 import KLRW.ForMathlib.List
+import KLRW.ForMathlib.SimpleGraph
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree
@@ -96,6 +97,10 @@ import KLRW.PolynomialRep.DividedDifference
 import KLRW.PolynomialRep.Expansion
 import KLRW.PolynomialRep.Operator
 import KLRW.PolynomialRep.Relations
+import KLRW.Rescaling.Algebra
+import KLRW.Rescaling.Basic
+import KLRW.Rescaling.Category
+import KLRW.Rescaling.Normalization
 import KLRW.RootLattice
 import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
