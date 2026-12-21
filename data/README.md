@@ -703,6 +703,65 @@ On a machine with little memory, build the modules by name, a few at a time
 different modules can run side by side. The module `Resolution` itself is small (48 seconds and
 1.3 GB for `sl₆ ω₂`), because a module of witnesses keeps no parsed data in its compiled code.
 
+## Checking an archive again
+
+Neither the default build nor `Lean Action CI` reads the archives, so a change of the Lean
+code, of Lean or of Mathlib can break a stored case without anyone noticing. The script
+`scripts/klrw_check_archive.py` checks an archive with the code as it is now:
+
+```
+python3 scripts/klrw_check_archive.py data/sl8_omega1_families.tar.xz
+python3 scripts/klrw_check_archive.py --list data/*.tar.xz
+```
+
+For each archive it
+
+1. unpacks the files into `KLRW/Certificate/` (it refuses to overwrite a file that differs),
+2. builds the case with `lakefile.compiled.toml`: the module `Resolution` of the folder if
+   there is one, and the case file otherwise,
+3. has Lean print the axioms of `exists_projectiveResolution` and of
+   `exists_projectiveResolution_baseChange`, and accepts `propext`, `Classical.choice`,
+   `Quot.sound` and the axioms that `native_decide` adds for declarations of the namespace
+   `KLRW.Certificate`; any other axiom fails the check, and so does a `sorry` (`sorryAx`),
+4. removes what it unpacked (`--keep` leaves the files).
+
+`--list` only names the module that would be built, and `--lakefile ''` uses the default
+build, where the checks are interpreted (for small cases only). The exit status is 0 if every
+archive was accepted. The script proves nothing and nothing in it is trusted: Lean reads and
+checks every file again, as in the commands of the sections above.
+
+**On GitHub.** The workflow `.github/workflows/archives.yml` ("Archived cases") runs the
+script: from the Actions tab with a list of archives, every Monday, on pull requests into
+`master` that change `lean-toolchain` or `lake-manifest.json` (those of the workflow
+`Update Mathlib`), and on a push that changes the script or the workflow. Without a list it
+checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families` and
+`sl8_omega1_families`, a few minutes each after about 15 minutes for the C code of Mathlib.
+GitHub starts the weekly run and offers the button of the Actions tab only for a workflow
+that is on `master`, so until this branch is merged only the push runs it.
+
+**Re-checks of 2026-12-21.** With the Lean code of commit `c26cfd4` (the Lean files are those
+of `7b2547a`), through the script, on 4 cores and 16 GB, the compiled library being built
+already:
+
+| Archive | Strands | Result | Checks by `native_decide` | Elapsed |
+| --- | --- | --- | --- | --- |
+| `d4_omega3_families` | 8 | accepted | 11 | 139 s |
+| `d4_omega1_computed_families` | 8 | accepted | 11 | 93 s |
+| `sl5_omega2_families` | 8 | accepted | 11 | 159 s |
+| `sl8_omega1_families` | 9 | accepted | 15 | 114 s |
+| `sl9_omega1_families` | 10 | accepted | 17 | 722 s |
+
+The largest process of each run had 5.9 to 6.6 GB resident. For `sl5_omega2_families` and
+`d4_omega1_computed_families` the time is that of the build; the script of that run then
+refused the axiom of the case file of the repository (`Sl5Omega2.check_cert`,
+`D4Omega1Computed.check_cert`), which was an error of the script and not of the case, and
+the corrected script accepted both from the finished build (23 s and 49 s). The two large
+archives were checked with the same Lean files on 2026-12-20 and 2026-12-21
+(`sl6_omega2_families`, 16.6 CPU-hours; `d5_omega1_families`, 5.5 CPU-hours). The six
+archives of state-by-state witnesses (`d4_omega1`, `d4_omega1_computed`, `d4_omega3`,
+`d4_omega4`, `sl5_omega2`, `sl8_omega1`) were not checked again since the runs that their
+sections describe; `--list` names for each of them the module of its section.
+
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the

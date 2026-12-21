@@ -293,3 +293,13 @@ that data passes a check whose soundness is proved. The checks are evaluated in 
 correctness of the Lean compiler. With `klrw_cup_case` the structure and the cup state are
 written by code that nothing checks: they are the statement, and it is for the reader to see
 that they are the intended ones.
+
+## 7. Checking a stored case again
+
+The cases that are too large for the build are stored in `data/` as archives of their data
+folder. `python3 scripts/klrw_check_archive.py data/NAME.tar.xz` unpacks one, builds it with
+`lakefile.compiled.toml`, reads the axioms of its two theorems and removes the files; the
+workflow "Archived cases" (`.github/workflows/archives.yml`) does this on GitHub for the small
+archives. Input: the archive. Output: one line per archive (`accepted`, with the number of
+`native_decide` checks, or `FAILED` with the reason) and the exit status. See
+`data/README.md`, "Checking an archive again".

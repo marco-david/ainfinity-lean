@@ -38,6 +38,8 @@ modules, one for each file of witnesses, which Lake checks in parallel
 (`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` and `D₅ ω₁` were
 checked in this way, in 16.6 and 5.5 CPU-hours on a machine with 4 cores and 16 GB
 ([`docs/plan-ten-strands.md`](docs/plan-ten-strands.md), §6.2).
+`python3 scripts/klrw_check_archive.py data/NAME.tar.xz` checks a stored case again with the
+code as it is now, and the workflow "Archived cases" does so on GitHub for the small archives.
 
 The blueprint sources live in `blueprint/src/`. The API documentation is built on CI, for
 every pull request and for `master`, by the build script of `docgen-action`, which generates a

@@ -1,0 +1,86 @@
+name: Archived cases
+
+# Checks archived cases of `data/` again with the Lean code as it is now. Each archive is
+# unpacked into `KLRW/Certificate/`, its case is built with `lakefile.compiled.toml`, and the
+# axioms of its theorems are read (`scripts/klrw_check_archive.py`; see `data/README.md`).
+# Neither the default build nor `lean_action_ci.yml` reads the archives, so without this job a
+# change of the Lean code, of Lean or of Mathlib can break them unnoticed.
+#
+# It runs
+#   * by hand, from the Actions tab, with a list of archives;
+#   * every Monday, on `master`;
+#   * on pull requests into `master` that change the toolchain or the Mathlib release (the
+#     pull requests of `update.yml`), this file or the script;
+#   * on a push that changes this file or the script.
+#
+# The first step after the Mathlib cache compiles the C code of Mathlib and of this project
+# (about 15 minutes on 4 cores). The default list holds the archives of family witnesses that
+# take a few minutes each; the large ones (`sl6_omega2_families`, `d5_omega1_families`: hours)
+# are for a machine of your own.
+
+on:
+  workflow_dispatch:
+    inputs:
+      archives:
+        description: "Archives of data/ to check, without .tar.xz, separated by spaces"
+        required: false
+        default: ""
+  schedule:
+    - cron: "41 9 * * 1" # Mondays, 09:41 UTC, after `update.yml`.
+  pull_request:
+    branches:
+      - master
+    paths:
+      - lean-toolchain
+      - lake-manifest.json
+      - .github/workflows/archives.yml
+      - scripts/klrw_check_archive.py
+  push:
+    paths:
+      - .github/workflows/archives.yml
+      - scripts/klrw_check_archive.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archives-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-archives:
+    # ubuntu-24.04 rather than ubuntu-latest, as in lean_action_ci.yml (Lake forks helpers).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ARCHIVES: ${{ inputs.archives }}
+      DEFAULT_ARCHIVES: >-
+        d4_omega3_families d4_omega1_computed_families
+        sl5_omega2_families sl8_omega1_families
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/lean-toolchain
+      - name: Put elan on the path
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Download the Mathlib cache
+        run: lake exe cache get
+      - name: Check the archives
+        run: |
+          set -euo pipefail
+          files=()
+          for name in ${ARCHIVES:-$DEFAULT_ARCHIVES}; do
+            if [[ ! "$name" =~ ^[a-z0-9_]+$ ]]; then
+              echo "::error::Not the name of an archive: $name"
+              exit 1
+            fi
+            files+=("data/$name.tar.xz")
+          done
+          status=0
+          python3 scripts/klrw_check_archive.py "${files[@]}" | tee archives.log || status=$?
+          {
+            echo '### Archived cases'
+            echo
+            grep -E '^[a-z0-9_]+\.tar\.xz: ' archives.log | sort -u | sed 's/^/* /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
