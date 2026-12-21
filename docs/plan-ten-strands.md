@@ -1040,7 +1040,5 @@ become cases for one machine with many cores, not for a cluster.
    format does not belong in the repository. With family witnesses `sl₆ ω₂` is 87 MB
    compressed, and you had it stored in `data/` on 2026-12-21, which held 115 MB before.
    GitHub refuses a file of more than 100 MB, so a larger case needs another place or an
-   archive in parts. `D₅ ω₁` (29 MB) is stored beside it since the same day. You asked
-   for that case to be finished and not for its archive; I added it as for the other
-   cases, so that the witnesses are not lost with this machine, and it can be taken out
-   again.
+   archive in parts. `D₅ ω₁` (29 MB) is stored beside it since the same day: I added it
+   with the check, as for the other cases, and you confirmed that it stays.
