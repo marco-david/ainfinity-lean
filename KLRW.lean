@@ -57,7 +57,6 @@ import KLRW.Certificate.Sl3Omega1Modules.Families003
 import KLRW.Certificate.Sl3Omega1Modules.Families004
 import KLRW.Certificate.Sl3Omega1Modules.Resolution
 import KLRW.Certificate.Sl3Omega1Modules.States000
-import KLRW.Certificate.Sl3Omega1Rescaled
 import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution

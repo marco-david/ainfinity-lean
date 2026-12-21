@@ -896,8 +896,10 @@ Theorem~\ref{KLRW.Certificate.RawCertificate.projectiveResolution} over $S$ with
 parameters $1$. Let $\rho : S \to T$ be a homomorphism of commutative rings and $\theta'$
 parameters over $T$ whose values are units. Then the image of the complex of the certificate
 under the base change and a rescaling is a complex of projective left modules over
-$A' = A_{T, \theta'}$, and a projective resolution of $A' e_X / A' f A' e_X$. This is stated
-for the cup module of $\mathfrak{sl}_3$ and $\omega_1$.
+$A' = A_{T, \theta'}$, and a projective resolution of $A' e_X / A' f A' e_X$. The command
+\texttt{klrw\_resolution} states this for every case whose certificate is checked with the
+parameters $1$ on a path or a Dynkin diagram of type $D$ or $E$, as the theorem
+\texttt{exists\_projectiveResolution\_of\_isUnit} of the case.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -954,6 +956,7 @@ the augmentation maps the degree $j$ to the degree $j - s_{a_0}$, for the first 
 \begin{theorem}[The resolution of a certificate is graded and linear]
 \lean{KLRW.Certificate.RawCertificate.shift, KLRW.Certificate.RawCertificate.isGradedComplex,
   KLRW.Certificate.RawCertificate.isGradedComplex_deg,
+  KLRW.Certificate.RawCertificate.isGradedComplex_stateOffset,
   KLRW.Certificate.Sl3Omega1.isGradedComplex_deg,
   KLRW.Certificate.Sl4Omega2Families.isGradedComplex_stateOffset}
 \label{KLRW.Certificate.RawCertificate.isGradedComplex}
@@ -964,10 +967,12 @@ homological degree plus the offset of the summand. So the resolution of
 Theorem~\ref{KLRW.Certificate.RawCertificate.projectiveResolution} is a complex of graded
 modules with a differential of degree $0$, and its augmentation has degree $0$ when the first
 offset is $0$. If all offsets are $0$, the module $P_n$ is generated in degree $n$: the
-resolution is linear. This holds for $\mathfrak{sl}_3$ and $\omega_1$. For $\mathfrak{sl}_4$
-and $\omega_2$, where a colour is repeated, the offset of a summand is the number of pairs of
-neighbouring black strands of the same colour of its state, and $P_n$ is generated in the
-degrees $n + o_a$.
+resolution is linear. If the offset of a summand is the number of pairs of neighbouring black
+strands of the same colour of its state (in general: the sum of $k (k - 1) / 2$ over the runs
+of $k$ such strands), $P_n$ is generated in the degrees $n + o_a$. The command
+\texttt{klrw\_resolution} evaluates both conditions for every case and states the theorems
+that hold: the first for $\mathfrak{sl}_3$ and $\omega_1$, where no colour is repeated, the
+second for $\mathfrak{sl}_4$ and $\omega_2$.
 \end{theorem}
 
 With a repeated colour the summand at a state $Y$ is $A g_Y$ for an idempotent $g_Y$ built

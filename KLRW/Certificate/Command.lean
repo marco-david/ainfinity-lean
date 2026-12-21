@@ -8,7 +8,8 @@ module
 public import KLRW.Certificate.Display
 public import KLRW.Certificate.Export
 public import KLRW.Certificate.FamilyStates
-public import KLRW.Certificate.ResolutionBaseChange
+public import KLRW.Certificate.GradedResolution
+public import KLRW.Certificate.ResolutionRescaling
 public meta import Lean.Elab.Command
 public meta import Lean.PrettyPrinter
 
@@ -50,7 +51,11 @@ and the structure from its type.
   takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` or `klrw_families` and the state
   `st` of the first summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
   `exists_projectiveResolution` and, for every other ring of coefficients,
-  `exists_projectiveResolution_baseChange`.
+  `exists_projectiveResolution_baseChange`. It also states what follows for the case from the
+  general theorems, without a new computation on the witnesses: the resolution for all
+  parameters that are units (`exists_projectiveResolution_of_isUnit`), and the grading of the
+  resolution (`isGradedComplex`, and `isGradedComplex_deg` or `isGradedComplex_stateOffset`
+  for the degrees of the generators).
 
 For a minuscule fundamental weight of type `A` or `D`, the command `klrw_cup_case`
 (`KLRW/Certificate/CaseCommand.lean`) runs `klrw_complex`, `klrw_certificate` and `klrw_resolve`
@@ -119,6 +124,8 @@ structure CheckSyntax where
   numVertices : ℕ
   /-- The number of red strands. -/
   numRed : ℕ
+  /-- The graph `Γ`. -/
+  graph : Term
   /-- The parameters `θ`. -/
   params : Term
   /-- The KLRW structure `P`. -/
@@ -169,10 +176,10 @@ def CheckSyntax.ofProof (hc : Term) : TermElabM CheckSyntax := do
   Term.synthesizeSyntheticMVarsNoPostponing
   let type ← instantiateMVars (← inferType e)
   let some (_, lhs, _) := type.eq? | throwError "{hc} does not prove an equation"
-  let (``RawCertificate.check, #[S, V, numRed, _, _, _, _, _, _, θ, P, cert]) :=
+  let (``RawCertificate.check, #[S, V, numRed, _, _, Γ, _, _, _, θ, P, cert]) :=
     lhs.getAppFnArgs | throwError "{hc} does not prove `cert.check θ P = true`"
-  return ⟨← termOfExpr S, ← numVerticesOfType V, ← natOfExpr numRed, ← termOfExpr θ,
-    ← termOfExpr P, ← termOfExpr cert, ← isKernelCertificate cert⟩
+  return ⟨← termOfExpr S, ← numVerticesOfType V, ← natOfExpr numRed, ← termOfExpr Γ,
+    ← termOfExpr θ, ← termOfExpr P, ← termOfExpr cert, ← isKernelCertificate cert⟩
 
 /-- The coefficient ring, the number `n` of vertices (the type of vertices is `Fin n`) and the
 number of red strands of parameters `θ : KLRWParams S Γ` and a structure
@@ -578,6 +585,184 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
       RawCertificate.exists_projectiveResolution_baseChange f $hc $checkDegreeZero
         ($(mkIdent `isExactAt_cert_baseChange) f) $(mkIdent `cupObject_toList))
 
+/-- Elaborate a command that holds only for some certificates. If the command has an error, it
+is undone, with its messages, and the result is `false`. The command is elaborated in this
+thread, so that its errors are known when it returns. -/
+def elabCommandIfValid (cmd : Command) : CommandElabM Bool := do
+  let saved ← get
+  modify fun s => { s with messages := {} }
+  withScope (fun scope => { scope with opts := Elab.async.set scope.opts false }) (elabCommand cmd)
+  if (← get).messages.hasErrors then
+    set saved
+    return false
+  modify fun s => { s with messages := saved.messages ++ s.messages }
+  return true
+
+/-- The complex of the certificate of the proof `hc`, as syntax. -/
+def CheckSyntax.complex (ctx : CheckSyntax) (hc : Term) : CommandElabM Term :=
+  `(RawCertificate.toIdempotentSumComplexOfCheck $(ctx.params) $(ctx.struct) $(ctx.cert) $hc)
+
+/-- The declaration `isGradedComplex` of `klrw_resolution`: the complex of the certificate is
+graded, with the shifts of the certificate. It holds for every checked certificate. -/
+def resolutionGrading (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  `(
+    /-- **The complex of the certificate is graded**, with the generator of the summand `a` in
+    the degree `h_a + o_a`, its homological degree plus its offset (`RawCertificate.shift`):
+    every projective left module `P_n` of the complex is a graded module over the graded KLRW
+    algebra, and the differential has degree `0` (`KLRW/Certificate/GradedResolution.lean`). No
+    check is evaluated for this: it depends on the axioms of the check of the certificate. -/
+    theorem $(mkIdent `isGradedComplex) :
+        IsGradedComplex $(← ctx.complex hc) (RawCertificate.shift $(ctx.cert)) :=
+      RawCertificate.isGradedComplex $hc)
+
+/-- The declarations `offset_eq_zero` and `isGradedComplex_deg` of `klrw_resolution`: the
+resolution is linear. They hold if all offsets of the certificate are `0`. -/
+def resolutionLinear (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let complex ← ctx.complex hc
+  let (s, a) := (mkIdent `s, mkIdent `a)
+  let offsetEqZero := mkIdent `offset_eq_zero
+  `(
+    /-- Every summand of the certificate has offset `0`. This is a compiled evaluation: it
+    depends on an axiom that `native_decide` adds for it. -/
+    theorem $offsetEqZero : ∀ $s:ident ∈ RawCertificate.summands $(ctx.cert), ($s).offset = 0 := by
+      native_decide
+
+    /-- **The resolution is linear.** The complex of the certificate is graded with the
+    generator of every summand in its homological degree: the projective left module `P_n` is a
+    graded module over the graded KLRW algebra generated in degree `n`, and the differential has
+    degree `0`. This depends on the `native_decide` axiom of `offset_eq_zero` and on the axioms
+    of the check of the certificate. -/
+    theorem $(mkIdent `isGradedComplex_deg) :
+        IsGradedComplex $complex fun $a:ident => (($complex).deg $a : ℤ) :=
+      RawCertificate.isGradedComplex_deg $hc $offsetEqZero)
+
+/-- The declarations `offset_eq_stateOffset` and `isGradedComplex_stateOffset` of
+`klrw_resolution`: the resolution is linear with the self-dual shifts. They hold if the offset
+of every summand of the certificate is `stateOffset` of its state. -/
+def resolutionStateOffset (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let complex ← ctx.complex hc
+  let (s, a) := (mkIdent `s, mkIdent `a)
+  let offsetEq := mkIdent `offset_eq_stateOffset
+  `(
+    /-- The offset of every summand of the certificate is `stateOffset` of its state: the sum,
+    over the maximal runs of `k` neighbouring black strands of the same colour, of
+    `k (k - 1) / 2`. This is a compiled evaluation: it depends on an axiom that `native_decide`
+    adds for it. -/
+    theorem $offsetEq :
+        ∀ $s:ident ∈ RawCertificate.summands $(ctx.cert), ($s).offset = stateOffset ($s).state := by
+      native_decide
+
+    /-- **The resolution is linear, with the self-dual shifts.** The complex of the certificate
+    is graded with the generator of the summand `a` in the degree `h_a + stateOffset`: the
+    projective left module `P_n` is a graded module over the graded KLRW algebra generated in
+    the degrees `n + stateOffset`, and the differential has degree `0`. Where no two
+    neighbouring black strands have the same colour, `stateOffset` is `0`. This depends on the
+    `native_decide` axiom of `offset_eq_stateOffset` and on the axioms of the check of the
+    certificate. -/
+    theorem $(mkIdent `isGradedComplex_stateOffset) :
+        IsGradedComplex $complex fun $a:ident => (($complex).deg $a : ℤ) +
+          stateOffset (RawCertificate.summands $(ctx.cert))[($a).1].state :=
+      RawCertificate.isGradedComplex_stateOffset $hc $offsetEq)
+
+/-- The declarations `offset_getElem_zero` and `projectiveResolution_π_f_zero_mem_grading` of
+`klrw_resolution`: the augmentation of the resolution has degree `0`. They hold if the offset
+of the first summand of the certificate is `0`. -/
+def resolutionAugmentation (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (θ, P, cert) := (ctx.params, ctx.struct, ctx.cert)
+  let complex ← ctx.complex hc
+  let (j, x, hx) := (mkIdent `j, mkIdent `x, mkIdent `hx)
+  let checkDegreeZero := mkIdent `checkDegreeZero_cert
+  let offsetZero := mkIdent `offset_getElem_zero
+  let evaluate ← if ctx.kernelCert then `(tactic| decide +kernel) else `(tactic| native_decide)
+  let module ← `(Submodule.span (KLRWAlg $θ $P)
+    {(Submodule.Quotient.mk (idemMorph $θ $(mkIdent `cupObject)) :
+      KLRWAlg $θ $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ:term $P:term}).asIdeal)})
+  `(
+    /-- The first summand of the certificate has offset `0`. The kernel evaluates this if it
+    can evaluate the certificate; otherwise it is a compiled evaluation, which depends on an
+    axiom that `native_decide` adds for it. The statement names the proof
+    `checkDegreeZero_cert`, so the theorem also depends on the axiom of that proof. -/
+    theorem $offsetZero : ((RawCertificate.summands $cert)[0]'(length_pos_of_checkDegreeZero
+        $checkDegreeZero)).offset = 0 := by
+      $evaluate:tactic
+
+    /-- **The augmentation of the resolution has degree `0`.** It maps the elements of degree
+    `j` of `P_0` to elements of degree `j` of the module `A e_X / A f A e_X`, graded as a
+    submodule of the graded module `A / A f A`. This depends on the `native_decide` axioms of
+    `projectiveResolution`, and on that of `offset_getElem_zero`, if it has one. -/
+    theorem $(mkIdent `projectiveResolution_π_f_zero_mem_grading) {$j:ident : ℤ}
+        {$x:ident : leftModule $complex 0}
+        ($hx:ident : $x ∈ leftGrading $complex (RawCertificate.shift $cert) 0 $j) :
+        (show $module from
+          (($(mkIdent `projectiveResolution)).π.f 0).hom $x) ∈
+          ($module).inducedGrading
+            ((TwoSidedIdeal.span {violatedIdem $θ:term $P:term}).asIdeal.quotientGrading
+              (KLRWAlg.grading $θ $P)) $j :=
+      RawCertificate.projectiveResolutionAt_π_f_zero_mem_grading_of_offset_eq_zero $hc
+        $checkDegreeZero $(mkIdent `isExactAt_cert) $(mkIdent `cupObject_toList) $offsetZero $hx)
+
+/-- The declaration `exists_projectiveResolution_of_isUnit` of `klrw_resolution`: the complex of
+the certificate is a projective resolution for all parameters that are units. It holds if the
+parameters of the certificate are `KLRWParams.one` and the graph is a path or a Dynkin diagram
+of type `D` or `E` of this project, which are acyclic. -/
+def resolutionOfIsUnit (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (ring, Γ, P, cert) := (ctx.ring, ctx.graph, ctx.struct, ctx.cert)
+  let (T, f, θ', i, d) := (mkIdent `T, mkIdent `f, mkIdent `θ', mkIdent `i, mkIdent `d)
+  let (hr, ht, hu) := (mkIdent `hr, mkIdent `ht, mkIdent `hu)
+  let (ρ, ρ', hρ, R) := (mkIdent `ρ, mkIdent `ρ', mkIdent `hρ, mkIdent `R)
+  `(
+    /-- **The complex of the certificate is a projective resolution for all parameters that are
+    units.** For a commutative ring `T` with a homomorphism `f` from the ring of the checks, and
+    parameters `θ'` over `T` whose values are units, there is a rescaling `ρ` of the generators,
+    with inverse scalars `ρ'`, from the parameters `1` to `θ'`, such that the complex of the
+    certificate, after base change along `f` and the rescaling, is the complex of a projective
+    resolution of the left ideal generated by `e_X` in `A / A f A`, where `A` is the KLRW
+    algebra over `T` with the parameters `θ'`, `X = cupObject` and `f` is the violated
+    idempotent (`KLRW/Certificate/ResolutionRescaling.lean`: the graph is acyclic, so the
+    algebras for all unit parameters are isomorphic). No check is evaluated again: this depends
+    on the `native_decide` axioms of `exists_projectiveResolution`. -/
+    theorem $(mkIdent `exists_projectiveResolution_of_isUnit) {$T:ident : Type*} [CommRing $T]
+        ($f:ident : $ring →+* $T) {$θ':ident : KLRWParams $T $Γ}
+        ($hr:ident : ∀ $i:ident, IsUnit (($θ').r $i))
+        ($ht:ident : ∀ $d:ident, IsUnit (($θ').t $d))
+        ($hu:ident : ∀ $i:ident, IsUnit (($θ').u $i)) :
+        ∃ ($ρ:ident $ρ':ident : KLRWRescaling $T $Γ)
+          ($hρ:ident : ($ρ).IsCompatible (KLRWParams.map $f (KLRWParams.one $ring $Γ)) $θ'),
+          ($ρ).IsInverse $ρ' ∧
+          ∃ $R:ident : ProjectiveResolution (ModuleCat.of (KLRWAlg $θ' $P)
+              (Submodule.span (KLRWAlg $θ' $P)
+                {(Submodule.Quotient.mk (idemMorph $θ' $(mkIdent `cupObject)) :
+                  KLRWAlg $θ' $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ':term $P:term}).asIdeal)})),
+            ($R).complex = leftChainComplex
+              (((RawCertificate.toIdempotentSumComplexOfCheck (KLRWParams.one $ring $Γ) $P $cert
+                $hc).map (KLRWCat.baseChange $f (KLRWParams.one $ring $Γ))).map
+                  (KLRWCat.rescale $hρ)) :=
+      RawCertificate.exists_projectiveResolution_of_isUnit $f
+        (by first
+          | exact SimpleGraph.isAcyclic_pathGraph _
+          | exact isAcyclic_dynkinD (by decide)
+          | exact isAcyclic_dynkinE (by decide))
+        $hc $(mkIdent `checkDegreeZero_cert) ($(mkIdent `isExactAt_cert_baseChange) $f)
+        $(mkIdent `cupObject_toList) $hr $ht $hu)
+
+/-- The declarations of `klrw_resolution` after the resolution: the grading of the complex, and
+the statements that hold only for some certificates, each of them tried: linearity, the
+self-dual shifts, the degree of the augmentation, and the resolution for all parameters that
+are units. A statement that does not hold is left out; a message names it, except for
+`isGradedComplex_deg`, which fails in every case with a repeated colour. -/
+def resolutionCorollaries (ctx : CheckSyntax) (hc : Term) : CommandElabM Unit := do
+  elabCommand (← resolutionGrading ctx hc)
+  discard <| elabCommandIfValid (← resolutionLinear ctx hc)
+  unless ← elabCommandIfValid (← resolutionStateOffset ctx hc) do
+    logInfo "klrw_resolution: `isGradedComplex_stateOffset` is not stated, since the offsets \
+      of the certificate are not the values of `stateOffset`"
+  unless ← elabCommandIfValid (← resolutionAugmentation ctx hc) do
+    logInfo "klrw_resolution: `projectiveResolution_π_f_zero_mem_grading` is not stated, since \
+      the offset of the first summand is not `0`"
+  unless ← elabCommandIfValid (← resolutionOfIsUnit ctx hc) do
+    logInfo "klrw_resolution: `exists_projectiveResolution_of_isUnit` is not stated, since the \
+      parameters are not `KLRWParams.one`, or the graph is not known to be acyclic"
+
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
 shows that the complex of the certificate of the proof `hc : cert.check θ P = true` is a
 projective resolution. Here `st` is the state of the first summand of the certificate, the `Mᵢ`
@@ -598,12 +783,32 @@ of the command). It declares, in the current namespace:
   resolution itself is `projectiveResolution`, with `projectiveResolution_complex`;
 * `isExactAt_cert_baseChange`, `exists_projectiveResolution_baseChange`: the same over every
   commutative ring `T` with a homomorphism from the ring of the checks, for the KLRW algebra
-  over `T` (`KLRW/Certificate/ResolutionBaseChange.lean`). No check is evaluated again.
+  over `T` (`KLRW/Certificate/ResolutionBaseChange.lean`). No check is evaluated again;
+* `isGradedComplex`: the complex is graded, with the generator of a summand in the degree
+  "homological degree plus offset" (`KLRW/Certificate/GradedResolution.lean`).
+
+The following statements hold only for some certificates. The command tries each of them, and
+leaves out, with a message, those whose evaluation fails (no message for the first, which
+fails for every certificate with a repeated colour):
+
+* `offset_eq_zero`, `isGradedComplex_deg`: all offsets are `0`, so the module `P_n` of the
+  complex is generated in degree `n`: the resolution is linear;
+* `offset_eq_stateOffset`, `isGradedComplex_stateOffset`: the offset of every summand is
+  `stateOffset` of its state, so `P_n` is generated in the degrees `n + stateOffset`;
+* `offset_getElem_zero`, `projectiveResolution_π_f_zero_mem_grading`: the first summand has
+  offset `0`, so the augmentation of `projectiveResolution` has degree `0`;
+* `exists_projectiveResolution_of_isUnit`: the resolution over every commutative ring `T` with
+  a homomorphism from the ring of the checks, for all parameters over `T` whose values are
+  units (`KLRW/Certificate/ResolutionRescaling.lean`). This needs the parameters
+  `KLRWParams.one` in the certificate and a graph that is `SimpleGraph.pathGraph n`,
+  `dynkinD n` or `dynkinE n`. No check is evaluated again.
 
 The checks `checkDegreeZero`, `checkStateReductionChain` and `coversAllStates` are evaluated in
 compiled code: the theorems depend on the axioms that `native_decide` adds for them, and on
 those of the witnesses. So is `cupObject_toList`, unless the kernel can evaluate the
-certificate. -/
+certificate. The three statements on offsets are compiled evaluations too
+(`offset_getElem_zero` unless the kernel can evaluate the certificate), and the statements on
+the grading depend on their axioms. -/
 elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,* "]"
     " with " reductionFile:str factorizationFile:str : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
@@ -612,6 +817,7 @@ elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,
   elabCommand (← resolutionExactness ctx hc st chunks.getElems reductionFile factorizationFile)
   elabCommand (← resolutionFirstSummand ctx)
   elabCommand (← resolutionStatement ctx hc)
+  resolutionCorollaries ctx hc
 
 /-- The script `scripts/name` in the directory `dir` or one of its parents. -/
 partial def findScript (name : String) (dir : System.FilePath) : IO System.FilePath := do

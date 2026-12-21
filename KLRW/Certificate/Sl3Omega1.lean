@@ -6,7 +6,6 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Command
-public import KLRW.Certificate.GradedResolution
 public import KLRW.Certificate.TypeA
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.TypeA
@@ -45,16 +44,22 @@ The definitions of the structure and of the state are the ones that `klrw_case?`
 theorems are about the data that Lean read and checked. That the complex is the linear strand is a
 property of the script, which Lean does not check.
 
-**The resolution is graded and linear** (`KLRW/Certificate/GradedResolution.lean`). No colour is
-repeated, and every summand has offset `0` (`offset_eq_zero`). So the projective left module
-`P_n` of the complex is a graded module over the graded KLRW algebra, generated in degree `n`,
-and the differential has degree `0` (`isGradedComplex_deg`); the augmentation of
-`projectiveResolution` to the graded module `A e_X / A f A e_X` has degree `0`
-(`projectiveResolution_π_f_zero_mem_grading`).
+**The resolution is graded and linear** (`KLRW/Certificate/GradedResolution.lean`); the command
+`klrw_resolve` states this too. No colour is repeated, and every summand has offset `0`
+(`offset_eq_zero`). So the projective left module `P_n` of the complex is a graded module over
+the graded KLRW algebra, generated in degree `n`, and the differential has degree `0`
+(`isGradedComplex_deg`); the augmentation of `projectiveResolution` to the graded module
+`A e_X / A f A e_X` has degree `0` (`projectiveResolution_π_f_zero_mem_grading`).
+
+**All parameters that are units.** The certificate is checked with all parameters equal to `1`.
+The theorem `exists_projectiveResolution_of_isUnit`, also stated by the command, gives the
+resolution over every commutative ring `T` for all parameters whose values are units, after a
+rescaling of the generators (`KLRW/Certificate/ResolutionRescaling.lean`).
 
 **The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
 `complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
-versions over other rings, `offset_eq_zero`, `isGradedComplex_deg` and
+versions over other rings and for other parameters, `offset_eq_zero`, `isGradedComplex`,
+`isGradedComplex_deg`, `isGradedComplex_stateOffset` and
 `projectiveResolution_π_f_zero_mem_grading` depend on the axioms that `native_decide` adds for
 these evaluations, that is, on the correctness of the Lean compiler.
 
@@ -91,45 +96,5 @@ def cupState : List (StrandData (Fin 2) 2) :=
 
 klrw_resolve for check_cert at cupState in "Sl3Omega1" from "Sl3Omega1/complex.json"
   with reductions
-
-/-! ## The resolution is graded and linear -/
-
-open Submodule KLRWAlg
-
-/-- The KLRW parameters of this file. -/
-local notation "θ₁" => KLRWParams.one ℤ (SimpleGraph.pathGraph 2)
-
-/-- The complex of the certificate, as finite data. -/
-local notation "𝕋" => RawCertificate.toIdempotentSumComplexOfCheck θ₁ structureA2 cert check_cert
-
-/-- The module `L = A e_X / A f A e_X` that the complex resolves, for the cup state `X`. -/
-local notation "𝕃" => span (KLRWAlg θ₁ structureA2) {(Submodule.Quotient.mk
-  (idemMorph θ₁ cupObject) : KLRWAlg θ₁ structureA2 ⧸
-    TwoSidedIdeal.asIdeal (TwoSidedIdeal.span {violatedIdem θ₁ structureA2}))}
-
-/-- Every summand of the certificate has offset `0`: no colour is repeated. This is a compiled
-evaluation: it depends on an axiom that `native_decide` adds for it. -/
-theorem offset_eq_zero : ∀ a : Fin cert.summands.length, cert.summands[a.1].offset = 0 := by
-  native_decide
-
-/-- **The resolution is linear.** The complex of the certificate is graded with the generator of
-every summand in its homological degree: the projective left module `P_n` is a graded module
-over the KLRW algebra generated in degree `n`, and the differential has degree `0`. This depends
-on the `native_decide` axioms of `check_cert` and `offset_eq_zero`. -/
-theorem isGradedComplex_deg : IsGradedComplex (𝕋) fun a => ((𝕋).deg a : ℤ) :=
-  cert.isGradedComplex_deg check_cert offset_eq_zero
-
-/-- **The augmentation of the resolution has degree `0`.** It maps the elements of degree `j` of
-`P_0` to elements of degree `j` of the graded module `A e_X / A f A e_X`. This depends on the
-`native_decide` axioms of `projectiveResolution` and of `offset_eq_zero`. -/
-theorem projectiveResolution_π_f_zero_mem_grading {j : ℤ} {x : leftModule (𝕋) 0}
-    (hx : x ∈ leftGrading (𝕋) cert.shift 0 j) :
-    (show 𝕃 from (projectiveResolution.π.f 0).hom x) ∈
-      (𝕃).inducedGrading
-        ((TwoSidedIdeal.span {violatedIdem θ₁ structureA2}).asIdeal.quotientGrading
-          (grading θ₁ structureA2)) j :=
-  cert.projectiveResolutionAt_π_f_zero_mem_grading_of_offset_eq_zero check_cert
-    checkDegreeZero_cert isExactAt_cert cupObject_toList
-    (offset_eq_zero ⟨0, length_pos_of_checkDegreeZero checkDegreeZero_cert⟩) hx
 
 end KLRW.Certificate.Sl3Omega1

@@ -1263,8 +1263,10 @@ case again, and the general theorems use no axiom beyond the three standard ones
 * `RawCertificate.exists_projectiveResolution_of_isUnit`: a certificate checked at the
   parameters `1` over `S` gives, for `f : S →+* T` and any parameters over `T` that are units,
   a projective resolution of `A e_X / A f A e_X` over the KLRW algebra with those parameters.
-  Stated for one case, `Sl3Omega1.exists_projectiveResolution_of_isUnit`; the commands do not
-  state it for every case yet (a few lines in `klrw_resolution`, not done).
+  `klrw_resolution` states it for every case, as `exists_projectiveResolution_of_isUnit` of
+  the case (since the afternoon of 2026-12-21; before, it was written by hand for `Sl3Omega1`
+  only). The theorem never depended on the case: the command needs the parameters `1` in the
+  certificate and a graph that it knows to be acyclic (a path, `dynkinD n`, `dynkinE n`).
 
 *Not covered:* parameters that are not units. Two of the three proofs with a case analysis
 over the relations (`klrwRel_freeMap_of_implicit`, 52 lines, and `klrwRel_freeMap_of_explicit`,
@@ -1283,17 +1285,18 @@ over the relations (`klrwRel_freeMap_of_implicit`, 52 lines, and `klrwRel_freeMa
   graded, and the augmentation has degree `-s a₀`.
 * For a checked certificate `s a = h_a + o_a` (`RawCertificate.isGradedComplex`); with all
   offsets 0, `P_n` is generated in degree `n` (`isGradedComplex_deg`).
-* Cases: `Sl3Omega1` (offsets 0) and `Sl4Omega2Families` (the offset is `stateOffset`, the
-  number of pairs of neighbouring strands of one colour), both with the augmentation of
-  degree 0. The offsets are compared by `native_decide`.
+* Every case: `klrw_resolution` states `isGradedComplex`, and evaluates by `native_decide`
+  whether the offsets are 0 (`isGradedComplex_deg`), whether they are `stateOffset`, the
+  number of pairs of neighbouring strands of one colour (`isGradedComplex_stateOffset`), and
+  whether the first offset is 0 (the augmentation has degree 0). It states what holds. In the
+  build: `Sl3Omega1` has all of them, `Sl4Omega2Families` all but `isGradedComplex_deg`.
 
 *Not covered.* (1) The offset is a convention of the generator, not a property that Lean
 derives from the idempotent: that `stateOffset` is the shift for which `A g_Y` is the self-dual
 indecomposable projective is in the docstrings and not proved. If "linear" is to mean
 "`P_n` is a sum of self-dual indecomposable projectives shifted by `n`", this is the missing
 link. (2) The degree of the augmentation is stated for `projectiveResolutionAt`, the
-definition the commands use, not for an arbitrary resolution with the same complex. (3) The
-other cases, and the archives, do not state their shifts; one line each in the commands.
+definition the commands use, not for an arbitrary resolution with the same complex.
 
 **Minimal: three forms, for you to choose.** Not started.
 

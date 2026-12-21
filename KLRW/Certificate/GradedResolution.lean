@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.Export
 public import KLRW.Certificate.Grading
 public import KLRW.Certificate.Resolution
 public import KLRW.Grading.LeftModule
@@ -42,8 +43,10 @@ state, the sum over the maximal runs of `k` equal neighbouring black strands of 
 which is the number of pairs when no run is longer than `2`. This is the shift that makes `A g_Y`
 self-dual: `g_Y` has a dot of degree `2` and a crossing of degree `-2` for every pair. The
 resolution is then linear in the sense that `P_n` is generated in the degrees `n + o_a`, with
-these intrinsic shifts. The case files check by a compiled evaluation that the offsets are the
-values of `stateOffset` (or `0`).
+these intrinsic shifts (`RawCertificate.isGradedComplex_stateOffset`). The command
+`klrw_resolution` (`KLRW/Certificate/Command.lean`) checks for every case, by a compiled
+evaluation, whether the offsets are `0` and whether they are the values of `stateOffset`, and
+states the theorems that hold.
 -/
 
 @[expose] public section
@@ -102,11 +105,10 @@ theorem RawCertificate.isGradedComplex_of_shift_eq {s : Fin cert.summands.length
 /-- **Linearity.** If all offsets of a checked certificate are `0`, its complex is graded with
 the generator of every summand in its homological degree: the projective left module `P_n` is
 generated in degree `n`, and the differential has degree `0`. -/
-theorem RawCertificate.isGradedComplex_deg
-    (h0 : ∀ a : Fin cert.summands.length, cert.summands[a.1].offset = 0) :
+theorem RawCertificate.isGradedComplex_deg (h0 : ∀ s ∈ cert.summands, s.offset = 0) :
     IsGradedComplex (𝕋) fun a => ((𝕋).deg a : ℤ) :=
   cert.isGradedComplex_of_shift_eq hcert fun a => by
-    rw [RawCertificate.shift_apply, h0 a, add_zero]
+    rw [RawCertificate.shift_apply, h0 _ (List.getElem_mem a.2), add_zero]
     rfl
 
 variable {facs : List (RawElt S V numRed)} (hdz : checkDegreeZero θ P cert facs = true)
@@ -156,5 +158,26 @@ theorem RawCertificate.projectiveResolutionAt_π_f_zero_mem_grading_of_offset_eq
         ((TwoSidedIdeal.span {violatedIdem θ P}).asIdeal.quotientGrading (grading θ P)) j := by
   simpa only [h0, sub_zero] using
     cert.projectiveResolutionAt_π_f_zero_mem_grading hcert hdz hex hX hx
+
+section StateOffset
+
+variable {S : Type*} {V : Type} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] {θ : KLRWParams S Γ}
+variable {P : KLRWStructure Γ numRed} {cert : RawCertificate S V numRed}
+
+/-- **Linearity with the self-dual shifts.** If the offset of every summand of a checked
+certificate is `stateOffset` of its state, its complex is graded with the generator of the
+summand `a` in degree `h_a + stateOffset`: the projective left module `P_n` is generated in the
+degrees `n + stateOffset`, and the differential has degree `0`. -/
+theorem RawCertificate.isGradedComplex_stateOffset (hcert : cert.check θ P = true)
+    (h : ∀ s ∈ cert.summands, s.offset = stateOffset s.state) :
+    IsGradedComplex (cert.toIdempotentSumComplexOfCheck θ P hcert) fun a =>
+      ((cert.toIdempotentSumComplexOfCheck θ P hcert).deg a : ℤ) +
+        stateOffset cert.summands[a.1].state :=
+  cert.isGradedComplex_of_shift_eq hcert fun a => by
+    rw [RawCertificate.shift_apply, h _ (List.getElem_mem a.2)]
+    rfl
+
+end StateOffset
 
 end KLRW.Certificate

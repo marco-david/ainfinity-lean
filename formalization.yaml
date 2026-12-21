@@ -201,15 +201,17 @@ status:
     parameters (`KLRW/Rescaling/`); on an acyclic graph, such as a Dynkin diagram of
     finite type (types D and E: `KLRW/Certificate/DynkinAcyclic.lean`), it carries all
     parameters that are units to the parameters 1, so the resolution also holds for
-    all unit parameters (`KLRW/Certificate/ResolutionRescaling.lean`; example:
-    `KLRW/Certificate/Sl3Omega1Rescaled.lean`).
+    all unit parameters (`KLRW/Certificate/ResolutionRescaling.lean`; the command
+    `klrw_resolution` states this for every case, `exists_projectiveResolution_of_isUnit`).
     The resolution of a checked certificate is graded (`KLRW/Certificate/GradedResolution.lean`,
     on `KLRW/Grading/LeftModule.lean` and `KLRW/ForMathlib/GradedModule.lean`): with the
     generator of a summand in degree h + offset, its projective modules are graded modules over
     the graded KLRW algebra, A f A is a homogeneous ideal, so A e_X / A f A e_X is graded, and
     the differential and the augmentation have degree 0; it is linear (P_n generated in
-    degree n) for sl₃ and ω₁, and linear with the self-dual shifts (the offsets are the numbers
-    of pairs of neighbouring strands of the same colour) for sl₄ and ω₂.
+    degree n) when all offsets are 0, as for sl₃ and ω₁, and linear with the self-dual shifts
+    (the offsets are the numbers of pairs of neighbouring strands of the same colour) as for
+    sl₄ and ω₂. `klrw_resolution` evaluates the offsets of every case and states the theorems
+    that hold.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the resolution is minimal, generic parameters (other than units), and
     larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
