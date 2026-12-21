@@ -203,9 +203,15 @@ status:
     parameters that are units to the parameters 1, so the resolution also holds for
     all unit parameters (`KLRW/Certificate/ResolutionRescaling.lean`; example:
     `KLRW/Certificate/Sl3Omega1Rescaled.lean`).
+    The resolution of a checked certificate is graded (`KLRW/Certificate/GradedResolution.lean`,
+    on `KLRW/Grading/LeftModule.lean` and `KLRW/ForMathlib/GradedModule.lean`): with the
+    generator of a summand in degree h + offset, its projective modules are graded modules over
+    the graded KLRW algebra, A f A is a homogeneous ideal, so A e_X / A f A e_X is graded, and
+    the differential and the augmentation have degree 0; it is linear (P_n generated in
+    degree n) for sl₃ and ω₁, and linear with the self-dual shifts (the offsets are the numbers
+    of pairs of neighbouring strands of the same colour) for sl₄ and ω₂.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
-    the project, that the resolution is minimal and linear, generic parameters (other than
-    units), and
+    the project, that the resolution is minimal, generic parameters (other than units), and
     larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
     states) and for so₈ with ω₁ (over ℚ for the exported complex, and over ℤ for the
     complex computed in this repository, `KLRW/Certificate/D4Omega1Computed.lean`; 124
