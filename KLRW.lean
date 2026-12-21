@@ -81,12 +81,15 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
+import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree
+import KLRW.Grading.Flip
 import KLRW.Grading.Hom
+import KLRW.Grading.LeftModule
 import KLRW.Grading.Quotient
 import KLRW.Grading.Relations
 import KLRW.Grading.WeightedFreeAlgebra
