@@ -765,6 +765,14 @@ archives of state-by-state witnesses (`d4_omega1`, `d4_omega1_computed`, `d4_ome
 `d4_omega4`, `sl5_omega2`, `sl8_omega1`) were not checked again since the runs that their
 sections describe; `--list` names for each of them the module of its section.
 
+**After the change of `klrw_resolution` (2026-12-21, commit `bcc30c2`).** The command now also
+states, for every case, the resolution for all parameters that are units, the grading of the
+resolution and its minimality (`docs/commands.md`, §3), so an archive that is checked again
+proves these theorems too. `d4_omega3_families` and `sl5_omega2_families` were checked again
+with this code: accepted, 198 s and 158 s after 6 minutes for the changed modules of the
+compiled library, and the command left out none of the new statements for either case (it
+would say so in a message). The other archives were not checked again with this code.
+
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the
