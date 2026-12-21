@@ -946,6 +946,16 @@ little (see above).
 
 ## 7. Type E, and the smallest certificate
 
+*Added 2026-12-21.* A study of this question is in [`plan-type-e.md`](plan-type-e.md): the
+sizes of `E₆ ω₁` and `E₇ ω₇` (`E₇ ω₇`: 29 strands, 1.2 × 10²¹ states, 15 302 509
+indecomposable projectives, 256 families with 20 795 034 rows per summand; counted by
+`scripts/study/count.py`), a cost model of the present method for both, the smaller formats,
+the structural routes, and a staged plan. Its estimate for `E₆ ω₁` is higher than the one
+below (10⁶ to 4 × 10⁶ CPU-hours at the least), because it uses the times measured at 10
+strands on 2026-12-19 to 2026-12-21. One correction to what was said in this session:
+`E₆` has two minuscule weights, `ω₁` and `ω₆`, which the automorphism of the diagram
+exchanges, so one computation serves both; `E₇` has one, `ω₇`, and `E₈` none.
+
 You asked for the format with the smallest certificate for type `E`, even if it needs a
 cluster. What I know on 2026-12-17:
 

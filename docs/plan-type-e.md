@@ -1,0 +1,669 @@
+# Type `E`: what stands between the present method and `E₆ ω₁`, `E₇ ω₇`
+
+Written on 2026-12-21 as a study, by a subagent, at your question about type `E`; I checked
+its counts for `D₅ ω₁`, `E₆ ω₁` and `E₇ ω₇` by running its script, and that the stored
+complexes it names exist, and nothing else. It changes no code. The counting scripts are in
+`scripts/study/` (`count.py`, `twoblock.py`, `verify_cover.py`); they read nothing outside
+that folder and run in seconds (`E₇` in 4 s, the coverings checked by listing states in 3
+minutes).
+
+**Status marks.** Every number carries one of three marks.
+
+* **measured**: a time, a size or a memory taken from a run. Unless said otherwise these come
+  from the sessions recorded in `docs/plan-ten-strands.md` (§4 on 2026-12-17, §6.2
+  on 2026-12-19 to 2026-12-21) or from the notes of `klrw_project` (the reference project of
+  Ivan Danilenko, read as data only), with the file named.
+* **counted**: an exact count, made by a script of `scripts/study/` (named) or quoted from a
+  document that says it was counted.
+* **extrapolated**: an estimate. It says from what.
+
+## 0. Summary
+
+1. **Sizes (§2).** `E₆ ω₁` has 18 strands (16 black, colours 2, 2, 3, 4, 3, 2 times),
+   4.6 × 10¹¹ states, 6 912 words between two states, 50 604 indecomposable projectives (the
+   count of §3 of `plan-ten-strands.md`), and a complex of 1 769 472 summands `A e_Y` in the
+   construction of the reference project; the minimal resolution has about 2.6 to 3.2 million
+   indecomposable summands (extrapolated). `E₇ ω₇` has 29 strands (27 black, colours 2, 3, 4,
+   6, 5, 4, 3 times), 1.2 × 10²¹ states, 3.6 × 10⁹ words between two states, **15 302 509**
+   indecomposable projectives (counted here, not in the documents), and 7.5 × 10⁹ summands in
+   the construction of the reference project. All counts of the documents that I could
+   reproduce are reproduced exactly (§2.3).
+2. **The family witnesses of §6.2 need 15 036 rows per summand for `E₆ ω₁`** (101 families,
+   counted, as in the documents) and **20 795 034 for `E₇ ω₇`** (256 families, counted). A
+   variant with two blocks in place of three (§5.4) halves this: 7 468 for `E₆`, 7 379 028 for
+   `E₇` (counted; the covering checked by listing all states in six smaller cases).
+3. **Where the pipeline stops (§3).** No mathematics is missing on the Lean side for the
+   present method: the checks and their soundness hold for any multiplicity and any
+   idempotent. What is missing is algorithms (a generator for colours that occur three or four
+   times, a covering proof that does not list all states, splitting a family and the
+   comparison at the cup state into parts) and, above all, computing time.
+4. **`E₆ ω₁` by the present method (§5.1) costs at least 10⁶ to 4 × 10⁶ CPU-hours of Lean
+   checks and 80 to 270 TB of raw witnesses even if a row cost no more at 18 strands than at
+   10**, which it will (about a factor of 2 per strand from 8 to 10 strands, measured).
+   Extrapolated with that growth: 10⁸ to 4 × 10⁹ CPU-hours. The comparison at the cup state
+   alone is as large as all the families together. I do not think this is a realistic cluster
+   project.
+5. **`E₇ ω₇` cannot be reached by any certificate that lists the complex and its witnesses.**
+   The family witnesses alone would be 5 × 10¹⁶ rows; at the cost of a row at 10 strands that
+   is 10¹² CPU-hours. Even its complex (7.5 × 10⁹ summands or more) is at the edge of what can
+   be stored. What can still be proved about it is in §6.4.
+6. **The reference project computed no complex for `E₆` or `E₇`** (§4): only the counts of
+   types (40 051 "whole" types and a deficit of 10 553 "complement" types for `E₆`), the fact
+   that the projective of the cup state of `E₆` is decomposable, geometric cell counts, and
+   local pieces of stable envelopes. Its gluing maps are computed by solving equations; its
+   closed rules cover none of the gluing steps of `E₆` or `E₇`. Its exactness criterion rests
+   on Koszulity and canonical bases from the literature.
+7. **The intermediate cases `sl₆ ω₃` (11 strands) and `D₅ ω₅` (12 strands) are within reach,
+   and their complexes are already in the clone of `klrw_project`** (§5.2): minimal complexes
+   with explicit complement idempotents, 12 366 and 20 108 summands. They need splitting of
+   large witnesses in Lean, and about 10² to 2 × 10³ CPU-hours each (extrapolated).
+8. **Structural proofs (§5.3)** are the only route to `E₆` that I can see at a reasonable cost,
+   and the only route of any kind to `E₇`. None of them is ready: each needs mathematics that
+   is not written down (the stable envelopes as resolutions of standard modules, or the
+   pieces of the brane as induced complexes). I rate them XL with high risk.
+9. **Recommendation (§6):** `sl₆ ω₃` and `D₅ ω₅` from the stored complexes, with the Lean work
+   they need (splitting, a covering proof without listing states, two-block families); then a
+   measurement of the cost of one row at 18 strands on a small piece of `E₆`; then, only if
+   that measurement is far below my extrapolation, a truncated statement for `E₆` (the first
+   two or three steps of the resolution). In parallel, a structural pilot on `sl_n ω₁` for all
+   `n`, whose proof is written in the reference notes.
+
+One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
+(both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
+proof for one transports to the other (§5.3 (d)). `E₇` has one (`ω₇`, 56-dimensional), `E₈`
+none.
+
+## 1. Terms
+
+* *State*: a sequence of strands, black strands labelled by vertices of the Dynkin diagram
+  ("colours") and two red strands, the first labelled `ω` and the last `ω*`; red strands never
+  cross, so they keep their order. *Words between two states*: the bijections of the strands
+  that preserve colours, `∏_c m_c!` if the colour `c` occurs `m_c` times; this is the rank, over
+  the polynomial ring of the dots, of `e_Y A e_X` (basis theorem).
+* *Cup state* `X`: the red strand `ω`, the black strands along a maximal chain of weights of
+  `V(ω)` from `ω` to the lowest weight, the red strand `ω*`. The *cup module* is
+  `L = A e_X / A f A e_X`, `f` the sum of the idempotents of the violated states. *Cup class*:
+  the states reached from `X` by crossings of degree 0 (the linear extensions of the minuscule
+  heap, with the red strands fixed).
+* *Summand*: a term `A g` of the complex, `g` an idempotent at a state. In the construction of
+  the reference project (`klrw/standard_ebranes.py`; the port `scripts/klrw_brane.py`) every
+  summand is `A e_Y`. In the minimal resolution the summands are indecomposable; with a colour
+  twice they are `A g` with divided-power idempotents of pairs; with a colour three times or
+  more some of them are *complement types* (§4.2).
+* *Type*: an isomorphism class of indecomposable graded projectives (up to shift). Their
+  number is `N(ω) = Σ_{μ,ν} p(μ − ν)`, over the weights of `V(ω)` with `μ − ν ≥ 0`, `p`
+  Kostant's partition function (`plan-ten-strands.md` §3; the reference project derives the
+  same number from Webster's results).
+* *Family* `(P | a | rest)` (`plan-ten-strands.md` §6.2): the states whose first strands have
+  the content `P`, followed by the strand `a`, followed by the rest; a *family witness* is one
+  homotopy for all its states, linear over the diagrams inside the blocks, given by its values
+  on the *generators* (shuffles into the state of a summand). A *row* is one generator at one
+  summand: the rows of a family are `(number of summands) × ∏_c binom(m_c, p_c) · (m_a − p_a)`.
+* *Comparison at the cup state*: the witness at `X`, where the complex has homology
+  `R_X/(y)` and is compared with a Koszul complex; it has one row per summand and word, so
+  `(summands) × ∏ m_c!` rows.
+
+## 2. Sizes (question 1)
+
+### 2.1 The two cases
+
+Counted by `scripts/study/count.py` unless marked.
+
+| | `E₆ ω₁` (and `ω₆`) | `E₇ ω₇` |
+| --- | --- | --- |
+| Cup state | `W1 V1 V3 V4 V2 V5 V4 V3 V1 V6 V5 V4 V2 V3 V4 V5 V6 W6` | `W7 V7 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 V7 V6 V5 V4 V2 V3 V4 V5 V6 V7 W7` |
+| Strands (black + red) | 18 (16 + 2) | 29 (27 + 2) |
+| Multiplicity of the colours 1, …, n (Bourbaki) | 2, 2, 3, 4, 3, 2 | 2, 3, 4, 6, 5, 4, 3 |
+| `dim V(ω)` | 27 | 56 |
+| States | 463 134 672 000 ≈ 4.6 × 10¹¹ | 1 233 786 750 830 393 760 000 ≈ 1.2 × 10²¹ |
+| Words between two states | 6 912 | 3 583 180 800 ≈ 3.6 × 10⁹ |
+| Cup class | 78 states | 13 110 states |
+| Types `N(ω)` (indecomposable projectives; the "base states" of §3) | 50 604 | **15 302 509** (new) |
+| Summands `A e_Y` of the reference construction, `dim V · 2^(black)` | 1 769 472 | 7 516 192 768 ≈ 7.5 × 10⁹ |
+| Summands of the minimal resolution | 2.6 to 3.2 million (extrapolated, §2.2) | 1.5 to 3 × 10¹⁰ (extrapolated, a guess) |
+| Families of §6.2 (three blocks) | 101 | 256 |
+| Rows per summand (three blocks) | 15 036 | 20 795 034 |
+| Largest family, rows per summand | 864 | 388 800 |
+| States of the largest family | 1.0 × 10¹¹ | 2.6 × 10²⁰ |
+| Families with two blocks (§5.4): rows per summand, largest | 7 468, 288 | 7 379 028, 97 200 |
+| Rows of the family witnesses, three blocks | 2.7 × 10¹⁰ (1.77 M summands) to 4.8 × 10¹⁰ (3.2 M) | 1.6 × 10¹⁷ (7.5 × 10⁹ summands) or more |
+| Rows, two blocks | 1.3 × 10¹⁰ to 2.4 × 10¹⁰ | 5.5 × 10¹⁶ or more |
+| Rows of the comparison at the cup state (summands × words) | 1.2 × 10¹⁰ to 2.2 × 10¹⁰ | 2.7 × 10¹⁹ or more |
+
+The rows are products of counted numbers (rows per summand, words) with the numbers of
+summands, so they inherit the status of the latter: counted for the reference construction,
+extrapolated for the minimal resolution.
+
+`E₆ ω₆` has the same numbers (counted); its cup state is the image of that of `ω₁` under the
+automorphism of the diagram. `E₆ ω₁` matches the cup state that the reference project uses
+(`29_missing_projectives.md` §4.9) and the one in `docs/plan-structure-theorem.md` §9.3.
+
+*A structural observation (counted).* The cup states are nested. The cup state of `E₇ ω₇` is
+`W7 V7 [the 16 black strands of the cup state of E₆ ω₆] V7 [V6 V5 V4 V2 V3 V4 V5 V6] V7 W7`,
+and that of `E₆ ω₁` is `W1 [V1 V3 V4 V2 V5 V4 V3 V1] V6 [V5 V4 V2 V3 V4 V5] V6 W6`, where the
+first bracket is the cup word of `D₅ ω₁` under the relabelling `1, 3, 4, 2, 5 → 1, 2, 3, 4, 5`.
+This is what §5.3 (b) builds on.
+
+### 2.2 The number of summands of the minimal resolution
+
+The documents of this repository take "about 2 million" for `E₆` (`dim V · 2^black` times 1.1).
+The reference project has exact numbers of summands for larger cases than this repository,
+and they show that the factor grows with the multiplicities:
+
+| Case | Black strands, largest multiplicity | `dim V · 2^black` (counted) | Minimal resolution | Ratio |
+| --- | --- | --- | --- | --- |
+| `sl_n ω₁` | no repetition | `n · 2^(n−1)` | the same (measured, `plan-ten-strands.md` §2) | 1 |
+| `sl₆ ω₂`, `D₅ ω₁` | 8, 2 | 3 840, 2 560 | 4 273, 2 854 (measured here) | 1.11 |
+| `D₆ ω₁` | 10, 2 | 12 288 | 14 020 (counted by `klrw_project`, `40_main_theorem.md` §4.4) | 1.14 |
+| `sl₆ ω₃` | 9, 3 | 10 240 | 12 366 (counted, same source; the stored file has them) | 1.21 |
+| `D₅ ω₅` | 10, 3 | 16 384 | 20 108 (counted, same source; the stored file has them) | 1.23 |
+| `sl₇ ω₃` | 12, 3 | 143 360 | 191 770 (counted, `39_sl7_w3.md`; stored) | 1.34 |
+| `D₆ ω₆` | 15, 4 | 1 048 576 | 1 666 274 (counted, `29_missing_projectives.md` §6.1) | 1.59 |
+| `E₆ ω₁` | 16, 4 | 1 769 472 | not computed (`42_d6w6_preparation.md` §5.4) | 1.5 to 1.8 (extrapolated) |
+
+`D₆ ω₆` has the same largest multiplicity (4) and the same kind of colour counts (1, 2, 3, 4,
+2, 3 against 2, 2, 3, 4, 3, 2), so I take a ratio of 1.5 to 1.8 for `E₆ ω₁`: **2.6 to 3.2
+million summands, extrapolated from `D₆ ω₆` and `sl₇ ω₃`**. For `E₇ ω₇` (multiplicities up to
+6) a ratio of 2 to 4 is a guess, not an extrapolation from anything comparable.
+
+The components of the differential: 9 to 10 per summand at 10 strands (measured: 42 373 for
+4 273 summands, 26 816 for 2 854), 13.8 for `sl₆ ω₃` and 15.8 for `D₅ ω₅` (counted in the stored
+files by a script of this study), 22.6 for `sl₇ ω₃` (counted, stored file), about 29 for
+`D₆ ω₆` (extrapolated by the reference project, `42` §5.3). For `E₆` about 30 per summand,
+**8 × 10⁷ to 10⁸ components** (extrapolated from `D₆ ω₆`).
+
+### 2.3 What the counting script reproduces
+
+`count.py` re-implements the covering of `scripts/klrw_families.py` (`leaves`) from its
+description and source (read, not imported) and the count of §3. It reproduces every number of
+the documents that it can, exactly:
+
+| Case | `N(ω)` | Families | Rows per summand | Largest | Source of the documented value |
+| --- | --- | --- | --- | --- | --- |
+| `sl₄ ω₂` | 34 | 10 | 12 | 2 | `plan-ten-strands.md` §3, §6.2 |
+| `sl₅ ω₂` | 143 | 20 | 32 | 2 | same |
+| `so₈ ω₁` | 124 | 18 | 28 | 2 | same |
+| `sl₈ ω₁`, `sl₉ ω₁` | 255, 511 | 35, 44 | 35, 44 | 1 | same |
+| `sl₆ ω₂` | 561 | 37 | 84 | 4 | same; 358 932 = 84 × 4 273 rows measured |
+| `D₅ ω₁` | 449 | 28 | 60 | 4 | same; 171 240 = 60 × 2 854 rows measured |
+| `sl₆ ω₃` | 1 120 | 48 | 270 | 12 | same |
+| `D₅ ω₅` | 1 630 | 45 | 354 | 24 | same |
+| `D₆ ω₁` | 1 624 | 40 | 124 | 8 | same |
+| `sl₇ ω₂` | 2 122 | 66 | 220 | 8 | same |
+| `E₆ ω₁` | 50 604 | 101 | 15 036 | 864 | same |
+| `sl₇ ω₃`, `D₆ ω₆` | 7 914, 32 948 | 98, 114 | 1 704, 12 198 | 72, 432 | `N(ω)` as in `klrw_project` (`26` §1.4); the rest new |
+| `E₇ ω₇` | 15 302 509 | 256 | 20 795 034 | 388 800 | new |
+
+The cup states that the script computes (the chain that always takes the smallest colour)
+are the ones of the documents in every case listed there.
+
+## 3. Where the present pipeline stops (question 2)
+
+The pipeline has three stages: the generator of the complex (`scripts/klrw_complex.py`, with
+the fast "linear strand" and the general method `scripts/klrw_brane.py`), the solver for the
+witnesses (`scripts/klrw_families.py`, and `scripts/klrw_homotopy.py` for witnesses at single
+states and the comparison at the cup state), and the Lean checks (`RawCertificate.check`,
+`checkFamilyWitness`, the comparison, `coversAllStates`). For each obstacle: **M** =
+mathematics that is not known, **A** = an algorithm that is not implemented, **T** = computing
+time and memory alone.
+
+### 3.1 The generator
+
+| Obstacle | Kind | Details |
+| --- | --- | --- |
+| The linear strand refuses a colour three times | A (and some M) | `klrw_complex.py` line 434 refuses `blacks.count(tok) > 2`. Its candidates for the summands are products of the divided-power idempotents of *pairs*, and its lattice of morphisms uses polynomials symmetric in the two dots of each pair. For three or more it needs (i) the primitive idempotents of `NH₃`, `NH₄` (known mathematics, not implemented), (ii) the complement types (§4.2): 117 for `sl₆ ω₃`, 76 for `D₅ ω₅`, 10 553 for `E₆`, explicit in the reference project only under hypotheses that are checked case by case, and never constructed for `E₆`, (iii) morphism lattices `g_Y A_d g_Z` for these idempotents. That the candidates are all the indecomposables is not needed for a correct certificate (Lean checks what comes out), but a missing candidate makes the linear strand stop. |
+| The linear strand also stops at `E₆` before it starts | A | It requires that the endomorphisms of `A e_X` of degree at most 0 be scalars. For `E₆ ω₁` they are not: `A e_X` is the cover of `L` plus a second indecomposable summand (`29_missing_projectives.md` §4.9: `[q⁰]G = 2` at the cup state of `D₆ ω₆`, `E₆ ω₁`, `sl₈ ω₄`; counted by the reference project). The minimal resolution then starts with a complement type, not with `A e_X`. Lean's statement has `P₀ = A e_X`; a resolution that starts with `A e_X` is not minimal but is still a resolution, so either the generator keeps `A e_X` in degree 0, or Lean needs the statement for `A g_c` (that `A g_c / A f A g_c ≅ A e_X / A f A e_X`, true because the other summand lies in `A f A e_X`; a small lemma, not written). |
+| The linear strand lists all states | A | It lists all states (`plan-ten-strands.md` §4: "the generator lists all states"). At 4.6 × 10¹¹ that is impossible; the reference project works with commutation classes in normal form (`26_whole_states.md` §1.5: 91 007 normal forms for `E₆`, 20 s, counted there). |
+| The general method (port of `standard_ebranes`) is too slow | T, then A | It is complete for every multiplicity (it uses `A e_Y` only). It stopped at `sl₆ ω₃` in the first `Ext⁰` (770 006 unknowns, 25 minutes, 3.5 GB) and cannot start `E₆` (the first cube has 65 536 summands, its first correction 5.6 × 10⁸ pairs of summands; measured and counted, `plan-structure-theorem.md` §9.7). A compiled implementation that splits the linear systems by the full multigrading would be needed; the reference project itself did not run it for `E₆`. |
+| No formula for the gluing or for the corrected envelopes of `E₆` | M (as a formula), T (by solving) | §4.3: the stable envelopes of the last weights of `E₆` and `E₇` have cyclic configurations, where the closed "tree formula" is incomplete, and no closed gluing rule covers any step of `E₆` or `E₇`. Both are computed by solving linear equations; this is enough for a certificate (nothing is trusted), but it is computation, not a formula. |
+| Size of the output | T | 2.6 to 3.2 million summands and about 10⁸ components for `E₆` (extrapolated, §2.2): a file of 10 to 20 GB in the present JSON format (extrapolated from 7.3 MB for 42 373 components at 10 strands). |
+
+The reference project has its own route to minimal complexes ("Koszul route": types, Cartan
+matrix, Ext polynomials, relation spaces, linear algebra; files 26, 29, 39, 41, 42). It produced
+the complexes of `sl₆ ω₃`, `D₅ ω₅` and `sl₇ ω₃` (stored, §5.2) and prepared `D₆ ω₆`
+(1 666 274 summands; `42` §5.3 estimates 111 CPU-hours for its relations, 4 to 12 for the
+complex, and the run was planned, not started, on 2026-12-04). For `E₆` it estimates 250 to
+350 CPU-hours for the relations alone (`42` §5.4, extrapolated by its authors), and the
+completion of the 10 553 complement types was never run (`29` §7: 0.5 to 1.5 hours estimated).
+So **the complex of `E₆` is a computation of the order of 10³ CPU-hours with the reference
+project's code (extrapolated by its authors), not done**.
+
+### 3.2 The solver
+
+| Obstacle | Kind | Details |
+| --- | --- | --- |
+| Witnesses at single states | T | Any multiplicity is accepted (the summands may carry any idempotent). But the basis at a state is summands × 6 912 words for `E₆`: 50 604 base states × 6 912 = 3.5 × 10⁸ rows per summand (counted; `plan-ten-strands.md` §6.2). Hopeless. |
+| Family witnesses: multiplicity | none | The Mackey generators are `∏ binom(m_c, p_c) · (m_a − p_a)` for any multiplicities; the solve by the number of dots and in block coordinates does not depend on them. |
+| Family witnesses: the list of all states | A | `klrw_families.py` builds the list of all states of the certificate (`_case`: `allst`) to test the covering and to validate. At 4.6 × 10¹¹ this must go; the covering can be tested on contents (as `count.py` does). |
+| One family in one process | A | The largest family of `E₆` has 864 rows per summand, 1.5 × 10⁹ rows on 1.77 million summands (counted × counted). At 10 strands a family of 33 000 rows took up to 4.8 GB. The solve of a family goes by homological degree, and in one degree the generators are independent given the lower degrees, so it can be split by degree and by blocks of generators. Not built. |
+| Python | T | 0.03 to 0.07 s per row at 10 strands (measured: 3.1 CPU-hours for the 171 240 rows of `D₅ ω₁`), growing with the strands. At `E₆` scale a compiled solver is not optional. |
+| Comparison at the cup state | T, and possibly A | It is one witness at one state: `summands × 6 912` rows, 1.2 to 2.2 × 10¹⁰ for `E₆`, as many as all the families. At 10 strands it already took 5.9 to 7.9 GB in one Lean process (measured). It must be split, or replaced by a family version (§5.4 (c)), which needs a new soundness proof. |
+| Integrality | M (risk) | The solver works over `ℤ`. So far every family had an integral homotopy (measured up to 10 strands). A complex that is exact over `ℚ` but not over `ℤ` would need `ℚ` (the stored complex of `D₅ ω₅` already has rational coefficients: 11 477 of its 329 572 terms, counted). |
+
+### 3.3 The Lean checks
+
+| Obstacle | Kind | Details |
+| --- | --- | --- |
+| Soundness for multiplicities 3, 4, 6 | none | `RawSummand` carries an arbitrary idempotent (`KLRW/Certificate/Basic.lean`), checked to be idempotent and homogeneous of degree 0; the basis theorem and `KLRW.blockBasis` hold for all states; the family check enumerates generators for any block contents. Nothing in the statements restricts multiplicities. |
+| `coversAllStates` and `RawFamilyWitness.states` list states | A | The final module lists all states, and the states of each family (`KLRW/Certificate/FamilyStates.lean`: `rearrangements` inside the blocks). For `E₆`: 4.6 × 10¹¹ states, 1.0 × 10¹¹ in the largest family. Needs a covering statement proved from the contents: "every state either has a prefix of content `P + a` for one of the families, or is in the cup class", by recursion over the nodes of the covering (55 nodes for `E₆`, 95 for `E₇`, counted). Size M, no new mathematics. |
+| One module per family | A | The check of a family is one module (one process). For `E₆` a family is up to 1.5 × 10⁹ rows; at 10 strands a module of 33 000 rows took up to 2.9 GB. The check is a conjunction over generators, so a lemma that a family is checked in parts, and the commands to write the parts, would do. Size S to M. |
+| The comparison in one module | A | Same remedy, or the family version (§5.4 (c)). Size M. |
+| `d ≫ d = 0` | A, then T | Each row of the check passes over the list of all components (`plan-ten-strands.md` §6.2: "linear in the number of components for each row"), which is quadratic in total: harmless at 42 373 components, impossible at 10⁸. A table of components by source (not built, size S), and the certificate in parts in compiled, imported modules (size M). Then about 6 ms per component at 10 strands (measured: 250 s for 42 373), so 10⁸ components are about 160 CPU-hours times the growth per component (extrapolated). |
+| Time and storage | T | §5.1. |
+
+### 3.4 Answer in one paragraph
+
+For a colour that occurs three or four times, the **generator** is the first stage that stops:
+its fast method by design (an algorithm not implemented, resting on constructions of the
+reference project that are proved only under per-case hypotheses), its general method for time.
+The **solver** and the **Lean checks** have no mathematical obstacle; they need engineering (no
+lists of all states, splitting of families and of the comparison, a compiled solver) and then
+time. The time is what decides: §5.1.
+
+## 4. What the reference project knows about type `E` (question 3)
+
+Read from `experiments/cup_brane/` of the clone (commit `e476d20`), as data.
+
+### 4.1 Computed for `E₆` and `E₇`
+
+* **No complex.** `40_main_theorem.md` §4.4: "*Nothing computed*: `E_6 ω_1`, `sl_8 ω_4`,
+  `E_7 ω_7` beyond the whole-class counts — but Theorem 40.1 applies to them". The established
+  objects stop at `sl₇ ω₃` (191 770 summands) and `D₆ ω₁` (14 020); `D₆ ω₆` is prepared, not run.
+* **Types of `E₆ ω₁`** (`26_whole_states.md` §1.4, counted there): 91 007 normal forms of states,
+  89 314 of them "whole", 40 051 classes of whole states, against 50 604 simples: a deficit of
+  10 553 complement types, never completed (the completion was "not run"). For `E₇` the
+  enumeration was not started (`26` §9: "≫ 10⁹ nodes expected"; "impossible by enumeration of
+  bijections; needs a DP / branch-and-bound over double cosets").
+* **The cup state of `E₆` is not "whole"** (`29_missing_projectives.md` §4.9, counted there):
+  `A e_X` has two indecomposable summands; the cover of `L` is a complement type. The same
+  holds for `D₆ ω₆` and `sl₈ ω₄`, and not in the smaller cases.
+* **The predicted Ext polynomial of the cover** (`26` §10.0): `1,1,1,1,2,2,2,2,3,2,2,2,2,1,1,1,1`,
+  the Poincaré polynomial of the Cayley plane `E₆/P₁` (a prediction; "not tested").
+* **Geometry** (`23_minres_combinatorics.md`): numbers of components of a variety `Λ` per
+  Schubert cell of `E₆/P₁` for the cells 0 to 16, equal to the predictions (computed there);
+  the remaining cells did not finish.
+* **Stable envelopes** (`checks/13_logs/pieces_*E6*`): local pieces of the differentials of
+  `E₆` stacks with 15 and 16 slots, with `d² = 0` on the pieces (computed there).
+* **Gluing rules** (`checks/12_logs/scale_E6_w1.log`): the rule that generates the gluing maps
+  for a repeated moving colour fails at every step of `E₆` that was tested.
+* **Hypothesis (HI)** (a rule for relations at whole types): holds at every whole class of
+  `E₆ ω₁`, **false** at whole states of `E₇ ω₇` (`38`, R38 §3.10; `40` §4.3 "Refuted").
+* **Cyclic configurations** (`NOTES.md`, `03` Thm. E): the minimal cyclic order ideals have 14
+  slots in `E₆` and 15 in `E₇`; beyond them the closed "tree formula" for the differential of
+  a stable envelope is incomplete. In `E₆` this concerns the stacks of the last two or three
+  weights.
+* **Costs** they estimated for `E₆` (not run): completion of the types 0.5 to 1.5 hours, the
+  leading-state recipe 2 to 5 hours, the terms (numbers of summands) 2.5 to 5 times the run of
+  `D₆ ω₆` (about 5 hours measured there for half the levels), the relations 250 to 350
+  CPU-hours (`29` §7, `42` §5.4). Their Cartan matrix of `E₆` would need 2.6 × 10⁹ pairs of
+  types × 6 912 bijections ("days in C"), and their canonical-basis code is "not feasible as
+  written" beyond about 2 000 types.
+
+### 4.2 Complement types
+
+A state `s` is *whole* if its projective `A g_s` (with the divided-power idempotents of its runs
+of one colour) is indecomposable; the criterion is `[q⁰] G_{ss} = 1` for the graded dimension
+`G_{ss}` of `End(A g_s)`, computed from the bijections of the state alone (`26` Prop. 26.2,
+proved there given positivity). When every colour occurs at most twice, every type is
+`A g_s` for a whole state (`sl₄ ω₂` to `D₆ ω₁`, computed there). From a colour three times on,
+some types are not: their canonical-basis elements are not monomials. These *complement types*
+are found as `g_x − Σ (idempotents of whole summands)` at a state `x` whose projective
+decomposes into known types plus exactly one new one (Algorithm 26.9). There is an explicit
+formula, `g_T = g_x − Σ_V a_V b_V / λ_V` with "sandwich" elements and scalars given by a closed
+formula in many cases (`35_complement_types.md` Thm. 35.2, hypothesis (H1), "R35 is not
+finished: provisional"; verified for all 117 of `sl₆ ω₃` and all 76 of `D₅ ω₅`), and a
+non-recursive version for any multiplicity, prepared for `D₆ ω₆` (`42` Thm. 42.2; 10 170 types
+certified, 14 with "shifted summands" open). **So: an explicit description exists, under
+hypotheses that are checked per case, verified up to `D₅ ω₅` and `sl₇ ω₃`; for `E₆` none was
+constructed.** For the present method this matters only for the generator; a certificate with
+summands `A e_Y` needs no complement types (it is then larger as a sum of indecomposables,
+but has fewer summands to list).
+
+### 4.3 The gluing of the cubes
+
+* For `sl_{n+1} ω₁` the whole complex is a closed formula, proved for every `n`, together with
+  the statement that it resolves `L` (`02_omega1_ibrane.md`, Thm. D; refereed inside that
+  project). The proof of exactness is structural: at every state the complex is a filtered
+  product of small cubes, and a spectral sequence of the filtration by weights does the rest.
+* For a moving colour that occurs once, a closed rule is proved (`12` Thm. 2.3). The steps of
+  this kind: "none in `sl₆ ω₃`, `sl₇ ω₃`, `sl₈ ω₃`, `D₅ ω₅`, `D₆ ω₆`, `E₆`, `E₇`" (`GLUING.md` §5).
+* For a repeated moving colour there is a rule with a known range (`12` Conj. 6.2), failing at
+  `D₅ ω₅` and at every tested step of `E₆`.
+* Otherwise the gluing map is computed by solving: the class in `Ext⁰` of the shifted envelope
+  into the brane so far, asserted to be of rank 1 (`klrw/standard_ebranes.py`; the port does
+  the same and checks it).
+
+**So the gluing for type `E` is computed by solving equations, not given by a formula.**
+
+### 4.4 What the exactness criterion needs
+
+Lemma 26.15 / Corollary 40.4: a complex `X_h = ⊕_T P′_T⟨h⟩ ⊗ E_h(T)` with `X₀` the cover, whose
+components lie in the degree-1 morphisms, with `d² = 0`, injective maps on generators, and the
+predicted numbers of summands, is the minimal resolution. Its proof needs:
+
+* that the `P′_T` are all the indecomposable projectives, self-dual, pairwise non-isomorphic,
+  as many as `dim V₀` (canonical bases: Varagnolo–Vasserot, Webster),
+* positivity: no morphisms of negative degree, scalars in degree 0 (Webster, geometric),
+* linearity of the minimal resolution (the Calabi–Yau property of `L`, Koszulity of the
+  cyclotomic quotients, a homological epimorphism; Webster's papers),
+* characteristic 0.
+
+`docs/plan-structure-theorem.md` §3–4 has the references and the judgement that formalizing this
+is many person-years; I agree, and add nothing. The criterion is attractive because its
+certificate is the complex alone, but for `E₆` it would still need the complex (10⁸ components)
+and `d² = 0` on it, and for `E₇` even that is out of reach.
+
+## 5. Options, with cost models (question 4)
+
+### 5.1 (a) The present method on a cluster
+
+**The rates, measured on 2026-12-20/21 (`plan-ten-strands.md` §6.2).**
+
+| | `D₅ ω₁` | `sl₆ ω₂` |
+| --- | --- | --- |
+| Rows of the families | 171 240 | 358 932 |
+| Witness data | 334 MB: **1.95 kB per row** | 1 130 MB: **3.15 kB per row** |
+| Lean, families | 3.62 CPU-hours: **0.076 s per row** | 14.2 CPU-hours: **0.142 s per row** |
+| Lean per MB | 39 s | 45 s |
+| Solver, families | about 3.1 CPU-hours: 0.06 s per row | 4.5 hours on three processes |
+| Comparison at the cup state | 22 832 rows, 118 MB, 1.81 CPU-hours, 7.9 GB: 0.29 s and 5.2 kB per row | 34 184 rows, 141 MB, 2.36 CPU-hours, 5.9 GB: 0.25 s and 4.1 kB per row |
+
+(The per-row figures are divisions of measured numbers.) **Growth with the strands**: a row of a
+family witness was 0.52 to 0.59 kB at 8 strands (`so₈ ω₁`, `sl₅ ω₂`, measured) and 1.95 to 3.15 kB
+at 10: a factor 3.3 to 6 for two strands, about 1.8 to 2.4 per strand. Lean's time per MB stayed
+near 45 s. I use the data per row as the proxy for the time per row and call the factor
+between 10 strands and the case `g`: about 2 for 11 strands, 3.3 to 6 for 12, and
+`(1.8 to 2.4)⁸ ≈ 10² to 10³` for 18 (extrapolated, eight strands beyond the measurements; it
+may be wrong either way).
+
+**`E₆ ω₁`**, families with two blocks on the 1.77 million summands of the reference
+construction (the cheapest variant) up to three blocks on 3.2 million (the dearest):
+
+| | at `g = 1` (no growth: a floor, not an estimate) | at `g = 10² to 10³` (extrapolated) |
+| --- | --- | --- |
+| Rows of the families | 1.3 × 10¹⁰ to 4.8 × 10¹⁰ | the same |
+| Lean, families | 2.8 × 10⁵ to 1.9 × 10⁶ CPU-hours | 3 × 10⁷ to 2 × 10⁹ |
+| Lean, comparison at the cup state | 8.5 × 10⁵ to 1.8 × 10⁶ CPU-hours (1.2 to 2.2 × 10¹⁰ rows) | 8 × 10⁷ to 2 × 10⁹ |
+| **Lean, together** | **1.1 × 10⁶ to 3.7 × 10⁶ CPU-hours** | **10⁸ to 4 × 10⁹** |
+| Solver (Python) | 1.1 × 10⁵ to 9 × 10⁵ CPU-hours | ×`g`; a compiled solver gains perhaps 10 to 50 |
+| Witness data, raw JSON | 26 to 150 TB families, 50 to 115 TB comparison | ×`g` |
+| Data compressed (`.tar.xz`, ×15 to 16 as measured for `sl₆ ω₂` and `D₅ ω₁`) | 5 to 18 TB | ×`g` |
+| Data in the format modulo dots (§6.1 of the plan; ×5 smaller, measured at 8 strands) | 15 to 50 TB raw | ×`g` |
+| Lean: the complex (`d ≫ d = 0`, with a table by source) | about 160 CPU-hours | ×(growth per component) |
+| Memory per process | unbounded unless families and the comparison are split; with parts of 30 000 rows, 3 to 8 GB (as at 10 strands) and **10⁵ to 10⁶ modules** | |
+| Generator | about 10³ CPU-hours with the reference project's route (extrapolated by its authors), not done | |
+
+Known gains that do not change the order of magnitude: two blocks (×2, counted, included
+above), specialised compiled checks (×1.26 measured, ×1.5 estimated), modulo dots (data ×5, time
+×1, measured), the multigrading for the solver (memory and solve time only).
+
+**Verdict for `E₆`:** even the floor, which assumes that a row of 18 strands costs what a row of
+10 strands costs, is one to four million CPU-hours and a hundred terabytes or more; the
+extrapolation is 10⁸ to 4 × 10⁹ CPU-hours. Possible in principle with a national allocation
+if the floor were right; not a realistic plan.
+
+**`E₇ ω₇`:** 5.5 × 10¹⁶ rows at least (two blocks, 7.5 × 10⁹ summands), 1.2 × 10¹² CPU-hours at
+the floor, and 2.7 × 10¹⁹ rows for the comparison at the cup state. The complex itself, 7.5 × 10⁹
+summands and some 10¹¹ components, would be of the order of 10 to 100 TB to store and 10⁵ to 10⁶
+CPU-hours to check for `d² = 0` (extrapolated). **Not possible in this way, at any scale.**
+
+### 5.2 (b) The intermediate milestones `sl₆ ω₃` and `D₅ ω₅`
+
+**The complexes exist.** The clone of `klrw_project` holds them, in the export format that
+`klrw_case?` and the reader of `KLRW/Certificate/Export.lean` read (keys `case`, `conventions`,
+`differential`, `parameters`, `source`, `summands`; inspected by a script of this study, not
+imported):
+
+| File (under `experiments/cup_brane/proofs/checks/`) | Case | Summands | Components | Terms | Idempotents of more than one term | Coefficients |
+| --- | --- | --- | --- | --- | --- | --- |
+| `26_data/kosz26p1_A5_w3.json.gz` | `sl₆ ω₃`, parameters 1 | 12 366 | 170 887 | 183 229 | 887 | integers |
+| `26_data/kosz26L_D5_w5.json.gz` | `D₅ ω₅`, Laurent | 20 108 | 318 706 | 329 572 | 650 | rational (11 477 terms) |
+| `39_data/kosz_A6_w3.json.gz` | `sl₇ ω₃` | 191 770 | 4 339 666 | | (another format: types and arrows; the idempotents are in other files) | |
+
+(All counted by a script of this study.) The summands by homological degree are
+`1, 21, 62, 171, 377, 670, 1028, 1353, 1678, 1644, 1678, …, 1` for `sl₆ ω₃` (length 18) and
+`1, 26, 109, 211, 496, 773, 1312, 1567, 2253, 2103, 2406, …, 1` for `D₅ ω₅` (length 20). They are
+untrusted data like the export of `sl₄ ω₂`, and they are minimal: complement types included. The
+reference project certifies them only through the literature (§4.4), and states that no direct
+exactness check of them exists. A Lean proof of exactness from witnesses would be new.
+
+**What must be built** (in the order in which it blocks):
+
+1. *Import.* Read the two files (the reader drops the Laurent monomials; `D₅ ω₅` is then a
+   complex over `ℚ`). `RawCertificate.check` on 170 887 and 318 706 components: the check is
+   quadratic in the components (§3.3); from 250 s at 42 373 components that is about one hour
+   and four hours (extrapolated); a table by source (S) makes it minutes.
+   One thing to check first: the files carry no field `offset`, so the reader computes the
+   grading shift of each summand from its state, which is right for divided powers of pairs and
+   probably wrong for runs of three and for complement types (their shifts `o_T` are data of
+   the reference project). `RawCertificate.check` tests that every component is homogeneous for
+   these shifts, so a wrong shift makes the check fail, not pass; the import script would have
+   to add the field `offset` (S).
+2. *Splitting a family and the comparison into parts* (Lean S to M, scripts S). The largest
+   family of `sl₆ ω₃` has 12 rows per summand, 148 392 rows (counted × counted), five times the
+   largest of `sl₆ ω₂`, and the comparison has 296 784 rows (12 366 × 24), nine times the one
+   that needed 5.9 GB. For `D₅ ω₅`: 482 592 rows in the largest family, 965 184 in the
+   comparison (20 108 × 48).
+3. *Two-block families* (§5.4 (a)): 180 in place of 270 rows per summand for `sl₆ ω₃`, 223 in
+   place of 354 for `D₅ ω₅` (counted). Supported by the Lean format already (a family is any
+   composition into blocks); to be measured first on a stored case, `sl₆ ω₂` or `D₅ ω₁`.
+4. *The solver* must accept idempotents that are not divided powers (it already composes with
+   the stored idempotent `g` of each summand, so this is likely to work; not tried) and must
+   handle families of 10⁵ to 5 × 10⁵ rows in parts.
+5. *Lean listing of states*: 831 600 and 4 989 600 states (counted). `sl₉ ω₁` with 1.8 million
+   worked; 5 million should, with memory to watch. Not a blocker here.
+
+**Costs** (rows counted, rates measured at 10 strands, growth `g` extrapolated: 1.8 to 2.4 for
+`sl₆ ω₃`, 3.3 to 6 for `D₅ ω₅`):
+
+| | `sl₆ ω₃` | `D₅ ω₅` |
+| --- | --- | --- |
+| Rows of the families (two blocks / three blocks) | 2.2 × 10⁶ / 3.3 × 10⁶ | 4.5 × 10⁶ / 7.1 × 10⁶ |
+| Rows of the comparison | 3.0 × 10⁵ | 9.7 × 10⁵ |
+| Lean, families | 85 to 320 CPU-hours | 310 to 1 700 CPU-hours |
+| Lean, comparison | 40 to 55 CPU-hours | 240 to 430 CPU-hours |
+| Solver | 35 to 150 CPU-hours (Python) | 130 to 830 |
+| Data, raw | 8 to 30 GB | 45 to 160 GB |
+| Data, `.tar.xz` | 0.5 to 2 GB: above GitHub's 100 MB limit, so stored elsewhere | 3 to 11 GB |
+| Memory per process, after splitting | 4 to 8 GB | 4 to 8 GB |
+| Machine | 64 cores for one to three days | 64 cores for one to two weeks |
+
+**What carries over to `E₆`:** the splitting of families and comparisons, the two-block
+families, a solver for arbitrary idempotents, the import of complement idempotents, and
+experience with the growth `g` at 11 and 12 strands (which is the most important unknown of
+§5.1). What does not: multiplicity 4, the covering proof without listing states (needed only
+from about 10⁸ states on), the decomposable cup projective, and above all the size. These
+milestones are worth doing for themselves (the first resolutions with a colour three times
+proved from witnesses, by anyone), not as steps that make `E₆` cheap.
+
+A third milestone of the same kind would be `sl₇ ω₃` (14 strands, complex stored): 2 × 10⁸ rows
+(two blocks), 4 × 10³ to 1.3 × 10⁴ CPU-hours at `g = 1`, and with `g ≈ 10 to 30` (extrapolated)
+4 × 10⁴ to 4 × 10⁵ CPU-hours and 4 to 30 TB. That is already a cluster campaign, and it is where
+the present method ends in practice.
+
+### 5.3 (c) Structural or compositional proofs
+
+For each: what Lean would need, what would still be computed and checked, whether the result
+is an explicit complex, a size and a risk. Sizes as in the documents of this repository (S, M,
+L, XL); risk is my estimate that the plan fails for a mathematical reason.
+
+**(a) The brane as an iterated cone of resolutions of standard modules.** The construction of
+the reference project is a filtration of the complex by the 27 (or 56) weights, with
+subquotients the stable envelopes (cubes of `2^16` or `2^27` summands with corrections). If each
+cube resolves a "standard module" `Δ_μ`, the spectral sequence of the filtration has first page
+`⊕ Δ_μ[ℓ(μ)]`, a BGG-type complex of standard modules, and exactness of the brane reduces to
+exactness of that complex of 27 (56) modules. This is exactly how `02_omega1_ibrane.md` Thm. D
+proves exactness for `sl_{n+1} ω₁` for every `n`.
+*Lean:* the filtration argument by long exact sequences (Mathlib has the homology sequence of a
+short exact sequence of complexes); the statement that each cube resolves `Δ_μ`; the
+identification of the `E₁` page. *Computed:* the cubes with their corrections and the gluing
+maps (§4.3: by solving), unless formulas are found. *Explicit complex:* yes, but not listed
+if the cubes have a proof by formula.
+*The catch:* certifying a cube by witnesses costs what the whole brane costs (27 cubes of 65 536
+summands each, the same rows per summand), so the gain exists only if the cubes are proved
+structurally, and for the last weights of `E₆` and `E₇` there is no formula even for their
+differentials (cyclic configurations). The standard modules of the non-cyclotomic algebra with
+two red strands are not described in the notes I read. *Size:* XL. *Risk:* high. *Pilot:* the
+case `sl_{n+1} ω₁` for all `n`, whose proof is written (L; low risk; it would be the first
+theorem of this repository for infinitely many cases, and it tests the filtration technique).
+
+**(b) Parabolic induction: `D₅ ⊂ E₆` (`27 = 1 + 16 + 10`) and `E₆ ⊂ E₇` (`56 = 1 + 27 + 27 + 1`).**
+The cup states are nested (§2.1): the cup word of `E₇ ω₇` contains that of `E₆ ω₆`, and that of
+`E₆ ω₁` contains that of `D₅ ω₁`. The weights of `V(ω)` split by the coefficient of the removed
+simple root, the cone can be taken along a linear extension compatible with this, and the
+brane becomes an iterated cone of 3 (resp. 4) sub-complexes. If each sub-complex were induced
+from a complex of the Levi subalgebra (diagrams inside blocks, the subalgebra `B` of the family
+witnesses), its exactness would follow from that of the smaller one, because `A` is free over
+`B` (the Mackey basis, `KLRW.blockBasis`, already proved) and induction is therefore exact.
+*Lean:* induction along a block decomposition and its exactness (S to M given `blockBasis`);
+the cone lemmas; the identification of each piece as induced (not known); the homology of each
+piece and the maps between them (module-level, still checked on states). *Computed:* the
+resolutions of the Levi cases (`D₅ ω₁` is proved; `D₅ ω₅` is milestone (b); for `E₇` the whole of
+`E₆`), the gluing maps between the pieces. *Explicit complex:* yes, as an expression in induced
+complexes; not listed. *The catch:* I found no statement in the reference project that the
+pieces are induced, and the stable envelopes contain the strands of the removed colour, which
+cross everything; the middle pieces are not cup modules of the Levi but other modules with red
+strands. A test is cheap: compare, for `sl_{n+1} ω₁ ⊃ sl_n ω₁` and `D₅ ω₁ ⊃ D₄ ω₁`, the
+sub-complexes of the stored complexes with the induced ones. *Size:* XL. *Risk:* high. This is
+nonetheless the only idea I see that could give an explicit theorem for `E₇` without listing
+anything of size 10⁹.
+
+**(c) Self-duality.** The minimal complex is palindromic (`P_h ↔ P_{2N−h}`; proved in the
+reference project, `29` §6.1, `30` Cor. 30.10). Duality relates the homology of `P` to
+`Ext^*(L, A)`, which is a different statement; I see no lemma that turns exactness of one half
+into exactness of the other. At best the solver could build half of the homotopies and dualize
+them (a factor ≤ 2) at the price of listing an isomorphism `P^∨ ≅ P[2N]`. *Size:* S to M. *Gain:*
+≤ 2. *Risk of no gain:* high.
+
+**(d) The diagram automorphism.** For `E₆` it exchanges `ω₁` and `ω₆` (the cup state of `ω₁`
+maps to a cup state of `ω₆`, which differs from the script's by degree-0 crossings), so one case
+gives the other through an isomorphism of KLRW algebras induced by a graph automorphism (a Lean
+lemma, S to M; I did not check whether it exists). Inside one case there is no automorphism that
+fixes the cup state, only the anti-involution reflection composed with it (`KLRW/Flip.lean`),
+which exchanges left and right modules and so does not halve the checks. `E₇` has no
+automorphism. *Gain:* `E₆ ω₆` for the price of `E₆ ω₁`. *Risk:* low.
+
+**(e) Exactness at a generating set of projectives.** Exactness of `P` follows from exactness
+at states whose projectives generate all others (the reductions of `StateReduction.lean`); at
+least `N(ω) = 50 604` such states for `E₆`, 15 302 509 for `E₇` (counted), each with a witness of
+summands × words rows: 3.5 × 10⁸ rows per summand for `E₆`, 23 000 times the family witnesses.
+The family witnesses are the better form of this idea already. *No gain.*
+
+**(f) A Lean-side elimination in place of stored homotopies** (`plan-ten-strands.md` §7, last
+paragraph). The checker performs the elimination and the certificate stores its order. Storage
+×10 to 100 smaller, time at least the solver's, soundness of a verified sparse elimination (M
+to L). Changes the storage, not the CPU-hours. *Risk:* medium.
+
+### 5.4 (d) Other findings
+
+**(a) Families with two blocks.** A family `(P | a | rest)` can be replaced by `(P + a | rest)`:
+its states are those whose first `|P| + 1` strands have the content `P + a`. The prefix contents
+of the cup states are the order ideals of the minuscule heap, which are determined by their
+content, so `P + a` is not such a content when `a` does not continue a cup state from `P`, and
+no cup state is in the family; every state outside the cup class is in one, by the same walk.
+*Checked by listing all states* (`verify_cover.py`): for `sl₄ ω₂`, `sl₅ ω₂`, `so₈ ω₁`, `sl₆ ω₂`,
+`D₅ ω₁` and `sl₆ ω₃` both coverings hold every state outside the cup class and no state of it.
+The generators per summand drop by the factor `p_a + 1`:
+
+| Case | Rows per summand, three blocks | two blocks | Largest family, three / two |
+| --- | --- | --- | --- |
+| `sl₆ ω₂`, `D₅ ω₁` | 84, 60 | 78, 60 | 4 / 4 |
+| `sl₆ ω₃`, `D₅ ω₅` | 270, 354 | 180, 223 | 12 / 6, 24 / 12 |
+| `sl₇ ω₃`, `D₆ ω₆` | 1 704, 12 198 | 1 044, 6 294 | 72 / 36, 432 / 144 |
+| `E₆ ω₁` | 15 036 | 7 468 | 864 / 288 |
+| `E₇ ω₇` | 20 795 034 | 7 379 028 | 388 800 / 97 200 |
+
+(counted, `twoblock.py`). The Lean format and soundness already allow any composition into
+blocks. Whether a row costs the same (the first block is larger, so the coordinates over it may
+have more terms) is not measured; a rerun of `D₅ ω₁` or `sl₆ ω₂` would tell (a few CPU-hours).
+
+**(b) Truncated statements.** Exactness in homological degrees `≤ k` needs witnesses only on the
+summands of degree `≤ k + 1`: the theorem "`P_{k+1} → … → P₀ → L → 0` is exact", for `k = 1` an
+explicit presentation of `L` with the relations among the generators. In Lean: a check of the
+homotopy identity in degrees `≤ k` only (S to M), on top of the covering proof without listing
+states (M). For `E₆` the summands of degree `≤ 2` are about 800 to 1 200 (extrapolated from
+`D₆ ω₆`: 1 + 124 + 677, counted there), so about 6 to 9 × 10⁶ rows of families (two blocks) and
+6 to 8 × 10⁶ of the comparison: about 10³ CPU-hours × `g` (half of it the comparison, which (c)
+below would cut), that is 10⁵ to 10⁶ CPU-hours at `g = 10² to 10³`. Feasible only if `g` turns
+out much smaller than I extrapolate. The degree-`≤ 2` part of the complex itself needs a
+generator that handles multiplicity 4 in low degree only, which is much less than the whole.
+For `E₇` the same truncation is 10¹⁰ rows or more (7 × 10⁶ rows per summand times the
+summands of degree `≤ 2`, of which there are surely more than 10³): not feasible.
+
+**(c) A family version of the comparison at the cup state.** All 78 cup states of `E₆` begin
+`W1 V1 V3 V4` and end `V4 V5 V6 W6` (counted; for `E₇` the first and last five strands are
+fixed), so a comparison with a Koszul complex linear over the diagrams inside the blocks
+`(W1 V1 V3 V4 | middle | V4 V5 V6 W6)` would have 2·3·4 × 3·3·2 = 432 generators per summand in
+place of 6 912, a factor 16 (counted by hand from the multiplicities). The family also holds
+states outside the cup class, where the complex is exact, so what has to be compared is the
+complex over `B` with a resolution of the restriction of `L` to the family, a `B`-module that
+is not just `R/(y)`. It needs a new soundness proof, size M, and mathematics that is plausible
+but not written.
+
+**(d) The cup projective of `E₆` is decomposable** (§3.1, second row). Any plan for `E₆` must
+decide whether `P₀` is `A e_X` or the cover `A g_c`.
+
+**(e) Rational coefficients.** The stored complex of `D₅ ω₅` has rational coefficients; if a
+family of it has no integral homotopy, the solver must work over `ℚ` (the Lean side accepts
+`ℚ`).
+
+## 6. Recommendation (question 5)
+
+### 6.1 Stages
+
+| Stage | What | Delivers | Resources | Where it can fail |
+| --- | --- | --- | --- | --- |
+| **E0** (S, now) | Put the counts of §2 into `plan-ten-strands.md` (with `N(E₇ ω₇) = 15 302 509`), correct "one minuscule representation of `E₆`", record that the cup projective of `E₆` is decomposable, and keep `count.py` (or its logic) next to `klrw_families.py` as a predictor | Honest numbers for every later decision | minutes | — |
+| **E1** (S) | Two-block families, measured on a stored case (`D₅ ω₁`): solver and Lean check | The factor per row; if neutral, ×1.5 to ×2.8 fewer rows from `sl₆ ω₃` on | 5 to 20 CPU-hours, this machine | rows may cost more in the larger block |
+| **E2** (M) | Lean: a family checked in parts; the comparison checked in parts; a table of components by source for `d ≫ d = 0`. Scripts: the solver and the module writer for parts | Cases with 10⁵ to 10⁶ rows per family | Lean work, then small tests | memory of the solver per part |
+| **E3** (cluster, small) | `sl₆ ω₃` from `kosz26p1_A5_w3.json.gz`: import, check of the complex, family witnesses (two blocks), comparison | The first resolution with a colour three times proved from witnesses; the growth `g` at 11 strands | 150 to 550 CPU-hours (extrapolated), 4 to 8 GB per process, 64 cores for one to three days, 1 to 2 GB of archive outside GitHub | no integral homotopy for some family; the stored idempotents fail the check (they are claimed exact over the Laurent ring, never checked by anyone but their author at parameters 1) |
+| **E4** (cluster, medium) | `D₅ ω₅` from `kosz26L_D5_w5.json.gz`, over `ℚ` | The second; the growth `g` at 12 strands | 700 to 3 000 CPU-hours (extrapolated), the same per process, 64 cores for one to two weeks | as E3, and rational coefficients |
+| **E5** (M) | Lean: the covering proved from the contents (no list of all states); exactness in degrees `≤ k` | The tools for anything beyond about 10⁸ states | Lean work | — |
+| **E6** (measurement) | One family of `E₆` in low homological degree (summands of degree `≤ 2`, from a generator restricted to low degree, or a few cubes of the brane), solved and checked | The cost of a row at 18 strands: decides whether anything of `E₆` is a certificate | hours to days; needs a low-degree generator with multiplicity 4 (A) | the generator |
+| **E7** (only if E6 gives `g ≤ 10`) | `E₆ ω₁`: "the first two steps of the resolution are exact", by families and a family comparison | A theorem about type `E` | up to 10⁴ CPU-hours | `g`; the family comparison |
+| **S1** (L, in parallel, low risk) | Formalize `02_omega1_ibrane.md` Thm. D: the explicit complex resolves `L` for `sl_{n+1} ω₁`, every `n` | The first structural theorem; tests the filtration technique of §5.3 (a) | person-months | the proof uses a presentation over a ring of parameters that differs from Lean's (to be matched) |
+| **S2** (research) | Test the parabolic idea of §5.3 (b) on stored complexes (`sl_n ω₁ ⊂ sl_{n+1} ω₁`, `D₄ ω₁ ⊂ D₅ ω₁`), and only then think about `D₅ ⊂ E₆` | Whether the pieces of the brane are induced | days of computation, then mathematics | likely false in the naive form |
+
+I would not start a full `E₆ ω₁` certificate. If you want it anyway, the order is
+E1 to E5, then the complex of `E₆` (about 10³ CPU-hours with the reference project's route, or a
+compiled port of the brane), then the families on a cluster, with the costs of §5.1 and the
+measurement of E6 first.
+
+### 6.2 `E₇ ω₇`
+
+**No certificate that lists the complex and its witnesses can reach `E₇ ω₇`**: 7.5 × 10⁹
+summands at least, 5.5 × 10¹⁶ rows of family witnesses at least, 10¹² CPU-hours at the floor
+rate (§5.1). Even its truncation to the first two steps is 10¹⁰ rows or more. What can still be
+proved about it:
+
+* *Combinatorial and representation-theoretic statements*: the cup state, the Dynkin data, the
+  number of types (15 302 509), the predicted Euler characteristic of the resolution in the
+  Grothendieck group, all checkable by computation in Lean at small cost.
+* *That pieces of a candidate complex are complexes*: `d² = 0` for the low degrees of the brane,
+  or for one cube with its corrections.
+* *A general theorem*: exactness for all minuscule cases at once, by a structural proof (§5.3 (a)
+  or (b)). This is research mathematics before it is formalization.
+* *A conditional theorem*: the criterion of the reference project with the structure theorem as
+  a hypothesis. The repository uses no such hypotheses today, and the criterion still needs the
+  complex, which for `E₇` cannot be listed.
+
+### 6.3 Where I am least sure
+
+In short: the growth `g` from 10 to 18 strands; the number of summands of
+the minimal resolution of `E₆` (and of `E₇`); whether the stored complexes of `sl₆ ω₃` and
+`D₅ ω₅` pass the Lean checks at parameters 1 and whether their families have integral
+homotopies; whether two-block rows cost the same; the family version of the comparison; and the
+reference project's own estimates, which are its authors' extrapolations.
+
+## Appendix: the scripts of this study
+
+* `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
+  the cup state (the chain that always takes the smallest colour); states, words, cup class
+  (breadth-first by crossings of degree 0); `N(ω)` by a table of Kostant's partition function;
+  the covering of `scripts/klrw_families.py` (`leaves`), re-implemented. `python3 -I count.py
+  E7w7` takes 4 s.
+* `twoblock.py`: the covering with two blocks, its rows per summand.
+* `verify_cover.py`: lists all states of a case and tests both coverings (`sl₆ ω₃`, 831 600
+  states: 2 minutes).
+* The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
+  the JSON files with `python3 -I`; nothing of that project was imported or run.
