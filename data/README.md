@@ -769,8 +769,8 @@ sections describe; `--list` names for each of them the module of its section.
 states, for every case, the resolution for all parameters that are units, the grading of the
 resolution and its minimality (`docs/commands.md`, §3), so an archive that is checked again
 proves these theorems too. `d4_omega3_families` and `sl5_omega2_families` were checked again
-with this code: accepted, 198 s and 158 s after 6 minutes for the changed modules of the
-compiled library, and the command left out none of the new statements for either case (it
+with this code: accepted, in 198 s (which includes the changed modules of the compiled
+library) and 158 s, and the command left out none of the new statements for either case (it
 would say so in a message). The other archives were not checked again with this code.
 
 ## Times of the checks
