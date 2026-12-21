@@ -42,6 +42,7 @@ import KLRW.Certificate.Json
 import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
+import KLRW.Certificate.Minimal
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Parallel
 import KLRW.Certificate.Resolution
@@ -77,12 +78,14 @@ import KLRW.Exactness.HomFrom
 import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.LeftModule
+import KLRW.Exactness.Minimal
 import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
 import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.List
+import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
