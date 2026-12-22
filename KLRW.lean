@@ -148,6 +148,7 @@ import KLRW.RootLattice
 import KLRW.SlOmega1.Complex
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
+import KLRW.SlOmega1.Minimal
 import KLRW.SlOmega1.Model
 import KLRW.SlOmega1.Resolution
 import KLRW.SlOmega1.Structure
