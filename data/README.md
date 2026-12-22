@@ -648,6 +648,63 @@ machine has cores. `States000` needs 8 GB and a family up to 1.5 GB; on 16 GB th
 had at least 2.6 GB free. With less memory, build `States000` by name first and the other
 modules after it (see "Large cases" below).
 
+## `e7_omega7_presentation.tar.xz`: `E₇` with `ω₇`, the presentation of the cup module
+
+This archive is of another kind than the ones above: it holds no resolution. For type `E`
+the states of the algebra cannot be listed (`E₇ ω₇` has 29 strands and 1.2 × 10²¹ states), so
+there are no witnesses of exactness. The case proves the first step alone, the presentation
+`P₁ → A e_X → L → 0` of the cup module `L = A e_X / A f A e_X`, by the argument of
+`KLRW/Certificate/CupSpan.lean`, whose data grows only with the number of states of the cup
+class (`docs/plan-type-e.md`, §7; `docs/commands.md`, `klrw_presentation`). The same statement
+for `E₆ ω₁` is part of the build (`KLRW/Certificate/E6Omega1Presentation.lean`).
+
+The case file states the KLRW structure and the cup state and runs two commands,
+`klrw_certificate` for the summands of degree 0 and 1 and `klrw_presentation`. Its theorems
+are `cokernelEquiv` (the cokernel of `∂ : P₁ → P₀` is `L`, with 38 summands `A e_Z` in `P₁`),
+`exists_sub_mem_span_violatedIdem` (`e_X A` is spanned modulo `A f A` by 13 110 elements) and
+`mem_span_violatedIdem_of_forall_ne` (the morphisms to `X` from every state outside the cup
+class lie in `A f A`). It is exactness at `P₀` only.
+
+| | `e7_omega7_presentation.tar.xz` |
+| --- | --- |
+| Case | type `E₇`, `ω₇`, over `ℤ`, at the state `W7 V7 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 V7 V6 V5 V4 V2 V3 V4 V5 V6 V7 W7` |
+| Size | 157 636 bytes |
+| SHA-256 | `274dafbb2b6ee2de5aac46f3383fa997be09ada6fc0f84de7502eae33660b24a` |
+| Contents | `E7Omega7Presentation.lean` and the folder `E7Omega7Presentation/`: 4 files, 2.6 MB |
+| `complex.json` | 39 summands: the cup state in degree 0 and 38 states in degree 1, with 38 components (19 KB) |
+| `factorizations.json` | the 36 components that do not start at a violated state, written through violated states: 528 words (69 KB) |
+| `presentation.json` | the tree of the 13 110 states of the cup class, the 27 dots of the cup state as known boundaries, and 38 trees for the crossings that leave the class (2.5 MB); Lean computes the 747 270 rows of the check from them |
+
+The data is written by
+`python3 -I scripts/klrw_presentation.py E 7 7 --out KLRW/Certificate/E7Omega7Presentation`
+in 15 seconds; the script is not trusted.
+
+**Status of the check.** The case file was built on 2026-12-22 with `lakefile.compiled.toml`
+and the Lean code of commit `ba1d833`, on one core, with no `sorry`: 8.5 minutes (511 s) for
+the module and 3.4 GB. The archive was then packed (with two sentences of the docstring of
+the case file changed) and checked from the packed files by `scripts/klrw_check_archive.py`,
+with the Lean code of commit `3a83b11`: accepted in 557 s. The axioms of `cokernelEquiv` are
+`propext`, `Classical.choice`, `Quot.sound` and 5 axioms of `native_decide` (the check of the
+certificate, `checkDegreeZero_cert`, `checkSpanWitness_cert`, `spanWitness_not_violated`,
+`cupObject_toList`); the two other theorems depend on a subset of them.
+
+This check is **not** part of the build. To check it again:
+
+```
+python3 scripts/klrw_check_archive.py data/e7_omega7_presentation.tar.xz
+```
+
+or by hand:
+
+```
+tar -xJf data/e7_omega7_presentation.tar.xz -C KLRW/Certificate
+lake -f lakefile.compiled.toml build KLRW.Certificate.E7Omega7Presentation
+```
+
+The unpacked files are ignored by git. In the default build, where the checks are interpreted,
+the same module would take about 95 minutes (extrapolated from the rows of 100 of the 13 110
+states, 41 s, and from the check of the factorizations, 122 s; not run to the end).
+
 ## Compiled checks
 
 The checks are proved by `native_decide`, which runs the code of the imported modules as it
@@ -720,7 +777,9 @@ For each archive it
 2. builds the case with `lakefile.compiled.toml`: the module `Resolution` of the folder if
    there is one, and the case file otherwise,
 3. has Lean print the axioms of `exists_projectiveResolution` and of
-   `exists_projectiveResolution_baseChange`, and accepts `propext`, `Classical.choice`,
+   `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
+   resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
+   `mem_span_violatedIdem_of_forall_ne`), and accepts `propext`, `Classical.choice`,
    `Quot.sound` and the axioms that `native_decide` adds for declarations of the namespace
    `KLRW.Certificate`; any other axiom fails the check, and so does a `sorry` (`sorryAx`),
 4. removes what it unpacked (`--keep` leaves the files).
@@ -734,8 +793,9 @@ checks every file again, as in the commands of the sections above.
 script: from the Actions tab with a list of archives, every Monday, on pull requests into
 `master` that change `lean-toolchain` or `lake-manifest.json` (those of the workflow
 `Update Mathlib`), and on a push that changes the script or the workflow. Without a list it
-checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families` and
-`sl8_omega1_families`, a few minutes each after about 15 minutes for the C code of Mathlib.
+checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families`,
+`sl8_omega1_families` and (since 2026-12-22) `e7_omega7_presentation`, a few minutes each
+(the last one about 10) after about 15 minutes for the C code of Mathlib.
 GitHub starts the weekly run and offers the button of the Actions tab only for a workflow
 that is on `master`, so until this branch is merged only the push runs it. Its first run, on
 2026-12-21 for commit `b4a9454`, accepted the four archives in 16 minutes in all (11 minutes
@@ -772,6 +832,12 @@ proves these theorems too. `d4_omega3_families` and `sl5_omega2_families` were c
 with this code: accepted, in 198 s (which includes the changed modules of the compiled
 library) and 158 s, and the command left out none of the new statements for either case (it
 would say so in a message). The other archives were not checked again with this code.
+
+**After the change of the script for presentations (2026-12-22).** The script now also knows
+the theorems of a case of `klrw_presentation`. With it, and the Lean code of commit `3a83b11`:
+`e7_omega7_presentation` accepted in 557 s (3 theorems, 5 checks by `native_decide`), and
+`d4_omega1_computed_families` accepted in 71 s (2 theorems, 11 checks), the compiled library
+being built already.
 
 ## Times of the checks
 

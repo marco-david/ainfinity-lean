@@ -9,7 +9,9 @@ a module `Case/Resolution.lean` that imports a case file of the repository). Thi
 2. builds the case, `KLRW.Certificate.Case.Resolution` if the folder has that module and
    `KLRW.Certificate.Case` otherwise, with the compiled Lake file `lakefile.compiled.toml`,
 3. asks Lean for the axioms of `exists_projectiveResolution` and of
-   `exists_projectiveResolution_baseChange` and accepts `propext`, `Classical.choice`,
+   `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
+   resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
+   `mem_span_violatedIdem_of_forall_ne`) and accepts `propext`, `Classical.choice`,
    `Quot.sound` and the axioms that `native_decide` adds for certificate checks, that is
    for declarations of the namespace `KLRW.Certificate`,
 4. removes the files that it unpacked (unless `--keep`).
@@ -37,6 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CERT = os.path.join(ROOT, 'KLRW', 'Certificate')
 STANDARD_AXIOMS = ('propext', 'Classical.choice', 'Quot.sound')
 THEOREMS = ('exists_projectiveResolution', 'exists_projectiveResolution_baseChange')
+PRESENTATION = ('cokernelEquiv', 'exists_sub_mem_span_violatedIdem',
+                'mem_span_violatedIdem_of_forall_ne')
 NAME = re.compile(r'^[A-Z][A-Za-z0-9]*$')
 PRIVATE = re.compile(r'^_private\.[A-Za-z0-9_.]+?\.0\.')
 
@@ -135,8 +139,11 @@ def allowed(axiom):
 
 
 def axioms(module, case, lakefile):
-    """The axioms of the theorems of the case, checked; returns `{theorem: [axioms]}`."""
-    names = ', '.join(f'`KLRW.Certificate.{case}.{t}' for t in THEOREMS)
+    """The axioms of the theorems of the case, checked.
+
+    Returns `{theorem: [axioms]}` and the name of the main theorem of the case: the first of
+    `THEOREMS`, or the first of `PRESENTATION` for a case that has no resolution."""
+    names = ', '.join(f'`KLRW.Certificate.{case}.{t}' for t in THEOREMS + PRESENTATION)
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'Axioms.lean')
         with open(path, 'w', encoding='utf8') as file:
@@ -150,13 +157,15 @@ def axioms(module, case, lakefile):
         words = line.split()
         if words[:1] == ['AXIOMS']:
             found[words[1].split('.')[-1]] = words[2:]
-    if THEOREMS[0] not in found:
-        raise CheckError(f'{case}.{THEOREMS[0]} is missing:\n{result.stdout}')
+    main = next((t for t in (THEOREMS[0], PRESENTATION[0]) if t in found), None)
+    if main is None:
+        raise CheckError(f'{case}.{THEOREMS[0]} and {case}.{PRESENTATION[0]} are missing:\n'
+                         f'{result.stdout}')
     for theorem, used in found.items():
         bad = [a for a in used if not allowed(a)]
         if bad:
             raise CheckError(f'{case}.{theorem} depends on {bad}')
-    return found
+    return found, main
 
 
 def check(path, args):
@@ -171,13 +180,13 @@ def check(path, args):
         if not has_resolution and not os.path.exists(os.path.join(CERT, case + '.lean')):
             raise CheckError(f'KLRW/Certificate/{case}.lean is neither in the archive nor here')
         build(module, args.lakefile)
-        found = axioms(module, case, args.lakefile)
+        found, main = axioms(module, case, args.lakefile)
     finally:
         if not args.keep:
             remove(created, case)
-    native = sum(1 for a in found[THEOREMS[0]] if a not in STANDARD_AXIOMS)
-    return (f'{os.path.basename(path)}: accepted, {module}, {len(found)} theorems, '
-            f'{native} checks by native_decide, {time.time() - start:.0f} s')
+    native = sum(1 for a in found[main] if a not in STANDARD_AXIOMS)
+    return (f'{os.path.basename(path)}: accepted, {module}, {len(found)} theorems '
+            f'({main}), {native} checks by native_decide, {time.time() - start:.0f} s')
 
 
 def main():

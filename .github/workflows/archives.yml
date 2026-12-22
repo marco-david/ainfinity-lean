@@ -15,8 +15,9 @@ name: Archived cases
 #
 # The first step after the Mathlib cache compiles the C code of Mathlib and of this project
 # (about 15 minutes on 4 cores). The default list holds the archives of family witnesses that
-# take a few minutes each; the large ones (`sl6_omega2_families`, `d5_omega1_families`: hours)
-# are for a machine of your own.
+# take a few minutes each and the presentation of the cup module of `E₇` (about 10 minutes);
+# the large ones (`sl6_omega2_families`, `d5_omega1_families`: hours) are for a machine of
+# your own.
 
 on:
   workflow_dispatch:
@@ -57,6 +58,7 @@ jobs:
       DEFAULT_ARCHIVES: >-
         d4_omega3_families d4_omega1_computed_families
         sl5_omega2_families sl8_omega1_families
+        e7_omega7_presentation
 
     steps:
       - uses: actions/checkout@v5

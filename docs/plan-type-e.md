@@ -71,10 +71,10 @@ minutes).
 10. **Added 2026-12-22: the first step of the resolution is proved in Lean for `E₆ ω₁`** (§7):
     the presentation `P₁ → A e_X → L → 0` of the cup module, with 22 generators of `P₁`, by a
     method that lists only the 78 states at which `L` is not zero. It is in the build
-    (`KLRW/Certificate/E6Omega1Presentation.lean`, about 10 seconds). The data for `E₇ ω₇`
-    (13 110 states, 38 generators) is computed and its check was started; §7.4 has the state.
-    This is exactness at `P₀` only, and it changes none of the estimates above for the whole
-    resolution.
+    (`KLRW/Certificate/E6Omega1Presentation.lean`, about 10 seconds). The same is proved for
+    `E₇ ω₇` (13 110 states, 38 generators; 8.5 minutes with compiled modules), outside the
+    build, stored as `data/e7_omega7_presentation.tar.xz` (§7.4). This is exactness at `P₀`
+    only, and it changes none of the estimates above for the whole resolution.
 
 One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
 (both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
@@ -734,7 +734,7 @@ formalized.
 | `D₅ ω₅` | 12 | 12 | 14 | 276 | 24 | 0.1 s | — | not run in Lean |
 | `E₆ ω₁` | 18 | 78 | 22 | 2 730 | 72 | 0.4 s | 27 KB in three files | 3.4 s for the two checks, 12 s for the module, in the default build (interpreted) |
 | `E₆ ω₆` | 18 | 78 | 22 | 2 730 | 72 | 0.4 s | — | not run in Lean |
-| `E₇ ω₇` | 29 | 13 110 | 38 | 747 270 | 528 | 15 s | 2.6 MB | §7.4 |
+| `E₇ ω₇` | 29 | 13 110 | 38 | 747 270 | 528 | 15 s | 2.6 MB (158 KB packed) | 8.5 minutes, compiled, one core, 3.4 GB; outside the build (§7.4) |
 
 (All counted or measured on 2026-12-22, on this machine. The script verifies every identity
 with the reference normalizer before it writes; for `E₇` it verified the rows of every 500th
@@ -750,16 +750,27 @@ states, 38 generators of `P₁`, 528 words through violated states for (1) (the 
 letters), and 747 270 rows, of which 235 980 are crossings that leave the cup class
 (counted). The certificate is 2.6 MB, because it stores trees of states and not rows.
 
-Measured in Lean on 2026-12-22, interpreted, one core: the check of the complex 1 s; (1),
-`checkDegreeZero`, 122 s; building the witness 8 s; the rows of 100 of the 13 110 states 41 s,
-that is 7 ms per row and about 90 minutes for all rows (extrapolated from these 100 states).
-The complete check was running when this was written; its result is recorded below when it is
-known. Nothing about `E₇` is in the build.
+**Lean accepted the complete check on 2026-12-22**, with compiled modules
+(`lakefile.compiled.toml`), on one core: 8.5 minutes (511 s) for the case file, 3.4 GB. So the
+three statements of §7.1 hold for `E₇ ω₇` as well, with 38 generators of `P₁` and 13 110
+spanning elements: the cokernel of `∂ : P₁ → A e_X` is the cup module, `e_X A` is spanned
+modulo `A f A` by 13 110 elements, and the morphisms to `X` from every other of the
+1.2 × 10²¹ states lie in `A f A`. The case is not in the build of the project; it is stored
+with its data as `data/e7_omega7_presentation.tar.xz` (158 KB; `data/README.md` has the
+command), and it is in the list of the workflow "Archived cases", which checks the stored
+cases again with the code as it is then.
+
+Interpreted, as in the default build, the same check would take about 95 minutes
+(extrapolated; measured on one core: the check of the complex 1 s, `checkDegreeZero` 122 s,
+building the witness 8 s, and the rows of 100 of the 13 110 states 41 s, that is 7 ms per row).
+The compiled check is 0.6 ms per row.
 
 ### 7.5 What this opens, and what it does not
 
-* The same command works for every minuscule cup state (`klrw_presentation`, `docs/commands.md`);
-  `E₆ ω₆` is the mirror image of `E₆ ω₁` and was not added as a second module.
+* The same command works for every minuscule cup state (`klrw_presentation`,
+  `docs/commands.md`); `E₆ ω₆` is the mirror image of `E₆ ω₁` and was not added as a second
+  module. With `E₆ ω₁` and `E₇ ω₇` the statement holds for a minuscule weight of every
+  exceptional type that has one.
 * *Higher steps.* The argument is special to degree 0, where the target `e_X A / (boundaries)`
   is spanned by few elements. For exactness at `P₁` one would need generators of `ker ∂` and a
   spanning set of `P₁` modulo boundaries, which is no longer supported on few states. I see no

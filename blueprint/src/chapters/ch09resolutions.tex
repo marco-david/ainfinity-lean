@@ -1334,6 +1334,12 @@ The checks are compiled evaluations (\texttt{native\_decide}) of $2730$ rows; th
 at $P_0$ only, and it is not proved that the $78$ spanning elements are linearly independent
 modulo $A f A$.
 
+The same holds for $E_7$ with $\omega_7$, the minuscule weight of $E_7$: the algebra has $29$
+strands, the heap of the cup state has $38$ covering pairs, the cup class has $13110$ states,
+and the check has $747270$ rows. Lean accepted it with compiled modules in $8.5$ minutes. This
+case is not part of the build; its case file is stored with its data
+(\texttt{data/e7\_omega7\_presentation.tar.xz}, see \texttt{data/README.md}).
+
 \section{Larger cases, outside the build}
 
 The number of states grows quickly with the number of strands: the next cases,

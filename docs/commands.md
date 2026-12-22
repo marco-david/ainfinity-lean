@@ -366,7 +366,10 @@ module that uses it needs `meta import KLRW.Certificate.PresentationCommand`.
     class lies in `A f A`.
 
 The example is `KLRW/Certificate/E6Omega1Presentation.lean` (`E₆`, `ω₁`: 18 strands, 78 states
-in the cup class, 22 summands of degree `1`; about 10 seconds).
+in the cup class, 22 summands of degree `1`; about 10 seconds). The case `E₇`, `ω₇` (29
+strands, 13 110 states in the cup class, 38 summands of degree `1`) takes 8.5 minutes with
+compiled modules; it is not in the build, and its case file is stored with the data as
+`data/e7_omega7_presentation.tar.xz` (`data/README.md`).
 
 ## 4. The data folder
 

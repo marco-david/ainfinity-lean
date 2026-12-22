@@ -241,6 +241,9 @@ status:
     A e_X / A f A e_X (`RawCertificate.cokernelEquiv`). Checked for E₆ with ω₁ (18 strands,
     22 summands in degree 1, 78 states in the cup class;
     `KLRW/Certificate/E6Omega1Presentation.lean`, data from `scripts/klrw_presentation.py`).
+    The same for E₇ with ω₇ (29 strands, 38 summands in degree 1, 13 110 states in the cup
+    class) was checked with compiled modules outside the build, and is stored as
+    `data/e7_omega7_presentation.tar.xz`.
     This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
