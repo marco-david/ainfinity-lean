@@ -1200,6 +1200,139 @@ positive degrees (the Lean grading is the $q$-grading, in which they have degree
 gauge transformation above depends on $N$); the same for the complex of the cup state, which
 is built from the stable envelopes by cones; and rigidity for all minuscule cases at once.
 
+\section{A presentation of the cup module without a list of states}
+
+The theorems above need a witness of exactness for every state of the algebra, or for every
+family of states. In type $E$ this is out of reach: for $E_6$ with $\omega_1$ the algebra has
+$18$ strands and about $4.6 \cdot 10^{11}$ states. Exactness at $P_0$ alone, the presentation
+$P_1 \to P_0 \to L \to 0$ of the cup module $L = A e_X / A f A e_X$, has a proof whose data
+grows with the number of states at which $L$ is not zero, and with nothing else.
+
+\begin{lemma}[Stability under the generators]
+\lean{KLRW.mul_mem_of_forall_mul_wordMorph_mem}
+\label{KLRW.mul_mem_of_forall_mul_wordMorph_mem}
+\leanok
+\uses{KLRW.wordMorph}
+Let $K$ be a $k$-submodule of the KLRW algebra $A$ with $K e_M \subseteq K$ for every state
+$M$ and $K s \subseteq K$ for every dot or crossing $s$. Then $K$ is a right ideal.
+\end{lemma}
+
+\begin{proof}
+\leanok
+The words in the dots and crossings span $A$, and a word is a product of generators.
+\end{proof}
+
+\begin{definition}[Spanning witness]
+\lean{KLRW.Certificate.RawSpanWitness, KLRW.Certificate.checkSpanWitness,
+  KLRW.Certificate.RawCertificate.boundarySpan}
+\label{KLRW.Certificate.checkSpanWitness}
+\leanok
+Let a certificate have its first summand at the state $X$, and let $d_a \colon Z_a \to X$ be
+the components of its differential from the summands of degree $1$. A \emph{boundary} is a sum
+of composites $h \mathbin{;} d_a$. A \emph{spanning witness} consists of
+\begin{itemize}
+\item morphisms $\varphi_j \colon Y_j \to X$, the first of them the identity of $X$;
+\item \emph{known boundaries} $b_i$, each with an expression as a sum of composites
+$h \mathbin{;} d_a$;
+\item for every $j$ and every dot or crossing $s$ that ends at $Y_j$, a \emph{row}: an
+expression
+\[ s \mathbin{;} \varphi_j = \sum c\,\varphi_{j'} + \sum h \mathbin{;} d_a
+  + \sum h \mathbin{;} b_i . \]
+\end{itemize}
+The check \texttt{checkSpanWitness} straightens the two sides of every row and of every known
+boundary. The rows are a function of $j$ and $s$, so that a witness may store them or compute
+them.
+\end{definition}
+
+\begin{theorem}[The spanning morphisms span modulo the boundaries]
+\lean{KLRW.Certificate.idemMorph_mul_mem_span_sup_boundarySpan_of_checkSpanWitness,
+  KLRW.Certificate.idemMorph_mul_mem_span_sup_of_checkSpanWitness,
+  KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness,
+  KLRW.Certificate.mem_span_violatedIdem_of_checkSpanWitness}
+\label{KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}
+\leanok
+\uses{KLRW.mul_mem_of_forall_mul_wordMorph_mem, KLRW.Certificate.checkSpanWitness,
+  KLRW.Certificate.checkDegreeZero}
+If a spanning witness passes the check, every morphism into $X$ is a combination of the
+$\varphi_j$ plus a boundary. So for a state $Z$ that is none of the $Y_j$, every morphism from
+$Z$ to $X$ is a boundary: the complex of morphisms from $Z$ is exact in degree $0$. If the
+certificate also passes \texttt{checkDegreeZero}, then $e_X A$ is spanned by the $\varphi_j$
+modulo $A f A$, and the morphisms from such a $Z$ to $X$ lie in $A f A$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $K$ be the span of the $\varphi_j$ and of the boundaries. It contains $e_X = \varphi_0$.
+The boundaries form a right ideal. For $\varphi_j$ and a generator $s$ the product
+$\varphi_j s$ is zero unless $s$ ends at $Y_j$, and then it is the row of $j$ and $s$, an
+element of $K$. By Lemma~\ref{KLRW.mul_mem_of_forall_mul_wordMorph_mem}, $K$ is a right
+ideal, so it contains $e_X A$. A morphism from $Z$ to $X$ is $x = x e_Z$, and
+$\varphi_j e_Z = 0$ if $Z \ne Y_j$.
+\end{proof}
+
+\begin{theorem}[A presentation of the cup module]
+\lean{KLRW.Certificate.RawCertificate.cokernelEquiv,
+  KLRW.Certificate.RawCertificate.cokernelEquivAt}
+\label{KLRW.Certificate.RawCertificate.cokernelEquiv}
+\leanok
+\uses{KLRW.leftProjectiveResolutionOfViolated,
+  KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}
+Let a certificate pass the check of Chapter~7, \texttt{checkDegreeZero} and the check of a
+spanning witness whose states $Y_j$ are not violated. Then the cokernel of the first
+differential $\partial \colon P_1 \to P_0 = A e_X$ of its complex of projective left modules
+is $A e_X / A f A e_X$. Nothing is assumed about the higher degrees: the certificate may
+consist of the summands of degree $0$ and $1$ only.
+\end{theorem}
+
+\begin{proof}
+\leanok
+This is the statement about the cokernel in
+Theorem~\ref{KLRW.leftProjectiveResolutionOfViolated}, whose hypothesis on the violated states
+is the exactness in degree $0$ of
+Theorem~\ref{KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}.
+\end{proof}
+
+\paragraph{The witness of a cup state.} The script \texttt{scripts/klrw\_presentation.py}
+computes a certificate with summands of degree $0$ and $1$ and a spanning witness for the cup
+state $X$ of a minuscule weight. Call a crossing \emph{free} if it is a crossing of two black
+strands whose labels are distinct and not adjacent: it is an isomorphism. The \emph{cup class}
+is the set of states reached from $X$ by free crossings; the $\varphi_j$ are the words of free
+crossings from its states to $X$. The strands of $X$ form a heap, the poset generated by the
+pairs of strands with labels that do not commute, and the cup class is the set of its linear
+extensions. For every covering pair of the heap there is a state of the class in which the
+two strands are neighbours, and the component $d_a$ of the pair is their crossing followed by
+the isomorphism to $X$. The rows follow a pattern, so the witness stores only trees of states
+(\texttt{KLRW/Certificate/CupSpanTrees.lean}) and Lean computes the rows: a dot slides
+through $\varphi_j$ to a dot of $X$, which is a known boundary; a free crossing gives another
+$\varphi_{j'}$; any other crossing at a state of the class is the crossing of a covering
+pair, and equals a word of free crossings followed by $d_a$. That the $d_a$ lie in $A f A$ is
+shown by words through violated states, which the script finds by the induction that is usual
+for cyclotomic quotients (a strand whose root pairs to $0$ with the weight on its left can be
+moved to the red strand by the braid relation and the relations of the nilHecke algebra).
+Nothing of this is proved in Lean; the data is checked.
+
+\begin{proposition}[The cup module of $E_6$ with $\omega_1$]
+\lean{KLRW.Certificate.E6Omega1Presentation.cokernelEquiv,
+  KLRW.Certificate.E6Omega1Presentation.exists_sub_mem_span_violatedIdem,
+  KLRW.Certificate.E6Omega1Presentation.mem_span_violatedIdem_of_forall_ne}
+\label{KLRW.Certificate.E6Omega1Presentation.cokernelEquiv}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.cokernelEquiv}
+Let $A$ be the KLRW algebra of type $E_6$ over $\mathbb{Z}$ with all parameters equal to $1$,
+black strands $2\alpha_1 + 2\alpha_2 + 3\alpha_3 + 4\alpha_4 + 3\alpha_5 + 2\alpha_6$ and red
+strands $\omega_1$, $\omega_6$, and let $X$ be the cup state ($18$ strands). There are $22$
+words of crossings $d_a \colon Z_a \to X$, one for each covering pair of the heap of $X$, such
+that the cokernel of $\bigoplus_a A e_{Z_a} \to A e_X$ is the cup module
+$A e_X / A f A e_X$. Modulo $A f A$, the module $e_X A$ is spanned over $\mathbb{Z}$ by the
+$78$ isomorphisms from the states of the cup class, and the morphisms to $X$ from every other
+state lie in $A f A$.
+\end{proposition}
+
+The checks are compiled evaluations (\texttt{native\_decide}) of $2730$ rows; the command
+\texttt{klrw\_presentation} states the theorems of a case. This is exactness of the resolution
+at $P_0$ only, and it is not proved that the $78$ spanning elements are linearly independent
+modulo $A f A$.
+
 \section{Larger cases, outside the build}
 
 The number of states grows quickly with the number of strands: the next cases,

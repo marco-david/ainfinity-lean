@@ -233,6 +233,15 @@ status:
     `scripts/klrw_rigidity.py`). Not formalized there: that a corrected differential exists,
     an exact conjugation (it needs a grading in which the parameters have positive degrees),
     and the cones that build the complex of the cup state from the stable envelopes.
+    A presentation of the cup module without a list of states
+    (`KLRW/Certificate/CupSpan.lean`, `CupSpanTrees.lean`, the command `klrw_presentation`):
+    if the isomorphisms from the states of the cup class span the morphisms into the cup
+    state modulo the components of the first differential, which a finite check on trees of
+    states shows (`checkSpanWitness`), then the cokernel of the first differential is
+    A e_X / A f A e_X (`RawCertificate.cokernelEquiv`). Checked for E₆ with ω₁ (18 strands,
+    22 summands in degree 1, 78 states in the cup class;
+    `KLRW/Certificate/E6Omega1Presentation.lean`, data from `scripts/klrw_presentation.py`).
+    This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
     parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
@@ -270,7 +279,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed and KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes and KLRW.Certificate.E6Omega1Presentation)"
 
 automation:
   methods:
@@ -858,6 +867,23 @@ alignment:
         `KLRW.Certificate.Sl2Omega1Envelopes` and `KLRW.Certificate.Sl3Omega1Envelopes`.
         The complexes and the witnesses of rigidity are computed by
         `scripts/klrw_rigidity.py` and checked by compiled evaluation (`native_decide`).
+    - source: "Blueprint, Theorem (A presentation of the cup module)"
+      lean: "KLRW.Certificate.RawCertificate.cokernelEquiv"
+      module: "KLRW.Certificate.CupSpan"
+      status: "proved"
+      note: >-
+        From a spanning witness (`checkSpanWitness`) and `checkDegreeZero`: the cokernel of
+        the first differential of the complex of a certificate is A e_X / A f A e_X. No
+        witness of exactness at the states is used. Exactness at P_0 only.
+    - source: "Blueprint, Proposition (The cup module of E_6 with ω_1)"
+      lean: "KLRW.Certificate.E6Omega1Presentation.cokernelEquiv"
+      module: "KLRW.Certificate.E6Omega1Presentation"
+      status: "proved"
+      note: >-
+        Also `exists_sub_mem_span_violatedIdem` (78 spanning elements modulo A f A) and
+        `mem_span_violatedIdem_of_forall_ne`. The data is computed by
+        `scripts/klrw_presentation.py` and checked by compiled evaluation (`native_decide`).
+        Not proved: that the 78 elements are independent, and anything about ker ∂.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

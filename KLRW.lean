@@ -23,11 +23,14 @@ import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.Command
+import KLRW.Certificate.CupSpan
+import KLRW.Certificate.CupSpanTrees
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.Deformation
 import KLRW.Certificate.Display
 import KLRW.Certificate.DynkinAcyclic
+import KLRW.Certificate.E6Omega1Presentation
 import KLRW.Certificate.Export
 import KLRW.Certificate.Family
 import KLRW.Certificate.FamilyBlocks
@@ -47,6 +50,7 @@ import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.Minimal
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Parallel
+import KLRW.Certificate.PresentationCommand
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.ResolutionRescaling

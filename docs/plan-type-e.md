@@ -68,6 +68,14 @@ minutes).
    two or three steps of the resolution). In parallel, a structural pilot on `sl_n ω₁` for all
    `n`, whose proof is written in the reference notes.
 
+10. **Added 2026-12-22: the first step of the resolution is proved in Lean for `E₆ ω₁`** (§7):
+    the presentation `P₁ → A e_X → L → 0` of the cup module, with 22 generators of `P₁`, by a
+    method that lists only the 78 states at which `L` is not zero. It is in the build
+    (`KLRW/Certificate/E6Omega1Presentation.lean`, about 10 seconds). The data for `E₇ ω₇`
+    (13 110 states, 38 generators) is computed and its check was started; §7.4 has the state.
+    This is exactness at `P₀` only, and it changes none of the estimates above for the whole
+    resolution.
+
 One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
 (both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
 proof for one transports to the other (§5.3 (d)). `E₇` has one (`ω₇`, 56-dimensional), `E₈`
@@ -654,6 +662,108 @@ the minimal resolution of `E₆` (and of `E₇`); whether the stored complexes o
 `D₅ ω₅` pass the Lean checks at parameters 1 and whether their families have integral
 homotopies; whether two-block rows cost the same; the family version of the comparison; and the
 reference project's own estimates, which are its authors' extrapolations.
+
+## 7. A first result: the presentation of the cup module (2026-12-22)
+
+*Written by me on 2026-12-22, after your "Try to make progress on type E". Unlike the sections
+above it reports code that is in the repository and checks that were run; each number is
+measured or counted as marked.*
+
+### 7.1 The statement
+
+For `E₆ ω₁`, over `ℤ` with all parameters 1, with the cup state `X` of §2.1 and the violated
+idempotent `f`, Lean now proves (`KLRW/Certificate/E6Omega1Presentation.lean`):
+
+* `cokernelEquiv`: the cokernel of `∂ : P₁ → P₀ = A e_X` is the cup module
+  `L = A e_X / A f A e_X`, where `P₁` is a sum of 22 modules `A e_Z` and the 22 components of
+  `∂` are explicit words of crossings;
+* `exists_sub_mem_span_violatedIdem`: `e_X A` is spanned over `ℤ`, modulo `A f A`, by 78
+  elements, the isomorphisms to `X` from the 78 states of the cup class (§5.4 (c));
+* `mem_span_violatedIdem_of_forall_ne`: every morphism to `X` from one of the other
+  4.6 × 10¹¹ states lies in `A f A`.
+
+This is stage E7 of §6.1 cut down to its first step ("the first step of the resolution is
+exact"), by a route that §6.1 did not have. It is **not** a resolution: nothing is said about
+`ker ∂`. It is also not proved that the 78 elements are linearly independent modulo `A f A`
+(that `L` is free of rank 78), nor that 22 is the least number of generators.
+
+### 7.2 Why no list of states is needed
+
+The general theorem needs, for exactness at `P₀`: (1) the components of `∂` lie in `A f A`,
+and (2) for every violated state `Z`, every morphism `Z → X` is a sum of composites
+`h ≫ d_a`. Until now (2) came from a witness at every state. The new argument
+(`KLRW/Certificate/CupSpan.lean`, 680 lines, no `native_decide`, standard axioms only):
+
+* Let `φ_Y : Y → X` be the isomorphisms from the states `Y` of the cup class, and let `K` be
+  the span of the `φ_Y` and of all sums of composites `h ≫ d_a`. If, for every `Y` and every
+  dot or crossing `s` that ends at `Y`, the composite `s ≫ φ_Y` is again in `K`, then `K` is
+  a right ideal that contains `e_X`, so it is all of `e_X A`. This uses the theorem that the
+  words span the algebra (`span_wordMorph_eq_top`).
+* A morphism from a state `Z` outside the class is `x e_Z`, and `φ_Y e_Z = 0`. So it is a sum
+  of composites `h ≫ d_a`: this is (2), for *all* states outside the class at once.
+
+The finite data is one row for each pair (state of the class, generator of the algebra):
+2 730 rows for `E₆` (counted: 78 × 35), each a straightening of words of at most 12 letters
+at 18 strands (counted). The rows follow a pattern (a dot slides to `X`; a crossing of commuting
+strands stays in the class; any other crossing is the crossing of a covering pair of the
+heap), so the certificate stores only trees of states and Lean computes the rows
+(`KLRW/Certificate/CupSpanTrees.lean`): 12 KB for `E₆` (measured).
+
+For (1), the script writes each of the 22 components as a combination of words through
+violated states. It finds them by the induction that is usual for cyclotomic quotients: after
+the crossing, the upper strand of a covering pair has pairing 0 with the weight on its left,
+and a strand with pairing ≤ 0 is moved to the red strand by commuting crossings, the braid
+relation `ψ_aψ_bψ_a − ψ_bψ_aψ_b = ± e` and the nilHecke relations. The same is done from the
+right, and the shorter result is kept: 72 words in all for `E₆` (counted), the longest of 24
+letters. Lean checks these with the existing `checkDegreeZero`; the induction itself is not
+formalized.
+
+### 7.3 Measurements
+
+| Case | strands | states of the cup class | generators of `P₁` | rows | words for (1) | script | certificate | Lean check |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `sl₆ ω₃` | 11 | 42 | 14 | 882 | 20 | 0.1 s | — | not run in Lean |
+| `D₅ ω₅` | 12 | 12 | 14 | 276 | 24 | 0.1 s | — | not run in Lean |
+| `E₆ ω₁` | 18 | 78 | 22 | 2 730 | 72 | 0.4 s | 27 KB in three files | 3.4 s for the two checks, 12 s for the module, in the default build (interpreted) |
+| `E₆ ω₆` | 18 | 78 | 22 | 2 730 | 72 | 0.4 s | — | not run in Lean |
+| `E₇ ω₇` | 29 | 13 110 | 38 | 747 270 | 528 | 15 s | 2.6 MB | §7.4 |
+
+(All counted or measured on 2026-12-22, on this machine. The script verifies every identity
+with the reference normalizer before it writes; for `E₇` it verified the rows of every 500th
+state only, 1 539 rows.) The cost of a row at 18 strands is about 0.9 ms interpreted
+(measured: 2.4 s for 2 730 rows), which answers the question of stage E6 of §6.1 for this
+kind of row: straightening words of crossings of commuting strands does not grow by a factor
+2 per strand. It says nothing about the rows of family witnesses, which are of another kind.
+
+### 7.4 `E₇ ω₇`
+
+The same script computes the data for `E₇ ω₇` in 15 s (measured): a cup class of 13 110
+states, 38 generators of `P₁`, 528 words through violated states for (1) (the longest of 42
+letters), and 747 270 rows, of which 235 980 are crossings that leave the cup class
+(counted). The certificate is 2.6 MB, because it stores trees of states and not rows.
+
+Measured in Lean on 2026-12-22, interpreted, one core: the check of the complex 1 s; (1),
+`checkDegreeZero`, 122 s; building the witness 8 s; the rows of 100 of the 13 110 states 41 s,
+that is 7 ms per row and about 90 minutes for all rows (extrapolated from these 100 states).
+The complete check was running when this was written; its result is recorded below when it is
+known. Nothing about `E₇` is in the build.
+
+### 7.5 What this opens, and what it does not
+
+* The same command works for every minuscule cup state (`klrw_presentation`, `docs/commands.md`);
+  `E₆ ω₆` is the mirror image of `E₆ ω₁` and was not added as a second module.
+* *Higher steps.* The argument is special to degree 0, where the target `e_X A / (boundaries)`
+  is spanned by few elements. For exactness at `P₁` one would need generators of `ker ∂` and a
+  spanning set of `P₁` modulo boundaries, which is no longer supported on few states. I see no
+  cheap extension; §5 still describes the cost of the whole resolution.
+* *A structural proof.* The pattern of the rows and the induction for (1) are uniform in the
+  type. A proof in Lean for all minuscule weights at once ("the cup module is presented by
+  the covering pairs of its heap") looks feasible, of size L: it needs the heap of a fully
+  commutative element and the cyclotomic induction as theorems. It would replace the
+  certificates of this section, and it is the first structural statement of §5.3 that I
+  would now try.
+* *Freeness.* That `L` has rank 78 would follow from a non-zero module on which `A f A` acts
+  by zero, for instance from the polynomial representation; not attempted.
 
 ## Appendix: the scripts of this study
 
