@@ -259,8 +259,10 @@ status:
     (`IsMinuscule.farMorphBasis`, `KLRW/Minuscule/Rank.lean`; independence holds for all
     parameters, by the homogeneous representation of `KLRW/Minuscule/HomogeneousRep.lean`,
     on which A f A acts by zero), so this module is free of rank the number of states of the
-    far class: 78 for E₆ with ω₁ and 13 110 for E₇ with ω₇ (counted by the kernel). Not
-    proved: that the cup state of every minuscule weight is a minuscule state.
+    far class: 78 for E₆ with ω₁ and 13 110 for E₇ with ω₇ (counted by the kernel). Not in
+    this build: that the cup state of every minuscule weight is a minuscule state (proved
+    against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
+    enters the build when that branch is in master).
     This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
@@ -940,7 +942,8 @@ alignment:
         `card_range_pair_cupObject` (22 and 38 covering pairs), by evaluation in the kernel.
         The two theorems `finrank_span_mk_idemMorph_cupObject`: the cup modules are free of
         rank 78 and 13 110, for unit parameters over a nontrivial commutative ring.
-        That the cup state of every minuscule weight is minuscule is not proved.
+        That the cup state of every minuscule weight is minuscule is not in this build
+        (`docs/pending/CupObject.lean`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

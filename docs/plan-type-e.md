@@ -870,9 +870,9 @@ unit parameters. Compared with §7:
 
 ### 8.4 What is not proved
 
-* That the cup state of *every* minuscule weight is a minuscule state. This is a statement
-  about root systems (all weights of a minuscule representation are extremal); here it is
-  checked for each state by evaluation, which takes no time.
+* In this build: that the cup state of *every* minuscule weight is a minuscule state; here it
+  is checked for each state by evaluation, which takes no time. The general statement is
+  proved against the definitions of the branch `L_lambda` and waits for that branch (§8.6).
 * That the number of relations is minimal. (The independence of the spanning isomorphisms,
   which this list named until 2026-12-22, is now proved: §8.5.)
 * Anything about `ker ∂`: this is still exactness at `P₀` only.
@@ -923,6 +923,46 @@ counts the far classes with `KLRW.KLRWObject.card_isFarReachable`
 
 over every nontrivial commutative ring and for all unit parameters, with the three standard
 axioms only. These are the numbers of states that the scripts of §7 listed.
+
+### 8.6 Cup objects are minuscule states (2026-12-22; waits for the branch `L_lambda`)
+
+*After your question "Can you also prove that every cup state is minuscule?" and your answer
+"Wait for master".*
+
+Mathlib has nothing on minuscule weights. The team's branch `L_lambda` defines minuscule
+weights (`KLRW.IsMinuscule`: every weight of the Weyl orbit has labels in `{-1, 0, 1}`),
+complete minuscule words, and cup objects (`KLRW.IsCupObject` in `KLRW/CupModule.lean`: not
+violated, and the black word is a complete minuscule word for `λ`). The statement belongs to
+these definitions, so it is proved against them, on a merge of `L_lambda` (commit `be739d3`)
+into this branch (commit `0a9a4b2`) that is **not pushed**. For a structure `P` with two red
+strands:
+
+* `KLRW.KLRWObject.isMinuscule_iff_isMinusculeWord`: a state is minuscule (§8.1) if and only
+  if it is not violated and its black word is a minuscule word for the first red label;
+* `KLRW.IsCupObject.isMinuscule`: every cup object of the first red label is a minuscule
+  state;
+* `KLRW.IsCupObject.weight_eq_zero`: if `λ` is a minuscule weight, the Cartan matrix is
+  nondegenerate and the red strands are `λ` and `λ*`, the structure of a cup object has weight
+  zero;
+* `KLRW.isCupObject_iff_isMinuscule`: in a structure of weight zero, the cup objects are
+  exactly the minuscule states.
+
+So §8.1 and §8.5 hold for every cup object of every minuscule weight. The file is
+`docs/pending/CupObject.lean` (237 lines, no `sorry`, the three standard axioms). It is not in
+the build of this branch, because it imports `KLRW.CupModule`. When `L_lambda` is in master:
+merge master, move the file to `KLRW/Minuscule/CupObject.lean`, add it to `KLRW.lean`, build.
+
+What the trial merge showed: only `KLRW.lean` and `formalization.yaml` conflict; the whole
+project builds; the only new warnings are the 13 open proofs of the team's sketch files (9 in
+`KLRW/CupModule.lean`, 4 in `KLRW/CupFunctor.lean`). From their statements, most of the 9 in
+`CupModule.lean` should follow from §8.5 (the cup objects are one far class, the part of the
+cup module at a cup object has rank one and at any other object is zero); this is not
+attempted. Their statements assume that the `u_i` are units; the spanning step of §8.5 also
+needs the `r_i` and `t_{ij}`.
+
+Not proved on either branch: that a given weight, such as `ω₁` of `E₆`, is minuscule in the
+sense of `KLRW.IsMinuscule` (the definition quantifies over the Weyl orbit). The two cases of
+type `E` do not need it: their states are checked directly (§8.3).
 
 ## Appendix: the scripts of this study
 
