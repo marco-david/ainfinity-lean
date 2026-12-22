@@ -1069,9 +1069,136 @@ passes the checks; for $\mathfrak{sl}_4$ and $\omega_2$ the complex exported by
 \texttt{klrw\_project} and the complex computed in this project have $432$ and $435$ components
 and both pass. The statement is over a ring in which the parameters are units. That two
 solutions of $\partial^2 = 0$ with the same leading term are conjugate over the polynomial
-ring of the parameters, without assuming that both are resolutions, is a different statement
-(the vanishing of a first cohomology group of the complex of endomorphisms at parameters $0$);
-it is not formalized.
+ring of the parameters, without assuming that both are resolutions, is a different statement.
+It is the subject of the rest of this section.
+
+\subsection{Uniqueness of a corrected differential}
+
+The reference implementation \texttt{klrw\_project} does not correct the differential of the
+complex of the cup state directly. It corrects the differentials of the \emph{stable
+envelopes}, complexes whose leading differential $d_0$ squares to zero when all parameters
+are $0$, order by order in the parameters, and builds the complex of the cup state from them
+by cones. The statements below say that the first step has, to every order, only one result
+up to a change of basis.
+
+\begin{lemma}[Gauge equivalence, order by order]
+\lean{TwoSidedIdeal.exists_mul_one_add_sub_mem}
+\label{TwoSidedIdeal.exists_mul_one_add_sub_mem}
+\leanok
+Let $E$ be a ring with two-sided ideals $F_0 \supseteq F_1 \supseteq \dots$ such that
+$F_j F_k \subseteq F_{j+k}$, and let $E_0$, $E_1$ be additive subgroups with
+$E_0 E_0 \subseteq E_0$ and $E_0 E_1, E_1 E_0 \subseteq E_1$. Let $d, d' \in E_1$ with
+$d^2 = d'^2 = 0$ and $d' - d \in F_1$. Suppose that for $1 \le k < N$ every
+$x \in E_1 \cap F_k$ with $dx + xd \in F_{k+1}$ is of the form $cd - dc$ modulo $F_{k+1}$ for
+some $c \in E_0 \cap F_k$. Then there is $h \in E_0 \cap F_1$ with
+$d'(1 + h) - (1 + h)d \in F_N$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+By induction on $N$. The error $y = d'(1 + h) - (1 + h)d$ of a gauge transformation satisfies
+$dy + yd = (d - d')y$, which lies in $F_{N+1}$ if $y \in F_N$. So $y \equiv cd - dc$ modulo
+$F_{N+1}$, and $h + c + hc$ has an error in $F_{N+1}$.
+\end{proof}
+
+\begin{definition}[Graded endomorphisms, rigidity]
+\lean{KLRW.gradedEnd, KLRW.IsRigid}
+\label{KLRW.IsRigid}
+\leanok
+Let $A$ be a graded ring, and let $P = \bigoplus_a A g_a$ for idempotents $g_a$ of degree $0$,
+with the summand $a$ in homological degree $\deg a$ and generated in degree $s_a$. The graded
+endomorphisms of $P$ of homological degree $-k$ are the matrices $x$ over $A$ with
+$x_{ba} \in g_b A g_a$ homogeneous of degree $s_a - s_b$, and $x_{ba} = 0$ unless
+$\deg a = \deg b + k$. For a matrix $D$, the summands are \emph{rigid} if every graded
+endomorphism $x$ of homological degree $-1$ with $Dx + xD = 0$ is of the form $Dh - hD$ for a
+graded endomorphism $h$ of homological degree $0$.
+\end{definition}
+
+\begin{theorem}[Uniqueness to every order over a polynomial ring of parameters]
+\lean{KLRW.exists_gauge_of_isRigid}
+\label{KLRW.exists_gauge_of_isRigid}
+\leanok
+\uses{TwoSidedIdeal.exists_mul_one_add_sub_mem, KLRW.IsRigid, KLRW.normalBasis}
+Let $A$ be the KLRW algebra with parameters $\theta$ in a polynomial ring $k[x_i]$, let $A_0$
+be the KLRW algebra with the parameters $\theta(0)$, and let $I$ be the ideal of the
+variables. Let $D$, $D'$ be graded endomorphisms of homological degree $-1$ of
+$\bigoplus_a A g_a$ with $D^2 = D'^2 = 0$ and the same image $D_0$ over $A_0$. If the
+summands over $A_0$ are rigid for $D_0$, then for every $N$ there is a graded endomorphism
+$H$ of homological degree $0$ that vanishes over $A_0$, such that all entries of
+$D'(1 + H) - (1 + H)D$ lie in $I^N A$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Lemma~\ref{TwoSidedIdeal.exists_mul_one_add_sub_mem} with $F_k$ the matrices with entries in
+$I^k A$. The algebra $A$ is free over $k[x_i]$, with a basis that maps to a basis of $A_0$
+(the basis theorem and the Peirce decomposition). So a graded endomorphism with entries in
+$I^k A$ is a sum of monomials of degree $k$ times graded endomorphisms whose images over $A_0$
+are determined modulo $I^{k+1}$, and the hypothesis of the lemma becomes rigidity over $A_0$,
+one monomial at a time.
+\end{proof}
+
+\begin{theorem}[A finite check of rigidity]
+\lean{KLRW.Certificate.checkRigidity, KLRW.Certificate.RawCertificate.isRigid_of_checkRigidity}
+\label{KLRW.Certificate.RawCertificate.isRigid_of_checkRigidity}
+\leanok
+\uses{KLRW.IsRigid, KLRW.normalBasis}
+Let a checked certificate over a domain have trivial idempotents, and let $C^k$ be the graded
+endomorphisms of its summands of homological degree $-k$. A \emph{witness of rigidity} is a
+scalar $c \ne 0$ and tables of two linear maps $\sigma \colon C^1 \to C^0$ and
+$\tau \colon C^2 \to C^1$ on basis elements such that
+\[ c\,E - c\,(D \sigma(E) - \sigma(E) D) = \tau(D E + E D) \]
+for every basis element $E$ of $C^1$: a matrix with one non-zero entry, a normal diagram of
+the right degree. If the witness passes the check, the summands of the complex of the
+certificate are rigid.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The enumeration of the normal diagrams of a given degree is complete, so the equation holds
+on all of $C^1$. For $x$ with $Dx + xD = 0$ it reads $c\,(x - (D\sigma(x) - \sigma(x)D)) = 0$,
+and the KLRW algebra over a domain has no torsion.
+\end{proof}
+
+\begin{theorem}[Uniqueness of the deformations of a certified differential]
+\lean{KLRW.Certificate.RawCertificate.IsDeformation,
+  KLRW.Certificate.RawCertificate.exists_gauge_of_checkRigidity}
+\label{KLRW.Certificate.RawCertificate.exists_gauge_of_checkRigidity}
+\leanok
+\uses{KLRW.exists_gauge_of_isRigid, KLRW.Certificate.RawCertificate.isRigid_of_checkRigidity}
+Let a certificate over a domain $k$ be checked at parameters $\theta_0$ and have a witness of
+rigidity that passes the check, and let $\theta$ be parameters in $k[x_i]$ with
+$\theta(0) = \theta_0$. A \emph{deformation} of its differential is a graded endomorphism $D$
+of homological degree $-1$ of the same summands over $\theta$ with $D^2 = 0$ that
+specializes to the differential of the certificate at the origin. Any two deformations $D$,
+$D'$ are gauge equivalent to every order: for every $N$ there is $H$ as in
+Theorem~\ref{KLRW.exists_gauge_of_isRigid} with $D'(1 + H) \equiv (1 + H)D$ modulo $I^N A$.
+\end{theorem}
+
+\begin{proposition}[The stable envelopes of the three smallest cases]
+\lean{KLRW.Certificate.Sl2Omega1Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl3Omega1Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge}
+\label{KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge}
+\leanok
+\uses{KLRW.Certificate.RawCertificate.exists_gauge_of_checkRigidity}
+For $\mathfrak{sl}_2$ with $\omega_1$, $\mathfrak{sl}_3$ with $\omega_1$ and $\mathfrak{sl}_4$
+with $\omega_2$, every stable envelope of the cup state ($2$, $3$ and $6$ of them, with $2$,
+$4$ and $16$ summands), with its differential $d_0$ at the parameters $0$ over $\mathbb{Z}$,
+is rigid. So for parameters in a polynomial ring over $\mathbb{Z}$ that vanish at the origin,
+such as the universal parameters, the corrected differential of each stable envelope is unique
+up to gauge equivalence, to every order in the parameters.
+\end{proposition}
+
+The complexes $d_0$ and the witnesses are computed by \texttt{scripts/klrw\_rigidity.py} and
+checked in Lean by compiled evaluation (\texttt{native\_decide}); the command
+\texttt{klrw\_rigidity} states the theorems of a case. All witnesses found have $c = 1$.
+
+What is not formalized: that a corrected differential exists; an exact conjugation, which
+would follow from the statement to every order with a grading in which the parameters have
+positive degrees (the Lean grading is the $q$-grading, in which they have degree $0$, and the
+gauge transformation above depends on $N$); the same for the complex of the cup state, which
+is built from the stable envelopes by cones; and rigidity for all minuscule cases at once.
 
 \section{Larger cases, outside the build}
 

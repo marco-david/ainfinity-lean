@@ -1,8 +1,9 @@
 # The commands for projective resolutions: syntax, files and declarations
 
-This is an overview of the Lean commands of `KLRW/Certificate/Command.lean` and
-`KLRW/Certificate/CaseCommand.lean`: what one writes, which files each command reads and
-writes, which declarations it adds, and which command runs which. The docstrings of the
+This is an overview of the Lean commands of `KLRW/Certificate/Command.lean`,
+`KLRW/Certificate/CaseCommand.lean` and `KLRW/Certificate/RigidityCommand.lean`: what one
+writes, which files each command reads and writes, which declarations it adds, and which
+command runs which. The docstrings of the
 commands are the reference; this page is the map.
 
 All file names in a command are relative to the Lean file that contains it. Every command
@@ -22,6 +23,7 @@ type of vertices is `Fin n` throughout.
 | `klrw_witnesses` | a file of witnesses | the file | nothing | `witnesses`, `states`, `acyclic`, `hasWitnessesAtStates` |
 | `klrw_families` | a file of family witnesses | the file | nothing | `families`, `shapes`, `states`, `acyclic`, `hasWitnessesAtStates` |
 | `klrw_resolution` | namespaces of witnesses, two files | the two files | nothing | the resolution and the theorem |
+| `klrw_rigidity` | the proof `check_cert`, a file with a witness of rigidity | the file | nothing | `rigidityWitness`, `check_rigidity`, `isRigid`, `exists_gauge` |
 
 The first three are the entry points. `klrw_cup_case` is the whole pipeline in one line. The
 other six are the steps that it runs; they can also be written one by one.
@@ -293,6 +295,38 @@ klrw_resolution for check_cert at cupState from [Families000, Families001, State
 
   The three statements on offsets and `checkMinimal_cert` are compiled evaluations, linear in
   the number of summands and of components.
+
+### `klrw_rigidity`
+
+```
+klrw_rigidity "rigidity_0.json" for check_cert
+```
+
+This command is not part of the resolution of a case. It is for the *uniqueness* of a
+differential that is corrected order by order in the parameters, as the reference
+implementation does for the stable envelopes of a cup state. It is defined in
+`KLRW/Certificate/RigidityCommand.lean`, and a module that uses it needs
+`meta import KLRW.Certificate.RigidityCommand`.
+
+* **Input**: the proof `check_cert` of a certificate with trivial idempotents over a domain,
+  usually the complex `(summands, d₀)` at the parameters `0`
+  (`klrw_certificate "envelope_0.json" for P with KLRWParams.zero ℤ Γ`).
+* **Reads** a witness of rigidity (`KLRW/Certificate/Json.lean` has the format): a scalar `c`
+  and the tables of two maps `σ`, `τ` on basis elements with
+  `c • E - c • (d₀ * σ E - σ E * d₀) = τ (d₀ * E + E * d₀)`. Both files are written by
+  `python3 -I scripts/klrw_rigidity.py A 3 2 "W2 V2 V1 V3 V2 W2" --out Dir` (type, rank,
+  weight, cup state), one pair `envelope_N.json`, `rigidity_N.json` for each stable envelope.
+* **Declares** `rigidityWitness` (the data; not compiled), `check_rigidity` (the compiled
+  check `checkRigidity`), `isRigid` (`KLRW.IsRigid`: every graded endomorphism of homological
+  degree `-1` that anticommutes with `d₀` is a commutator of `d₀` with one of homological
+  degree `0`) and `exists_gauge`: for parameters `θ` in a polynomial ring that are the
+  parameters of the certificate at the origin, two deformations `D`, `D'` of `d₀`
+  (`RawCertificate.IsDeformation`) satisfy `D' * (1 + H) ≡ (1 + H) * D` modulo the `N`-th power
+  of the ideal of the variables, for every `N`, with `H` of homological degree `0` and zero at
+  the origin.
+
+The examples are `KLRW/Certificate/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean` and
+`Sl4Omega2Envelopes.lean`.
 
 ## 4. The data folder
 

@@ -220,6 +220,19 @@ status:
     `klrw_resolution` evaluates it for every case. Two certificates that pass the checks for
     the same module have homotopy equivalent complexes
     (`RawCertificate.nonempty_homotopyEquiv_leftChainComplex`).
+    Uniqueness of a differential that is corrected order by order in the parameters
+    (`KLRW/ForMathlib/FilteredGauge.lean`, `KLRW/Deformation/`, `KLRW/Certificate/Rigidity.lean`,
+    `RigiditySoundness.lean`, `Deformation.lean`): over a polynomial ring of parameters, two
+    graded differentials with the same value at the origin are gauge equivalent modulo every
+    power of the ideal of the variables, if the summands are rigid at the origin
+    (`KLRW.exists_gauge_of_isRigid`); rigidity has a finite witness with a sound check
+    (`RawCertificate.isRigid_of_checkRigidity`), which the command `klrw_rigidity` evaluates.
+    Checked for all stable envelopes of the cup states of sl₂ with ω₁, sl₃ with ω₁ and sl₄
+    with ω₂ at the parameters 0 over ℤ (`KLRW/Certificate/Sl2Omega1Envelopes.lean`,
+    `Sl3Omega1Envelopes.lean`, `Sl4Omega2Envelopes.lean`; data from
+    `scripts/klrw_rigidity.py`). Not formalized there: that a corrected differential exists,
+    an exact conjugation (it needs a grading in which the parameters have positive degrees),
+    and the cones that build the complex of the cup state from the stable envelopes.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
     parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
@@ -257,7 +270,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families and KLRW.Certificate.D4Omega1Computed)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed and KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes)"
 
 automation:
   methods:
@@ -823,6 +836,28 @@ alignment:
         neighbouring strands of the same colour. Also
         `exists_projectiveResolution_baseChange`. Checked by compiled evaluation
         (`native_decide`).
+    - source: "Blueprint, Theorem (Uniqueness to every order over a polynomial ring of parameters)"
+      lean: "KLRW.exists_gauge_of_isRigid"
+      module: "KLRW.Deformation.Polynomial"
+      status: "proved"
+      note: >-
+        Two graded differentials over a polynomial ring of parameters with the same value at
+        the origin are gauge equivalent modulo every power of the ideal of the variables, if
+        the summands are rigid at the origin. The gauge transformation depends on the power;
+        existence of a corrected differential is not stated.
+    - source: "Blueprint, Theorem (A finite check of rigidity)"
+      lean: "KLRW.Certificate.RawCertificate.isRigid_of_checkRigidity"
+      module: "KLRW.Certificate.RigiditySoundness"
+      status: "proved"
+    - source: "Blueprint, Proposition (The stable envelopes of the three smallest cases)"
+      lean: "KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge"
+      module: "KLRW.Certificate.Sl4Omega2Envelopes"
+      status: "proved"
+      note: >-
+        Also `Envelope1` to `Envelope5`, and the envelopes of
+        `KLRW.Certificate.Sl2Omega1Envelopes` and `KLRW.Certificate.Sl3Omega1Envelopes`.
+        The complexes and the witnesses of rigidity are computed by
+        `scripts/klrw_rigidity.py` and checked by compiled evaluation (`native_decide`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

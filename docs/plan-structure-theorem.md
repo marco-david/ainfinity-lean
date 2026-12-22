@@ -1361,22 +1361,70 @@ to chain homotopy?).** Three statements have to be kept apart.
   a homotopy equivalence is an isomorphism. This needs minimality in the form M2 (radical),
   which we do not have; M3 is not enough.
 * *(U3) The literal statement about the corrections.* Over the polynomial ring of the
-  parameters, with the grading in which the parameters have their own degrees: any two
-  homogeneous `∂`, `∂'` with `∂² = ∂'² = 0` and the same part `∂₀` free of parameters are
-  conjugate by an automorphism `1 + (terms of positive order)`. Order by order this is the
-  vanishing of `H¹` of the complex of endomorphisms `(End(P), [∂₀, ·])` at parameters 0, in
-  the degree of each parameter monomial: a finite problem of linear algebra per case and per
-  monomial. U1 does not give it: U1 needs both complexes to be resolutions of `L`, which we
-  know only where the parameters are units (over the polynomial ring the reference proof for
-  `ω₁` says that the homology is different, and does not compute it), so exactness of a second
-  solution cannot be taken for granted; and a conjugation found over the ring with inverted
-  parameters may have denominators. The notes of the reference project record U3 as verified
-  by computer in the minuscule cases tested (there the linear system at every order even has
-  a unique solution, so there is no freedom at all), and as false in the strict form for a
-  non-minuscule word (`1212` with red `2`), where it can hold only up to conjugation. They
-  give no proof for all minuscule cases. In Lean it would need the algebra over the
-  polynomial ring with the grading by the parameters, the order-by-order lemma, and a
-  certificate of the rank of one matrix per parameter monomial; not started.
+  parameters: any two graded `∂`, `∂'` with `∂² = ∂'² = 0` and the same part `∂₀` at the
+  parameters 0 are conjugate by an automorphism `1 + (terms of positive order)`. Order by
+  order this is the vanishing of `H¹` of the complex of endomorphisms `(End(P), [∂₀, ·])` at
+  the parameters 0. U1 does not give it: U1 needs both complexes to be resolutions of `L`,
+  which we know only where the parameters are units (over the polynomial ring the reference
+  proof for `ω₁` says that the homology is different, and does not compute it), so exactness
+  of a second solution cannot be taken for granted; and a conjugation found over the ring
+  with inverted parameters may have denominators. The notes of the reference project record
+  U3 as verified by computer in the minuscule cases tested, and as false in the strict form
+  for a non-minuscule word (`1212` with red `2`), where it can hold only up to conjugation.
+  They give no proof for all minuscule cases.
+
+  **Formalized on 2026-12-22, for the stable envelopes, to every order.** The reference
+  implementation corrects the differentials of the *stable envelopes* (cubes of projectives
+  with a leading differential `d₀` that squares to zero at the parameters 0) and then builds
+  the complex of the cup state from them by cones. The Lean statement is about the first
+  step.
+
+  * `KLRW/ForMathlib/FilteredGauge.lean`: in a ring with a decreasing multiplicative
+    filtration by two-sided ideals `F k`, two square-zero elements that agree modulo `F 1`
+    are conjugate by `1 + h` modulo `F N`, if cocycles are coboundaries on every graded piece
+    (`TwoSidedIdeal.exists_mul_one_add_sub_mem`). The error `y = d'(1 + h) − (1 + h)d` of an
+    approximate gauge satisfies `d y + y d = (d − d') y`, which is one order smaller.
+  * `KLRW/Deformation/GradedEnd.lean`: the graded endomorphisms `KLRW.gradedEnd` of
+    `⊕ₐ A g_a` of homological degree `−k`, as matrices over the algebra, and
+    `KLRW.IsRigid`: every `x` of degree `−1` with `D x + x D = 0` is `D h − h D`.
+  * `KLRW/Deformation/Polynomial.lean`: `KLRW.exists_gauge_of_isRigid`. Over a polynomial
+    ring `k[x_i]` of parameters, if the summands are rigid for `D₀` at the origin, two
+    graded differentials with the same value at the origin are gauge equivalent modulo
+    `I^N A` for every `N` (`I` the ideal of the variables). It uses a basis of the whole
+    KLRW algebra (`KLRW.algBasis`, `KLRW/Basis/Algebra.lean`, from the Peirce decomposition
+    and the basis theorem) to split an element of `I^k A` into monomials times elements at
+    the origin.
+  * `KLRW/Certificate/Rigidity.lean`, `RigiditySoundness.lean`: a finite witness of rigidity
+    and its check. The witness is a scalar `c ≠ 0` and two tables `σ : C¹ → C⁰`,
+    `τ : C² → C¹` with `c (E − [D₀, σ E]) = τ (D₀ E + E D₀)` for every basis element `E` of
+    `C¹`; over a domain this gives rigidity (`RawCertificate.isRigid_of_checkRigidity`). The
+    enumeration of the basis words of a given degree is proved complete
+    (`normalFormGens_mem_degreeWords`).
+  * `KLRW/Certificate/Deformation.lean`: the two together, for a certificate with trivial
+    idempotents (`RawCertificate.exists_gauge_of_checkRigidity`); the command
+    `klrw_rigidity` states it for a case.
+  * `scripts/klrw_rigidity.py` computes `d₀` and the witness for every stable envelope of a
+    cup state (integer column operations; standard library only).
+  * Checked in the build, over `ℤ`: all stable envelopes of `sl₂ ω₁` (2), `sl₃ ω₁` (3) and
+    `sl₄ ω₂` (6, with 16 summands each; `C¹` has 72 or 78 basis elements; 28 s for the six).
+    All witnesses have `c = 1`. The script also finds witnesses with `c = 1` for the five
+    envelopes of `sl₅ ω₁`; these are not in the build. For `sl₅ ω₂` one envelope did not
+    finish in 4 minutes with this script (the first, unoptimized version).
+
+  What this does **not** say:
+
+  * *Existence.* That a corrected differential exists is not stated; the reference
+    implementation computes one, and Lean has no computable polynomial ring in which the
+    check of a certificate over the parameters could be evaluated.
+  * *Exact conjugation.* The gauge `1 + H` depends on `N`, and the statement is modulo
+    `I^N` for every `N`, not an equality. The Lean grading is the `q`-grading, in which the
+    parameters have degree 0. With the grading of LePage–Shende, in which the parameters
+    have positive degrees, a graded `H` of bounded degree would be a polynomial and the
+    statement would be exact; this grading is not formalized.
+  * *The cones.* The statement is for each stable envelope, not for the complex of the cup
+    state built from them.
+  * *All cases.* Rigidity is checked per case, by compiled evaluation; there is no proof for
+    all stable envelopes of all minuscule weights.
 
 **Also on 2026-12-21:** the archives of `data/` can be checked again by a script and a
 workflow (`data/README.md`, "Checking an archive again"), and a study of type `E` is in
