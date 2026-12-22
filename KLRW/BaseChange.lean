@@ -130,10 +130,26 @@ def one (S : Type*) [One S] (Γ : SimpleGraph V) : KLRWParams S Γ where
 
 @[simp] lemma one_u [One S] (i : V) : (one S Γ).u i = 1 := rfl
 
+/-- The parameters that are all equal to `0`: the origin of the space of parameters. -/
+def zero (S : Type*) [Zero S] (Γ : SimpleGraph V) : KLRWParams S Γ where
+  r _ := 0
+  t _ := 0
+  u _ := 0
+
+@[simp] lemma zero_r [Zero S] (i : V) : (zero S Γ).r i = 0 := rfl
+
+@[simp] lemma zero_t [Zero S] (d : Γ.Dart) : (zero S Γ).t d = 0 := rfl
+
+@[simp] lemma zero_u [Zero S] (i : V) : (zero S Γ).u i = 0 := rfl
+
 variable [CommRing S] [CommRing T] [CommRing U] (f : S →+* T) (θ : KLRWParams S Γ)
 
 /-- Specializing the parameters `1` gives the parameters `1`. -/
 @[simp] lemma one_map : (one S Γ).map f = one T Γ := by
+  ext <;> simp [map]
+
+/-- Specializing the parameters `0` gives the parameters `0`. -/
+@[simp] lemma zero_map : (zero S Γ).map f = zero T Γ := by
   ext <;> simp [map]
 
 @[simp] lemma map_r (i : V) : (θ.map f).r i = f (θ.r i) := rfl

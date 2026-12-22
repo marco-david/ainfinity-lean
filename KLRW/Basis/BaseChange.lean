@@ -63,6 +63,11 @@ theorem exists_map_univParams {S : Type*} [CommRing S] (θ : KLRWParams S Γ) :
   ⟨MvPolynomial.eval₂Hom (Int.castRingHom S) (ParamIndex.eval θ), by
     ext <;> simp [univParams, ParamIndex.eval]⟩
 
+/-- The universal parameters vanish at the origin of the space of parameters. -/
+@[simp] lemma univParams_map_constantCoeff (R : Type*) [CommRing R] :
+    (univParams R Γ).map MvPolynomial.constantCoeff = KLRWParams.zero R Γ := by
+  ext <;> simp [univParams]
+
 variable [DecidableEq V] [Fintype V] {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 /-! ## Lifting the relations along a specialization -/
