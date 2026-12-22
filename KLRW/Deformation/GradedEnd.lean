@@ -38,6 +38,8 @@ equivalence (`KLRW/Deformation/Polynomial.lean`).
 
 * `KLRW.mul_mem_gradedEnd`: the product of endomorphisms of homological degrees `-k` and `-l`
   has homological degree `-(k + l)`.
+* `KLRW.single_mem_gradedEnd`, `KLRW.smul_mem_gradedEnd`: matrices with one entry, and
+  multiples by scalars.
 * `KLRW.IsGradedComplex.dMatrix_mem_gradedEnd`, `KLRW.dMatrix_mul_dMatrix`: the matrix of the
   differential of a graded complex is a differential in the sense above.
 -/
@@ -101,6 +103,18 @@ theorem mul_mem_gradedEnd [SetLike.GradedMul 𝒜] {k l : ℕ} {x y : Matrix ι 
     have := SetLike.GradedMul.mul_mem (hx c b).2.2.2 (hy b a).2.2.2
     rwa [sub_add_sub_cancel'] at this
 
+omit [Fintype ι] in
+/-- A matrix with one non-zero entry is a graded endomorphism if its entry is one. -/
+lemma single_mem_gradedEnd [DecidableEq ι] {k : ℕ} {a b : ι} {y : A} (hdeg : deg a = deg b + k)
+    (hl : g b * y = y) (hr : y * g a = y) (hy : y ∈ 𝒜 (s a - s b)) :
+    Matrix.single b a y ∈ gradedEnd 𝒜 g deg s k := by
+  intro b' a'
+  rw [Matrix.single_apply]
+  split_ifs with h
+  · obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun h => absurd hdeg h, hl, hr, hy⟩
+  · exact ⟨fun _ => rfl, mul_zero _, zero_mul _, zero_mem _⟩
+
 variable (𝒜 g deg s) in
 /-- The summands `⊕ₐ A g_a` are rigid for the differential `D`: every graded endomorphism `x` of
 homological degree `-1` with `D * x + x * D = 0` is of the form `D * h - h * D` for a graded
@@ -111,6 +125,24 @@ def IsRigid (D : Matrix ι ι A) : Prop :=
   ∀ x ∈ gradedEnd 𝒜 g deg s 1, D * x + x * D = 0 → ∃ h ∈ gradedEnd 𝒜 g deg s 0, x = D * h - h * D
 
 end Ring
+
+section Algebra
+
+variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] {𝒜 : ℤ → Submodule S A}
+  {g : ι → A} {deg : ι → ℕ} {s : ι → ℤ}
+
+/-- The graded endomorphisms over a graded algebra are closed under multiplication by
+scalars. -/
+lemma smul_mem_gradedEnd {k : ℕ} (c : S) {x : Matrix ι ι A} (hx : x ∈ gradedEnd 𝒜 g deg s k) :
+    c • x ∈ gradedEnd 𝒜 g deg s k := by
+  intro b a
+  obtain ⟨h0, hb, ha, hs⟩ := hx b a
+  refine ⟨fun h => ?_, ?_, ?_, Submodule.smul_mem _ c hs⟩
+  · rw [Matrix.smul_apply, h0 h, smul_zero]
+  · rw [Matrix.smul_apply, mul_smul_comm, hb]
+  · rw [Matrix.smul_apply, smul_mul_assoc, ha]
+
+end Algebra
 
 section Complex
 

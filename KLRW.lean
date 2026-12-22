@@ -49,6 +49,8 @@ import KLRW.Certificate.Parallel
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.ResolutionRescaling
+import KLRW.Certificate.Rigidity
+import KLRW.Certificate.RigiditySoundness
 import KLRW.Certificate.Sl2Omega1
 import KLRW.Certificate.Sl3Omega1
 import KLRW.Certificate.Sl3Omega1Modules

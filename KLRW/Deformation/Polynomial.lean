@@ -69,18 +69,6 @@ section Projection
 variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] (𝒜 : ℤ → Submodule S A)
   [GradedAlgebra 𝒜] (g : ι → A) (deg : ι → ℕ) (s : ι → ℤ)
 
-variable {𝒜 g deg s} in
-omit [GradedAlgebra 𝒜] in
-/-- The graded endomorphisms are closed under multiplication by scalars. -/
-lemma smul_mem_gradedEnd {k : ℕ} (c : S) {x : Matrix ι ι A} (hx : x ∈ gradedEnd 𝒜 g deg s k) :
-    c • x ∈ gradedEnd 𝒜 g deg s k := by
-  intro b a
-  obtain ⟨h0, hb, ha, hs⟩ := hx b a
-  refine ⟨fun h => ?_, ?_, ?_, Submodule.smul_mem _ c hs⟩
-  · rw [Matrix.smul_apply, h0 h, smul_zero]
-  · rw [Matrix.smul_apply, mul_smul_comm, hb]
-  · rw [Matrix.smul_apply, smul_mul_assoc, ha]
-
 /-- The projection of the matrices over `A` onto the graded endomorphisms of homological degree
 `-k` of the module `⊕ₐ A g_a`: the entry at `(b, a)` is replaced by `g_b * y * g_a`, where `y` is
 its component of degree `s a - s b`, and by zero unless `deg a = deg b + k`. -/
