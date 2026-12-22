@@ -172,6 +172,15 @@ lemma map_val_normalWord_inv_mem_basisWords
   rw [wordPerm_reverse] at h
   exact (mem_basisWords_toList_iff X Y _).2 ⟨_, rfl, isNormalWord_normalWord _, h⟩
 
+/-- An index of the basis has no dots at the red positions. -/
+lemma dots_eq_zero_of_isRedAt {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
+    (hi : i ∈ normalIndexSet Y X) {p : ℕ} (hp : p ∈ (List.range P.numStrands).reverse)
+    (hr : (!isRedAt X.toList p) = false) :
+    (if h : p < P.numStrands then i.1 ⟨p, h⟩ else 0) = 0 := by
+  have hlt : p < P.numStrands := by simpa using hp
+  simp only [Bool.not_eq_false', isRedAt_toList _ _ hlt, decide_eq_true_eq] at hr
+  simpa [hlt] using hi.2.2.2 ⟨p, hlt⟩ hr
+
 /-- The dots of an element of `normalFormBasis` are one of the lists of `dotLists`. -/
 lemma map_val_dots_mem_dotLists {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
     (hi : i ∈ normalIndexSet Y X) {ds : List ℕ}
@@ -179,18 +188,14 @@ lemma map_val_dots_mem_dotLists {i : (Fin P.numStrands → ℕ) × List (Fin (P.
       List.replicate (i.1 p) p).reverse).map (·.val)) :
     ds ∈ dotLists (blackPositions X.toList).reverse ds.length := by
   let f : ℕ → ℕ := fun p => if h : p < P.numStrands then i.1 ⟨p, h⟩ else 0
-  have hf : ∀ p ∈ (List.range P.numStrands).reverse, (!isRedAt X.toList p) = false → f p = 0 := by
-    intro p hp hr
-    have hlt : p < P.numStrands := by simpa using hp
-    simp only [Bool.not_eq_false', isRedAt_toList _ _ hlt, decide_eq_true_eq] at hr
-    simpa [f, hlt] using hi.2.2.2 ⟨p, hlt⟩ hr
-  have he : ds = (blackPositions X.toList).reverse.flatMap fun p => List.replicate (f p) p := by
-    rw [blackPositions, ← List.filter_reverse, KLRWObject.length_toList,
-      flatMap_replicate_filter hf, hds, ← List.map_coe_finRange_eq_range, List.reverse_flatMap,
-      List.map_flatMap, ← List.map_reverse, List.flatMap_map]
-    simp [f]
-  rw [he]
-  exact flatMap_replicate_mem_dotLists f _
+  suffices he : ds = (blackPositions X.toList).reverse.flatMap fun p => List.replicate (f p) p by
+    rw [he]
+    exact flatMap_replicate_mem_dotLists f _
+  rw [blackPositions, ← List.filter_reverse, KLRWObject.length_toList,
+    flatMap_replicate_filter (f := f) fun p hp hr => dots_eq_zero_of_isRedAt X Y hi hp hr, hds,
+    ← List.map_coe_finRange_eq_range, List.reverse_flatMap, List.map_flatMap,
+    ← List.map_reverse, List.flatMap_map]
+  simp [f]
 
 /-- **The enumeration of the words of a given degree is complete.** Every element of
 `normalFormBasis` is one of the words of its degree in `degreeWords`. -/
@@ -205,17 +210,21 @@ theorem normalFormGens_mem_degreeWords [DecidableRel Γ.Adj]
     Int.toNat_natCast]
   exact List.mem_map_of_mem (map_val_dots_mem_dotLists X Y hi rfl)
 
+/-- An element of `normalFormBasis` is homogeneous, of the degree of its word. -/
+lemma coe_normalFormBasis_mem_grading [DecidableRel Γ.Adj] {S : Type*} [CommRing S]
+    (θ : KLRWParams S Γ) (i : normalIndexSet Y X) :
+    (normalFormBasis θ X Y i : KLRWAlg θ P) ∈
+      grading θ P (gensDegree P X.toList (normalFormGens i.1)) := by
+  rw [← interp_normalFormGens]
+  exact RawWord.interp_mem_grading θ ⟨X.toList, normalFormGens i.1⟩
+
 /-- **The morphisms of degree `d` are spanned by the words of `degreeWords`.** -/
 theorem mem_span_degreeWords [DecidableRel Γ.Adj] {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
     {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ X Y) {d : ℤ} (hd : x ∈ grading θ P d) :
     x ∈ Submodule.span S ((fun i : normalIndexSet Y X => (normalFormBasis θ X Y i : KLRWAlg θ P)) ''
       {i | normalFormGens i.1 ∈ degreeWords P X.toList Y.toList d}) := by
-  have hv : ∀ i : normalIndexSet Y X, (normalFormBasis θ X Y i : KLRWAlg θ P) ∈
-      grading θ P (gensDegree P X.toList (normalFormGens i.1)) := fun i => by
-    rw [← interp_normalFormGens]
-    exact RawWord.interp_mem_grading θ ⟨X.toList, normalFormGens i.1⟩
   refine Submodule.span_mono (Set.image_mono fun i hi => ?_)
-    (mem_span_of_mem_graded (grading θ P) hv hd
+    (mem_span_of_mem_graded (grading θ P) (coe_normalFormBasis_mem_grading X Y θ) hd
       ((normalFormBasis θ X Y).coe_mem_span_range ⟨x, hx⟩))
   rw [Set.mem_ofPred_eq] at hi ⊢
   rw [← hi]
@@ -534,6 +543,16 @@ lemma exists_isFromTo_of_mem_mul_append_mul (hc : checkComponents θ P cert = tr
     obtain rfl := Fin.ext (he.trans hb')
     exact ⟨a', b, ha', rfl, isFromTo_comp h hy⟩
 
+omit hX [DecidableEq S] [DecidableRel Γ.Adj] in
+/-- The raw matrix with one entry, a word of the basis, is the matrix with this element of the
+basis as its only non-zero entry. -/
+lemma interp_singleton_normalFormGens (a b : Fin cert.summands.length)
+    (i : normalIndexSet (X b) (X a)) :
+    RawMatrix.interp θ P cert.summands.length
+        [⟨a, b, [(1, ⟨(X a).toList, normalFormGens i.1⟩)]⟩] =
+      Matrix.single b a (normalFormBasis θ (X a) (X b) i : KLRWAlg θ P) := by
+  rw [RawMatrix.interp_singleton, RawElt.interp_singleton, one_smul, interp_normalFormGens]
+
 /-- The raw defect of a basis element is the value of the defect map. -/
 lemma interp_defect (hc : checkComponents θ P cert = true) {w : RawRigidityWitness S V numRed}
     (hw : (w.sigma.all fun e => e.value.all (checkDegreeZeroComponent P cert)) = true)
@@ -541,10 +560,7 @@ lemma interp_defect (hc : checkComponents θ P cert = true) {w : RawRigidityWitn
     RawMatrix.interp θ P cert.summands.length
         (w.defect θ P cert a b (X a).toList (normalFormGens i.1)) =
       w.defectMap θ X 𝔻 (Matrix.single b a (normalFormBasis θ (X a) (X b) i : KLRWAlg θ P)) := by
-  have hE : RawMatrix.interp θ P cert.summands.length
-      [⟨a, b, [(1, ⟨(X a).toList, normalFormGens i.1⟩)]⟩] =
-        Matrix.single b a (normalFormBasis θ (X a) (X b) i : KLRWAlg θ P) := by
-    rw [RawMatrix.interp_singleton, RawElt.interp_singleton, one_smul, interp_normalFormGens]
+  have hE := interp_singleton_normalFormGens (θ := θ) (X := X) a b i
   have hD : ∀ u ∈ cert.components, u.tgt < cert.summands.length := fun u hu =>
     tgt_lt_of_checkComponent (checkComponent_of_mem hc hu)
   have hτ := interp_applyTable θ X w.tau fun u hu =>

@@ -268,10 +268,10 @@ lemma IsRigid.exists_add_sub_mem_smul_top (hgi : ∀ a, IsIdempotentElem (g a))
   obtain ⟨t, z, hz, rfl⟩ := exists_eq_sum_monomial_smul_gradedEnd hgi hg0 hx hxn
   have hmon (m : {m : σ →₀ ℕ // m.degree = n}) : monomial m.1 (1 : k) ∈ idealOfVars σ k ^ n :=
     pow_idealOfVars_eq_span (σ := σ) (R := k) n ▸ Ideal.subset_span ⟨m.1, m.2, rfl⟩
-  have hDz : ∀ m ∈ t, _ := fun m => ((algBasis θ).matrix ι ι).mem_smul_top_of_sum_monomial_smul_mem
-    (z := fun m => D * z m + z m * D) (m := m) (by
-      simpa only [smul_add, Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul,
-        mul_smul_comm, smul_mul_assoc] using hDx)
+  simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc,
+    ← Finset.sum_add_distrib, ← smul_add] at hDx
+  have hDz (m) (hm : m ∈ t) :=
+    ((algBasis θ).matrix ι ι).mem_smul_top_of_sum_monomial_smul_mem hDx hm
   choose! h hh hzh using fun m hm => hrig.exists_sub_mem_smul_top hgi hg0 (hz m) (hDz m hm)
   refine ⟨-∑ m ∈ t, monomial m.1 (1 : k) • h m, ?_, ?_, ?_⟩
   · exact neg_mem (sum_mem fun m hm => smul_mem_gradedEnd _ (hh m hm))
