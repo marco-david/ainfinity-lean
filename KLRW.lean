@@ -1,4 +1,5 @@
 import KLRW.BaseChange
+import KLRW.Basis.Algebra
 import KLRW.Basis.BaseChange
 import KLRW.Basis.Basic
 import KLRW.Basis.BlockBasis
@@ -73,6 +74,7 @@ import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
 import KLRW.Deformation.GradedEnd
+import KLRW.Deformation.Polynomial
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
@@ -88,6 +90,8 @@ import KLRW.ForMathlib.FilteredGauge
 import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.ProjectiveResolutionExt
+import KLRW.ForMathlib.SMulTopIdeal
+import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
