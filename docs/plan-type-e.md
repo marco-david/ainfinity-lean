@@ -86,6 +86,11 @@ minutes).
     (`KLRW/Minuscule/Rank.lean`). The cup modules of `E₆ ω₁` and `E₇ ω₇` are free of rank 78
     and 13 110, over every nontrivial commutative ring and all unit parameters; the kernel
     counts the states.
+13. **Added 2026-12-22: the pilot `sl_n ω₁` is proved for all `n`, and it does not scale to
+    `E₆`** (§9). The whole resolution of the cup module of `sl_{n+2}`, `ω₁` is a theorem for
+    all `n`, without a certificate; it is minimal and linear, and `Ext^k(L, L)` is computed
+    (`KLRW/SlOmega1/`). The proof uses in every step that each label has one black strand;
+    the cup state of `E₆ ω₁` has labels with up to 4. Nothing new is proved about `E₆`.
 
 One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
 (both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
@@ -964,6 +969,180 @@ Not proved on either branch: that a given weight, such as `ω₁` of `E₆`, is 
 sense of `KLRW.IsMinuscule` (the definition quantifies over the Weyl orbit). The two cases of
 type `E` do not need it: their states are checked directly (§8.3).
 
+## 9. The pilot `sl_n ω₁` for all `n`, and what it says about `E₆` (2026-12-22)
+
+*After your instruction "Run the pilot for sl n omega 1 for all n, and if it works try
+scalling it up to E6 independently".*
+
+**In one paragraph.** The pilot works: the whole resolution of the cup module of `sl_{n+2}`,
+`ω₁` is proved in Lean for all `n` at once, without a certificate, and it is minimal and
+linear. The proof does not scale to `E₆ ω₁`, and not for a reason of size: it uses in every
+step that each label has one black strand, and `E₆ ω₁` has labels with 2, 3 and 4 strands.
+No part of the resolution of `E₆ ω₁` beyond `P₁ → P₀ → L → 0` (§7, §8) is proved. What I did
+for `E₆` is in §9.2 to §9.4: it is an assessment with counts, not a theorem.
+
+**Status marks** as at the top of this document, and two more: *proved* (in Lean, in the
+build, with the three standard axioms) and *my reasoning* (not proved in Lean and not checked
+against a reference).
+
+### 9.1 The pilot: what is proved
+
+For every `n`, every commutative ring `S` and all parameters `t`, `u` that are units, with `A`
+the KLRW algebra of `sl_{n+2}` with red strands `ω₁`, `ω_{n+1}` and one black strand of each
+label, `X` the cup state and `L = A e_X / A f A e_X` (all *proved*):
+
+| Statement | Lean | Commit |
+| --- | --- | --- |
+| An explicit complex with `(n + 2) 2^{n+1}` summands is a projective resolution of `L` | `KLRW.SlOmega1.projectiveResolution` | `f8814fa` |
+| It is minimal: `Hom_A(P_k, L) → Ext^k_A(L, L)` is a bijection | `projectiveResolution_extMk_bijective` | `8de35d1` |
+| `Ext^{2j}(L, L) ≅ S` for `j ≤ n + 1`, and `Ext^k(L, L) = 0` otherwise | `nonempty_ext_addEquiv`, `subsingleton_ext` | `a1f75c7` |
+| It is linear: every component of the differential has `q`-degree 1 | `isGradedComplex_cupComplex` | `1243b2c` |
+
+The summands are the pairs `(R, j)` of a set `R` of edges of the path
+`ω₁ — 1 — 2 — … — n+1 — ω_{n+1}` and a number `j` with `|R| + j ≤ n + 1`, in degree `|R| + 2j`,
+at the state in which exactly the edges of `R` are reversed. The ranks of `Ext` are those of
+the cohomology of `P^{n+1}`. Not proved: the ring structure of `Ext`, and the same for
+parameters that are not units.
+
+The proof has three ingredients (blueprint, Section "The resolution for `sl_n` and `ω₁`"):
+
+* **(I1) Morphisms are polynomials.** If every label has exactly one black strand, the
+  morphisms between two states are a free module of rank one over the polynomials in the
+  dots, and composition multiplies the polynomials (`KLRW.sourceEquiv`,
+  `KLRW.sourceEquiv_mul`; `KLRW/MultiplicityFree/`, for every simple graph).
+* **(I2) States are orientations.** Up to isomorphism a state is the set of edges of the path
+  whose two strands are reversed (`exists_reversedEdges_eq`).
+* **(I3) A closed formula and a commutative model.** With (I1) and (I2) the complex of
+  morphisms from a state is a complex of polynomial rings, the same for all `n`
+  (`KLRW/SlOmega1/Model.lean`); it has a contraction unless the state is the cup state, where
+  it retracts onto the Koszul complex of the variables.
+
+The proof does **not** use the filtration by weights of §5.3 (a). So the pilot did not test
+that technique, contrary to what §5.3 (a) and §6 expected of it.
+
+### 9.2 Why this proof does not reach `E₆ ω₁`
+
+* **(I1) fails.** The cup state of `E₆ ω₁` has 2, 2, 3, 4, 3, 2 black strands of the six
+  labels; between two states there are `2!·2!·3!·4!·3!·2! = 6 912` basis words over the
+  polynomials (*counted*, §2), and composition is not commutative. The only cup states with
+  one strand of each label are those of `sl_n` with `ω₁` and, by symmetry, `ω_{n-1}`
+  (*counted* by `scripts/study/framing.py` for `sl_n` with `n ≤ 8`, `D_n` with `n ≤ 7`, `E₆`
+  and `E₇`).
+* **(I2) fails.** The diagram of `E₆` branches and labels repeat, so a state is not a set of
+  reversed edges. There are 4.6 × 10¹¹ states (*counted*, §2).
+* **(I3) has no analogue.** No closed formula for the complex of `E₆ ω₁` is known, to me or
+  in the reference project (§4.3), and the complex has never been computed.
+
+**The stored complexes show the difference already at 6 strands** (*counted* by reading the
+three files `data/kosz26*.json`, the minimal complexes exported by the reference project,
+which are the complexes checked in Lean for these cases). In the pilot
+every component of the differential is a unit times the diagram without dots and without
+double crossings, and every summand is `A e_Y` for a state `Y`.
+
+| Case | Summands | of which `A e` for an idempotent `e ≠ e_Y` | Components | of which with dots |
+| --- | --- | --- | --- | --- |
+| `sl₄ ω₂` | 100 | 40 | 432 | 130 |
+| `sl₅ ω₂` | 692 | 464 | 4 847 | 2 698 |
+| `D₄ ω₁` | 554 | 372 | 3 888 | 2 238 |
+
+**The cup states fall into three kinds** (*counted* by `scripts/study/framing.py`). A red
+strand `ω_k` meets the black strands like one more strand, of a new label joined to `k`, that
+occurs once (*my reasoning*: I compared the relations by hand). So add two vertices to the
+diagram, at `k` and at its dual, and let `β` be the number of strands of each label, with 1 at
+the two new vertices. The script computes `(β, β)` for the Cartan matrix of the extended
+diagram and the signature of that matrix. The names of the affine diagrams are read off by
+hand.
+
+| Cup state | `(β, β)` | Extended diagram | Proved in this project |
+| --- | --- | --- | --- |
+| `sl_n ω₁` (`n ≤ 8`) | 2 | finite, type `A`; `β` has all coefficients 1 | for all `n`, structurally (§9.1) |
+| `sl_n ω₂` (`4 ≤ n ≤ 8`) | 0 | affine `D̃_n`; `β` spans the radical | `n = 4, 5, 6` by certificates |
+| `D_n ω₁` (`4 ≤ n ≤ 7`) | 0 | affine `D̃_{n+1}`; `β` spans the radical | `n = 4, 5` by certificates |
+| `D₄ ω₃`, `D₄ ω₄`, `D₅ ω₅` | 0 | affine `D̃₅`, `D̃₅`, `Ẽ₆` | `D₄` by certificates |
+| **`E₆ ω₁`** | **0** | **affine `Ẽ₇`; `β` spans the radical** | `P₁ → P₀ → L → 0` only |
+| `sl₆ ω₃`, `sl₇ ω₃`, `sl₈ ω₃`, `D₆ ω₆`, `D₇ ω₇` | −2 | indefinite | no |
+| **`E₇ ω₇`** | **−2** | **indefinite** | `P₁ → P₀ → L → 0` only |
+| `sl₈ ω₄` | −4 | indefinite | no |
+
+So `E₆ ω₁` is of the same kind as every case with a repeated label that is proved so far (all
+by certificates), and `E₇ ω₇` is of a third kind. In the language of root systems the content
+of the pilot is a real root in which every simple root occurs once, and the content of
+`E₆ ω₁` is the smallest imaginary root of `Ẽ₇`.
+
+**The literature stops at the same place** (the titles and abstracts of these papers were
+read on arxiv.org on 2026-12-22; the papers themselves were not). Brundan, Kleshchev and
+McNamara (arXiv:1210.6900) "construct some Koszul-like projective resolutions of standard
+modules corresponding to multiplicity-free positive roots"; the pilot is of this kind (*my
+reasoning*). For affine types the homological theory exists (McNamara, arXiv:1407.7304;
+Kleshchev and Muth, arXiv:1312.6104 and arXiv:1511.05905, where "the smallest imaginary
+stratum is Morita equivalent to Huerfano-Khovanov's zigzag algebra tensored with a polynomial
+algebra in one variable"), but I know no explicit projective resolution for an imaginary
+root. The cup module of a minuscule state is a homogeneous module in the sense of Kleshchev
+and Ram (arXiv:0809.0557), which is the setting of §8 (*my reasoning*).
+
+### 9.3 What the cases with repeated labels show (evidence for `E₆`, not a proof)
+
+For a minimal resolution, `Ext^k(L, L) = Hom_A(P_k, L)`, and `L` is free of rank one at each
+state of the far class of the cup state and zero elsewhere (§8.5). So the rank of
+`Ext^k(L, L)` is the number of summands of `P_k` at states of the far class.
+`scripts/study/ext_shape.py` counts these in the three stored minimal complexes (*counted*):
+
+| Case | Summands of degree `0, 2, 4, …` at the far class | Weights of `V` by depth |
+| --- | --- | --- |
+| `sl₄ ω₂` | 1, 1, 2, 1, 1 | 1, 1, 2, 1, 1 |
+| `sl₅ ω₂` | 1, 1, 2, 2, 2, 1, 1 | 1, 1, 2, 2, 2, 1, 1 |
+| `D₄ ω₁` | 1, 1, 1, 2, 1, 1, 1 | 1, 1, 1, 2, 1, 1, 1 |
+
+In odd degrees there are none. The two columns agree, as in the pilot (`1, 1, …, 1`). This
+is a count on data, not a theorem. The complex of `sl₄ ω₂` is a case of the build, with its
+minimality proved (`docs/plan-structure-theorem.md`, "M3, done"), so there the count would
+become the theorem "`Ext^k(L, L)` is free of this rank" with one general lemma that is not
+written: that
+`Hom_A(P_k, L)` is the sum, over the summands `A e` of `P_k`, of the modules `e L`
+(`KLRW/Exactness/HomLeftModule.lean` has the case of a single summand that contributes,
+which is all the pilot needs).
+
+*Extrapolated* to `E₆ ω₁`: the resolution has length 32, and 27 of its summands are at the 78
+states of the far class, in the degrees `2d` with multiplicities
+`1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 1, 1, 1` for `d = 0, …, 16` (the weights of the
+27-dimensional representation by depth, *counted*). The total number of summands does not
+follow such a rule: it differs from `dim V · 2^b` in every degree but the first and the last
+(*counted*, same script).
+
+### 9.4 The routes to `E₆ ω₁` after the pilot
+
+Nothing here changes the costs of §5; the pilot removes one unknown (that a structural proof
+can be carried through in Lean at all, in about 4 400 lines for the multiplicity-free case)
+and none of the mathematical ones.
+
+1. **Certificates (§5.1).** Unchanged: 10⁶ CPU-hours at the very least, 10⁸ or more
+   *extrapolated*, and the complex itself has to be computed first.
+2. **A closed formula for `E₆`.** There is none, and §9.2 says why the pilot gives no hint of
+   one. This would be new mathematics.
+3. **The filtration by the 27 weights (§5.3 (a)) or parabolic induction (§5.3 (b)).** Still
+   the only routes I see at a reasonable cost, still with mathematics that is not written
+   down, and not tested by the pilot. The smallest honest test is now clear: a case with a
+   repeated label proved **without** a certificate. The smallest are `sl₄ ω₂` (6 strands,
+   `D̃₄`, one label with two strands; 100 summands) and then the two families `sl_n ω₂` and
+   `D_n ω₁`, which belong to the same affine diagrams. For these the complexes exist as data,
+   so a formula can be looked for and tested before anything is proved. I did not start this:
+   it is a research step of unknown length, and its result decides whether `E₆` is worth
+   attempting structurally at all.
+4. **Statements about `E₆` that need no resolution.** The presentation and the rank of `L`
+   are proved (§7, §8). `Ext¹_A(L, L) = 0` would follow at once from the presentation and is
+   of no interest. The next real statement, exactness at `P₁`, needs `P₂` and witnesses at
+   18 strands for all 101 families; §6 puts a measurement of one such row first, and I did not
+   run it.
+
+### 9.5 What is left to you
+
+* Which route to take for `E₆`: the test of route 3 on `sl₄ ω₂` and the two affine families,
+  the cluster project of route 1, or stopping at the presentation and the rank.
+* Whether "all parameters that are units" is enough as "generic parameters" (the pilot, like
+  §8, needs units).
+* The merge of the branch `L_lambda` (you said "Wait for master") and a pull request for this
+  branch: neither is done.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
@@ -974,5 +1153,12 @@ type `E` do not need it: their states are checked directly (§8.3).
 * `twoblock.py`: the covering with two blocks, its rows per summand.
 * `verify_cover.py`: lists all states of a case and tests both coverings (`sl₆ ω₃`, 831 600
   states: 2 minutes).
+* `framing.py` (§9.2): for each cup state, the number of strands of each label as a vector
+  for the diagram with one more vertex for each red strand, its norm, and the signature of
+  the Cartan matrix of that diagram. Reads no files; under a second.
+* `ext_shape.py` (§9.3): for a stored minimal complex, the summands of each degree, and those
+  at the states of the far class of the cup state, next to the weights of the minuscule
+  representation by depth. `python3 -I ext_shape.py ../../data/kosz26_A3_w2.json`; under a
+  second.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
