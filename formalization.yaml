@@ -253,9 +253,14 @@ status:
     a map P_1 → A e_X with one summand for each covering pair of the heap of X
     (`IsMinuscule.pairCokernelEquiv`, `KLRW.KLRWObject.Exit.mem_range_pair_iff`). The cup
     states of E₆ with ω₁ and of E₇ with ω₇ are minuscule, with 22 and 38 covering pairs
-    (`KLRW/Minuscule/TypeE.lean`, evaluated by the kernel; no compiled evaluation). Not
-    proved: that the cup state of every minuscule weight is a minuscule state, and that the
-    spanning isomorphisms are linearly independent modulo A f A.
+    (`KLRW/Minuscule/TypeE.lean`, evaluated by the kernel; no compiled evaluation). If the
+    structure of a minuscule state X has weight zero, the canonical morphisms from X to the
+    states of its far class are a basis of A e_X / A f A e_X over the ring of coefficients
+    (`IsMinuscule.farMorphBasis`, `KLRW/Minuscule/Rank.lean`; independence holds for all
+    parameters, by the homogeneous representation of `KLRW/Minuscule/HomogeneousRep.lean`,
+    on which A f A acts by zero), so this module is free of rank the number of states of the
+    far class: 78 for E₆ with ω₁ and 13 110 for E₇ with ω₇ (counted by the kernel). Not
+    proved: that the cup state of every minuscule weight is a minuscule state.
     This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
@@ -907,8 +912,18 @@ alignment:
         For every simple graph, every commutative ring and unit parameters; no data and no
         compiled evaluation. Also `IsMinuscule.cokernelEquiv` (any generating family of
         exits), `IsMinuscule.exists_sub_mem_span_violatedIdem` and
-        `IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`. Exactness at P_0 only;
-        independence of the spanning elements is not proved.
+        `IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`. Exactness at P_0 only.
+    - source: "Blueprint, Theorem (The cup module of a minuscule state of weight zero is free)"
+      lean: "KLRW.KLRWObject.IsMinuscule.farMorphBasis"
+      module: "KLRW.Minuscule.Rank"
+      status: "proved"
+      note: >-
+        For a minuscule state X of a structure of weight zero: the canonical morphisms from X
+        to the states of its far class are a basis of A e_X / A f A e_X
+        (`finrank_span_mk_idemMorph` for the rank). Independence
+        (`linearIndependent_mk_farMorph`) holds for every commutative ring and all
+        parameters, through `KLRW.homogeneousRep`; spanning (`span_mk_farMorph`) needs unit
+        parameters. Without weight zero the module can be zero.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
@@ -923,6 +938,8 @@ alignment:
       note: >-
         Also `E6Omega1Presentation.isMinuscule_cupObject` and the two theorems
         `card_range_pair_cupObject` (22 and 38 covering pairs), by evaluation in the kernel.
+        The two theorems `finrank_span_mk_idemMorph_cupObject`: the cup modules are free of
+        rank 78 and 13 110, for unit parameters over a nontrivial commutative ring.
         That the cup state of every minuscule weight is minuscule is not proved.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""

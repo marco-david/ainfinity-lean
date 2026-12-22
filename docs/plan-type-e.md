@@ -80,6 +80,12 @@ minutes).
     that are units: the relations are the covering pairs of the heap of the state
     (`KLRW/Minuscule/`). The kernel checks that the cup states of `E₆ ω₁` and `E₇ ω₇` are
     minuscule states, with 22 and 38 covering pairs. Still exactness at `P₀` only.
+12. **Added 2026-12-22: the cup module is free, with a basis** (§8.5). For a minuscule state
+    `X` of a structure of weight zero, the canonical morphisms from `X` to the states of its
+    far class are a basis of `A e_X / A f A e_X` over the ring of coefficients
+    (`KLRW/Minuscule/Rank.lean`). The cup modules of `E₆ ω₁` and `E₇ ω₇` are free of rank 78
+    and 13 110, over every nontrivial commutative ring and all unit parameters; the kernel
+    counts the states.
 
 One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
 (both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
@@ -836,7 +842,10 @@ state of a minuscule weight is of this kind (§8.3). For a minuscule state `X`
 | `KLRW/Minuscule/Presentation.lean` | 445 | dots are boundaries; the presentation |
 | `KLRW/Minuscule/Heap.lean` | 267 | the heap of a state and its covering pairs; far words are isomorphisms of heaps; the two strands of a covering pair become neighbours in some state of the class |
 | `KLRW/Minuscule/HeapCheck.lean` | 221 | the covering pairs computed from the list of strands, with one pass for each position |
-| `KLRW/Minuscule/Check.lean`, `TypeE.lean` | 118, 106 | a list check of minuscule states that the kernel evaluates; the cup states of `E₆ ω₁` and `E₇ ω₇` |
+| `KLRW/Minuscule/HomogeneousRep.lean` | 523 | §8.5: the representation on the free module on a homogeneous set of states (dots act by zero, far crossings by matrix units), with all relations checked |
+| `KLRW/Minuscule/Rank.lean` | 303 | §8.5: the far class of a minuscule state of weight zero is homogeneous; independence, the basis, the rank |
+| `KLRW/Minuscule/FarClassCheck.lean` | 329 | §8.5: the far class computed from the list of strands (by the strands that can move to the front), so that the kernel counts its states |
+| `KLRW/Minuscule/Check.lean`, `TypeE.lean` | 118, 165 | a list check of minuscule states that the kernel evaluates; the cup states of `E₆ ω₁` and `E₇ ω₇` |
 
 Nothing is computed outside Lean, no file of data is read, and no proof uses a compiled
 evaluation: all these theorems depend on the three standard axioms only.
@@ -864,12 +873,56 @@ unit parameters. Compared with §7:
 * That the cup state of *every* minuscule weight is a minuscule state. This is a statement
   about root systems (all weights of a minuscule representation are extremal); here it is
   checked for each state by evaluation, which takes no time.
-* That the spanning isomorphisms are linearly independent modulo `A f A` (the rank of the cup
-  module: 78 for `E₆`), and that the number of relations is minimal.
+* That the number of relations is minimal. (The independence of the spanning isomorphisms,
+  which this list named until 2026-12-22, is now proved: §8.5.)
 * Anything about `ker ∂`: this is still exactness at `P₀` only.
 * Parameters that are not units. The proof divides by `r_j`, `t_{ij}`, `u_j` (and uses `u_j`
   only for the labels next to a red strand).
 * The identification of `A e_X / A f A e_X` with the module `L_λ` of the project.
+
+### 8.5 The rank (added 2026-12-22, after your choice "Prove rank of L")
+
+Let `X` be a minuscule state of a structure of **weight zero**: the labels of the red
+strands add up to the sum of the simple roots of the black strands. Then
+(`KLRW/Minuscule/Rank.lean`, namespace `KLRW.KLRWObject.IsMinuscule`):
+
+* `linearIndependent_mk_farMorph`: the canonical morphisms `X → Y`, one for each state `Y` of
+  the far class, are linearly independent modulo `A f A`. This holds for every commutative
+  ring and **all** parameters, units or not;
+* `span_mk_farMorph`: for unit parameters they span the left module `A e_X / A f A e_X` (this
+  is the spanning statement of §8.1, reflected by the anti-involution of the algebra; it does
+  not need the weight zero);
+* `farMorphBasis`, `finrank_span_mk_idemMorph`: so they are a basis, the module is free over
+  the ring of coefficients, and its rank is the number of states of the far class.
+
+The proof of independence is a module on which `A f A` acts by zero
+(`KLRW/Minuscule/HomogeneousRep.lean`): on the free module with one basis vector for each
+state of the far class, let every dot act by zero, a far crossing take the basis vector of a
+state to that of the crossed state, and every other crossing act by zero. All defining
+relations of the KLRW algebra hold if no state of the set has one of the configurations at
+which a relation has a constant term (two neighbours with the same label; `i`, `j`, `i` with
+`i`, `j` adjacent; a red strand between two equal labels; a red strand next to a black strand
+that pairs to zero with it). Without red strands these are the homogeneous representations of
+Kleshchev and Ram. A minuscule state has none of the first three configurations, and the
+weight zero excludes the last one at the right end: the black strand `i` next to the last red
+strand `λ'` has `1 - 2 + λ'(i) = 0`.
+
+**The weight zero is needed.** For `sl₃`, the state with the strands `ω₁`, `1`, `ω₂` is
+minuscule in the sense of §8.1, but its black strand pairs to zero with `ω₂` and crosses it
+freely, so `e_X` factors through a violated state and the module is zero, while the far class
+has one state. The cup states have weight zero.
+
+For type `E` (`KLRW/Minuscule/TypeE.lean`): both structures have weight zero, and the kernel
+counts the far classes with `KLRW.KLRWObject.card_isFarReachable`
+(`KLRW/Minuscule/FarClassCheck.lean`; 0.5 s for `E₆`, 10 s for `E₇`). So
+
+* `E6Omega1Presentation.finrank_span_mk_idemMorph_cupObject`: the cup module of `E₆ ω₁` is
+  free of rank **78**;
+* `E7Omega7.finrank_span_mk_idemMorph_cupObject`: the cup module of `E₇ ω₇` is free of rank
+  **13 110**;
+
+over every nontrivial commutative ring and for all unit parameters, with the three standard
+axioms only. These are the numbers of states that the scripts of §7 listed.
 
 ## Appendix: the scripts of this study
 

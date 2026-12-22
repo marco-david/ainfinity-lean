@@ -1348,7 +1348,8 @@ the type. This section proves the presentation of $A e_X / A f A e_X$ for all st
 kind at once, the \emph{minuscule} states, which include the cup states of the minuscule
 weights. Nothing is computed outside Lean and no check is a compiled evaluation. The graph
 $\Gamma$ is an arbitrary simple graph, the ring of coefficients is an arbitrary commutative
-ring, and the parameters $r_i$, $t_{ij}$, $u_i$ are units.
+ring, and the parameters $r_i$, $t_{ij}$, $u_i$ are units. For a structure of weight zero the
+section also proves that this module is free and gives a basis.
 
 \begin{definition}[Minuscule state]
 \lean{KLRW.KLRWObject.pairingBefore, KLRW.KLRWObject.IsMinusculeBefore,
@@ -1604,21 +1605,113 @@ position $p - 1$ of another state of the class. A strand with the same label doe
 to the left of $p$ in a minuscule state.
 \end{proof}
 
+\begin{definition}[Homogeneous set of states]
+\lean{KLRW.IsHomogeneousClass}
+\label{KLRW.IsHomogeneousClass}
+\leanok
+\uses{KLRW.farMorph}
+A set $C$ of states is \emph{homogeneous} if a far crossing of a state of $C$ leads to a state
+of $C$, and no state of $C$ has two neighbouring black strands with the same label, three
+neighbouring black strands labeled $i$, $j$, $i$ with $i$ and $j$ adjacent, a red strand
+between two black strands with the same label, or a red strand $\lambda_m$ next to a black
+strand $i$ with $\lambda_m(i) = 0$.
+\end{definition}
+
+\begin{theorem}[The homogeneous representation]
+\lean{KLRW.homogeneousRepFree_strandGenSeq, KLRW.homogeneousRep, KLRW.homogeneousRep_farMorph,
+  KLRW.homogeneousRep_eq_zero_of_mem_span_violatedIdem}
+\label{KLRW.homogeneousRep}
+\leanok
+\uses{KLRW.IsHomogeneousClass}
+Let $C$ be a homogeneous set of states. For every commutative ring and all parameters, the
+KLRW algebra acts on the free module with the basis $(v_M)_{M \in C}$ as follows: a dot acts
+by zero, a far crossing of a state $M$ of $C$ takes $v_M$ to the basis vector of the crossed
+state, every other crossing acts by zero, and the idempotent of a state $M$ is the projection
+to $v_M$, or zero if $M$ is not in $C$. For two states $X$, $Y$ of $C$ in one far class, the
+morphism $Y \to X$ of a word of far crossings takes $v_Y$ to $v_X$. If no state of $C$ is
+violated, the ideal $A f A$ acts by zero.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A word of generators acts by the matrix unit from its start to its end if all its moves are
+idempotents or far crossings and its start is in $C$, and by zero otherwise. So a relation
+between words holds if both sides are words with the same end that are of this kind at the
+same time, or if all its words act by zero. The relations with a constant term are the
+bigon of a red and a black strand with pairing $0$, the braid relations of the strands
+$i$, $j$, $i$ and of a red strand between two strands $i$, and the relations of a dot and a
+crossing of two strands with the same label; their states are not in $C$, so the constant
+term acts by zero as well. Without red strands these are the homogeneous representations of
+Kleshchev and Ram.
+\end{proof}
+
+\begin{theorem}[The cup module of a minuscule state of weight zero is free]
+\lean{KLRW.KLRWObject.sum_pairing,
+  KLRW.KLRWObject.IsMinuscule.redStrands_eq_one_of_weight_eq_zero,
+  KLRW.KLRWObject.IsMinuscule.isHomogeneousClass,
+  KLRW.KLRWObject.IsMinuscule.linearIndependent_mk_farMorph,
+  KLRW.KLRWObject.IsMinuscule.span_mk_farMorph,
+  KLRW.KLRWObject.IsMinuscule.farMorphBasis,
+  KLRW.KLRWObject.IsMinuscule.finrank_span_mk_idemMorph}
+\label{KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+\leanok
+\uses{KLRW.homogeneousRep, KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}
+Let $X$ be a minuscule state of a structure of weight zero, that is,
+$\sum_m \lambda_m = \sum_i \nu_i \alpha_i$ for the labels $\lambda_m$ of the red strands and
+the numbers $\nu_i$ of black strands.
+\begin{itemize}
+\item The far class of $X$ is a homogeneous set of states.
+\item For every commutative ring and all parameters, the morphisms
+$\varphi_Y^{-1} \colon X \to Y$, one for each state $Y$ of the far class, are linearly
+independent modulo $A f A$.
+\item If the parameters are units, they are a basis of the left module $A e_X / A f A e_X$
+over the ring of coefficients. So this module is free, and its rank is the number of states of
+the far class of $X$.
+\end{itemize}
+\end{theorem}
+
+\begin{proof}
+\leanok
+The states of the far class are minuscule. A minuscule state has no neighbouring strands with
+the same label, and no strands $i$, $j$, $i$ with $i$ and $j$ adjacent, because the pairing
+at the third strand would be $1 - 2 + 1 = 0$. Its red strands are its first and its last
+strand. The strand $i$ next to the first strand $\lambda$ has pairing $\lambda(i) = 1$. For the
+strand $i$ next to the last strand $\lambda'$, the pairings of all strands add up to the
+weight of the structure, so $1 - 2 + \lambda'(i) = 0$. This is the only use of the weight.
+
+In the homogeneous representation of the far class, $A f A$ acts by zero and
+$\varphi_Y^{-1}$ takes $v_X$ to $v_Y$. So the classes of the $\varphi_Y^{-1}$ are linearly
+independent. They span by Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}: the
+reflection of the diagrams is an anti-involution of the algebra that fixes the idempotents
+and the ideal $A f A$, and it takes $\varphi_Y$ to $\varphi_Y^{-1}$.
+\end{proof}
+
+Without the weight zero the module can be zero: for $\mathfrak{sl}_3$ the state with the
+strands $\omega_1$, $1$, $\omega_2$ is minuscule, but the black strand crosses the strand
+$\omega_2$ freely, so $e_X$ factors through a violated state.
+
 \begin{proposition}[The cup states of type $E$]
 \lean{KLRW.KLRWObject.isMinuscule_iff_rawState,
   KLRW.Certificate.E6Omega1Presentation.isMinuscule_cupObject,
   KLRW.Certificate.E7Omega7.isMinuscule_cupObject,
   KLRW.KLRWObject.isCoveringPair_iff_rawState, KLRW.KLRWObject.Exit.card_range_pair,
   KLRW.Certificate.E6Omega1Presentation.card_range_pair_cupObject,
-  KLRW.Certificate.E7Omega7.card_range_pair_cupObject}
+  KLRW.Certificate.E7Omega7.card_range_pair_cupObject,
+  KLRW.KLRWObject.card_isFarReachable,
+  KLRW.Certificate.E6Omega1Presentation.finrank_span_mk_idemMorph_cupObject,
+  KLRW.Certificate.E7Omega7.finrank_span_mk_idemMorph_cupObject}
 \label{KLRW.Certificate.E7Omega7.isMinuscule_cupObject}
 \leanok
-\uses{KLRW.KLRWObject.IsMinuscule, KLRW.KLRWObject.Exit.mem_range_pair_iff}
-A state is minuscule if and only if a computation on its list of strands says so, and the
-covering pairs of its heap are computed from the list by one pass for each position. The cup
-state of $E_6$ with $\omega_1$ ($18$ strands) is minuscule and has $22$ covering pairs. The
-cup state of $E_7$ with $\omega_7$ ($29$ strands) is minuscule and has $38$ covering pairs.
-The kernel of Lean evaluates these computations.
+\uses{KLRW.KLRWObject.IsMinuscule, KLRW.KLRWObject.Exit.mem_range_pair_iff,
+  KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+A state is minuscule if and only if a computation on its list of strands says so, the
+covering pairs of its heap are computed from the list by one pass for each position, and the
+states of its far class are listed by their first strand: a strand can move to the front if
+it is far from all strands before it. The cup state of $E_6$ with $\omega_1$ ($18$ strands) is
+minuscule, has $22$ covering pairs, and its far class has $78$ states. The cup state of $E_7$
+with $\omega_7$ ($29$ strands) is minuscule, has $38$ covering pairs, and its far class has
+$13110$ states. Both structures have weight zero. The kernel of Lean evaluates these
+computations.
 \end{proposition}
 
 So Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv} holds for the cup modules of
@@ -1630,9 +1723,12 @@ of $E_7$, whose relations were found by a program. For $E_6$ the theorem contain
 statements of that proposition about spanning and vanishing; for $E_7$ it replaces the check
 that is stored with the data.
 
+By Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis} the two cup modules are free of
+rank $78$ and $13110$, over every nontrivial commutative ring and for all parameters that are
+units.
+
 Not proved: that the cup state of every minuscule weight is a minuscule state (it is checked
-for each state), that the spanning isomorphisms are linearly independent modulo $A f A$, and
-anything about the kernel of $\partial$.
+for each state), and anything about the kernel of $\partial$.
 
 \section{Larger cases, outside the build}
 
