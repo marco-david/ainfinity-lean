@@ -264,6 +264,17 @@ status:
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
     This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
+    Without any data, for all n at once (`KLRW/SlOmega1/`, built on `KLRW/MultiplicityFree/`):
+    for sl_{n+2} with ω₁, every commutative ring and all parameters t, u that are units, an
+    explicit complex with (n + 2) 2^{n+1} summands is a projective resolution of
+    A e_X / A f A e_X (`KLRW.SlOmega1.projectiveResolution`); it is minimal
+    (`projectiveResolution_extMk_bijective`) and linear (`isGradedComplex_cupComplex`), and
+    Ext^{2j}(L, L) ≅ S for j ≤ n + 1, Ext^k(L, L) = 0 otherwise (`nonempty_ext_addEquiv`,
+    `subsingleton_ext`). The proof uses that the cup state has one black strand of each label:
+    then the morphisms between two objects are the polynomials in the dots
+    (`KLRW.sourceEquiv`), and composition multiplies polynomials (`KLRW.sourceEquiv_mul`). The
+    cup states of type E have labels with up to 4 and 6 strands, so this proof does not apply
+    to them (`docs/plan-type-e.md`, §9).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
     parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
@@ -944,6 +955,38 @@ alignment:
         rank 78 and 13 110, for unit parameters over a nontrivial commutative ring.
         That the cup state of every minuscule weight is minuscule is not in this build
         (`docs/pending/CupObject.lean`).
+    - source: "Blueprint, Theorem (Morphisms are polynomials in the dots)"
+      lean: "KLRW.sourceEquiv"
+      module: "KLRW.MultiplicityFree.SourceEquiv"
+      status: "proved"
+      note: >-
+        For a KLRW structure with exactly one black strand of each label, every simple graph
+        and every commutative ring: the morphisms between two objects are a free module of
+        rank one over the polynomial ring in the dots. Composition multiplies the polynomials,
+        times a transition polynomial of the three objects (`KLRW.sourceEquiv_mul`,
+        `KLRW/MultiplicityFree/Transition.lean`). The diagram without double crossings is
+        homogeneous (`KLRW.strandMorph_mem_grading`, `KLRW/MultiplicityFree/Degree.lean`).
+    - source: "Blueprint, Theorem (Projective resolution of the cup module, for all n)"
+      lean: "KLRW.SlOmega1.projectiveResolution"
+      module: "KLRW.SlOmega1.Resolution"
+      status: "proved"
+      note: >-
+        sl_{n+2} with ω₁ for every n, every commutative ring, parameters t and u units; no
+        certificate and no compiled evaluation (the three standard axioms). The complex
+        (`cupComplex`) has one summand for each set R of edges of the path of strands and each
+        j with |R| + j ≤ n + 1, in degree |R| + 2j. Exactness: the complex of morphisms from
+        an object is the commutative model of `KLRW/SlOmega1/Model.lean`, contractible unless
+        the object is the cup object, where it retracts onto a Koszul complex.
+    - source: "Blueprint, Theorem (Self-extensions of the cup module)"
+      lean: "KLRW.SlOmega1.nonempty_ext_addEquiv"
+      module: "KLRW.SlOmega1.Ext"
+      status: "proved"
+      note: >-
+        With `subsingleton_ext`: Ext^{2j}(L, L) ≅ S as abelian groups for j ≤ n + 1, and
+        Ext^k(L, L) = 0 for every other k. Uses minimality
+        (`projectiveResolution_extMk_bijective`, `KLRW/SlOmega1/Minimal.lean`). The resolution
+        is also linear (`isGradedComplex_cupComplex`, `KLRW/SlOmega1/Graded.lean`). Not
+        proved: the ring structure of Ext, and the S-module structure of the isomorphism.
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"
