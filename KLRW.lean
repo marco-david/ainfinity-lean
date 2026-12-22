@@ -89,6 +89,7 @@ import KLRW.Deformation.Polynomial
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
+import KLRW.Exactness.HomLeftModule
 import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.LeftModule
@@ -148,6 +149,7 @@ import KLRW.RootLattice
 import KLRW.SlOmega1.Complex
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
+import KLRW.SlOmega1.Ext
 import KLRW.SlOmega1.Minimal
 import KLRW.SlOmega1.Model
 import KLRW.SlOmega1.Resolution
