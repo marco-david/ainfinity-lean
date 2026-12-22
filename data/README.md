@@ -837,7 +837,8 @@ would say so in a message). The other archives were not checked again with this 
 the theorems of a case of `klrw_presentation`. With it, and the Lean code of commit `3a83b11`:
 `e7_omega7_presentation` accepted in 557 s (3 theorems, 5 checks by `native_decide`), and
 `d4_omega1_computed_families` accepted in 71 s (2 theorems, 11 checks), the compiled library
-being built already.
+being built already. The push of that change started the workflow on GitHub (commit `accb0ff`),
+which accepted all five archives of its list, `e7_omega7_presentation` in 427 s.
 
 ## Times of the checks
 
