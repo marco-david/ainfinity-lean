@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Family
+public import KLRW.Certificate.Rigidity
 public import KLRW.Certificate.StateReduction
 public import Lean.Data.Json
 
@@ -69,6 +70,14 @@ position `p`.
 A file is an object with a field `"reductions"`, a list of pairs `[strands, elt]`: a state, and
 a raw element in the format of the factorizations. The order of the list matters: the reductions
 are checked as a chain (`KLRW.Certificate.checkStateReductionChain`).
+
+## Format of the witnesses of rigidity
+
+A file is an object with the fields `"scalar"`, a coefficient, and `"sigma"` and `"tau"`, two
+tables (`KLRW.Certificate.RawRigidityWitness`). A table is a list of objects with the fields
+`"src"` and `"tgt"`, the indices of two summands, `"gens"`, the generators of a word of the
+basis as in a raw element, and `"value"`, a matrix: a list of objects with the fields `"src"`,
+`"tgt"` and `"elt"`, a raw element in the format of the factorizations.
 -/
 
 public section
@@ -297,5 +306,34 @@ no data. -/
 def reductionsOfString (decV : ℕ → Option V) (s : String) :
     List (RawStateReduction S V numRed) :=
   (reductionsOfString? decV s).toOption.getD []
+
+/-- Read a raw matrix: a list of objects with the fields `"src"`, `"tgt"` and `"elt"`. -/
+def rawMatrixOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawMatrix S V numRed) := do
+  (← j.getArr?).toList.mapM fun c => do
+    pure ⟨← (← c.getObjVal? "src").getNat?, ← (← c.getObjVal? "tgt").getNat?,
+      ← rawEltOfJson? decV (← c.getObjVal? "elt")⟩
+
+/-- Read an entry of a table of a witness of rigidity: an object with the fields `"src"`,
+`"tgt"`, `"gens"` and `"value"`. -/
+def RawTableEntry.ofJson? (decV : ℕ → Option V) (j : Json) :
+    Except String (RawTableEntry S V numRed) := do
+  pure ⟨← (← j.getObjVal? "src").getNat?, ← (← j.getObjVal? "tgt").getNat?,
+    ← (← (← j.getObjVal? "gens").getArr?).toList.mapM rawGenOfJson?,
+    ← rawMatrixOfJson? decV (← j.getObjVal? "value")⟩
+
+/-- The witness of rigidity of a JSON file, with the fields `"scalar"`, `"sigma"` and `"tau"`,
+or an error message. -/
+def rigidityWitnessOfString? (decV : ℕ → Option V) (s : String) :
+    Except String (RawRigidityWitness S V numRed) := do
+  let j ← Json.parse s
+  let table (key : String) : Except String (List (RawTableEntry S V numRed)) := do
+    (← (← j.getObjVal? key).getArr?).toList.mapM (RawTableEntry.ofJson? decV)
+  pure ⟨← fromJson? (← j.getObjVal? "scalar"), ← table "sigma", ← table "tau"⟩
+
+/-- The witness of rigidity of a JSON file. A file that cannot be read gives the witness with
+the scalar `0` and empty tables, which does not pass `checkRigidity`. -/
+def rigidityWitnessOfString [Zero S] (decV : ℕ → Option V) (s : String) :
+    RawRigidityWitness S V numRed :=
+  (rigidityWitnessOfString? decV s).toOption.getD ⟨0, [], []⟩
 
 end KLRW.Certificate

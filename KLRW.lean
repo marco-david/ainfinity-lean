@@ -25,6 +25,7 @@ import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.Command
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
+import KLRW.Certificate.Deformation
 import KLRW.Certificate.Display
 import KLRW.Certificate.DynkinAcyclic
 import KLRW.Certificate.Export
@@ -50,9 +51,12 @@ import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.ResolutionRescaling
 import KLRW.Certificate.Rigidity
+import KLRW.Certificate.RigidityCommand
 import KLRW.Certificate.RigiditySoundness
 import KLRW.Certificate.Sl2Omega1
+import KLRW.Certificate.Sl2Omega1Envelopes
 import KLRW.Certificate.Sl3Omega1
+import KLRW.Certificate.Sl3Omega1Envelopes
 import KLRW.Certificate.Sl3Omega1Modules
 import KLRW.Certificate.Sl3Omega1Modules.Families000
 import KLRW.Certificate.Sl3Omega1Modules.Families001
@@ -66,6 +70,7 @@ import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
 import KLRW.Certificate.Sl4Omega2Computed
 import KLRW.Certificate.Sl4Omega2Data
+import KLRW.Certificate.Sl4Omega2Envelopes
 import KLRW.Certificate.Sl4Omega2Families
 import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega2
