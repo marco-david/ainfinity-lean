@@ -21,14 +21,17 @@ representation, and the red strand `ω₆`. Let `f` be the violated idempotent. 
 presentation of the cup module `L = A e_X / A f A e_X`:
 
 * `cokernelEquiv`: **the cokernel of `∂ : P_1 → P_0 = A e_X` is `L`.** Here `P_1` is the sum of
-  22 projective modules `A e_Z`, and the 22 components of `∂` are words of crossings from the
-  states `Z` to `X`, one for each covering pair of the heap of the cup state: the crossing of
+  22 projective modules `A e_Z`. The certificate has 22 morphisms from the states `Z` to `X`,
+  words of crossings, one for each covering pair of the heap of the cup state: the crossing of
   two strands with adjacent labels (or of a red strand with the black strand next to it) that
   can be made neighbours by crossings of strands with commuting labels, after these crossings.
+  The components of `∂` are right multiplications by their mirror images, as for every complex
+  of left modules of a certificate (`KLRW/Exactness/LeftModule.lean`).
 * `exists_sub_mem_span_violatedIdem`, `spanWitness_spanning_length`: `e_X A` is spanned over
   `ℤ`, modulo `A f A`, by 78 elements: the isomorphisms to `X` from the 78 states that are
-  reached from `X` by crossings of strands with commuting labels. So `L` is a `ℤ`-module with
-  at most 78 generators.
+  reached from `X` by crossings of strands with commuting labels. (By the symmetry of the
+  algebra that reverses diagrams, `L` is then spanned over `ℤ` by 78 elements; this consequence
+  is not stated here.)
 * `mem_span_violatedIdem_of_forall_ne`: a morphism to `X` from any other state lies in `A f A`.
 
 This is the first statement about type `E` in this project that is checked in Lean. It is

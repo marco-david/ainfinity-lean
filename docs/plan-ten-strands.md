@@ -954,7 +954,15 @@ the structural routes, and a staged plan. Its estimate for `E₆ ω₁` is highe
 below (10⁶ to 4 × 10⁶ CPU-hours at the least), because it uses the times measured at 10
 strands on 2026-12-19 to 2026-12-21. One correction to what was said in this session:
 `E₆` has two minuscule weights, `ω₁` and `ω₆`, which the automorphism of the diagram
-exchanges, so one computation serves both; `E₇` has one, `ω₇`, and `E₈` none.
+exchanges, so one computation serves both; `E₇` has one, `ω₇`, and `E₈` none. And one fact
+from the notes of the reference project that every plan for `E₆` has to respect: the
+projective `A e_X` of its cup state is decomposable, so the minimal resolution does not start
+with `A e_X` (`plan-type-e.md`, §5.4 (d)).
+
+*Added 2026-12-22.* The first step of the resolution is now proved in Lean for `E₆ ω₁`, by a
+method that needs no list of states: the presentation `P₁ → A e_X → L → 0` of the cup module
+(`KLRW/Certificate/E6Omega1Presentation.lean`; `plan-type-e.md`, §7). None of the estimates of
+this section for the whole resolution change.
 
 You asked for the format with the smallest certificate for type `E`, even if it needs a
 cluster. What I know on 2026-12-17:

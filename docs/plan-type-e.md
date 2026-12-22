@@ -621,7 +621,7 @@ family of it has no integral homotopy, the solver must work over `ℚ` (the Lean
 
 | Stage | What | Delivers | Resources | Where it can fail |
 | --- | --- | --- | --- | --- |
-| **E0** (S, now) | Put the counts of §2 into `plan-ten-strands.md` (with `N(E₇ ω₇) = 15 302 509`), correct "one minuscule representation of `E₆`", record that the cup projective of `E₆` is decomposable, and keep `count.py` (or its logic) next to `klrw_families.py` as a predictor | Honest numbers for every later decision | minutes | — |
+| **E0** (S, done 2026-12-22) | Put the counts of §2 into `plan-ten-strands.md` (with `N(E₇ ω₇) = 15 302 509`), correct "one minuscule representation of `E₆`", record that the cup projective of `E₆` is decomposable, and keep `count.py` (or its logic) next to `klrw_families.py` as a predictor | Honest numbers for every later decision | minutes | — |
 | **E1** (S) | Two-block families, measured on a stored case (`D₅ ω₁`): solver and Lean check | The factor per row; if neutral, ×1.5 to ×2.8 fewer rows from `sl₆ ω₃` on | 5 to 20 CPU-hours, this machine | rows may cost more in the larger block |
 | **E2** (M) | Lean: a family checked in parts; the comparison checked in parts; a table of components by source for `d ≫ d = 0`. Scripts: the solver and the module writer for parts | Cases with 10⁵ to 10⁶ rows per family | Lean work, then small tests | memory of the solver per part |
 | **E3** (cluster, small) | `sl₆ ω₃` from `kosz26p1_A5_w3.json.gz`: import, check of the complex, family witnesses (two blocks), comparison | The first resolution with a colour three times proved from witnesses; the growth `g` at 11 strands | 150 to 550 CPU-hours (extrapolated), 4 to 8 GB per process, 64 cores for one to three days, 1 to 2 GB of archive outside GitHub | no integral homotopy for some family; the stored idempotents fail the check (they are claimed exact over the Laurent ring, never checked by anyone but their author at parameters 1) |
@@ -676,16 +676,24 @@ idempotent `f`, Lean now proves (`KLRW/Certificate/E6Omega1Presentation.lean`):
 
 * `cokernelEquiv`: the cokernel of `∂ : P₁ → P₀ = A e_X` is the cup module
   `L = A e_X / A f A e_X`, where `P₁` is a sum of 22 modules `A e_Z` and the 22 components of
-  `∂` are explicit words of crossings;
-* `exists_sub_mem_span_violatedIdem`: `e_X A` is spanned over `ℤ`, modulo `A f A`, by 78
-  elements, the isomorphisms to `X` from the 78 states of the cup class (§5.4 (c));
+  `∂` are explicit words of crossings (right multiplication by the mirror images of the 22
+  morphisms `Z → X` of the certificate, as in every complex of left modules of this project);
+* `exists_sub_mem_span_violatedIdem`: the right module `e_X A` is spanned over `ℤ`, modulo
+  `A f A`, by 78 elements, the isomorphisms to `X` from the 78 states of the cup class
+  (§5.4 (c)); by the symmetry that reverses diagrams the same holds for `L`, which the case
+  file does not state;
 * `mem_span_violatedIdem_of_forall_ne`: every morphism to `X` from one of the other
   4.6 × 10¹¹ states lies in `A f A`.
 
 This is stage E7 of §6.1 cut down to its first step ("the first step of the resolution is
 exact"), by a route that §6.1 did not have. It is **not** a resolution: nothing is said about
 `ker ∂`. It is also not proved that the 78 elements are linearly independent modulo `A f A`
-(that `L` is free of rank 78), nor that 22 is the least number of generators.
+(that `L` is free of rank 78), nor that 22 is the least number of generators. The module
+`P₀ = A e_X` need not be the projective cover of `L`: by the notes of the reference project the
+projective of the cup state of `E₆` is decomposable (§5.4 (d)). What the Lean statement gives
+on this point (it follows from `exists_sub_mem_span_violatedIdem`, and is not stated as a
+theorem): modulo `A f A`, the ring `e_X A e_X` is spanned by `e_X`, since the identity is the
+only one of the 78 spanning elements that starts at `X`.
 
 ### 7.2 Why no list of states is needed
 
