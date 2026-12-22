@@ -122,10 +122,13 @@ import KLRW.Minuscule.Basic
 import KLRW.Minuscule.Check
 import KLRW.Minuscule.Exit
 import KLRW.Minuscule.FarClass
+import KLRW.Minuscule.FarClassCheck
 import KLRW.Minuscule.FarWord
 import KLRW.Minuscule.Heap
 import KLRW.Minuscule.HeapCheck
+import KLRW.Minuscule.HomogeneousRep
 import KLRW.Minuscule.Presentation
+import KLRW.Minuscule.Rank
 import KLRW.Minuscule.TypeE
 import KLRW.Minuscule.Vanishing
 import KLRW.OneBlackStrand
