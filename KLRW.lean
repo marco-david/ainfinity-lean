@@ -145,6 +145,13 @@ import KLRW.Rescaling.Basic
 import KLRW.Rescaling.Category
 import KLRW.Rescaling.Normalization
 import KLRW.RootLattice
+import KLRW.SlOmega1.Complex
+import KLRW.SlOmega1.EdgePoly
+import KLRW.SlOmega1.EdgeRelation
+import KLRW.SlOmega1.Model
+import KLRW.SlOmega1.Resolution
+import KLRW.SlOmega1.Structure
+import KLRW.SlOmega1.Violated
 import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords
