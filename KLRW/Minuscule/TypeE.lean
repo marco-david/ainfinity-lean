@@ -16,7 +16,9 @@ of `E₇`, are minuscule states. So the theorems of `KLRW/Minuscule/Presentation
 them, over every commutative ring and for all parameters that are units:
 
 * `KLRW.KLRWObject.IsMinuscule.cokernelEquiv`: the cup module `A e_X / A f A e_X` is presented by
-  the exits of the far class of the cup state `X`;
+  every family of exits of the far class of the cup state `X` that generates;
+* `KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv`: in particular, it is presented by one exit for
+  each pair of strands that some exit crosses;
 * `KLRW.KLRWObject.IsMinuscule.exists_sub_mem_span_violatedIdem`: the right module `e_X A` is
   spanned modulo `A f A` by one isomorphism from each state of the far class;
 * `KLRW.KLRWObject.IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`: the morphisms to `X`
