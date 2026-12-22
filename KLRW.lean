@@ -131,6 +131,9 @@ import KLRW.Minuscule.Presentation
 import KLRW.Minuscule.Rank
 import KLRW.Minuscule.TypeE
 import KLRW.Minuscule.Vanishing
+import KLRW.MultiplicityFree.OrientedRep
+import KLRW.MultiplicityFree.SourceEquiv
+import KLRW.MultiplicityFree.Transition
 import KLRW.OneBlackStrand
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
