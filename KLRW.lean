@@ -72,6 +72,7 @@ import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
+import KLRW.Deformation.GradedEnd
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
@@ -83,6 +84,7 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Flip
+import KLRW.ForMathlib.FilteredGauge
 import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.ProjectiveResolutionExt
