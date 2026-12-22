@@ -24,8 +24,9 @@ generates. Hence the cup module `A e_X / A f A e_X` has the generator `e_X` and 
 each pair of strands of `X` that are neighbours, at a crossing that is not far, in some state of
 the far class.
 
-These pairs are the covering pairs of the heap of `X` together with the pairs with a red strand.
-This identification is not proved in this file.
+These pairs are the covering pairs of the heap of `X`, in which the red strands count as elements
+that commute with nothing (`KLRW.KLRWObject.Exit.mem_range_pair_iff` in
+`KLRW/Minuscule/Heap.lean`).
 
 ## Main definitions
 

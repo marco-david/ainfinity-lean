@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.E6Omega1Presentation
 public import KLRW.Minuscule.Check
+public import KLRW.Minuscule.HeapCheck
 public import KLRW.Minuscule.Presentation
 
 /-! # The cup states of type `E` are minuscule
@@ -18,23 +19,31 @@ them, over every commutative ring and for all parameters that are units:
 * `KLRW.KLRWObject.IsMinuscule.cokernelEquiv`: the cup module `A e_X / A f A e_X` is presented by
   every family of exits of the far class of the cup state `X` that generates;
 * `KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv`: in particular, it is presented by one exit for
-  each pair of strands that some exit crosses;
+  each pair of strands that some exit crosses, that is, for each covering pair of the heap of `X`
+  (`KLRW.KLRWObject.Exit.mem_range_pair_iff`);
 * `KLRW.KLRWObject.IsMinuscule.exists_sub_mem_span_violatedIdem`: the right module `e_X A` is
   spanned modulo `A f A` by one isomorphism from each state of the far class;
 * `KLRW.KLRWObject.IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`: the morphisms to `X`
   from the states outside the class lie in `A f A`.
 
 That a state is minuscule is a computation on its list of strands
-(`KLRW/Minuscule/Check.lean`), which the kernel evaluates. Nothing here is a compiled evaluation,
+(`KLRW/Minuscule/Check.lean`), and so is the number of pairs of strands that the exits cross
+(`KLRW/Minuscule/HeapCheck.lean`). The kernel evaluates both. Nothing here is a compiled evaluation,
 and nothing is read from a data file. For `E₆` the state is the one of the certificate
-`KLRW/Certificate/E6Omega1Presentation.lean`, whose statements are the case of the ring `ℤ` with
-all parameters `1`, with fewer relations. For `E₇` the algebra has `29` strands.
+`KLRW/Certificate/E6Omega1Presentation.lean`, which proves the case of the ring `ℤ` with all
+parameters `1`, with `22` relations as well. For `E₇` the algebra has `29` strands.
 
 ## Main statements
 
 * `KLRW.Certificate.E6Omega1Presentation.isMinuscule_cupObject`: the cup state of `E₆` with `ω₁`
   is minuscule.
 * `KLRW.Certificate.E7Omega7.isMinuscule_cupObject`: the cup state of `E₇` with `ω₇` is minuscule.
+* `KLRW.Certificate.E6Omega1Presentation.card_range_pair_cupObject`: the exits of the far class of
+  the cup state of `E₆` with `ω₁` have `22` pairs of strands, so the cup module is presented by
+  `22` relations.
+* `KLRW.Certificate.E7Omega7.card_range_pair_cupObject`: the exits of the far class of the cup
+  state of `E₇` with `ω₇` have `38` pairs of strands, so the cup module is presented by `38`
+  relations.
 -/
 
 @[expose] public section
@@ -48,6 +57,13 @@ namespace E6Omega1Presentation
 /-- The cup state of `E₆` with `ω₁` is a minuscule state. -/
 theorem isMinuscule_cupObject : cupObject.IsMinuscule :=
   KLRWObject.isMinuscule_ofList _ (by decide +kernel)
+
+/-- The exits of the far class of the cup state of `E₆` with `ω₁` have `22` pairs of strands: the
+covering pairs of the heap of the cup state. -/
+theorem card_range_pair_cupObject :
+    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 22 := by
+  rw [KLRWObject.Exit.card_range_pair, cupObject, KLRWObject.toList_ofList]
+  decide +kernel
 
 end E6Omega1Presentation
 
@@ -78,6 +94,13 @@ def cupObject : KLRWObject structureE7 := KLRWObject.ofList cupState isValid_cup
 /-- The cup state of `E₇` with `ω₇` is a minuscule state. -/
 theorem isMinuscule_cupObject : cupObject.IsMinuscule :=
   KLRWObject.isMinuscule_ofList _ (by decide +kernel)
+
+/-- The exits of the far class of the cup state of `E₇` with `ω₇` have `38` pairs of strands: the
+covering pairs of the heap of the cup state. -/
+theorem card_range_pair_cupObject :
+    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 38 := by
+  rw [KLRWObject.Exit.card_range_pair, cupObject, KLRWObject.toList_ofList]
+  decide +kernel
 
 end E7Omega7
 
