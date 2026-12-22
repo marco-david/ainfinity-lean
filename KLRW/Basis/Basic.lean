@@ -28,6 +28,8 @@ commutative ring and all parameters.
 * `KLRW.linearIndependent_normalMorph_of_isNondegenerate`: over a domain with nondegenerate
   parameters, the normal diagrams are linearly independent, because their operators in the
   polynomial representation are.
+* `KLRW.polyRepHom_injOn_klrwHom`: over a domain with nondegenerate parameters, the polynomial
+  representation is faithful on the morphisms between two objects.
 * `KLRW.linearIndependent_normalMorph`: the normal diagrams are linearly independent, over
   every commutative ring and for all parameters.
 * `KLRW.normalBasis_apply`: the elements of `normalBasis` are the normal diagrams.
@@ -95,6 +97,17 @@ lemma linearIndependent_normalMorph_of_linearOrder [IsDomain S] (hθ : θ.IsNond
   convert linearIndependent_wordAction_normalIndexSet θ hθ X Y using 1
   funext i
   exact polyRepHom_normalMorph θ i.2
+
+variable {θ} in
+/-- With a linear order on the labels: over a domain with nondegenerate parameters, the
+polynomial representation is faithful on the morphisms from `X` to `Y`, because the operators of
+the normal diagrams, which span the morphisms, are linearly independent. -/
+theorem polyRepHom_injOn_klrwHom [IsDomain S] (hθ : θ.IsNondegenerate) (X Y : KLRWObject P) :
+    Set.InjOn (polyRepHom θ X Y) (klrwHom θ X Y) := by
+  rw [← span_range_normalMorph]
+  refine LinearMap.injOn_of_disjoint_ker subset_rfl (Submodule.range_ker_disjoint ?_)
+  convert linearIndependent_wordAction_normalIndexSet θ hθ X Y using 1
+  exact funext fun i => polyRepHom_normalMorph θ i.2
 
 end PolyRepHom
 

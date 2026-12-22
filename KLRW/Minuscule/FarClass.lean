@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+public import KLRW.Minuscule.FarWord
+public import KLRW.Minuscule.Vanishing
+
+/-! # The class of states reached by far crossings
+
+Two objects of a KLRW structure are in the same *far class* if a word of far crossings leads from
+one to the other. Far crossings are invertible, and a word of far crossings is determined by its
+endpoints as an element of the KLRW algebra. So any two objects `Y` and `X` of a class are
+connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to `X`.
+
+## Main definitions
+
+* `KLRW.KLRWObject.IsFarReachable X Y`: a word of far crossings leads from `Y` to `X`.
+* `KLRW.farMorph θ X Y`: the morphism from `Y` to `X` of a word of far crossings, or `0` if there
+  is no such word.
+
+## Main statements
+
+* `KLRW.KLRWObject.IsFarReachable.refl`, `KLRW.KLRWObject.IsFarReachable.symm`,
+  `KLRW.KLRWObject.IsFarReachable.afterCross`: the relation is reflexive, symmetric and stable
+  under far crossings.
+* `KLRW.KLRWObject.IsFarReachable.isMinuscule`: the class of a minuscule state consists of
+  minuscule states.
+* `KLRW.farMorph_eq_wordMorph`: `farMorph θ X Y` is the morphism of every word of far crossings
+  from `Y` to `X`.
+* `KLRW.farMorph_mul_wordMorph_cross`: the composite of a far crossing with a far morphism is a
+  far morphism.
+
+## Proof
+
+The statements about the relation follow by reversing and extending words. The statements about
+`farMorph` follow from `KLRW.wordMorph_map_cross_eq_of_isFarWord`, because in each case both sides
+are words of far crossings with the same endpoints.
+-/
+
+@[expose] public section
+
+namespace KLRW
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+
+/-! ## The far class of an object -/
+
+namespace KLRWObject
+
+variable {X Y : KLRWObject P}
+
+/-- The object `X` is reached from `Y` by a word of far crossings. This is an equivalence
+relation, and its classes are the *far classes*. -/
+def IsFarReachable (X Y : KLRWObject P) : Prop :=
+  ∃ w, Y.IsFarWord w ∧ strandGenSeqEnd Y (w.map .cross) = X
+
+/-- The empty word leads from `X` to `X`. -/
+@[refl] lemma IsFarReachable.refl (X : KLRWObject P) : X.IsFarReachable X :=
+  ⟨[], trivial, rfl⟩
+
+/-- The reverse of a word of far crossings from `Y` to `X` leads from `X` to `Y`. -/
+@[symm] lemma IsFarReachable.symm (h : X.IsFarReachable Y) : Y.IsFarReachable X := by
+  obtain ⟨w, hw, rfl⟩ := h
+  exact ⟨w.reverse, hw.reverse, hw.strandGenSeqEnd_reverse⟩
+
+/-- A word of far crossings from `Y`, preceded by the far crossing `k` back to `Y`, is a word of
+far crossings. -/
+lemma IsFarWord.append_singleton {w : List (Fin (P.numStrands - 1))} (hw : Y.IsFarWord w)
+    {k : Fin (P.numStrands - 1)} (hk : Y.IsFarCross k) :
+    (Y.afterCross k).IsFarWord (w ++ [k]) := by
+  rw [isFarWord_append]
+  exact ⟨⟨trivial, hk.afterCross⟩, by simpa using hw⟩
+
+/-- The class is stable under far crossings. -/
+lemma IsFarReachable.afterCross (h : X.IsFarReachable Y) {k : Fin (P.numStrands - 1)}
+    (hk : Y.IsFarCross k) : X.IsFarReachable (Y.afterCross k) := by
+  obtain ⟨w, hw, rfl⟩ := h
+  exact ⟨w ++ [k], hw.append_singleton hk, by simp⟩
+
+/-- The objects of the class of a minuscule state are minuscule. -/
+lemma IsFarReachable.isMinuscule [DecidableRel Γ.Adj] (h : X.IsFarReachable Y)
+    (hX : X.IsMinuscule) : Y.IsMinuscule := by
+  obtain ⟨w, hw, rfl⟩ := h.symm
+  exact hX.strandGenSeqEnd hw
+
+end KLRWObject
+
+/-! ## The morphisms between the objects of a far class -/
+
+variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {X Y : KLRWObject P}
+
+open Classical in
+/-- The canonical morphism from `Y` to `X` in a far class: the element of the KLRW algebra of a
+word of far crossings from `Y` to `X`, which does not depend on the word
+(`KLRW.farMorph_eq_wordMorph`). It is `0` if there is no such word. -/
+noncomputable def farMorph (X Y : KLRWObject P) : KLRWAlg θ P :=
+  if h : X.IsFarReachable Y then wordMorph θ Y (h.choose.map .cross) else 0
+
+/-- The morphism `farMorph θ X Y` is the element of every word of far crossings from `Y` to
+`X`. -/
+lemma farMorph_eq_wordMorph {w : List (Fin (P.numStrands - 1))} (hw : Y.IsFarWord w)
+    (h : strandGenSeqEnd Y (w.map .cross) = X) :
+    farMorph θ X Y = wordMorph θ Y (w.map .cross) := by
+  have hXY : X.IsFarReachable Y := ⟨w, hw, h⟩
+  rw [farMorph, dite_eq_left hXY]
+  exact wordMorph_map_cross_eq_of_isFarWord θ hXY.choose_spec.1 hw
+    (hXY.choose_spec.2.trans h.symm)
+
+/-- There is no far morphism between objects of different classes. -/
+lemma farMorph_of_not_isFarReachable (h : ¬ X.IsFarReachable Y) : farMorph θ X Y = 0 :=
+  dite_eq_right h
+
+variable (X Y) in
+/-- `farMorph θ X Y` is a morphism from `Y` to `X`. -/
+lemma farMorph_mem_klrwHom : farMorph θ X Y ∈ klrwHom θ Y X := by
+  by_cases h : X.IsFarReachable Y
+  · obtain ⟨w, hw, rfl⟩ := h
+    exact farMorph_eq_wordMorph θ hw rfl ▸ wordMorph_mem_klrwHom θ Y _
+  · exact farMorph_of_not_isFarReachable θ h ▸ zero_mem _
+
+variable (X) in
+@[simp] lemma farMorph_self : farMorph θ X X = idemMorph θ X :=
+  farMorph_eq_wordMorph θ (w := []) trivial rfl
+
+/-- A far crossing back to `Y`, followed by the far morphism from `Y` to `X`, is the far morphism
+from `Y.afterCross k` to `X`. -/
+lemma farMorph_mul_wordMorph_cross (h : X.IsFarReachable Y) {k : Fin (P.numStrands - 1)}
+    (hk : Y.IsFarCross k) :
+    farMorph θ X Y * wordMorph θ (Y.afterCross k) [.cross k] = farMorph θ X (Y.afterCross k) := by
+  obtain ⟨w, hw, rfl⟩ := h
+  rw [farMorph_eq_wordMorph θ hw rfl, wordMorph_mul_wordMorph θ _ _ (by simp),
+    farMorph_eq_wordMorph θ (hw.append_singleton hk) (by simp), List.map_append]
+  rfl
+
+end KLRW

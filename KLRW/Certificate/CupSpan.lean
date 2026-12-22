@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.Spanning
 public import KLRW.Certificate.Resolution
+public import KLRW.Exactness.SpanningFamily
 
 /-! # Spanning morphisms into the first summand, and the cokernel of the first differential
 
@@ -28,9 +28,14 @@ The data (`RawSpanWitness`) are
   `h ≫ d_a` and of composites `h ≫ b_i`. The rows are a function of `j` and of the position of
   the generator, so that a witness may store them or compute them.
 
-The morphisms into `X` are spanned by words, and a word is a composite of generators, so every
-morphism into `X` is a combination of the `φ_j` and of composites `h ≫ d_a`. If the object `Z`
-is none of the `Y_j`, the `φ_j` do not contribute to the morphisms from `Z`.
+The general argument is in `KLRW/Exactness/SpanningFamily.lean`: if the span of the `φ_j` and of
+the boundaries contains `e_X` and the products of the `φ_j` with the generators, then every
+morphism into `X` is a combination of the `φ_j` and of composites `h ≫ d_a`, and the `φ_j` do not
+contribute to the morphisms from an object `Z` that is none of the `Y_j`. This file defines the
+data and its check, proves that checked data satisfies these hypotheses, and states the
+conclusions for certificates. The states `Y_j` of a witness are raw lists of strands; a `φ_j`
+whose state is not the state of an object is zero and is left out of the family to which the
+general argument applies.
 
 For a cup state the `φ_j` are the isomorphisms from the states of the cup class, which are not
 violated, and the components are the crossings that leave the class
@@ -50,9 +55,6 @@ presentation of the cup module, for instance in type `E`, where the states canno
 
 ## Main statements
 
-* `KLRW.mul_mem_of_forall_mul_wordMorph_mem`: a submodule of the KLRW algebra that is stable
-  under right multiplication by the idempotents and by the generators is stable under right
-  multiplication by every element.
 * `KLRW.Certificate.idemMorph_mul_mem_span_sup_of_checkSpanWitness`: `e_X A` is spanned by the
   `φ_j` modulo `A f A`.
 * `KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness`: the complex of morphisms from an
@@ -65,47 +67,6 @@ with `native_decide` must say so (see `AGENTS.md`).
 -/
 
 @[expose] public section
-
-namespace KLRW
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-
-/-- A submodule of the KLRW algebra that is stable under right multiplication by the idempotents
-`e_M` and by the generators is stable under right multiplication by every word. -/
-lemma mul_wordMorph_mem_of_forall_mul_wordMorph_mem {K : Submodule S (KLRWAlg θ P)}
-    (hid : ∀ x ∈ K, ∀ M : KLRWObject P, x * idemMorph θ M ∈ K)
-    (hgen : ∀ x ∈ K, ∀ (M : KLRWObject P) (op : StrandGenOp P), x * wordMorph θ M [op] ∈ K)
-    {x : KLRWAlg θ P} (hx : x ∈ K) (M : KLRWObject P) (ops : List (StrandGenOp P)) :
-    x * wordMorph θ M ops ∈ K := by
-  induction ops generalizing x with
-  | nil => exact hid x hx M
-  | cons op ops ih =>
-    rw [wordMorph_cons, ← mul_assoc]
-    exact ih (hgen x hx _ op)
-
-/-- Two morphisms of the KLRW category that do not fit together multiply to zero. -/
-lemma mul_eq_zero_of_mem_klrwHom_of_ne {M N N' X : KLRWObject P} {x y : KLRWAlg θ P}
-    (hx : x ∈ klrwHom θ N' X) (hy : y ∈ klrwHom θ M N) (h : N' ≠ N) : x * y = 0 := by
-  rw [← mul_idemMorph_of_mem x hx, ← idemMorph_mul_of_mem y hy, mul_assoc,
-    ← mul_assoc (idemMorph θ N'), completeOrthogonalIdempotents_idemMorph.ortho h, zero_mul,
-    mul_zero]
-
-/-- A submodule of the KLRW algebra that is stable under right multiplication by the idempotents
-`e_M` and by the generators (the words of one dot or crossing) is stable under right
-multiplication by every element: the words span the algebra, and a word is a product of
-generators. -/
-theorem mul_mem_of_forall_mul_wordMorph_mem {K : Submodule S (KLRWAlg θ P)}
-    (hid : ∀ x ∈ K, ∀ M : KLRWObject P, x * idemMorph θ M ∈ K)
-    (hgen : ∀ x ∈ K, ∀ (M : KLRWObject P) (op : StrandGenOp P), x * wordMorph θ M [op] ∈ K)
-    {x : KLRWAlg θ P} (hx : x ∈ K) (y : KLRWAlg θ P) : x * y ∈ K := by
-  suffices h : (⊤ : Submodule S (KLRWAlg θ P)) ≤ K.comap (LinearMap.mulLeft S x) from
-    h (Submodule.mem_top (x := y))
-  rw [← span_wordMorph_eq_top, Submodule.span_le]
-  rintro _ ⟨M, ops, rfl⟩
-  exact mul_wordMorph_mem_of_forall_mul_wordMorph_mem hid hgen hx M ops
-
-end KLRW
 
 namespace KLRW.Certificate
 
@@ -328,49 +289,67 @@ lemma exists_checkSpanRow_of_mem_spanning
 
 /-! ### Products with the spanning morphisms -/
 
+set_option quotPrecheck false in
+/-- The positions `j` of the spanning morphisms `φ_j` of a witness, each with an object whose
+state is the source state of `φ_j`. A position whose state is not valid does not occur. -/
+local notation "𝕁" =>
+  {p : Fin w.spanning.length × KLRWObject P // p.2.toList = w.spanning[p.1.1].1}
+
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- A raw element from the state `Y` to the state of `X`, times a morphism to an object with
-another state than `Y`, is zero. -/
-lemma interp_mul_eq_zero_of_isFromTo {Y : List (StrandData V numRed)} {φ : RawElt S V numRed}
-    {X M N : KLRWObject P} (hφ : φ.isFromTo Y X.toList = true) {y : KLRWAlg θ P}
-    (hy : y ∈ klrwHom θ M N) (h : Y ≠ N.toList) : RawElt.interp θ P φ * y = 0 := by
-  rcases KLRWObject.exists_toList_eq_or_isValid_eq_false (P := P) Y with ⟨N', rfl⟩ | hv
-  · exact mul_eq_zero_of_mem_klrwHom_of_ne (RawElt.interp_mem_klrwHom θ hφ) hy
-      fun e => h (congrArg _ e)
-  · rw [RawElt.interp_eq_zero, zero_mul]
-    intro t ht
-    have h := List.all_eq_true.1 hφ t ht
-    rw [Bool.and_eq_true, decide_eq_true_eq] at h
-    exact RawWord.interp_of_isValid_eq_false θ (h.1 ▸ hv)
+/-- A raw element whose source state is not the state of an object is zero. -/
+lemma interp_eq_zero_of_isFromTo {Y Y' : List (StrandData V numRed)} {φ : RawElt S V numRed}
+    (hφ : φ.isFromTo Y Y' = true) (hY : RawState.isValid P Y = false) :
+    RawElt.interp θ P φ = 0 := by
+  refine RawElt.interp_eq_zero θ fun t ht => ?_
+  have h := List.all_eq_true.1 hφ t ht
+  rw [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact RawWord.interp_of_isValid_eq_false θ (h.1 ▸ hY)
 
 include hw in
-/-- A combination of the spanning morphisms, restricted to an object that is not the source of
-a spanning morphism, is zero. -/
-lemma mul_idemMorph_eq_zero_of_mem_span {X Z : KLRWObject P}
-    (hX : cert.summands.head?.map (·.state) = some X.toList)
-    (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {u : KLRWAlg θ P}
-    (hu : u ∈ Submodule.span S (Set.range fun j : Fin w.spanning.length =>
-      RawElt.interp θ P w.spanning[j.1].2)) : u * idemMorph θ Z = 0 := by
-  suffices h : Submodule.span S (Set.range fun j : Fin w.spanning.length =>
-      RawElt.interp θ P w.spanning[j.1].2) ≤ LinearMap.ker (LinearMap.mulRight S (idemMorph θ Z))
-    from h hu
-  rw [Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  have hj := List.getElem_mem j.2
-  exact interp_mul_eq_zero_of_isFromTo (isFromTo_of_mem_spanning hw hX hj) idemMorph_mem_klrwHom
-    (hZ _ hj)
+/-- The spanning morphisms of a checked witness are morphisms to the object of the first
+summand. -/
+lemma interp_spanning_mem_klrwHom {X : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList) (p : 𝕁) :
+    RawElt.interp θ P w.spanning[p.1.1.1].2 ∈ klrwHom θ p.1.2 X :=
+  RawElt.interp_mem_klrwHom θ
+    (p.2 ▸ isFromTo_of_mem_spanning hw hX (List.getElem_mem p.1.1.2))
+
+include hw in
+/-- The spanning morphisms whose source states are states of objects have the same span as all
+spanning morphisms: the others are zero. -/
+lemma span_range_interp_spanning_eq {X : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList) :
+    Submodule.span S (Set.range fun p : 𝕁 => RawElt.interp θ P w.spanning[p.1.1.1].2) =
+      Submodule.span S (Set.range fun j : Fin w.spanning.length =>
+        RawElt.interp θ P w.spanning[j.1].2) := by
+  refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨p, rfl⟩
+    exact ⟨p.1.1, rfl⟩
+  · rintro _ ⟨j, rfl⟩
+    rcases KLRWObject.exists_toList_eq_or_isValid_eq_false (P := P) w.spanning[j.1].1
+      with ⟨Y, hY⟩ | hv
+    · exact Submodule.subset_span ⟨⟨(j, Y), hY⟩, rfl⟩
+    · have hj := isFromTo_of_mem_spanning hw hX (List.getElem_mem j.2)
+      beta_reduce
+      rw [interp_eq_zero_of_isFromTo hj hv]
+      exact zero_mem _
 
 /-! ### The span of the spanning morphisms and the boundaries -/
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- The boundaries are stable under right multiplication. -/
-lemma mul_mem_boundarySpan {x : KLRWAlg θ P} (hx : x ∈ cert.boundarySpan θ P)
+lemma RawCertificate.mul_mem_boundarySpan {x : KLRWAlg θ P} (hx : x ∈ cert.boundarySpan θ P)
     (z : KLRWAlg θ P) : x * z ∈ cert.boundarySpan θ P := by
-  suffices h : cert.boundarySpan θ P ≤ (cert.boundarySpan θ P).comap (LinearMap.mulRight S z)
-    from h hx
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨a, s, y, hs, h1, rfl⟩
-  exact Submodule.subset_span ⟨a, s, y * z, hs, h1, mul_assoc _ _ _⟩
+  refine mul_mem_span_of_forall_mul_mem ?_ hx z
+  rintro _ ⟨a, s, y, hs, h1, rfl⟩ z
+  exact ⟨a, s, y * z, hs, h1, mul_assoc _ _ _⟩
+
+/-- The boundaries of a certificate are boundaries of its complex at the first summand. -/
+lemma RawCertificate.boundarySpan_le (hpos : 0 < cert.summands.length) :
+    cert.boundarySpan θ P ≤ KLRW.boundarySpan (𝕋) ⟨0, hpos⟩ := by
+  refine Submodule.span_mono ?_
+  rintro _ ⟨a, s, y, hs, -, rfl⟩
+  exact ⟨⟨a, (List.getElem?_eq_some_iff.1 hs).1⟩, y, rfl⟩
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- A sum of composites `h ≫ d_a` with summands `a` of degree `1` is a boundary. -/
@@ -439,7 +418,7 @@ lemma interp_elt_mem_span_sup_boundarySpan {row : RawSpanRow S V numRed}
   · exact Submodule.smul_mem _ _ (interp_getD_mem_span_sup_boundarySpan t.2)
   · exact Submodule.mem_sup_right (interp_boundaryElt_mem_boundarySpan h)
   · exact Submodule.mem_sup_right
-      (mul_mem_boundarySpan (interp_getD_known_mem_boundarySpan hw t.1) _)
+      (RawCertificate.mul_mem_boundarySpan (interp_getD_known_mem_boundarySpan hw t.1) _)
 
 include hw in
 /-- **Soundness of the check of a row.** If the row of the generator `g` passes `checkSpanRow`,
@@ -464,49 +443,68 @@ lemma interp_singleton_eq_wordMorph {g : RawGen} {op : StrandGenOp P}
     RawWord.interp_mk_toList, interpGens_of_toOps?_eq_some θ (ops := [op]) (by simp [hg])]
 
 include hw in
-/-- The product of a spanning morphism with an idempotent is in the span of the spanning
-morphisms and the boundaries. -/
-lemma interp_mul_idemMorph_mem_of_mem_spanning {X : KLRWObject P}
-    (hX : cert.summands.head?.map (·.state) = some X.toList)
-    {t : List (StrandData V numRed) × RawElt S V numRed} (ht : t ∈ w.spanning)
-    (M : KLRWObject P) : RawElt.interp θ P t.2 * idemMorph θ M ∈ 𝕂 := by
-  have hf := isFromTo_of_mem_spanning hw hX ht
-  by_cases hM : t.1 = M.toList
-  · rw [mul_idemMorph_of_mem _ (RawElt.interp_mem_klrwHom θ (hM ▸ hf))]
-    exact interp_mem_span_sup_boundarySpan ht
-  · rw [interp_mul_eq_zero_of_isFromTo hf idemMorph_mem_klrwHom hM]
-    exact zero_mem _
-
-include hw in
 /-- The product of a spanning morphism with a generator is in the span of the spanning
 morphisms and the boundaries. -/
 lemma interp_mul_wordMorph_mem_of_mem_spanning {X : KLRWObject P}
-    (hX : cert.summands.head?.map (·.state) = some X.toList)
-    {t : List (StrandData V numRed) × RawElt S V numRed} (ht : t ∈ w.spanning)
+    (hX : cert.summands.head?.map (·.state) = some X.toList) (p : 𝕁)
     (M : KLRWObject P) (op : StrandGenOp P) :
-    RawElt.interp θ P t.2 * wordMorph θ M [op] ∈ 𝕂 := by
+    RawElt.interp θ P w.spanning[p.1.1.1].2 * wordMorph θ M [op] ∈ 𝕂 := by
+  have ht := List.getElem_mem p.1.1.2
+  have hp := interp_spanning_mem_klrwHom (θ := θ) hw hX p
   by_cases hop : op = .idem
   · rw [hop, wordMorph_singleton]
-    exact interp_mul_idemMorph_mem_of_mem_spanning hw hX ht M
-  by_cases hM : t.1 = (op.apply M).toList
-  · obtain ⟨g, row, hgop, hrow⟩ := exists_checkSpanRow_of_mem_spanning hw ht (by simp [hM]) hop
-    rw [← interp_singleton_eq_wordMorph hgop, ← hM]
+    exact mul_idemMorph_mem_of_mem_klrwHom hp (interp_mem_span_sup_boundarySpan ht) M
+  by_cases hM : p.1.2 = op.apply M
+  · obtain ⟨g, row, hgop, hrow⟩ := exists_checkSpanRow_of_mem_spanning hw ht (by simp [← p.2]) hop
+    rw [← interp_singleton_eq_wordMorph hgop, ← hM, p.2]
     exact interp_mul_interp_mem_of_checkSpanRow hw hrow
-  · rw [interp_mul_eq_zero_of_isFromTo (isFromTo_of_mem_spanning hw hX ht)
-      (wordMorph_mem_klrwHom θ M [op]) hM]
+  · rw [mul_eq_zero_of_mem_klrwHom_of_ne hp (wordMorph_mem_klrwHom θ M [op]) hM]
     exact zero_mem _
 
-omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- The span of the spanning morphisms and the boundaries is stable under right multiplication
-by an element `z` if the products of the spanning morphisms with `z` lie in it. -/
-lemma mul_mem_span_sup_boundarySpan {z : KLRWAlg θ P}
-    (h : ∀ t ∈ w.spanning, RawElt.interp θ P t.2 * z ∈ 𝕂) {x : KLRWAlg θ P} (hx : x ∈ 𝕂) :
-    x * z ∈ 𝕂 := by
-  suffices hle : 𝕂 ≤ Submodule.comap (LinearMap.mulRight S z) (𝕂) from hle hx
-  refine sup_le (Submodule.span_le.2 ?_)
-    fun b hb => Submodule.mem_sup_right (mul_mem_boundarySpan hb z)
-  rintro _ ⟨j, rfl⟩
-  exact h _ (List.getElem_mem j.2)
+include hw in
+/-- The idempotent of the object of the first summand is in the span of the spanning morphisms
+and the boundaries. -/
+lemma idemMorph_mem_span_sup_boundarySpan {X : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList) : idemMorph θ X ∈ 𝕂 := by
+  obtain ⟨t, ht, htX⟩ := exists_mem_spanning_interp_eq_idemMorph hw hX
+  exact htX ▸ interp_mem_span_sup_boundarySpan ht
+
+/-! ### The hypotheses of the abstract theorems
+
+For a submodule `B` that contains the boundaries, the family of the spanning morphisms whose
+source states are states of objects satisfies the hypotheses of the theorems in
+`KLRW/Exactness/SpanningFamily.lean`. -/
+
+include hw in
+/-- The idempotent of the object of the first summand is in the span of the spanning morphisms
+and any submodule that contains the boundaries. -/
+lemma idemMorph_mem_span_sup_of_boundarySpan_le {X : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList) {B : Submodule S (KLRWAlg θ P)}
+    (hB : cert.boundarySpan θ P ≤ B) :
+    idemMorph θ X ∈ Submodule.span S (Set.range fun p : 𝕁 =>
+      RawElt.interp θ P w.spanning[p.1.1.1].2) ⊔ B :=
+  sup_le_sup (span_range_interp_spanning_eq hw hX).ge hB
+    (idemMorph_mem_span_sup_boundarySpan hw hX)
+
+include hw in
+/-- The product of a spanning morphism with a generator is in the span of the spanning morphisms
+and any submodule that contains the boundaries. -/
+lemma interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le {X : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList) {B : Submodule S (KLRWAlg θ P)}
+    (hB : cert.boundarySpan θ P ≤ B) (p : 𝕁) (M : KLRWObject P) (op : StrandGenOp P) :
+    RawElt.interp θ P w.spanning[p.1.1.1].2 * wordMorph θ M [op] ∈
+      Submodule.span S (Set.range fun p : 𝕁 => RawElt.interp θ P w.spanning[p.1.1.1].2) ⊔ B :=
+  sup_le_sup (span_range_interp_spanning_eq hw hX).ge hB
+    (interp_mul_wordMorph_mem_of_mem_spanning hw hX p M op)
+
+omit [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- An object whose state is not the source state of a spanning morphism is not the source of a
+member of the family. -/
+lemma snd_ne_of_forall_mem_spanning_ne {Z : KLRWObject P}
+    (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) (p : 𝕁) : p.1.2 ≠ Z :=
+  fun h => hZ _ (List.getElem_mem p.1.1.2) (p.2.symm.trans (congrArg _ h))
+
+/-! ### The conclusions for certificates -/
 
 include hw in
 /-- **The spanning morphisms span modulo the boundaries.** Every element of `e_X A` is a
@@ -517,27 +515,21 @@ theorem idemMorph_mul_mem_span_sup_boundarySpan_of_checkSpanWitness {X : KLRWObj
     idemMorph θ X * x ∈
       Submodule.span S (Set.range fun j : Fin w.spanning.length =>
         RawElt.interp θ P w.spanning[j.1].2) ⊔ cert.boundarySpan θ P := by
-  obtain ⟨t, ht, htX⟩ := exists_mem_spanning_interp_eq_idemMorph hw hX
-  refine mul_mem_of_forall_mul_wordMorph_mem (fun y hy M => ?_) (fun y hy M op => ?_)
-    (htX ▸ interp_mem_span_sup_boundarySpan ht) x
-  · exact mul_mem_span_sup_boundarySpan
-      (fun t ht => interp_mul_idemMorph_mem_of_mem_spanning hw hX ht M) hy
-  · exact mul_mem_span_sup_boundarySpan
-      (fun t ht => interp_mul_wordMorph_mem_of_mem_spanning hw hX ht M op) hy
+  rw [← span_range_interp_spanning_eq hw hX]
+  exact idemMorph_mul_mem_span_sup (interp_spanning_mem_klrwHom hw hX)
+    (fun _ hb => RawCertificate.mul_mem_boundarySpan hb)
+    (idemMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
+    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl) x
 
 include hdz in
 /-- The boundaries lie in the two-sided ideal `A f A` of the violated idempotent. -/
-lemma mem_span_violatedIdem_of_mem_boundarySpan {b : KLRWAlg θ P}
+lemma RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan {b : KLRWAlg θ P}
     (hb : b ∈ cert.boundarySpan θ P) : b ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
   obtain ⟨-, -, hv⟩ := checkDegreeZero_eq_true_iff.1 hdz
-  induction hb using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨a, s, y, hs, h1, rfl⟩ := hx
-    exact TwoSidedIdeal.mul_mem_right _ _ _ (interp_mem_span_violatedIdem_of_isViolatedElt
-      ((hv a (List.getElem?_eq_some_iff.1 hs).1).resolve_left fun h => h s hs h1))
-  | zero => exact zero_mem _
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | smul c x _ hx => exact Algebra.smul_def c x ▸ TwoSidedIdeal.mul_mem_left _ _ _ hx
+  refine mem_twoSidedIdeal_of_mem_span ?_ hb
+  rintro _ ⟨a, s, y, hs, h1, rfl⟩
+  exact TwoSidedIdeal.mul_mem_right _ _ _ (interp_mem_span_violatedIdem_of_isViolatedElt
+    ((hv a (List.getElem?_eq_some_iff.1 hs).1).resolve_left fun h => h s hs h1))
 
 include hdz hw in
 /-- The same with the two-sided ideal `A f A` of the violated idempotent in place of the
@@ -548,58 +540,10 @@ theorem idemMorph_mul_mem_span_sup_of_checkSpanWitness {X : KLRWObject P}
     (hX : cert.summands.head?.map (·.state) = some X.toList) (x : KLRWAlg θ P) :
     ∃ u ∈ Submodule.span S (Set.range fun j : Fin w.spanning.length =>
         RawElt.interp θ P w.spanning[j.1].2),
-      idemMorph θ X * x - u ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
-  obtain ⟨u, hu, b, hb, h⟩ := Submodule.mem_sup.1
+      idemMorph θ X * x - u ∈ TwoSidedIdeal.span {violatedIdem θ P} :=
+  exists_sub_mem_of_mem_sup
+    (fun _ => RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan hdz)
     (idemMorph_mul_mem_span_sup_boundarySpan_of_checkSpanWitness hw hX x)
-  exact ⟨u, hu, by
-    rw [← h, add_sub_cancel_left]
-    exact mem_span_violatedIdem_of_mem_boundarySpan hdz hb⟩
-
-omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- A product `d_{ac} * y` with a component of the differential, restricted to `Z`, is the
-component at the summand `c` of the boundary of a family of morphisms from `Z`: the family with
-the single component `e_a * y * e_Z`. -/
-lemma exists_homD_val_eq_d_val_mul (T : IdempotentSumComplex (KLRWCat θ P)) (Z : KLRWObject P)
-    (a c : T.ι) (y : KLRWAlg θ P) : ∃ v : T.HomFrom (KLRWCat.of θ Z),
-      (T.homD S _ v c).val = (T.d a c).val * y * idemMorph θ Z := by
-  classical
-  let f : KLRWCat.of θ Z ⟶ T.obj a :=
-    ⟨idemMorph θ (T.obj a).toKLRWObject * y * idemMorph θ Z, ⟨y, by simp [mul_assoc]⟩⟩
-  refine ⟨Pi.single (M := fun a => KLRWCat.of θ Z ⟶ T.obj a) a f, ?_⟩
-  rw [homD_apply, Finset.sum_eq_single a (fun b _ hb => by
-    rw [Pi.single_eq_of_ne hb, Limits.zero_comp]) (by simp), Pi.single_eq_same,
-    KLRWCat.comp_val, ← mul_assoc, ← mul_assoc, mul_idemMorph_of_mem _ (T.d a c).property]
-
-/-- Every boundary, restricted to an object `Z`, is the component at the first summand of the
-boundary of a family of morphisms from `Z`. -/
-lemma exists_homD_val_eq_mul_idemMorph (hpos : 0 < cert.summands.length) (Z : KLRWObject P)
-    {b : KLRWAlg θ P} (hb : b ∈ cert.boundarySpan θ P) :
-    ∃ v : (𝕋).HomFrom (KLRWCat.of θ Z),
-      ((𝕋).homD S _ v ⟨0, hpos⟩).val = b * idemMorph θ Z := by
-  induction hb using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨a, s, y, hs, -, rfl⟩ := hx
-    exact exists_homD_val_eq_d_val_mul (𝕋) Z ⟨a, (List.getElem?_eq_some_iff.1 hs).1⟩ ⟨0, hpos⟩ y
-  | zero => exact ⟨0, by rw [map_zero, zero_mul]; rfl⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨⟨v, hv⟩, v', hv'⟩ := And.intro hx hy
-    exact ⟨v + v', by rw [map_add, add_mul, ← hv, ← hv']; rfl⟩
-  | smul c x _ hx =>
-    obtain ⟨v, hv⟩ := hx
-    exact ⟨c • v, by rw [map_smul, smul_mul_assoc, ← hv]; rfl⟩
-
-include hw in
-/-- A morphism to the object of the first summand from an object that is not the source of a
-spanning morphism is a boundary, restricted to this object. -/
-lemma exists_mem_boundarySpan_mul_idemMorph_eq {X Z : KLRWObject P}
-    (hX : cert.summands.head?.map (·.state) = some X.toList)
-    (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Z X) :
-    ∃ b ∈ cert.boundarySpan θ P, b * idemMorph θ Z = x := by
-  obtain ⟨u, hu, b, hb, h⟩ := Submodule.mem_sup.1
-    (idemMorph_mul_mem_span_sup_boundarySpan_of_checkSpanWitness hw hX x)
-  refine ⟨b, hb, ?_⟩
-  rw [← (mem_klrwHom_iff x).1 hx, ← h, add_mul, mul_idemMorph_eq_zero_of_mem_span hw hX hZ hu,
-    zero_add]
 
 omit [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- An object with the state of the first summand of a certificate, in the form of the hypothesis
@@ -609,6 +553,23 @@ lemma head?_map_state_eq_of_toList_eq {X : KLRWObject P} (h : 0 < cert.summands.
     cert.summands.head?.map (·.state) = some X.toList := by
   rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h, Option.map_some, hX]
 
+/-- The state of the first summand of a checked certificate is the state of the object of the
+first summand of its complex. -/
+lemma head?_map_state_eq_obj_zero : cert.summands.head?.map (·.state) =
+    some ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject.toList :=
+  head?_map_state_eq_of_toList_eq _ (cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert _)
+
+/-- All components of the differential into the first summand lie in the two-sided ideal `A f A`:
+those from the summands of degree `1` by the check, and the others are zero. -/
+lemma d_zero_val_mem_span_violatedIdem (a : (𝕋).ι) :
+    ((𝕋).d a ⟨0, length_pos_of_checkDegreeZero hdz⟩).val ∈
+      TwoSidedIdeal.span {violatedIdem θ P} := by
+  have h0 := (hdeg_eq_zero_iff_of_checkDegreeZero hdz _).2 rfl
+  by_cases ha : (𝕋).deg a = 1
+  · exact d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a _ ha h0
+  · rw [(𝕋).d_eq_zero a _ fun h => ha (h.trans (congrArg (· + 1) h0))]
+    exact zero_mem _
+
 include hdz hw in
 /-- **Exactness in degree `0` without a witness at the state.** For a certificate that passes
 the checks, the complex of morphisms from an object `Z` that is not the source of a spanning
@@ -616,21 +577,12 @@ morphism is exact in degree `0`: every morphism from `Z` to the first summand is
 theorem isExactInDegree_zero_of_checkSpanWitness {Z : KLRWObject P}
     (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) :
     (𝕋).IsExactInDegree S (KLRWCat.of θ Z) 0 := by
-  have hpos := length_pos_of_checkDegreeZero hdz
-  have hX := head?_map_state_eq_of_toList_eq hpos
-    (cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert ⟨0, hpos⟩)
-  refine isExactInDegree_zero_iff.2 fun z hz _ => ?_
-  obtain ⟨b, hb, hbz⟩ := exists_mem_boundarySpan_mul_idemMorph_eq hw hX hZ (z ⟨0, hpos⟩).property
-  obtain ⟨v, hv⟩ := exists_homD_val_eq_mul_idemMorph hcert hpos Z hb
-  have hvz : ∀ c, (𝕋).deg c = 0 → (𝕋).homD S _ v c = z c := fun c hc => by
-    obtain rfl := (hdeg_eq_zero_iff_of_checkDegreeZero hdz c).1 hc
-    exact KLRWCat.hom_ext (hv.trans hbz)
-  refine exists_homD_eq_of_homD_eq hz (v := (𝕋).homRestrict S _ 1 v) ?_
-  rw [homD_homRestrict_succ]
-  ext c : 1
-  by_cases hc : (𝕋).deg c = 0
-  · rw [homRestrict_apply, ite_eq_left hc, hvz c hc]
-  · rw [homRestrict_apply_of_ne _ hc, hz c hc]
+  have hX := head?_map_state_eq_obj_zero hcert hdz
+  have hle := RawCertificate.boundarySpan_le hcert (length_pos_of_checkDegreeZero hdz)
+  exact isExactInDegree_zero_of_forall_ne (interp_spanning_mem_klrwHom hw hX)
+    (idemMorph_mem_span_sup_of_boundarySpan_le hw hX hle)
+    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX hle)
+    (hdeg_eq_zero_iff_of_checkDegreeZero hdz) (snd_ne_of_forall_mem_spanning_ne hZ)
 
 include hdz hw in
 /-- The cup module vanishes away from the spanning states: a morphism from an object `Z` that is
@@ -640,8 +592,23 @@ theorem mem_span_violatedIdem_of_checkSpanWitness {X Z : KLRWObject P}
     (hX : cert.summands.head?.map (·.state) = some X.toList)
     (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Z X) :
     x ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
-  obtain ⟨b, hb, rfl⟩ := exists_mem_boundarySpan_mul_idemMorph_eq hw hX hZ hx
-  exact TwoSidedIdeal.mul_mem_right _ _ _ (mem_span_violatedIdem_of_mem_boundarySpan hdz hb)
+  obtain ⟨b, hb, rfl⟩ := exists_mem_mul_idemMorph_eq (interp_spanning_mem_klrwHom hw hX)
+    (fun _ hb => RawCertificate.mul_mem_boundarySpan hb)
+    (idemMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
+    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
+    (snd_ne_of_forall_mem_spanning_ne hZ) hx
+  exact TwoSidedIdeal.mul_mem_right _ _ _
+    (RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan hdz hb)
+
+omit [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- If no source state of a spanning morphism is violated, then no source of a member of the
+family is violated. -/
+lemma not_isViolated_of_all_spanning
+    (hv : (w.spanning.all fun t => !isViolatedRaw t.1) = true) (p : 𝕁) :
+    ¬ IsViolated p.1.2 := fun h => by
+  have h' := List.all_eq_true.1 hv _ (List.getElem_mem p.1.1.2)
+  rw [← p.2, (isViolatedRaw_toList _).2 h] at h'
+  exact Bool.false_ne_true h'
 
 /-- **A presentation of the cup module from a spanning witness.** Let a certificate pass
 `RawCertificate.check`, `checkDegreeZero` and `checkSpanWitness` with spanning morphisms from
@@ -656,12 +623,14 @@ noncomputable def RawCertificate.cokernelEquiv
       Submodule.span (KLRWAlg θ P) {(Submodule.Quotient.mk
           (idemMorph θ ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} :=
-  leftCokernelEquiv (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert)
-    (fun Z hZ => isExactInDegree_zero_of_checkSpanWitness hcert hdz hw fun t ht h => by
-      have := List.all_eq_true.1 hv t ht
-      rw [h, (isViolatedRaw_toList Z).2 hZ] at this
-      exact Bool.false_ne_true this)
+  leftCokernelEquivOfSpanning
+    (interp_spanning_mem_klrwHom hw (head?_map_state_eq_obj_zero hcert hdz))
+    (idemMorph_mem_span_sup_of_boundarySpan_le hw (head?_map_state_eq_obj_zero hcert hdz)
+      (RawCertificate.boundarySpan_le hcert _))
+    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw
+      (head?_map_state_eq_obj_zero hcert hdz) (RawCertificate.boundarySpan_le hcert _))
     (hdeg_eq_zero_iff_of_checkDegreeZero hdz) (idem_zero_of_checkDegreeZero hdz hcert)
+    (d_zero_val_mem_span_violatedIdem hcert hdz) (not_isViolated_of_all_spanning hv)
 
 /-- **A presentation of the cup module, at a given object.** The equivalence
 `RawCertificate.cokernelEquiv` for an object `X` with the state of the first summand. -/

@@ -96,6 +96,7 @@ import KLRW.Exactness.Minimal
 import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
+import KLRW.Exactness.SpanningFamily
 import KLRW.Flip
 import KLRW.ForMathlib.FilteredGauge
 import KLRW.ForMathlib.GradedModule
@@ -117,6 +118,13 @@ import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
 import KLRW.KLRWObjects
 import KLRW.KLRWStrandGens
+import KLRW.Minuscule.Basic
+import KLRW.Minuscule.Check
+import KLRW.Minuscule.FarClass
+import KLRW.Minuscule.FarWord
+import KLRW.Minuscule.Presentation
+import KLRW.Minuscule.TypeE
+import KLRW.Minuscule.Vanishing
 import KLRW.OneBlackStrand
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
