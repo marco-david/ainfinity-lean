@@ -132,6 +132,7 @@ import KLRW.Minuscule.Presentation
 import KLRW.Minuscule.Rank
 import KLRW.Minuscule.TypeE
 import KLRW.Minuscule.Vanishing
+import KLRW.MultiplicityFree.Degree
 import KLRW.MultiplicityFree.OrientedRep
 import KLRW.MultiplicityFree.SourceEquiv
 import KLRW.MultiplicityFree.Transition
@@ -150,6 +151,7 @@ import KLRW.SlOmega1.Complex
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
 import KLRW.SlOmega1.Ext
+import KLRW.SlOmega1.Graded
 import KLRW.SlOmega1.Minimal
 import KLRW.SlOmega1.Model
 import KLRW.SlOmega1.Resolution
