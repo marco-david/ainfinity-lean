@@ -94,9 +94,11 @@ minutes).
 14. **Added 2026-12-23: the test on `sl₄ ω₂` has started, and points to a resolution by
     standard modules for every case** (§10). The pilot's complex has the index set of a
     filtration by one standard module for each weight of the representation. An argument on
-    paper, mine and not refereed, says that these modules resolve the cup module in every
-    simply-laced minuscule case, `E₆ ω₁` with its 27 weights included; the rank identity it
-    implies is proved and tested. Nothing of this is in Lean. It would not give the minimal
+    paper says that these modules resolve the cup module in every simply-laced minuscule case,
+    `E₆ ω₁` with its 27 weights included; the rank identity it implies is proved and tested.
+    A second agent refereed the argument and repaired two of its steps, and a computation
+    confirms it on actual modules in the small cases (§10.7); no person has read it. Nothing
+    of this is in Lean. It would not give the minimal
     resolution: the projective resolution it leads to has `27 · 2^16` summands for `E₆ ω₁` and
     a differential that is not explicit.
 
@@ -1154,8 +1156,9 @@ and none of the mathematical ones.
 ## 10. The `sl₄ ω₂` test: a resolution by standard modules (2026-12-23)
 
 This is the first, cheap phase of the test named in §9.4: reading, counting and an argument on
-paper. **Nothing in this section is proved in Lean**, and nobody but me has checked the
-argument of §10.4.
+paper. **Nothing in this section is proved in Lean.** The argument of §10.4 has since been
+checked by a second agent and by a computation on four cases (§10.7, the same day); no person
+has read it.
 
 ### 10.1 Outcome
 
@@ -1243,17 +1246,25 @@ is exact; `N` is the number of black strands (16 for `E₆ ω₁`, 27 for `E₇ 
    `Δ_μ` at `i u' f v g` to `τ` times the generator of `Δ_{μ'}` at `u' f i v g`, where `τ`
    carries the first strand over `u'` and `f`. This is the basis element of the cut of §10.3
    after the move. It is well defined if every exit of the two heaps of `μ` (§8) kills the
-   image. An exit that does not use the new strand slides through `τ` without correction,
-   because its two strands have different labels, and is an exit for `μ'`. An exit of the new
-   strand with a strand `q` gives a double crossing, a combination of the dot on `q` and the dot
-   on the new strand. The first acts on the left block of `μ'` and is zero. The second slides
-   down `τ` to the right block, where it is zero, with one correction for each strand `r` of
-   `u'` with label `i`; in each correction the left block is acted on by a diagram that crosses
-   `r` with a strand of a label adjacent to `i`, which is zero (between two strands with label
-   `i` of a minuscule word there are two strands with adjacent labels).
+   image. An exit that does not use the new strand slides through `τ` and is an exit for
+   `μ'`. *(Corrected 2026-12-23. I had written "without correction, because its two strands
+   have different labels". That is false: there is a correction when one strand of the exit has
+   the label `i` of the new strand and the other has an adjacent label or is `f`. In the
+   correction the strand with label `i` is carried to the left over the strands of `u'` before
+   it, and one of these has a label adjacent to `i`; this is a non-far crossing in the left
+   block of `μ'`, so the correction is zero.)* An exit of the new strand with a strand `q` gives
+   a double crossing, a combination of the dot on `q` and the dot on the new strand. The first
+   acts on the left block of `μ'` and is zero. The second slides down `τ` to the right block,
+   where it is zero, with one correction for each strand `r` of `u'` with label `i`; in each
+   correction the left block is acted on by a diagram that crosses `r` with a strand of a label
+   adjacent to `i`, which is zero (between two successive strands with label `i` of a minuscule
+   word there are exactly two strands with adjacent labels; one is `q`, and `r` still crosses
+   the other).
 2. **Squares.** For `i` and `j` adjacent, `μ + α_j` is not a weight and the composite
    `Δ_μ → Δ_{μ+α_i} → Δ_{μ+α_i+α_j}` is zero: it ends with a crossing of the adjacent strands
-   `i`, `j` at the start of a right word. For `i` and `j` not adjacent the two composites agree.
+   `i`, `j` at the start of a right word, up to corrections, one for each strand with label
+   `i` of the left word, that are zero for the reason given in step 1 *(the corrections were
+   missing before 2026-12-23)*. For `i` and `j` not adjacent the two composites agree.
    The weights form the lattice of order ideals of the minuscule poset, so the usual signs of a
    cube make every square anticommute.
 3. **At a state whose first strand is `f`** only `Δ_λ` is not zero, and `Δ_λ → L` is an
@@ -1271,7 +1282,9 @@ The argument uses: the basis of an induced module by cuts; the rank and the pres
 exits of the block modules, which §8 has for the cup state only (its minuscule states begin
 and end with a red strand); and the computations of steps 1 and 2. The mirror image (red
 strands first in their blocks, last strand of `Z` instead of the first) gives standard modules
-that are modules over `A / A f A`.
+that vanish at the states whose first strand is black. *(Corrected 2026-12-23: I had written
+that they are modules over `A / A f A`. They are not: `f` in this repository also contains the
+states whose last strand is black, `KLRW.IsViolated`.)*
 
 **What the reference notes say** (from a survey by a subagent of
 `klrw_project/experiments/cup_brane/proofs/`; I did not read these notes myself, and they are
@@ -1289,12 +1302,16 @@ Induction from blocks is exact (the block form of the basis), so a projective re
 `Δ_μ` follows from resolutions of the two block modules over the algebras with one red strand.
 Two sources:
 
-* The literature: for a module `M` over the quotient with one red strand, Kang and Kashiwara
-  (arXiv:1102.4677; title and authors read on arxiv.org, the statement is from my memory of the
-  paper, which I did not open) have a short exact sequence `0 → F̄_i M → F_i M → F_i^Λ M → 0`,
-  where `F_i` and `F̄_i` add a strand on the two sides. Applied once for each strand of a word
-  it gives a resolution of the block module with `2^m` terms `A e_Y`, one for each subset of the
-  `m` strands. The differential comes from lifting maps and is not explicit.
+* The literature: Kang and Kashiwara (arXiv:1102.4677), Theorem 4.7, have a short exact
+  sequence `0 → F̄_i M → F_i M → F_i^Λ M → 0` for a module `M` over a cyclotomic quotient, where
+  `F_i` and `F̄_i` add a strand on the two sides. (I cited it from memory; the second agent of
+  §10.7 opened the paper and reports: it is functorial in `M`, holds over a nonnegatively
+  graded commutative ring when the leading coefficients of the `Q_ij` are units, and is about
+  algebras without a red strand. So it gives the sequence here at the states in which the red
+  strand is the last strand of its block; at the other states the third term is zero and the
+  first map is a bijection of bases, by that agent's argument.) Applied once for each strand
+  of a word it gives a resolution of the block module with `2^m` terms `A e_Y`, one for each
+  subset of the `m` strands. The differential comes from lifting maps and is not explicit.
 * The reference notes (same survey): a formula for that cube when each label occurs at most
   twice, with `d² = 0` proved; exactness proved after inverting a discriminant, and otherwise
   by machine.
@@ -1325,8 +1342,8 @@ the homogeneous representation, the rank of `L`) for the cup state.
 | missing | why | size (my guess) |
 |---|---|---|
 | induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | large; touches the base definitions of `KLRW/` |
-| §8 for one red strand at every weight | the two block modules; `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends, and the rank theorem for weight zero | medium; changes the base definition of §8 |
-| the maps, the signs, the pairing of cuts, the lemma on `B_n ⊕ T_n` | §10.4 | medium |
+| the block modules: homogeneous representations (`KLRW.homogeneousRep`) of the far class of a state with one red strand | `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends; the quotient by `A f A` is of no use here, since a state with one red strand is itself violated | small; changes the base definition of §8 (in progress) |
+| the maps, with the action of every generator and the corrections of §10.4 steps 1 and 2; the signs; the lemma on `B_n ⊕ T_n` | §10.4 | medium to large: the corrections are where the work is |
 | the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
 
 The first three rows together are, by my guess, two to three times the pilot (4 400 lines).
@@ -1336,6 +1353,65 @@ the class of the generator state of `Δ_μ` would give the linear independence w
 algebras, but that class contains a forbidden pattern (`i R i` with a red strand `R` of label
 `i`, or `i j i`) for 1 of the 6 weights of `sl₄ ω₂`, 3 of 10 for `sl₅ ω₂`, 2 of 8 for `D₄ ω₁`
 and 18 of 27 for `E₆ ω₁` (`python3 -I scripts/study/shuffle_character.py A3_w2 heads`).
+
+### 10.7 The check of §10.4 (2026-12-23)
+
+You asked for the check and the formalization in parallel. The check had two parts, both by
+agents working apart from me; neither is a person, and neither is a proof in Lean.
+
+**A second agent as referee.** It was told to look for errors, and it compared every step with
+the relations of `KLRW/KLRWAlgebra.lean`. Its verdict: the claim of §10.4 is true, and two of
+my justifications were false as written, in step 1 and in step 2. Both miss correction terms
+of the braid relation, and both are repaired by one argument; the corrections are now in the
+text of §10.4. It confirmed the corrections by computation in a polynomial representation
+(over a prime field, random unit parameters) for all six maps of `sl₄ ω₂`: the correction is
+not zero in the algebra and is zero in `Δ`. Its other findings:
+
+* The first strand's move sends basis elements to basis elements if the reduced words are
+  chosen suitably, so step 4 does not need the count of ranks; and the lemma on `B_n ⊕ T_n`
+  needs only `d² = 0`.
+* If `Δ_μ` is defined as the module induced from the two modules of rank one per word, units
+  are not used anywhere: the complex then resolves the homogeneous module, and units are needed
+  only to identify that module with `A e_X / A f A e_X` (§8.5).
+* Two statements of mine about `A / A f A` were wrong and are corrected in §10.4 and §10.6
+  (`f` is two-sided here).
+* Reference notes: their Conj. 7.2 has several parts, over a Laurent ring, and §10.4 is only
+  its part on exactness; their statement that exactness fails for non-invertible parameters is
+  computed for their own `Δ`, defined as a cokernel, and does not contradict the point above.
+
+**A computation on actual modules** (`scripts/study/standard_modules.py`, exact arithmetic over
+ℚ, written by a third agent; I ran it again myself). It builds each `Δ_μ` as the free module
+on the cuts with the action of the generators computed by the normalizer of
+`scripts/klrw_reference_check.py`, tests every defining relation of the algebra on every basis
+element (the relations are written a second time in the script, from the Lean file), and then
+tests the maps, the signs and the homology. Each case was run with all parameters 1 and with a
+different prime for each parameter; the results are the same.
+
+| | `sl₃ ω₁` | `sl₄ ω₂` | `sl₅ ω₂` | `D₄ ω₁` |
+|---|---|---|---|---|
+| states, weights | 12, 3 | 180, 6 | 5 040, 10 | 5 040, 8 |
+| states where the rank is not the number of cuts | 0 | 0 | 0 | 0 |
+| maps; places where a map is not `A`-linear | 2; 0 | 6; 0 | 12; 0 | 8; 0 |
+| `d² = 0` with the signs below | yes | yes | yes | yes |
+| homology in positive degrees | 0 | 0 | 0 | 0 |
+| states where the cokernel is not rank one on the cup class, zero elsewhere | 0 | 0 | 0 | 0 |
+
+* The sign of `Δ_μ → Δ_{μ+α_i}` is `(−1)^(number of strands with a label below i in the left
+  word of μ + α_i)`; without signs the squares commute.
+* The maps of step 4 that should be bijective have determinant 1 in every case.
+* For `sl₃ ω₁` and `sl₄ ω₂` the rank was computed a second time as the rank of a quotient of
+  `A e_Y`, without the cuts; it agrees.
+* Controls: flipping one sign breaks `d² = 0`; changing a parameter in the relations but not in
+  the modules makes the relation test fail (for `sl₄ ω₂`: `r₂`, `u₂`, `t₂₁`, `t₂₃`; the other
+  parameters do not enter these modules).
+* With one parameter set to 0 (`sl₄ ω₂`: `u₁`, `u₂`, `t₁₂`, `t₂₁` or `r₂`) the complex stays
+  exact, which fits the referee's remark on units.
+
+**What the check does not cover.** No person has read the argument. The computation builds the
+modules from the cuts, so it tests §10.2 to §10.4 against the relations of the algebra and
+against each other, not against an independent construction of an induced module (except for
+the second computation of the rank in the two small cases). `E₆ ω₁` is far out of its reach:
+there the evidence is the rank identity of §10.3 and the argument. §10.5 is not tested at all.
 
 ## Appendix: the scripts of this study
 
@@ -1359,5 +1435,9 @@ and 18 of 27 for `E₆ ω₁` (`python3 -I scripts/study/shuffle_character.py A3
   (`python3 -I shuffle_character.py E6_w1 200000`: 4.5 minutes); with `heads`, whether the
   class of the generator state of each standard module has a forbidden pattern. Reads no
   files.
+* `standard_modules.py` (§10.7): the standard modules as modules over the algebra, the
+  relations, the maps, `d² = 0` and the homology, over ℚ
+  (`python3 -I standard_modules.py A3_w2 generic`: 2 s). Uses `scripts/klrw_reference_check.py`
+  for the arithmetic. Reads no data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
