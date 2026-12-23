@@ -124,6 +124,7 @@ import KLRW.KLRWObjects
 import KLRW.KLRWStrandGens
 import KLRW.Minuscule.Basic
 import KLRW.Minuscule.Check
+import KLRW.Minuscule.E6Omega1Prefix
 import KLRW.Minuscule.Exit
 import KLRW.Minuscule.FarClass
 import KLRW.Minuscule.FarClassCheck

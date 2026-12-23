@@ -1353,7 +1353,8 @@ section also proves that this module is free and gives a basis.
 
 \begin{definition}[Minuscule state]
 \lean{KLRW.KLRWObject.pairingBefore, KLRW.KLRWObject.IsMinusculeBefore,
-  KLRW.KLRWObject.IsMinuscule}
+  KLRW.KLRWObject.IsMinuscule, KLRW.KLRWObject.isMinuscule_iff_of_not_isRightViolated,
+  KLRW.KLRWObject.isMinuscule_iff_of_numRed_eq_one}
 \label{KLRW.KLRWObject.IsMinuscule}
 \leanok
 Let $M$ be a state and $p$ a position. The weight to the left of $p$ is
@@ -1361,9 +1362,11 @@ $\mu_p = \sum \lambda_m - \sum \alpha_i$, the sum over the red strands $\lambda_
 black strands $i$ at the positions before $p$, and the \emph{pairing} of $M$ at $p$ with a
 label $j$ is $\langle \alpha_j^\vee, \mu_p \rangle$: a red strand $\lambda_m$ contributes
 $\lambda_m(j)$, a black strand $i$ contributes $-2$ if $i = j$, $1$ if $i$ and $j$ are
-adjacent, and $0$ otherwise. The state $M$ is \emph{minuscule} if its red strands are exactly
-its first and its last strand, and every black strand, with label $j$ at a position $p$, has
-pairing $\langle \alpha_j^\vee, \mu_p \rangle = 1$.
+adjacent, and $0$ otherwise. The state $M$ is \emph{minuscule} if its first strand is red,
+every red strand is its first or its last strand, and every black strand, with label $j$ at a
+position $p$, has pairing $\langle \alpha_j^\vee, \mu_p \rangle = 1$. So a minuscule state has
+two red strands, at its two ends, or one red strand, on the left. If the last strand is red,
+the red strands are exactly the first and the last strand.
 \end{definition}
 
 The cup state of a minuscule weight $\lambda$ is a path of weights from $\lambda$ to
@@ -1371,7 +1374,10 @@ $w_0 \lambda$ in which every step subtracts a simple root $\alpha_j$ from a weig
 minuscule representation with $\langle \alpha_j^\vee, \mu \rangle = 1$. So it is a minuscule
 state. In Lean this is a computation for each state
 (Proposition~\ref{KLRW.Certificate.E7Omega7.isMinuscule_cupObject}), not a statement about
-root systems.
+root systems. A beginning of such a path, after the one red strand $\lambda$, is a minuscule
+state with one red strand. Such a state is violated if it has a black strand, so its module
+$A e_X / A f A e_X$ is zero; what this section proves about it is that its far class is
+homogeneous (Proposition~\ref{KLRW.Certificate.E6Omega1Prefix.isHomogeneousClass_prefixObject}).
 
 \begin{theorem}[Idempotents and dots in $A f A$]
 \lean{KLRW.idemMorph_mem_span_violatedIdem_of_pairingBefore_nonpos,
@@ -1575,7 +1581,8 @@ Let $X$ be a minuscule state and let the parameters be units.
 \item Modulo $A f A$, the right module $e_X A$ is spanned by the isomorphisms $\varphi_Y$, one
 for each state $Y$ of the far class of $X$.
 \item A morphism to $X$ from a state outside the far class lies in $A f A$.
-\item For a family of exits that contains an exit for every pair, the cokernel of the first
+\item Let the last strand of $X$ be red. For a family of exits that contains an exit for every
+pair, the cokernel of the first
 differential $\partial \colon P_1 \to P_0 = A e_X$ of the complex of the exits is
 $A e_X / A f A e_X$. So this module has the generator $e_X$ and one relation for each pair of
 strands of $X$ that are neighbours, at a crossing that is not far, in some state of the far
@@ -1647,7 +1654,9 @@ Kleshchev and Ram.
 
 \begin{theorem}[The cup module of a minuscule state of weight zero is free]
 \lean{KLRW.KLRWObject.sum_pairing,
+  KLRW.KLRWObject.IsMinuscule.not_isRightViolated_of_weight_eq_zero,
   KLRW.KLRWObject.IsMinuscule.redStrands_eq_one_of_weight_eq_zero,
+  KLRW.KLRWObject.IsMinuscule.redStrands_eq_one_of_black_red,
   KLRW.KLRWObject.IsMinuscule.isHomogeneousClass,
   KLRW.KLRWObject.IsMinuscule.linearIndependent_mk_farMorph,
   KLRW.KLRWObject.IsMinuscule.span_mk_farMorph,
@@ -1660,7 +1669,8 @@ Let $X$ be a minuscule state of a structure of weight zero, that is,
 $\sum_m \lambda_m = \sum_i \nu_i \alpha_i$ for the labels $\lambda_m$ of the red strands and
 the numbers $\nu_i$ of black strands.
 \begin{itemize}
-\item The far class of $X$ is a homogeneous set of states.
+\item The far class of $X$ is a homogeneous set of states. This also holds for a minuscule
+state with one red strand, of any weight.
 \item For every commutative ring and all parameters, the morphisms
 $\varphi_Y^{-1} \colon X \to Y$, one for each state $Y$ of the far class, are linearly
 independent modulo $A f A$.
@@ -1674,10 +1684,14 @@ the far class of $X$.
 \leanok
 The states of the far class are minuscule. A minuscule state has no neighbouring strands with
 the same label, and no strands $i$, $j$, $i$ with $i$ and $j$ adjacent, because the pairing
-at the third strand would be $1 - 2 + 1 = 0$. Its red strands are its first and its last
-strand. The strand $i$ next to the first strand $\lambda$ has pairing $\lambda(i) = 1$. For the
+at the third strand would be $1 - 2 + 1 = 0$. If the weight is zero, its last strand is red,
+because after a black last strand with label $i$ the pairing with $\alpha_i^\vee$ would be
+$1 - 2 = -1$; so its red strands are its first and its last strand. The strand $i$ next to the
+first strand $\lambda$ has pairing $\lambda(i) = 1$. For the
 strand $i$ next to the last strand $\lambda'$, the pairings of all strands add up to the
-weight of the structure, so $1 - 2 + \lambda'(i) = 0$. This is the only use of the weight.
+weight of the structure, so $1 - 2 + \lambda'(i) = 0$. These are the only uses of the weight.
+With one red strand, no black strand is to the left of a red strand, and the weight is not
+needed.
 
 In the homogeneous representation of the far class, $A f A$ acts by zero and
 $\varphi_Y^{-1}$ takes $v_X$ to $v_Y$. So the classes of the $\varphi_Y^{-1}$ are linearly
@@ -1712,6 +1726,22 @@ minuscule, has $22$ covering pairs, and its far class has $78$ states. The cup s
 with $\omega_7$ ($29$ strands) is minuscule, has $38$ covering pairs, and its far class has
 $13110$ states. Both structures have weight zero. The kernel of Lean evaluates these
 computations.
+\end{proposition}
+
+\begin{proposition}[A minuscule state with one red strand]
+\lean{KLRW.Certificate.E6Omega1Prefix.isMinuscule_prefixObject,
+  KLRW.Certificate.E6Omega1Prefix.isHomogeneousClass_prefixObject,
+  KLRW.Certificate.E6Omega1Prefix.card_isFarReachable_prefixObject}
+\label{KLRW.Certificate.E6Omega1Prefix.isHomogeneousClass_prefixObject}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule, KLRW.homogeneousRep,
+  KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+For $E_6$, the state with the red strand $\omega_1$ followed by the black strands
+$1, 3, 4, 5, 6, 2, 4, 5, 3$, the first nine black strands of the cup state, is minuscule. The
+labels $3$, $4$ and $5$ occur twice. Its far class is a homogeneous set of $12$ states. So the
+KLRW algebra of this structure acts on a free module of rank $12$, of rank one at each state of
+the class, for every commutative ring and all parameters. The kernel of Lean evaluates the
+checks.
 \end{proposition}
 
 So Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv} holds for the cup modules of

@@ -15,9 +15,9 @@ changes a weight: the red strand `m` adds its label `λₘ`, and a black strand 
 subtracts the simple root `αᵢ`. This file defines the pairing of this weight with the simple
 coroots, and the objects in which every black strand subtracts a simple root that has pairing `1`
 with the weight to its left: the *minuscule* states. For a minuscule dominant weight `λ` these
-are the states `λ, i₁, …, iₗ, λ'` for which `s_{iₗ} ⋯ s_{i₁}` is a reduced word that takes `λ`
-to the weight `λ - α_{i₁} - ⋯ - α_{iₗ}` of its orbit. No root system is used: the definitions are
-stated for every simple graph and all labels of the red strands.
+are the states `λ, i₁, …, iₗ` and `λ, i₁, …, iₗ, λ'` for which `s_{iₗ} ⋯ s_{i₁}` is a reduced word
+that takes `λ` to the weight `λ - α_{i₁} - ⋯ - α_{iₗ}` of its orbit. No root
+system is used: the definitions are stated for every simple graph and all labels of the red strands.
 
 ## Main definitions
 
@@ -27,8 +27,9 @@ stated for every simple graph and all labels of the red strands.
   strands of `M` to the left of the position `p`.
 * `KLRW.KLRWObject.IsMinusculeBefore M p`: the strands strictly between the first strand and the
   position `p` are black, with pairing `1`.
-* `KLRW.KLRWObject.IsMinuscule M`: the first and the last strand of `M` are its red strands, and
-  every black strand has pairing `1`.
+* `KLRW.KLRWObject.IsMinuscule M`: the first strand of `M` is red, a red strand is the first or the
+  last strand, and every black strand has pairing `1`. So there are two shapes: one red strand on
+  the left, or two red strands at the two ends.
 * `KLRW.KLRWObject.IsFarCross M k`: the crossing `k` of `M` crosses two black strands with
   distinct labels that are not adjacent. Such a crossing is invertible: its square is the
   identity (`KLRW.wordMorph_bigon_far`).
@@ -39,6 +40,11 @@ stated for every simple graph and all labels of the red strands.
 * `KLRW.KLRWObject.pairingBefore_adjRight`: the pairing one position further to the right.
 * `KLRW.KLRWObject.pairingBefore_afterCross_of_ne`,
   `KLRW.KLRWObject.pairingBefore_afterCross_adjRight`: the pairings after a crossing.
+* `KLRW.KLRWObject.isMinuscule_iff_of_not_isRightViolated`: if the last strand is red, a state is
+  minuscule if and only if its red strands are the first and the last strand and every black strand
+  has pairing `1`.
+* `KLRW.KLRWObject.isMinuscule_iff_of_numRed_eq_one`: if there is one red strand, a state is
+  minuscule if and only if its first strand is red and every black strand has pairing `1`.
 -/
 
 @[expose] public section
@@ -175,43 +181,99 @@ asked of the first strand: if it is black, then `M` is violated. -/
 def IsMinusculeBefore (p : Fin P.numStrands) : Prop :=
   ∀ q < p, 0 < q.val → ∃ i, M.strandSeq q = .black i ∧ M.pairingBefore q i = 1
 
-/-- A *minuscule* state: the first and the last strand are the red strands, and every black
-strand subtracts a simple root that has pairing `1` with the weight to its left. If the first
-red strand has the label `λ` and the black strands have the labels `i₁, …, iₗ`, this says that
-`s_{iₗ} ⋯ s_{i₁}` is a `λ`-minuscule word in the sense of Stembridge. -/
+/-- A *minuscule* state: the first strand is red, a red strand is the first or the last strand, and
+every black strand subtracts a simple root that has pairing `1` with the weight to its left. If the
+first red strand has the label `λ` and the black strands have the labels `i₁, …, iₗ`, this says
+that `s_{iₗ} ⋯ s_{i₁}` is a `λ`-minuscule word in the sense of Stembridge. The state has one red
+strand, on the left, or two red strands, at the two ends. -/
 structure IsMinuscule : Prop where
-  /-- The red strands are the first and the last strand. -/
-  color_eq_red_iff : ∀ p : Fin P.numStrands,
-    (M.strandSeq p).color = .red ↔ p.val = 0 ∨ p.val + 1 = P.numStrands
+  /-- The first strand is red. -/
+  color_eq_red_of_val_eq_zero : ∀ p : Fin P.numStrands, p.val = 0 → (M.strandSeq p).color = .red
+  /-- A red strand is the first or the last strand. -/
+  val_eq_zero_or_of_color_eq_red : ∀ p : Fin P.numStrands,
+    (M.strandSeq p).color = .red → p.val = 0 ∨ p.val + 1 = P.numStrands
   /-- Every black strand has pairing `1` with the weight to its left. -/
   pairingBefore_eq_one : ∀ (p : Fin P.numStrands) (i : V),
     M.strandSeq p = .black i → M.pairingBefore p i = 1
 
 variable {M}
 
+omit [DecidableRel Γ.Adj] in
+/-- If there is one red strand, two positions with red strands are equal. -/
+lemma eq_of_color_eq_red (h : numRed = 1) {p q : Fin P.numStrands}
+    (hp : (M.strandSeq p).color = .red) (hq : (M.strandSeq q).color = .red) : p = q := by
+  subst h
+  exact M.eq_of_strandSeq_eq_red (StrandData.eq_red_redIndex _ hp)
+    ((StrandData.eq_red_redIndex _ hq).trans (congrArg _ (Subsingleton.elim _ _)))
+
+omit [DecidableRel Γ.Adj] in
+/-- An object is not right violated if and only if its last strand is red. -/
+lemma not_isRightViolated_iff :
+    ¬ IsRightViolated M ↔ ∀ p : Fin P.numStrands,
+      p.val + 1 = P.numStrands → (M.strandSeq p).color = .red := by
+  refine ⟨fun h p hp => (StrandColor.eq_black_or_eq_red _).resolve_left fun hb => h ⟨p.pos, ?_⟩,
+    fun h ⟨h0, hb⟩ => ?_⟩
+  · rwa [show (⟨P.numStrands - 1, _⟩ : Fin P.numStrands) = p from Fin.ext (by dsimp only; omega)]
+  · rw [h _ (Nat.sub_add_cancel h0)] at hb
+    exact absurd hb (by decide)
+
+/-- If there is not exactly one red strand, the last strand of a minuscule state is red. -/
+lemma IsMinuscule.not_isRightViolated (hM : M.IsMinuscule) (h : numRed ≠ 1) :
+    ¬ IsRightViolated M := by
+  refine not_isRightViolated_iff.2 fun p hp => ?_
+  have h0 := StrandData.eq_red_redIndex _ (hM.color_eq_red_of_val_eq_zero ⟨0, p.pos⟩ rfl)
+  generalize (M.strandSeq ⟨0, p.pos⟩).redIndex _ = m at h0
+  have : Nontrivial (Fin numRed) := Fin.nontrivial_iff_two_le.2 (by have := m.pos; omega)
+  obtain ⟨m', hm'⟩ := exists_ne m
+  obtain ⟨q, hq⟩ := M.red_mem m'
+  rcases hM.val_eq_zero_or_of_color_eq_red q (by rw [hq]; rfl) with h1 | h1
+  · rw [show q = ⟨0, p.pos⟩ from Fin.ext h1, h0] at hq
+    exact absurd (StrandData.red.inj hq).symm hm'
+  · rw [show p = q from Fin.ext (by omega), hq]
+    rfl
+
+/-- If the last strand is red, a state is minuscule if and only if its red strands are the first
+and the last strand and every black strand has pairing `1` with the weight to its left. -/
+theorem isMinuscule_iff_of_not_isRightViolated (h : ¬ IsRightViolated M) :
+    M.IsMinuscule ↔
+      (∀ p, (M.strandSeq p).color = .red ↔ p.val = 0 ∨ p.val + 1 = P.numStrands) ∧
+        ∀ p i, M.strandSeq p = .black i → M.pairingBefore p i = 1 :=
+  ⟨fun hM => ⟨fun p => ⟨hM.val_eq_zero_or_of_color_eq_red p, fun hp =>
+      hp.elim (hM.color_eq_red_of_val_eq_zero p) (not_isRightViolated_iff.1 h p)⟩,
+    hM.pairingBefore_eq_one⟩,
+    fun hM => ⟨fun p hp => (hM.1 p).2 (.inl hp), fun p => (hM.1 p).1, hM.2⟩⟩
+
+/-- If there is one red strand, a state is minuscule if and only if its first strand is red and
+every black strand has pairing `1`. -/
+theorem isMinuscule_iff_of_numRed_eq_one (h : numRed = 1) :
+    M.IsMinuscule ↔
+      (∀ p, p.val = 0 → (M.strandSeq p).color = .red) ∧
+        ∀ p i, M.strandSeq p = .black i → M.pairingBefore p i = 1 :=
+  ⟨fun hM => ⟨hM.color_eq_red_of_val_eq_zero, hM.pairingBefore_eq_one⟩, fun hM =>
+    ⟨hM.1, fun p hp => .inl (Fin.ext_iff.1
+      (eq_of_color_eq_red h hp (hM.1 ⟨0, p.pos⟩ rfl))), hM.2⟩⟩
+
 /-- A minuscule state is minuscule before every position. -/
 lemma IsMinuscule.isMinusculeBefore (hM : M.IsMinuscule) (p : Fin P.numStrands) :
     M.IsMinusculeBefore p := by
   intro q hq hq0
-  have hblack : (M.strandSeq q).color ≠ .red := fun h => by
-    rcases (hM.color_eq_red_iff q).1 h with h0 | h1
-    · omega
-    · exact absurd hq (by rw [Fin.lt_def]; omega)
   rcases hs : M.strandSeq q with i | m
   · exact ⟨i, rfl, hM.pairingBefore_eq_one q i hs⟩
-  · exact absurd (by rw [hs]; rfl) hblack
+  · have h := hM.val_eq_zero_or_of_color_eq_red q (by rw [hs]; rfl)
+    rw [Fin.lt_def] at hq
+    omega
 
 /-- A state that is minuscule before `p` is minuscule before every position to the left. -/
 lemma IsMinusculeBefore.of_le {p q : Fin P.numStrands} (hM : M.IsMinusculeBefore p)
     (hqp : q ≤ p) : M.IsMinusculeBefore q :=
   fun s hs hs0 => hM s (hs.trans_le hqp) hs0
 
-/-- A minuscule state is not violated. -/
-lemma IsMinuscule.not_isViolated (hM : M.IsMinuscule) : ¬ IsViolated M := by
-  rintro (⟨h, hb⟩ | ⟨h, hb⟩)
-  · rw [(hM.color_eq_red_iff _).2 (Or.inr (by simp only; omega))] at hb
-    exact absurd hb (by decide)
-  · rw [(hM.color_eq_red_iff _).2 (Or.inl rfl)] at hb
+/-- A minuscule state whose last strand is red is not violated. -/
+lemma IsMinuscule.not_isViolated (hM : M.IsMinuscule) (hlast : ¬ IsRightViolated M) :
+    ¬ IsViolated M := by
+  rintro (h | ⟨h, hb⟩)
+  · exact hlast h
+  · rw [hM.color_eq_red_of_val_eq_zero _ rfl] at hb
     exact absurd hb (by decide)
 
 end KLRWObject
@@ -257,6 +319,18 @@ lemma IsFarCross.not_sameBlack {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k)
   rintro ⟨h₁, h₂⟩
   exact hne (StrandData.black.inj (hij.1.symm.trans h₁) |>.trans
     (StrandData.black.inj (hij.2.symm.trans h₂)).symm)
+
+/-- A far crossing does not change whether an object is right violated. -/
+lemma IsFarCross.isRightViolated_afterCross_iff {k : Fin (P.numStrands - 1)}
+    (h : M.IsFarCross k) : IsRightViolated (M.afterCross k) ↔ IsRightViolated M := by
+  by_cases hk : k.val + 2 = P.numStrands
+  · obtain ⟨i, j, hij, -⟩ := h
+    rw [isRightViolated_afterCross_iff_of_add_two_eq M hk, hij.1]
+    refine iff_of_true rfl ⟨by omega, ?_⟩
+    rw [show (⟨P.numStrands - 1, _⟩ : Fin P.numStrands) = adjRight k from
+      Fin.ext (by rw [val_adjRight]; dsimp only; omega), hij.2]
+    rfl
+  · exact isRightViolated_afterCross_iff_of_add_two_ne M hk
 
 /-- After a far crossing, the same crossing is far. -/
 lemma IsFarCross.afterCross {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :

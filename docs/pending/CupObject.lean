@@ -14,8 +14,8 @@ public import KLRW.Minuscule.Rank
 A cup object of a dominant weight `λ` (`KLRW.IsCupObject` in `KLRW/CupModule.lean`) is an object
 with two red strands at its ends whose black strands spell a complete minuscule word for `λ`. A
 minuscule state (`KLRW.KLRWObject.IsMinuscule` in `KLRW/Minuscule/Basic.lean`) is an object whose
-red strands are its first and its last strand and in which every black strand pairs to `1` with
-the weight of the strands before it. This file compares the two notions.
+first strand is red, whose red strands are at its two ends, and in which every black strand pairs
+to `1` with the weight of the strands before it. This file compares the two notions.
 
 ## Main statements
 
@@ -176,7 +176,9 @@ lemma isMinuscule_ofWord_iff : (ofWord w hw).IsMinuscule ↔
     IsMinusculeWord (P.redStrands 0 : WeightSpan Γ ℤ) w := by
   have hlen := (numStrands_eq_length_cupStrands hw).trans (length_cupStrands w)
   rw [isMinusculeWord_iff_forall_getElem]
-  refine ⟨fun h k hk => ?_, fun h => ⟨color_strandSeq_ofWord_eq_red_iff hw, ?_⟩⟩
+  refine ⟨fun h k hk => ?_, fun h => ⟨fun p hp =>
+    (color_strandSeq_ofWord_eq_red_iff hw p).2 (.inl hp),
+    fun p => (color_strandSeq_ofWord_eq_red_iff hw p).1, ?_⟩⟩
   · rw [← pairingBefore_ofWord_succ hw hk.le (by omega)]
     exact h.pairingBefore_eq_one _ _ (strandSeq_ofWord_succ hw hk _)
   · rintro ⟨_ | k, hp⟩ i hi
@@ -201,8 +203,9 @@ theorem KLRWObject.isMinuscule_iff_isMinusculeWord (X : KLRWObject P) :
     X.IsMinuscule ↔ ¬ IsViolated X ∧
       IsMinusculeWord ((P.redStrands 0 : DominantWeight Γ) : WeightSpan Γ ℤ)
         (blackWord X.strandSeq) := by
-  refine ⟨fun h => ⟨h.not_isViolated, ?_⟩, fun ⟨hv, h⟩ => ?_⟩
-  · obtain ⟨w, hw, rfl⟩ := exists_eq_ofWord_of_not_isViolated h.not_isViolated
+  have hv' (h : X.IsMinuscule) := h.not_isViolated (h.not_isRightViolated (by decide))
+  refine ⟨fun h => ⟨hv' h, ?_⟩, fun ⟨hv, h⟩ => ?_⟩
+  · obtain ⟨w, hw, rfl⟩ := exists_eq_ofWord_of_not_isViolated (hv' h)
     rwa [blackWord_ofWord, ← isMinuscule_ofWord_iff hw]
   · obtain ⟨w, hw, rfl⟩ := exists_eq_ofWord_of_not_isViolated hv
     rwa [blackWord_ofWord, ← isMinuscule_ofWord_iff hw] at h

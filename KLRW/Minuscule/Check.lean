@@ -18,8 +18,9 @@ computation is small enough for the kernel, so a concrete state is shown to be m
 
 * `KLRW.Straightening.RawState.pairingBefore P st p j`: the pairing `⟨αⱼ^∨, μ⟩` with the weight
   `μ` of the first `p` strands of the list `st`.
-* `KLRW.Straightening.RawState.isMinuscule P st`: the first and the last entry of `st` are its
-  red strands, and every black strand has pairing `1` with the weight of the strands before it.
+* `KLRW.Straightening.RawState.isMinuscule P st`: the first entry of `st` is red, a red entry is
+  the first or the last one, and every black strand has pairing `1` with the weight of the strands
+  before it.
 
 ## Main statements
 
@@ -47,17 +48,18 @@ def pairingBefore (st : List (StrandData V numRed)) (p : ℕ) (j : V) : ℤ :=
 
 omit [Fintype V] in
 /-- The check that the entry of `st` at the position `p` is as in a minuscule state: a red
-strand at the first or the last position, or a black strand at another position that has
-pairing `1` with the weight of the strands before it. -/
+strand at the first or the last position, or a black strand that is not at the first position and
+has pairing `1` with the weight of the strands before it. -/
 def isMinusculeAt (st : List (StrandData V numRed)) (p : ℕ) : Bool :=
   match st[p]? with
-  | some (.black i) => decide (p ≠ 0 ∧ p + 1 ≠ st.length ∧ pairingBefore P st p i = 1)
+  | some (.black i) => decide (p ≠ 0 ∧ pairingBefore P st p i = 1)
   | some (.red _) => decide (p = 0 ∨ p + 1 = st.length)
   | none => true
 
 omit [Fintype V] in
-/-- The check that a list of strands is a minuscule state: the first and the last entry are its
-red strands, and every black strand has pairing `1` with the weight of the strands before it. -/
+/-- The check that a list of strands is a minuscule state: the first entry is red, a red
+entry is the first or the last one, and every black strand has pairing `1` with the weight of the
+strands before it. -/
 def isMinuscule (st : List (StrandData V numRed)) : Bool :=
   (List.range st.length).all (isMinusculeAt P st)
 
@@ -89,23 +91,25 @@ lemma pairingBefore_eq_rawState (p : Fin P.numStrands) (j : V) :
 /-- The check of one position of the list of strands of an object. -/
 lemma isMinusculeAt_toList_iff (p : Fin P.numStrands) :
     RawState.isMinusculeAt P M.toList p.val = true ↔
-      ((M.strandSeq p).color = .red ↔ p.val = 0 ∨ p.val + 1 = P.numStrands) ∧
-        ∀ i, M.strandSeq p = .black i → M.pairingBefore p i = 1 := by
+      (p.val = 0 → (M.strandSeq p).color = .red) ∧
+        ((M.strandSeq p).color = .red → p.val = 0 ∨ p.val + 1 = P.numStrands) ∧
+          ∀ i, M.strandSeq p = .black i → M.pairingBefore p i = 1 := by
   rw [RawState.isMinusculeAt, M.getElem?_toList_fin, M.length_toList]
   rcases hs : M.strandSeq p with i | m
   · simp [← M.pairingBefore_eq_rawState]
-    tauto
   · simp
 
 /-- An object is minuscule if and only if its list of strands passes the check. -/
 theorem isMinuscule_iff_rawState :
     M.IsMinuscule ↔ RawState.isMinuscule P M.toList = true := by
   rw [RawState.isMinuscule, List.all_eq_true, M.length_toList]
-  refine ⟨fun h p hp => ?_, fun h => ⟨fun p => ?_, fun p => ?_⟩⟩
+  refine ⟨fun h p hp => ?_, fun h => ⟨fun p => ?_, fun p => ?_, fun p => ?_⟩⟩
   · exact (M.isMinusculeAt_toList_iff ⟨p, List.mem_range.1 hp⟩).2
-      ⟨h.color_eq_red_iff _, h.pairingBefore_eq_one _⟩
+      ⟨h.color_eq_red_of_val_eq_zero _, h.val_eq_zero_or_of_color_eq_red _,
+        h.pairingBefore_eq_one _⟩
   · exact ((M.isMinusculeAt_toList_iff p).1 (h p (List.mem_range.2 p.2))).1
-  · exact ((M.isMinusculeAt_toList_iff p).1 (h p (List.mem_range.2 p.2))).2
+  · exact ((M.isMinusculeAt_toList_iff p).1 (h p (List.mem_range.2 p.2))).2.1
+  · exact ((M.isMinusculeAt_toList_iff p).1 (h p (List.mem_range.2 p.2))).2.2
 
 /-- The object of a list of strands that passes the check is minuscule. -/
 theorem isMinuscule_ofList {st : List (StrandData V numRed)}

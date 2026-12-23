@@ -1342,7 +1342,7 @@ the homogeneous representation, the rank of `L`) for the cup state.
 | missing | why | size (my guess) |
 |---|---|---|
 | induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | large; touches the base definitions of `KLRW/` |
-| the block modules: homogeneous representations (`KLRW.homogeneousRep`) of the far class of a state with one red strand | `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends; the quotient by `A f A` is of no use here, since a state with one red strand is itself violated | small; changes the base definition of §8 (in progress) |
+| the block modules: homogeneous representations (`KLRW.homogeneousRep`) of the far class of a state with one red strand | `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends; the quotient by `A f A` is of no use here, since a state with one red strand is itself violated | done on 2026-12-23: the definition allows one red strand, `IsMinuscule.isHomogeneousClass` holds for weight zero or one red strand, and `KLRW/Minuscule/E6Omega1Prefix.lean` is an instance with labels that occur twice (12 states, kernel) |
 | the maps, with the action of every generator and the corrections of §10.4 steps 1 and 2; the signs; the lemma on `B_n ⊕ T_n` | §10.4 | medium to large: the corrections are where the work is |
 | the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
 

@@ -245,9 +245,10 @@ status:
     class) was checked with compiled modules outside the build, and is stored as
     `data/e7_omega7_presentation.tar.xz`.
     The same presentation without data (`KLRW/Minuscule/`): for every simple graph, every
-    commutative ring and all parameters that are units, if X is a minuscule state (its red
-    strands are the first and the last strand, and every black strand has pairing 1 with the
-    weight on its left; `KLRW.KLRWObject.IsMinuscule`), then modulo A f A the morphisms into X
+    commutative ring and all parameters that are units, if X is a minuscule state (its first
+    strand is red, a red strand is the first or the last strand, and every black strand has
+    pairing 1 with the weight on its left; `KLRW.KLRWObject.IsMinuscule`; for the cokernel the
+    last strand must be red), then modulo A f A the morphisms into X
     are spanned by the isomorphisms from the states of the far class of X
     (`IsMinuscule.exists_sub_mem_span_violatedIdem`), and A e_X / A f A e_X is the cokernel of
     a map P_1 → A e_X with one summand for each covering pair of the heap of X
@@ -259,7 +260,11 @@ status:
     (`IsMinuscule.farMorphBasis`, `KLRW/Minuscule/Rank.lean`; independence holds for all
     parameters, by the homogeneous representation of `KLRW/Minuscule/HomogeneousRep.lean`,
     on which A f A acts by zero), so this module is free of rank the number of states of the
-    far class: 78 for E₆ with ω₁ and 13 110 for E₇ with ω₇ (counted by the kernel). Not in
+    far class: 78 for E₆ with ω₁ and 13 110 for E₇ with ω₇ (counted by the kernel). The far
+    class of a minuscule state with one red strand is also homogeneous
+    (`IsMinuscule.isHomogeneousClass`), so the algebra acts on the free module on it; one
+    instance with a label that occurs twice is `KLRW/Minuscule/E6Omega1Prefix.lean` (12
+    states). Such a state is violated, so nothing is said about a quotient by A f A. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).

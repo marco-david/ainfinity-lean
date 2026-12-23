@@ -28,6 +28,8 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
   under far crossings.
 * `KLRW.KLRWObject.IsFarReachable.isMinuscule`: the class of a minuscule state consists of
   minuscule states.
+* `KLRW.KLRWObject.IsFarReachable.isRightViolated_iff`: the last strand is red for all states of a
+  class or for none.
 * `KLRW.farMorph_eq_wordMorph`: `farMorph θ X Y` is the morphism of every word of far crossings
   from `Y` to `X`.
 * `KLRW.farMorph_mul_wordMorph_cross`: the composite of a far crossing with a far morphism is a
@@ -86,6 +88,14 @@ lemma IsFarReachable.isMinuscule [DecidableRel Γ.Adj] (h : X.IsFarReachable Y)
     (hX : X.IsMinuscule) : Y.IsMinuscule := by
   obtain ⟨w, hw, rfl⟩ := h.symm
   exact hX.strandGenSeqEnd hw
+
+/-- The last strand of the objects of a far class is red for all of them or for none. -/
+lemma IsFarReachable.isRightViolated_iff (h : X.IsFarReachable Y) :
+    IsRightViolated X ↔ IsRightViolated Y := by
+  obtain ⟨w, hw, rfl⟩ := h
+  induction w with
+  | nil => rfl
+  | cons k w ih => exact hw.2.isRightViolated_afterCross_iff.trans (ih hw.1)
 
 end KLRWObject
 

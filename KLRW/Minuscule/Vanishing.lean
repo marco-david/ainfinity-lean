@@ -520,15 +520,18 @@ lemma afterCross (hM : M.IsMinuscule) {k : Fin (P.numStrands - 1)} (hk : M.IsFar
     (M.afterCross k).IsMinuscule := by
   have hseq (p) : (M.afterCross k).strandSeq p = M.strandSeq (adjSwap k p) := by
     rw [M.afterCross_strandSeq hk.not_bothRed, Function.comp_apply]
-  refine ⟨fun p => ?_, fun p i hp => ?_⟩
-  · obtain ⟨i, j, ⟨hL, hR⟩, -⟩ := hk
-    have hL' := (hM.color_eq_red_iff (adjLeft k)).not.1 (by simp [hL])
-    have hR' := (hM.color_eq_red_iff (adjRight k)).not.1 (by simp [hR])
-    rw [val_adjLeft] at hL'
-    rw [val_adjRight] at hR'
-    have hval := adjSwap_val k p
-    rw [hseq, hM.color_eq_red_iff]
-    split_ifs at hval <;> omega
+  obtain ⟨i, j, ⟨hL, hR⟩, -⟩ := id hk
+  refine ⟨fun p hp => ?_, fun p hp => ?_, fun p i hp => ?_⟩
+  · have hk0 : k.val ≠ 0 := fun h => by
+      simpa [hL] using hM.color_eq_red_of_val_eq_zero (adjLeft k) h
+    rw [hseq, adjSwap_apply_of_ne k (Fin.ne_of_val_ne (by rw [val_adjLeft]; omega))
+      (Fin.ne_of_val_ne (by rw [val_adjRight]; omega))]
+    exact hM.color_eq_red_of_val_eq_zero p hp
+  · rw [hseq] at hp
+    have h₁ : p ≠ adjLeft k := by rintro rfl; simp [hR] at hp
+    have h₂ : p ≠ adjRight k := by rintro rfl; simp [hL] at hp
+    rw [adjSwap_apply_of_ne k h₁ h₂] at hp
+    exact hM.val_eq_zero_or_of_color_eq_red p hp
   · rw [hseq] at hp
     rw [hk.pairingBefore_afterCross hp, hM.pairingBefore_eq_one _ i hp]
 
@@ -559,19 +562,19 @@ theorem wordMorph_dot_mem_span_violatedIdem (hM : M.IsMinuscule) (p : Fin P.numS
     exact zero_mem _
 
 /-- A crossing of a red and a black strand of a minuscule state leads to a violated state, because
-the red strands of a minuscule state are the first and the last strand. -/
+a red strand of a minuscule state is the first or the last strand. -/
 lemma isViolated_afterCross (hM : M.IsMinuscule) {k : Fin (P.numStrands - 1)}
     (h : (M.strandSeq (adjLeft k)).color ≠ (M.strandSeq (adjRight k)).color) :
     IsViolated (M.afterCross k) := by
-  have hL := hM.color_eq_red_iff (adjLeft k)
-  have hR := hM.color_eq_red_iff (adjRight k)
+  have hL := hM.val_eq_zero_or_of_color_eq_red (adjLeft k)
+  have hR := hM.val_eq_zero_or_of_color_eq_red (adjRight k)
   rw [val_adjLeft] at hL
   rw [val_adjRight] at hR
   rcases StrandColor.eq_black_or_eq_red (M.strandSeq (adjLeft k)).color with hc | hc
   · have hred := (StrandColor.eq_black_or_eq_red _).resolve_left (hc ▸ h).symm
-    exact .inl ((isRightViolated_afterCross_iff_of_add_two_eq M (by have := hR.1 hred; omega)).2 hc)
+    exact .inl ((isRightViolated_afterCross_iff_of_add_two_eq M (by have := hR hred; omega)).2 hc)
   · have hblack := (StrandColor.eq_black_or_eq_red _).resolve_right (hc ▸ h).symm
-    exact .inr ((isLeftViolated_afterCross_iff_of_eq_zero M (by have := hL.1 hc; omega)).2 hblack)
+    exact .inr ((isLeftViolated_afterCross_iff_of_eq_zero M (by have := hL hc; omega)).2 hblack)
 
 include hr ht hu in
 /-- **The exits of a minuscule state.** A crossing of a minuscule state that is not far, and

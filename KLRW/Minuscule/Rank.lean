@@ -24,12 +24,18 @@ The weight zero is used at the right end only: a black strand that stands next t
 strand in a state of the class must pair positively with the label of that strand. If it pairs
 to zero, the two strands cross freely, and then `e_X` lies in `A f A` and the module is zero.
 
+The far class is also homogeneous if there is one red strand
+(`KLRW.KLRWObject.IsMinuscule.isHomogeneousClass`): this strand is the first one, so no black strand
+is to its left. The homogeneous representation (`KLRW.homogeneousRep`) is then a module of rank one
+at each state of the class. If there is a black strand, these states are violated, so `A f A` does
+not act by zero on it, and the theorems on `A e_X / A f A e_X` below do not concern this case.
+
 ## Main statements
 
 * `KLRW.KLRWObject.sum_pairing`: the pairings of all strands of a state add up to the pairing
   with the weight of the structure.
-* `KLRW.KLRWObject.IsMinuscule.isHomogeneousClass`: the far class of a minuscule state of weight
-  zero is homogeneous.
+* `KLRW.KLRWObject.IsMinuscule.isHomogeneousClass`: the far class of a minuscule state is
+  homogeneous if the weight is zero or there is one red strand.
 * `KLRW.KLRWObject.IsMinuscule.linearIndependent_mk_farMorph`: the canonical morphisms from `X`
   are linearly independent modulo `A f A`.
 * `KLRW.KLRWObject.IsMinuscule.span_mk_farMorph`: they span `A e_X / A f A e_X`.
@@ -104,18 +110,49 @@ with its label. -/
 theorem redStrands_eq_one_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight = 0)
     {k : Fin (P.numStrands - 1)} {i : V} {m : Fin numRed}
     (h : X.AtCross k (.black i) (.red m)) : P.redStrands m i = 1 := by
-  have hlast := (hX.color_eq_red_iff (adjRight k)).1 (by rw [h.2]; rfl)
+  have hlast := hX.val_eq_zero_or_of_color_eq_red (adjRight k) (by rw [h.2]; rfl)
   rw [val_adjRight] at hlast
   have hsum := X.pairingBefore_adjRight_add_pairing (k := k) (by omega) i
   rw [X.pairingBefore_adjRight, hX.pairingBefore_eq_one _ i h.1, h.1, h.2, hw,
     StrandData.pairing_black_self, StrandData.pairing_red, BasisSpan.zero_apply] at hsum
   omega
 
+/-- The last strand of a minuscule state of weight zero is red: after a black last strand with
+label `i`, the pairing with the coroot of `i` would be `-1`. -/
+lemma not_isRightViolated_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight = 0) :
+    ¬ IsRightViolated X := by
+  refine not_isRightViolated_iff.2 fun p hp => ?_
+  rcases Nat.eq_zero_or_pos p.val with h0 | h0
+  · exact hX.color_eq_red_of_val_eq_zero p h0
+  obtain ⟨k, rfl⟩ := exists_adjRight_eq h0
+  rcases hi : X.strandSeq (adjRight k) with i | m
+  · have h := X.pairingBefore_adjRight_add_pairing hp i
+    rw [hX.pairingBefore_eq_one _ i hi, hi, hw, StrandData.pairing_black_self,
+      BasisSpan.zero_apply] at h
+    exact absurd h (by decide)
+  · rfl
+
+/-- In a minuscule state with one red strand, no strand is to the left of the red strand. -/
+lemma not_atCross_red_right (hX : X.IsMinuscule) (h1 : numRed = 1) {k : Fin (P.numStrands - 1)}
+    {d : StrandData V numRed} {m : Fin numRed} : ¬ X.AtCross k d (.red m) := fun h =>
+  have h0 := eq_of_color_eq_red (p := adjRight k) h1 (by rw [h.2]; rfl)
+    (hX.color_eq_red_of_val_eq_zero ⟨0, (adjRight k).pos⟩ rfl)
+  Nat.succ_ne_zero _ (Fin.ext_iff.1 h0)
+
+/-- In a minuscule state of a structure that has weight zero or one red strand, a black strand to
+the left of a red strand pairs to `1` with its label. For one red strand there is no such black
+strand. -/
+lemma redStrands_eq_one_of_black_red (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 1)
+    {k : Fin (P.numStrands - 1)} {i : V} {m : Fin numRed}
+    (h : X.AtCross k (.black i) (.red m)) : P.redStrands m i = 1 :=
+  hP.elim (hX.redStrands_eq_one_of_weight_eq_zero · h) fun h1 =>
+    (hX.not_atCross_red_right h1 h).elim
+
 /-- In a minuscule state, a black strand to the right of a red strand pairs to `1` with its
 label. -/
 lemma redStrands_eq_one_of_red_black (hX : X.IsMinuscule) {k : Fin (P.numStrands - 1)} {i : V}
     {m : Fin numRed} (h : X.AtCross k (.red m) (.black i)) : P.redStrands m i = 1 := by
-  have hfirst := (hX.color_eq_red_iff (adjLeft k)).1 (by rw [h.1]; rfl)
+  have hfirst := hX.val_eq_zero_or_of_color_eq_red (adjLeft k) (by rw [h.1]; rfl)
   rw [val_adjLeft] at hfirst
   have hpair := hX.pairingBefore_eq_one _ i h.2
   rw [X.pairingBefore_adjRight_of_val_eq_zero (by omega), h.1, StrandData.pairing_red] at hpair
@@ -138,12 +175,13 @@ lemma not_braidAdjacent (hX : X.IsMinuscule) (k : Fin (P.numStrands - 2)) (i j :
 lemma not_braidRed (hX : X.IsMinuscule) (k : Fin (P.numStrands - 2)) (m : Fin numRed) (i : V) :
     ¬ X.BraidRed k m i := by
   intro h
-  have hmid := (hX.color_eq_red_iff (braidMid k)).1 (by rw [h.2.1]; rfl)
+  have hmid := hX.val_eq_zero_or_of_color_eq_red (braidMid k) (by rw [h.2.1]; rfl)
   rw [val_braidMid] at hmid
   omega
 
-/-- The far class of a minuscule state of weight zero is a homogeneous set of states. -/
-theorem isHomogeneousClass (hX : X.IsMinuscule) (hw : P.weight = 0) :
+/-- The far class of a minuscule state is a homogeneous set of states, if the weight of the
+structure is zero or if there is one red strand. -/
+theorem isHomogeneousClass (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 1) :
     IsHomogeneousClass {Y | X.IsFarReachable Y} where
   afterCross_mem hM hk := IsFarReachable.afterCross hM hk
   not_sameBlack k i hM := (IsFarReachable.isMinuscule hM hX).not_sameBlack k i
@@ -152,7 +190,7 @@ theorem isHomogeneousClass (hX : X.IsMinuscule) (hw : P.weight = 0) :
   redStrands_pos_of_red_black hM h :=
     ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_red_black h).symm ▸ one_pos
   redStrands_pos_of_black_red hM h :=
-    ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_weight_eq_zero hw h).symm ▸ one_pos
+    ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_black_red hP h).symm ▸ one_pos
 
 variable (θ : KLRWParams S Γ)
 
@@ -163,10 +201,11 @@ noncomputable def homogeneousEval (hX : X.IsMinuscule) (hw : P.weight = 0) :
       ({Y | X.IsFarReachable Y} → S) :=
   (((TwoSidedIdeal.span {violatedIdem θ P}).asIdeal.restrictScalars S).liftQ
     ((LinearMap.applyₗ (Pi.single ⟨X, .refl X⟩ 1)).comp
-      (homogeneousRep θ (hX.isHomogeneousClass hw)).toLinearMap)
+      (homogeneousRep θ (hX.isHomogeneousClass (.inl hw))).toLinearMap)
     fun a ha => by
-      have h := homogeneousRep_eq_zero_of_mem_span_violatedIdem θ (hX.isHomogeneousClass hw)
-        (fun M hM => (IsFarReachable.isMinuscule hM hX).not_isViolated)
+      have h := homogeneousRep_eq_zero_of_mem_span_violatedIdem θ (hX.isHomogeneousClass (.inl hw))
+        (fun M hM => (IsFarReachable.isMinuscule hM hX).not_isViolated
+          ((IsFarReachable.isMinuscule hM hX).not_isRightViolated_of_weight_eq_zero hw))
         (TwoSidedIdeal.mem_asIdeal.1 ha)
       simp [h]).comp
     (Submodule.Quotient.restrictScalarsEquiv S _).symm.toLinearMap
@@ -176,7 +215,8 @@ lemma homogeneousEval_mk_farMorph (hX : X.IsMinuscule) (hw : P.weight = 0)
     (Y : {Y // X.IsFarReachable Y}) :
     homogeneousEval θ hX hw (Submodule.Quotient.mk (farMorph θ Y.1 X)) =
       Pi.single (M := fun _ => S) (⟨Y.1, Y.2⟩ : {Y | X.IsFarReachable Y}) 1 := by
-  refine (homogeneousRep_farMorph θ (hX.isHomogeneousClass hw) Y.2 (.refl X) Y.2.symm _).trans ?_
+  refine (homogeneousRep_farMorph θ (hX.isHomogeneousClass (.inl hw)) Y.2 (.refl X) Y.2.symm
+    _).trans ?_
   rw [Pi.single_eq_same]
 
 /-- **The canonical morphisms are linearly independent.** Let `X` be a minuscule state of weight
