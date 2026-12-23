@@ -271,9 +271,9 @@ status:
     Y is standard (`KLRW.KLRWObject.IsStandard`: three conditions on its far class, which
     hold for minuscule states), the far morphisms followed by the shuffles of the blocks
     are linearly independent in A e_Y / N_Y for every commutative ring and all parameters,
-    and a basis if t and u are units (`IsStandard.standardBasis`). Not formalized: that
-    states with several minuscule blocks are standard, and the maps between standard
-    modules (`docs/plan-type-e.md`, §10). Not in
+    and a basis if t and u are units (`IsStandard.standardBasis`). A state is standard if
+    every block is a minuscule word (`KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`).
+    Not formalized: the maps between standard modules (`docs/plan-type-e.md`, §10). Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -964,7 +964,8 @@ alignment:
         no red strand do not see the red labels) and
         `KLRW.blockHom_le_span_shuffleMorph_mul` (block decomposition relative to finer
         blocks). Spanning is `KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup`. The
-        hypothesis `IsStandard` is proved for minuscule states only (one block).
+        hypothesis `IsStandard` holds if every block is a minuscule word
+        (`isStandard_of_blockPairingBefore_eq_one`, `KLRW/Standard/BlockMinuscule.lean`).
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

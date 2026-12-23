@@ -1792,8 +1792,30 @@ A crossing of a black strand with the red strand to its right is not among the g
 carries the black strand into the next block. So for a minuscule state with a red strand at
 each end the standard module is in general larger than $A e_X / A f A e_X$. The condition is
 on the far class. It is meant for states in which the black strands of every block are a
-minuscule word for the label of the red strand of the block; that these states are standard
-is proved for one block only.
+minuscule word for the label of the red strand of the block:
+
+\begin{proposition}[States whose blocks are minuscule words]
+\lean{KLRW.KLRWObject.blockPairingBefore,
+  KLRW.KLRWObject.IsFarReachable.blockPairingBefore_eq_one,
+  KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one,
+  KLRW.KLRWObject.IsMinuscule.blockPairingBefore_eq_one}
+\label{KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one}
+\leanok
+\uses{KLRW.standardIdeal}
+Let the first strand of a state $Y$ be red, and let every black strand, with label $i$, have
+pairing $1$ with the weight of the strands of its block to its left: the label of the red
+strand of the block minus the simple roots of the black strands between the two. Then $Y$ is
+standard. Minuscule states satisfy the hypothesis.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A far crossing exchanges two strands of one block whose simple roots are orthogonal, so the
+hypothesis holds for every state of the far class. Two neighbouring strands $i$, $i$ would
+give the pairing $1 - 2$ at the second strand, and strands $i$, $j$, $i$ with $i$ and $j$
+adjacent the pairing $1 - 2 + 1$ at the third. The pairing at a strand directly to the right
+of a red strand is the pairing with the label of the red strand.
+\end{proof}
 
 \begin{theorem}[Spanning of a standard module]
 \lean{KLRW.KLRWObject.IsFarReachable.farMorph_mul_wordMorph_dot_mem_of_exit_mem,
@@ -1966,10 +1988,9 @@ quotient of $A e_Y$, and its basis is that of an induced module. With one red st
 shuffle is the identity, and the basis consists of the canonical morphisms to the states of the
 far class.
 
-Not formalized: that a state in which every block is a minuscule word is standard (proved for
-one block, Definition~\ref{KLRW.standardIdeal}); the maps between the standard modules of the
-weights of a minuscule representation; that they form a complex; that it is exact. The
-argument for the last three is in \texttt{docs/plan-type-e.md}, \S 10.4, on paper.
+Not formalized: the maps between the standard modules of the weights of a minuscule
+representation; that they form a complex; that it is exact. The argument is in
+\texttt{docs/plan-type-e.md}, \S 10.4, on paper.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

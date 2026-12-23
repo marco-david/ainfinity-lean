@@ -72,6 +72,14 @@ def redBlock (Y : KLRWObject P) (p : Fin P.numStrands) : ℕ :=
 lemma redBlock_monotone (Y : KLRWObject P) : Monotone Y.redBlock := fun _ _ h =>
   Finset.card_le_card (Finset.filter_subset_filter _ (Finset.Iic_subset_Iic.2 h))
 
+/-- A red strand starts a new block. -/
+lemma redBlock_lt_of_color_eq_red {p q : Fin P.numStrands} (h : p < q)
+    (hq : (Y.strandSeq q).color = .red) : Y.redBlock p < Y.redBlock q := by
+  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset
+    (Finset.filter_subset_filter _ (Finset.Iic_subset_Iic.2 h.le))).2 ⟨q, ?_, ?_⟩)
+  · simp [hq]
+  · simp [h]
+
 omit [DecidableEq V] in
 /-- The positions up to the right strand of a crossing are those up to its left strand, and its
 right strand. -/
@@ -134,6 +142,13 @@ lemma color_afterCross_of_color_eq {k : Fin (P.numStrands - 1)}
   · rw [hr, adjSwap_adjRight, h]
   · rw [adjSwap_apply_of_ne k hl hr]
 
+/-- Crossing two strands of the same color does not change the blocks. -/
+lemma redBlock_afterCross_of_color_eq {k : Fin (P.numStrands - 1)}
+    (h : (Y.strandSeq (adjLeft k)).color = (Y.strandSeq (adjRight k)).color) :
+    (Y.afterCross k).redBlock = Y.redBlock := by
+  funext p
+  simp only [redBlock, color_afterCross_of_color_eq h]
+
 /-- A far crossing does not change the color of the strand at a position. -/
 lemma IsFarCross.color_afterCross {k : Fin (P.numStrands - 1)} (h : Y.IsFarCross k)
     (p : Fin P.numStrands) :
@@ -165,7 +180,8 @@ the red strand is not `1`.
 This is a condition on the whole far class. The motivating condition is that the black strands
 of every block of `Y` (`KLRW.KLRWObject.redBlock`) form a minuscule word for the label of the red
 strand of the block. It implies the condition here, because the blocks of the states of the
-far class are then minuscule words as well. -/
+far class are then minuscule words as well
+(`KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`). -/
 structure IsStandard (Y : KLRWObject P) : Prop where
   /-- The first strand is red. -/
   color_eq_red_of_val_eq_zero : ∀ p : Fin P.numStrands, p.val = 0 → (Y.strandSeq p).color = .red

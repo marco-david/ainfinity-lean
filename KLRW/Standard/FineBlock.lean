@@ -52,14 +52,6 @@ the black strands between two red strands. The fine blocks are numbered from lef
 def fineBlock (Y : KLRWObject P) (p : Fin P.numStrands) : ℕ :=
   2 * Y.redBlock p + if (Y.strandSeq p).color = .red then 0 else 1
 
-/-- A red strand starts a new block. -/
-lemma redBlock_lt_of_color_eq_red {p q : Fin P.numStrands} (h : p < q)
-    (hq : (Y.strandSeq q).color = .red) : Y.redBlock p < Y.redBlock q := by
-  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset
-    (Finset.filter_subset_filter _ (Finset.Iic_subset_Iic.2 h.le))).2 ⟨q, ?_, ?_⟩)
-  · simp [hq]
-  · simp [h]
-
 /-- The fine blocks are consecutive, from left to right. -/
 lemma fineBlock_monotone (Y : KLRWObject P) : Monotone Y.fineBlock := by
   intro p q h
