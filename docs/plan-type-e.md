@@ -91,6 +91,14 @@ minutes).
     all `n`, without a certificate; it is minimal and linear, and `Ext^k(L, L)` is computed
     (`KLRW/SlOmega1/`). The proof uses in every step that each label has one black strand;
     the cup state of `E₆ ω₁` has labels with up to 4. Nothing new is proved about `E₆`.
+14. **Added 2026-12-23: the test on `sl₄ ω₂` has started, and points to a resolution by
+    standard modules for every case** (§10). The pilot's complex has the index set of a
+    filtration by one standard module for each weight of the representation. An argument on
+    paper, mine and not refereed, says that these modules resolve the cup module in every
+    simply-laced minuscule case, `E₆ ω₁` with its 27 weights included; the rank identity it
+    implies is proved and tested. Nothing of this is in Lean. It would not give the minimal
+    resolution: the projective resolution it leads to has `27 · 2^16` summands for `E₆ ω₁` and
+    a differential that is not explicit.
 
 One correction of a premise: `E₆` has two minuscule fundamental weights, `ω₁` and `ω₆`
 (both 27-dimensional, dual to each other); the diagram automorphism exchanges them, so a
@@ -1125,9 +1133,8 @@ and none of the mathematical ones.
    repeated label proved **without** a certificate. The smallest are `sl₄ ω₂` (6 strands,
    `D̃₄`, one label with two strands; 100 summands) and then the two families `sl_n ω₂` and
    `D_n ω₁`, which belong to the same affine diagrams. For these the complexes exist as data,
-   so a formula can be looked for and tested before anything is proved. I did not start this:
-   it is a research step of unknown length, and its result decides whether `E₆` is worth
-   attempting structurally at all.
+   so a formula can be looked for and tested before anything is proved. On 2026-12-22 I had
+   not started this; its first phase is §10 (2026-12-23).
 4. **Statements about `E₆` that need no resolution.** The presentation and the rank of `L`
    are proved (§7, §8). `Ext¹_A(L, L) = 0` would follow at once from the presentation and is
    of no interest. The next real statement, exactness at `P₁`, needs `P₂` and witnesses at
@@ -1136,12 +1143,191 @@ and none of the mathematical ones.
 
 ### 9.5 What is left to you
 
-* Which route to take for `E₆`: the test of route 3 on `sl₄ ω₂` and the two affine families,
-  the cluster project of route 1, or stopping at the presentation and the rank.
+* Which route to take for `E₆`: the test of route 3 on `sl₄ ω₂` and the two affine families
+  (started in §10), the cluster project of route 1, or stopping at the presentation and the
+  rank.
 * Whether "all parameters that are units" is enough as "generic parameters" (the pilot, like
   §8, needs units).
 * The merge of the branch `L_lambda` (you said "Wait for master") and a pull request for this
   branch: neither is done.
+
+## 10. The `sl₄ ω₂` test: a resolution by standard modules (2026-12-23)
+
+This is the first, cheap phase of the test named in §9.4: reading, counting and an argument on
+paper. **Nothing in this section is proved in Lean**, and nobody but me has checked the
+argument of §10.4.
+
+### 10.1 Outcome
+
+* The complex of the pilot has the index set of a filtration by `n + 2` *standard modules*, one
+  for each weight of `V(ω₁)`. The same modules exist for every minuscule weight (§10.2).
+* If the standard modules resolve `L`, the ranks at each state satisfy an alternating identity.
+  It holds at every state I tested, `E₆ ω₁` included, and it has a short proof for all
+  simply-laced minuscule cases (§10.3).
+* The proof of the identity lifts to an argument on paper that the complex of standard modules
+  is exact, for all simply-laced minuscule cases and unit parameters (§10.4). `sl₄ ω₂` is its
+  smallest case with a repeated label; `E₆ ω₁` and `E₇ ω₇` are cases of it.
+* For `E₆ ω₁` this would be a resolution of `L` of length 16 by 27 standard modules. It is not
+  a projective resolution. Each standard module has one, but with a differential that is not
+  explicit (§10.5).
+* Lean has the block form of the basis and the theory of §8. It lacks induction from two blocks
+  and the rank theorem of §8.5 for one red strand at every weight (§10.6).
+
+### 10.2 Standard modules
+
+`λ` is the minuscule weight, `λ*` its dual, `f` the red strand of `λ` and `g` the red strand of
+`λ*`; the cup state is `f b g`. For a weight `μ` of `V(λ)`, of depth `d(μ)` below `λ`:
+
+* a *left word* is `i_m … i_1 f` with `λ, λ − α_{i_1}, …, μ` a chain of weights of `V(λ)`;
+* a *right word* is `j_r … j_1 g` with `λ*, λ* − α_{j_1}, …, −μ` a chain of weights of
+  `V(λ*)`.
+
+The left words are the states of a KLRW algebra with the one red strand `f`, the right words
+of one with the red strand `g`. Each of these two algebras has a module that is free of rank
+one at each such word and zero at the other states: the module of §8.5 for one red strand,
+mirrored. `Δ_μ` is the module over `A` induced from the tensor product of these two modules.
+By the block form of the basis, `e_Z Δ_μ` is free with one basis element for each *cut* of the
+state `Z`: a set of positions of `Z` that reads a left word of `μ` and whose complement reads a
+right word of `μ`. `Δ_λ` is induced from the red strand `f` alone and the module at the words
+`b g`, and `L` is the quotient of `Δ_λ` by its part at the states in which `f` is not the first
+strand. These are the modules `Δ_J` of the reference notes (see §10.4).
+
+**The pilot.** For `sl_{n+2} ω₁` the weights are `μ_0, …, μ_{n+1}`, the left word of `μ_k` is
+`k … 1 f` and the right word is `k+1 … n+1 g`. Number the `n + 2` edges of the path
+`f, 1, …, n+1, g` from `0`. The generator state of `Δ_k` reverses the edges `0, …, k − 1`, and
+a cube over the other edges, except edge `k`, gives `2^{n+1}` states: the sets `R'` of reversed
+edges with `k ∉ R'`, in degree `k + |R' Δ {0, …, k−1}|`. The map `(k, R') ↦ (R', j)` with
+`j = |{0, …, k−1} ∖ R'|` is a bijection onto the index set `CupIndex n` of §9.1, and the degree
+becomes `|R'| + 2j` (checked by hand). So the `(n + 2)·2^{n+1}` summands of §9.1 are
+(number of weights) · 2^(number of black strands), and the filtration by `k` is the one the
+reference notes use to prove exactness (`02_omega1_ibrane.md`: "filter by `k`"). I did not
+check in Lean that the subquotients of the complex of §9.1 resolve the `Δ_k`.
+
+### 10.3 The rank identity
+
+**Statement.** For every state `Z`, with `N_μ(Z)` the number of cuts of `Z` for `μ`:
+
+    Σ_μ (−1)^{d(μ)} N_μ(Z) = 1 if Z is in the far class of the cup state, and 0 otherwise.
+
+**Proof.** If the first strand of `Z` is `f`, the left word of a cut is `f` alone, so `μ = λ`
+and `Z = f b g` with `b g` a right word of `λ`: these are the states of the far class of the
+cup state, with one cut each. If the first strand of `Z` is black with label `i`, moving it
+from the left word to the right word, or back, takes a cut for `μ` to a cut for `μ + α_i` or
+`μ − α_i`: the strand is the last step of the chain of the left word or the last step of the
+chain of the right word, and both chains remain chains. This pairs the cuts of `Z` with
+opposite signs. ∎
+
+**Tests** (`scripts/study/shuffle_character.py`; written before I had the proof, kept as a
+guard against a wrong formulation).
+
+| case | weights | states tested | failures |
+|---|---|---|---|
+| `sl₂`, `sl₃`, `sl₄`, `sl₅` with `ω₁` | 2, 3, 4, 5 | all: 3, 12, 60, 360 | 0 |
+| `sl₄ ω₂` | 6 | all 180 | 0 |
+| `sl₅ ω₂`, `D₄ ω₁` | 10, 8 | all 5 040 | 0 |
+| `sl₆ ω₂`, `D₅ ω₁` | 15, 10 | all 226 800 | 0 |
+| `D₅ ω₅`, `sl₆ ω₃`, `D₆ ω₆` | 16, 20, 32 | samples of 9 982, 9 938, 2 833 | 0 |
+| `E₆ ω₁` | 27 | 100 271: the 78 states of the cup class and random shuffles | 0 |
+
+### 10.4 The argument for exactness (on paper, mine, not refereed)
+
+**Claim.** Let all parameters be units. There are maps `Δ_μ → Δ_{μ+α_i}`, for all `μ` and `i`
+with both weights in `V(λ)`, and signs, such that
+
+    0 → ⊕_{d(μ)=N} Δ_μ → … → ⊕_{d(μ)=1} Δ_μ → Δ_λ → L → 0
+
+is exact; `N` is the number of black strands (16 for `E₆ ω₁`, 27 for `E₇ ω₇`).
+
+1. **The maps.** Take a left word `i u' f` of `μ` and a right word `v g`. Then `u' f` is a left
+   word of `μ' = μ + α_i` and `i v g` is a right word of `μ'`. The map sends the generator of
+   `Δ_μ` at `i u' f v g` to `τ` times the generator of `Δ_{μ'}` at `u' f i v g`, where `τ`
+   carries the first strand over `u'` and `f`. This is the basis element of the cut of §10.3
+   after the move. It is well defined if every exit of the two heaps of `μ` (§8) kills the
+   image. An exit that does not use the new strand slides through `τ` without correction,
+   because its two strands have different labels, and is an exit for `μ'`. An exit of the new
+   strand with a strand `q` gives a double crossing, a combination of the dot on `q` and the dot
+   on the new strand. The first acts on the left block of `μ'` and is zero. The second slides
+   down `τ` to the right block, where it is zero, with one correction for each strand `r` of
+   `u'` with label `i`; in each correction the left block is acted on by a diagram that crosses
+   `r` with a strand of a label adjacent to `i`, which is zero (between two strands with label
+   `i` of a minuscule word there are two strands with adjacent labels).
+2. **Squares.** For `i` and `j` adjacent, `μ + α_j` is not a weight and the composite
+   `Δ_μ → Δ_{μ+α_i} → Δ_{μ+α_i+α_j}` is zero: it ends with a crossing of the adjacent strands
+   `i`, `j` at the start of a right word. For `i` and `j` not adjacent the two composites agree.
+   The weights form the lattice of order ideals of the minuscule poset, so the usual signs of a
+   cube make every square anticommute.
+3. **At a state whose first strand is `f`** only `Δ_λ` is not zero, and `Δ_λ → L` is an
+   isomorphism there: both are free of rank one on the far class of the cup state (§8.5).
+4. **At a state `Z` whose first strand is black with label `i`.** If `⟨μ, α_i^∨⟩ = 0` then
+   `e_Z Δ_μ = 0` (no cuts). Call `μ` *lower* if `μ + α_i` is a weight and *upper* if `μ − α_i`
+   is. For lower `μ` the map `e_Z Δ_μ → e_Z Δ_{μ+α_i}` is onto, because every basis element of
+   the target is a diagram times `τ` times the generator (far crossings inside a block slide
+   through `τ`), and both sides are free of the same finite rank by the pairing of §10.3; so it
+   is bijective. No other part of the differential goes from a lower weight to an upper weight:
+   for `j ≠ i`, `μ + α_j` is lower or not a weight. A complex with `C_n = B_n ⊕ T_n` in which
+   the component `B_n → T_{n−1}` is bijective for all `n` is exact.
+
+The argument uses: the basis of an induced module by cuts; the rank and the presentation by
+exits of the block modules, where the rank theorem of §8.5 assumes weight zero and so does not
+yet cover one red strand at an arbitrary weight; and the computations of steps 1 and 2. The mirror image (red strands
+first in their blocks, last strand of `Z` instead of the first) gives standard modules that
+are modules over `A / A f A`.
+
+**What the reference notes say** (from a survey by a subagent of
+`klrw_project/experiments/cup_brane/proofs/`; I did not read these notes myself, and they are
+not refereed sources). Their note 20 calls the complex "a BGG-type resolution of `L` by the
+standard-type modules", *computed* for `sl₄ ω₂`, `D₄ ω₁` and `sl₅ ω₂`, and states it as a
+conjecture (their Conj. 7.2) for cases in which every label occurs at most twice; exactness in
+general is listed as open, and for non-invertible parameters it is false. Their note 24 cites a
+resolution of the cup by standard modules from Webster's work, for the quotient `A / A f A`.
+If §10.4 is right it proves the exactness part of that conjecture, with no bound on the
+labels. That is a strong claim for one day's work on paper; please read it as unrefereed.
+
+### 10.5 From standard modules to projective modules
+
+Induction from blocks is exact (the block form of the basis), so a projective resolution of
+`Δ_μ` follows from resolutions of the two block modules over the algebras with one red strand.
+Two sources:
+
+* The literature: for a module `M` over the quotient with one red strand, Kang and Kashiwara
+  (arXiv:1102.4677; title and authors read on arxiv.org, the statement is from my memory of the
+  paper, which I did not open) have a short exact sequence `0 → F̄_i M → F_i M → F_i^Λ M → 0`,
+  where `F_i` and `F̄_i` add a strand on the two sides. Applied once for each strand of a word
+  it gives a resolution of the block module with `2^m` terms `A e_Y`, one for each subset of the
+  `m` strands. The differential comes from lifting maps and is not explicit.
+* The reference notes (same survey): a formula for that cube when each label occurs at most
+  twice, with `d² = 0` proved; exactness proved after inverting a discriminant, and otherwise
+  by machine.
+
+Together with §10.4 this gives a projective resolution of `L` with
+(number of weights) · 2^(number of black strands) summands `A e_Y`: 96 for `sl₄ ω₂`,
+`27 · 2^16 = 1 769 472` for `E₆ ω₁`, `56 · 2^27` for `E₇ ω₇`. It is not minimal (for `sl₄ ω₂`
+the notes pass by an elimination from 96 summands `A e_Y` to the minimal resolution, which has
+100 indecomposable summands), and its differential is not explicit. It would
+prove that `L` has projective dimension at most twice the number of black strands (32 for
+`E₆ ω₁`, the length extrapolated in §9.3). It would not be "the minimal linear resolution with
+its differential".
+
+### 10.6 What Lean has, and what is missing
+
+Lean has `KLRW.blockBasis` (the algebra as a free module over the diagrams inside two blocks,
+with the shuffles as a basis) and §8 (minuscule states, far classes, exits, the presentation,
+the homogeneous representation, the rank of `L`) for the cup state.
+
+| missing | why | size (my guess) |
+|---|---|---|
+| induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | large; touches the base definitions of `KLRW/` |
+| the rank theorem of §8.5 for one red strand at every weight | the two block modules; `KLRW/Minuscule/Rank.lean` assumes `P.weight = 0` | small to medium |
+| the maps, the signs, the pairing of cuts, the lemma on `B_n ⊕ T_n` | §10.4 | medium |
+| the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
+
+The first three rows together are, by my guess, two to three times the pilot (4 400 lines).
+
+I tested one shortcut for the first row and it fails: a homogeneous representation of `A` on
+the class of the generator state of `Δ_μ` would give the linear independence without block
+algebras, but that class contains a forbidden pattern (`i R i` with a red strand `R` of label
+`i`, or `i j i`) for 1 of the 6 weights of `sl₄ ω₂`, 3 of 10 for `sl₅ ω₂`, 2 of 8 for `D₄ ω₁`
+and 18 of 27 for `E₆ ω₁` (`python3 -I scripts/study/shuffle_character.py A3_w2 heads`).
 
 ## Appendix: the scripts of this study
 
@@ -1160,5 +1346,10 @@ and none of the mathematical ones.
   at the states of the far class of the cup state, next to the weights of the minuscule
   representation by depth. `python3 -I ext_shape.py ../../data/kosz26_A3_w2.json`; under a
   second.
+* `shuffle_character.py` (§10.3, §10.6): the alternating sum of the numbers of cuts of a
+  state, for all states of a small case or a sample of a large one
+  (`python3 -I shuffle_character.py E6_w1 200000`: 4.5 minutes); with `heads`, whether the
+  class of the generator state of each standard module has a forbidden pattern. Reads no
+  files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
