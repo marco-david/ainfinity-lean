@@ -1622,7 +1622,8 @@ position with a given label `i`, and whether it has one depends only on the far 
 far class of `Y⁽ⁱ⁾` depends only on the far class of `Y`. Choose one representative of each far
 class. The component from the class of `Y` is right multiplication by
 
-    ε · pushRightMorph θ Y a q · (far morphism from the representative of the class of Y⁽ⁱ⁾ to Y⁽ⁱ⁾),
+    ε · pushRightMorph θ Y a q
+      · (far morphism from the representative of the class of Y⁽ⁱ⁾ to Y⁽ⁱ⁾),
 
 with the sign `ε = (−1)^(number of black strands of the last block of Y with a label < i)`, for
 a linear order on the labels. This is the sign of a cube: the strands of the last block are
