@@ -147,8 +147,8 @@ lemma farMorph_mul_wordMorph_cross (h : X.IsFarReachable Y) {k : Fin (P.numStran
   rfl
 
 /-- The far morphism from `Y` to `W`, followed by a word of far crossings, is a far morphism. -/
-lemma wordMorph_mul_farMorph {W : KLRWObject P} (h : W.IsFarReachable Y) {w : List (Fin (P.numStrands - 1))}
-    (hw : W.IsFarWord w) :
+lemma wordMorph_mul_farMorph {W : KLRWObject P} (h : W.IsFarReachable Y)
+    {w : List (Fin (P.numStrands - 1))} (hw : W.IsFarWord w) :
     wordMorph θ W (w.map .cross) * farMorph θ W Y =
       farMorph θ (strandGenSeqEnd W (w.map .cross)) Y := by
   obtain ⟨u, hu, rfl⟩ := h
