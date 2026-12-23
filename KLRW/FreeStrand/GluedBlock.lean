@@ -267,6 +267,19 @@ theorem gluedBlock_blackCrossings_eq_iff (Y : KLRWObject P) (p p' : Fin P.numStr
     rw [gluedBlock_adjLeft_eq_adjRight_iff, mem_blackCrossings, redBlock_adjLeft_eq_adjRight_iff])
     p p'
 
+/-- There are at most as many crossings with a black right strand as black strands. -/
+lemma card_blackCrossings_add_le (Y : KLRWObject P) :
+    Y.blackCrossings.card + numRed ≤ P.numStrands := by
+  have hle : Y.blackCrossings.card ≤
+      (Finset.univ.filter fun p => ¬ (Y.strandSeq p).color = .red).card := by
+    refine Finset.card_le_card_of_injOn adjRight (fun k hk => ?_) fun k _ k' _ h => ?_
+    · simp [mem_blackCrossings.1 hk]
+    · exact Fin.ext (by simpa [Fin.ext_iff] using h)
+  have htot := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (Fin P.numStrands))) fun p => (Y.strandSeq p).color = .red
+  rw [Y.card_red, Finset.card_univ, Fintype.card_fin] at htot
+  omega
+
 /-! ## Glued crossings whose blocks are minuscule words -/
 
 variable [DecidableRel Γ.Adj] {B : Finset (Fin (P.numStrands - 1))}

@@ -120,10 +120,12 @@ import KLRW.FreeStrand.BindStrandExact
 import KLRW.FreeStrand.BindStrandInjective
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
+import KLRW.FreeStrand.Cases
 import KLRW.FreeStrand.CyclotomicIdeal
 import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.Intertwiner
 import KLRW.FreeStrand.IntertwinerPush
+import KLRW.FreeStrand.ProjectiveDimension
 import KLRW.FreeStrand.StandardIdeal
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic

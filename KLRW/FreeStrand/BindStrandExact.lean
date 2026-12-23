@@ -169,4 +169,23 @@ theorem hasProjectiveDimensionLT_idemQuotient_bot (Y : KLRWObject P) :
   have := projective_idemQuotient_bot θ Y
   exact projective_iff_hasProjectiveDimensionLT_one.1 ((IsProjective.iff_projective _).1 this)
 
+/-! ## Isomorphic idempotents -/
+
+/-- **Transport along a morphism with a left inverse.** Let `m` be a morphism from `Y` to `Y'` and
+`m'` a morphism from `Y'` to `Y` with `m * m' = e_{Y'}`, and let the right multiplications by `m`
+and `m'` map the left ideals `I` and `J` into each other. Then `A e_{Y'} / I` is a retract of
+`A e_Y / J`, so a bound for the projective dimension of the second module holds for the first. -/
+theorem hasProjectiveDimensionLT_idemQuotient_of_mul_eq {n : ℕ} {m' : KLRWAlg θ P}
+    (hm : m ∈ klrwHom θ Y Y') (hm' : m' ∈ klrwHom θ Y' Y) (hI : ∀ x ∈ I, x * m ∈ J)
+    (hJ : ∀ x ∈ J, x * m' ∈ I) (h : m * m' = idemMorph θ Y')
+    (hY : HasProjectiveDimensionLT (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+      {(Submodule.Quotient.mk (idemMorph θ Y) : KLRWAlg θ P ⧸ J)})) n) :
+    HasProjectiveDimensionLT (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+      {(Submodule.Quotient.mk (idemMorph θ Y') : KLRWAlg θ P ⧸ I)})) n := by
+  refine Retract.hasProjectiveDimensionLT ⟨ModuleCat.ofHom (idemQuotientMap hm hI),
+    ModuleCat.ofHom (idemQuotientMap hm' hJ), ModuleCat.hom_ext <| LinearMap.ext ?_⟩ n
+  rintro ⟨v, hv⟩
+  obtain ⟨x, hx, rfl⟩ := (mem_span_mk_idemMorph_iff I).1 hv
+  exact Subtype.ext (congrArg Submodule.Quotient.mk ((mul_assoc x m m').trans (by rw [h, hx])))
+
 end KLRW
