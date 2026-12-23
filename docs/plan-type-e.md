@@ -1171,7 +1171,7 @@ argument of §10.4.
   a projective resolution. Each standard module has one, but with a differential that is not
   explicit (§10.5).
 * Lean has the block form of the basis and the theory of §8. It lacks induction from two blocks
-  and the rank theorem of §8.5 for one red strand at every weight (§10.6).
+  and §8 for one red strand at every weight (§10.6).
 
 ### 10.2 Standard modules
 
@@ -1268,10 +1268,10 @@ is exact; `N` is the number of black strands (16 for `E₆ ω₁`, 27 for `E₇ 
    the component `B_n → T_{n−1}` is bijective for all `n` is exact.
 
 The argument uses: the basis of an induced module by cuts; the rank and the presentation by
-exits of the block modules, where the rank theorem of §8.5 assumes weight zero and so does not
-yet cover one red strand at an arbitrary weight; and the computations of steps 1 and 2. The mirror image (red strands
-first in their blocks, last strand of `Z` instead of the first) gives standard modules that
-are modules over `A / A f A`.
+exits of the block modules, which §8 has for the cup state only (its minuscule states begin
+and end with a red strand); and the computations of steps 1 and 2. The mirror image (red
+strands first in their blocks, last strand of `Z` instead of the first) gives standard modules
+that are modules over `A / A f A`.
 
 **What the reference notes say** (from a survey by a subagent of
 `klrw_project/experiments/cup_brane/proofs/`; I did not read these notes myself, and they are
@@ -1308,6 +1308,14 @@ prove that `L` has projective dimension at most twice the number of black strand
 `E₆ ω₁`, the length extrapolated in §9.3). It would not be "the minimal linear resolution with
 its differential".
 
+**A check against the stored complexes.** In that resolution the summands `A e_Y` with `Y` in
+the far class of the cup state are one for each weight `μ`, in degree `2 d(μ)`: all strands of
+the left word moved across `f`, none of the right word moved. They are the only summands with
+a map to `L`, and all lie in even degrees, so `Ext^{2d}(L, L)` would be free of rank the number
+of weights of depth `d`, and zero in odd degrees. This is what the three stored minimal
+complexes show (§9.3: `1,1,2,1,1` for `sl₄ ω₂`, `1,1,2,2,2,1,1` for `sl₅ ω₂`,
+`1,1,1,2,1,1,1` for `D₄ ω₁`) and what is proved for `ω₁` (§9.1).
+
 ### 10.6 What Lean has, and what is missing
 
 Lean has `KLRW.blockBasis` (the algebra as a free module over the diagrams inside two blocks,
@@ -1317,7 +1325,7 @@ the homogeneous representation, the rank of `L`) for the cup state.
 | missing | why | size (my guess) |
 |---|---|---|
 | induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | large; touches the base definitions of `KLRW/` |
-| the rank theorem of §8.5 for one red strand at every weight | the two block modules; `KLRW/Minuscule/Rank.lean` assumes `P.weight = 0` | small to medium |
+| §8 for one red strand at every weight | the two block modules; `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends, and the rank theorem for weight zero | medium; changes the base definition of §8 |
 | the maps, the signs, the pairing of cuts, the lemma on `B_n ⊕ T_n` | §10.4 | medium |
 | the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
 
