@@ -109,6 +109,7 @@ import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.SMulTopIdeal
 import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
+import KLRW.ForMathlib.TriangularKernel
 import KLRW.ForMathlib.Tuple
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
@@ -167,6 +168,7 @@ import KLRW.Standard.Basis
 import KLRW.Standard.BlockMinuscule
 import KLRW.Standard.BlockMove
 import KLRW.Standard.BlockWeight
+import KLRW.Standard.CutTypes
 import KLRW.Standard.CycleSlide
 import KLRW.Standard.CycleSlideCorrection
 import KLRW.Standard.FarCycle
