@@ -186,7 +186,8 @@ theorem isHomogeneousClass (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 
   afterCross_mem hM hk := IsFarReachable.afterCross hM hk
   not_sameBlack k i hM := (IsFarReachable.isMinuscule hM hX).not_sameBlack k i
   not_braidAdjacent k i j hM := (IsFarReachable.isMinuscule hM hX).not_braidAdjacent k i j
-  not_braidRed k m i hM := (IsFarReachable.isMinuscule hM hX).not_braidRed k m i
+  redStrands_ne_one_of_braidRed hM h :=
+    absurd h ((IsFarReachable.isMinuscule hM hX).not_braidRed _ _ _)
   redStrands_pos_of_red_black hM h :=
     ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_red_black h).symm ▸ one_pos
   redStrands_pos_of_black_red hM h :=

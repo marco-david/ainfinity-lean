@@ -1620,8 +1620,10 @@ to the left of $p$ in a minuscule state.
 A set $C$ of states is \emph{homogeneous} if a far crossing of a state of $C$ leads to a state
 of $C$, and no state of $C$ has two neighbouring black strands with the same label, three
 neighbouring black strands labeled $i$, $j$, $i$ with $i$ and $j$ adjacent, a red strand
-between two black strands with the same label, or a red strand $\lambda_m$ next to a black
-strand $i$ with $\lambda_m(i) = 0$.
+$\lambda_m$ between two black strands labeled $i$ with $\lambda_m(i) = 1$, or a red strand
+$\lambda_m$ next to a black strand $i$ with $\lambda_m(i) = 0$. A red strand between two black
+strands labeled $i$ is allowed if $\lambda_m(i) \geq 2$: then every term of the correction of
+the braid relation has a dot.
 \end{definition}
 
 \begin{theorem}[The homogeneous representation]

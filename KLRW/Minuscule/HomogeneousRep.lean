@@ -15,8 +15,10 @@ representation of the KLRW algebra in which every dot acts by zero, a far crossi
 crossing acts by zero, provided no state of `C` has one of the local configurations at which a
 relation of the algebra has a constant term: two neighbouring black strands with the same label,
 three neighbouring black strands labeled `i`, `j`, `i` with `i` and `j` adjacent, a red strand
-between two black strands with the same label, or a red strand next to a black strand whose label
-pairs to zero with it. Such a set is called *homogeneous* here. Without red strands these are the
+between two black strands whose label has pairing `1` with it, or a red strand next to a black
+strand whose label pairs to zero with it. Such a set is called *homogeneous* here. A red strand
+between two black strands with the same label is allowed if the pairing is at least `2`: then
+every term of the correction of the braid relation has a dot. Without red strands these are the
 homogeneous representations of Kleshchev and Ram.
 
 No assumption on the ring of coefficients or on the parameters is needed.
@@ -70,9 +72,11 @@ structure IsHomogeneousClass (C : Set (KLRWObject P)) : Prop where
   adjacent. -/
   not_braidAdjacent : ∀ {M : KLRWObject P} (k : Fin (P.numStrands - 2)) (i j : V),
     M ∈ C → ¬ M.BraidAdjacent k i j
-  /-- No state of `C` has a red strand between two black strands with the same label. -/
-  not_braidRed : ∀ {M : KLRWObject P} (k : Fin (P.numStrands - 2)) (m : Fin numRed) (i : V),
-    M ∈ C → ¬ M.BraidRed k m i
+  /-- In a state of `C`, a red strand between two black strands with the same label does not
+  have pairing `1` with this label. Then every term of the correction of the braid relation has
+  a dot. -/
+  redStrands_ne_one_of_braidRed : ∀ {M : KLRWObject P} {k : Fin (P.numStrands - 2)}
+    {m : Fin numRed} {i : V}, M ∈ C → M.BraidRed k m i → P.redStrands m i ≠ 1
   /-- In a state of `C`, a black strand to the right of a red strand pairs positively with its
   label. -/
   redStrands_pos_of_red_black : ∀ {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
@@ -129,6 +133,16 @@ lemma not_isHomogeneousWord_replicate_dot (p : Fin P.numStrands) {n : ℕ} (hn :
     ¬ M.IsHomogeneousWord (List.replicate n (.dot p)) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn
   simp [List.replicate_succ]
+
+/-- A word that contains a dot is not homogeneous. -/
+lemma not_isHomogeneousWord_of_dot_mem {ops : List (StrandGenOp P)} {p : Fin P.numStrands}
+    (h : .dot p ∈ ops) : ¬ M.IsHomogeneousWord ops := by
+  induction ops with
+  | nil => simp at h
+  | cons op ops ih =>
+    rcases List.mem_cons.1 h with rfl | h
+    · simp
+    · exact fun hw => ih h hw.1
 
 variable {M}
 
@@ -224,6 +238,22 @@ lemma isHomogeneousWord_braid_right_iff (k : Fin (P.numStrands - 2)) :
     have h₂ : (M.afterCross _).IsFarCross (braidCrossLeft k) := ⟨i, l, ⟨hb.1, hb.2.1⟩, hil⟩
     have hb' := hb.afterCross_left h₂
     exact ⟨⟨h₁, h₂⟩, i, j, hb'.2, hij⟩
+
+/-- The braid around a red strand that starts on the left is not homogeneous. -/
+lemma BraidRed.not_isHomogeneousWord_left {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}
+    (h : M.BraidRed k m i) :
+    ¬ M.IsHomogeneousWord [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+      .cross (braidCrossLeft k)] := fun hw => by
+  obtain ⟨_, _, _, hb, -⟩ := (M.isHomogeneousWord_braid_left_iff k).1 hw
+  exact absurd (h.2.1.symm.trans hb.2.1) (by simp)
+
+/-- The braid around a red strand that starts on the right is not homogeneous. -/
+lemma BraidRed.not_isHomogeneousWord_right {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}
+    (h : M.BraidRed k m i) :
+    ¬ M.IsHomogeneousWord [.cross (braidCrossRight k), .cross (braidCrossLeft k),
+      .cross (braidCrossRight k)] := fun hw => by
+  obtain ⟨_, _, _, hb, -⟩ := (M.isHomogeneousWord_braid_right_iff k).1 hw
+  exact absurd (h.2.1.symm.trans hb.2.1) (by simp)
 
 end KLRWObject
 
@@ -436,6 +466,27 @@ lemma homogeneousRepFree_strandGenSeq_of_notMem (hC : IsHomogeneousClass C) (hM 
     (ops : List (StrandGenOp P)) : homogeneousRepFree S C (strandGenSeq S M ops) = 0 :=
   homogeneousRepFree_strandGenSeq_eq_zero hC fun h => absurd h hM
 
+/-- A product of `a` and `b` dots acts by zero if `a + b` is positive. -/
+lemma homogeneousRepFree_dotMonomial_eq_zero (hC : IsHomogeneousClass C)
+    (p q : Fin P.numStrands) {a b : ℕ} (h : M ∈ C → 0 < a + b) :
+    homogeneousRepFree S C (dotMonomial S M p a q b) = 0 := by
+  refine homogeneousRepFree_strandGenSeq_eq_zero hC fun hM => ?_
+  obtain ha | hb : 0 < a ∨ 0 < b := by have := h hM; omega
+  · exact M.not_isHomogeneousWord_of_dot_mem (p := p) (by simp [ha.ne'])
+  · exact M.not_isHomogeneousWord_of_dot_mem (p := q) (by simp [hb.ne'])
+
+/-- The correction of the braid relation around a red strand acts by zero: it is a sum of
+diagrams with `n - 1` dots, and `n ≠ 1`. -/
+lemma homogeneousRepFree_sum_dotMonomial_eq_zero (hC : IsHomogeneousClass C)
+    (p q : Fin P.numStrands) {n : ℕ} (hn : M ∈ C → n ≠ 1) :
+    homogeneousRepFree S C
+      (∑ a ∈ Finset.range n, dotMonomial S M p a q (n - 1 - a)) = 0 := by
+  rw [map_sum]
+  refine Finset.sum_eq_zero fun a ha => homogeneousRepFree_dotMonomial_eq_zero hC p q fun hM => ?_
+  have := hn hM
+  have := Finset.mem_range.1 ha
+  omega
+
 /-- The action of the free algebra satisfies the relations with parameters. -/
 theorem homogeneousRepFree_eq_of_explicitConRel (θ : KLRWParams S Γ) (hC : IsHomogeneousClass C)
     {x y : KLRWFreeAlg S P} (h : KLRWExplicitConRel θ x y) :
@@ -459,7 +510,10 @@ theorem homogeneousRepFree_eq_of_explicitConRel (θ : KLRWParams S Γ) (hC : IsH
   | braid_adjacent M k i j h =>
     simp [hzero fun hM => hC.not_braidAdjacent k i j hM h]
   | braid_red M k m i h =>
-    simp [dotMonomial, hzero fun hM => hC.not_braidRed k m i hM h]
+    rw [map_sub, homogeneousRepFree_strandGenSeq_eq_zero hC fun _ => h.not_isHomogeneousWord_left,
+      homogeneousRepFree_strandGenSeq_eq_zero hC fun _ => h.not_isHomogeneousWord_right,
+      sub_zero, map_smul, homogeneousRepFree_sum_dotMonomial_eq_zero hC _ _ fun hM =>
+        hC.redStrands_ne_one_of_braidRed hM h, smul_zero]
   | dot_cross_left M k i h | dot_cross_right M k i h =>
     simp [hzero fun hM => hC.not_sameBlack k i hM h]
 
