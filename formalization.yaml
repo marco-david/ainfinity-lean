@@ -1036,6 +1036,19 @@ alignment:
         than n + (number of strands) + 1. The hypothesis is not proved anywhere in the build.
         The general lemmas (short exact sequences of linear maps, finite products, a graded
         exact complex on a finite product) are in `KLRW/ForMathlib/ProjectiveDimension.lean`.
+    - source: "Blueprint, Proposition (The dot of a strand that is alone in its block)"
+      lean: "KLRW.mem_span_of_mul_dot_mem_span"
+      module: "KLRW.Basis.FreeDot"
+      status: "proved"
+      note: >-
+        For a monotone block function, a black position p₀ of Y that is alone in its block and
+        a set G of combinations of diagrams from Y inside the blocks without a dot at p₀:
+        if x ∈ A e_Y and x times the dot of p₀ lies in the left ideal A G, then x ∈ A G. It
+        rests on `KLRW.wordMorph_mem_span_conormalMorph_of_dots_mem`
+        (`KLRW/Basis/DotSupport.lean`): the normal form of a diagram has its dots at the
+        positions where the diagram has dots or crossings. Any commutative ring, any
+        parameters. A first step towards the projective dimension of the standard modules;
+        not yet used.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

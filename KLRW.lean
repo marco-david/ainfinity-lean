@@ -8,7 +8,9 @@ import KLRW.Basis.BlockIndex
 import KLRW.Basis.BlockSpan
 import KLRW.Basis.Conormal
 import KLRW.Basis.DotPolynomial
+import KLRW.Basis.DotSupport
 import KLRW.Basis.Enumeration
+import KLRW.Basis.FreeDot
 import KLRW.Basis.Independence
 import KLRW.Basis.Inversions
 import KLRW.Basis.LehmerCode

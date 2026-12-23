@@ -2442,6 +2442,44 @@ The bound follows from the lemma on short exact sequences, by descending inducti
 The proposition has a hypothesis that is not proved here: a bound for the projective
 dimension of the standard modules. The bound $n + s + 1$ is not sharp.
 
+The first step towards that bound is a statement about the basis of the algebra.
+
+\begin{proposition}[The dot of a strand that is alone in its block]
+\lean{KLRW.wordMorph_cons_dot_eq_append, KLRW.wordMorph_mem_span_conormalMorph_of_dots_mem,
+  KLRW.wordMorph_mem_span_conormalMorph_of_dot_notMem, KLRW.exists_linearMap_mul_dot,
+  KLRW.mem_span_of_mul_dot_mem_span_of_subset_span, KLRW.mem_span_of_mul_dot_mem_span}
+\label{KLRW.mem_span_of_mul_dot_mem_span}
+\leanok
+\uses{KLRW.blockBasis, KLRW.blockHom_eq_span_conormalMorph, KLRW.shuffleMorph_mul_conormalMorph}
+Let the positions be cut into consecutive blocks, and let the position $p_0$ of $Y$ be alone in
+its block and carry a black strand, with dot $z$.
+\begin{enumerate}
+\item A diagram from $Y$ inside the blocks without a dot at $p_0$ is a combination of diagrams
+  in normal form inside the blocks without a dot at $p_0$.
+\item Let $G$ be a set of combinations of such diagrams. If $x \in A e_Y$ and $x z$ lies in the
+  left ideal $A G$, then $x \in A G$: right multiplication by $z$ is injective on
+  $A e_Y / A G$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+(1) Over the universal ring of parameters the polynomial representation is faithful. Let $E$ be
+the endomorphism of the polynomial ring that sends $x_{p_0}$ to $0$ and fixes the other
+variables. The operators of diagrams inside the blocks without a dot at $p_0$ commute with $E$
+and with multiplication by $x_{p_0}$. Write the diagram as $g + b$, where $g$ collects the
+normal diagrams without a dot at $p_0$ and $b$ the others. The operator of $b$ is zero on the
+polynomials without $x_{p_0}$, because its values there are fixed by $E$ and killed by $E$;
+it commutes with $x_{p_0}$, so it is zero, and $b = 0$. The general case follows by base change.
+
+(2) In the block form of the basis, right multiplication by $z$ adds a dot at $p_0$. Let $T$ be
+the linear map that removes one dot at $p_0$ from a basis element and sends the basis elements
+without such a dot to $0$; then $T(xz) = x$. The left ideal is spanned by the products of a
+shuffle, a normal diagram $u$ inside the blocks, and an element $g$ of $G$. If $u$ has a dot
+at $p_0$, the dot commutes with $g$ and $T$ removes it; otherwise $T$ sends the product to $0$,
+by (1). So $T$ maps the left ideal into itself, and $x = T(xz)$ lies in it.
+\end{proof}
+
 Not formalized: that a standard module has finite projective dimension
 (\texttt{docs/plan-type-e.md}, \S 10.13, gives the plan: the sequences of Kang and Kashiwara
 for modules with free strands), so no projective resolution of $L$ is proved to exist; that the
