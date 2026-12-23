@@ -990,8 +990,16 @@ alignment:
         `KLRW/Standard/BlockMove.lean` (`KLRW.KLRWObject.IsBlockMinuscule`: a move keeps
         the blocks minuscule), `KLRW/Standard/MoveBasis.lean`
         (`KLRW.standardMorph_mul_pushRightMorph`: the map sends basis elements to basis
-        elements), `KLRW/Standard/TwoStrands.lean` (two moves of far strands commute) and
-        `KLRW/Standard/FarTransport.lean` (transport along a far morphism).
+        elements), `KLRW/Standard/TwoStrands.lean` (two moves of far strands commute),
+        `KLRW/Standard/FarTransport.lean` (transport along a far morphism),
+        `KLRW/Standard/MoveTerm.lean` (`KLRW.moveElt`: the elements of the differential),
+        `KLRW/Standard/MoveSquare.lean`
+        (`KLRW.sum_moveElt_mul_moveElt_mem_standardIdeal`: the square of the differential
+        lies in the ideal), `KLRW/Standard/CutTypes.lean` (the two types of basis elements
+        at a state and the bijection between them),
+        `KLRW/ForMathlib/TriangularKernel.lean` (the kernel of a triangular map of square
+        zero), `KLRW/Standard/StandardMap.lean` and `TotalModule.lean` (the total module
+        of a family of standard modules, its basis and maps given by elements).
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

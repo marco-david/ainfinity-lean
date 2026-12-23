@@ -2192,9 +2192,153 @@ A word of far crossings followed by another one is a word of far crossings, and 
 a state depend only on its far class.
 \end{proof}
 
-Not formalized: that these maps, for the states whose blocks are minuscule words, form a
-complex; that it is exact. The argument is in \texttt{docs/plan-type-e.md}, \S 10.4,
-\S 10.10 and \S 10.11, on paper.
+\begin{definition}[Maps between standard modules given by elements]
+\lean{KLRW.standardModule, KLRW.standardMap, KLRW.totalMap, KLRW.totalBasis,
+  KLRW.standardAugmentation}
+\label{KLRW.totalMap}
+\leanok
+\uses{KLRW.standardIdeal, KLRW.KLRWObject.IsStandard.standardBasis}
+The standard module of $Y$ is the submodule $A \bar e_Y$ of $A / N_Y$, where $N_Y$ is the left
+ideal of the definition above. A morphism $m$ from $Y_2$ to $Y$ with $N_Y m \subseteq N_{Y_2}$
+gives the $A$-linear map $\bar x \mapsto \overline{x m}$ between the standard modules. For a
+finite family of states $(Y_i)$ and elements $m_{ij}$ of this kind, the total map on
+$\bigoplus_i A \bar e_{Y_i}$ has the components $m_{ij}$; it squares to zero if
+$\sum_j m_{ij} m_{jk} \in N_{Y_k}$ for all $i$, $k$. For standard states and unit parameters
+the basis elements of the summands form a basis of the total module over the ring of
+coefficients, and a submodule inclusion can be checked on the elements that are combinations
+of basis elements at one state $Z$. If $N_X \subseteq I$ for a left ideal $I$, the projection
+is a surjective map from the standard module of $X$ to $A \bar e_X \subseteq A / I$.
+\end{definition}
+
+\begin{definition}[The elements of the differential]
+\lean{KLRW.KLRWObject.IsLastRed, KLRW.moveTerm, KLRW.KLRWObject.moveSign, KLRW.moveElt,
+  KLRW.KLRWObject.farRep}
+\label{KLRW.moveElt}
+\leanok
+\uses{KLRW.mul_pushRightMorph_mem_standardIdeal}
+Let $a$ be the position of the last red strand of $Y$. For a label $i$, let $q > a$ be the
+position of a black strand with the label $i$ that is far from all strands to its right
+(there is at most one), and let $Y'$ be the state in which this strand has moved to the
+position $a$. The term $d_i(Y, Y_2)$ is the far morphism from $Y_2$ to $Y'$ followed by the
+diagram that moves the strand back; it is $0$ if there is no such strand or if $Y_2$ is not in
+the far class of $Y'$. The sign $\varepsilon_i(Y)$ is $(-1)^n$, where $n$ is the number of
+black strands of the last block of $Y$ with a label smaller than $i$, for a linear order on
+the labels. The element of the differential is $d(Y, Y_2) = \sum_i \varepsilon_i(Y)\,
+d_i(Y, Y_2)$. Each far class has a chosen state.
+\end{definition}
+
+\begin{proposition}[Naturality of the elements of the differential]
+\lean{KLRW.moveTerm_eq, KLRW.farMorph_mul_moveTerm, KLRW.moveTerm_mul_farMorph,
+  KLRW.KLRWObject.IsFarReachable.moveSign_eq, KLRW.farMorph_mul_moveElt,
+  KLRW.moveElt_mul_farMorph, KLRW.mul_moveTerm_mem_standardIdeal,
+  KLRW.standardIdeal_le_comap_moveElt}
+\label{KLRW.standardIdeal_le_comap_moveElt}
+\leanok
+\uses{KLRW.moveElt, KLRW.standardIdeal_le_comap_farMorph,
+  KLRW.KLRWObject.IsRightFree.isBlockMinuscule_pullLeft_iff}
+The elements $d(Y, Y_2)$ are compatible with the far morphisms in both arguments: for $W$ in
+the far class of $Y$, the far morphism from $Y$ to $W$ followed by $d(Y, Y_2)$ is
+$d(W, Y_2)$, and likewise for $Y_2$. For two red strands, weight zero, unit parameters and a
+state $Y$ whose blocks are minuscule words, right multiplication with $d(Y, Y_2)$ maps
+$N_Y$ into $N_{Y_2}$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The far morphisms slide through the moving strand, and the number of strands of the last
+block with a given label is the same for all states of a far class. The inclusion of the
+ideals is the theorem on a strand that moves to the block before, followed by the transport
+along a far morphism.
+\end{proof}
+
+\begin{theorem}[The square of the differential]
+\lean{KLRW.klrwHom_le_standardIdeal_of_blockPairing_two_ne,
+  KLRW.mem_standardIdeal_of_isRightFree,
+  KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_mem_standardIdeal,
+  KLRW.pushRightMorph_mul_moveTerm_comm,
+  KLRW.KLRWObject.IsLastRed.moveSign_mul_moveSign,
+  KLRW.sum_moveTerm_mul_moveTerm_add_eq_zero,
+  KLRW.sum_moveElt_mul_moveElt_mem_standardIdeal,
+  KLRW.sum_farRep_moveElt_mul_moveElt_mem_standardIdeal}
+\label{KLRW.sum_moveElt_mul_moveElt_mem_standardIdeal}
+\leanok
+\uses{KLRW.standardIdeal_le_comap_moveElt, KLRW.standardMorph_mul_pushRightMorph,
+  KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_comm}
+Two red strands, weight zero, unit parameters $t$, $u$. Let the blocks of $Y$ be minuscule
+words, and let $s$ be a set of states with exactly one state in the far class of each state
+whose blocks are minuscule words. Then
+\[
+  \sum_{Y_1 \in s} d(Y, Y_1)\, d(Y_1, Y_2) \in N_{Y_2}
+\]
+for every state $Y_2$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By naturality the part of the sum for two labels $i$, $j$ is the composite of two moves, of
+the strand $i$ of $Y$ and then of the strand $j$. If $j = i$ or $i$ and $j$ are adjacent,
+the last block of the state after the two moves has a pairing with $\alpha_i^\vee$ other than
+$\pm 1$; the source is in the far class of a state whose last strand has the label $i$, and
+such a state has no basis element in the standard module of $Y_2$, so the composite lies in
+$N_{Y_2}$. If $i$ and $j$ are far from each other, the two orders of the moves give the same
+diagram, and the signs are opposite; if only one of the two strands is free in $Y$, both
+composites are $0$.
+\end{proof}
+
+\begin{proposition}[The two types of basis elements]
+\lean{KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_of_mem_standardIndexSet,
+  KLRW.exists_isRightFree_and_standardMorph_mul_pushRightMorph,
+  KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_eq_neg_one_of_pullLeft,
+  KLRW.mul_pushRightMorph_mul_farMorph_mem_span_standardMorph_sup,
+  KLRW.KLRWObject.IsBlockMinuscule.exists_cut_of_blockPairing_two_eq_one,
+  KLRW.KLRWObject.IsBlockMinuscule.eq_and_isFarReachable_of_cyclePerm_mul_eq,
+  KLRW.KLRWObject.eq_one_of_mem_standardIndexSet_of_color_eq_red,
+  KLRW.standardMorph_mk_one}
+\label{KLRW.exists_isRightFree_and_standardMorph_mul_pushRightMorph}
+\leanok
+\uses{KLRW.standardMorph_mul_pushRightMorph, KLRW.standardIdeal_le_comap_farMorph}
+Two red strands, weight zero; $Y$ a state whose blocks are minuscule words, and $(Z, \sigma)$
+the index of a basis element of its standard module. If the last strand of $Z$ is red, then
+$\sigma = 1$, $Z$ is in the far class of $Y$ and the basis element is the far morphism. If the
+last strand of $Z$ is black with the label $i$, the last block of $Y$ has pairing $-1$ or $1$
+with $\alpha_i^\vee$. In the first case the strand $i$ of $Y$ is free, and its move sends the
+basis element to the basis element of $(Z, c \sigma)$ of the state after the move, which is of
+the second type; the moves of the other free strands send it to combinations of basis elements
+of the first type. This map from the indices of the first type at $Z$ to those of the second
+type, over all far classes, is a bijection.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The proposition on the moving strand on the basis gives the image and the surjectivity; the
+cycle $c$ and $\sigma$ are determined by $c \sigma$, which gives the injectivity. A move of a
+strand with a label $j \neq i$ keeps the pairing of the last block with $\alpha_i^\vee$ at
+$-1$ or changes it to a value other than $\pm 1$, in which case there is no basis element at
+$Z$.
+\end{proof}
+
+\begin{proposition}[The kernel of a triangular map]
+\lean{LinearMap.exists_mem_apply_eq_of_disjoint,
+  Module.Basis.exists_mem_span_apply_eq_of_bijOn}
+\label{Module.Basis.exists_mem_span_apply_eq_of_bijOn}
+\leanok
+Let $D$ be a linear map with $D^2 = 0$ on a module with a basis $(b_k)$, and let $L$, $U$ be
+disjoint sets of indices with a bijection $e \colon L \to U$ and units $u_k$ such that
+$D b_k - u_k b_{e(k)}$ lies in the span of the $b_l$, $l \in L$, for all $k \in L$. Then every
+$x$ in the span of the $b_k$, $k \in L \cup U$, with $D x = 0$ is $D y$ for some $y$ in the span
+of the $b_l$, $l \in L$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Subtract $D y$ for the $y$ whose image has the same component in the span of $U$; the rest lies
+in the span of $L$ and is killed by $D$, whose component from the span of $L$ to the span of
+$U$ is injective.
+\end{proof}
+
+Not formalized: the complex itself, as a module with a differential and an augmentation
+to the cup module, and its exactness. The propositions above are its ingredients; the
+argument is in \texttt{docs/plan-type-e.md}, \S 10.4, \S 10.10 and \S 10.11, on paper.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

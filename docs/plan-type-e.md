@@ -1686,11 +1686,25 @@ adjacent or the first strand passes no strand with the label of the second; with
 labels there is a correction term. The complex uses the statement only for two free
 strands, which are far from each other.
 
-**Lean pieces still to write:** the representatives, the signs and the differential; the
-squares; the lemma on `B_n ⊕ T_n` and the bijection of cuts as its hypothesis; the total
-module; the augmentation to `L`. If there are several far classes of degree `0`, the complex
-resolves the sum of their cup modules; that there is only one (all minuscule words with one
-content are far-equivalent) is not needed and not proved.
+Also in the build: the elements of the differential (`KLRW/Standard/MoveTerm.lean`:
+`IsLastRed`, `moveTerm`, `moveSign`, `moveElt`, natural for the far morphisms in both
+arguments, `standardIdeal_le_comap_moveElt`); the square of the differential
+(`KLRW/Standard/MoveSquare.lean`: the representatives `farRep`,
+`sum_moveElt_mul_moveElt_mem_standardIdeal` for any set with one state of each far class);
+the lemma on `B_n ⊕ T_n` (`KLRW/ForMathlib/TriangularKernel.lean`:
+`Module.Basis.exists_mem_span_apply_eq_of_bijOn`) and the bijection of cuts
+(`KLRW/Standard/CutTypes.lean`: the statements (2a) to (2e) of §10.11, the cuts at a state
+with a red last strand, and `standardIdeal θ X ≤ A f A` for a minuscule `X`); the standard
+module as a submodule of `A ⧸ N_Y`, maps given by elements, the total module of a family
+with its basis, and the augmentation of one summand (`KLRW/Standard/StandardMap.lean`,
+`TotalModule.lean`). The sign of a label counts the strands of the last block with a
+smaller label, so that the rule after a move needs no case distinction.
+
+**Lean pieces still to write:** the assembly: the index type, the differential and the
+augmentation as maps of the total module, and the four statements of §10.11. If there are
+several far classes of degree `0`, the complex resolves the sum of their cup modules; that
+there is only one (all minuscule words with one content are far-equivalent) is not needed
+and not proved.
 
 ### 10.11 Lean, stage 3: how the complex is assembled (design, 2026-12-23)
 
