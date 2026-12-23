@@ -115,6 +115,7 @@ import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.ForMathlib.TriangularKernel
 import KLRW.ForMathlib.Tuple
+import KLRW.FreeStrand.BlockVanishing
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree
