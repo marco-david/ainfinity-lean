@@ -180,6 +180,8 @@ import KLRW.Standard.MoveStrandIdeal
 import KLRW.Standard.RedLabels
 import KLRW.Standard.ShuffleLast
 import KLRW.Standard.Spanning
+import KLRW.Standard.StandardMap
+import KLRW.Standard.TotalModule
 import KLRW.Standard.TwoStrands
 import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
