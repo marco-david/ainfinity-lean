@@ -1407,11 +1407,31 @@ different prime for each parameter; the results are the same.
 * With one parameter set to 0 (`sl₄ ω₂`: `u₁`, `u₂`, `t₁₂`, `t₂₁` or `r₂`) the complex stays
   exact, which fits the referee's remark on units.
 
+**A label three times.** In the four cases above no label occurs more than twice, and the
+repaired steps of §10.4 are about the strands between two successive strands with one label.
+So I ran two cases in which a label occurs three times, with generic parameters. They have too
+many states for the full enumeration (831 600 for `sl₆ ω₃`). The complex is zero at a state
+where no module has a cut, so the script (third argument `support`) runs all tests at the
+states where some module is not zero, and compares the rank with the number of cuts at 20 000
+random other states.
+
+| | `sl₆ ω₃` | `D₅ ω₅` |
+|---|---|---|
+| weights; states where a module is not zero | 20; 4 512 | 16; 3 926 |
+| relations of the algebra that fail on a module | 0 | 0 |
+| states where the rank is not the number of cuts | 0 | 0 |
+| maps; places where a map is not `A`-linear | 30; 0 | 20; 0 |
+| `d² = 0` | yes | yes |
+| homology in positive degrees | 0 | 0 |
+| states where the cokernel is not rank one on the cup class (42 and 12 states), zero elsewhere | 0 | 0 |
+| determinants of the maps of step 4 | all 1 | all 1 |
+
 **What the check does not cover.** No person has read the argument. The computation builds the
 modules from the cuts, so it tests §10.2 to §10.4 against the relations of the algebra and
 against each other, not against an independent construction of an induced module (except for
-the second computation of the rank in the two small cases). `E₆ ω₁` is far out of its reach:
-there the evidence is the rank identity of §10.3 and the argument. §10.5 is not tested at all.
+the second computation of the rank in the two small cases). `E₆ ω₁`, where a label occurs up
+to four times, is far out of its reach: there the evidence is the rank identity of §10.3 and
+the argument. §10.5 is not tested at all.
 
 ## Appendix: the scripts of this study
 
@@ -1437,7 +1457,7 @@ there the evidence is the rank identity of §10.3 and the argument. §10.5 is no
   files.
 * `standard_modules.py` (§10.7): the standard modules as modules over the algebra, the
   relations, the maps, `d² = 0` and the homology, over ℚ
-  (`python3 -I standard_modules.py A3_w2 generic`: 2 s). Uses `scripts/klrw_reference_check.py`
-  for the arithmetic. Reads no data files.
+  (`python3 -I standard_modules.py A3_w2 generic`: 2 s; `... A5_w3 generic support`: 4 min).
+  Uses `scripts/klrw_reference_check.py` for the arithmetic. Reads no data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.

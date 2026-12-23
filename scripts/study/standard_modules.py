@@ -29,6 +29,10 @@ Parameters: `one` (all equal to 1), `generic` (a different prime for each of the
 exact then, but its cokernel need not be the cup module, because the rank of the cup module
 (§8.5) needs units.
 
+For a case with too many states, `support` as the third argument runs the tests at the states
+where some module is not zero (elsewhere the complex is zero) and at a random sample of the
+other states, where the ranks are compared with the numbers of cuts.
+
 Two controls, which must fail.  `sign` flips the sign of one map that is a side of a square, so
 `d^2` must not be zero.  `relations` changes one parameter at a time in the relations but not in
 the modules, and prints how many of the tests of step 1 fail.
@@ -50,6 +54,7 @@ import shuffle_character as sc  # noqa: E402
 
 PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71]
 QUOTIENT_LIMIT = 6      # the second computation of the rank runs up to this many strands
+SAMPLE = 20000          # `support`: the number of random states outside the supports
 
 
 # ---- the algebra ------------------------------------------------------------------------------
@@ -416,19 +421,33 @@ def main(case, params, control=None):
     top = next(mu for mu in mods if depth[mu] == 0)
     longest = max(depth.values())
 
-    # all states
+    # all states, or (`support`) the states at which a module is not zero and a sample of others
     cup = mods[top].gen_state
-    states, todo = {cup}, [cup]
-    for s in todo:
-        for q in range(len(s) - 1):
-            t = alg.after(s, ("c", q))
-            if t not in states:
-                states.add(t)
-                todo.append(t)
-    states = todo
     far = set(far_words(alg, cup))
-    print(f"  {len(mods)} weights, {len(states)} states, far class of the cup state "
-          f"{show(cup)}: {len(far)}")
+    if control == "support":
+        support = set(far).union(*(mod.at for mod in mods.values()))
+        rng, sample = random.Random(0), set()
+        for _ in range(SAMPLE):
+            z = [x for x in cup if x[0] == "b"]
+            rng.shuffle(z)
+            for red in sorted(rng.sample(range(len(cup)), 2)):
+                z.insert(red, ("r", 0 if ("r", 0) not in z else 1))
+            sample.add(tuple(z))
+        states = sorted(support) + sorted(sample - support)
+        print(f"  {len(mods)} weights, {len(support)} states in the support of a module and "
+              f"{len(states) - len(support)} sampled states outside; far class of the cup state "
+              f"{show(cup)}: {len(far)}", flush=True)
+    else:
+        states, todo = {cup}, [cup]
+        for s in todo:
+            for q in range(len(s) - 1):
+                t = alg.after(s, ("c", q))
+                if t not in states:
+                    states.add(t)
+                    todo.append(t)
+        states = todo
+        print(f"  {len(mods)} weights, {len(states)} states, far class of the cup state "
+              f"{show(cup)}: {len(far)}")
     bad, count = check_normalizer(alg, states, 100)
     print(f"  normalizer against the Lean relations: {bad} failures of {count}")
 
@@ -445,7 +464,7 @@ def main(case, params, control=None):
             ranks = quotient_ranks(mod)
             wrong = [z for z in states if ranks.get(z, 0) != len(mod.at.get(z, ()))]
             line += f"; rank of A e_Y/AR not equal to cuts: {len(wrong)}"
-        print(line)
+        print(line, flush=True)
         for key, rel in bad[:3]:
             print("    relation fails at", show(key[0]), key[1], rel)
 
