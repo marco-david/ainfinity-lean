@@ -1603,13 +1603,73 @@ class of `Y`.
    two consequences of standardness.
 3. Step I and step II, then the linear map `∇_Y → ∇_{Y'}`.
 
-**After the maps:** squares (for adjacent `i`, `j` the composite ends with an exit of the
-target, up to the same kind of extra terms; for far `i`, `j` the two composites agree), the
-complex with signs, and exactness at each state `Z` by the last strand of `Z` (§10.4, step 4).
-For a state `Y` and a state `Z` whose last strand has the label `i`, all cuts of `Z` put this
-strand in the same block, because the two blocks have opposite weights: this is the split into
-lower and upper weights. The index set of the complex (far classes of states with two minuscule
-blocks, or their contents) is not designed yet.
+**After the maps:** the complex, its squares and exactness; design in §10.10.
+
+### 10.10 Lean, stage 3: the complex and its exactness (design, 2026-12-23)
+
+Not in the build; on paper only. It refines steps 2 to 4 of §10.4 so that they need little
+diagram calculus beyond §10.9.
+
+**Setting.** `P` has two red strands and `P.weight = 0`. The states of the complex are the
+states `Y` whose first strand is red and whose blocks are minuscule words (the hypotheses of
+`isStandard_of_blockPairingBefore_eq_one`); this set is closed under far crossings. The degree
+of `Y` is the number of black strands in its last block. A position `q` of the last block is
+*free* if every strand to its right is far from the strand at `q`. A state has at most one free
+position with a given label `i`, and whether it has one depends only on the far class.
+
+**The component for a label.** For `Y` with the free position `q` of label `i`, the map of
+§10.9 goes to `Y⁽ⁱ⁾ = Y.pullLeft a q`. Step I of §10.9 is proved for every free position, so the
+far class of `Y⁽ⁱ⁾` depends only on the far class of `Y`. Choose one representative of each far
+class. The component from the class of `Y` is right multiplication by
+
+    ε · pushRightMorph θ Y a q · (far morphism from the representative of the class of Y⁽ⁱ⁾ to Y⁽ⁱ⁾),
+
+with the sign `ε = (−1)^(number of black strands of the last block of Y with a label < i)`, for
+a linear order on the labels. This is the sign of a cube: the strands of the last block are
+the elements of the heap that are not yet moved.
+
+**Squares.** Let the last block of `Y` have free positions with the labels `i` and `j`.
+*If `i` and `j` are far:* the two composites differ by the far crossing of the two moved
+strands at the end of the first block, which a far morphism absorbs; the signs differ by `−1`.
+The identity needed is that two moving strands slide through each other, which follows from
+`wordMorph_cross_mul_pushRightMorph_of_mem` applied along a path (no correction: the two moving
+strands are far). *If `i` and `j` are adjacent,* only one order exists, say `i` then `j`, and
+the composite `∇_Y → ∇_{Y''}` is zero for a reason without diagrams: the image of the generator
+lies in `e_Y ∇_{Y''}`, and `Y` has no cut for `Y''`. Indeed the last strand of the last block of
+a state of the class of `Y` has the label `i`, and the pairing of `α_i^∨` with the weight of the
+last block of `Y''` is `0`, while a cut needs `−1` or `+1` (next paragraph).
+
+**Cuts by the last strand.** Let the last strand of a state `Z` be black with the label `i`,
+and take a cut of `Z` for `Y`, that is a shuffle `σ` of the blocks of a state `U` of the class
+of `Y` onto `Z`. The last strand of `Z` is the last strand of one of the two blocks of `U`. A
+black strand at the end of a block gives the pairing `−1` of `α_i^∨` with the weight of this
+block (the pairing before it is `1`), and the weights of the two blocks add up to zero. So for
+a given class, all cuts of `Z` put the last strand in the last block (pairing `−1` for the last
+block: a *lower* class), or all put it in the first block (pairing `+1`: an *upper* class), or
+there are no cuts. `Y ↦ Y⁽ⁱ⁾` is a bijection from the lower to the upper classes.
+
+**Basis elements go to basis elements.** A normal word on `n` strands is the cycle of the last
+strand followed by a normal word on `n − 1` strands (`KLRW.IsNormalWord.succ`). So for a cut
+`(Z, σ)` of a lower class, with `U` its state, the shuffle `σ' = (cycle a ℓ) · σ` has the diagram
+`shuffleMorph θ Z σ' = shuffleMorph θ Z σ · pushRightMorph θ U a ℓ`, exactly. With step I this
+shows that the component of the differential sends the basis element of the cut `(Z, σ)` of
+`∇_Y` to the basis element of the cut `(Z, σ')` of `∇_{Y⁽ⁱ⁾}`, up to the sign. Hence it is
+bijective from `e_Z ∇_Y` to `e_Z ∇_{Y⁽ⁱ⁾}`; no count of ranks is needed.
+
+**Exactness at `Z`.** If the last strand of `Z` is black with the label `i`: the part of the
+complex at `Z` is `B_n ⊕ T_n` (lower and upper classes), the component `B_n → T_{n−1}` is
+bijective, and no other component goes from a lower to an upper class (for `j ≠ i` the pairing
+of the last block of `Y⁽ʲ⁾` with `α_i^∨` is `−1` or `−2`). Such a complex is exact; `B_0 = 0`.
+The cup module is zero at `Z`. If the last strand of `Z` is red: only degree `0` has cuts, and
+there `e_Z ∇_X → e_Z L` sends the far morphism to the far morphism, the basis of §8.5. An
+`A`-linear complex that is exact at every `e_Z` is exact, because the `e_Z` add up to `1`.
+
+**Lean pieces still to write:** the weight of a block and the shuffles that keep the last
+strand last (agents at work, 2026-12-23); cuts by the last strand and the bijection of cuts;
+the representatives, the signs and the differential; the squares; the lemma on `B_n ⊕ T_n`;
+the augmentation to `L`. If there are several far classes of degree `0`, the complex resolves
+the sum of their cup modules; that there is only one (all minuscule words with one content are
+far-equivalent) is not needed and not proved.
 
 ## Appendix: the scripts of this study
 
