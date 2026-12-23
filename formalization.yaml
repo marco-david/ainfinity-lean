@@ -278,8 +278,14 @@ status:
     Y' be Y with this strand moved to the end of the block before. For Y, Y' standard and
     unit parameters, right multiplication by the diagram of the moving strand
     (`KLRW.pushRightMorph`) maps N_Y into N_Y' (`KLRW.mul_pushRightMorph_mem_standardIdeal`),
-    so it is a map A e_Y / N_Y → A e_Y' / N_Y'. Not formalized: that these maps form a
-    complex and that it is exact (`docs/plan-type-e.md`, §10.10). Not in
+    so it is a map A e_Y / N_Y → A e_Y' / N_Y'. For two red strands and weight zero, the
+    signed sums of these maps are the differential of a complex on the sum of the standard
+    modules of the states whose blocks are minuscule words, one for each far class, and
+    this complex is a resolution of the sum of the modules A e_X / A f A e_X of the
+    minuscule states X, for every simple graph, every commutative ring and unit parameters
+    (`KLRW.standardComplex_exact`; stated for sl₄ with ω₂, E₆ with ω₁ and E₇ with ω₇ in
+    `KLRW/Standard/Cases.lean`). Its modules are standard modules, not projective modules;
+    the passage to projective modules (`docs/plan-type-e.md`, §10.5) is not formalized. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1000,6 +1006,20 @@ alignment:
         `KLRW/ForMathlib/TriangularKernel.lean` (the kernel of a triangular map of square
         zero), `KLRW/Standard/StandardMap.lean` and `TotalModule.lean` (the total module
         of a family of standard modules, its basis and maps given by elements).
+    - source: "Blueprint, Theorem (The complex of standard modules is exact)"
+      lean: "KLRW.standardComplex_exact"
+      module: "KLRW.Standard.Exact"
+      status: "proved"
+      note: >-
+        Two red strands, weight zero, unit parameters r, t, u, any simple graph and any
+        commutative ring. C is the sum of the standard modules over `KLRW.BlockRep P` (one
+        state of each far class of states whose blocks are minuscule words), D is
+        `KLRW.standardDifferential` and ε is `KLRW.totalAugmentation`, to the sum of the
+        modules A e_Y / A f A e_Y. Proved: D ∘ D = 0, ε ∘ D = 0, ε surjective and
+        ker D ⊓ ker ε = range D; D lowers the number of black strands of the last block by
+        one. The modules are standard modules, not projective modules. Instances for sl₄
+        with ω₂, E₆ with ω₁ and E₇ with ω₇ are in `KLRW/Standard/Cases.lean`; they use no
+        data and no compiled evaluation.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

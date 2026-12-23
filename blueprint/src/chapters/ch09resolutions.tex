@@ -2336,9 +2336,88 @@ in the span of $L$ and is killed by $D$, whose component from the span of $L$ to
 $U$ is injective.
 \end{proof}
 
-Not formalized: the complex itself, as a module with a differential and an augmentation
-to the cup module, and its exactness. The propositions above are its ingredients; the
-argument is in \texttt{docs/plan-type-e.md}, \S 10.4, \S 10.10 and \S 10.11, on paper.
+\begin{definition}[The complex of standard modules]
+\lean{KLRW.BlockRep, KLRW.KLRWObject.IsBlockMinuscule.existsUnique_blockRep,
+  KLRW.standardDifferential, KLRW.totalAugmentation,
+  KLRW.KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem}
+\label{KLRW.standardDifferential}
+\leanok
+\uses{KLRW.totalMap, KLRW.moveElt, KLRW.standardIdeal_le_comap_moveElt}
+Two red strands, weight zero, unit parameters. Let $\mathcal{R}$ be the set of the chosen
+states of the far classes of the states whose blocks are minuscule words; every such state is
+in the far class of exactly one element of $\mathcal{R}$. The complex of standard modules is
+the module $C = \bigoplus_{Y \in \mathcal{R}} A e_Y / N_Y$ with the differential $D$ whose
+component from $Y$ to $Y_2$ is right multiplication with $d(Y, Y_2)$. For $Y \in \mathcal{R}$
+the ideal $N_Y$ lies in $A f A$, where $f$ is the violated idempotent, so there is the
+augmentation
+\[
+  \varepsilon \colon C \to L = \bigoplus_{Y \in \mathcal{R}} A e_Y / A f A e_Y .
+\]
+The summand of $L$ at $Y$ is zero if the last strand of $Y$ is black, and it is the cup
+module of the minuscule state $Y$ if the last strand is red. The degree of the summand of $Y$
+is the number of black strands of its last block; it is not part of the data.
+\end{definition}
+
+\begin{theorem}[The complex of standard modules is exact]
+\lean{KLRW.standardDifferential_comp_standardDifferential,
+  KLRW.totalAugmentation_comp_standardDifferential, KLRW.totalAugmentation_surjective,
+  KLRW.KLRWObject.IsLastRed.exists_isLastRed_of_moveElt_ne_zero,
+  KLRW.eq_zero_of_totalAugmentation_eq_zero,
+  KLRW.exists_standardDifferential_totalBasis_sub_mem_span,
+  KLRW.bijOn_of_forall_eq_cyclePerm_mul, KLRW.exists_standardDifferential_eq,
+  KLRW.ker_inf_ker_le_range_standardDifferential, KLRW.standardComplex_exact}
+\label{KLRW.standardComplex_exact}
+\leanok
+\uses{KLRW.standardDifferential, KLRW.sum_moveElt_mul_moveElt_mem_standardIdeal,
+  KLRW.exists_isRightFree_and_standardMorph_mul_pushRightMorph,
+  Module.Basis.exists_mem_span_apply_eq_of_bijOn,
+  KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+Let $\Gamma$ be a simple graph, $S$ a commutative ring, and let the parameters $r$, $t$, $u$
+be units. For every structure with two red strands and weight zero,
+\[
+  D \circ D = 0, \qquad \varepsilon \circ D = 0, \qquad \varepsilon \text{ is surjective},
+  \qquad \ker D \cap \ker \varepsilon = \operatorname{im} D .
+\]
+The differential maps the summand of $Y$ to the summands whose last block has one black
+strand less, so this is the exactness of $\dots \to C_1 \to C_0 \to L \to 0$ in every degree:
+the complex of standard modules is a resolution of $L$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The square is the theorem on the square of the differential. The elements $d(Y, Y_2)$ lie in
+$A f A$, because a state with a free strand has a black last strand and its idempotent lies in
+$A f A$; so $\varepsilon \circ D = 0$. For the exactness, the idempotents $e_Z$ reduce the
+statement to combinations of basis elements at one state $Z$. If the last strand of $Z$ is red,
+there is at most one basis element at $Z$, and $\varepsilon$ maps it to a basis element of the
+cup module. If the last strand of $Z$ is black, the differential is triangular for the two
+types of basis elements at $Z$, and the proposition on the kernel of a triangular map applies.
+\end{proof}
+
+\begin{corollary}[The cases $\mathfrak{sl}_4$, $E_6$ and $E_7$]
+\lean{KLRW.Certificate.Sl4Omega2.standardComplex_exact_structureA3,
+  KLRW.Certificate.E6Omega1Presentation.standardComplex_exact_structureE6,
+  KLRW.Certificate.E6Omega1Presentation.existsUnique_blockRep_cupObject,
+  KLRW.Certificate.E7Omega7.standardComplex_exact_structureE7,
+  KLRW.Certificate.E7Omega7.existsUnique_blockRep_cupObject}
+\label{KLRW.Certificate.E6Omega1Presentation.standardComplex_exact_structureE6}
+\leanok
+\uses{KLRW.standardComplex_exact}
+The theorem holds for the structures of the cup states of $\mathfrak{sl}_4$ with $\omega_2$,
+of $E_6$ with $\omega_1$ and of $E_7$ with $\omega_7$, over every commutative ring and for all
+parameters that are units. The only computation is the weight of the structure. The cup states
+of type $E$ are in the far classes of elements of $\mathcal{R}$.
+\end{corollary}
+
+\begin{proof}
+\leanok
+The structures have two red strands and weight zero.
+\end{proof}
+
+Not formalized: the passage from the standard modules to projective modules
+(\texttt{docs/plan-type-e.md}, \S 10.5), so this is not a projective resolution; that the
+minuscule states of a structure form one far class, so that $L$ is one cup module (it is the
+sum of the cup modules of these far classes); the case of more than two red strands.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

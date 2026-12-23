@@ -1156,9 +1156,10 @@ and none of the mathematical ones.
 ## 10. The `sl₄ ω₂` test: a resolution by standard modules (2026-12-23)
 
 This is the first, cheap phase of the test named in §9.4: reading, counting and an argument on
-paper. **Nothing in this section is proved in Lean.** The argument of §10.4 has since been
-checked by a second agent and by a computation on four cases (§10.7, the same day); no person
-has read it.
+paper. The argument of §10.4 has since been checked by a second agent and by a computation
+on four cases (§10.7, the same day), and then proved in Lean for two red strands and weight
+zero (§10.12, the same day): `KLRW.standardComplex_exact`. §10.1 to §10.7 are the text of
+the first phase, before the proof; §10.5 (projective modules) is still not in Lean.
 
 ### 10.1 Outcome
 
@@ -1343,7 +1344,7 @@ the homogeneous representation, the rank of `L`) for the cup state.
 |---|---|---|
 | induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | done by another route on 2026-12-23 (§10.8): the standard module is a quotient of `A e_Y`, with its basis (`KLRW.KLRWObject.IsStandard.standardBasis`); no tensor product, no change to the base definitions |
 | the block modules: homogeneous representations (`KLRW.homogeneousRep`) of the far class of a state with one red strand | `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends; the quotient by `A f A` is of no use here, since a state with one red strand is itself violated | done on 2026-12-23: the definition allows one red strand, `IsMinuscule.isHomogeneousClass` holds for weight zero or one red strand, and `KLRW/Minuscule/E6Omega1Prefix.lean` is an instance with labels that occur twice (12 states, kernel) |
-| the maps, with the action of every generator and the corrections of §10.4 steps 1 and 2; the signs; the lemma on `B_n ⊕ T_n` | §10.4 | medium to large: the corrections are where the work is |
+| the maps, with the action of every generator and the corrections of §10.4 steps 1 and 2; the signs; the lemma on `B_n ⊕ T_n` | §10.4 | done on 2026-12-23 (§10.12): `KLRW.standardComplex_exact` |
 | the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
 
 The first three rows together are, by my guess, two to three times the pilot (4 400 lines).
@@ -1700,17 +1701,13 @@ with its basis, and the augmentation of one summand (`KLRW/Standard/StandardMap.
 `TotalModule.lean`). The sign of a label counts the strands of the last block with a
 smaller label, so that the rule after a move needs no case distinction.
 
-**Lean pieces still to write:** the assembly: the index type, the differential and the
-augmentation as maps of the total module, and the four statements of §10.11. If there are
-several far classes of degree `0`, the complex resolves the sum of their cup modules; that
-there is only one (all minuscule words with one content are far-equivalent) is not needed
-and not proved.
+**The assembly** is in the build as well (§10.12). If there are several far classes of
+degree `0`, the complex resolves the sum of their cup modules; that there is only one (all
+minuscule words with one content are far-equivalent) is not needed and not proved.
 
 ### 10.11 Lean, stage 3: how the complex is assembled (design, 2026-12-23)
 
-Not in the build. This fixes the Lean form of §10.10; the pieces it uses are in the build or
-with agents (block weights after a move, the map on basis elements, two moving strands,
-transport along far morphisms).
+In the build since the same day (§10.12). This fixes the Lean form of §10.10.
 
 **One total module.** Let `𝒞` be the set of far classes of block-minuscule states (two red
 strands, weight zero), with one chosen representative `Y_c` of each. The complex is the module
@@ -1767,6 +1764,50 @@ element of `L` (§8.5), so `ε` is injective on `e_Z C`.
 **The augmentation** `A e_X / N_X → A e_X / A f A e_X` exists because the generators of `N_X`
 end at a violated state (`idemMorph_afterCross_mem_span_violatedIdem`); this needs the
 parameters `r` to be units as well.
+
+### 10.12 Result: the complex of standard modules is exact (Lean, 2026-12-23)
+
+**Statement** (`KLRW.standardComplex_exact`, `KLRW/Standard/Exact.lean`). Let `Γ` be a simple
+graph, `S` a commutative ring, `P` a structure with two red strands and `P.weight = 0`, and
+let the parameters `r`, `t`, `u` be units. Let `C` be the sum of the standard modules
+`A e_Y / N_Y` over one state `Y` of each far class of states whose blocks are minuscule words
+(`KLRW.BlockRep P`), `D` the differential given by the elements `KLRW.moveElt`
+(`KLRW.standardDifferential`), and `ε` the map to the sum `L` of the modules
+`A e_Y / A f A e_Y` (`KLRW.totalAugmentation`). Then
+
+    D ∘ D = 0,   ε ∘ D = 0,   ε is surjective,   ker D ⊓ ker ε = range D.
+
+`D` maps the summand of `Y` to summands whose last block has one black strand less
+(`KLRW.KLRWObject.IsLastRed.exists_isLastRed_of_moveElt_ne_zero`), so this is exactness in
+every degree. The axioms are the three standard ones; no data, no compiled evaluation.
+
+**Cases** (`KLRW/Standard/Cases.lean`). The theorem is stated for the structures of
+`sl₄ ω₂` (the test of §9.4: the label `2` occurs twice), `E₆ ω₁` and `E₇ ω₇`. The only
+computation is the weight of the structure, in the kernel. It holds as well for every other
+structure with two red strands and weight zero, for instance those of `D₄ ω₁`, `sl₅ ω₂`,
+`sl₆ ω₃`.
+
+**What this is not.**
+
+* Not a projective resolution: the summands are standard modules. §10.5 (from standard
+  modules to projective modules) is not in Lean, and its differential is not explicit.
+* `L` is the sum of the cup modules of all far classes of minuscule states of the structure.
+  The cup state of `E₆` and of `E₇` gives one of them
+  (`existsUnique_blockRep_cupObject`); that there is no other class is not proved. For the
+  theorem it does not matter.
+* The cup module is `A e_X / A f A e_X`, not yet the team's `L_λ` (§8.6, waits for master).
+* The parameters are units. The degree is not part of the data: `C` is one module with one
+  endomorphism, not a `ChainComplex`.
+* More than two red strands: the definitions (`standardIdeal`, the basis theorem,
+  `IsBlockMinuscule`) allow any number, the differential and the exactness proof do not.
+
+**Size.** `KLRW/Standard/` has 27 files and about 7 500 lines, with
+`KLRW/Basis/RelativeBlock.lean` and `KLRW/ForMathlib/TriangularKernel.lean`. The estimate of
+§10.6 was two to three times the pilot (4 400 lines); it is 1.7 times.
+
+**Two statements of the design were wrong and are corrected in the build:** two moving
+strands with adjacent labels do not commute in general (§10.10), and "blocks minuscule implies
+minuscule" needs at most two red strands. Neither affects the theorem.
 
 ## Appendix: the scripts of this study
 
