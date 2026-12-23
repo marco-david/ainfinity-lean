@@ -32,8 +32,18 @@ T6  rank `F (Z, d)` = rank `FLambda (Z, d)` + rank `Fbar (Z, d - deg mb)`.
 T3, T5 and T6 run at all end states if there are at most `STATES` of them, and at a random
 sample otherwise, in the degrees `-2 .. DEGREE`.
 
+With the fourth argument `inter` the script tests the map back through intertwiners instead.
+For two strands with the same label the intertwiner is `psi (x_L - x_R) - r`, for other pairs
+it is the crossing; `mi : Ybar -> Y_F` moves `i` to the right through intertwiners.
+
+I1  every dot slides through `mi` with no correction term.
+I2  `mi ++ g` lies in `Nbar` for every generator `g` of `N_F`.
+I3  `mi ++ mb = c z^d` modulo `Nbar`, with `d` = 1 + the number of strands of `a'` with the
+    label `i`.
+
 Run: `python3 -I scripts/study/free_strand_sequence.py A3_w2`; optional second and third
-arguments are the largest degree and the number of sampled end states (0: only T1, T2, T4).
+arguments are the largest degree and the number of sampled end states (0: only T1, T2, T4);
+`python3 -I scripts/study/free_strand_sequence.py A3_w2 0 0 inter` for I1 to I3.
 Reads no data files.  Uses `klrw_reference_check.py` for the arithmetic.
 """
 import itertools
@@ -209,12 +219,7 @@ def test(alg, names, rest, i, top, limit, rng):
     ech = ideal_part(alg, ybar, gens_bar, ybar, total)
     loop = reduce(ech, alg.normalize({(ybar, mf + mb): 1}))
     dot = reduce(ech, {(ybar, (("d", 0),)): Fraction(1)}) if total == 2 else {}
-    scalar = None
-    if dot and loop:
-        scalar, diff = loop[max(loop)] / dot[max(dot)], dict(loop)
-        sm.add(diff, dot, -scalar)
-        if diff:
-            scalar = None
+    scalar = proportional(loop, dot)
     if scalar is None:
         bad.append(("T4", total, loop))
     # T3, T5, T6
@@ -257,7 +262,70 @@ def test(alg, names, rest, i, top, limit, rng):
     return bad
 
 
-def main(case, top=DEGREE, limit=STATES):
+def intertwiner_path(alg, ybar, n):
+    """`i` moves from position 0 to `n + 1` through intertwiners: `{word: coefficient}`."""
+    out, st, same = {(): Fraction(1)}, ybar, 0
+    for q in range(n + 1):
+        new = {}
+        if st[q] == st[q + 1]:
+            same += 1
+            terms = (((("d", q), ("c", q)), 1), ((("d", q + 1), ("c", q)), -1),
+                     ((), -alg.r[st[q][1]]))
+        else:
+            terms, st = (((("c", q),), 1),), alg.after(st, ("c", q))
+        for w, c in out.items():
+            for extra, sign in terms:
+                new[w + extra] = new.get(w + extra, 0) + sign * c
+        out = new
+    return out, st, same
+
+
+def proportional(loop, dot):
+    """The scalar `c` with `loop = c dot`, or `None`."""
+    if not (loop and dot):
+        return None
+    scalar, diff = loop[max(loop)] / dot[max(dot)], dict(loop)
+    sm.add(diff, dot, -scalar)
+    return None if diff else scalar
+
+
+def test_intertwiners(alg, names, rest, i):
+    """The tests I1 to I3 for the word `rest + (i,)`; returns the list of failures."""
+    bad, black = [], lambda w: tuple(("b", x) for x in w)
+    ybar, gens_bar = generators(alg, black((i,)), black(rest), ())
+    y_f, gens_f = generators(alg, (), black(rest), black((i,)))
+    n = len(rest)
+    mb = tuple(("c", q) for q in range(n, -1, -1))
+    mi, end, same = intertwiner_path(alg, ybar, n)
+    assert end == y_f
+    deg_mi = word_degree(alg, ybar, tuple(("c", q) for q in range(n + 1))) + 2 * same
+    # I1
+    for p in (p for p in range(n + 2) if ybar[p][0] == "b"):
+        diff = alg.normalize({(ybar, (("d", p),) + w): c for w, c in mi.items()})
+        target = n + 1 if p == 0 else p - 1
+        sm.add(diff, alg.normalize({(ybar, w + (("d", target),)): c for w, c in mi.items()}), -1)
+        if diff:
+            bad.append(("I1", p))
+    # I2
+    for g, x, dg in gens_f:
+        ech = ideal_part(alg, ybar, gens_bar, x, dg + deg_mi)
+        if reduce(ech, alg.normalize({(ybar, w + g): c for w, c in mi.items()})):
+            bad.append(("I2", g))
+    # I3
+    total = deg_mi + word_degree(alg, y_f, mb)
+    ech = ideal_part(alg, ybar, gens_bar, ybar, total)
+    loop = reduce(ech, alg.normalize({(ybar, w + mb): c for w, c in mi.items()}))
+    scalar = proportional(loop, reduce(ech, {(ybar, (("d", 0),) * (total // 2)): Fraction(1)}))
+    if scalar is None or total != 2 * (same + 1):
+        bad.append(("I3", total, loop))
+    word = " ".join(map(str, rest))
+    print(f"  R {word} | {i}: mi mb = "
+          f"{'?' if scalar is None else '(' + factor(scalar, names) + ')'} z^{total // 2}; "
+          f"generators {len(gens_bar)}, {len(gens_f)}; failures: {len(bad)}", flush=True)
+    return bad
+
+
+def main(case, top=DEGREE, limit=STATES, mode=""):
     start = time.process_time()
     name, weight = case.split("_")
     kind, rank, k = name[0], int(name[1:]), int(weight[1:])
@@ -270,7 +338,10 @@ def main(case, top=DEGREE, limit=STATES):
             raise SystemExit("the words of a weight are not one far class")
         for i in sorted({w[-1] for w in words if w}):
             rest = next(w[:-1] for w in words if w[-1] == i)
-            bad += test(alg, names, rest, i, int(top), int(limit), rng)
+            if mode == "inter":
+                bad += test_intertwiners(alg, names, rest, i)
+            else:
+                bad += test(alg, names, rest, i, int(top), int(limit), rng)
             steps += 1
     print(f"  {steps} steps, {len(bad)} failures; CPU time {time.process_time() - start:.1f} s")
     for x in bad[:5]:
@@ -278,4 +349,4 @@ def main(case, top=DEGREE, limit=STATES):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
