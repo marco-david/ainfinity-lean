@@ -1594,7 +1594,8 @@ is used need that a strand cannot move right by far crossings up to a second str
 label; this follows from the two conditions `not_sameBlack` and `not_braidAdjacent` on the far
 class of `Y`.
 
-**Split into Lean files** (agents at work on the first two, 2026-12-23):
+**Split into Lean files** (the first two are in the build since 2026-12-23, with the names
+`KLRW.KLRWObject.pullLeft` for `W'` and `KLRW.pushRightMorph` for `ρ`; the third is not):
 
 1. `KLRW/Standard/CycleSlide.lean`: exact identities for `ρ` (one more crossing; a crossing away
    from the path; a crossing of two passed strands, without and with correction; dots).

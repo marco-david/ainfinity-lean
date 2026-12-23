@@ -91,6 +91,12 @@ lemma cycleWord_eq_cons {n m : ℕ} {k : Fin (n - 1)} (hk : k.val < m) :
   · simp only [List.mem_cons, mem_cycleWord, Fin.ext_iff]
     omega
 
+/-- The reversed cycle word up to `k + 1` applies the crossing `k` last. -/
+lemma reverse_cycleWord_succ {n j : ℕ} {k : Fin (n - 1)} (hjk : j ≤ k.val) :
+    (cycleWord j (k.val + 1)).reverse = k :: (cycleWord j k.val).reverse := by
+  rw [← cycleWord_append hjk (Nat.le_succ _), cycleWord_eq_cons (Nat.lt_succ_self _),
+    cycleWord_self, List.reverse_append, List.reverse_singleton, List.singleton_append]
+
 /-- Splitting a cycle word around the crossings at `k'` and `k = k' + 1`. -/
 lemma cycleWord_eq_append_cons_cons {n m j : ℕ} {k' k : Fin (n - 1)} (hk : k'.val + 1 = k.val)
     (hj : j ≤ k'.val) (hkm : k.val < m) :

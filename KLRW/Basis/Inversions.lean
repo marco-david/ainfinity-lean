@@ -197,6 +197,36 @@ theorem isReducedWord_append_iff {u u' : List (Fin (n - 1))} :
 
 /-! ## Crossable reduced words -/
 
+section ReverseCycle
+
+variable {s m p : Fin n}
+
+/-- The reversed cycle word moves the position `s` to the position `m`. -/
+lemma wordPerm_reverse_cycleWord_left (hsm : s ≤ m) :
+    wordPerm (cycleWord s m).reverse s = m := by
+  rw [wordPerm_reverse, Equiv.Perm.inv_eq_iff_eq, wordPerm_cycleWord]
+  exact Fin.ext (val_cyclePerm_apply hsm m.isLt).symm
+
+/-- The reversed cycle word moves the positions `s + 1, …, m` one step to the left. -/
+lemma val_wordPerm_reverse_cycleWord (hsp : s < p) (hpm : p ≤ m) :
+    (wordPerm (cycleWord s m).reverse p).val + 1 = p.val := by
+  rw [Fin.lt_def] at hsp
+  rw [Fin.le_def] at hpm
+  obtain ⟨q, hq⟩ : ∃ q : Fin n, q.val + 1 = p.val := ⟨⟨p.val - 1, by omega⟩, by simp only; omega⟩
+  have h : wordPerm (cycleWord s m).reverse p = q := by
+    rw [wordPerm_reverse, Equiv.Perm.inv_eq_iff_eq, wordPerm_cycleWord]
+    exact Fin.ext ((val_cyclePerm_apply_of_lt m.isLt (by omega) (by omega)).trans hq).symm
+  rw [h, hq]
+
+/-- The reversed cycle word fixes the positions to the right of `m`. -/
+lemma wordPerm_reverse_cycleWord_of_lt (hmp : m < p) :
+    wordPerm (cycleWord s m).reverse p = p :=
+  wordPerm_apply_of_forall fun l hl => .inr <| by
+    have := (mem_cycleWord.1 (List.mem_reverse.1 hl)).2
+    omega
+
+end ReverseCycle
+
 section Crossable
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}

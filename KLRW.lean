@@ -165,6 +165,9 @@ import KLRW.SlOmega1.Violated
 import KLRW.Standard.Basic
 import KLRW.Standard.Basis
 import KLRW.Standard.BlockMinuscule
+import KLRW.Standard.CycleSlide
+import KLRW.Standard.CycleSlideCorrection
+import KLRW.Standard.FarCycle
 import KLRW.Standard.FineBlock
 import KLRW.Standard.HomogeneousFunctional
 import KLRW.Standard.Independence

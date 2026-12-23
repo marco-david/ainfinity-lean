@@ -80,6 +80,17 @@ theorem wordMorph_dot_mul_farMorph_mem_standardIdeal (hY : Y.IsStandard)
 
 /-! ## The diagrams inside the blocks -/
 
+/-- A crossing inside a block of `Y` that is not far, after the far morphism from `Y` to `W`, lies
+in the ideal. -/
+lemma wordMorph_cross_mul_farMorph_mem_standardIdeal (h : W.IsFarReachable Y)
+    {k : Fin (P.numStrands - 1)} (hk : Y.redBlock (adjLeft k) = Y.redBlock (adjRight k))
+    (hfar : ¬ W.IsFarCross k) :
+    wordMorph θ W [.cross k] * farMorph θ W Y ∈ standardIdeal θ Y := by
+  have hb : (W.strandSeq (adjRight k)).color = .black :=
+    (h.color_eq _).trans ((Y.redBlock_adjLeft_eq_adjRight_iff k).1 hk)
+  exact Exit.comorph_mem_standardIdeal
+    ⟨W, k, h.symm, hfar, fun hred => absurd (hb.symm.trans hred.2) (by decide)⟩ hb
+
 /-- A crossing inside a block of `Y`, after the far morphism from `Y` to `W`, is a far morphism up
 to the ideal. -/
 lemma wordMorph_cross_mul_farMorph_mem (h : W.IsFarReachable Y) {k : Fin (P.numStrands - 1)}
@@ -90,10 +101,7 @@ lemma wordMorph_cross_mul_farMorph_mem (h : W.IsFarReachable Y) {k : Fin (P.numS
   by_cases hfar : W.IsFarCross k
   · rw [wordMorph_cross_mul_farMorph h hfar]
     exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)
-  have hb : (W.strandSeq (adjRight k)).color = .black :=
-    (h.color_eq _).trans ((Y.redBlock_adjLeft_eq_adjRight_iff k).1 hk)
-  exact Submodule.mem_sup_right (Exit.comorph_mem_standardIdeal
-    ⟨W, k, h.symm, hfar, fun hred => absurd (hb.symm.trans hred.2) (by decide)⟩ hb)
+  exact Submodule.mem_sup_right (wordMorph_cross_mul_farMorph_mem_standardIdeal h hk hfar)
 
 /-- A move inside a block of `Y`, after the far morphism from `Y` to `W`, is a far morphism up to
 the ideal. -/
