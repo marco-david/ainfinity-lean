@@ -2622,6 +2622,88 @@ By induction on the word, from the dot slides and the identity (3) of
 Definition~\ref{KLRW.interMorph}.
 \end{proof}
 
+\begin{proposition}[Binding one strand is injective]
+\lean{KLRW.isBlockIdealFamily_cyclotomicIdeal, KLRW.wordMorph_dot_mem_cyclotomicIdeal_pullLeft,
+  KLRW.SlidesInto, KLRW.mul_interPushMorph_mem_cyclotomicIdeal,
+  KLRW.pullLeftMorph_mul_interPushMorph_of_red, KLRW.pullLeftMorph_mul_interPushMorph_of_far,
+  KLRW.pullLeftMorph_mul_interPushMorph_sub_mem_of_adj,
+  KLRW.pullLeftMorph_mul_interPushMorph_sub_mem_of_sameBlack,
+  KLRW.exists_pullLeftMorph_mul_interPushMorph_sub_mem,
+  KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem}
+\label{KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem}
+\leanok
+\uses{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph, KLRW.mem_cyclotomicIdeal_of_mul_dot_mem,
+  KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore,
+  KLRW.exists_wordMorph_mul_interPushMorph_eq}
+In the setting of Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}, let $m''$ be
+the diagram from $\bar Y$ to $Y$ in which the strand returns from $\rho$ to $q$ through
+intertwiners, and let $z$ be the dot at the position $\rho$ of $\bar Y$.
+\begin{enumerate}
+\item $J_F(Y)\, m'' \subset \bar J(\bar Y)$, for all parameters.
+\item Let $r$, $t$, $u$ be units, and let every strand strictly between $\rho$ and $q$ have
+  pairing $1$ with the weight of the strands of the block to its left. Then
+  $m m'' \equiv c z^d$ modulo $\bar J(\bar Y)$, for a unit $c$ and some $d$.
+\item Under the hypotheses of (2): if $x \in A e_{\bar Y}$ and $x m \in J_F(Y)$, then
+  $x \in \bar J(\bar Y)$.
+\end{enumerate}
+So the sequence
+$0 \to A e_{\bar Y} / \bar J(\bar Y) \to A e_Y / J_F(Y) \to A e_Y / J(Y) \to 0$ is exact.
+\end{proposition}
+
+\begin{proof}
+\leanok
+(1) A generator of $J_F(Y)$ is a combination of words inside the blocks. Their crossings are
+crossings of strands that the moving strand passes, or away from the positions
+$\rho, \dots, q$. By Proposition~\ref{KLRW.exists_wordMorph_mul_interPushMorph_eq} such a word
+slides through $m''$ and becomes a word inside the blocks of the cut for $\bar J$, and its end
+state is violated for that cut.
+
+(2) By induction on the length of the path. Let the moving strand have the label $i$, and let
+$x$ be the last strand that it passes. If $x$ is the red strand, the composite is the double
+crossing $u_i^n z^n$. If the label of $x$ is far from $i$, the composite of the shorter path
+does not change. If it is adjacent, the double crossing is $t z' + t' y$ with the dots of the
+two strands; $z'$ slides to $z$, and $y$ slides to the dot of a bound strand of $\bar Y$,
+which lies in $\bar J(\bar Y)$ by
+Proposition~\ref{KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}; so one factor $t z$ is
+added. If the label is $i$: $\psi \varphi = - r_i \psi$, so the composite is $- r_i X$, where
+$X$ has the crossing in place of the two last steps. The same diagram with $\varphi$ in place
+of the crossing lies in $\bar J(\bar Y)$, because the shorter path slides through $m''$ and
+then the strand $x$ crosses the red strand. Expanding $\varphi$ gives
+$X z \equiv r_i E$, where $E$ is the composite of the shorter path. The exponent $d$ of $E$ is
+at least the pairing of $x$, which is $1$; so one dot can be cancelled by
+Proposition~\ref{KLRW.mem_cyclotomicIdeal_of_mul_dot_mem}, and the composite is
+$- r_i^2 c z^{d-1}$.
+
+(3) By (1), $x m m'' \in \bar J(\bar Y)$, so $c\, x z^d \in \bar J(\bar Y)$ by (2). Cancel $c$ and
+the dots.
+\end{proof}
+
+\begin{proposition}[The ideal of a standard module is a cyclotomic ideal]
+\lean{KLRW.cyclotomicIdeal_redBlock_le_standardIdeal,
+  KLRW.KLRWObject.IsBlockMinuscule.idemMorph_afterCross_mem_cyclotomicIdeal_of_not_isFarCross,
+  KLRW.standardIdeal_le_cyclotomicIdeal_redBlock, KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}
+\label{KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}
+\leanok
+\uses{KLRW.cyclotomicIdeal, KLRW.standardIdeal,
+  KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup,
+  KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}
+Let the blocks of $Y$ be minuscule words and let $r$, $t$, $u$ be units. For the cut of the
+positions into the blocks of $Y$, the cyclotomic ideal of $Y$ is the ideal $N_Y$ of the
+standard module. So $A e_Y / J(Y)$ is the standard module for this cut, and the projective
+module $A e_Y$ for the cut into single positions.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A diagram inside the blocks from $Y$ is a multiple of a far morphism modulo $N_Y$. A violated
+state has a red strand at the position of a black strand of $Y$, so it is not in the far class
+of $Y$, and its far morphism is zero. Conversely, a generator of $N_Y$ is a far morphism
+followed by a crossing that is not far and whose right strand is black. If the left strand is
+red, the target is violated. Otherwise the labels are adjacent, and after the crossing the
+strand that has moved to the left has pairing $0$; so the idempotent of the target lies in its
+cyclotomic ideal by Proposition~\ref{KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}.
+\end{proof}
+
 Not formalized: that a standard module has finite projective dimension
 (\texttt{docs/plan-type-e.md}, \S 10.13, gives the plan: the sequences of Kang and Kashiwara
 for modules with free strands), so no projective resolution of $L$ is proved to exist; that the
