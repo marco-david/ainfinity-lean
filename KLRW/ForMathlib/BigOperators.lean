@@ -6,15 +6,18 @@ Authors: Marco David
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 
-/-! # General lemmas on finite products
+/-! # General lemmas on finite products and sums
 
-Two lemmas on products over finite types. They do not mention anything specific to KLRW algebras
-and are candidates for Mathlib.
+Three lemmas on products and sums over finite types. They do not mention anything specific to KLRW
+algebras and are candidates for Mathlib.
 
 * `Fintype.exists_prod_eq_mul_mul`: two products whose factors agree outside of two indices.
 * `Fin.prod_prod_eq_prod_castSucc_succ`: a double product over `Fin (m + 1)` in which only the pairs
   of neighbours contribute.
+* `KLRW.sum_sum_mem_of_add_swap_mem`: a double sum in which the terms of `(i, j)` and `(j, i)` add
+  up to an element of an additive subgroup.
 -/
 
 @[expose] public section
@@ -48,3 +51,20 @@ lemma Fin.prod_prod_eq_prod_castSucc_succ {R : Type*} [CommMonoid R] {m : ℕ}
       rw [hG 0 0 (by simp) (by simp), one_mul]
     · rw [h₃, ← mul_assoc, Fin.prod_univ_succ (n := m)]
       rfl
+
+variable {V : Type*} [Fintype V] in
+/-- A double sum lies in an additive subgroup if this holds for the sum of the terms of `(i, j)` and
+`(j, i)`, and for the terms of `(i, i)`. -/
+lemma KLRW.sum_sum_mem_of_add_swap_mem {A : Type*} [AddCommGroup A] {N : AddSubgroup A}
+    {f : V → V → A} (hdiag : ∀ i, f i i ∈ N) (hswap : ∀ i j, f i j + f j i ∈ N) :
+    ∑ i, ∑ j, f i j ∈ N := by
+  classical
+  rw [← QuotientAddGroup.eq_zero_iff, ← Fintype.sum_prod_type', ← QuotientAddGroup.mk'_apply,
+    map_sum]
+  refine Finset.sum_involution (fun x _ => x.swap) (fun x _ => ?_) (fun x _ hx h => hx ?_)
+    (fun _ _ => Finset.mem_univ _) fun x _ => x.swap_swap
+  · rw [← map_add]
+    exact (QuotientAddGroup.eq_zero_iff _).2 (hswap x.1 x.2)
+  · obtain ⟨i, j⟩ := x
+    obtain rfl : j = i := congrArg Prod.fst h
+    exact (QuotientAddGroup.eq_zero_iff _).2 (hdiag j)

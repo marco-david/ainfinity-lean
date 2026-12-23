@@ -20,12 +20,14 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
 * `KLRW.KLRWObject.IsFarReachable X Y`: a word of far crossings leads from `Y` to `X`.
 * `KLRW.farMorph θ X Y`: the morphism from `Y` to `X` of a word of far crossings, or `0` if there
   is no such word.
+* `KLRW.KLRWObject.farSetoid P`: being in one far class, as an equivalence relation.
+* `KLRW.KLRWObject.farRep Y`: a chosen state of the far class of `Y`. It depends only on the class.
 
 ## Main statements
 
 * `KLRW.KLRWObject.IsFarReachable.refl`, `KLRW.KLRWObject.IsFarReachable.symm`,
-  `KLRW.KLRWObject.IsFarReachable.afterCross`: the relation is reflexive, symmetric and stable
-  under far crossings.
+  `KLRW.KLRWObject.IsFarReachable.trans`, `KLRW.KLRWObject.IsFarReachable.afterCross`: the relation
+  is reflexive, symmetric, transitive and stable under far crossings.
 * `KLRW.KLRWObject.IsFarReachable.isMinuscule`: the class of a minuscule state consists of
   minuscule states.
 * `KLRW.KLRWObject.IsFarReachable.isRightViolated_iff`: the last strand is red for all states of a
@@ -34,6 +36,9 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
   from `Y` to `X`.
 * `KLRW.farMorph_mul_wordMorph_cross`: the composite of a far crossing with a far morphism is a
   far morphism.
+* `KLRW.farMorph_mul_farMorph`: the composite of two far morphisms is a far morphism;
+  `KLRW.farMorph_mul_farMorph_symm`: the far morphisms in the two directions are inverse to each
+  other.
 
 ## Proof
 
@@ -53,7 +58,7 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 namespace KLRWObject
 
-variable {X Y : KLRWObject P}
+variable {X Y Z : KLRWObject P}
 
 /-- The object `X` is reached from `Y` by a word of far crossings. This is an equivalence
 relation, and its classes are the *far classes*. -/
@@ -68,6 +73,14 @@ def IsFarReachable (X Y : KLRWObject P) : Prop :=
 @[symm] lemma IsFarReachable.symm (h : X.IsFarReachable Y) : Y.IsFarReachable X := by
   obtain ⟨w, hw, rfl⟩ := h
   exact ⟨w.reverse, hw.reverse, hw.strandGenSeqEnd_reverse⟩
+
+/-- Two far words can be composed. -/
+@[trans] lemma IsFarReachable.trans (h : X.IsFarReachable Y) (h' : Y.IsFarReachable Z) :
+    X.IsFarReachable Z := by
+  obtain ⟨w, hw, rfl⟩ := h
+  obtain ⟨w', hw', rfl⟩ := h'
+  exact ⟨w ++ w', (isFarWord_append _ _ _).2 ⟨hw', hw⟩, by
+    rw [List.map_append, strandGenSeqEnd_append]⟩
 
 /-- A word of far crossings from `Y`, preceded by the far crossing `k` back to `Y`, is a word of
 far crossings. -/
@@ -96,6 +109,33 @@ lemma IsFarReachable.isRightViolated_iff (h : X.IsFarReachable Y) :
   induction w with
   | nil => rfl
   | cons k w ih => exact hw.2.isRightViolated_afterCross_iff.trans (ih hw.1)
+
+/-! ### Representatives of the far classes -/
+
+variable {Y₁ : KLRWObject P}
+
+variable (P) in
+/-- The equivalence relation whose classes are the far classes. -/
+def farSetoid : Setoid (KLRWObject P) where
+  r := IsFarReachable
+  iseqv := ⟨.refl, .symm, .trans⟩
+
+/-- A chosen state of the far class of `Y`. States of one far class have the same chosen state
+(`KLRW.KLRWObject.IsFarReachable.farRep_eq`). -/
+noncomputable def farRep (Y : KLRWObject P) : KLRWObject P :=
+  (Quotient.mk (farSetoid P) Y).out
+
+/-- The chosen state is in the far class. -/
+lemma isFarReachable_farRep (Y : KLRWObject P) : Y.farRep.IsFarReachable Y :=
+  Quotient.mk_out (s := farSetoid P) Y
+
+/-- The chosen state depends only on the far class. -/
+lemma IsFarReachable.farRep_eq (h : Y.IsFarReachable Y₁) : Y.farRep = Y₁.farRep :=
+  congrArg Quotient.out (Quotient.sound (s := farSetoid P) h)
+
+/-- The chosen state of the class of a chosen state is this state. -/
+@[simp] lemma farRep_farRep (Y : KLRWObject P) : Y.farRep.farRep = Y.farRep :=
+  Y.isFarReachable_farRep.farRep_eq
 
 end KLRWObject
 
@@ -155,5 +195,44 @@ lemma wordMorph_mul_farMorph {W : KLRWObject P} (h : W.IsFarReachable Y)
   rw [farMorph_eq_wordMorph θ hu rfl, ← wordMorph_append, ← List.map_append]
   exact (farMorph_eq_wordMorph θ ((KLRWObject.isFarWord_append _ _ _).2 ⟨hu, hw⟩)
     (by rw [List.map_append, strandGenSeqEnd_append])).symm
+
+/-! ## Composites of far morphisms -/
+
+section Composites
+
+variable {U Y' Y₂ : KLRWObject P} (θ : KLRWParams S Γ)
+
+/-- **Far morphisms compose**: the far morphism from `Y₂` to `Y'`, followed by the far morphism
+from `Y'` to `U`, is the far morphism from `Y₂` to `U`. -/
+theorem farMorph_mul_farMorph (hU : U.IsFarReachable Y') (h : Y'.IsFarReachable Y₂) :
+    farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
+  obtain ⟨w, hw, rfl⟩ := hU
+  rw [farMorph_eq_wordMorph θ hw rfl, wordMorph_mul_farMorph θ h hw]
+
+/-- **Far morphisms are invertible**: the far morphisms between two states of a far class, in the
+two directions, are inverse to each other. -/
+theorem farMorph_mul_farMorph_symm (h : Y'.IsFarReachable Y₂) :
+    farMorph θ Y' Y₂ * farMorph θ Y₂ Y' = idemMorph θ Y' := by
+  rw [farMorph_mul_farMorph θ h h.symm, farMorph_self]
+
+end Composites
+
+variable {U Y' Y₂ : KLRWObject P}
+
+/-- Two far morphisms compose if the first one is not zero. -/
+lemma farMorph_mul_farMorph_of_right (U : KLRWObject P) (h : Y'.IsFarReachable Y₂) :
+    farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
+  by_cases hU : U.IsFarReachable Y'
+  · exact farMorph_mul_farMorph θ hU h
+  · rw [farMorph_of_not_isFarReachable θ hU, zero_mul, farMorph_of_not_isFarReachable θ
+      fun h' => hU (h'.trans h.symm)]
+
+/-- Two far morphisms compose if the second one is not zero. -/
+lemma farMorph_mul_farMorph_of_left (hU : U.IsFarReachable Y') (Y₂ : KLRWObject P) :
+    farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
+  by_cases h : Y'.IsFarReachable Y₂
+  · exact farMorph_mul_farMorph θ hU h
+  · rw [farMorph_of_not_isFarReachable θ h, mul_zero, farMorph_of_not_isFarReachable θ
+      fun h' => h (hU.symm.trans h')]
 
 end KLRW

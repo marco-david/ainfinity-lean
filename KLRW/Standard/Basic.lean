@@ -28,6 +28,7 @@ same positions, and the same blocks.
 
 * `KLRW.KLRWObject.redBlock Y p`: the number of the block of the position `p`: the number of red
   strands of `Y` at the positions up to `p`.
+* `KLRW.KLRWObject.IsLastRed Y a`: the last red strand of `Y` is at the position `a`.
 * `KLRW.KLRWObject.IsStandard Y`: the first strand of `Y` is red, and no state of the far class of
   `Y` has one of the local configurations that do not occur in minuscule words.
 * `KLRW.KLRWObject.Exit.comorph θ e`: the morphism of an exit as a morphism from `Y`: the far
@@ -129,14 +130,6 @@ lemma redBlock_adjSwap {k : Fin (P.numStrands - 1)}
 
 /-! ## The strands of the states of a far class -/
 
-/-- Two far words can be composed. -/
-@[trans] lemma IsFarReachable.trans (h : X.IsFarReachable Y) (h' : Y.IsFarReachable Z) :
-    X.IsFarReachable Z := by
-  obtain ⟨w, hw, rfl⟩ := h
-  obtain ⟨w', hw', rfl⟩ := h'
-  exact ⟨w ++ w', (isFarWord_append _ _ _).2 ⟨hw', hw⟩, by
-    rw [List.map_append, strandGenSeqEnd_append]⟩
-
 /-- Crossing two strands of the same color does not change the colors at the positions. -/
 lemma color_afterCross_of_color_eq {k : Fin (P.numStrands - 1)}
     (h : (Y.strandSeq (adjLeft k)).color = (Y.strandSeq (adjRight k)).color)
@@ -178,6 +171,89 @@ lemma IsFarReachable.color_eq (h : X.IsFarReachable Y) (p : Fin P.numStrands) :
 lemma IsFarReachable.redBlock_eq (h : X.IsFarReachable Y) : X.redBlock = Y.redBlock := by
   funext p
   simp only [redBlock, h.color_eq]
+
+/-! ## The last red strand -/
+
+section LastRed
+
+variable {W Y : KLRWObject P} {a a' p ℓ : Fin P.numStrands}
+
+/-- Two positions are in the same block if all strands after the first one, up to the second one,
+are black. -/
+lemma redBlock_eq_of_forall_black {Y : KLRWObject P} {p q : Fin P.numStrands}
+    (hpq : p ≤ q) (h : ∀ r, p < r → r ≤ q → (Y.strandSeq r).color = .black) :
+    Y.redBlock p = Y.redBlock q := by
+  refine congrArg Finset.card (Finset.ext fun r => ?_)
+  simp only [Finset.mem_filter, Finset.mem_Iic, and_congr_left_iff]
+  refine fun hr => ⟨fun hrp => hrp.trans hpq, fun hrq => ?_⟩
+  by_contra! hpr
+  simp [h r hpr hrq] at hr
+
+/-- The last position is in the last block. -/
+lemma redBlock_last (Y : KLRWObject P) (hℓ : ℓ.val + 1 = P.numStrands) :
+    Y.redBlock ℓ = numRed := by
+  rw [redBlock, show Finset.Iic ℓ = Finset.univ from
+    Finset.eq_univ_of_forall fun q => Finset.mem_Iic.2 (Fin.le_def.2 (by omega))]
+  exact Y.card_red
+
+/-- The positions to the right of the last red strand are in its block. -/
+lemma redBlock_eq_of_le (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) (hap : a ≤ p) :
+    Y.redBlock p = Y.redBlock a :=
+  (redBlock_eq_of_forall_black hap fun p hp _ => hblack p hp).symm
+
+/-- The last red strand is in the block `numRed`. -/
+lemma redBlock_eq_numRed (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) :
+    Y.redBlock a = numRed := by
+  refine (congrArg Finset.card (Finset.ext fun r => ?_)).trans Y.card_red
+  simp only [Finset.mem_filter, Finset.mem_Iic, Finset.mem_univ, and_congr_left_iff, iff_true]
+  refine fun hr => ?_
+  by_contra! h
+  simp [hblack r h] at hr
+
+/-- The last red strand of `Y` is at the position `a`. The strands to its right are the black
+strands of the last block. -/
+structure IsLastRed (Y : KLRWObject P) (a : Fin P.numStrands) : Prop where
+  /-- The strand at `a` is red. -/
+  color_eq_red : (Y.strandSeq a).color = .red
+  /-- The strands to the right of `a` are black. -/
+  color_eq_black : ∀ p, a < p → (Y.strandSeq p).color = .black
+
+/-- The position of the last red strand is unique. -/
+lemma IsLastRed.eq (ha : Y.IsLastRed a) (ha' : Y.IsLastRed a') : a = a' := by
+  by_contra h
+  obtain h | h := lt_or_gt_of_ne h
+  · simpa [ha.color_eq_black _ h] using ha'.color_eq_red
+  · simpa [ha'.color_eq_black _ h] using ha.color_eq_red
+
+/-- If there are red strands, there is a last one. -/
+lemma exists_isLastRed (Y : KLRWObject P) (h : 0 < numRed) : ∃ a, Y.IsLastRed a := by
+  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image
+    (Finset.univ.filter fun p => (Y.strandSeq p).color = .red) id
+    (Finset.card_pos.1 (Y.card_red.symm ▸ h))
+  refine ⟨a, (Finset.mem_filter.1 ha).2, fun p hp => ?_⟩
+  refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => hp.not_ge ?_
+  exact hmax p (Finset.mem_filter.2 ⟨Finset.mem_univ p, hr⟩)
+
+/-- A structure with red strands has a last position. -/
+lemma exists_val_add_one_eq (Y : KLRWObject P) (h : 0 < numRed) :
+    ∃ ℓ : Fin P.numStrands, ℓ.val + 1 = P.numStrands := by
+  obtain ⟨a, -⟩ := Y.exists_isLastRed h
+  have := a.pos
+  exact ⟨⟨P.numStrands - 1, by omega⟩, by dsimp only; omega⟩
+
+/-- The states of a far class have the last red strand at the same position. -/
+lemma IsFarReachable.isLastRed (h : W.IsFarReachable Y) (ha : Y.IsLastRed a) : W.IsLastRed a :=
+  ⟨(h.color_eq a).trans ha.1, fun p hp => (h.color_eq p).trans (ha.2 p hp)⟩
+
+variable {P : KLRWStructure Γ 2} {Y : KLRWObject P} {a : Fin P.numStrands} in
+/-- The second red strand is not the first strand. -/
+lemma val_pos_of_forall_color_eq_black
+    (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) : 0 < a.val := by
+  have h : Y.redBlock a ≤ _ := Finset.card_filter_le _ _
+  rw [redBlock_eq_numRed hblack, Fin.card_Iic] at h
+  omega
+
+end LastRed
 
 /-! ## Standard states -/
 

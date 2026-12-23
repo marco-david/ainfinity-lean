@@ -20,7 +20,8 @@ structure with two red strands and weight zero.
 
 All statements about `Y.pullLeft a q` come from two statements about the strand of `Y` at the
 position `r`, which is at the position `cyclePerm a q r` of `Y.pullLeft a q`: the strands other than
-the moved strand stay in their blocks, and the moved strand goes to the block before.
+the moved strand stay in their blocks (`KLRW.KLRWObject.redBlock_pullLeft_cyclePerm`), and the moved
+strand goes to the block before (`KLRW.KLRWObject.redBlock_pullLeft_self_add_one`).
 
 ## Main definitions
 
@@ -45,37 +46,6 @@ the moved strand stay in their blocks, and the moved strand goes to the block be
 
 namespace KLRW
 
-/-! ## The positions after the move -/
-
-/-- The cycle `cyclePerm a q` moves the position `q` to `a` and the positions `a, …, q - 1` one step
-to the right. -/
-lemma val_cyclePerm_apply_eq_ite {n : ℕ} {a q : Fin n} (haq : a ≤ q) (r : Fin n) :
-    (cyclePerm a.val q.val r).val =
-      if r = q then a.val else if a ≤ r ∧ r < q then r.val + 1 else r.val := by
-  split_ifs with h h'
-  · exact h ▸ val_cyclePerm_apply haq q.isLt
-  · exact val_cyclePerm_apply_of_lt q.isLt h'.1 h'.2
-  · obtain hr | hr : r < a ∨ q < r := by omega
-    · rw [cyclePerm_apply_of_lt hr]
-    · rw [← Equiv.Perm.inv_eq_iff_eq.1 (cyclePerm_inv_apply_of_gt (j := a.val) hr)]
-
-/-- The cycle `cyclePerm a q` moves the position `q` to `a`. -/
-lemma cyclePerm_apply_right {n : ℕ} {a q : Fin n} (haq : a ≤ q) :
-    cyclePerm a.val q.val q = a :=
-  Fin.ext (val_cyclePerm_apply haq q.isLt)
-
-/-- The cycle `cyclePerm a q` preserves the order of the positions other than `q`. -/
-lemma cyclePerm_lt_iff {n : ℕ} {a q r s : Fin n} (haq : a ≤ q) (hr : r ≠ q) (hs : s ≠ q) :
-    cyclePerm a.val q.val r < cyclePerm a.val q.val s ↔ r < s := by
-  rw [Fin.lt_def, val_cyclePerm_apply_eq_ite haq, val_cyclePerm_apply_eq_ite haq]
-  split_ifs <;> omega
-
-/-- The cycle `cyclePerm a q` moves the positions `s ≥ a` other than `q` to the right of `a`. -/
-lemma lt_cyclePerm_iff {n : ℕ} {a q s : Fin n} (haq : a ≤ q) (hs : s ≠ q) :
-    a < cyclePerm a.val q.val s ↔ a ≤ s := by
-  rw [Fin.lt_def, val_cyclePerm_apply_eq_ite haq]
-  split_ifs <;> omega
-
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ}
 
@@ -83,54 +53,9 @@ namespace KLRWObject
 
 section Blocks
 
-variable {P : KLRWStructure Γ numRed} {X Y : KLRWObject P} {a p p' q : Fin P.numStrands}
-
-/-- The strand of `Y` at the position `r` is at the position `cyclePerm a q r` of
-`Y.pullLeft a q`. -/
-lemma strandSeq_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (r : Fin P.numStrands) :
-    (Y.pullLeft a q).strandSeq (cyclePerm a.val q.val r) = Y.strandSeq r := by
-  simp [strandSeq_pullLeft hq]
+variable {P : KLRWStructure Γ numRed} {X Y : KLRWObject P} {a a' p p' q ℓ : Fin P.numStrands}
 
 /-! ## The blocks after the move -/
-
-/-- The strands other than the moved strand stay in their blocks. -/
-lemma redBlock_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (haq : a ≤ q)
-    {r : Fin P.numStrands} (hr : r ≠ q) :
-    (Y.pullLeft a q).redBlock (cyclePerm a.val q.val r) = Y.redBlock r := by
-  refine (Finset.card_equiv (cyclePerm a.val q.val) fun t => ?_).symm
-  simp only [Finset.mem_filter, Finset.mem_Iic, strandSeq_pullLeft_cyclePerm hq]
-  refine and_congr_left fun ht => ?_
-  have htq : t ≠ q := fun h => by simp [h, hq] at ht
-  rw [← not_lt, ← not_lt, cyclePerm_lt_iff haq hr htq]
-
-/-- If the strand at `a` is red, the strand that moves to the position `a` goes to the block before
-the block of `a`. -/
-lemma redBlock_pullLeft_self_add_one (ha : (Y.strandSeq a).color = .red)
-    (hq : (Y.strandSeq q).color = .black) (haq : a < q) :
-    (Y.pullLeft a q).redBlock a + 1 = Y.redBlock a := by
-  have hc : adjRight (⟨a.val, by omega⟩ : Fin (P.numStrands - 1)) = cyclePerm a.val q.val a :=
-    Fin.ext (by rw [val_cyclePerm_apply_eq_ite haq.le]; simp [haq, haq.ne])
-  have h := (Y.pullLeft a q).redBlock_adjRight ⟨a.val, by omega⟩
-  rwa [hc, redBlock_pullLeft_cyclePerm hq haq.le haq.ne, strandSeq_pullLeft_cyclePerm hq, ha,
-    ite_eq_left rfl, eq_comm] at h
-
-/-- The positions to the right of the last red strand are in its block. -/
-lemma redBlock_eq_of_le (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) (hap : a ≤ p) :
-    Y.redBlock p = Y.redBlock a := by
-  refine congrArg Finset.card (Finset.ext fun r => ?_)
-  simp only [Finset.mem_filter, Finset.mem_Iic, and_congr_left_iff]
-  refine fun hr => ⟨fun _ => ?_, fun h => h.trans hap⟩
-  by_contra! h
-  simp [hblack r h] at hr
-
-/-- The last red strand is in the block `numRed`. -/
-lemma redBlock_eq_numRed (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) :
-    Y.redBlock a = numRed := by
-  refine (congrArg Finset.card (Finset.ext fun r => ?_)).trans Y.card_red
-  simp only [Finset.mem_filter, Finset.mem_Iic, Finset.mem_univ, and_congr_left_iff, iff_true]
-  refine fun hr => ?_
-  by_contra! h
-  simp [hblack r h] at hr
 
 /-- The strand of `Y.pullLeft a q` at the position `a + 1` is the strand of `Y` at `a`. -/
 lemma color_pullLeft_eq_red (ha : (Y.strandSeq a).color = .red)
@@ -148,6 +73,13 @@ lemma color_pullLeft_eq_black (hblack : ∀ p, a < p → (Y.strandSeq p).color =
   refine hblack r ?_
   rw [val_cyclePerm_apply_eq_ite haq.le] at hp
   split_ifs at hp <;> omega
+
+/-- After a black strand has moved to the left of the last red strand, the last red strand is one
+step further to the right. -/
+lemma IsLastRed.pullLeft (ha : Y.IsLastRed a) (haq : a < q) (ha' : a'.val = a.val + 1) :
+    (Y.pullLeft a q).IsLastRed a' :=
+  ⟨color_pullLeft_eq_red ha.1 (ha.2 q haq) haq ha',
+    fun _ hp => color_pullLeft_eq_black ha.2 haq (ha' ▸ hp)⟩
 
 variable [DecidableRel Γ.Adj]
 
@@ -322,16 +254,15 @@ theorem IsBlockMinuscule.isMinuscule_of_not_isRightViolated (hY : Y.IsBlockMinus
   have := one_le_redBlock hY.1 p
   omega
 
-/-! ### A black strand that is far from all strands to its right -/
+/-- If the blocks of `X` are minuscule words, there are at most two red strands and the last strand
+is red, then `X` is minuscule. -/
+theorem IsBlockMinuscule.isMinuscule_of_color_last_eq_red (hX : X.IsBlockMinuscule)
+    (hn : numRed ≤ 2) (hℓ : ℓ.val + 1 = P.numStrands) (hred : (X.strandSeq ℓ).color = .red) :
+    X.IsMinuscule :=
+  hX.isMinuscule_of_not_isRightViolated hn (not_isRightViolated_iff.2 fun p hp => by
+    rwa [show p = ℓ by omega])
 
-omit [DecidableEq V] [Fintype V] in
-/-- A strand that is far from a black strand with label `i` has pairing `0` with the simple coroot
-of `i`. -/
-lemma _root_.KLRW.StrandData.IsFar.pairing_eq_zero [DecidableEq V] {i : V}
-    {d : StrandData V numRed} (h : StrandData.IsFar Γ (.black i) d) : d.pairing P i = 0 := by
-  obtain ⟨i', j, ⟨hi, rfl⟩, hne, hadj⟩ := h
-  obtain rfl := StrandData.black.inj hi
-  exact StrandData.pairing_black_of_far hne.symm fun h => hadj h.symm
+/-! ### A black strand that is far from all strands to its right -/
 
 variable {i j : V}
 
@@ -375,13 +306,6 @@ end Blocks
 section TwoBlocks
 
 variable {P : KLRWStructure Γ 2} {Y U : KLRWObject P} {a a' q q' ℓ : Fin P.numStrands} {i j : V}
-
-/-- The second red strand is not the first strand. -/
-lemma val_pos_of_forall_color_eq_black
-    (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) : 0 < a.val := by
-  have h : Y.redBlock a ≤ _ := Finset.card_filter_le _ _
-  rw [redBlock_eq_numRed hblack, Fin.card_Iic] at h
-  omega
 
 variable [DecidableRel Γ.Adj]
 

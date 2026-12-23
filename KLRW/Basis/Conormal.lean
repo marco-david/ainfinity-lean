@@ -93,6 +93,25 @@ lemma conormalMorph_mul_wordMorph_map_dot (Y : KLRWObject P) (ds ds' : List (Fin
   congr 2
   simpa using (strandGenSeqEnd_map_dot_append Y ds' []).symm
 
+section Crossings
+
+variable {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S]
+variable (θ : KLRWParams S Γ) (Y : KLRWObject P)
+
+/-- Without dots, the diagram `KLRW.conormalMorph` is a reversed word of crossings. -/
+lemma conormalMorph_nil_eq_wordMorph (v : List (Fin (P.numStrands - 1))) :
+    conormalMorph θ Y [] v = wordMorph θ Y (v.reverse.map .cross) := by
+  simp [conormalMorph]
+
+/-- The reflected crossings of `u ++ v` are a left multiple of those of `u`. -/
+lemma conormalMorph_append_mem_span (u v : List (Fin (P.numStrands - 1))) :
+    conormalMorph θ Y [] (u ++ v) ∈ Ideal.span {conormalMorph θ Y [] u} := by
+  rw [conormalMorph_nil_eq_wordMorph θ Y (u ++ v), List.reverse_append, List.map_append,
+    wordMorph_append, ← conormalMorph_nil_eq_wordMorph θ Y u]
+  exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
+
+end Crossings
+
 variable (θ) in
 /-- **The reflected basis.** The basis of the morphisms from `Y` to `X` that consists of the
 reflections of the normal diagrams from `X` to `Y`: the diagrams $ψ_{\bar v}\, y^a e_Y$ with the

@@ -53,35 +53,9 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
 
-/-! ## Crossings and cycles at the bottom of the moving strand -/
-
-/-- Two positions are in the same block if all strands after the first one, up to the second one,
-are black. -/
-lemma KLRWObject.redBlock_eq_of_forall_black {Y : KLRWObject P} {p q : Fin P.numStrands}
-    (hpq : p ≤ q) (h : ∀ r, p < r → r ≤ q → (Y.strandSeq r).color = .black) :
-    Y.redBlock p = Y.redBlock q := by
-  refine congrArg Finset.card (Finset.ext fun r => ?_)
-  simp only [Finset.mem_filter, Finset.mem_Iic, and_congr_left_iff]
-  refine fun hr => ⟨fun hrp => hrp.trans hpq, fun hrq => ?_⟩
-  by_contra! hpr
-  simp [h r hpr hrq] at hr
+/-! ## Cycles at the bottom of the moving strand -/
 
 variable {W Z : KLRWObject P} {i : V} {k : Fin (P.numStrands - 1)}
-
-/-- A crossing that is not far and whose right strand is black, after a far morphism, lies in the
-ideal. -/
-lemma wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black (h : W.IsFarReachable Z)
-    (hb : (W.strandSeq (adjRight k)).color = .black) (hfar : ¬ W.IsFarCross k) :
-    wordMorph θ W [.cross k] * farMorph θ W Z ∈ standardIdeal θ Z :=
-  wordMorph_cross_mul_farMorph_mem_standardIdeal h
-    ((Z.redBlock_adjLeft_eq_adjRight_iff k).2 ((h.color_eq _).symm.trans hb)) hfar
-
-/-- If `x` and `y` agree up to a left ideal whose generators are mapped into the left ideal `J` by
-the right multiplication with `f`, and `y * f` is in `J`, then so is `x * f`. -/
-lemma mul_mem_of_sub_mem_span {A : Type*} [Ring A] {T : Set A} {J : Ideal A} {x y f : A}
-    (hxy : x - y ∈ Ideal.span T) (hT : ∀ t ∈ T, t * f ∈ J) (hy : y * f ∈ J) : x * f ∈ J := by
-  have h := add_mem (mul_mem_of_mem_span hT hxy) hy
-  rwa [← add_mul, sub_add_cancel] at h
 
 section PullLeft
 

@@ -268,6 +268,14 @@ lemma strandSeq_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStra
     (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ := by
   rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
 
+variable {Z : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)} in
+omit [PartialOrder α] in
+/-- A shuffle into `Z` puts the strand of `Z` at the position `p` at the position `σ p` of its
+source. -/
+lemma strandSeq_shuffleSource_apply (hσ : σ ∈ shuffleSet blk Z) (p : Fin P.numStrands) :
+    (shuffleSource Z σ).strandSeq (σ p) = Z.strandSeq p := by
+  simp [strandSeq_shuffleSource hσ]
+
 /-- If `σ` fixes a position and its normal word never crosses two red strands, the strand at this
 position does not change. -/
 lemma strandSeq_shuffleSource_of_apply_eq {X : KLRWObject P}

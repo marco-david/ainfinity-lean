@@ -33,6 +33,8 @@ word. This file sets up the bookkeeping and proves the local steps.
   rule inside a word, the correction terms have fewer crossings.
 * `KLRW.wordMorph_map_cross_dots_mem`: dots applied before a word of crossings can be moved
   after it, up to words with fewer crossings.
+* `KLRW.wordMorph_map_cross_append_comm`: two words of crossings that are pairwise two or more
+  apart commute.
 * `KLRW.wordMorph_map_dot_append_eq_normalMorph`: dots commute, so a word of dots followed by a
   word of crossings is a `normalMorph`.
 -/
@@ -455,6 +457,79 @@ lemma wordMorph_map_cross_dots_mem {T : Submodule S (KLRWAlg θ P)}
     simpa using this
 
 end Moves
+
+/-! ## Words of crossings that are far apart -/
+
+section FarWords
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable {S : Type*} [CommRing S] {u v : List (Fin (P.numStrands - 1))}
+
+/-- **Words of crossings that are pairwise two or more apart commute**, inside a longer word. -/
+lemma wordMorph_append_map_cross_append_comm (θ : KLRWParams S Γ) (M : KLRWObject P)
+    (pre post : List (StrandGenOp P))
+    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
+    wordMorph θ M (pre ++ (u.map .cross ++ (v.map .cross ++ post))) =
+      wordMorph θ M (pre ++ (v.map .cross ++ (u.map .cross ++ post))) := by
+  induction u generalizing pre with
+  | nil => rfl
+  | cons k u ih =>
+    have h' := ih (pre ++ [.cross k]) fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
+    rw [List.append_assoc, List.append_assoc] at h'
+    exact h'.trans (wordMorph_cross_map_cross_comm M pre _ k v (h k List.mem_cons_self))
+
+/-- **Words of crossings that are pairwise two or more apart commute.** -/
+theorem wordMorph_map_cross_append_comm (θ : KLRWParams S Γ) (M : KLRWObject P)
+    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
+    wordMorph θ M (u.map .cross ++ v.map .cross) =
+      wordMorph θ M (v.map .cross ++ u.map .cross) := by
+  simpa using wordMorph_append_map_cross_append_comm θ M [] [] h
+
+/-- A crossing and a word of crossings that are two or more apart from it lead to the same state
+in both orders. -/
+lemma strandGenSeqEnd_map_cross_afterCross (M : KLRWObject P) {k : Fin (P.numStrands - 1)}
+    (h : ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
+    strandGenSeqEnd (M.afterCross k) (v.map .cross) =
+      (strandGenSeqEnd M (v.map .cross)).afterCross k := by
+  induction v with
+  | nil => rfl
+  | cons l v ih =>
+    rw [List.map_cons, strandGenSeqEnd_cons, ih fun l' hl' => h l' (List.mem_cons_of_mem _ hl')]
+    exact KLRWObject.afterCross_comm _ (h l List.mem_cons_self)
+
+/-- Two words of crossings that are pairwise two or more apart lead to the same state in both
+orders. -/
+lemma strandGenSeqEnd_map_cross_append_comm (M : KLRWObject P)
+    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
+    strandGenSeqEnd M (u.map .cross ++ v.map .cross) =
+      strandGenSeqEnd M (v.map .cross ++ u.map .cross) := by
+  induction u with
+  | nil => simp
+  | cons k u ih =>
+    rw [List.map_cons, List.cons_append, strandGenSeqEnd_cons,
+      ih fun k' hk' => h k' (List.mem_cons_of_mem _ hk'), strandGenSeqEnd_append,
+      strandGenSeqEnd_append, strandGenSeqEnd_cons]
+    exact (strandGenSeqEnd_map_cross_afterCross _ (h k List.mem_cons_self)).symm
+
+/-- A dot commutes with a word of crossings of other strands. -/
+lemma wordMorph_dot_map_cross_comm (θ : KLRWParams S Γ) (M : KLRWObject P) {p : Fin P.numStrands}
+    (h : ∀ l ∈ v, p ≠ adjLeft l ∧ p ≠ adjRight l) :
+    wordMorph θ M (.dot p :: v.map .cross) = wordMorph θ M (v.map .cross ++ [.dot p]) := by
+  induction v with
+  | nil => rfl
+  | cons l v ih =>
+    have hl := h l List.mem_cons_self
+    have hc := (wordRule_cross_dot_far_comm θ (N := strandGenSeqEnd M (v.map .cross))
+      hl.1 hl.2).context []
+    have h' := ih fun l' hl' => h l' (List.mem_cons_of_mem _ hl')
+    simp only [List.map_cons, List.map_nil, wordSum_singleton, one_smul, List.nil_append,
+      List.cons_append] at hc ⊢
+    rw [hc, wordMorph_cons, h', wordMorph_cons θ M _ (_ ++ _), strandGenSeqEnd_cons,
+      strandGenSeqEnd_append_singleton]
+    rfl
+
+end FarWords
 
 /-! ## Dots -/
 

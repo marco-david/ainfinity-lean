@@ -74,6 +74,16 @@ lemma StrandData.IsFar.symm {s t : StrandData V numRed} (h : StrandData.IsFar Γ
   obtain ⟨i, j, ⟨hs, ht⟩, hne, hadj⟩ := h
   exact ⟨j, i, ⟨ht, hs⟩, hne.symm, fun h => hadj h.symm⟩
 
+variable [DecidableRel Γ.Adj] in
+omit [DecidableEq V] [Fintype V] in
+/-- A strand that is far from a black strand with label `i` has pairing `0` with the simple coroot
+of `i`. -/
+lemma StrandData.IsFar.pairing_eq_zero [DecidableEq V] {i : V}
+    {d : StrandData V numRed} (h : StrandData.IsFar Γ (.black i) d) : d.pairing P i = 0 := by
+  obtain ⟨i', j, ⟨hi, rfl⟩, hne, hadj⟩ := h
+  obtain rfl := StrandData.black.inj hi
+  exact StrandData.pairing_black_of_far hne.symm fun h => hadj h.symm
+
 namespace KLRWObject
 
 variable (X : KLRWObject P)

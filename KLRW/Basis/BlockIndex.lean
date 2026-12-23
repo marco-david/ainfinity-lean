@@ -45,6 +45,14 @@ def blockIndexSet (blk : Fin P.numStrands → α) (Z Y : KLRWObject P) :
     Set ((Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))) :=
   {i | i ∈ normalIndexSet Z Y ∧ ∀ p, blk (wordPerm i.2 p) = blk p}
 
+variable {α : Type*} {blk : Fin P.numStrands → α} {Z : KLRWObject P}
+  {ℓ : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)} in
+/-- A shuffle puts the last strand at the end of a block. -/
+lemma blk_ne_of_mem_shuffleSet (hℓ : ℓ.val + 1 = P.numStrands) (hσ : σ ∈ shuffleSet blk Z)
+    {q : Fin P.numStrands} (hq : σ ℓ < q) : blk q ≠ blk (σ ℓ) := fun h => by
+  have : ℓ < σ⁻¹ q := by simpa using hσ.1 _ _ hq h.symm
+  omega
+
 variable {blk : Fin P.numStrands → α} (hblk : Monotone blk) {X Y : KLRWObject P}
 include hblk
 

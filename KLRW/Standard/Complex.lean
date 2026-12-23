@@ -57,13 +57,6 @@ section BlockRep
 
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
-/-- A structure with red strands has a last position. -/
-lemma KLRWObject.exists_val_add_one_eq (Y : KLRWObject P) (h : 0 < numRed) :
-    ∃ ℓ : Fin P.numStrands, ℓ.val + 1 = P.numStrands := by
-  obtain ⟨a, -⟩ := Y.exists_isLastRed h
-  have := a.pos
-  exact ⟨⟨P.numStrands - 1, by omega⟩, by dsimp only; omega⟩
-
 variable [DecidableRel Γ.Adj]
 
 variable (P) in
@@ -147,20 +140,6 @@ end Differential
 section Augmentation
 
 variable {θ : KLRWParams S Γ} {Y Y₂ : KLRWObject P}
-
-/-- **The ideals of the standard modules lie in the ideal of the violated idempotent.** If the last
-strand of `Y` is black, this ideal contains the idempotent of `Y`. -/
-theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem
-    [DecidableRel Γ.Adj] (hY : Y.IsBlockMinuscule) (hr : ∀ i, IsUnit (θ.r i))
-    (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
-    standardIdeal θ Y ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := by
-  obtain ⟨ℓ, hℓ⟩ := Y.exists_val_add_one_eq two_pos
-  obtain hb | hr' := StrandColor.eq_black_or_eq_red (Y.strandSeq ℓ).color
-  · intro x hx
-    rw [← mul_idemMorph_of_mem_standardIdeal hx]
-    exact Ideal.mul_mem_left _ x (TwoSidedIdeal.mem_asIdeal.2
-      (idemMorph_mem_span_violatedIdem_of_color_last_eq_black hℓ hb))
-  · exact hY.standardIdeal_le_span_violatedIdem le_rfl hℓ hr' hr ht hu
 
 /-- The term of a label in the differential lies in the ideal of the violated idempotent: a state
 with a free position has a black last strand. -/

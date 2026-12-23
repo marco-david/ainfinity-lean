@@ -92,6 +92,17 @@ lemma idemMorph_mem_span_violatedIdem_of_isViolated (hM : IsViolated M) :
 
 end Ideals
 
+variable {S : Type*} [CommRing S] {numRed : ℕ} {P : KLRWStructure Γ numRed}
+  {θ : KLRWParams S Γ} {Y : KLRWObject P} {ℓ : Fin P.numStrands} in
+open KLRWObject in
+/-- If the last strand of `Y` is black, the idempotent of `Y` lies in the ideal of the violated
+idempotent. -/
+theorem idemMorph_mem_span_violatedIdem_of_color_last_eq_black (hℓ : ℓ.val + 1 = P.numStrands)
+    (hY : (Y.strandSeq ℓ).color = .black) :
+    idemMorph θ Y ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  refine idemMorph_mem_span_violatedIdem_of_isViolated (.inl (by_contra fun h => ?_))
+  exact absurd (hY.symm.trans (not_isRightViolated_iff.1 h ℓ hℓ)) (by decide)
+
 /-! ## Transfer along one relation
 
 Let `I` be a two-sided ideal. Each lemma uses one relation at a crossing or a braid of `M` to show

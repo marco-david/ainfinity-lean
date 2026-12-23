@@ -25,6 +25,7 @@ commutative ring and all parameters.
 
 ## Main statements
 
+* `KLRW.standardMorph_mk_one`: for the identity shuffle this is the far morphism.
 * `KLRW.KLRWObject.IsStandard.isHomogeneousClass_image_withRedStrands`: for red labels that pair to
   at least `2` with every simple root, the far class of a standard state is homogeneous.
 * `KLRW.KLRWObject.IsStandard.exists_linearMap_farMorph_eq_one`: a functional with the value `1` on
@@ -65,6 +66,12 @@ def KLRWObject.standardIndexSet (Y : KLRWObject P) :
     Set (KLRWObject P × Equiv.Perm (Fin P.numStrands)) :=
   {c | c.2 ∈ shuffleSet Y.redBlock c.1 ∧ (shuffleSource c.1 c.2).IsFarReachable Y}
 
+variable {Y Y₁ Z : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)} in
+/-- Two states with a common cut `(Z, σ)` are in one far class. -/
+lemma KLRWObject.isFarReachable_of_mem_standardIndexSet (h : (Z, σ) ∈ Y.standardIndexSet)
+    (h₁ : (Z, σ) ∈ Y₁.standardIndexSet) : Y.IsFarReachable Y₁ :=
+  h.2.symm.trans h₁.2
+
 variable (θ) in
 /-- The far morphism from `Y` to the source of the shuffle, followed by the shuffle. -/
 noncomputable def standardMorph (Y : KLRWObject P)
@@ -76,6 +83,13 @@ variable (θ) in
 lemma standardMorph_mem_klrwHom (Y : KLRWObject P)
     (c : KLRWObject P × Equiv.Perm (Fin P.numStrands)) : standardMorph θ Y c ∈ klrwHom θ Y c.1 :=
   mul_mem_klrwHom (farMorph_mem_klrwHom θ _ Y) (shuffleMorph_mem_klrwHom θ c.1 c.2)
+
+variable {S : Type*} [CommRing S] {numRed : ℕ} {P : KLRWStructure Γ numRed} in
+/-- The basis element of the cut `(Z, 1)` is the far morphism. -/
+theorem standardMorph_mk_one (θ : KLRWParams S Γ) (Y Z : KLRWObject P) :
+    standardMorph θ Y (Z, 1) = farMorph θ Z Y := by
+  rw [standardMorph, shuffleMorph_one, shuffleSource, normalWord_one, List.map_nil,
+    strandGenSeqEnd_nil, idemMorph_mul_of_mem _ (farMorph_mem_klrwHom θ Z Y)]
 
 /-! ## The homogeneous set of states -/
 

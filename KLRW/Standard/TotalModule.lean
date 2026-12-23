@@ -129,17 +129,6 @@ end TotalMap
 
 /-! ## The basis over the ring of coefficients -/
 
-/-- The idempotent of `Z` fixes the elements of the basis of a standard module that end at `Z`, and
-it kills the other ones. -/
-lemma idemMorph_smul_standardBasis (hY : Y.IsStandard) (ht : ∀ d, IsUnit (θ.t d))
-    (hu : ∀ i, IsUnit (θ.u i)) (Z : KLRWObject P) (c : Y.standardIndexSet) :
-    idemMorph θ Z • hY.standardBasis ht hu c =
-      if c.1.1 = Z then hY.standardBasis ht hu c else 0 := by
-  refine Subtype.ext ?_
-  rw [Submodule.coe_smul, apply_ite Subtype.val, hY.coe_standardBasis_apply,
-    idemMorph_smul_mk _ (standardMorph_mem_klrwHom θ Y c.1)]
-  simp only [eq_comm, Submodule.coe_zero]
-
 section TotalBasis
 
 variable {ι : Type*} [Fintype ι] {Y : ι → KLRWObject P}
@@ -157,6 +146,27 @@ variable (hY : ∀ i, (Y i).IsStandard) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ 
 lemma totalBasis_apply [DecidableEq ι] (k : Σ i, (Y i).standardIndexSet) :
     totalBasis hY ht hu k = Pi.single k.1 ((hY k.1).standardBasis ht hu k.2) :=
   Pi.basis_apply _ k
+
+/-- The components of the members of the basis of the total module. -/
+lemma coe_totalBasis_apply [DecidableEq ι] (k : Σ i, (Y i).standardIndexSet) (j : ι) :
+    (totalBasis hY ht hu k j : KLRWAlg θ P ⧸ standardIdeal θ (Y j)) =
+      if k.1 = j then Submodule.Quotient.mk (standardMorph θ (Y j) k.2.1) else 0 := by
+  rw [totalBasis_apply]
+  split_ifs with h
+  · subst h
+    rw [Pi.single_eq_same, (hY k.1).coe_standardBasis_apply]
+  · rw [Pi.single_eq_of_ne' h, Submodule.coe_zero]
+
+/-- An element of the span of the basis elements at `Z` is a combination of those basis elements
+in the summands where it has a component that is not zero. -/
+lemma mem_span_totalBasis_and_of_apply_ne_zero {Z : KLRWObject P} {p : ι → Prop}
+    {x : (i : ι) → standardModule θ (Y i)}
+    (hx : x ∈ Submodule.span S (totalBasis hY ht hu '' {k | k.2.1.1 = Z}))
+    (hp : ∀ j, x j ≠ 0 → p j) :
+    x ∈ Submodule.span S (totalBasis hY ht hu '' {k | k.2.1.1 = Z ∧ p k.1}) := by
+  rw [Module.Basis.mem_span_image] at hx ⊢
+  refine fun k hk => ⟨hx hk, hp _ fun h0 => Finsupp.mem_support_iff.1 hk ?_⟩
+  exact (Pi.basis_repr _ x k).trans (by rw [h0, LinearEquiv.map_zero, Finsupp.zero_apply])
 
 /-- **The endomorphism on the basis.** The component `j` of the image of the basis element of
 `c` in the summand `i` is the class of `standardMorph θ (Y i) c * m i j`. -/

@@ -104,6 +104,7 @@ import KLRW.ForMathlib.BigOperators
 import KLRW.ForMathlib.FilteredGauge
 import KLRW.ForMathlib.Finset
 import KLRW.ForMathlib.GradedModule
+import KLRW.ForMathlib.Ideal
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.SMulTopIdeal

@@ -59,6 +59,17 @@ lemma wordMorph_cross_mul_farMorph (h : W.IsFarReachable Y) {k : Fin (P.numStran
   rw [farMorph_eq_wordMorph θ hw rfl, ← wordMorph_cons]
   exact (farMorph_eq_wordMorph θ (w := k :: w) ⟨hw, hk⟩ rfl).symm
 
+variable (θ) in
+/-- A far crossing after a far morphism is a far morphism, for all pairs of states: if they are not
+in one far class, both sides are `0`. -/
+lemma wordMorph_cross_mul_farMorph_of_isFarCross {W : KLRWObject P} (Z : KLRWObject P)
+    {k : Fin (P.numStrands - 1)} (hk : W.IsFarCross k) :
+    wordMorph θ W [.cross k] * farMorph θ W Z = farMorph θ (W.afterCross k) Z := by
+  by_cases h : W.IsFarReachable Z
+  · exact wordMorph_cross_mul_farMorph h hk
+  · rw [farMorph_of_not_isFarReachable θ h, mul_zero, farMorph_of_not_isFarReachable θ
+      fun h' => h (((IsFarReachable.refl W).afterCross hk).trans h')]
+
 /-- **Dots lie in the ideal.** Let `Y` be a standard state. A dot on a state `W` of the far class of
 `Y`, after the far morphism from `Y` to `W`, lies in the left ideal of the standard module of
 `Y`. -/
@@ -90,6 +101,15 @@ lemma wordMorph_cross_mul_farMorph_mem_standardIdeal (h : W.IsFarReachable Y)
     (h.color_eq _).trans ((Y.redBlock_adjLeft_eq_adjRight_iff k).1 hk)
   exact Exit.comorph_mem_standardIdeal
     ⟨W, k, h.symm, hfar, fun hred => absurd (hb.symm.trans hred.2) (by decide)⟩ hb
+
+variable {Z : KLRWObject P} {k : Fin (P.numStrands - 1)} in
+/-- A crossing that is not far and whose right strand is black, after a far morphism, lies in the
+ideal. -/
+lemma wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black (h : W.IsFarReachable Z)
+    (hb : (W.strandSeq (adjRight k)).color = .black) (hfar : ¬ W.IsFarCross k) :
+    wordMorph θ W [.cross k] * farMorph θ W Z ∈ standardIdeal θ Z :=
+  wordMorph_cross_mul_farMorph_mem_standardIdeal h
+    ((Z.redBlock_adjLeft_eq_adjRight_iff k).2 ((h.color_eq _).symm.trans hb)) hfar
 
 /-- A crossing inside a block of `Y`, after the far morphism from `Y` to `W`, is a far morphism up
 to the ideal. -/

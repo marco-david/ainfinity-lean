@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.Ideal
 public import KLRW.Standard.CycleSlide
 
 /-! # Correction terms for a strand that moves to the right
@@ -166,13 +167,6 @@ lemma conormalMorph_mul_cross_mem_span {k : Fin (P.numStrands - 1)} {q s : ℕ} 
   exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
 
 variable {W}
-
-/-- If the generators of a left ideal are mapped into the left ideal `J` by the right
-multiplication with `x`, then so are all its elements. -/
-lemma mul_mem_of_mem_span {A : Type*} [Ring A] {T : Set A} {J : Ideal A} {x y : A}
-    (h : ∀ t ∈ T, t * x ∈ J) (hy : y ∈ Ideal.span T) : y * x ∈ J :=
-  (Submodule.map_span_le (LinearMap.toSpanSingleton A A x) T J).mpr h
-    (Submodule.mem_map_of_mem hy)
 
 /-- Moving a dot through the word `x ψ_k`, in two steps: through `x`, and through `ψ_k`. -/
 lemma mul_cross_sub_eq {M N : KLRWObject P} {k : Fin (P.numStrands - 1)} (h : M.afterCross k = N)

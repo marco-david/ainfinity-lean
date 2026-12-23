@@ -21,7 +21,6 @@ module of `Y` to the standard module of `Y₂` of the differential of the comple
 
 ## Main definitions
 
-* `KLRW.KLRWObject.IsLastRed Y a`: the last red strand of `Y` is at the position `a`.
 * `KLRW.moveTerm θ Y i Y₂`: the term of the label `i`.
 * `KLRW.KLRWObject.moveSign Y i`: the sign of the label `i`: it counts the strands of the last block
   with a smaller label.
@@ -49,74 +48,7 @@ open KLRWObject
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
-/-! ## The last red strand -/
-
-namespace KLRWObject
-
-variable {W Y : KLRWObject P} {i j : V} {a a' p q : Fin P.numStrands}
-
-/-- The last red strand of `Y` is at the position `a`. The strands to its right are the black
-strands of the last block. -/
-structure IsLastRed (Y : KLRWObject P) (a : Fin P.numStrands) : Prop where
-  /-- The strand at `a` is red. -/
-  color_eq_red : (Y.strandSeq a).color = .red
-  /-- The strands to the right of `a` are black. -/
-  color_eq_black : ∀ p, a < p → (Y.strandSeq p).color = .black
-
-/-- The position of the last red strand is unique. -/
-lemma IsLastRed.eq (ha : Y.IsLastRed a) (ha' : Y.IsLastRed a') : a = a' := by
-  by_contra h
-  obtain h | h := lt_or_gt_of_ne h
-  · simpa [ha.color_eq_black _ h] using ha'.color_eq_red
-  · simpa [ha'.color_eq_black _ h] using ha.color_eq_red
-
-/-- If there are red strands, there is a last one. -/
-lemma exists_isLastRed (Y : KLRWObject P) (h : 0 < numRed) : ∃ a, Y.IsLastRed a := by
-  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image
-    (Finset.univ.filter fun p => (Y.strandSeq p).color = .red) id
-    (Finset.card_pos.1 (Y.card_red.symm ▸ h))
-  refine ⟨a, (Finset.mem_filter.1 ha).2, fun p hp => ?_⟩
-  refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => hp.not_ge ?_
-  exact hmax p (Finset.mem_filter.2 ⟨Finset.mem_univ p, hr⟩)
-
-/-- The states of a far class have the last red strand at the same position. -/
-lemma IsFarReachable.isLastRed (h : W.IsFarReachable Y) (ha : Y.IsLastRed a) : W.IsLastRed a :=
-  ⟨(h.color_eq a).trans ha.1, fun p hp => (h.color_eq p).trans (ha.2 p hp)⟩
-
-/-- After a black strand has moved to the left of the last red strand, the last red strand is one
-step further to the right. -/
-lemma IsLastRed.pullLeft (ha : Y.IsLastRed a) (haq : a < q) (ha' : a'.val = a.val + 1) :
-    (Y.pullLeft a q).IsLastRed a' :=
-  ⟨color_pullLeft_eq_red ha.1 (ha.2 q haq) haq ha',
-    fun _ hp => color_pullLeft_eq_black ha.2 haq (ha' ▸ hp)⟩
-
-end KLRWObject
-
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
-
-/-! ## Composites of far morphisms without a hypothesis on the third state -/
-
-section FarMorph
-
-variable {U Y' Y₂ : KLRWObject P}
-
-/-- Two far morphisms compose if the first one is not zero. -/
-lemma farMorph_mul_farMorph_of_right (U : KLRWObject P) (h : Y'.IsFarReachable Y₂) :
-    farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
-  by_cases hU : U.IsFarReachable Y'
-  · exact farMorph_mul_farMorph θ hU h
-  · rw [farMorph_of_not_isFarReachable θ hU, zero_mul, farMorph_of_not_isFarReachable θ
-      fun h' => hU (h'.trans h.symm)]
-
-/-- Two far morphisms compose if the second one is not zero. -/
-lemma farMorph_mul_farMorph_of_left (hU : U.IsFarReachable Y') (Y₂ : KLRWObject P) :
-    farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
-  by_cases h : Y'.IsFarReachable Y₂
-  · exact farMorph_mul_farMorph θ hU h
-  · rw [farMorph_of_not_isFarReachable θ h, mul_zero, farMorph_of_not_isFarReachable θ
-      fun h' => h (hU.symm.trans h')]
-
-end FarMorph
 
 /-! ## The term of a label -/
 
@@ -216,6 +148,15 @@ theorem IsFarReachable.moveSign_eq (h : W.IsFarReachable Y) : W.moveSign = Y.mov
   induction w with
   | nil => rfl
   | cons k w ih => exact (funext hw.2.moveSign_afterCross).trans (ih hw.1)
+
+/-- The sign of a label acts on a module over the ring of coefficients as a unit. -/
+lemma exists_units_smul_eq_moveSign_smul (S : Type*) [CommRing S] (M : Type*)
+    [AddCommGroup M] [Module S M] {numRed : ℕ} {P : KLRWStructure Γ numRed} (Y : KLRWObject P)
+    (i : V) : ∃ u : Sˣ, ∀ x : M, u • x = Y.moveSign i • x := by
+  obtain ⟨v, hv⟩ : IsUnit (Y.moveSign i) := isUnit_one.neg.pow _
+  refine ⟨Units.map (Int.castRingHom S : ℤ →* S) v, fun x => ?_⟩
+  rw [← hv, Units.smul_def]
+  exact Int.cast_smul_eq_zsmul S _ x
 
 /-- The number of strands of the last block with a label smaller than `j`, before and after the
 move of a strand with the label `i`. -/

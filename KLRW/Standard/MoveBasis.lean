@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.BaseChange
+public import KLRW.Standard.BlockMove
 public import KLRW.Standard.BlockWeight
 public import KLRW.Standard.Independence
 public import KLRW.Standard.MoveStrand
@@ -28,6 +29,9 @@ that moves from the position `a` of a red strand of `Y` to its right.
   weight of the second block determines at the end of which block the last strand is. The converse
   statements are `KLRW.KLRWObject.apply_last_eq_of_blockPairing_two` and
   `KLRW.KLRWObject.val_apply_last_add_one_of_blockPairing_two`.
+* `KLRW.klrwHom_le_standardIdeal_of_blockPairing_two_ne`: if the last block of `Y` does not have
+  pairing `1` or `-1` with the label of the last strand of `Z`, there is no cut of `Z` for `Y`, and
+  every morphism from `Y` to `Z` lies in the ideal of `Y`.
 * `KLRW.standardMorph_mul_pushRightMorph`: the moving strand sends the basis element of `(Z, σ)`
   with `σ ℓ = ℓ` to the basis element of `(Z, cyclePerm a ℓ * σ)`.
 * `KLRW.KLRWObject.cyclePerm_inv_mul_mem_standardIndexSet`: conversely, if `(Z, π)` is a cut, then
@@ -45,33 +49,9 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 /-! ## The position of the last strand -/
 
-section Shuffle
-
-variable {α : Type*} {blk : Fin P.numStrands → α} {Z : KLRWObject P}
-variable {ℓ : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)}
-
-/-- A shuffle into `Z` puts the strand of `Z` at the position `p` at the position `σ p` of its
-source. -/
-lemma strandSeq_shuffleSource_apply (hσ : σ ∈ shuffleSet blk Z) (p : Fin P.numStrands) :
-    (shuffleSource Z σ).strandSeq (σ p) = Z.strandSeq p := by
-  simp [strandSeq_shuffleSource hσ]
-
-/-- A shuffle puts the last strand at the end of a block. -/
-lemma blk_ne_of_mem_shuffleSet (hℓ : ℓ.val + 1 = P.numStrands) (hσ : σ ∈ shuffleSet blk Z)
-    {q : Fin P.numStrands} (hq : σ ℓ < q) : blk q ≠ blk (σ ℓ) := fun h => by
-  have : ℓ < σ⁻¹ q := by simpa using hσ.1 _ _ hq h.symm
-  omega
-
-end Shuffle
-
 namespace KLRWObject
 
-variable {Y Y₁ Z : KLRWObject P} {ℓ a : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)}
-
-/-- Two states with a common cut `(Z, σ)` are in one far class. -/
-lemma isFarReachable_of_mem_standardIndexSet (h : (Z, σ) ∈ Y.standardIndexSet)
-    (h₁ : (Z, σ) ∈ Y₁.standardIndexSet) : Y.IsFarReachable Y₁ :=
-  h.2.symm.trans h₁.2
+variable {Y Z : KLRWObject P} {ℓ a : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)}
 
 /-- **The last strand of a cut is at the end of a block**: no position to the right of `σ ℓ` is in
 the block of `σ ℓ`. -/
@@ -94,13 +74,6 @@ theorem apply_last_eq_or_exists_color_eq_red (hℓ : ℓ.val + 1 = P.numStrands)
     cases hc : Y.strandSeq (adjRight ⟨_, hlt⟩) <;> simp_all
   exact redBlock_ne_of_mem_standardIndexSet hℓ h _ (Fin.lt_def.2 (by simp))
     ((Y.redBlock_adjLeft_eq_adjRight_iff ⟨_, hlt⟩).2 hr').symm
-
-/-- The last position is in the last block. -/
-lemma redBlock_last (Y : KLRWObject P) (hℓ : ℓ.val + 1 = P.numStrands) :
-    Y.redBlock ℓ = numRed := by
-  rw [redBlock, show Finset.Iic ℓ = Finset.univ from
-    Finset.eq_univ_of_forall fun q => Finset.mem_Iic.2 (Fin.le_def.2 (by omega))]
-  exact Y.card_red
 
 /-! ## The type of a cut -/
 
@@ -222,6 +195,18 @@ lemma isRightFree_shuffleSource_last (hℓ : ℓ.val + 1 = P.numStrands)
     rw [Fin.lt_def] at hr
     omega⟩
 
+/-- If a cut of `Z` for `Y` keeps the last strand, which is black with label `i`, at the last
+position, then `Y` has a free position with the label `i` to the right of every red strand. -/
+lemma KLRWObject.exists_isRightFree_of_mem_standardIndexSet {numRed : ℕ}
+    {P : KLRWStructure Γ numRed} {Y Z : KLRWObject P} {ℓ a : Fin P.numStrands}
+    {σ : Equiv.Perm (Fin P.numStrands)} (hℓ : ℓ.val + 1 = P.numStrands)
+    (ha : (Y.strandSeq a).color = .red) (hi : Z.strandSeq ℓ = .black i)
+    (h : (Z, σ) ∈ Y.standardIndexSet) (hσ : σ ℓ = ℓ) : ∃ q₀, a < q₀ ∧ Y.IsRightFree i q₀ := by
+  have hfree := isRightFree_shuffleSource_last hℓ h hσ hi
+  rw [← h.2.color_eq] at ha
+  have hne : a ≠ ℓ := fun hne => by simp [hne, hfree.color_eq] at ha
+  exact h.2.symm.exists_isRightFree ha (lt_of_le_of_ne (by omega) hne) hfree
+
 /-- **The cut after the strand has moved.** Let `(Z, σ)` be a cut for `Y` whose last strand is
 black with label `i` and stays at the last position, and let `q₀` be the free position of `Y` with
 the label `i`, to the right of a red strand at `a`. Then `(Z, cyclePerm a ℓ * σ)` is a cut for
@@ -257,34 +242,36 @@ theorem standardMorph_mul_pushRightMorph (hℓ : ℓ.val + 1 = P.numStrands)
 
 end Move
 
+/-! ## States without cuts -/
+
+section NoCuts
+
+variable {S : Type*} [CommRing S] [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ}
+variable {W Y₂ : KLRWObject P} {i : V} {ℓ : Fin P.numStrands}
+
+/-- **States without cuts.** Let the last strand of `W` be black with the label `i`. If the last
+block of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, then `W` has no
+cut for `Y₂`, so every morphism from `Y₂` to `W` lies in the ideal of `Y₂`. -/
+theorem klrwHom_le_standardIdeal_of_blockPairing_two_ne (hY₂ : Y₂.IsBlockMinuscule)
+    (hw : P.weight = 0) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    (hℓ : ℓ.val + 1 = P.numStrands) (hW : W.strandSeq ℓ = .black i)
+    (h1 : Y₂.blockPairing 2 i ≠ 1) (h2 : Y₂.blockPairing 2 i ≠ -1) :
+    klrwHom θ Y₂ W ≤ (standardIdeal θ Y₂).restrictScalars S := by
+  refine (klrwHom_le_span_shuffleMorph_mul_farMorph_sup hY₂.isStandard ht hu W).trans
+    (sup_le (Submodule.span_le.2 ?_) le_rfl)
+  rintro _ ⟨σ, hσ, hfar, -⟩
+  by_cases hσℓ : σ ℓ = ℓ
+  · exact absurd (blockPairing_two_eq_neg_one_of_apply_last_eq hℓ hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h2
+  · exact absurd
+      (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hY₂.1 hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h1
+
+end NoCuts
+
 /-! ## Moving the last strand back -/
 
 namespace KLRWObject
 
 variable {Y Z : KLRWObject P} {ℓ a p : Fin P.numStrands} {π : Equiv.Perm (Fin P.numStrands)}
-
-/-- The source of `π` is the source of `(cyclePerm (π ℓ) ℓ)⁻¹ * π` with the last strand moved left
-to the position `π ℓ`. -/
-theorem pullLeft_shuffleSource_cyclePerm_inv_mul (hℓ : ℓ.val + 1 = P.numStrands)
-    (Z : KLRWObject P) (π : Equiv.Perm (Fin P.numStrands)) :
-    (shuffleSource Z ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π)).pullLeft (π ℓ) ℓ = shuffleSource Z π := by
-  rw [← shuffleSource_cyclePerm_mul Z hℓ (cyclePerm_inv_mul_apply_last hℓ π) (by omega),
-    mul_inv_cancel_left]
-
-/-- The normal word of `(cyclePerm (π ℓ) ℓ)⁻¹ * π` crosses no two red strands if that of `π` does
-not. -/
-lemma isCrossable_normalWord_cyclePerm_inv_mul (hℓ : ℓ.val + 1 = P.numStrands)
-    (h : Z.IsCrossable (normalWord π)) :
-    Z.IsCrossable (normalWord ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π)) := by
-  rw [normalWord_eq_cycleWord_append hℓ π] at h
-  exact isCrossable_of_append h
-
-/-- The last strand of the source of `(cyclePerm (π ℓ) ℓ)⁻¹ * π` is the last strand of `Z`. -/
-theorem strandSeq_shuffleSource_cyclePerm_inv_mul_last (hℓ : ℓ.val + 1 = P.numStrands)
-    (h : Z.IsCrossable (normalWord π)) :
-    (shuffleSource Z ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π)).strandSeq ℓ = Z.strandSeq ℓ :=
-  strandSeq_shuffleSource_of_apply_eq (isCrossable_normalWord_cyclePerm_inv_mul hℓ h)
-    (cyclePerm_inv_mul_apply_last hℓ π)
 
 /-- The strand at a position `p` with `π ℓ ≤ p < ℓ` of the source of `(cyclePerm (π ℓ) ℓ)⁻¹ * π` has
 the color of the strand of `Y` at the position `p + 1`, for a cut `(Z, π)` for `Y`. -/

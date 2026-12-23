@@ -396,4 +396,21 @@ lemma strandSeq_strandGenSeqEnd_map_cross {X : KLRWObject P} {u : List (Fin (P.n
     funext p
     simp [adjSwap, Equiv.swap_inv]
 
+variable {W : KLRWObject P} {q : Fin P.numStrands} in
+/-- A black strand can move left across all strands. -/
+lemma KLRWObject.isCrossable_cycleWord (hq : (W.strandSeq q).color = .black) (a : ℕ) :
+    W.IsCrossable (cycleWord a q.val) := by
+  obtain h | h := le_total q.val a
+  · simp [cycleWord_eq_nil_of_le h]
+  induction h using Nat.decreasingInduction with
+  | self => simp
+  | of_succ a ha ih =>
+    have ha' : a < P.numStrands - 1 := by omega
+    rw [cycleWord_eq_cons (k := ⟨a, ha'⟩) ha, KLRWObject.isCrossable_cons]
+    refine ⟨ih, fun hr => ?_⟩
+    have hr' := hr.2
+    rw [strandSeq_strandGenSeqEnd_map_cross ih, Function.comp_apply, wordPerm_cycleWord,
+      cyclePerm_inv_apply_of_eq ha q.isLt (by simp), hq] at hr'
+    exact absurd hr' (by simp)
+
 end KLRW

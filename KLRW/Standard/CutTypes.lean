@@ -34,10 +34,12 @@ not lead to a state with pairing `1`. If the last strand of `Z` is red, the only
   to pairing `-1`.
 * `KLRW.KLRWObject.IsBlockMinuscule.eq_and_isFarReachable_of_cyclePerm_mul_eq`: the map of the cuts
   is injective.
-* `KLRW.KLRWObject.eq_one_of_mem_standardIndexSet_of_color_eq_red`,
-  `KLRW.standardMorph_mk_one`: the cut of a state with a red last strand.
+* `KLRW.KLRWObject.eq_one_of_mem_standardIndexSet_of_color_eq_red`: the cut of a state with a red
+  last strand. Its basis element is a far morphism (`KLRW.standardMorph_mk_one`).
 * `KLRW.KLRWObject.IsBlockMinuscule.standardIdeal_le_span_violatedIdem`: if the last strand of `X`
   is red, the ideal of the standard module of `X` lies in the ideal of the violated idempotent.
+  `KLRW.KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem` is the statement
+  for two red strands without a condition on the last strand.
 -/
 
 @[expose] public section
@@ -57,7 +59,7 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 namespace KLRWObject
 
-variable {Y Z : KLRWObject P} {ℓ q : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)} {i : V}
+variable {Y Z : KLRWObject P} {ℓ : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)}
 
 /-- If the last strand of `Z` is red, every cut of `Z` keeps it at the last position: the red
 strands keep their order. -/
@@ -82,21 +84,7 @@ theorem color_last_eq_red_of_mem_standardIndexSet (hℓ : ℓ.val + 1 = P.numStr
   rwa [← h.2.color_eq,
     strandSeq_shuffleSource_of_apply_eq h.1.2 (apply_last_eq_of_color_eq_red hℓ hZ h)]
 
-/-- If the last strand is red, no position is free. -/
-theorem not_isRightFree_of_color_last_eq_red (hℓ : ℓ.val + 1 = P.numStrands)
-    (hY : (Y.strandSeq ℓ).color = .red) : ¬ Y.IsRightFree i q := fun hq => by
-  obtain rfl | hlt := (show q ≤ ℓ by omega).eq_or_lt
-  · simp [hq.color_eq] at hY
-  · obtain ⟨i', j, ⟨-, hj⟩, -⟩ := hq.2 ℓ hlt
-    simp [hj] at hY
-
 end KLRWObject
-
-/-- The basis element of the cut `(Z, 1)` is the far morphism. -/
-theorem standardMorph_mk_one (θ : KLRWParams S Γ) (Y Z : KLRWObject P) :
-    standardMorph θ Y (Z, 1) = farMorph θ Z Y := by
-  rw [standardMorph, shuffleMorph_one, shuffleSource, normalWord_one, List.map_nil,
-    strandGenSeqEnd_nil, idemMorph_mul_of_mem _ (farMorph_mem_klrwHom θ Z Y)]
 
 end RedLast
 
@@ -158,19 +146,6 @@ theorem KLRWObject.IsBlockMinuscule.blockPairing_two_of_mem_standardIndexSet
 
 /-! ### From pairing `-1` to pairing `1` -/
 
-omit [DecidableRel Γ.Adj] in
-/-- If a cut of `Z` for `Y` keeps the last strand, which is black with label `i`, at the last
-position, then `Y` has a free position with the label `i` to the right of every red strand. -/
-lemma KLRWObject.exists_isRightFree_of_mem_standardIndexSet {numRed : ℕ}
-    {P : KLRWStructure Γ numRed} {Y Z : KLRWObject P} {ℓ a : Fin P.numStrands}
-    {σ : Equiv.Perm (Fin P.numStrands)} (hℓ : ℓ.val + 1 = P.numStrands)
-    (ha : (Y.strandSeq a).color = .red) (hi : Z.strandSeq ℓ = .black i)
-    (h : (Z, σ) ∈ Y.standardIndexSet) (hσ : σ ℓ = ℓ) : ∃ q₀, a < q₀ ∧ Y.IsRightFree i q₀ := by
-  have hfree := isRightFree_shuffleSource_last hℓ h hσ hi
-  rw [← h.2.color_eq] at ha
-  have hne : a ≠ ℓ := fun hne => by simp [hne, hfree.color_eq] at ha
-  exact h.2.symm.exists_isRightFree ha (lt_of_le_of_ne (by omega) hne) hfree
-
 /-- **From pairing `-1` to pairing `1`.** Let the last strand of `Z` be black with label `i`, and
 let the last block of `Y` have pairing `-1` with the simple coroot of `i`. If `Z` has a cut `(Z, σ)`
 for `Y`, then `Y` has a free position `q₀` with the label `i` in its last block. The state
@@ -210,20 +185,6 @@ theorem KLRWObject.IsBlockMinuscule.blockPairing_two_eq_neg_one_of_pullLeft
   refine blockPairing_two_eq_neg_one_of_apply_last_eq hℓ hmin.2 h hi (by_contra fun hσ => ?_)
   exact blockPairing_two_pullLeft_ne_one ha hblack hq.1 haq hij.symm h2
     (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hmin.1 hmin.2 h hi hσ)
-
-omit [DecidableRel Γ.Adj] in
-/-- Modulo the ideal of the standard module of `Y`, a morphism from `Y` to `Z` is a combination of
-the basis elements of the cuts of `Z` for `Y`. -/
-theorem klrwHom_le_span_standardMorph_sup {numRed : ℕ} {P : KLRWStructure Γ numRed}
-    {Y : KLRWObject P} {θ : KLRWParams S Γ} (hY : Y.IsStandard) (ht : ∀ d, IsUnit (θ.t d))
-    (hu : ∀ i, IsUnit (θ.u i)) (Z : KLRWObject P) :
-    klrwHom θ Y Z ≤ Submodule.span S
-        ((fun σ => standardMorph θ Y (Z, σ)) '' {σ | (Z, σ) ∈ Y.standardIndexSet}) ⊔
-      (standardIdeal θ Y).restrictScalars S := by
-  refine (klrwHom_le_span_shuffleMorph_mul_farMorph_sup hY ht hu Z).trans
-    (sup_le_sup_right (Submodule.span_mono ?_) _)
-  rintro _ ⟨σ, hσ, h, rfl⟩
-  exact ⟨σ, ⟨hσ, h⟩, rfl⟩
 
 /-- **The moves of the strands with other labels.** Let the last strand of `Z` be black with
 label `i`, and let the last block of `Y` have pairing `-1` with the simple coroot of `i`. Let `Y₂`
@@ -282,15 +243,6 @@ theorem KLRWObject.IsBlockMinuscule.exists_cut_of_blockPairing_two_eq_one
 
 /-! ### The map of the cuts is injective -/
 
-/-- The permutation `cyclePerm a ℓ * σ` determines `a` and `σ` if `σ` fixes `ℓ`. -/
-lemma eq_and_eq_of_cyclePerm_mul_eq {n : ℕ} {ℓ a a₁ : Fin n} {σ σ₁ : Equiv.Perm (Fin n)}
-    (haℓ : a ≤ ℓ) (haℓ₁ : a₁ ≤ ℓ) (hσ : σ ℓ = ℓ) (hσ₁ : σ₁ ℓ = ℓ)
-    (h : cyclePerm a.val ℓ.val * σ = cyclePerm a₁.val ℓ.val * σ₁) : a = a₁ ∧ σ = σ₁ := by
-  have haa : a = a₁ := by
-    simpa [hσ, hσ₁, cyclePerm_apply_right, haℓ, haℓ₁] using Equiv.congr_fun h ℓ
-  subst haa
-  exact ⟨rfl, mul_left_cancel h⟩
-
 /-- **The map of the cuts is injective.** Let the last strand of `Z` be black with label `i`, and
 let the last blocks of `Y` and `Y₁` have pairing `-1` with the simple coroot of `i`. If two cuts
 `(Z, σ)` for `Y` and `(Z, σ₁)` for `Y₁` give the same permutation after the move, they are equal,
@@ -314,17 +266,7 @@ end TwoBlocks
 section Violated
 
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {θ : KLRWParams S Γ}
-variable {X Y : KLRWObject P} {ℓ : Fin P.numStrands}
-
-/-- If the last strand of `Y` is black, the idempotent of `Y` lies in the ideal of the violated
-idempotent. -/
-theorem idemMorph_mem_span_violatedIdem_of_color_last_eq_black (hℓ : ℓ.val + 1 = P.numStrands)
-    (hY : (Y.strandSeq ℓ).color = .black) :
-    idemMorph θ Y ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
-  refine idemMorph_mem_span_violatedIdem_of_isViolated (.inl (by_contra fun h => ?_))
-  exact absurd (hY.symm.trans (not_isRightViolated_iff.1 h ℓ hℓ)) (by decide)
-
-variable [DecidableRel Γ.Adj]
+variable {X : KLRWObject P} {ℓ : Fin P.numStrands} [DecidableRel Γ.Adj]
 
 /-- For a minuscule state `X`, the ideal of the standard module lies in the ideal of the violated
 idempotent: the crossings of the exits lead to states whose idempotents lie in this ideal. -/
@@ -338,14 +280,6 @@ theorem KLRWObject.IsMinuscule.standardIdeal_le_span_violatedIdem (hX : X.IsMinu
   exact TwoSidedIdeal.mul_mem_right _ _ _ ((e.isFarReachable.isMinuscule
     hX).idemMorph_afterCross_mem_span_violatedIdem hr ht hu e.not_isFarCross e.not_bothRed)
 
-/-- If the blocks of `X` are minuscule words, there are at most two red strands and the last strand
-is red, then `X` is minuscule. -/
-theorem KLRWObject.IsBlockMinuscule.isMinuscule_of_color_last_eq_red (hX : X.IsBlockMinuscule)
-    (hn : numRed ≤ 2) (hℓ : ℓ.val + 1 = P.numStrands) (hred : (X.strandSeq ℓ).color = .red) :
-    X.IsMinuscule :=
-  hX.isMinuscule_of_not_isRightViolated hn (not_isRightViolated_iff.2 fun p hp => by
-    rwa [show p = ℓ by omega])
-
 /-- **The standard ideal of a state with a red last strand.** If the blocks of `X` are minuscule
 words, there are at most two red strands and the last strand is red, then the ideal of the standard
 module of `X` lies in the ideal of the violated idempotent. -/
@@ -356,5 +290,25 @@ theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_span_violatedIdem (hX : X.I
   (hX.isMinuscule_of_color_last_eq_red hn hℓ hred).standardIdeal_le_span_violatedIdem hr ht hu
 
 end Violated
+
+section ViolatedTwoBlocks
+
+variable {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ} {Y : KLRWObject P}
+
+/-- **The ideals of the standard modules lie in the ideal of the violated idempotent.** If the last
+strand of `Y` is black, this ideal contains the idempotent of `Y`. -/
+theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem
+    [DecidableRel Γ.Adj] (hY : Y.IsBlockMinuscule) (hr : ∀ i, IsUnit (θ.r i))
+    (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    standardIdeal θ Y ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := by
+  obtain ⟨ℓ, hℓ⟩ := Y.exists_val_add_one_eq two_pos
+  obtain hb | hr' := StrandColor.eq_black_or_eq_red (Y.strandSeq ℓ).color
+  · intro x hx
+    rw [← mul_idemMorph_of_mem_standardIdeal hx]
+    exact Ideal.mul_mem_left _ x (TwoSidedIdeal.mem_asIdeal.2
+      (idemMorph_mem_span_violatedIdem_of_color_last_eq_black hℓ hb))
+  · exact hY.standardIdeal_le_span_violatedIdem le_rfl hℓ hr' hr ht hu
+
+end ViolatedTwoBlocks
 
 end KLRW

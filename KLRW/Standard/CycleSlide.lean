@@ -23,8 +23,8 @@ top of this diagram moves to its bottom. All statements are identities in the KL
 
 ## Main statements
 
-* `KLRW.wordMorph_map_cross_append_comm`: two words of crossings that are pairwise two or more
-  apart commute.
+* `KLRW.KLRWObject.pullLeft_pullLeft_comm`: moving two strands to the left, in the two orders, gives
+  the same state.
 * `KLRW.wordMorph_cross_mul_pushRightMorph_of_eq`,
   `KLRW.wordMorph_cross_mul_pushRightMorph_of_succ_eq`: a crossing of the moving strand, at the end
   of its path, extends the path or gives a double crossing.
@@ -51,74 +51,7 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
-/-! ## Words of crossings that are far apart -/
-
-section FarWords
-
-variable {u v : List (Fin (P.numStrands - 1))}
-
-/-- **Words of crossings that are pairwise two or more apart commute**, inside a longer word. -/
-lemma wordMorph_append_map_cross_append_comm (θ : KLRWParams S Γ) (M : KLRWObject P)
-    (pre post : List (StrandGenOp P))
-    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    wordMorph θ M (pre ++ (u.map .cross ++ (v.map .cross ++ post))) =
-      wordMorph θ M (pre ++ (v.map .cross ++ (u.map .cross ++ post))) := by
-  induction u generalizing pre with
-  | nil => rfl
-  | cons k u ih =>
-    have h' := ih (pre ++ [.cross k]) fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
-    rw [List.append_assoc, List.append_assoc] at h'
-    exact h'.trans (wordMorph_cross_map_cross_comm M pre _ k v (h k List.mem_cons_self))
-
-/-- **Words of crossings that are pairwise two or more apart commute.** -/
-theorem wordMorph_map_cross_append_comm (θ : KLRWParams S Γ) (M : KLRWObject P)
-    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    wordMorph θ M (u.map .cross ++ v.map .cross) =
-      wordMorph θ M (v.map .cross ++ u.map .cross) := by
-  simpa using wordMorph_append_map_cross_append_comm θ M [] [] h
-
-/-- A crossing and a word of crossings that are two or more apart from it lead to the same state
-in both orders. -/
-lemma strandGenSeqEnd_map_cross_afterCross (M : KLRWObject P) {k : Fin (P.numStrands - 1)}
-    (h : ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    strandGenSeqEnd (M.afterCross k) (v.map .cross) =
-      (strandGenSeqEnd M (v.map .cross)).afterCross k := by
-  induction v with
-  | nil => rfl
-  | cons l v ih =>
-    rw [List.map_cons, strandGenSeqEnd_cons, ih fun l' hl' => h l' (List.mem_cons_of_mem _ hl')]
-    exact KLRWObject.afterCross_comm _ (h l List.mem_cons_self)
-
-/-- Two words of crossings that are pairwise two or more apart lead to the same state in both
-orders. -/
-lemma strandGenSeqEnd_map_cross_append_comm (M : KLRWObject P)
-    (h : ∀ k ∈ u, ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    strandGenSeqEnd M (u.map .cross ++ v.map .cross) =
-      strandGenSeqEnd M (v.map .cross ++ u.map .cross) := by
-  induction u with
-  | nil => simp
-  | cons k u ih =>
-    rw [List.map_cons, List.cons_append, strandGenSeqEnd_cons,
-      ih fun k' hk' => h k' (List.mem_cons_of_mem _ hk'), strandGenSeqEnd_append,
-      strandGenSeqEnd_append, strandGenSeqEnd_cons]
-    exact (strandGenSeqEnd_map_cross_afterCross _ (h k List.mem_cons_self)).symm
-
-/-- A dot commutes with a word of crossings of other strands. -/
-lemma wordMorph_dot_map_cross_comm (θ : KLRWParams S Γ) (M : KLRWObject P) {p : Fin P.numStrands}
-    (h : ∀ l ∈ v, p ≠ adjLeft l ∧ p ≠ adjRight l) :
-    wordMorph θ M (.dot p :: v.map .cross) = wordMorph θ M (v.map .cross ++ [.dot p]) := by
-  induction v with
-  | nil => rfl
-  | cons l v ih =>
-    have hl := h l List.mem_cons_self
-    have hc := (wordRule_cross_dot_far_comm θ (N := strandGenSeqEnd M (v.map .cross))
-      hl.1 hl.2).context []
-    have h' := ih fun l' hl' => h l' (List.mem_cons_of_mem _ hl')
-    simp only [List.map_cons, List.map_nil, wordSum_singleton, one_smul, List.nil_append,
-      List.cons_append] at hc ⊢
-    rw [hc, wordMorph_cons, h', wordMorph_cons θ M _ (_ ++ _), strandGenSeqEnd_cons,
-      strandGenSeqEnd_append_singleton]
-    rfl
+/-! ## The crossings of a braid -/
 
 /-- The three crossings of a braid lead to the same state in both orders. -/
 lemma strandGenSeqEnd_braid (M : KLRWObject P) (b : Fin (P.numStrands - 2)) :
@@ -128,39 +61,10 @@ lemma strandGenSeqEnd_braid (M : KLRWObject P) (b : Fin (P.numStrands - 2)) :
         .cross (braidCrossLeft b)] :=
   (M.afterCross_braid b).symm
 
-/-- Splitting a cycle word around the two crossings of a braid. -/
-lemma cycleWord_eq_append_braidCross {n a q : ℕ} (b : Fin (n - 2)) (hab : a ≤ b.val)
-    (hbq : b.val + 1 < q) :
-    cycleWord a q =
-      cycleWord a b.val ++ braidCrossLeft b :: braidCrossRight b :: cycleWord (b.val + 2) q :=
-  cycleWord_eq_append_cons_cons (k' := braidCrossLeft b) (k := braidCrossRight b) rfl hab hbq
-
 /-- Two crossings at consecutive positions are the two crossings of a braid. -/
 lemma exists_eq_braidCross {n : ℕ} {k k' : Fin (n - 1)} (hk : k'.val = k.val + 1) :
     ∃ b : Fin (n - 2), k = braidCrossLeft b ∧ k' = braidCrossRight b :=
   ⟨⟨k.val, by omega⟩, rfl, Fin.ext hk⟩
-
-end FarWords
-
-/-! ## Reflected words of crossings -/
-
-section Conormal
-
-variable (θ : KLRWParams S Γ) (Y : KLRWObject P)
-
-/-- Without dots, the diagram `KLRW.conormalMorph` is a reversed word of crossings. -/
-lemma conormalMorph_nil_eq_wordMorph (v : List (Fin (P.numStrands - 1))) :
-    conormalMorph θ Y [] v = wordMorph θ Y (v.reverse.map .cross) := by
-  simp [conormalMorph]
-
-/-- The reflected crossings of `u ++ v` are a left multiple of those of `u`. -/
-lemma conormalMorph_append_mem_span (u v : List (Fin (P.numStrands - 1))) :
-    conormalMorph θ Y [] (u ++ v) ∈ Ideal.span {conormalMorph θ Y [] u} := by
-  rw [conormalMorph_nil_eq_wordMorph θ Y (u ++ v), List.reverse_append, List.map_append,
-    wordMorph_append, ← conormalMorph_nil_eq_wordMorph θ Y u]
-  exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
-
-end Conormal
 
 /-! ## Moving a strand to the left -/
 
@@ -214,22 +118,6 @@ lemma strandGenSeqEnd_pullLeft_of_le {a b q : ℕ} (hab : a ≤ b) (hbq : b ≤ 
 
 variable {W} {a : ℕ} {q : Fin P.numStrands}
 
-/-- A black strand can move left across all strands. -/
-lemma isCrossable_cycleWord (hq : (W.strandSeq q).color = .black) (a : ℕ) :
-    W.IsCrossable (cycleWord a q.val) := by
-  obtain h | h := le_total q.val a
-  · simp [cycleWord_eq_nil_of_le h]
-  induction h using Nat.decreasingInduction with
-  | self => simp
-  | of_succ a ha ih =>
-    have ha' : a < P.numStrands - 1 := by omega
-    rw [cycleWord_eq_cons (k := ⟨a, ha'⟩) ha, isCrossable_cons]
-    refine ⟨ih, fun hr => ?_⟩
-    have hr' := hr.2
-    rw [strandSeq_strandGenSeqEnd_map_cross ih, Function.comp_apply, wordPerm_cycleWord,
-      cyclePerm_inv_apply_of_eq ha q.isLt (by simp), hq] at hr'
-    exact absurd hr' (by simp)
-
 /-- The strands of `W.pullLeft a q`, by the permutation of the crossings. -/
 lemma strandSeq_pullLeft (hq : (W.strandSeq q).color = .black) (a : ℕ) :
     (W.pullLeft a q.val).strandSeq = W.strandSeq ∘ ⇑(cyclePerm a q.val)⁻¹ :=
@@ -255,6 +143,25 @@ lemma strandSeq_pullLeft_of_far (hq : (W.strandSeq q).color = .black) {p : Fin P
     have := mem_cycleWord.mp hl
     omega
   rw [strandSeq_pullLeft hq, Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr hfix.symm]
+
+variable {k : Fin (P.numStrands - 1)} in
+/-- The strands at the crossing `k + 1` of `W.pullLeft a q` are the strands at the crossing `k`
+of `W`, if the moving strand passes them. -/
+lemma strandSeq_pullLeft_adj {k' : Fin (P.numStrands - 1)}
+    (hq : (W.strandSeq q).color = .black) (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
+    (hkq : k.val + 1 < q.val) :
+    (W.pullLeft a q).strandSeq (adjLeft k') = W.strandSeq (adjLeft k) ∧
+      (W.pullLeft a q).strandSeq (adjRight k') = W.strandSeq (adjRight k) :=
+  ⟨strandSeq_pullLeft_of_mem hq hak (by rw [val_adjLeft]; omega) hk,
+    strandSeq_pullLeft_of_mem hq (by rw [val_adjRight]; omega) hkq
+      (by rw [val_adjRight, val_adjRight, hk])⟩
+
+variable {Y : KLRWObject P} {a q : Fin P.numStrands} in
+/-- The strand of `Y` at the position `r` is at the position `cyclePerm a q r` of
+`Y.pullLeft a q`. -/
+lemma strandSeq_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (r : Fin P.numStrands) :
+    (Y.pullLeft a q).strandSeq (cyclePerm a.val q.val r) = Y.strandSeq r := by
+  simp [strandSeq_pullLeft hq]
 
 /-! ### The states after a crossing -/
 
@@ -290,6 +197,31 @@ lemma pullLeft_afterCross_of_mem (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
       (braidCrossLeft b).val + 1 < l.val ∨ l.val + 1 < (braidCrossLeft b).val :=
     fun l hl => .inl (mem_cycleWord.mp hl).1
   rw [strandGenSeqEnd_map_cross_afterCross W hfar, afterCross_braid]
+
+variable {W} in
+/-- The state `W.pullLeft a q` does not change if the moving strand crosses its left neighbour. -/
+lemma pullLeft_afterCross_adjLeft (hak : a ≤ k.val) :
+    (W.afterCross k).pullLeft a (adjLeft k) = W.pullLeft a (adjRight k) := by
+  have h := (W.afterCross k).pullLeft_afterCross_of_eq hak
+  rwa [afterCross_afterCross, eq_comm] at h
+
+/-- **The sources agree.** Moving the strand at `p` to `a` and then the strand at `q` to `a` gives
+the same state as moving the strand at `q` to `a` and then the strand of `p`, which is now at
+`p + 1`, to `a + 1`. -/
+theorem pullLeft_pullLeft_comm (W : KLRWObject P) {a p : ℕ} {q : Fin P.numStrands}
+    (hap : a ≤ p) (hpq : p < q.val) :
+    (W.pullLeft a p).pullLeft a q = (W.pullLeft a q).pullLeft (a + 1) (p + 1) := by
+  induction p, hap using Nat.le_induction generalizing W with
+  | base => rw [pullLeft_self, pullLeft_self]
+  | succ n han ih =>
+    obtain ⟨k, rfl⟩ : ∃ k : Fin (P.numStrands - 1), k.val = n := ⟨⟨n, by omega⟩, rfl⟩
+    let k' : Fin (P.numStrands - 1) := ⟨k.val + 1, by omega⟩
+    have h₁ := (W.afterCross k).pullLeft_afterCross_of_eq han
+    have h₂ := ((W.pullLeft a q).afterCross k').pullLeft_afterCross_of_eq (k := k')
+      (Nat.succ_le_succ han)
+    rw [afterCross_afterCross] at h₁ h₂
+    rw [h₁, ih _ (by omega), W.pullLeft_afterCross_of_mem (k' := k') rfl han hpq]
+    exact h₂.symm
 
 end KLRWObject
 
@@ -436,6 +368,12 @@ lemma wordMorph_cross_mul_pushRightMorph_sub {q : ℕ} {b : Fin (P.numStrands - 
     W.strandGenSeqEnd_pullLeft_of_le hab (by omega), strandGenSeqEnd_braid, mul_sub, sub_mul]
 
 variable {W}
+
+/-- The crossing of the moving strand with its right neighbour makes the path longer. -/
+lemma cross_mul_pushRightMorph_adjLeft (hak : a ≤ k.val) :
+    wordMorph θ W [.cross k] * pushRightMorph θ W a (adjLeft k) =
+      pushRightMorph θ (W.afterCross k) a (adjRight k) := by
+  exact wordMorph_cross_mul_pushRightMorph_of_eq θ W hak
 
 /-- The three strands of the braid at `b`, when the moving strand is at the position `b`. -/
 lemma KLRWObject.atBraid_pullLeft {q : Fin P.numStrands} {b : Fin (P.numStrands - 2)}

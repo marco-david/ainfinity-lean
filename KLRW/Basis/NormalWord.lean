@@ -104,6 +104,13 @@ lemma cycleWord_eq_append_cons_cons {n m j : ℕ} {k' k : Fin (n - 1)} (hk : k'.
   rw [← cycleWord_append hj (by omega), cycleWord_eq_cons (by omega : k'.val < m), hk,
     cycleWord_eq_cons hkm]
 
+/-- Splitting a cycle word around the two crossings of a braid. -/
+lemma cycleWord_eq_append_braidCross {n a q : ℕ} (b : Fin (n - 2)) (hab : a ≤ b.val)
+    (hbq : b.val + 1 < q) :
+    cycleWord a q =
+      cycleWord a b.val ++ braidCrossLeft b :: braidCrossRight b :: cycleWord (b.val + 2) q :=
+  cycleWord_eq_append_cons_cons (k' := braidCrossLeft b) (k := braidCrossRight b) rfl hab hbq
+
 /-- `IsNormalWord m v`: the crossing word `v` is a normal word on the first `m` strands, i.e.
 `v = cycleWord j_{m-1} (m - 1) ++ ⋯ ++ cycleWord j₁ 1 ++ cycleWord j₀ 0` with `j_i ≤ i`. The
 `i`-th cycle word moves the strand at position `i` to position `j_i`, after the strands to its

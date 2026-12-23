@@ -276,6 +276,28 @@ lemma IsFarReachable.eq_of_farPerm_eq {X Y Y' : KLRWObject P} (h : X.IsFarReacha
   rw [strandSeq_strandGenSeqEnd_map_cross hw.isCrossable, hw', hσ]
   simp
 
+/-! ## A red strand and a far crossing -/
+
+section RedStrand
+
+variable {W : KLRWObject P} {a q : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
+
+/-- The strands of a far crossing are not red. -/
+lemma IsFarCross.ne_of_color_eq_red (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red) :
+    a ≠ adjLeft k ∧ a ≠ adjRight k := by
+  obtain ⟨j, j', ⟨hj, hj'⟩, -⟩ := hk
+  constructor <;> rintro rfl
+  · simp [hj] at ha
+  · simp [hj'] at ha
+
+/-- A far crossing keeps the strands to the right of a red strand on this side. -/
+lemma IsFarCross.lt_adjSwap (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red)
+    (haq : a < q) : a < adjSwap k q := by
+  obtain ⟨hl, hr⟩ := hk.ne_of_color_eq_red ha
+  simpa only [adjSwap_apply_of_ne k hl hr] using adjSwap_lt_adjSwap k haq fun h => hl h.1
+
+end RedStrand
+
 /-! ## The braid relation at a far crossing -/
 
 /-- A braid whose outer strands are different has no correction term. -/

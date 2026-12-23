@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.BigOperators
 public import KLRW.Standard.MoveBasis
 public import KLRW.Standard.MoveTerm
 public import KLRW.Standard.TwoStrands
@@ -16,11 +17,6 @@ words (`KLRW.KLRWObject.IsBlockMinuscule`). The element `KLRW.moveElt θ Y Y₁`
 the differential from the standard module of `Y` to the one of `Y₁`. This file proves that the
 square of the differential is zero: the sum of the products `moveElt θ Y Y₁ * moveElt θ Y₁ Y₂`, over
 one state `Y₁` of each far class, lies in the left ideal of the standard module of `Y₂`.
-
-## Main definitions
-
-* `KLRW.KLRWObject.farSetoid P`: being in one far class, as an equivalence relation.
-* `KLRW.KLRWObject.farRep Y`: a chosen state of the far class of `Y`. It depends only on the class.
 
 ## Main statements
 
@@ -53,83 +49,12 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
-namespace KLRWObject
-
-variable {Y Y₁ : KLRWObject P} {i j : V} {a a' q q' ℓ : Fin P.numStrands}
-
-/-! ## Representatives of the far classes -/
-
-variable (P) in
-/-- The equivalence relation whose classes are the far classes. -/
-def farSetoid : Setoid (KLRWObject P) where
-  r := IsFarReachable
-  iseqv := ⟨.refl, .symm, .trans⟩
-
-/-- A chosen state of the far class of `Y`. States of one far class have the same chosen state
-(`KLRW.KLRWObject.IsFarReachable.farRep_eq`). -/
-noncomputable def farRep (Y : KLRWObject P) : KLRWObject P :=
-  (Quotient.mk (farSetoid P) Y).out
-
-/-- The chosen state is in the far class. -/
-lemma isFarReachable_farRep (Y : KLRWObject P) : Y.farRep.IsFarReachable Y :=
-  Quotient.mk_out (s := farSetoid P) Y
-
-/-- The chosen state depends only on the far class. -/
-lemma IsFarReachable.farRep_eq (h : Y.IsFarReachable Y₁) : Y.farRep = Y₁.farRep :=
-  congrArg Quotient.out (Quotient.sound (s := farSetoid P) h)
-
-/-- The chosen state of the class of a chosen state is this state. -/
-@[simp] lemma farRep_farRep (Y : KLRWObject P) : Y.farRep.farRep = Y.farRep :=
-  Y.isFarReachable_farRep.farRep_eq
-
-/-! ## Free positions -/
-
-/-- A strand at a free position can move to the last position by far crossings. -/
-lemma IsRightFree.exists_isFarReachable_last (hq : Y.IsRightFree i q)
-    (hℓ : ℓ.val + 1 = P.numStrands) :
-    ∃ W : KLRWObject P, W.IsFarReachable Y ∧ W.strandSeq ℓ = .black i := by
-  have hqℓ : q ≤ ℓ := Fin.le_def.2 (by omega)
-  have hw := (isFarWord_reverse_cycleWord_iff (W := Y) hqℓ).2 fun r hr _ => hq.1 ▸ hq.2 r hr
-  exact ⟨_, ⟨_, hw, rfl⟩, (strandSeq_reverse_cycleWord_right hqℓ hw).trans hq.1⟩
-
-/-- **Free positions before a move.** Let the strand at the free position `q`, with the label `i`,
-leave the last block. If the last block has a free position with a label `j` that is far from `i`
-after the move, it has one before the move. -/
-theorem IsRightFree.exists_isRightFree_of_pullLeft (hq : Y.IsRightFree i q) (haq : a < q)
-    (ha' : a'.val = a.val + 1) (haq' : a' < q') (hq' : (Y.pullLeft a q).IsRightFree j q')
-    (hij : i ≠ j) (hadj : ¬ Γ.Adj i j) : ∃ p, a < p ∧ Y.IsRightFree j p := by
-  obtain h | h := lt_or_ge q q'
-  · exact ⟨q', haq.trans h, (isRightFree_pullLeft_iff_of_lt hq.color_eq h).1 hq'⟩
-  have hj : StrandData.IsFar Γ (.black j) (Y.strandSeq q) :=
-    ⟨j, i, ⟨rfl, hq.1⟩, hij.symm, fun h => hadj h.symm⟩
-  have hap : a < (⟨q'.val - 1, by omega⟩ : Fin P.numStrands) := Fin.lt_def.2 (by grind)
-  exact ⟨_, hap, (isRightFree_pullLeft_succ_iff hap.le (Fin.lt_def.2 (by grind)) (by grind) hj).1
-    hq'⟩
-
-end KLRWObject
-
 /-! ## Two moves with labels that are not far -/
 
 section NotFar
 
 variable [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ}
 variable {W Y Y₂ : KLRWObject P} {i j : V} {a a' q q' ℓ : Fin P.numStrands}
-
-/-- **States without cuts.** Let the last strand of `W` be black with the label `i`. If the last
-block of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, then `W` has no
-cut for `Y₂`, so every morphism from `Y₂` to `W` lies in the ideal of `Y₂`. -/
-theorem klrwHom_le_standardIdeal_of_blockPairing_two_ne (hY₂ : Y₂.IsBlockMinuscule)
-    (hw : P.weight = 0) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
-    (hℓ : ℓ.val + 1 = P.numStrands) (hW : W.strandSeq ℓ = .black i)
-    (h1 : Y₂.blockPairing 2 i ≠ 1) (h2 : Y₂.blockPairing 2 i ≠ -1) :
-    klrwHom θ Y₂ W ≤ (standardIdeal θ Y₂).restrictScalars S := by
-  refine (klrwHom_le_span_shuffleMorph_mul_farMorph_sup hY₂.isStandard ht hu W).trans
-    (sup_le (Submodule.span_le.2 ?_) le_rfl)
-  rintro _ ⟨σ, hσ, hfar, -⟩
-  by_cases hσℓ : σ ℓ = ℓ
-  · exact absurd (blockPairing_two_eq_neg_one_of_apply_last_eq hℓ hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h2
-  · exact absurd
-      (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hY₂.1 hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h1
 
 /-- If a strand of `Y` with the label `i` is far from all strands to its right, and the last block
 of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, every morphism from
@@ -332,23 +257,6 @@ theorem sum_moveTerm_mul_moveTerm_mem_standardIdeal (hY : Y.IsBlockMinuscule)
   · refine sum_mem fun Y₁ _ => ?_
     rw [moveTerm_eq_zero θ fun a q ha haq hq => hi ⟨a, q, ha, haq, hq⟩, smul_zero, zero_mul]
     exact zero_mem _
-
-omit [DecidableEq V] [LinearOrder V] in
-/-- A double sum lies in an additive subgroup if this holds for the sum of the terms of `(i, j)` and
-`(j, i)`, and for the terms of `(i, i)`. -/
-lemma sum_sum_mem_of_add_swap_mem {A : Type*} [AddCommGroup A] {N : AddSubgroup A}
-    {f : V → V → A} (hdiag : ∀ i, f i i ∈ N) (hswap : ∀ i j, f i j + f j i ∈ N) :
-    ∑ i, ∑ j, f i j ∈ N := by
-  classical
-  rw [← QuotientAddGroup.eq_zero_iff, ← Fintype.sum_prod_type', ← QuotientAddGroup.mk'_apply,
-    map_sum]
-  refine Finset.sum_involution (fun x _ => x.swap) (fun x _ => ?_) (fun x _ hx h => hx ?_)
-    (fun _ _ => Finset.mem_univ _) fun x _ => x.swap_swap
-  · rw [← map_add]
-    exact (QuotientAddGroup.eq_zero_iff _).2 (hswap x.1 x.2)
-  · obtain ⟨i, j⟩ := x
-    obtain rfl : j = i := congrArg Prod.fst h
-    exact (QuotientAddGroup.eq_zero_iff _).2 (hdiag j)
 
 /-- **The square of the differential is zero.** Let the blocks of `Y` be minuscule words, in a
 structure with two red strands and weight zero, and let `s` be a finite set of states that contains

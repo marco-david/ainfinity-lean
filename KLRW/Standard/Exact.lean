@@ -81,12 +81,8 @@ variable (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 lemma coe_totalBasis_blockRep (k : Σ i : BlockRep P, i.1.standardIndexSet) (j : BlockRep P) :
     (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k j :
         KLRWAlg θ P ⧸ standardIdeal θ j.1) =
-      if k.1 = j then Submodule.Quotient.mk (standardMorph θ j.1 k.2.1) else 0 := by
-  rw [totalBasis_apply]
-  split_ifs with h
-  · subst h
-    rw [Pi.single_eq_same, k.1.2.2.isStandard.coe_standardBasis_apply]
-  · rw [Pi.single_eq_of_ne' h, Submodule.coe_zero]
+      if k.1 = j then Submodule.Quotient.mk (standardMorph θ j.1 k.2.1) else 0 :=
+  coe_totalBasis_apply _ ht hu k j
 
 /-- An element of the span of the basis elements at `Z` is a combination of those basis elements
 in the summands where it has a component that is not zero. -/
@@ -96,10 +92,8 @@ lemma mem_span_totalBasis_of_apply_ne_zero {Z : KLRWObject P} {p : BlockRep P �
       (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu '' {k | k.2.1.1 = Z}))
     (hp : ∀ j, x j ≠ 0 → p j) :
     x ∈ Submodule.span S (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu ''
-      {k | k.2.1.1 = Z ∧ p k.1}) := by
-  rw [Module.Basis.mem_span_image] at hx ⊢
-  refine fun k hk => ⟨hx hk, hp _ fun h0 => Finsupp.mem_support_iff.1 hk ?_⟩
-  exact (Pi.basis_repr _ x k).trans (by rw [h0, LinearEquiv.map_zero, Finsupp.zero_apply])
+      {k | k.2.1.1 = Z ∧ p k.1}) :=
+  mem_span_totalBasis_and_of_apply_ne_zero _ ht hu hx hp
 
 end Index
 
@@ -260,16 +254,6 @@ end Label
 section BlackLast
 
 variable [LinearOrder V]
-
-omit [DecidableRel Γ.Adj] in
-/-- The sign of a label acts on a module over the ring of coefficients as a unit. -/
-lemma KLRWObject.exists_units_smul_eq_moveSign_smul (S : Type*) [CommRing S] (M : Type*)
-    [AddCommGroup M] [Module S M] {numRed : ℕ} {P : KLRWStructure Γ numRed} (Y : KLRWObject P)
-    (i : V) : ∃ u : Sˣ, ∀ x : M, u • x = Y.moveSign i • x := by
-  obtain ⟨v, hv⟩ : IsUnit (Y.moveSign i) := isUnit_one.neg.pow _
-  refine ⟨Units.map (Int.castRingHom S : ℤ →* S) v, fun x => ?_⟩
-  rw [← hv, Units.smul_def]
-  exact Int.cast_smul_eq_zsmul S _ x
 
 variable (hw : P.weight = 0) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 

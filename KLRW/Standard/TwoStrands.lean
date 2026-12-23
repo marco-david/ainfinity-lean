@@ -22,10 +22,8 @@ two strands are far from each other, so the two orders at the left end differ by
 
 ## Main statements
 
-* `KLRW.KLRWObject.pullLeft_pullLeft_comm`: the sources of the two diagrams are the same state.
-* `KLRW.pushRightMorph_mul_pushRightMorph_comm`: the two diagrams agree.
-* `KLRW.KLRWObject.isRightFree_pullLeft_iff_of_lt`,
-  `KLRW.KLRWObject.isRightFree_pullLeft_succ_iff`: the free positions of `Y.pullLeft a p`.
+* `KLRW.pushRightMorph_mul_pushRightMorph_comm`: the two diagrams agree. Their sources are the same
+  state by `KLRW.KLRWObject.pullLeft_pullLeft_comm`.
 * `KLRW.KLRWObject.IsRightFree.exists_isFarCross_pullLeft`: for two free positions, the two orders
   at the left end differ by one far crossing.
 * `KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_comm`: the two diagrams of two free
@@ -49,24 +47,6 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
 
 /-! ## The two orders of moving two strands -/
-
-/-- **The sources agree.** Moving the strand at `p` to `a` and then the strand at `q` to `a` gives
-the same state as moving the strand at `q` to `a` and then the strand of `p`, which is now at
-`p + 1`, to `a + 1`. -/
-theorem KLRWObject.pullLeft_pullLeft_comm (W : KLRWObject P) {a p : ℕ} {q : Fin P.numStrands}
-    (hap : a ≤ p) (hpq : p < q.val) :
-    (W.pullLeft a p).pullLeft a q = (W.pullLeft a q).pullLeft (a + 1) (p + 1) := by
-  induction p, hap using Nat.le_induction generalizing W with
-  | base => rw [pullLeft_self, pullLeft_self]
-  | succ n han ih =>
-    obtain ⟨k, rfl⟩ : ∃ k : Fin (P.numStrands - 1), k.val = n := ⟨⟨n, by omega⟩, rfl⟩
-    let k' : Fin (P.numStrands - 1) := ⟨k.val + 1, by omega⟩
-    have h₁ := (W.afterCross k).pullLeft_afterCross_of_eq han
-    have h₂ := ((W.pullLeft a q).afterCross k').pullLeft_afterCross_of_eq (k := k')
-      (Nat.succ_le_succ han)
-    rw [afterCross_afterCross] at h₁ h₂
-    rw [h₁, ih _ (by omega), W.pullLeft_afterCross_of_mem (k' := k') rfl han hpq]
-    exact h₂.symm
 
 section TwoStrands
 
@@ -133,52 +113,11 @@ theorem pushRightMorph_mul_pushRightMorph_comm {p : Fin P.numStrands} (hap : a �
 
 end TwoStrands
 
-/-! ## Free positions after a strand has moved to the left -/
+/-! ## Two free strands -/
 
 namespace KLRWObject
 
 variable {Y : KLRWObject P} {i j : V} {a : ℕ} {p q : Fin P.numStrands}
-
-/-- **Free positions to the right of the moving strand.** The strands to the right of `p` do not
-change if the strand at `p` moves to the left. -/
-theorem isRightFree_pullLeft_iff_of_lt (hp : (Y.strandSeq p).color = .black) (hpq : p < q) :
-    (Y.pullLeft a p).IsRightFree j q ↔ Y.IsRightFree j q := by
-  have hs (r) (hr : q ≤ r) : (Y.pullLeft a p).strandSeq r = Y.strandSeq r :=
-    strandSeq_pullLeft_of_far hp (.inr (hpq.trans_le hr))
-  rw [IsRightFree, IsRightFree, hs q le_rfl]
-  exact and_congr_right fun _ => forall₂_congr fun r hr => by rw [hs r hr.le]
-
-/-- **Free positions to the left of the moving strand.** The strand at the position `q` between `a`
-and `p` is at the position `q' = q + 1` after the strand at `p` has moved to `a`. If the strand at
-`p` is far from the label `j`, then `q'` is free with the label `j` if and only if `q` is. -/
-theorem isRightFree_pullLeft_succ_iff {q' : Fin P.numStrands} (haq : a ≤ q.val) (hqp : q < p)
-    (hq' : q'.val = q.val + 1) (hj : StrandData.IsFar Γ (.black j) (Y.strandSeq p)) :
-    (Y.pullLeft a p).IsRightFree j q' ↔ Y.IsRightFree j q := by
-  have hp : (Y.strandSeq p).color = .black := by
-    obtain ⟨-, i, ⟨-, hi⟩, -⟩ := hj
-    rw [hi, StrandData.color_black]
-  have hs {r r' : Fin P.numStrands} (hqr : q ≤ r) (hrp : r < p) (hr : r'.val = r.val + 1) :
-      (Y.pullLeft a p).strandSeq r' = Y.strandSeq r :=
-    strandSeq_pullLeft_of_mem hp (haq.trans hqr) hrp hr
-  rw [IsRightFree, IsRightFree, hs le_rfl hqp hq']
-  refine and_congr_right fun _ => ⟨fun h r hr => ?_, fun h r hr => ?_⟩
-  · obtain hrp | rfl | hrp := lt_trichotomy r p
-    · exact hs (r' := ⟨r.val + 1, by omega⟩) hr.le hrp rfl ▸ h _ (Fin.lt_def.2 (by grind))
-    · exact hj
-    · exact strandSeq_pullLeft_of_far (a := a) hp (.inr hrp) ▸ h r (Fin.lt_def.2 (by grind))
-  · obtain hrp | hrp := le_or_gt r p
-    · rw [hs (r := ⟨r.val - 1, by omega⟩) (Fin.le_def.2 (by grind)) (Fin.lt_def.2 (by grind))
-        (by grind)]
-      exact h _ (Fin.lt_def.2 (by grind))
-    · rw [strandSeq_pullLeft_of_far hp (.inr hrp)]
-      exact h r (hqp.trans hrp)
-
-/-! ## Two free strands -/
-
-/-- The strands at two free positions are far from each other. -/
-lemma IsRightFree.isFar (hp : Y.IsRightFree i p) (hq : Y.IsRightFree j q) (hpq : p < q) :
-    StrandData.IsFar Γ (numRed := numRed) (.black i) (.black j) :=
-  hq.1 ▸ hp.2 q hpq
 
 /-- If the strand at a free position moves to the left, the free positions to its right are
 free. -/
@@ -221,17 +160,22 @@ theorem IsRightFree.isFarReachable_pullLeft (hp : Y.IsRightFree i p) (hq : Y.IsR
   obtain ⟨k, -, hk, h⟩ := hp.exists_isFarCross_pullLeft hq hap hpq
   exact h ▸ (IsFarReachable.refl _).afterCross hk
 
-end KLRWObject
+variable {a a' q q' : Fin P.numStrands} in
+/-- **Free positions before a move.** Let the strand at the free position `q`, with the label `i`,
+leave the last block. If the last block has a free position with a label `j` that is far from `i`
+after the move, it has one before the move. -/
+theorem IsRightFree.exists_isRightFree_of_pullLeft (hq : Y.IsRightFree i q) (haq : a < q)
+    (ha' : a'.val = a.val + 1) (haq' : a' < q') (hq' : (Y.pullLeft a q).IsRightFree j q')
+    (hij : i ≠ j) (hadj : ¬ Γ.Adj i j) : ∃ p, a < p ∧ Y.IsRightFree j p := by
+  obtain h | h := lt_or_ge q q'
+  · exact ⟨q', haq.trans h, (isRightFree_pullLeft_iff_of_lt hq.color_eq h).1 hq'⟩
+  have hj : StrandData.IsFar Γ (.black j) (Y.strandSeq q) :=
+    ⟨j, i, ⟨rfl, hq.1⟩, hij.symm, fun h => hadj h.symm⟩
+  have hap : a < (⟨q'.val - 1, by omega⟩ : Fin P.numStrands) := Fin.lt_def.2 (by grind)
+  exact ⟨_, hap, (isRightFree_pullLeft_succ_iff hap.le (Fin.lt_def.2 (by grind)) (by grind) hj).1
+    hq'⟩
 
-/-- A far crossing after a far morphism is a far morphism, for all pairs of states: if they are not
-in one far class, both sides are `0`. -/
-lemma wordMorph_cross_mul_farMorph_of_isFarCross {W : KLRWObject P} (Z : KLRWObject P)
-    {k : Fin (P.numStrands - 1)} (hk : W.IsFarCross k) :
-    wordMorph θ W [.cross k] * farMorph θ W Z = farMorph θ (W.afterCross k) Z := by
-  by_cases h : W.IsFarReachable Z
-  · exact wordMorph_cross_mul_farMorph h hk
-  · rw [farMorph_of_not_isFarReachable θ h, mul_zero, farMorph_of_not_isFarReachable θ
-      fun h' => h (((IsFarReachable.refl W).afterCross hk).trans h')]
+end KLRWObject
 
 /-- **Two free strands.** Let `p < q` be two free positions of `Y`, and `a ≤ p`. The diagrams that
 move the two strands from the positions `a` and `a + 1` to `p` and `q`, in the two orders, agree

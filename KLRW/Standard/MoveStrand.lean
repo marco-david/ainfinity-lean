@@ -30,6 +30,8 @@ far class of `Y` there is exactly one position `q` of the moving strand in `W`, 
 * `KLRW.KLRWObject.IsRightFree.eq`: there is at most one such position for each label.
 * `KLRW.KLRWObject.IsFarReachable.exists_isRightFree`: if a state has such a position to the right
   of a red strand, so do all states of its far class.
+* `KLRW.KLRWObject.isRightFree_pullLeft_iff_of_lt`,
+  `KLRW.KLRWObject.isRightFree_pullLeft_succ_iff`: the free positions of `Y.pullLeft a p`.
 * `KLRW.farMorph_mul_pushRightMorph`: the far morphisms slide through the moving strand.
 
 ## Proof
@@ -94,20 +96,6 @@ lemma IsRightFree.afterCross (h : W.IsRightFree i q) (hk : W.IsFarCross k) :
     rw [← h.1, hkr.1, hkr.2]
     exact StrandData.IsFar.symm hk
 
-/-- The strands of a far crossing are not red. -/
-lemma IsFarCross.ne_of_color_eq_red (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red) :
-    a ≠ adjLeft k ∧ a ≠ adjRight k := by
-  obtain ⟨j, j', ⟨hj, hj'⟩, -⟩ := hk
-  constructor <;> rintro rfl
-  · simp [hj] at ha
-  · simp [hj'] at ha
-
-/-- A far crossing keeps the strands to the right of a red strand on this side. -/
-lemma IsFarCross.lt_adjSwap (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red)
-    (haq : a < q) : a < adjSwap k q := by
-  obtain ⟨hl, hr⟩ := hk.ne_of_color_eq_red ha
-  simpa only [adjSwap_apply_of_ne k hl hr] using adjSwap_lt_adjSwap k haq fun h => hl h.1
-
 /-- **Free positions in a far class.** If `Y` has a free position to the right of the red strand
 at `a`, then so do all states of the far class of `Y`. -/
 theorem IsFarReachable.exists_isRightFree (h : W.IsFarReachable Y)
@@ -120,6 +108,72 @@ theorem IsFarReachable.exists_isRightFree (h : W.IsFarReachable Y)
     obtain ⟨q', haq', hq'⟩ := ih hw.1
     have ha' := (IsFarReachable.color_eq ⟨w, hw.1, rfl⟩ a).trans ha
     exact ⟨_, hw.2.lt_adjSwap ha' haq', hq'.afterCross hw.2⟩
+
+/-! ### Two free positions, and the last position -/
+
+section FarStrands
+
+variable {Y : KLRWObject P} {i j : V} {a : ℕ} {p q ℓ : Fin P.numStrands}
+
+/-- The strands at two free positions are far from each other. -/
+lemma IsRightFree.isFar (hp : Y.IsRightFree i p) (hq : Y.IsRightFree j q) (hpq : p < q) :
+    StrandData.IsFar Γ (numRed := numRed) (.black i) (.black j) :=
+  hq.1 ▸ hp.2 q hpq
+
+/-- A strand at a free position can move to the last position by far crossings. -/
+lemma IsRightFree.exists_isFarReachable_last (hq : Y.IsRightFree i q)
+    (hℓ : ℓ.val + 1 = P.numStrands) :
+    ∃ W : KLRWObject P, W.IsFarReachable Y ∧ W.strandSeq ℓ = .black i := by
+  have hqℓ : q ≤ ℓ := Fin.le_def.2 (by omega)
+  have hw := (isFarWord_reverse_cycleWord_iff (W := Y) hqℓ).2 fun r hr _ => hq.1 ▸ hq.2 r hr
+  exact ⟨_, ⟨_, hw, rfl⟩, (strandSeq_reverse_cycleWord_right hqℓ hw).trans hq.1⟩
+
+variable {Y : KLRWObject P} {ℓ q : Fin P.numStrands} {i : V} in
+/-- If the last strand is red, no position is free. -/
+theorem not_isRightFree_of_color_last_eq_red (hℓ : ℓ.val + 1 = P.numStrands)
+    (hY : (Y.strandSeq ℓ).color = .red) : ¬ Y.IsRightFree i q := fun hq => by
+  obtain rfl | hlt := (show q ≤ ℓ by omega).eq_or_lt
+  · simp [hq.color_eq] at hY
+  · obtain ⟨i', j, ⟨-, hj⟩, -⟩ := hq.2 ℓ hlt
+    simp [hj] at hY
+
+/-! ### Free positions after a strand has moved to the left -/
+
+/-- **Free positions to the right of the moving strand.** The strands to the right of `p` do not
+change if the strand at `p` moves to the left. -/
+theorem isRightFree_pullLeft_iff_of_lt (hp : (Y.strandSeq p).color = .black) (hpq : p < q) :
+    (Y.pullLeft a p).IsRightFree j q ↔ Y.IsRightFree j q := by
+  have hs (r) (hr : q ≤ r) : (Y.pullLeft a p).strandSeq r = Y.strandSeq r :=
+    strandSeq_pullLeft_of_far hp (.inr (hpq.trans_le hr))
+  rw [IsRightFree, IsRightFree, hs q le_rfl]
+  exact and_congr_right fun _ => forall₂_congr fun r hr => by rw [hs r hr.le]
+
+/-- **Free positions to the left of the moving strand.** The strand at the position `q` between `a`
+and `p` is at the position `q' = q + 1` after the strand at `p` has moved to `a`. If the strand at
+`p` is far from the label `j`, then `q'` is free with the label `j` if and only if `q` is. -/
+theorem isRightFree_pullLeft_succ_iff {q' : Fin P.numStrands} (haq : a ≤ q.val) (hqp : q < p)
+    (hq' : q'.val = q.val + 1) (hj : StrandData.IsFar Γ (.black j) (Y.strandSeq p)) :
+    (Y.pullLeft a p).IsRightFree j q' ↔ Y.IsRightFree j q := by
+  have hp : (Y.strandSeq p).color = .black := by
+    obtain ⟨-, i, ⟨-, hi⟩, -⟩ := hj
+    rw [hi, StrandData.color_black]
+  have hs {r r' : Fin P.numStrands} (hqr : q ≤ r) (hrp : r < p) (hr : r'.val = r.val + 1) :
+      (Y.pullLeft a p).strandSeq r' = Y.strandSeq r :=
+    strandSeq_pullLeft_of_mem hp (haq.trans hqr) hrp hr
+  rw [IsRightFree, IsRightFree, hs le_rfl hqp hq']
+  refine and_congr_right fun _ => ⟨fun h r hr => ?_, fun h r hr => ?_⟩
+  · obtain hrp | rfl | hrp := lt_trichotomy r p
+    · exact hs (r' := ⟨r.val + 1, by omega⟩) hr.le hrp rfl ▸ h _ (Fin.lt_def.2 (by grind))
+    · exact hj
+    · exact strandSeq_pullLeft_of_far (a := a) hp (.inr hrp) ▸ h r (Fin.lt_def.2 (by grind))
+  · obtain hrp | hrp := le_or_gt r p
+    · rw [hs (r := ⟨r.val - 1, by omega⟩) (Fin.le_def.2 (by grind)) (Fin.lt_def.2 (by grind))
+        (by grind)]
+      exact h _ (Fin.lt_def.2 (by grind))
+    · rw [strandSeq_pullLeft_of_far hp (.inr hrp)]
+      exact h r (hqp.trans hrp)
+
+end FarStrands
 
 end KLRWObject
 
@@ -144,17 +198,6 @@ lemma exists_isFarWord_pullLeft_of_far (hq : (W.strandSeq q).color = .black)
   rwa [strandSeq_pullLeft_of_far hq (by rw [val_adjLeft]; omega),
     strandSeq_pullLeft_of_far hq (by rw [val_adjRight]; omega)]
 
-/-- The strands at the crossing `k + 1` of `W.pullLeft a q` are the strands at the crossing `k`
-of `W`, if the moving strand passes them. -/
-lemma KLRWObject.strandSeq_pullLeft_adj {k' : Fin (P.numStrands - 1)}
-    (hq : (W.strandSeq q).color = .black) (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
-    (hkq : k.val + 1 < q.val) :
-    (W.pullLeft a q).strandSeq (adjLeft k') = W.strandSeq (adjLeft k) ∧
-      (W.pullLeft a q).strandSeq (adjRight k') = W.strandSeq (adjRight k) :=
-  ⟨strandSeq_pullLeft_of_mem hq hak (by rw [val_adjLeft]; omega) hk,
-    strandSeq_pullLeft_of_mem hq (by rw [val_adjRight]; omega) hkq
-      (by rw [val_adjRight, val_adjRight, hk])⟩
-
 /-- A far crossing of two strands that the moving strand has passed. -/
 lemma exists_isFarWord_pullLeft_of_mem (hq : (W.strandSeq q).color = .black)
     (hk : W.IsFarCross k) (hak : a ≤ k.val) (hkq : k.val + 1 < q.val) :
@@ -170,12 +213,6 @@ lemma exists_isFarWord_pullLeft_of_mem (hq : (W.strandSeq q).color = .black)
   change StrandData.IsFar Γ ((W.pullLeft a q).strandSeq _) ((W.pullLeft a q).strandSeq _)
   rwa [hl, hr]
 
-/-- The crossing of the moving strand with its right neighbour makes the path longer. -/
-lemma cross_mul_pushRightMorph_adjLeft (hak : a ≤ k.val) :
-    wordMorph θ W [.cross k] * pushRightMorph θ W a (adjLeft k) =
-      pushRightMorph θ (W.afterCross k) a (adjRight k) := by
-  exact wordMorph_cross_mul_pushRightMorph_of_eq θ W hak
-
 /-- A far crossing of the moving strand with its left neighbour makes the path shorter: the double
 crossing is the identity. -/
 lemma cross_mul_pushRightMorph_adjRight (hk : W.IsFarCross k) (hak : a ≤ k.val) :
@@ -185,12 +222,6 @@ lemma cross_mul_pushRightMorph_adjRight (hk : W.IsFarCross k) (hak : a ≤ k.val
   rw [val_adjLeft, val_adjRight, wordMorph_cross_mul_pushRightMorph_of_succ_eq θ W hak,
     wordMorph_bigon_far θ hij hne hadj, wordMorph_nil,
     idemMorph_mul_of_mem _ (pushRightMorph_mem_klrwHom θ _ _ _)]
-
-/-- The state `W.pullLeft a q` does not change if the moving strand crosses its left neighbour. -/
-lemma KLRWObject.pullLeft_afterCross_adjLeft (hak : a ≤ k.val) :
-    (W.afterCross k).pullLeft a (adjLeft k) = W.pullLeft a (adjRight k) := by
-  have h := (W.afterCross k).pullLeft_afterCross_of_eq hak
-  rwa [afterCross_afterCross, eq_comm] at h
 
 /-- **A far crossing above the moving strand** moves to the bottom, as a word of at most one far
 crossing. The moving strand ends at the position `adjSwap k q` after the crossing. -/

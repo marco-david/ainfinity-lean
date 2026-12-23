@@ -1688,10 +1688,11 @@ labels there is a correction term. The complex uses the statement only for two f
 strands, which are far from each other.
 
 Also in the build: the elements of the differential (`KLRW/Standard/MoveTerm.lean`:
-`IsLastRed`, `moveTerm`, `moveSign`, `moveElt`, natural for the far morphisms in both
-arguments, `standardIdeal_le_comap_moveElt`); the square of the differential
-(`KLRW/Standard/MoveSquare.lean`: the representatives `farRep`,
-`sum_moveElt_mul_moveElt_mem_standardIdeal` for any set with one state of each far class);
+`moveTerm`, `moveSign`, `moveElt`, natural for the far morphisms in both arguments,
+`standardIdeal_le_comap_moveElt`; `IsLastRed` is in `KLRW/Standard/Basic.lean`); the square of
+the differential (`KLRW/Standard/MoveSquare.lean`:
+`sum_moveElt_mul_moveElt_mem_standardIdeal` for any set with one state of each far class; the
+representatives `farRep` are in `KLRW/Minuscule/FarClass.lean`);
 the lemma on `B_n ⊕ T_n` (`KLRW/ForMathlib/TriangularKernel.lean`:
 `Module.Basis.exists_mem_span_apply_eq_of_bijOn`) and the bijection of cuts
 (`KLRW/Standard/CutTypes.lean`: the statements (2a) to (2e) of §10.11, the cuts at a state
@@ -1801,9 +1802,12 @@ structure with two red strands and weight zero, for instance those of `D₄ ω�
 * More than two red strands: the definitions (`standardIdeal`, the basis theorem,
   `IsBlockMinuscule`) allow any number, the differential and the exactness proof do not.
 
-**Size.** `KLRW/Standard/` has 27 files and about 7 500 lines, with
+**Size.** `KLRW/Standard/` had 27 files and about 7 500 lines, with
 `KLRW/Basis/RelativeBlock.lean` and `KLRW/ForMathlib/TriangularKernel.lean`. The estimate of
-§10.6 was two to three times the pilot (4 400 lines); it is 1.7 times.
+§10.6 was two to three times the pilot (4 400 lines); it is 1.7 times. After the tidy pass of
+2026-12-23 the folder has 27 files and 6 950 lines: about 70 general lemmas moved to the files
+of their definitions in `KLRW/Basis/`, `KLRW/Minuscule/` and `KLRW/ForMathlib/`, with no
+change of a statement.
 
 **Two statements of the design were wrong and are corrected in the build:** two moving
 strands with adjacent labels do not commute in general (§10.10), and "blocks minuscule implies
