@@ -16,6 +16,7 @@ import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
 import KLRW.Basis.ReducedBasis
 import KLRW.Basis.ReducedWord
+import KLRW.Basis.RelativeBlock
 import KLRW.Basis.Spanning
 import KLRW.Basis.Unitriangular
 import KLRW.Basis.WordChange
@@ -161,6 +162,10 @@ import KLRW.SlOmega1.Model
 import KLRW.SlOmega1.Resolution
 import KLRW.SlOmega1.Structure
 import KLRW.SlOmega1.Violated
+import KLRW.Standard.Basic
+import KLRW.Standard.HomogeneousFunctional
+import KLRW.Standard.RedLabels
+import KLRW.Standard.Spanning
 import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords

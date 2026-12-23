@@ -45,6 +45,10 @@ that commute with nothing (`KLRW.KLRWObject.Exit.mem_range_pair_iff` in
 ## Main statements
 
 * `KLRW.KLRWObject.Exit.exists_morph_eq_morph_ofPair_mul`: the family `Exit.ofPair` generates.
+* `KLRW.KLRWObject.IsFarReachable.farMorph_mul_wordMorph_dot_mem_of_exit_mem`: the composite of a
+  dot on a state of the class with the far morphism to `X` lies in every right ideal that contains
+  the morphisms of the exits with a black right strand. This uses only local properties of the
+  states of the class, so it also applies to the standard states of `KLRW/Standard/Basic.lean`.
 * `KLRW.KLRWObject.IsMinuscule.farMorph_mul_wordMorph_dot_mem_boundarySpan`: the composite of a
   dot on a state of the class with the far morphism to `X` is a boundary.
 * `KLRW.KLRWObject.IsMinuscule.exists_sub_mem_span_violatedIdem`: the far morphisms, one for each
@@ -76,6 +80,9 @@ the left of `p` is one of the following; let `k` be the crossing of the two stra
 * A black strand with a distinct label that is not adjacent. Then `k` is far, and the dot slides
   through it to the position on the left, in another state of the class.
 * A black strand with the same label. This does not occur in a minuscule state.
+
+In each case the right strand of the exit is black. So the argument works for every right ideal
+that contains the morphisms of these exits, and it is stated in this form.
 -/
 
 @[expose] public section
@@ -172,14 +179,23 @@ namespace KLRWObject
 
 variable {θ} {g} {Y : KLRWObject P} {k : Fin (P.numStrands - 1)} {i j : V}
 
+/-- The bigon at a crossing of a state of the class that is not far lies in every right ideal `N`
+that contains the morphism of this exit. -/
+lemma IsFarReachable.farMorph_mul_bigon_mem_of_exit_mem {N : Submodule S (KLRWAlg θ P)}
+    (hN : ∀ a ∈ N, ∀ z, a * z ∈ N) (h : X.IsFarReachable Y) (hk : ¬ Y.IsFarCross k)
+    (hred : ¬ Y.BothRed k) (he : (⟨Y, k, h, hk, hred⟩ : X.Exit).morph θ ∈ N) :
+    farMorph θ X Y * wordMorph θ Y [.cross k, .cross k] ∈ N := by
+  rw [wordMorph_cons, ← mul_assoc]
+  exact hN _ he _
+
 /-- The bigon at a crossing of a state of the class that is not far is a boundary. -/
 lemma IsFarReachable.farMorph_mul_bigon_mem_boundarySpan
     (hg : ∀ e : X.Exit, ∃ c z, e.morph θ = (g c).morph θ * z) (h : X.IsFarReachable Y)
     (hk : ¬ Y.IsFarCross k) (hred : ¬ Y.BothRed k) :
     farMorph θ X Y * wordMorph θ Y [.cross k, .cross k] ∈
-      boundarySpan (exitComplex θ g) none := by
-  rw [wordMorph_cons, ← mul_assoc]
-  exact mul_mem_boundarySpan (Exit.morph_mem_boundarySpan hg ⟨Y, k, h, hk, hred⟩) _
+      boundarySpan (exitComplex θ g) none :=
+  h.farMorph_mul_bigon_mem_of_exit_mem (fun _ => mul_mem_boundarySpan) hk hred
+    (Exit.morph_mem_boundarySpan hg _)
 
 /-- A dot slides through a far crossing: the dot on the right strand is the far crossing, a dot on
 the left strand, and the far crossing back. -/
@@ -205,6 +221,82 @@ lemma IsFarReachable.farMorph_mul_dot_eq (h : X.IsFarReachable Y) (hk : Y.IsFarC
   rw [hk.wordMorph_dot_adjRight, ← farMorph_mul_wordMorph_cross θ h hk]
   simp only [mul_assoc]
 
+section RightIdeal
+
+variable {N : Submodule S (KLRWAlg θ P)} (hN : ∀ a ∈ N, ∀ z, a * z ∈ N)
+variable (hexit : ∀ e : X.Exit, (e.state.strandSeq (adjRight e.crossing)).color = .black →
+  e.morph θ ∈ N)
+
+include hN hexit
+
+/-- Let the right ideal `N` contain the morphisms of the exits with a black right strand. The dot to
+the right of a crossing of black strands with adjacent labels lies in `N` if the dot on the left
+does. -/
+lemma IsFarReachable.farMorph_mul_dot_mem_of_adj_of_exit_mem (ht : ∀ d, IsUnit (θ.t d))
+    (h : X.IsFarReachable Y) (hij : Y.AtCross k (.black i) (.black j)) (hadj : Γ.Adj i j)
+    (hL : farMorph θ X Y * wordMorph θ Y [.dot (adjLeft k)] ∈ N) :
+    farMorph θ X Y * wordMorph θ Y [.dot (adjRight k)] ∈ N := by
+  have hk : ¬ Y.IsFarCross k := by
+    rintro ⟨i', j', h', -, hadj'⟩
+    cases hij.1.symm.trans h'.1
+    cases hij.2.symm.trans h'.2
+    exact hadj' hadj
+  have hb := h.farMorph_mul_bigon_mem_of_exit_mem hN hk (by simp [BothRed, hij.1])
+    (hexit _ (by rw [hij.2]; rfl))
+  rw [wordMorph_bigon_adjacent θ hadj hij, mul_add, mul_smul_comm, mul_smul_comm,
+    Submodule.add_mem_iff_right _ (Submodule.smul_mem _ _ hL)] at hb
+  exact (Submodule.smul_mem_iff_of_isUnit _ (ht _)).1 hb
+
+/-- Let the right ideal `N` contain the morphisms of the exits with a black right strand. The dot to
+the right of a red strand lies in `N` if the pairing of the red strand with the label of the dotted
+strand is `1`. -/
+lemma IsFarReachable.farMorph_mul_dot_mem_of_red_of_exit_mem (hu : ∀ i, IsUnit (θ.u i))
+    (h : X.IsFarReachable Y) {m : Fin numRed} (hm : Y.AtCross k (.red m) (.black j))
+    (h1 : P.redStrands m j = 1) :
+    farMorph θ X Y * wordMorph θ Y [.dot (adjRight k)] ∈ N := by
+  have hk : ¬ Y.IsFarCross k := fun ⟨_, _, h', _⟩ => by cases hm.1.symm.trans h'.1
+  have hb := h.farMorph_mul_bigon_mem_of_exit_mem hN hk (by simp [BothRed, hm.2])
+    (hexit _ (by rw [hm.2]; rfl))
+  rw [wordMorph_bigon_red_left θ hm, h1, pow_one, mul_smul_comm] at hb
+  exact (Submodule.smul_mem_iff_of_isUnit _ (hu j)).1 hb
+
+/-- **Dots lie in the right ideal of the exits with a black right strand.** Suppose that in every
+state of the far class of `X` the first strand is red, neighbouring black strands have distinct
+labels, and a black strand directly to the right of a red strand has pairing `1` with its label.
+Let `N` be a right ideal that contains the morphisms of the exits with a black right strand. Then
+the composite of a dot on a state of the class with the far morphism to `X` lies in `N`. -/
+theorem IsFarReachable.farMorph_mul_wordMorph_dot_mem_of_exit_mem
+    (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    (hfirst : ∀ W, X.IsFarReachable W → ∀ p : Fin P.numStrands, p.val = 0 →
+      (W.strandSeq p).color = .red)
+    (hsame : ∀ W, X.IsFarReachable W → ∀ k i, ¬ W.SameBlack k i)
+    (hone : ∀ W, X.IsFarReachable W → ∀ k m i, W.AtCross k (.red m) (.black i) →
+      P.redStrands m i = 1)
+    (h : X.IsFarReachable Y) (p : Fin P.numStrands) :
+    farMorph θ X Y * wordMorph θ Y [.dot p] ∈ N := by
+  obtain ⟨n, hn⟩ : ∃ n, p.val = n := ⟨_, rfl⟩
+  induction n generalizing Y p with
+  | zero =>
+    rw [wordMorph_dot_on_red θ (hfirst Y h p hn), mul_zero]
+    exact zero_mem _
+  | succ n ih =>
+    obtain ⟨k, rfl⟩ : ∃ k, p = adjRight k := ⟨⟨n, by omega⟩, Fin.ext hn⟩
+    have hL : (adjLeft k).val = n := Nat.succ.inj hn
+    rcases hj : Y.strandSeq (adjRight k) with j | m
+    · rcases hi : Y.strandSeq (adjLeft k) with i | m
+      · by_cases hadj : Γ.Adj i j
+        · exact h.farMorph_mul_dot_mem_of_adj_of_exit_mem hN hexit ht ⟨hi, hj⟩ hadj (ih h _ hL)
+        have hne : i ≠ j := fun e => hsame Y h k j ⟨e ▸ hi, hj⟩
+        have hk : Y.IsFarCross k := ⟨i, j, ⟨hi, hj⟩, hne, hadj⟩
+        rw [h.farMorph_mul_dot_eq hk]
+        exact hN _ (ih (h.afterCross hk) _ hL) _
+      · exact h.farMorph_mul_dot_mem_of_red_of_exit_mem hN hexit hu ⟨hi, hj⟩
+          (hone Y h k m j ⟨hi, hj⟩)
+    · rw [wordMorph_dot_on_red θ (by rw [hj]; rfl), mul_zero]
+      exact zero_mem _
+
+end RightIdeal
+
 /-- The dot to the right of a crossing of black strands with adjacent labels is a boundary if the
 dot on the left is one. -/
 lemma IsFarReachable.farMorph_mul_dot_mem_of_adj
@@ -213,16 +305,9 @@ lemma IsFarReachable.farMorph_mul_dot_mem_of_adj
     (hL : farMorph θ X Y * wordMorph θ Y [.dot (adjLeft k)] ∈
       boundarySpan (exitComplex θ g) none) :
     farMorph θ X Y * wordMorph θ Y [.dot (adjRight k)] ∈
-      boundarySpan (exitComplex θ g) none := by
-  have hk : ¬ Y.IsFarCross k := by
-    rintro ⟨i', j', h', -, hadj'⟩
-    cases hij.1.symm.trans h'.1
-    cases hij.2.symm.trans h'.2
-    exact hadj' hadj
-  have hb := h.farMorph_mul_bigon_mem_boundarySpan hg hk (by simp [BothRed, hij.1])
-  rw [wordMorph_bigon_adjacent θ hadj hij, mul_add, mul_smul_comm, mul_smul_comm,
-    Submodule.add_mem_iff_right _ (Submodule.smul_mem _ _ hL)] at hb
-  exact (Submodule.smul_mem_iff_of_isUnit _ (ht _)).1 hb
+      boundarySpan (exitComplex θ g) none :=
+  h.farMorph_mul_dot_mem_of_adj_of_exit_mem (fun _ => mul_mem_boundarySpan)
+    (fun e _ => Exit.morph_mem_boundarySpan hg e) ht hij hadj hL
 
 /-- The dot to the right of a red strand is a boundary if the pairing of the red strand with the
 label of the dotted strand is `1`. -/
@@ -231,11 +316,9 @@ lemma IsFarReachable.farMorph_mul_dot_mem_of_red
     (h : X.IsFarReachable Y) {m : Fin numRed} (hm : Y.AtCross k (.red m) (.black j))
     (h1 : P.redStrands m j = 1) :
     farMorph θ X Y * wordMorph θ Y [.dot (adjRight k)] ∈
-      boundarySpan (exitComplex θ g) none := by
-  have hk : ¬ Y.IsFarCross k := fun ⟨_, _, h', _⟩ => by cases hm.1.symm.trans h'.1
-  have hb := h.farMorph_mul_bigon_mem_boundarySpan hg hk (by simp [BothRed, hm.2])
-  rw [wordMorph_bigon_red_left θ hm, h1, pow_one, mul_smul_comm] at hb
-  exact (Submodule.smul_mem_iff_of_isUnit _ (hu j)).1 hb
+      boundarySpan (exitComplex θ g) none :=
+  h.farMorph_mul_dot_mem_of_red_of_exit_mem (fun _ => mul_mem_boundarySpan)
+    (fun e _ => Exit.morph_mem_boundarySpan hg e) hu hm h1
 
 namespace IsMinuscule
 
@@ -260,27 +343,12 @@ theorem farMorph_mul_wordMorph_dot_mem_boundarySpan (hX : X.IsMinuscule)
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (hg : ∀ e : X.Exit, ∃ c z, e.morph θ = (g c).morph θ * z) (h : X.IsFarReachable Y)
     (p : Fin P.numStrands) :
-    farMorph θ X Y * wordMorph θ Y [.dot p] ∈ boundarySpan (exitComplex θ g) none := by
-  obtain ⟨n, hn⟩ : ∃ n, p.val = n := ⟨_, rfl⟩
-  induction n generalizing Y p with
-  | zero =>
-    rw [wordMorph_dot_on_red θ ((h.isMinuscule hX).color_eq_red_of_val_eq_zero p hn), mul_zero]
-    exact zero_mem _
-  | succ n ih =>
-    obtain ⟨k, rfl⟩ : ∃ k, p = adjRight k := ⟨⟨n, by omega⟩, Fin.ext hn⟩
-    have hL : (adjLeft k).val = n := Nat.succ.inj hn
-    rcases hj : Y.strandSeq (adjRight k) with j | m
-    · rcases hi : Y.strandSeq (adjLeft k) with i | m
-      · by_cases hadj : Γ.Adj i j
-        · exact h.farMorph_mul_dot_mem_of_adj hg ht ⟨hi, hj⟩ hadj (ih h _ hL)
-        have hne : i ≠ j := fun e => (h.isMinuscule hX).not_sameBlack k j ⟨e ▸ hi, hj⟩
-        have hk : Y.IsFarCross k := ⟨i, j, ⟨hi, hj⟩, hne, hadj⟩
-        rw [h.farMorph_mul_dot_eq hk]
-        exact mul_mem_boundarySpan (ih (h.afterCross hk) _ hL) _
-      · exact h.farMorph_mul_dot_mem_of_red hg hu ⟨hi, hj⟩
-          ((h.isMinuscule hX).redStrands_eq_one ⟨hi, hj⟩)
-    · rw [wordMorph_dot_on_red θ (by rw [hj]; rfl), mul_zero]
-      exact zero_mem _
+    farMorph θ X Y * wordMorph θ Y [.dot p] ∈ boundarySpan (exitComplex θ g) none :=
+  h.farMorph_mul_wordMorph_dot_mem_of_exit_mem (fun _ => mul_mem_boundarySpan)
+    (fun e _ => Exit.morph_mem_boundarySpan hg e) ht hu
+    (fun _ hW => (hW.isMinuscule hX).color_eq_red_of_val_eq_zero)
+    (fun _ hW => (hW.isMinuscule hX).not_sameBlack)
+    (fun _ hW _ _ _ => (hW.isMinuscule hX).redStrands_eq_one) p
 
 end IsMinuscule
 

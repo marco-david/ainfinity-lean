@@ -24,6 +24,10 @@ for the filtration by the number of crossings.
   crossed, then `ψ_k ψ_v e_X` is a combination of words with at most `c` crossings.
 * `KLRW.exists_isNormalWord_sub_mem_lowerSpan`: a reduced word `w` is, up to words with fewer
   crossings, the normal word with the same permutation.
+* `KLRW.exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem`,
+  `KLRW.exists_isNormalWord_sub_mem_lowerSpan_of_mem`: the same statements relative to a set `K`
+  of crossings that contains the letters of the word; then all the words that occur only cross at
+  positions in `K`.
 
 ## Proof
 
@@ -66,6 +70,81 @@ lemma wordMorph_cross_cycleWord_append_sub_mem_of_gt {m j : ℕ}
   simpa using add_mem (wordMorph_cross_cycleWord_sub_mem_lowerSpan (θ := θ) (X := X) hk hjk hkm
     fun l _ => Set.mem_univ l) h
 
+/-- **A cycle word on top of a congruence.** Let `ψ_k` pass the cycle word `cycleWord j m`,
+becoming `ψ_l`, both for permutations and, up to words with fewer crossings, for diagrams. If
+`ψ_l` on top of the normal word `v` on the first `m` strands is congruent to a normal word, then
+so is `ψ_k` on top of the normal word `cycleWord j m ++ v` on the first `m + 1` strands. -/
+lemma exists_isNormalWord_cross_cycleWord_append_sub_mem {K : Set (Fin (P.numStrands - 1))}
+    {m j : ℕ} (hj : j ≤ m) (hm : m < P.numStrands) {v : List (Fin (P.numStrands - 1))}
+    (hK : ∀ i ∈ (cycleWord j m : List (Fin (P.numStrands - 1))), i ∈ K)
+    {k l : Fin (P.numStrands - 1)}
+    (hkl : adjSwap k * wordPerm (cycleWord j m) = wordPerm (cycleWord j m) * adjSwap l)
+    (hpass : wordMorph θ X ((k :: (cycleWord j m ++ v)).map .cross) -
+      wordMorph θ X ((cycleWord j m ++ l :: v).map .cross) ∈
+        lowerSpan θ X K ((cycleWord j m ++ v).length + 1))
+    (h : ∃ w, IsNormalWord m w ∧ w.length = v.length + 1 ∧ wordPerm w = adjSwap l * wordPerm v ∧
+      (∀ i ∈ w, i ∈ K) ∧ wordMorph θ X ((l :: v).map .cross) - wordMorph θ X (w.map .cross) ∈
+        lowerSpan θ X K (v.length + 1)) :
+    ∃ w, IsNormalWord (m + 1) w ∧ w.length = (cycleWord j m ++ v).length + 1 ∧
+      wordPerm w = adjSwap k * wordPerm (cycleWord j m ++ v) ∧ (∀ i ∈ w, i ∈ K) ∧
+      wordMorph θ X ((k :: (cycleWord j m ++ v)).map .cross) - wordMorph θ X (w.map .cross) ∈
+        lowerSpan θ X K ((cycleWord j m ++ v).length + 1) := by
+  obtain ⟨w, hw, hlen, hperm, hwK, hsub⟩ := h
+  refine ⟨_, .succ j hj hm hw, by simp [hlen, Nat.add_assoc], ?_, fun i hi =>
+    (List.mem_append.mp hi).elim (hK i) (hwK i), ?_⟩
+  · rw [wordPerm_append, wordPerm_append, hperm, ← mul_assoc, ← mul_assoc, hkl]
+  · have h := wordMorph_append_sub_mem_lowerSpan ((cycleWord j m).map .cross)
+      ((crossingsIn_map_cross _).2 hK) hsub
+    rw [← List.map_append, ← List.map_append, crossCount_map_cross, ← Nat.add_assoc,
+      ← List.length_append] at h
+    simpa using add_mem hpass h
+
+/-- **A crossing on top of a normal word, when the two strands have not crossed yet, relative to
+a set of crossings.** If `w` is a normal word on the first `m` strands, `k + 1 < m`, and the
+strands at the positions `k` and `k + 1` on top of `w` have not crossed in `w`, then
+`ψ_k ψ_w e_X` is the normal word `w'` of the permutation `s_k ∘ wordPerm w`, with coefficient `1`,
+up to words with at most as many crossings as `w`. If `k` and the letters of `w` are in `K`, then
+so are the letters of `w'` and of the words with fewer crossings. -/
+theorem exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem {K : Set (Fin (P.numStrands - 1))}
+    {m : ℕ} {w : List (Fin (P.numStrands - 1))} (hw : IsNormalWord m w) (hwK : ∀ l ∈ w, l ∈ K)
+    (k : Fin (P.numStrands - 1)) (hkK : k ∈ K) (hk : k.val + 1 < m)
+    (hasc : IsLeftAscent (wordPerm w) k) :
+    ∃ w', IsNormalWord m w' ∧ w'.length = w.length + 1 ∧ wordPerm w' = adjSwap k * wordPerm w ∧
+      (∀ l ∈ w', l ∈ K) ∧ wordMorph θ X ((k :: w).map .cross) - wordMorph θ X (w'.map .cross) ∈
+        lowerSpan θ X K (w.length + 1) := by
+  induction hw generalizing k with
+  | zero => omega
+  | @succ m v j hj hm hv ih =>
+    obtain ⟨hcK, hvK⟩ := List.forall_mem_append.mp hwK
+    rw [wordPerm_append, wordPerm_cycleWord] at hasc
+    rcases lt_or_ge (k.val + 1) j with hkj | hkj
+    · refine exists_isNormalWord_cross_cycleWord_append_sub_mem hj hm hcK
+        (by rw [wordPerm_cycleWord, adjSwap_mul_cyclePerm_of_lt hkj]) ?_
+        (ih hvK k hkK (by omega) ((isLeftAscent_cyclePerm_mul_iff_of_lt hkj).mp hasc))
+      rw [wordMorph_cross_cycleWord_append_eq hkj, List.map_append, sub_self]
+      exact zero_mem _
+    rcases hkj.eq_or_lt with hkj | hkj
+    · have hcyc : k :: cycleWord j m = cycleWord k.val m := by
+        rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
+      refine ⟨_, .succ k.val (by omega) hm hv, ?_, ?_, ?_, ?_⟩ <;>
+        rw [← hcyc, List.cons_append]
+      · simp
+      · rw [wordPerm_cons]
+      · exact List.forall_mem_cons.mpr ⟨hkK, hwK⟩
+      · rw [sub_self]
+        exact zero_mem _
+    rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj
+    · subst hkj
+      exact absurd hasc (not_isLeftAscent_cyclePerm_mul_self
+        (fun _ hp => hv.wordPerm_apply_of_le hp) hm (by omega))
+    obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val + 1 = k.val :=
+      ⟨⟨k.val - 1, by omega⟩, by dsimp only; omega⟩
+    exact exists_isNormalWord_cross_cycleWord_append_sub_mem hj hm hcK
+      (by rw [wordPerm_cycleWord, adjSwap_mul_cyclePerm_of_gt hk' (by omega) (by omega)])
+      (wordMorph_cross_cycleWord_sub_mem_lowerSpan hk' (by omega) (by omega) hwK)
+      (ih hvK k' (hcK k' (mem_cycleWord.mpr (by omega))) (by omega)
+        ((isLeftAscent_cyclePerm_mul_iff_of_gt hm hk' (by omega) (by omega)).mp hasc))
+
 /-- **A crossing on top of a normal word, when the two strands have not crossed yet.** If `w` is
 a normal word on the first `m` strands, `k + 1 < m`, and the strands at the positions `k` and
 `k + 1` on top of `w` have not crossed in `w`, then `ψ_k ψ_w e_X` is the normal word `w'` of the
@@ -77,41 +156,9 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan {m : ℕ} {w : List (Fin (P.
     ∃ w', IsNormalWord m w' ∧ w'.length = w.length + 1 ∧ wordPerm w' = adjSwap k * wordPerm w ∧
       wordMorph θ X ((k :: w).map .cross) - wordMorph θ X (w'.map .cross) ∈
         lowerSpan θ X .univ (w.length + 1) := by
-  induction hw generalizing k with
-  | zero => omega
-  | @succ m v j hj hm hv ih =>
-    rw [wordPerm_append, wordPerm_cycleWord] at hasc ⊢
-    rcases lt_or_ge (k.val + 1) j with hkj | hkj
-    · obtain ⟨w', hw', hlen, hperm, hsub⟩ :=
-        ih k (by omega) ((isLeftAscent_cyclePerm_mul_iff_of_lt hkj).mp hasc)
-      refine ⟨_, .succ j hj hm hw', by simp [hlen, Nat.add_assoc], ?_, ?_⟩
-      · rw [wordPerm_append, wordPerm_cycleWord, hperm, ← mul_assoc, ← mul_assoc,
-          adjSwap_mul_cyclePerm_of_lt hkj]
-      · rw [wordMorph_cross_cycleWord_append_eq hkj, List.map_append]
-        simpa [Nat.add_assoc] using wordMorph_append_sub_mem_lowerSpan
-          ((cycleWord j m).map .cross) (crossingsIn_univ _) hsub
-    rcases hkj.eq_or_lt with hkj | hkj
-    · have hcyc : k :: cycleWord j m = cycleWord k.val m := by
-        rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
-      refine ⟨_, .succ k.val (by omega) hm hv, ?_, ?_, ?_⟩
-      · simp [← hcyc]
-      · rw [wordPerm_append, ← hcyc, wordPerm_cons, wordPerm_cycleWord, mul_assoc]
-      · rw [← List.cons_append, hcyc, sub_self]
-        exact zero_mem _
-    rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj
-    · subst hkj
-      exact absurd hasc (not_isLeftAscent_cyclePerm_mul_self
-        (fun _ hp => hv.wordPerm_apply_of_le hp) hm (by omega))
-    obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val + 1 = k.val :=
-      ⟨⟨k.val - 1, by omega⟩, by dsimp only; omega⟩
-    obtain ⟨w', hw', hlen, hperm, hsub⟩ := ih k' (by omega)
-      ((isLeftAscent_cyclePerm_mul_iff_of_gt hm hk' (by omega) (by omega)).mp hasc)
-    refine ⟨_, .succ j hj hm hw', by simp [hlen, Nat.add_assoc], ?_, ?_⟩
-    · rw [wordPerm_append, wordPerm_cycleWord, hperm, ← mul_assoc, ← mul_assoc,
-        adjSwap_mul_cyclePerm_of_gt hk' (by omega) (by omega)]
-    · refine wordMorph_cross_cycleWord_append_sub_mem_of_gt hk' (by omega) (by omega) ?_
-      simpa [Nat.add_assoc] using wordMorph_append_sub_mem_lowerSpan
-        ((cycleWord j m).map .cross) (crossingsIn_univ _) hsub
+  obtain ⟨w', hw', hlen, hperm, -, hsub⟩ := exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem
+    (θ := θ) (X := X) hw (fun l _ => Set.mem_univ l) k (Set.mem_univ k) hk hasc
+  exact ⟨w', hw', hlen, hperm, hsub⟩
 
 /-- **A crossing on top of a normal word, when the two strands have crossed already.** If `w` is
 a normal word on the first `m` strands, `k + 1 < m`, and the strands at the positions `k` and
@@ -146,6 +193,29 @@ theorem wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent {m : ℕ}
 
 /-! ## Reduced words -/
 
+/-- **A reduced word is its normal word, up to words with fewer crossings, relative to a set of
+crossings.** For a reduced word `w` with letters in `K`, there is a normal word `v` with letters
+in `K`, with the same permutation and the same number of crossings, such that `ψ_w e_X - ψ_v e_X`
+is a combination of words with fewer crossings that only cross at positions in `K`. -/
+theorem exists_isNormalWord_sub_mem_lowerSpan_of_mem {K : Set (Fin (P.numStrands - 1))}
+    {w : List (Fin (P.numStrands - 1))} (hw : IsReducedWord w) (hwK : ∀ l ∈ w, l ∈ K) :
+    ∃ v, IsNormalWord P.numStrands v ∧ v.length = w.length ∧ wordPerm v = wordPerm w ∧
+      (∀ l ∈ v, l ∈ K) ∧ wordMorph θ X (w.map .cross) - wordMorph θ X (v.map .cross) ∈
+        lowerSpan θ X K w.length := by
+  induction w with
+  | nil => exact ⟨[], .nil le_rfl, rfl, rfl, hwK, by simp⟩
+  | cons k w ih =>
+    obtain ⟨hkK, hwK⟩ := List.forall_mem_cons.mp hwK
+    obtain ⟨v, hv, hlen, hperm, hvK, hsub⟩ := ih hw.1 hwK
+    obtain ⟨v', hv', hlen', hperm', hvK', hsub'⟩ :=
+      exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem (θ := θ) (X := X) hv hvK k hkK
+        (by omega) (hperm ▸ hw.2)
+    refine ⟨v', hv', by simp [hlen', hlen], by rw [hperm', hperm, wordPerm_cons], hvK', ?_⟩
+    have h := wordMorph_append_sub_mem_lowerSpan [.cross k] (by simpa using hkK) hsub
+    rw [hlen] at hsub'
+    simp only [crossCount_cons_cross, crossCount_nil, zero_add, Nat.add_comm 1] at h
+    simpa using add_mem h hsub'
+
 /-- **A reduced word is its normal word, up to words with fewer crossings.** For a reduced word
 `w`, there is a normal word `v` with the same permutation and the same number of crossings such
 that `ψ_w e_X - ψ_v e_X` is a combination of words with fewer crossings. -/
@@ -154,16 +224,8 @@ theorem exists_isNormalWord_sub_mem_lowerSpan {w : List (Fin (P.numStrands - 1))
     ∃ v, IsNormalWord P.numStrands v ∧ v.length = w.length ∧ wordPerm v = wordPerm w ∧
       wordMorph θ X (w.map .cross) - wordMorph θ X (v.map .cross) ∈
         lowerSpan θ X .univ w.length := by
-  induction w with
-  | nil => exact ⟨[], .nil le_rfl, rfl, rfl, by simp⟩
-  | cons k w ih =>
-    obtain ⟨v, hv, hlen, hperm, hsub⟩ := ih hw.1
-    obtain ⟨v', hv', hlen', hperm', hsub'⟩ := exists_isNormalWord_cross_sub_mem_lowerSpan
-      (θ := θ) (X := X) hv k (by omega) (hperm ▸ hw.2)
-    refine ⟨v', hv', by simp [hlen', hlen], by rw [hperm', hperm, wordPerm_cons], ?_⟩
-    have h := wordMorph_append_sub_mem_lowerSpan [.cross k] (crossingsIn_univ _) hsub
-    rw [hlen] at hsub'
-    simp only [crossCount_cons_cross, crossCount_nil, zero_add, Nat.add_comm 1] at h
-    simpa using add_mem h hsub'
+  obtain ⟨v, hv, hlen, hperm, -, hsub⟩ := exists_isNormalWord_sub_mem_lowerSpan_of_mem
+    (θ := θ) (X := X) hw fun l _ => Set.mem_univ l
+  exact ⟨v, hv, hlen, hperm, hsub⟩
 
 end KLRW

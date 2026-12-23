@@ -23,6 +23,7 @@ independence half of the basis theorem to the universal KLRW algebra.
   sends each generator `g` to `1 ⊗ₜ g`, where `A = KLRWAlg θ P`.
 * `KLRWAlg.toTensor θ`: the induced homomorphism from `KLRWAlg (θ.map (algebraMap T S)) P` to
   `S ⊗[T] A`. It sends a word `w` to `1 ⊗ₜ w`.
+* `homProj θ X Y`: the projection `x ↦ e_Y x e_X` onto the morphisms from `X` to `Y`.
 * `normalCoord h`: given the linear independence `h` of the normal diagrams over `T`, the
   `T`-linear map sending `a` to the coordinates of `e_Y a e_X` in the normal diagrams.
 
@@ -31,6 +32,8 @@ independence half of the basis theorem to the universal KLRW algebra.
 * `linearIndependent_normalMorph_map`: linear independence of the normal diagrams is preserved
   by specialization of the coefficients.
 * `exists_map_univParams`: every choice of parameters is a specialization of `univParams ℤ Γ`.
+* `exists_linearMap_wordMorph_map`: a linear functional on the KLRW algebra specializes along a
+  homomorphism of the rings of coefficients, with the same values on words.
 
 ## Implementation notes
 
@@ -185,6 +188,16 @@ section Coordinates
 variable {T : Type*} [CommRing T] {θ : KLRWParams T Γ} {X Y : KLRWObject P}
 
 variable (θ X Y) in
+/-- The projection `x ↦ e_Y * x * e_X` of the KLRW algebra onto the morphisms from `X` to `Y`. -/
+def homProj : KLRWAlg θ P →ₗ[T] klrwHom θ X Y :=
+  (LinearMap.mulLeft T (idemMorph θ Y) ∘ₗ LinearMap.mulRight T (idemMorph θ X)).rangeRestrict
+
+/-- The projection onto the morphisms from `X` to `Y` fixes them. -/
+lemma homProj_of_mem {y : KLRWAlg θ P} (hy : y ∈ klrwHom θ X Y) :
+    homProj θ X Y y = ⟨y, hy⟩ :=
+  Subtype.ext ((mul_assoc _ _ _).symm.trans ((mem_klrwHom_iff y).1 hy))
+
+variable (θ X Y) in
 /-- The `T`-linear projection `a ↦ e_Y a e_X` onto the span of the normal diagrams. -/
 def projNormalSpan : KLRWAlg θ P →ₗ[T]
     Submodule.span T (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) :=
@@ -253,5 +266,21 @@ theorem linearIndependent_normalMorph_map {T S : Type*} [CommRing T] [CommRing S
     LinearIndependent S (fun i : normalIndexSet X Y => normalMorph (θ.map f) X i.1.1 i.1.2) :=
   letI := f.toAlgebra
   linearIndependent_normalMorph_algebraMap h
+
+/-- **Specialization of a functional.** For a homomorphism `f` of the rings of coefficients, a
+linear functional `φ` on the KLRW algebra with parameters `θ` gives a linear functional on the KLRW
+algebra with parameters `θ.map f` whose value on every word is the image under `f` of the value of
+`φ` on the same word. -/
+theorem exists_linearMap_wordMorph_map {T S : Type*} [CommRing T] [CommRing S] (f : T →+* S)
+    {θ : KLRWParams T Γ} (φ : KLRWAlg θ P →ₗ[T] T) :
+    ∃ ψ : KLRWAlg (θ.map f) P →ₗ[S] S, ∀ (M : KLRWObject P) (ops : List (StrandGenOp P)),
+      ψ (wordMorph (θ.map f) M ops) = f (φ (wordMorph θ M ops)) := by
+  let := f.toAlgebra
+  refine ⟨(AlgebraTensorModule.rid T S S).toLinearMap ∘ₗ φ.baseChange S ∘ₗ
+    (KLRWAlg.toTensor θ).toLinearMap, fun M ops => ?_⟩
+  have h := KLRWAlg.toTensor_wordMorph (S := S) θ M ops
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+  refine (congrArg _ (congrArg _ h)).trans ?_
+  simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
 
 end KLRW

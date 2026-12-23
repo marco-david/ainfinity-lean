@@ -336,16 +336,6 @@ section Table
 
 variable (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed} {n : ℕ} (X : Fin n → KLRWObject P)
 
-/-- The projection `x ↦ e_Y * x * e_X` of the KLRW algebra onto the morphisms from `X` to `Y`. -/
-def homProj (X Y : KLRWObject P) : KLRWAlg θ P →ₗ[S] klrwHom θ X Y :=
-  (LinearMap.mulLeft S (idemMorph θ Y) ∘ₗ LinearMap.mulRight S (idemMorph θ X)).rangeRestrict
-
-variable {θ} in
-/-- The projection onto the morphisms from `X` to `Y` fixes them. -/
-lemma homProj_of_mem {X Y : KLRWObject P} {y : KLRWAlg θ P} (hy : y ∈ klrwHom θ X Y) :
-    homProj θ X Y y = ⟨y, hy⟩ :=
-  Subtype.ext ((mul_assoc _ _ _).symm.trans ((mem_klrwHom_iff y).1 hy))
-
 /-- The linear map of matrices over the KLRW algebra with the table `tbl`, for summands with the
 objects `X a`. It sends the matrix with the only non-zero entry `normalFormBasis θ (X a) (X b) i`,
 from `a` to `b`, to the value of the table on the word of `i`. -/

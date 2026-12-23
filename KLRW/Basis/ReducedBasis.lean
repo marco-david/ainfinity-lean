@@ -32,6 +32,10 @@ $y^a ψ_w e_X$ still form a basis of the morphisms from `X` to `Y`.
   of the normal diagrams with fewer than `c` crossings.
 * `KLRW.normalMorph_sub_mem_span_image`: replacing the normal word of a basis element by a
   reduced word with the same permutation changes it by normal diagrams with fewer crossings.
+* `KLRW.lowerSpan_le_span_normalMorph_of_mem`, `KLRW.normalMorph_sub_mem_lowerSpan`: the same
+  statements relative to a set `K` of crossings.
+* `KLRW.idemMorph_mul_mem_of_forall_exists_isReducedWord`: spanning by any choice of reduced
+  words, relative to a set `K` of crossings.
 * `KLRW.reducedBasis_apply`: the elements of `reducedBasis` are the diagrams
   $y^a ψ_{w (a, v)} e_X$.
 * `KLRW.isCrossable_of_isReducedWord`: a reduced word with the permutation of the word of a
@@ -58,18 +62,45 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ n
 
 /-! ## Words with fewer crossings -/
 
+/-- **The filtered spanning theorem, relative to a set of crossings.** The words started at `X`
+with fewer than `c` crossings, all at positions in `K`, are combinations of the elements
+`normalMorph θ X a v` $= y^a ψ_v e_X$ with `v` a normal word with fewer than `c` crossings and
+with letters in `K`. -/
+theorem lowerSpan_le_span_normalMorph_of_mem (X : KLRWObject P) (K : Set (Fin (P.numStrands - 1)))
+    (c : ℕ) :
+    lowerSpan θ X K c ≤ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
+      (v : List (Fin (P.numStrands - 1))), IsNormalWord P.numStrands v ∧ (∀ k ∈ v, k ∈ K) ∧
+        v.length < c ∧ x = normalMorph θ X a v} := by
+  refine wordSpan_le_iff.mpr fun ops hops => ?_
+  obtain ⟨hc, hK⟩ : crossCount ops < c ∧ CrossingsIn K ops := hops
+  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega) hK)
+  rintro _ ⟨ds, v, hv, hvK, hlen, rfl⟩
+  exact Submodule.subset_span
+    ⟨_, v, hv, hvK, by omega, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
+
 /-- **The filtered spanning theorem.** The words started at `X` with fewer than `c` crossings are
 combinations of the elements `normalMorph θ X a v` $= y^a ψ_v e_X$ with `v` a normal word with
 fewer than `c` crossings. -/
 theorem lowerSpan_le_span_normalMorph (X : KLRWObject P) (c : ℕ) :
     lowerSpan θ X .univ c ≤ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
       (v : List (Fin (P.numStrands - 1))), IsNormalWord P.numStrands v ∧ v.length < c ∧
-        x = normalMorph θ X a v} := by
-  refine wordSpan_le_iff.mpr fun ops hops => ?_
-  obtain ⟨hc, hK⟩ : crossCount ops < c ∧ CrossingsIn .univ ops := hops
-  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega) hK)
-  rintro _ ⟨ds, v, hv, -, hlen, rfl⟩
-  exact Submodule.subset_span ⟨_, v, hv, by omega, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
+        x = normalMorph θ X a v} :=
+  (lowerSpan_le_span_normalMorph_of_mem θ X .univ c).trans
+    (Submodule.span_mono (by rintro _ ⟨a, v, hv, -, hx⟩; exact ⟨a, v, hv, hx⟩))
+
+/-- `e_Y` times a combination of words started at `X` with fewer than `c` crossings, all at
+positions in `K`, is a combination of the basis elements of the morphisms from `X` to `Y` with
+fewer than `c` crossings, all at positions in `K`. -/
+lemma idemMorph_mul_mem_span_image_of_mem_lowerSpan_of_mem {X Y : KLRWObject P}
+    {K : Set (Fin (P.numStrands - 1))} {c : ℕ} {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X K c) :
+    idemMorph θ Y * x ∈ Submodule.span S
+      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ X i.1 i.2) ''
+        {i | i ∈ normalIndexSet X Y ∧ (∀ k ∈ i.2, k ∈ K) ∧ i.2.length < c}) := by
+  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
+    (Submodule.mem_map_of_mem (lowerSpan_le_span_normalMorph_of_mem θ X K c hx))
+  rintro _ ⟨a, v, hv, hvK, hlen, rfl⟩
+  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hvK, hlen⟩
 
 /-- `e_Y` times a combination of words started at `X` with fewer than `c` crossings is a
 combination of the basis elements of the morphisms from `X` to `Y` with fewer than `c`
@@ -79,10 +110,9 @@ lemma idemMorph_mul_mem_span_image_of_mem_lowerSpan {X Y : KLRWObject P} {c : �
     idemMorph θ Y * x ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X i.1 i.2) '' {i | i ∈ normalIndexSet X Y ∧ i.2.length < c}) := by
-  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
-    (Submodule.mem_map_of_mem (lowerSpan_le_span_normalMorph θ X c hx))
-  rintro _ ⟨a, v, hv, hlen, rfl⟩
-  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hlen⟩
+  refine Submodule.span_mono (Set.image_mono ?_)
+    (idemMorph_mul_mem_span_image_of_mem_lowerSpan_of_mem θ hx)
+  exact fun _ hi => ⟨hi.1, hi.2.2⟩
 
 /-! ## Replacing the normal words -/
 
@@ -111,6 +141,21 @@ lemma normalMorph_mem_klrwHom_of_wordPerm_eq {X Y : KLRWObject P}
   · rw [normalMorph, wordMorph_append_map_cross_eq_zero θ hc]
     exact zero_mem _
 
+/-- Replacing the normal word `v` of a basis element $y^a ψ_v e_X$ by a reduced word `w` with the
+same permutation and with letters in `K` changes it by a combination of words with fewer crossings
+than `v`, all at positions in `K`. -/
+lemma normalMorph_sub_mem_lowerSpan {X : KLRWObject P} {K : Set (Fin (P.numStrands - 1))}
+    (a : Fin P.numStrands → ℕ) {v w : List (Fin (P.numStrands - 1))}
+    (hv : IsNormalWord P.numStrands v) (hw : IsReducedWord w) (hwK : ∀ k ∈ w, k ∈ K)
+    (hperm : wordPerm w = wordPerm v) :
+    normalMorph θ X a w - normalMorph θ X a v ∈ lowerSpan θ X K v.length := by
+  obtain ⟨v', hv', hlen, hpv, -, hsub⟩ :=
+    exists_isNormalWord_sub_mem_lowerSpan_of_mem (θ := θ) (X := X) hw hwK
+  obtain rfl : v' = v := hv'.eq_of_wordPerm_eq hv (hpv.trans hperm)
+  have h := wordMorph_append_sub_mem_lowerSpan (dotsWord a)
+    (by rw [dotsWord_eq_map]; exact crossingsIn_map_dot _) hsub
+  rwa [dotsWord_eq_map, crossCount_map_dot, zero_add, ← dotsWord_eq_map, ← hlen] at h
+
 /-- **Unitriangularity.** Replacing the normal word `v` of a basis element $y^a ψ_v e_X$ from `X`
 to `Y` by a reduced word `w` with the same permutation changes it by a combination of basis
 elements from `X` to `Y` with fewer crossings than `v`. -/
@@ -120,15 +165,11 @@ theorem normalMorph_sub_mem_span_image {X Y : KLRWObject P}
     normalMorph θ X i.1 w - normalMorph θ X i.1 i.2 ∈ Submodule.span S
       ((fun j : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X j.1 j.2) '' {j | j ∈ normalIndexSet X Y ∧ j.2.length < i.2.length}) := by
-  obtain ⟨v, hv, hlen, hpv, hsub⟩ := exists_isNormalWord_sub_mem_lowerSpan (θ := θ) (X := X) hw
-  have hvi : v = i.2 := hv.eq_of_wordPerm_eq hi.1 (hpv.trans hperm)
-  rw [hvi] at hlen hsub
-  have h := wordMorph_append_sub_mem_lowerSpan (dotsWord i.1) (crossingsIn_univ _) hsub
-  rw [dotsWord_eq_map, crossCount_map_dot, zero_add, ← dotsWord_eq_map, ← hlen] at h
   have hmem := sub_mem (normalMorph_mem_klrwHom_of_wordPerm_eq hi hperm)
     (normalMorph_mem_klrwHom θ hi)
   rw [← idemMorph_mul_of_mem _ hmem]
-  exact idemMorph_mul_mem_span_image_of_mem_lowerSpan θ h
+  exact idemMorph_mul_mem_span_image_of_mem_lowerSpan θ
+    (normalMorph_sub_mem_lowerSpan θ i.1 hi.1 hw (fun k _ => Set.mem_univ k) hperm)
 
 /-- A morphism from `X` to `Y` that is a combination of basis elements with fewer than `c`
 crossings is in the span of the elements of `normalBasis` with fewer than `c` crossings. -/
@@ -149,6 +190,26 @@ lemma mem_span_normalBasis_image {X Y : KLRWObject P} {c : ℕ} {x : klrwHom θ 
   rw [← himg, ← Submodule.coe_subtype, Submodule.span_image, Submodule.mem_map] at hx
   obtain ⟨y, hy, hyx⟩ := hx
   rwa [Subtype.ext hyx] at hy
+
+/-- **Spanning by any choice of reduced words, relative to a set of crossings.** Let `T` be a
+submodule such that, for every basis element $y^a ψ_v e_X$ from `X` to `Y` with the letters of `v`
+in `K`, there is a reduced word `w` with letters in `K` and with the permutation of `v` such that
+$y^a ψ_w e_X$ is in `T`. Then `T` contains `e_Y` times every combination of words started at `X`
+that only cross at positions in `K`. -/
+theorem idemMorph_mul_mem_of_forall_exists_isReducedWord {X Y : KLRWObject P}
+    {K : Set (Fin (P.numStrands - 1))} {T : Submodule S (KLRWAlg θ P)}
+    (hT : ∀ i ∈ normalIndexSet X Y, (∀ k ∈ i.2, k ∈ K) → ∃ w, IsReducedWord w ∧
+      (∀ k ∈ w, k ∈ K) ∧ wordPerm w = wordPerm i.2 ∧ normalMorph θ X i.1 w ∈ T)
+    {c : ℕ} {x : KLRWAlg θ P} (hx : x ∈ lowerSpan θ X K c) : idemMorph θ Y * x ∈ T := by
+  induction c using Nat.strong_induction_on generalizing x with
+  | _ c ih =>
+  refine Submodule.span_le.mpr ?_ (idemMorph_mul_mem_span_image_of_mem_lowerSpan_of_mem θ hx)
+  rintro _ ⟨i, ⟨hi, hiK, hlen⟩, rfl⟩
+  obtain ⟨w, hw, hwK, hperm, hwT⟩ := hT i hi hiK
+  have hsub := ih _ hlen (normalMorph_sub_mem_lowerSpan θ i.1 hi.1 hw hwK hperm)
+  rw [idemMorph_mul_of_mem _ (sub_mem (normalMorph_mem_klrwHom_of_wordPerm_eq hi hperm)
+    (normalMorph_mem_klrwHom θ hi))] at hsub
+  exact (Submodule.sub_mem_iff_right T hwT).mp hsub
 
 /-! ## The basis -/
 

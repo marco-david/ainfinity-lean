@@ -207,6 +207,24 @@ lemma wordMorph_mem_span_conormalMorph {Y Z : KLRWObject P} {ops : List (StrandG
   rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩
   exact unop_flip_normalMorph_mem_span hi hK
 
+/-- The word of an index inside the blocks is inside the blocks. -/
+lemma isBlockWord_conormalIndexWord (hblk : Monotone blk) {X Y : KLRWObject P}
+    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ blockIndexSet blk X Y) :
+    IsBlockWord blk (conormalIndexWord i) := by
+  simpa [conormalIndexWord] using hi.1.1.blk_adjLeft_eq_blk_adjRight hblk hi.2
+
+omit [PartialOrder α] in
+/-- A word from `Y` to `X` inside the blocks is a combination of the words
+`KLRW.conormalIndexWord` of the indices inside the blocks. -/
+lemma wordMorph_mem_span_conormalIndexWord {X Y : KLRWObject P} {ops : List (StrandGenOp P)}
+    (h : IsBlockWord blk ops) (hX : strandGenSeqEnd Y ops = X) :
+    wordMorph θ Y ops ∈
+      Submodule.span S (wordMorph θ Y '' (conormalIndexWord '' blockIndexSet blk X Y)) := by
+  refine Submodule.span_mono ?_ (wordMorph_mem_span_conormalMorph h hX)
+  rintro _ ⟨ds, b, hb, rfl⟩
+  refine ⟨_, ⟨_, hb, rfl⟩, ?_⟩
+  rw [← coe_conormalBasis_eq_wordMorph ⟨_, hb.1⟩, coe_conormalBasis _ fun _ => rfl]
+
 variable (θ) in
 /-- **The diagrams inside the blocks are spanned by those in normal form**: the diagrams
 $ψ_{\bar b}\, y^{ds} e_Y$ with `b` the normal word of a permutation that preserves the blocks. -/

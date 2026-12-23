@@ -29,6 +29,8 @@ at the source `Y` from the right gives a basis element.
 ## Main statements
 
 * `KLRW.coe_conormalBasis`: the elements of the basis are the diagrams `conormalMorph`.
+* `KLRW.conormalIndexWord`, `KLRW.coe_conormalBasis_eq_wordMorph`: the word of the element of the
+  basis with a given index.
 * `KLRW.conormalMorph_mul_wordMorph_map_dot`: multiplying by dots at the source appends them.
 -/
 
@@ -106,6 +108,18 @@ lemma coe_conormalBasis {X Y : KLRWObject P} (i : normalIndexSet X Y)
     (conormalBasis θ Y X i : KLRWAlg θ P) = conormalMorph θ Y ds i.1.2 := by
   rw [conormalMorph_eq_unop_flip ds i.2.2.2.1, funext hds]
   simp [conormalBasis]
+
+/-- The crossing word and the dots of an index of the basis `KLRW.conormalBasis`, as one word:
+first the dots at the source, then the reversed crossings. -/
+def conormalIndexWord (i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))) :
+    List (StrandGenOp P) :=
+  (i.2.map .cross).reverse ++
+    ((List.finRange P.numStrands).flatMap fun p => List.replicate (i.1 p) p).map .dot
+
+/-- The elements of the reflected basis are the words `KLRW.conormalIndexWord`. -/
+lemma coe_conormalBasis_eq_wordMorph {X Y : KLRWObject P} (i : normalIndexSet X Y) :
+    (conormalBasis θ Y X i : KLRWAlg θ P) = wordMorph θ Y (conormalIndexWord i.1) :=
+  coe_conormalBasis i (count_flatMap_finRange_replicate i.1.1)
 
 /-- Base change along a homomorphism `f` of the rings of coefficients carries the reflected
 basis to the reflected basis: the basis does not depend on the coefficients. -/
