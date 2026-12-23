@@ -168,6 +168,7 @@ import KLRW.Standard.Basis
 import KLRW.Standard.BlockMinuscule
 import KLRW.Standard.BlockMove
 import KLRW.Standard.BlockWeight
+import KLRW.Standard.Cases
 import KLRW.Standard.Complex
 import KLRW.Standard.CutTypes
 import KLRW.Standard.CycleSlide
