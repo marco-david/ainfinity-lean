@@ -1820,6 +1820,24 @@ After your "Start projective step" and "You are allowed to base your work on Tau
 Nothing in this section is proved in Lean unless it says "in the build". The paper arguments
 are mine and not refereed.
 
+**Result (2026-12-23, later the same day): both steps are in the build.** For unit parameters
+`r`, `t`, `u`, over every commutative ring:
+
+* a standard module `Δ_Y` of a state whose blocks are minuscule words has projective dimension
+  at most the number of black strands
+  (`KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule`; any number of red
+  strands);
+* for two red strands and weight zero, the module `A e_X / A f A e_X` of such a state `X` has
+  projective dimension less than twice the number of strands
+  (`KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph`), with no
+  hypothesis left;
+* the cases: the cup state of `E₆ ω₁` (18 strands, bound 36) and of `E₇ ω₇` (29 strands, bound
+  58), `KLRW/FreeStrand/Cases.lean`.
+
+Full build, no `sorry`, the three standard axioms, no compiled evaluation. These are existence
+statements with a bound that is not sharp. They give no differential and not the minimal
+resolution.
+
 **The statement aimed at.** For `P` with two red strands and weight zero and unit parameters,
 each module `L_i = A e_Y / A f A e_Y` of §10.12 has finite projective dimension over `A`, with a
 bound: Mathlib's `CategoryTheory.HasProjectiveDimensionLT (ModuleCat.of A L_i) N`. So `L_i` has
@@ -1840,8 +1858,7 @@ finite product). Full build, no `sorry`, the three standard axioms. The bound is
 same argument gives `n + (number of strands) - 2` (the top cycle module is zero, and the last
 red strand is never the first strand; on paper, not in Lean), and the sharp count is the
 largest value of "degree + projective dimension of the term". The theorem has a hypothesis,
-the bound for the standard modules, that nothing in the build proves yet; so by itself it
-bounds nothing.
+the bound for the standard modules; step 2 proves it.
 
 **Step 2: a standard module has finite projective dimension.** This is the large part.
 Orientation as in Lean: a block is a red strand `R` and the black strands to its right, and a
@@ -1960,8 +1977,9 @@ and `m m″ = c z^d` modulo `J̄` (item 4 (b)).
 In every step `d` is 1 plus the number of strands of `a'` with the label `i`, and `c` is the
 product predicted by the recursion, for example `(-r₂² u₂ t₂₁ t₂₃) z²` for `R 2 1 3 | 2` in
 `sl₄`. No tested step has two strands with the label `i` in `a'`: the two steps of `sl₆ ω₃`
-that have them are the two that had not finished when this was written, and `D₅ ω₅` and
-`E₆ ω₁` were not run in this mode.
+that have them had not finished after 30 minutes, and I stopped the run when the Lean proof
+was complete; `D₅ ω₅` and `E₆ ω₁` were not run in this mode. The Lean theorem below covers
+these steps for every simple graph, so the tests are no longer the evidence for them.
 
 **The Lean work for step 2** (new files in `KLRW/FreeStrand/`; "in the build" means: full
 build, no `sorry`, the three standard axioms, read by me).
@@ -1990,14 +2008,31 @@ build, no `sorry`, the three standard axioms, read by me).
   `KLRW.interPushMorph` (the diagram `m″`) and item 4 (a) for words,
   `KLRW.exists_wordMorph_mul_interPushMorph_eq` (`IntertwinerPush.lean`). Every commutative
   ring, all parameters.
-* *Stage D* (about 900 lines): item 4 (a) for the ideals, the dot of a bound strand, items 4 (b)
-  and (c).
-* *Stage E* (about 800): `M(red blocks) = Δ_Y`, the modules, the short exact sequence, the
-  induction on the number of bound strands, the bound for the standard modules, and with step 1
-  the bound for `L`; the cases `E₆ ω₁` and `E₇ ω₇`.
+* *Stage D: the map back and injectivity.* **In the build** (658 lines): the dot of a bound
+  strand lies in the ideal (`KLRW.wordMorph_dot_mem_cyclotomicIdeal_pullLeft`,
+  `BoundDot.lean`); item 4 (a) for the ideals (`KLRW.mul_interPushMorph_mem_cyclotomicIdeal`),
+  item 4 (b) (`KLRW.exists_pullLeftMorph_mul_interPushMorph_sub_mem`, by induction over the end
+  of the path, with one lemma for each kind of strand that is passed), and item 4 (c),
+  injectivity (`KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem`), all in
+  `BindStrandInjective.lean`. Parameters `r`, `t`, `u` units.
+* *Stage E: the induction.* **In the build** (1 070 lines).
+  `KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal` (`StandardIdeal.lean`): for a state whose
+  blocks are minuscule words, the cyclotomic ideal of the red blocks is the standard ideal, so
+  `M(red blocks, Y) = Δ_Y`. `BindStrandExact.lean`: the map between two quotients of `A e_Y` by
+  left ideals that right multiplication induces (`KLRW.idemQuotientMap`), the short exact
+  sequence, and `KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact`; no KLRW relation is
+  used there. `GluedBlock.lean`: block functions given by a set `B` of glued crossings
+  (`KLRW.gluedBlock`), and the last block of such a set with the two sets after cutting
+  (`KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock`). `ProjectiveDimension.lean`: the
+  induction on the number of glued crossings
+  (`KLRW.KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient`, bound
+  `B.card + 1`), the bound for the standard modules, and with step 1 the bound for
+  `A e_X / A f A e_X`. `Cases.lean`: `E₆ ω₁` and `E₇ ω₇`.
 
-Until stages D and E are in the build, nothing in Lean bounds the projective dimension of a
-standard module or of `L`.
+The modules of the induction are quotients `A e_Y / J` by left ideals, as in §10.8; no new type
+of module was needed. The module of step 1 belongs to the chosen state of a far class; the far
+morphisms in the two directions carry the bound to every state of the class
+(`KLRW.hasProjectiveDimensionLT_idemQuotient_of_mul_eq`).
 
 **The same in terms of algebras without red strands.** Add to the Dynkin diagram one vertex
 `∞_m` for each red strand, joined to `i` by `⟨h_i, λ_m⟩` edges. The KLRW algebra with these red
@@ -2039,7 +2074,8 @@ resolution files. The snapshot of 2026-12-22 is on Lean 4.38.0-rc2 and Mathlib `
 * *(N) In this repository,* in the language of §10.8 (left ideals of `A`), with Tau Ceti's
   files as the model for the order of the lemmas. No new dependency. Parts: P1 and the stages
   A to E above; my first estimate was about 5 200 lines, with step 1 about 5 600, somewhat less
-  than `KLRW/Standard/` now (6 950). P1 and the stages A, B, C are 2 630 lines.
+  than `KLRW/Standard/` now (6 950). **Done this way:** P1 and the stages A to E are 4 330
+  lines, with step 1 4 710.
 * *(T) On top of Tau Ceti.* Needs (a) the toolchain and Mathlib of this repository moved to
   Tau Ceti's pin, which is not a stable release, and a `require` in `lakefile.toml`: your
   decision; (b) the last step upstream, which is not there yet; (c) in this repository: the
@@ -2052,10 +2088,14 @@ I recommend (N). (T) needs your decision on (a) and cannot be finished today bec
 by-product of (T), the isomorphism between the team's KLRW algebra and a quiver Hecke algebra of
 Tau Ceti, has a value of its own and can be done later without changing (N).
 
-**What the result will be.** `L` has projective dimension at most about twice the number of
-black strands, for every `P` with two red strands and weight zero whose states are as in
-§10.12, in particular `E₆ ω₁` and `E₇ ω₇`. Not: the minimal resolution, a differential, or
-linearity.
+**What the result is.** For every `P` with two red strands and weight zero and every state `X`
+whose blocks are minuscule words (every minuscule state is one), `A e_X / A f A e_X` has
+projective dimension less than twice the number of strands; in particular for the cup states of
+`E₆ ω₁` and `E₇ ω₇`. Not: the minimal resolution, a differential, or linearity. The bound is
+not sharp (step 1 adds the number of strands plus one to the bound of the standard modules, and
+I did not compare the result with the length of the minimal resolution). Whether
+`A e_X / A f A e_X` is the team's `L_λ` is the open identification of §8 (it waits for
+`L_lambda` in master).
 
 ## Appendix: the scripts of this study
 

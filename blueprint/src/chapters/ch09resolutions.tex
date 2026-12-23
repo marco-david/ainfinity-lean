@@ -2439,10 +2439,11 @@ dimension less than $n$ has projective dimension less than $n$, and $Z_k = 0$ fo
 The bound follows from the lemma on short exact sequences, by descending induction on $k$.
 \end{proof}
 
-The proposition has a hypothesis that is not proved here: a bound for the projective
-dimension of the standard modules. The bound $n + s + 1$ is not sharp.
+The hypothesis of the proposition, a bound for the projective dimension of the standard
+modules, is Theorem~\ref{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
+below. The bound $n + s + 1$ is not sharp.
 
-The first step towards that bound is a statement about the basis of the algebra.
+The first step towards that theorem is a statement about the basis of the algebra.
 
 \begin{proposition}[The dot of a strand that is alone in its block]
 \lean{KLRW.wordMorph_cons_dot_eq_append, KLRW.wordMorph_mem_span_conormalMorph_of_dots_mem,
@@ -2704,11 +2705,114 @@ strand that has moved to the left has pairing $0$; so the idempotent of the targ
 cyclotomic ideal by Proposition~\ref{KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}.
 \end{proof}
 
-Not formalized: that a standard module has finite projective dimension
-(\texttt{docs/plan-type-e.md}, \S 10.13, gives the plan: the sequences of Kang and Kashiwara
-for modules with free strands), so no projective resolution of $L$ is proved to exist; that the
-minuscule states of a structure form one far class, so that $L$ is one cup module (it is the
-sum of the cup modules of these far classes); the case of more than two red strands.
+\begin{proposition}[A short exact sequence of quotients of $A e_Y$]
+\lean{KLRW.idemQuotientMap, KLRW.idemQuotientFactor, KLRW.idemQuotientMap_injective,
+  KLRW.idemQuotientFactor_surjective, KLRW.idemQuotientMap_exact,
+  KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact, KLRW.projective_idemQuotient_bot,
+  KLRW.hasProjectiveDimensionLT_idemQuotient_of_mul_eq}
+\label{KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact}
+\leanok
+Let $m$ be a morphism from $Y$ to $Y'$ and $I_1$, $I_2$, $I_3$ left ideals of $A$ with
+$I_1 m \subset I_2$ and $I_3 = I_2 + A m$, such that $x \in A e_{Y'}$ and $x m \in I_2$ imply
+$x \in I_1$. Then right multiplication by $m$ and the quotient map form a short exact sequence
+$0 \to A e_{Y'} / I_1 \to A e_Y / I_2 \to A e_Y / I_3 \to 0$. So if the first module has
+projective dimension less than $n$ and the second less than $n + 1$, then the third has
+projective dimension less than $n + 1$. The module $A e_Y$ is projective. If a morphism from $Y$
+to $Y'$ has a left inverse and the two morphisms map two left ideals into each other, then a
+bound for the quotient of $A e_Y$ holds for the quotient of $A e_{Y'}$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The first map is injective and the sequence is exact in the middle by the two hypotheses on
+$m$. The bound is the lemma on short exact sequences. $A e_Y$ is a direct summand of $A$, and
+in the last statement the one quotient is a retract of the other.
+\end{proof}
+
+\begin{definition}[Glued crossings]
+\lean{KLRW.gluedBlock, KLRW.gluedBlock_adjLeft_eq_adjRight_iff, KLRW.cyclotomicIdeal_congr,
+  KLRW.cyclotomicIdeal_gluedBlock_empty, KLRW.KLRWObject.blackCrossings,
+  KLRW.KLRWObject.gluedBlock_blackCrossings_eq_iff, KLRW.KLRWObject.IsGluedMinuscule,
+  KLRW.KLRWObject.IsBlockMinuscule.isGluedMinuscule,
+  KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}
+\label{KLRW.gluedBlock}
+\leanok
+\uses{KLRW.cyclotomicIdeal}
+A set $B$ of crossings, the \emph{glued} crossings, cuts the positions into blocks: two
+neighbouring positions are in one block if and only if their crossing is in $B$. Write $J_B(Y)$
+for the cyclotomic ideal of $Y$ for this cut. $J_\emptyset(Y) = 0$. If $B$ is the set of all
+crossings whose right strand is black, the blocks are the blocks of $Y$. The blocks of $B$ are
+\emph{minuscule words} of $Y$ if every block with more than one position is a red strand and
+black strands to its right, each of which has pairing $1$ with the weight of the strands of the
+block to its left. If $B$ is not empty and its blocks are minuscule words of $Y$, then the last
+block with more than one position, from $\rho$ to $q$, is as in
+Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}: the cut that splits off $q$ is
+the cut of $B$ without the crossing left of $q$, the cut that splits off $\rho$ is the cut of
+$B$ without the crossing right of $\rho$, and the blocks of these two sets are minuscule words
+of $Y$ and of $\bar Y$.
+\end{definition}
+
+\begin{theorem}[Standard modules have finite projective dimension]
+\lean{KLRW.KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient,
+  KLRW.KLRWObject.card_blackCrossings_add_le,
+  KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
+\label{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
+\leanok
+\uses{KLRW.gluedBlock, KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact,
+  KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph,
+  KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem,
+  KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}
+Let $r$, $t$, $u$ be units, for any number of red strands.
+\begin{enumerate}
+\item If the blocks of $B$ are minuscule words of $Y$, then $A e_Y / J_B(Y)$ has projective
+  dimension less than $|B| + 1$ over $A$.
+\item If the blocks of $Y$ are minuscule words, then the standard module $A e_Y / N_Y$ has
+  projective dimension at most the number of black strands.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+(1) By induction on $|B|$. For $B = \emptyset$ the module is $A e_Y$. Otherwise the last block
+gives the short exact sequence
+$0 \to A e_{\bar Y} / J_{B - k_1}(\bar Y) \to A e_Y / J_{B - k_0}(Y) \to A e_Y / J_B(Y) \to 0$
+of Propositions~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
+and~\ref{KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem}, and the two sets have one element
+less. (2) Take for $B$ the crossings with a black right strand and use
+Proposition~\ref{KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}.
+\end{proof}
+
+\begin{theorem}[Cup modules have finite projective dimension]
+\lean{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph,
+  KLRW.Certificate.E6Omega1Presentation.hasProjectiveDimensionLT_span_mk_idemMorph_cupObject,
+  KLRW.Certificate.E7Omega7.hasProjectiveDimensionLT_span_mk_idemMorph_cupObject}
+\label{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph}
+\leanok
+\uses{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph,
+  KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule,
+  KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact}
+Two red strands, weight zero, $r$, $t$, $u$ units, $s$ strands. For every state $X$ whose
+blocks are minuscule words, in particular for every minuscule state, the module
+$A e_X / A f A e_X$ has projective dimension less than $2 s$ over $A$: it has a resolution of
+finite length by projective $A$-modules. For the cup state of $E_6$ with $\omega_1$ the bound
+is $36$, and for the cup state of $E_7$ with $\omega_7$ it is $58$, over every commutative
+ring.
+\end{theorem}
+
+\begin{proof}
+\leanok
+For the chosen state of the far class of $X$ this is
+Proposition~\ref{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph} with the bound $s - 1$ of
+Theorem~\ref{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}. The far
+morphisms between $X$ and the chosen state are inverse to each other, and $A f A$ is a
+two-sided ideal. The cup states of type $E$ have $18$ and $29$ strands.
+\end{proof}
+
+The theorem says that a finite projective resolution exists. It gives no differential, the
+bound is not sharp, and the resolution behind it is not the minimal one. Not formalized: that
+the minuscule states of a structure form one far class, so that $L$ is one cup module (it is
+the sum of the cup modules of these far classes); the case of more than two red strands, for
+which only the bound for the standard modules is proved.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

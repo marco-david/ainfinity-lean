@@ -285,11 +285,17 @@ status:
     minuscule states X, for every simple graph, every commutative ring and unit parameters
     (`KLRW.standardComplex_exact`; stated for sl₄ with ω₂, E₆ with ω₁ and E₇ with ω₇ in
     `KLRW/Standard/Cases.lean`). Its modules are standard modules, not projective modules.
-    Of the passage to projective modules only a reduction is formalized: if the standard
-    modules have projective dimension less than n, the modules A e_X / A f A e_X have
-    projective dimension less than n + (number of strands) + 1
-    (`KLRW.hasProjectiveDimensionLT_span_mk_idemMorph`). That a standard module has finite
-    projective dimension is not formalized (`docs/plan-type-e.md`, §10.13). Not in
+    The passage to projective modules is formalized as a bound, for unit parameters r, t, u:
+    a standard module of a state whose blocks are minuscule words has projective dimension
+    at most the number of black strands
+    (`KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule`, by the
+    short exact sequences of Kang and Kashiwara for cyclotomic ideals with free strands,
+    `KLRW/FreeStrand/`), and for two red strands and weight zero the module
+    A e_X / A f A e_X of such a state has projective dimension less than twice the number of
+    strands (`KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph`;
+    stated for the cup states of E₆ with ω₁ and E₇ with ω₇ in `KLRW/FreeStrand/Cases.lean`).
+    So a finite projective resolution exists; no differential is given, the bound is not
+    sharp, and it is not the minimal resolution. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1033,7 +1039,8 @@ alignment:
         than n (Mathlib's `CategoryTheory.HasProjectiveDimensionLT` in `ModuleCat`), then
         every module A e_Y / A f A e_Y of the complex, and their product
         (`KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph`), has projective dimension less
-        than n + (number of strands) + 1. The hypothesis is not proved anywhere in the build.
+        than n + (number of strands) + 1. The hypothesis is
+        `KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule`.
         The general lemmas (short exact sequences of linear maps, finite products, a graded
         exact complex on a finite product) are in `KLRW/ForMathlib/ProjectiveDimension.lean`.
     - source: "Blueprint, Proposition (The dot of a strand that is alone in its block)"
@@ -1091,6 +1098,51 @@ alignment:
         `KLRW/FreeStrand/Intertwiner.lean`). For the diagram `KLRW.interPushMorph` in which a
         black strand moves through intertwiners: every word of dots and of crossings of the
         strands that it passes slides through it. Any commutative ring, any parameters.
+    - source: "Blueprint, Proposition (Binding one strand is injective)"
+      lean: "KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem"
+      module: "KLRW.FreeStrand.BindStrandInjective"
+      status: "proved"
+      note: >-
+        For a block from ρ to q whose strands between have pairing 1, the cut J_F that splits
+        off q and the cut J̄ that splits off ρ: if x ∈ A e_Ȳ and x m ∈ J_F(Y), then x ∈ J̄(Ȳ),
+        where m moves the strand from q to ρ. The diagram m″ that returns through intertwiners
+        maps J_F into J̄ (`KLRW.mul_interPushMorph_mem_cyclotomicIdeal`), and m m″ is a unit
+        times a power of the dot at ρ modulo J̄
+        (`KLRW.exists_pullLeftMorph_mul_interPushMorph_sub_mem`); that dot is injective by
+        `KLRW.mem_cyclotomicIdeal_of_mul_dot_mem`. Parameters r, t, u units.
+    - source: "Blueprint, Proposition (The ideal of a standard module is a cyclotomic ideal)"
+      lean: "KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal"
+      module: "KLRW.FreeStrand.StandardIdeal"
+      status: "proved"
+      note: >-
+        For a state Y whose blocks are minuscule words and unit parameters r, t, u, the
+        cyclotomic ideal of Y for the cut into the blocks of Y is the ideal N_Y of the
+        standard module.
+    - source: "Blueprint, Theorem (Standard modules have finite projective dimension)"
+      lean: "KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule"
+      module: "KLRW.FreeStrand.ProjectiveDimension"
+      status: "proved"
+      note: >-
+        Unit parameters r, t, u, any number of red strands: the standard module of a state
+        whose blocks are minuscule words has projective dimension less than
+        (number of black strands) + 1 (Mathlib's `CategoryTheory.HasProjectiveDimensionLT` in
+        `ModuleCat`). By induction on a set B of glued crossings
+        (`KLRW.KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient`, bound
+        B.card + 1), with the short exact sequence of quotients of A e_Y by left ideals
+        (`KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact`,
+        `KLRW/FreeStrand/BindStrandExact.lean`). The bound is not sharp in general.
+    - source: "Blueprint, Theorem (Cup modules have finite projective dimension)"
+      lean: "KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph"
+      module: "KLRW.FreeStrand.ProjectiveDimension"
+      status: "proved"
+      note: >-
+        Two red strands, weight zero, unit parameters r, t, u: for every state X whose blocks
+        are minuscule words, A e_X / A f A e_X has projective dimension less than twice the
+        number of strands, with no hypothesis on the standard modules. Stated for the cup
+        states of E₆ with ω₁ (bound 36) and of E₇ with ω₇ (bound 58) in
+        `KLRW/FreeStrand/Cases.lean`, over every commutative ring; no data and no compiled
+        evaluation. An existence statement: it gives no differential, and the resolution
+        behind it is not the minimal one.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
