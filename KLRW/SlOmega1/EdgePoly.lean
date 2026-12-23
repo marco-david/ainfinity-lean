@@ -5,6 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.BigOperators
+public import KLRW.ForMathlib.Finset
 public import KLRW.SlOmega1.Structure
 
 /-! # The polynomials of the edges for `sl_{n+2}` and `ω₁`
@@ -44,15 +46,13 @@ noncomputable def edgePoly (e : Fin (n + 2)) : MvPolynomial (Fin (n + 1)) S :=
 
 /-- The edge between the first red strand and the black strand `0`. -/
 lemma edgePoly_zero : edgePoly θ 0 = C (θ.u 0) * X 0 := by
-  have h : pathStrand n (0 : Fin (n + 2)).succ = .black 0 := pathStrand_succ_castSucc n 0
-  rw [edgePoly, h, Fin.castSucc_zero, pathStrand_zero]
+  rw [edgePoly, ← Fin.castSucc_zero, pathStrand_castSucc_succ]
   simp [pairPoly, redStrands_structureA_zero]
 
 /-- The edge between the black strand `n` and the second red strand. -/
 lemma edgePoly_last : edgePoly θ (Fin.last (n + 1)) = C (θ.u (Fin.last n)) * X (Fin.last n) := by
-  have h : pathStrand n (Fin.last (n + 1)).castSucc = .black (Fin.last n) :=
-    pathStrand_succ_castSucc n (Fin.last n)
-  simp [edgePoly, h, pairPoly, redStrands_structureA_one]
+  rw [edgePoly, ← Fin.succ_last, pathStrand_succ_castSucc]
+  simp [pairPoly, redStrands_structureA_one]
 
 /-- The black strands `i` and `i + 1` have adjacent labels. -/
 lemma adj_castSucc_succ (i : Fin n) : (SimpleGraph.pathGraph (n + 1)).Adj i.castSucc i.succ :=
@@ -63,10 +63,7 @@ lemma edgePoly_succ_castSucc (i : Fin n) :
     edgePoly θ i.succ.castSucc =
       C (θ.t ⟨(i.castSucc, i.succ), adj_castSucc_succ i⟩) * X i.castSucc +
         C (θ.t ⟨(i.succ, i.castSucc), (adj_castSucc_succ i).symm⟩) * X i.succ := by
-  have h : pathStrand n i.succ.castSucc.succ = .black i.succ := pathStrand_succ_castSucc n i.succ
-  have h' : pathStrand n i.succ.castSucc.castSucc = .black i.castSucc :=
-    pathStrand_succ_castSucc n i.castSucc
-  rw [edgePoly, h, h']
+  rw [edgePoly, pathStrand_castSucc_succ, ← Fin.succ_castSucc, pathStrand_succ_castSucc]
   exact dite_eq_left (adj_castSucc_succ i)
 
 /-- Two different vertices of the path that are not neighbours and not the two red strands have
@@ -84,26 +81,6 @@ lemma pairPoly_pathStrand_of_not_adjacent {k l : Fin (n + 3)} (hne : k ≠ l)
   all_goals omega
 
 /-! ## The transition polynomial -/
-
-/-- A double product over the vertices of a path whose factors are `1` except at the pairs of
-neighbours is a product over the edges of the path. -/
-lemma prod_prod_eq_prod_edges {R : Type*} [CommMonoid R] {m : ℕ}
-    (G : Fin (m + 1) → Fin (m + 1) → R)
-    (hG : ∀ k l : Fin (m + 1), k.val + 1 ≠ l.val → l.val + 1 ≠ k.val → G k l = 1) :
-    ∏ k, ∏ l, G k l = ∏ e : Fin m, G e.castSucc e.succ * G e.succ e.castSucc := by
-  induction m with
-  | zero => simp [hG]
-  | succ m ih =>
-    have h₁ : ∏ l : Fin (m + 1), G 0 l.succ = G 0 1 :=
-      Fintype.prod_eq_single 0 fun l hl => hG _ _ (by simpa using hl) (by simp)
-    have h₂ : ∏ k : Fin (m + 1), G k.succ 0 = G 1 0 :=
-      Fintype.prod_eq_single 0 fun k hk => hG _ _ (by simp) (by simpa using hk)
-    have h₃ := ih (fun k l => G k.succ l.succ) fun k l h h' => hG _ _ (by simpa) (by simpa)
-    trans G 0 1 * (G 1 0 * ∏ k : Fin (m + 1), ∏ l : Fin (m + 1), G k.succ l.succ)
-    · simp only [Fin.prod_univ_succ (n := m + 1), Finset.prod_mul_distrib, h₁, h₂]
-      rw [hG 0 0 (by simp) (by simp), one_mul]
-    · rw [h₃, ← mul_assoc, Fin.prod_univ_succ (n := m)]
-      rfl
 
 open Classical in
 /-- The factor of the transition polynomial `transitionPoly θ Y M N` at the pair of the vertices
@@ -140,8 +117,8 @@ lemma transitionFactor_of_not_adjacent (Y M N : KLRWObject (structureA n)) {k l 
     obtain ⟨rfl | rfl, rfl | rfl⟩ := h <;> simp only [pathStrand_zero, pathStrand_last, hred]
   by_cases hne : k = l
   · subst hne
-    have hP (i) : (structureA n).blackStrands i ≤ 1 := (blackStrands_structureA n i).le
-    exact transitionFactor_of_before_iff θ Y (by simp [KLRWObject.not_before_self hP])
+    exact transitionFactor_of_before_iff θ Y
+      (by simp [KLRWObject.not_before_self (blackStrands_structureA_le_one n)])
   · simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last] at h
     rw [transitionFactor, pairPoly_pathStrand_of_not_adjacent θ hne hkl hlk (by tauto)
       (by tauto), ite_self]
@@ -165,7 +142,7 @@ theorem transitionPoly_eq_prod (Y M N : KLRWObject (structureA n)) :
     transitionPoly θ Y M N =
       ∏ e ∈ (symmDiff (reversedEdges M) (reversedEdges N)).filter
         (fun e => e ∈ reversedEdges Y ↔ e ∈ reversedEdges N), edgePoly θ e := by
-  rw [transitionPoly_eq_prod_prod, prod_prod_eq_prod_edges _ fun k l =>
+  rw [transitionPoly_eq_prod_prod, Fin.prod_prod_eq_prod_castSucc_succ _ fun k l =>
     transitionFactor_of_not_adjacent θ Y M N]
   simp only [transitionFactor_mul_transitionFactor, ← Finset.prod_filter]
   exact Finset.prod_congr (by ext; simp) fun _ _ => rfl
@@ -176,8 +153,7 @@ theorem transitionPoly_of_erase (Y : KLRWObject (structureA n)) {M N : KLRWObjec
     (hN : reversedEdges N = (reversedEdges M).erase e) :
     transitionPoly θ Y M N = if e ∈ reversedEdges Y then 1 else edgePoly θ e := by
   have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    ext f
-    by_cases hf : f = e <;> simp [Finset.mem_symmDiff, hN, hf, he]
+    rw [hN, Finset.symmDiff_erase_self he]
   rw [transitionPoly_eq_prod, h, Finset.prod_filter, Finset.prod_singleton]
   by_cases hY : e ∈ reversedEdges Y <;> simp [hN, hY]
 
@@ -187,8 +163,7 @@ theorem transitionPoly_of_insert (Y : KLRWObject (structureA n))
     (hN : reversedEdges N = insert e (reversedEdges M)) :
     transitionPoly θ Y M N = if e ∈ reversedEdges Y then edgePoly θ e else 1 := by
   have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    ext f
-    by_cases hf : f = e <;> simp [Finset.mem_symmDiff, hN, hf, he]
+    rw [hN, Finset.symmDiff_insert_self he]
   rw [transitionPoly_eq_prod, h, Finset.prod_filter, Finset.prod_singleton]
   simp [hN]
 

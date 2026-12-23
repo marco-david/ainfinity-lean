@@ -37,6 +37,7 @@ the families `lowerPoly θ Y` and `raisePoly θ Y` of polynomials
 * `KLRW.SlOmega1.cupDiff θ c a b`: the components of the differential.
 * `KLRW.SlOmega1.polyFamily θ Y`, `KLRW.SlOmega1.familyOfPoly θ Y`: the passage between the
   families of morphisms from `Y` into the summands and the functions of the model.
+* `KLRW.SlOmega1.onFamilies θ Y F`: the operator on these families for an operator of the model.
 * `KLRW.SlOmega1.lowerPoly θ Y`, `KLRW.SlOmega1.raisePoly θ Y`: the coefficients of the model
   at `Y`.
 * `KLRW.SlOmega1.cupComplex θ c hc`: the complex.
@@ -70,7 +71,7 @@ instance (n : ℕ) : Fintype (CupIndex n) :=
       omega
 
 /-- The object of a summand: an object whose set of reversed edges is the set of the summand. -/
-noncomputable abbrev cupObj (a : CupIndex n) : KLRWCat θ (structureA n) :=
+noncomputable abbrev summandObj (a : CupIndex n) : KLRWCat θ (structureA n) :=
   KLRWCat.of θ (repState a.1.1)
 
 /-- The set of reversed edges of the object of the summand `(R, j)` is `R`. -/
@@ -103,10 +104,11 @@ lemma cupScalar_eq_zero (c : Fin (n + 2) → S) {p q : Finset (Fin (n + 2)) × �
 
 /-- The component of the differential from the summand `a` to the summand `b`: its scalar times
 the diagram between the two objects without double crossings. -/
-noncomputable def cupDiff (c : Fin (n + 2) → S) (a b : CupIndex n) : cupObj θ a ⟶ cupObj θ b :=
+noncomputable def cupDiff (c : Fin (n + 2) → S) (a b : CupIndex n) :
+    summandObj θ a ⟶ summandObj θ b :=
   cupScalar c a.1 b.1 •
     (strandMorph θ (blackStrands_structureA n) (repState a.1.1) (repState b.1.1) :
-      cupObj θ a ⟶ cupObj θ b)
+      summandObj θ a ⟶ summandObj θ b)
 
 /-! ## Families of morphisms and the model -/
 
@@ -129,58 +131,76 @@ lemma homPoly_comp_strandMorph {M N : KLRWObject (structureA n)}
 /-- The polynomials of a family of morphisms from `Y` into the summands, as a function on all
 pairs `(R, j)`: zero at the pairs that are not summands. -/
 noncomputable def polyFamily :
-    (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) →ₗ[S]
+    (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) →ₗ[S]
       (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S) where
   toFun z p :=
     if h : p.1.card + p.2 ≤ n + 1 then
-      sourceEquiv θ (blackStrands_structureA n) Y (repState p.1) (z ⟨p, h⟩)
+      homPoly θ Y (repState p.1) (z ⟨p, h⟩)
     else 0
   map_add' z w := by
     funext p
     by_cases h : p.1.card + p.2 ≤ n + 1
-    · simp only [Pi.add_apply, dite_eq_left h]
-      exact (homPoly θ Y (repState p.1)).map_add (z ⟨p, h⟩) (w ⟨p, h⟩)
+    · simp only [Pi.add_apply, dite_eq_left h, map_add]
     · simp only [Pi.add_apply, dite_eq_right h, add_zero]
   map_smul' r z := by
     funext p
     by_cases h : p.1.card + p.2 ≤ n + 1
-    · simp only [Pi.smul_apply, dite_eq_left h]
-      exact (homPoly θ Y (repState p.1)).map_smul r (z ⟨p, h⟩)
+    · simp only [Pi.smul_apply, dite_eq_left h, map_smul, RingHom.id_apply]
     · simp only [Pi.smul_apply, dite_eq_right h, smul_zero]
 
-lemma polyFamily_apply (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) (a : CupIndex n) :
-    polyFamily θ Y z a.1 = sourceEquiv θ (blackStrands_structureA n) Y (repState a.1.1) (z a) :=
+lemma polyFamily_apply (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) (a : CupIndex n) :
+    polyFamily θ Y z a.1 = homPoly θ Y (repState a.1.1) (z a) :=
   dite_eq_left a.2
 
-lemma isTruncated_polyFamily (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+lemma isTruncated_polyFamily (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     Model.IsTruncated (n + 1) (polyFamily θ Y z) :=
   fun _ hp => dite_eq_right (not_le.2 hp)
 
 /-- The family of morphisms from `Y` into the summands with given polynomials. -/
 noncomputable def familyOfPoly :
     (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S) →ₗ[S]
-      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) where
-  toFun x a := (sourceEquiv θ (blackStrands_structureA n) Y (repState a.1.1)).symm (x a.1)
-  map_add' _ _ := funext fun a => (homPoly θ Y (repState a.1.1)).symm.map_add _ _
-  map_smul' r _ := funext fun a => (homPoly θ Y (repState a.1.1)).symm.map_smul r _
+      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) where
+  toFun x a := (homPoly θ Y (repState a.1.1)).symm (x a.1)
+  map_add' _ _ := funext fun _ => map_add _ _ _
+  map_smul' r _ := funext fun a => map_smul (homPoly θ Y (repState a.1.1)).symm r _
 
-@[simp] lemma familyOfPoly_polyFamily (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+lemma familyOfPoly_apply (x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S)
+    (a : CupIndex n) : familyOfPoly θ Y x a = (homPoly θ Y (repState a.1.1)).symm (x a.1) :=
+  rfl
+
+@[simp] lemma familyOfPoly_polyFamily (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     familyOfPoly θ Y (polyFamily θ Y z) = z := by
   funext a
-  change (homPoly θ Y (repState a.1.1)).symm (polyFamily θ Y z a.1) = z a
-  rw [polyFamily_apply]
-  exact (homPoly θ Y (repState a.1.1)).symm_apply_apply _
+  rw [familyOfPoly_apply, polyFamily_apply, LinearEquiv.symm_apply_apply]
 
 lemma polyFamily_familyOfPoly {x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S}
     (hx : Model.IsTruncated (n + 1) x) : polyFamily θ Y (familyOfPoly θ Y x) = x := by
   funext p
   by_cases h : p.1.card + p.2 ≤ n + 1
-  · rw [polyFamily_apply θ Y _ ⟨p, h⟩]
-    exact (homPoly θ Y (repState p.1)).apply_symm_apply _
+  · rw [polyFamily_apply θ Y _ ⟨p, h⟩, familyOfPoly_apply, LinearEquiv.apply_symm_apply]
   · rw [isTruncated_polyFamily θ Y _ p (not_le.1 h), hx p (not_le.1 h)]
 
 lemma polyFamily_injective : Function.Injective (polyFamily θ Y) :=
   Function.LeftInverse.injective (familyOfPoly_polyFamily θ Y)
+
+/-- The operator on the families of morphisms from `Y` into the summands that corresponds to the
+operator `F` on the functions of the model. -/
+noncomputable def onFamilies
+    (F : (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S) →ₗ[MvPolynomial (Fin (n + 1)) S]
+      (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S)) :
+    (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) →ₗ[S]
+      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :=
+  familyOfPoly θ Y ∘ₗ F.restrictScalars S ∘ₗ polyFamily θ Y
+
+/-- An operator on the functions of the model that preserves the truncated functions describes the
+corresponding operator on the families of morphisms. -/
+lemma polyFamily_onFamilies
+    {F : (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S) →ₗ[MvPolynomial (Fin (n + 1)) S]
+      (Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S)}
+    (hF : ∀ x, Model.IsTruncated (n + 1) x → Model.IsTruncated (n + 1) (F x))
+    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
+    polyFamily θ Y (onFamilies θ Y F z) = F (polyFamily θ Y z) :=
+  polyFamily_familyOfPoly θ Y (hF _ (isTruncated_polyFamily θ Y z))
 
 open Classical in
 /-- The coefficient at `Y` of the components of the differential that remove the edge `e`: the
@@ -202,17 +222,14 @@ lemma lowerPoly_mul_raisePoly (e : Fin (n + 2)) :
 /-- The polynomial of the composite of a family with the differential, as a sum over the
 summands. -/
 lemma polyFamily_sum_comp_cupDiff_apply (c : Fin (n + 2) → S)
-    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) (b : CupIndex n) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) (b : CupIndex n) :
     polyFamily θ Y (fun b => ∑ a, z a ≫ cupDiff θ c a b) b.1 =
       ∑ a : CupIndex n, C (cupScalar c a.1 b.1) *
         (transitionPoly θ Y (repState a.1.1) (repState b.1.1) * polyFamily θ Y z a.1) := by
-  rw [polyFamily_apply]
-  change homPoly θ Y (repState b.1.1) _ = _
-  rw [map_sum]
+  rw [polyFamily_apply, map_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [cupDiff, Linear.comp_smul, map_smul, homPoly_comp_strandMorph, smul_eq_C_mul,
     polyFamily_apply]
-  rfl
 
 /-- A sum over the summands with at most one term, at the pair `p`. The value `v` has to vanish
 if `p` is not a summand. -/
@@ -289,7 +306,7 @@ lemma C_cupScalar_mul (c : Fin (n + 2) → S) (p q : Finset (Fin (n + 2)) × ℕ
 
 /-- **The differential on the morphisms from `Y` is the differential of the model.** -/
 theorem polyFamily_sum_comp_cupDiff (c : Fin (n + 2) → S)
-    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     polyFamily θ Y (fun b => ∑ a, z a ≫ cupDiff θ c a b) =
       Model.diff (lowerPoly θ Y) (raisePoly θ Y) (fun e => C (c e)) (polyFamily θ Y z) := by
   have hx := isTruncated_polyFamily θ Y z
@@ -304,7 +321,7 @@ theorem polyFamily_sum_comp_cupDiff (c : Fin (n + 2) → S)
 
 /-- The composite of a family of morphisms from `Y` with the differential twice is zero. -/
 lemma sum_comp_cupDiff_sum_comp_cupDiff {c : Fin (n + 2) → S}
-    (hc : ∑ e, C (c e) * edgePoly θ e = 0) (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+    (hc : ∑ e, C (c e) * edgePoly θ e = 0) (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     (fun b => ∑ a', (∑ a, z a ≫ cupDiff θ c a a') ≫ cupDiff θ c a' b) = 0 := by
   refine polyFamily_injective θ Y ?_
   rw [polyFamily_sum_comp_cupDiff θ Y c fun a' => ∑ a, z a ≫ cupDiff θ c a a',
@@ -314,7 +331,7 @@ lemma sum_comp_cupDiff_sum_comp_cupDiff {c : Fin (n + 2) → S}
 /-- Composing the family that is the identity at the summand `a` with the differential gives
 the components of the differential from `a`. -/
 lemma sum_single_id_comp_cupDiff (c : Fin (n + 2) → S) (a a' : CupIndex n) :
-    ∑ d, (Pi.single a (𝟙 (cupObj θ a)) : ∀ d : CupIndex n, cupObj θ a ⟶ cupObj θ d) d ≫
+    ∑ d, (Pi.single a (𝟙 (summandObj θ a)) : ∀ d : CupIndex n, summandObj θ a ⟶ summandObj θ d) d ≫
       cupDiff θ c d a' = cupDiff θ c a a' := by
   rw [Fintype.sum_eq_single a fun d hd => by rw [Pi.single_eq_of_ne hd, Limits.zero_comp],
     Pi.single_eq_same, Category.id_comp]
@@ -323,7 +340,7 @@ lemma sum_single_id_comp_cupDiff (c : Fin (n + 2) → S) (a a' : CupIndex n) :
 lemma sum_cupDiff_comp_cupDiff {c : Fin (n + 2) → S} (hc : ∑ e, C (c e) * edgePoly θ e = 0)
     (a b : CupIndex n) : ∑ a', cupDiff θ c a a' ≫ cupDiff θ c a' b = 0 := by
   have h := congrFun (sum_comp_cupDiff_sum_comp_cupDiff θ (repState a.1.1) hc
-    (Pi.single a (𝟙 (cupObj θ a)))) b
+    (Pi.single a (𝟙 (summandObj θ a)))) b
   simp only [sum_single_id_comp_cupDiff] at h
   exact h
 
@@ -335,7 +352,7 @@ noncomputable def cupComplex (c : Fin (n + 2) → S) (hc : ∑ e, C (c e) * edge
     IdempotentSumComplex (KLRWCat θ (structureA n)) where
   ι := CupIndex n
   deg a := a.1.1.card + 2 * a.1.2
-  obj := cupObj θ
+  obj := summandObj θ
   idem a := 𝟙 _
   idem_idem a := Category.id_comp _
   d := cupDiff θ c

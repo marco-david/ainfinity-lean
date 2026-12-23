@@ -81,21 +81,14 @@ lemma constantCoeff_transitionPoly_cupObject {Z : KLRWObject (structureA n)}
 /-- The representation of the algebra for the order of the strands of the cup object. -/
 local notation "ρ" => sourceRep θ (blackStrands_structureA_le_one n) (cupObject n)
 
-/-- The idempotent of an object acts by the diagonal matrix unit. -/
-lemma sourceRep_cupObject_idemMorph (Z : KLRWObject (structureA n)) :
-    ρ (idemMorph θ Z) = Matrix.single Z Z 1 := by
-  ext M N : 2
-  rw [← wordMorph_nil, sourceRep, orientedRep_wordMorph, wordWeight_nil]
-  rfl
-
 /-- The entries at `(X, Z)` for `Z ≠ X`, where `X` is the cup object, have no constant term. -/
 lemma constantCoeff_sourceRep_cupObject {Z : KLRWObject (structureA n)} (hZ : Z ≠ cupObject n)
     (a : KLRWAlg θ (structureA n)) : constantCoeff (ρ a (cupObject n) Z) = 0 := by
   have h := sourceRep_apply_eq_transitionPoly_mul θ (blackStrands_structureA n) (Y := cupObject n)
     ⟨_, idemMorph_mul_mul_idemMorph_mem_klrwHom Z (cupObject n) a⟩
-  rw [map_mul, map_mul, sourceRep_cupObject_idemMorph, sourceRep_cupObject_idemMorph,
+  rw [sourceRep, map_mul, map_mul, orientedRep_idemMorph, orientedRep_idemMorph,
     Matrix.mul_single_apply_same, Matrix.single_mul_apply_same, one_mul, mul_one] at h
-  rw [h, map_mul, constantCoeff_transitionPoly_cupObject θ hZ, zero_mul]
+  rw [sourceRep, h, map_mul, constantCoeff_transitionPoly_cupObject θ hZ, zero_mul]
 
 /-- The character of the algebra at the cup object `X`: the constant coefficient of the matrix
 entry at `(X, X)`. -/
@@ -118,11 +111,11 @@ lemma cupCharacter_algebraMap (s : S) : cupCharacter θ (algebraMap S _ s) = s :
     algebraMap_eq, constantCoeff_C]
 
 lemma cupCharacter_idemMorph_cupObject : cupCharacter θ (idemMorph θ (cupObject n)) = 1 := by
-  rw [cupCharacter_apply, sourceRep_cupObject_idemMorph, Matrix.single_apply_same, map_one]
+  rw [cupCharacter_apply, sourceRep, orientedRep_idemMorph, Matrix.single_apply_same, map_one]
 
 lemma cupCharacter_idemMorph_of_ne {Z : KLRWObject (structureA n)} (hZ : Z ≠ cupObject n) :
     cupCharacter θ (idemMorph θ Z) = 0 := by
-  rw [cupCharacter_apply, sourceRep_cupObject_idemMorph,
+  rw [cupCharacter_apply, sourceRep, orientedRep_idemMorph,
     Matrix.single_apply_of_ne _ _ _ _ _ fun h => hZ h.1, map_zero]
 
 /-- **The character is zero on the two-sided ideal `A f A`** of the violated idempotent. -/
@@ -136,19 +129,6 @@ theorem cupCharacter_eq_zero_of_mem {a : KLRWAlg θ (structureA n)} (ha : a ∈ 
 
 /-! ## The endomorphisms of the cup object modulo `A f A` -/
 
-/-- The endomorphism of the cup object given by a product of polynomials is the product of the
-endomorphisms. -/
-lemma sourceEquiv_symm_cupObject_mul (p q : MvPolynomial (Fin (n + 1)) S) :
-    ((sourceEquiv θ (blackStrands_structureA n) (cupObject n) (cupObject n)).symm (p * q)).val =
-      ((sourceEquiv θ (blackStrands_structureA n) (cupObject n) (cupObject n)).symm p).val *
-        ((sourceEquiv θ (blackStrands_structureA n) (cupObject n) (cupObject n)).symm q).val := by
-  have h := sourceEquiv_mul θ (blackStrands_structureA n)
-    ((sourceEquiv θ (blackStrands_structureA n) (cupObject n) (cupObject n)).symm q)
-    ((sourceEquiv θ (blackStrands_structureA n) (cupObject n) (cupObject n)).symm p)
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, transitionPoly,
-    orderGauge_before_self, one_mul, ← LinearEquiv.eq_symm_apply] at h
-  exact congrArg Subtype.val h.symm
-
 /-- The polynomials whose endomorphism of the cup object lies in the two-sided ideal `A f A` form
 an ideal of the polynomial ring. -/
 noncomputable def cupPolyIdeal : Ideal (MvPolynomial (Fin (n + 1)) S) where
@@ -161,7 +141,7 @@ noncomputable def cupPolyIdeal : Ideal (MvPolynomial (Fin (n + 1)) S) where
     rw [Set.mem_ofPred_eq, map_zero]
     exact zero_mem _
   smul_mem' p q hq := by
-    rw [Set.mem_ofPred_eq, smul_eq_mul, sourceEquiv_symm_cupObject_mul]
+    rw [Set.mem_ofPred_eq, smul_eq_mul, sourceEquiv_symm_mul]
     exact TwoSidedIdeal.mul_mem_left _ _ _ hq
 
 lemma mem_cupPolyIdeal_iff {p : MvPolynomial (Fin (n + 1)) S} :
@@ -263,11 +243,9 @@ lemma idemMorph_mul_mul_idemMorph_mem_of_ne (ht : ∀ d, IsUnit (θ.t d))
 /-- **The idempotents of the objects other than the cup object act by zero on the cup
 module.** -/
 theorem idemMorph_smul_eq_zero (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
-    {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n) (l : 𝕃) : idemMorph θ M • l = 0 := by
-  obtain ⟨a, rfl⟩ := exists_cupClass_eq l
-  rw [smul_cupClass, ← zero_smul (KLRWAlg θ (structureA n)) (cupClass θ 1), smul_cupClass,
-    zero_mul, cupClass_eq_iff, sub_zero, ← repState_empty]
-  exact idemMorph_mul_mul_idemMorph_mem_of_ne ht hu hM a
+    {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n) (l : 𝕃) : idemMorph θ M • l = 0 :=
+  smul_eq_zero_of_mul_mul_idemMorph_mem
+    (fun a => repState_empty (n := n) ▸ idemMorph_mul_mul_idemMorph_mem_of_ne ht hu hM a) l
 
 variable (θ) in
 /-- The additive map from `S` to the cup module that takes `s` to `s` times the class of

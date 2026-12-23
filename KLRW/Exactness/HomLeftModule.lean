@@ -42,7 +42,9 @@ variable {M : Type*} [AddCommGroup M] [Module (KLRWAlg θ P) M]
 
 open Classical in
 /-- The generator `ĝ_a` of the summand `a` of `P_n`: the projection to `P_n` of the basis vector
-of the free module at `a`. It is zero if the degree of `a` is not `n`. -/
+of the free module at `a`. It is zero if the degree of `a` is not `n`. For `n = deg a` it is
+`Pi.single a (leftIdem T a)` (`KLRW.leftGenerator_deg`), one of the elements that generate `P_n` by
+`KLRW.leftModule_eq_span` (`KLRW/Grading/LeftModule.lean`). -/
 noncomputable def leftGenerator (a : T.ι) : leftModule T n :=
   ⟨leftProj T n (Pi.single a 1), leftProj_mem_leftModule n _⟩
 
@@ -63,6 +65,14 @@ lemma leftGenerator_apply_self {a : T.ι} (ha : T.deg a = n) :
   classical
   refine (ite_eq_left ha).trans ?_
   rw [Pi.single_eq_same, one_mul]
+
+/-- In its own degree, the generator of the summand `a` is `ĝ_a` at `a` and zero elsewhere. -/
+lemma leftGenerator_deg [DecidableEq T.ι] (a : T.ι) :
+    (leftGenerator T (T.deg a) a).1 = Pi.single a (leftIdem T a) := by
+  ext b
+  obtain rfl | hb := eq_or_ne b a
+  · simp [leftGenerator, leftProj_apply]
+  · simp [leftGenerator, leftProj_apply, hb]
 
 /-- The generator of the summand `a` is fixed by the idempotent `ĝ_a`. -/
 lemma leftIdem_smul_leftGenerator (a : T.ι) :

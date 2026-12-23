@@ -15,13 +15,14 @@ object has two black strands with the same label, the relations of the KLRW alge
 divided difference do not occur, and `A` acts on polynomials by multiplication operators only.
 
 Two strands `d`, `d'` have a *bigon polynomial* `pairPoly θ P d d'` in the variables `X i`, one
-for each label: the polynomial in the dots that the two strands crossing twice equal in `A`. An
-*orientation* is a relation `o` on the strands such that, for two strands next to each other in
-some object, exactly one of `o d d'` and `o d' d` holds. The crossing of `d` (left) and `d'`
-(right) then acts by `1` if `o d d'` and by the bigon polynomial otherwise, so that the two
-crossings of a bigon multiply to the bigon polynomial. A dot on the black strand labeled `i` acts
-by `X i`. This gives a homomorphism of algebras from `A` to the matrices over `S[X i]` indexed by
-the objects: a generator from `M` to `N` goes to its weight in the entry `(N, M)`.
+for each label: the polynomial in the dots that the two strands crossing twice equal in `A`. (For
+two black strands with equal labels it is set to `1`, which has no meaning, since such strands do
+not occur.) An *orientation* is a relation `o` on the strands such that, for two strands next to
+each other in some object, exactly one of `o d d'` and `o d' d` holds. The crossing of `d` (left)
+and `d'` (right) then acts by `1` if `o d d'` and by the bigon polynomial otherwise, so that the
+two crossings of a bigon multiply to the bigon polynomial. A dot on the black strand labeled `i`
+acts by `X i`. This gives a homomorphism of algebras from `A` to the matrices over `S[X i]`
+indexed by the objects: a generator from `M` to `N` goes to its weight in the entry `(N, M)`.
 
 ## Main definitions
 
@@ -99,7 +100,8 @@ open Classical in
 /-- The bigon polynomial of two strands, in the variables `X i` of the dots on the black strands
 labeled `i`: `t_{ij} X_i + t_{ji} X_j` for two black strands with adjacent labels `i`, `j`,
 `(u_i X_i)ⁿ` with `n = ⟨αᵢ^∨, λₘ⟩` for the black strand `i` and the red strand `m`, `0` for two
-red strands, and `1` for two black strands whose labels are not adjacent. -/
+red strands, and `1` for two black strands with different, not adjacent labels. For equal labels
+the value is also `1`, which has no meaning, since such strands do not occur. -/
 noncomputable def pairPoly : StrandData V numRed → StrandData V numRed → MvPolynomial V S
   | .black i, .black j =>
       if h : Γ.Adj i j then C (θ.t ⟨(i, j), h⟩) * X i + C (θ.t ⟨(j, i), h.symm⟩) * X j else 1
@@ -190,6 +192,23 @@ lemma wordWeight_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : �
   | zero => simp
   | succ n ih => simp [List.replicate_succ, ih, pow_succ']
 
+/-- A word of dots acts by the product of the weights of its dots. -/
+lemma wordWeight_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
+    wordWeight θ o M (ds.map .dot) = (ds.map fun p => dotWeight (M.strandSeq p)).prod := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih =>
+    rw [List.map_cons, wordWeight_cons, ih, strandGenSeqEnd_map_dot, List.map_cons,
+      List.prod_cons, genWeight]
+
+/-- The word with `a p` dots at each position `p` acts by the product of the powers of the
+weights of the dots. -/
+lemma wordWeight_dotsWord (M : KLRWObject P) (a : Fin P.numStrands → ℕ) :
+    wordWeight θ o M (dotsWord a) = ∏ p, dotWeight (M.strandSeq p) ^ a p := by
+  rw [dotsWord_eq_map, wordWeight_map_dot, List.map_flatMap, Fin.prod_univ_def]
+  simp only [List.flatMap_def, List.prod_flatten, List.map_map, Function.comp_def,
+    List.map_replicate, List.prod_replicate]
+
 omit [DecidableEq V] [Fintype V] in
 /-- The weight of a dot on a red strand is zero. -/
 lemma dotWeight_of_color_eq_red {d : StrandData V numRed} (h : d.color = .red) :
@@ -206,6 +225,14 @@ lemma crossWeight_of_bothRed {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
     crossWeight θ P o (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) = 0 := by
   obtain ⟨hl, hr⟩ := h
   rw [StrandData.eq_red_redIndex _ hl, StrandData.eq_red_redIndex _ hr, crossWeight_red_red]
+
+omit [DecidableEq V] [Fintype V] in
+open Classical in
+/-- The weight of a crossing of two strands that are not both red. -/
+lemma crossWeight_eq_ite {d d' : StrandData V numRed}
+    (h : ¬ (d.color = .red ∧ d'.color = .red)) :
+    crossWeight θ P o d d' = if o d d' then 1 else pairPoly θ P d d' := by
+  cases d <;> cases d' <;> first | rfl | exact absurd ⟨rfl, rfl⟩ h
 
 omit [DecidableEq V] [Fintype V] in
 /-- The weights of the two crossings of a bigon multiply to the bigon polynomial. -/
@@ -400,6 +427,11 @@ theorem orientedRep_wordMorph (hP : ∀ i, P.blackStrands i ≤ 1) (ho : IsOrien
     orientedRep θ hP ho (wordMorph θ M ops) =
       Matrix.single (strandGenSeqEnd M ops) M (wordWeight θ o M ops) :=
   orientedRepFree_strandGenSeq θ o M ops
+
+/-- The idempotent of an object acts by the diagonal matrix unit. -/
+lemma orientedRep_idemMorph (hP : ∀ i, P.blackStrands i ≤ 1) (ho : IsOrientation P o)
+    (M : KLRWObject P) : orientedRep θ hP ho (idemMorph θ M) = Matrix.single M M 1 :=
+  (congrArg _ (wordMorph_nil θ M).symm).trans (orientedRep_wordMorph θ hP ho M [])
 
 /-- A morphism from `M` to `N` acts by a matrix with one entry, at `(N, M)`. -/
 theorem orientedRep_eq_single_of_mem (hP : ∀ i, P.blackStrands i ≤ 1) (ho : IsOrientation P o)

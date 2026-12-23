@@ -65,6 +65,18 @@ theorem sum_sum_erase_eq_zero_of_antisymm {α M : Type*} [DecidableEq α] [AddCo
 
 end Finset
 
+/-- The square of a linear combination of anticommuting operators of square zero is zero. -/
+theorem LinearMap.sum_smul_sum_smul_eq_zero {ι R M : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] [AddCommGroup M] [Module R M] (T : ι → M →ₗ[R] M)
+    (hT : ∀ i x, T i (T i x) = 0) (hTT : ∀ i k x, T i (T k x) + T k (T i x) = 0) (a : ι → R)
+    (x : M) : ∑ i, a i • T i (∑ k, a k • T k x) = 0 := by
+  simp only [map_sum, map_smul, Finset.smul_sum]
+  refine (Finset.sum_congr rfl fun i _ => (Finset.sum_erase _ ?_).symm).trans
+    (Finset.sum_sum_erase_eq_zero_of_antisymm _ (fun i k => a i • a k • T i (T k x))
+      fun i _ k _ _ => ?_)
+  · rw [hT, smul_zero, smul_zero]
+  · rw [eq_neg_iff_add_eq_zero, smul_comm, ← smul_add, ← smul_add, hTT, smul_zero, smul_zero]
+
 namespace MvPolynomial
 
 variable {σ : Type*} [LinearOrder σ] {S : Type*} [CommRing S]
@@ -98,6 +110,25 @@ lemma koszulSign_mul_koszulSign {i k : σ} {J : Finset σ} (hi : i ∉ J) (hk : 
     ring
   · rw [koszulSign_insert_of_lt hk h, koszulSign_insert_of_gt h]
     ring
+
+/-- The square of a sign is one. -/
+lemma koszulSign_mul_self (i : σ) (J : Finset σ) : koszulSign i J * koszulSign i J = 1 := by
+  rw [koszulSign, ← mul_pow, neg_one_mul, neg_neg, one_pow]
+
+/-- The signs of removing `i` and inserting `k` in either order are opposite. -/
+lemma koszulSign_mul_add {i k : σ} {J : Finset σ} (hi : i ∉ J) (hk : k ∉ J) (hik : i ≠ k) :
+    koszulSign i (insert k J) * koszulSign k (insert i J) + koszulSign k J * koszulSign i J =
+      0 := by
+  rcases lt_or_gt_of_ne hik with h | h
+  · rw [koszulSign_insert_of_gt h, koszulSign_insert_of_lt hi h]
+    ring
+  · rw [koszulSign_insert_of_lt hk h, koszulSign_insert_of_gt h]
+    ring
+
+/-- An order embedding preserves the signs. -/
+lemma koszulSign_map {τ : Type*} [LinearOrder τ] (emb : σ ↪o τ) (i : σ) (J : Finset σ) :
+    koszulSign (emb i) (J.map emb.toEmbedding) = koszulSign i J := by
+  simp [koszulSign, Finset.filter_map]
 
 /-! ### Monomials -/
 

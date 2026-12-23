@@ -7,7 +7,6 @@ module
 
 public import KLRW.Basis.ReducedBasis
 public import KLRW.MultiplicityFree.OrientedRep
-public import KLRW.Straightening.Interpretation
 
 /-! # Morphisms of a KLRW algebra without repeated strands are polynomials in the dots
 
@@ -31,6 +30,7 @@ linear equivalence between the morphisms from `Y` to `M` and the polynomials in 
 
 ## Main statements
 
+* `KLRW.KLRWObject.eq_of_before_imp`: an object is determined by the order of its strands.
 * `KLRW.wordWeight_before_map_cross`: a reduced word of crossings from `Y` has weight `1` for
   the order of `Y`.
 * `KLRW.sourceEquiv_apply`: the equivalence is the matrix entry of the representation.
@@ -131,8 +131,8 @@ omit [DecidableEq V] [Fintype V] in
 /-- The crossing of two strands in the order of `o` that are not both red acts by `1`. -/
 lemma crossWeight_eq_one {o : StrandData V numRed → StrandData V numRed → Prop}
     {d d' : StrandData V numRed} (h : o d d') (hred : ¬ (d.color = .red ∧ d'.color = .red)) :
-    crossWeight θ P o d d' = 1 := by
-  cases d <;> cases d' <;> simp_all [crossWeight]
+    crossWeight θ P o d d' = 1 :=
+  (crossWeight_eq_ite θ o hred).trans (ite_eq_left h)
 
 /-- A reduced word of crossings from `Y` crosses strands in the order of `Y` only, so its weight
 for the order of `Y` is `1`. -/
@@ -149,25 +149,6 @@ theorem wordWeight_before_map_cross (Y : KLRWObject P)
 
 /-! ## The weight of a normal word -/
 
-/-- A word of dots acts by the product of the weights of its dots. -/
-lemma wordWeight_map_dot (o : StrandData V numRed → StrandData V numRed → Prop)
-    (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
-    wordWeight θ o M (ds.map .dot) = (ds.map fun p => dotWeight (M.strandSeq p)).prod := by
-  induction ds with
-  | nil => rfl
-  | cons p ds ih =>
-    rw [List.map_cons, wordWeight_cons, ih, strandGenSeqEnd_map_dot, List.map_cons,
-      List.prod_cons, genWeight]
-
-/-- The word with `a p` dots at each position `p` acts by the product of the powers of the
-weights of the dots. -/
-lemma wordWeight_dotsWord (o : StrandData V numRed → StrandData V numRed → Prop)
-    (M : KLRWObject P) (a : Fin P.numStrands → ℕ) :
-    wordWeight θ o M (dotsWord a) = ∏ p, dotWeight (M.strandSeq p) ^ a p := by
-  rw [dotsWord_eq_map, wordWeight_map_dot, List.map_flatMap, Fin.prod_univ_def]
-  simp only [List.flatMap_def, List.prod_flatten, List.map_map, Function.comp_def,
-    List.map_replicate, List.prod_replicate]
-
 /-- The normal word `(a, v)` from `Y` to `M` acts by the dots `a` on the strands of `M` only. -/
 lemma wordWeight_before_normalWord {Y M : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet Y M) :
@@ -183,9 +164,9 @@ namespace KLRWObject
 /-- If every label occurs on exactly one black strand, every label occurs in every object. -/
 lemma exists_strandSeq_eq_black (hP : ∀ i, P.blackStrands i = 1) (M : KLRWObject P) (i : V) :
     ∃ p, M.strandSeq p = .black i := by
-  have h := Straightening.content_apply_eq_count (Γ := Γ) M.strandSeq i
-  rw [M.content_eq, hP] at h
-  exact List.mem_ofFn.mp (List.count_pos_iff.mp (h ▸ Nat.one_pos))
+  have h := (M.card_filter_strandSeq_eq_black i).trans (hP i)
+  obtain ⟨p, hp⟩ := Finset.card_pos.1 (h ▸ Nat.one_pos)
+  exact ⟨p, (Finset.mem_filter.1 hp).2⟩
 
 /-- The position in `M` of the black strand labeled `i`. -/
 noncomputable def blackPos (hP : ∀ i, P.blackStrands i = 1) (M : KLRWObject P) (i : V) :
@@ -217,6 +198,17 @@ lemma exists_strandSeq_eq_comp_inv (hP : ∀ i, P.blackStrands i ≤ 1) (Y M : K
   refine ⟨(Equiv.ofBijective q (Finite.injective_iff_bijective.mp hinj))⁻¹, funext fun p => ?_⟩
   rw [inv_inv]
   exact (hq p).symm
+
+/-- If every label occurs on at most one black strand, an object is determined by the order of
+its strands. -/
+theorem eq_of_before_imp (hP : ∀ i, P.blackStrands i ≤ 1) {M N : KLRWObject P}
+    (h : ∀ d d', M.Before d d' → N.Before d d') : M = N := by
+  obtain ⟨π, hπ⟩ := N.exists_strandSeq_eq_comp_inv hP M
+  have hmono : StrictMono ⇑π⁻¹ := fun p q hpq => (N.before_strandSeq_iff hP).1 <| by
+    simpa only [hπ, Function.comp_apply] using h _ _ ⟨p, q, hpq, rfl, rfl⟩
+  have hid : ⇑π⁻¹ = id := (hmono.range_inj_of_wellFoundedLT strictMono_id).1 <| by
+    rw [Set.range_id, π⁻¹.surjective.range_eq]
+  exact KLRWObject.ext (by rw [hπ, hid, Function.comp_id])
 
 /-- The normal word of a permutation that takes the strands of `Y` to those of `M` never crosses
 two red strands, because these are in the same order in `Y` and `M`. -/

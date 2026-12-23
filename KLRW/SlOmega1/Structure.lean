@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.Tuple
 public import KLRW.MultiplicityFree.Transition
 
 /-! # The KLRW structure of `sl_{n+2}` and `ω₁`, and its objects
@@ -14,7 +15,7 @@ black strand for each simple root and two red strands, labeled by the first and 
 fundamental weight. Its strands form a path with `n + 3` vertices
 (`pathStrand n : Fin (n + 3) → StrandData (Fin (n + 1)) 2`): the first red strand, the black
 strands `0, …, n`, and the second red strand. Two strands cross with a nontrivial bigon relation
-exactly if they are neighbours on this path.
+exactly if they are neighbours on this path, apart from the two red strands.
 
 The *cup object* has the strands in the order of the path. In another object `M` some of the
 `n + 2` edges of the path are *reversed*: the later vertex of the edge is left of the earlier
@@ -39,24 +40,6 @@ other set of edges is the set of reversed edges of an object.
 -/
 
 @[expose] public section
-
-namespace KLRW
-
-/-! ## Objects with the same order of the strands -/
-
-/-- If every label occurs on at most one black strand, an object is determined by the order of
-its strands. -/
-theorem KLRWObject.eq_of_before_imp {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-    {numRed : ℕ} {P : KLRWStructure Γ numRed} (hP : ∀ i, P.blackStrands i ≤ 1)
-    {M N : KLRWObject P} (h : ∀ d d', M.Before d d' → N.Before d d') : M = N := by
-  obtain ⟨π, hπ⟩ := N.exists_strandSeq_eq_comp_inv hP M
-  have hmono : StrictMono ⇑π⁻¹ := fun p q hpq => (N.before_strandSeq_iff hP).1 <| by
-    simpa only [hπ, Function.comp_apply] using h _ _ ⟨p, q, hpq, rfl, rfl⟩
-  have hid : ⇑π⁻¹ = id := (hmono.range_inj_of_wellFoundedLT strictMono_id).1 <| by
-    rw [Set.range_id, π⁻¹.surjective.range_eq]
-  exact KLRWObject.ext (by rw [hπ, hid, Function.comp_id])
-
-end KLRW
 
 namespace KLRW.SlOmega1
 
@@ -103,9 +86,12 @@ def pathStrand (k : Fin (n + 3)) : StrandData (Fin (n + 1)) 2 :=
 @[simp] lemma pathStrand_last : pathStrand n (Fin.last (n + 2)) = .red 1 := by
   simp [pathStrand]
 
-@[simp] lemma pathStrand_succ_castSucc (i : Fin (n + 1)) :
-    pathStrand n i.succ.castSucc = .black i :=
+lemma pathStrand_succ_castSucc (i : Fin (n + 1)) : pathStrand n i.succ.castSucc = .black i :=
   (ite_eq_right (Nat.succ_ne_zero i)).trans (dite_eq_left (Nat.succ_le_of_lt i.2))
+
+@[simp] lemma pathStrand_castSucc_succ (i : Fin (n + 1)) :
+    pathStrand n i.castSucc.succ = .black i :=
+  pathStrand_succ_castSucc n i
 
 lemma pathStrand_injective : Function.Injective (pathStrand n) := by
   intro k l h
@@ -131,22 +117,17 @@ lemma exists_strandSeq_eq_pathStrand (M : KLRWObject (structureA n)) (k : Fin (n
   | black i => exact M.exists_strandSeq_eq_black (blackStrands_structureA n) i
   | red m => exact M.red_mem m
 
-/-- Two different vertices of the path are in one of the two orders in an object. -/
-lemma before_pathStrand_or (M : KLRWObject (structureA n)) {k l : Fin (n + 3)} (h : k ≠ l) :
-    M.Before (pathStrand n k) (pathStrand n l) ∨ M.Before (pathStrand n l) (pathStrand n k) := by
-  obtain ⟨p, hp⟩ := exists_strandSeq_eq_pathStrand M k
-  obtain ⟨q, hq⟩ := exists_strandSeq_eq_pathStrand M l
-  have hpq : p ≠ q := fun e => h (pathStrand_injective n (by rw [← hp, ← hq, e]))
-  simpa only [hp, hq] using M.before_or_before (blackStrands_structureA_le_one n) M hpq
-
 /-- For two different vertices of the path, not being left of the other means being right of
 it. -/
 lemma not_before_pathStrand_iff (M : KLRWObject (structureA n)) {k l : Fin (n + 3)}
     (h : k ≠ l) :
     ¬ M.Before (pathStrand n k) (pathStrand n l) ↔
-      M.Before (pathStrand n l) (pathStrand n k) :=
-  ⟨(before_pathStrand_or M h).resolve_left,
-    KLRWObject.Before.asymm (blackStrands_structureA_le_one n)⟩
+      M.Before (pathStrand n l) (pathStrand n k) := by
+  obtain ⟨p, hp⟩ := exists_strandSeq_eq_pathStrand M k
+  obtain ⟨q, hq⟩ := exists_strandSeq_eq_pathStrand M l
+  rw [← hp, ← hq]
+  refine M.not_before_iff (blackStrands_structureA_le_one n) M fun e => h ?_
+  exact pathStrand_injective n (by rw [← hp, ← hq, e])
 
 /-! ## The object of a permutation of the path -/
 
@@ -290,24 +271,18 @@ lemma vertexKey_succ_lt_iff {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} :
   · exact h.asymm (vertexKey_lt_of_notMem he le_rfl Fin.castSucc_lt_succ)
   · exact Prod.Lex.toLex_lt_toLex.2 (.inr ⟨edgeCount_succ_of_mem he, Fin.castSucc_lt_succ⟩)
 
-/-- Sorting by an injective key puts the vertices in the order of their keys. -/
-lemma sort_symm_lt_iff {m : ℕ} {α : Type*} [LinearOrder α] {f : Fin m → α}
-    (hf : Function.Injective f) {k l : Fin m} :
-    (Tuple.sort f).symm k < (Tuple.sort f).symm l ↔ f k < f l := by
-  have h : StrictMono (f ∘ Tuple.sort f) :=
-    (Tuple.monotone_sort f).strictMono_of_injective (hf.comp (Tuple.sort f).injective)
-  simpa using (h.lt_iff_lt (a := (Tuple.sort f).symm k) (b := (Tuple.sort f).symm l)).symm
-
 /-- **Every set of edges other than the set of all edges is the set of reversed edges of an
 object.** -/
 theorem exists_reversedEdges_eq {R : Finset (Fin (n + 2))} (hR : R ≠ Finset.univ) :
     ∃ M : KLRWObject (structureA n), reversedEdges M = R := by
   obtain ⟨f, hf⟩ : ∃ f, f ∉ R := by simpa [Finset.eq_univ_iff_forall] using hR
   have hinj := vertexKey_injective R
-  refine ⟨objectOfPerm (Tuple.sort (vertexKey R)) ((sort_symm_lt_iff hinj).2 ?_), ?_⟩
+  refine ⟨objectOfPerm (Tuple.sort (vertexKey R))
+    ((Tuple.sort_symm_lt_sort_symm_iff hinj).2 ?_), ?_⟩
   · exact vertexKey_lt_of_notMem hf (Fin.zero_le _) (Fin.castSucc_lt_last f)
   · ext e
-    rw [mem_reversedEdges, before_objectOfPerm_iff, sort_symm_lt_iff hinj, vertexKey_succ_lt_iff]
+    rw [mem_reversedEdges, before_objectOfPerm_iff, Tuple.sort_symm_lt_sort_symm_iff hinj,
+      vertexKey_succ_lt_iff]
 
 /-- If no edge is reversed, the vertices of the path are in their order. -/
 lemma before_of_reversedEdges_eq_empty {M : KLRWObject (structureA n)} (h : reversedEdges M = ∅)

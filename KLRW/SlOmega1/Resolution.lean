@@ -37,6 +37,8 @@ The complex of the morphisms from an object `Y` into `cupComplex` is the commuta
 * `KLRW.SlOmega1.hasContractingHomotopy_cupComplex`: contractibility at the other objects.
 * `KLRW.SlOmega1.hasKoszulComparison_cupComplex`: the comparison with the Koszul complex at the
   cup object.
+* `KLRW.SlOmega1.isExactInDegree_zero_cupComplex_of_ne`: exactness in degree zero at the objects
+  other than the cup object.
 * `KLRW.SlOmega1.cupResolution`, `KLRW.SlOmega1.projectiveResolution`: the projective
   resolution of the cup module, for coefficients `c` with `∑ e, c e * edgePoly θ e = 0` that are
   units, and for the explicit coefficients `edgeCoeff θ`.
@@ -77,25 +79,25 @@ lemma lowerPoly_cupObject (e : Fin (n + 2)) : lowerPoly θ (cupObject n) e = edg
 /-- The contraction of the model at the edges `f` and `g`, on the families of morphisms from `Y`
 into the summands of the complex. The scalar `u` is the inverse of the coefficient of `f`. -/
 noncomputable def cupContraction (Y : KLRWObject (structureA n)) (f : Fin (n + 2)) (u : S)
-    (g : Fin (n + 2)) : (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) →ₗ[S]
-      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :=
-  familyOfPoly θ Y ∘ₗ (Model.contraction (lowerPoly θ Y) (raisePoly θ Y) (fun e => C (c e)) f
-    (C u) g).restrictScalars S ∘ₗ polyFamily θ Y
+    (g : Fin (n + 2)) : (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) →ₗ[S]
+      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :=
+  onFamilies θ Y
+    (Model.contraction (lowerPoly θ Y) (raisePoly θ Y) (fun e => C (c e)) f (C u) g)
 
 lemma polyFamily_cupContraction (Y : KLRWObject (structureA n)) (f : Fin (n + 2)) (u : S)
-    (g : Fin (n + 2)) (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+    (g : Fin (n + 2)) (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     polyFamily θ Y (cupContraction θ c Y f u g z) =
       Model.contraction (lowerPoly θ Y) (raisePoly θ Y) (fun e => C (c e)) f (C u) g
         (polyFamily θ Y z) :=
-  polyFamily_familyOfPoly θ Y (Model.isTruncated_contraction _ _ _ _ _ _ (Fintype.card_fin _).le
-    (isTruncated_polyFamily θ Y z))
+  polyFamily_onFamilies θ Y
+    (fun _ => Model.isTruncated_contraction _ _ _ _ _ _ (Fintype.card_fin _).le) z
 
 variable {c} in
 /-- The homotopy identity `D h + h D = 1`, if the edge `g` is reversed in `Y` and `f` is not. -/
 lemma sum_cupContraction_comp_cupDiff_add (hc : ∑ e, C (c e) * edgePoly θ e = 0)
     {Y : KLRWObject (structureA n)} {f g : Fin (n + 2)} (hcf : IsUnit (c f))
     (hg : g ∈ reversedEdges Y) (hf : f ∉ reversedEdges Y)
-    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     (fun b => ∑ a, cupContraction θ c Y f ↑hcf.unit⁻¹ g z a ≫ cupDiff θ c a b) +
       cupContraction θ c Y f ↑hcf.unit⁻¹ g (fun b => ∑ a, z a ≫ cupDiff θ c a b) = z := by
   refine polyFamily_injective θ Y ?_
@@ -111,16 +113,15 @@ section Comparison
 /-- The homotopy of the model at the last edge, on the families of morphisms from `Y` into the
 summands of the complex. The scalar `u` is the inverse of the coefficient of the last edge. -/
 noncomputable def cupHomotopy (Y : KLRWObject (structureA n)) (u : S) :
-    (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) →ₗ[S]
-      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :=
-  familyOfPoly θ Y ∘ₗ (Model.homotopy (Fin.last (n + 1)) (C u)).restrictScalars S ∘ₗ
-    polyFamily θ Y
+    (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) →ₗ[S]
+      (∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :=
+  onFamilies θ Y (Model.homotopy (Fin.last (n + 1)) (C u))
 
 /-- The projection of the families of morphisms from the cup object onto the Koszul complex: the
 projection of the model onto the functions that vanish at the sets with the last edge, with the
 first `n + 1` edge polynomials as the variables. -/
 noncomputable def cupToKoszul (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (u : S) :
-    (∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) →ₗ[S]
+    (∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) →ₗ[S]
       (Finset (Fin (n + 1)) → MvPolynomial (Fin (n + 1)) S) :=
   (edgeAlgEquiv θ ht hu).symm.toLinearMap.compLeft _ ∘ₗ
     (Model.koszulRestrict Fin.castSuccOrderEmb).restrictScalars S ∘ₗ
@@ -133,21 +134,21 @@ variables become the first `n + 1` edge polynomials, and the functions are exten
 the sets with the last edge. -/
 noncomputable def koszulToCup (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
     (Finset (Fin (n + 1)) → MvPolynomial (Fin (n + 1)) S) →ₗ[S]
-      (∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) :=
+      (∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) :=
   familyOfPoly θ (cupObject n) ∘ₗ
     (Model.koszulExtend Fin.castSuccOrderEmb (Fin.last (n + 1))).restrictScalars S ∘ₗ
     (edgeAlgEquiv θ ht hu).toLinearMap.compLeft _
 
 lemma polyFamily_cupHomotopy (Y : KLRWObject (structureA n)) (u : S)
-    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ Y ⟶ summandObj θ a) :
     polyFamily θ Y (cupHomotopy θ Y u z) =
       Model.homotopy (Fin.last (n + 1)) (C u) (polyFamily θ Y z) :=
-  polyFamily_familyOfPoly θ Y (Model.isTruncated_homotopy _ _ (isTruncated_polyFamily θ Y z))
+  polyFamily_onFamilies θ Y (fun _ => Model.isTruncated_homotopy _ _) z
 
 variable (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
 lemma cupToKoszul_apply (u : S)
-    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) (J : Finset (Fin (n + 1))) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) (J : Finset (Fin (n + 1))) :
     cupToKoszul θ c ht hu u z J = (edgeAlgEquiv θ ht hu).symm
       (Model.koszulRestrict Fin.castSuccOrderEmb
         (Model.projection (lowerPoly θ (cupObject n)) (raisePoly θ (cupObject n))
@@ -173,7 +174,7 @@ lemma mem_range_castSuccOrderEmb (e : Fin (n + 2)) (he : e ≠ Fin.last (n + 1))
 variable {c} in
 /-- The inclusion after the projection is the projection of the model. -/
 lemma polyFamily_koszulToCup_cupToKoszul (hcl : IsUnit (c (Fin.last (n + 1))))
-    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) :
     polyFamily θ (cupObject n)
         (koszulToCup θ ht hu (cupToKoszul θ c ht hu ↑hcl.unit⁻¹ z)) =
       Model.projection (lowerPoly θ (cupObject n)) (raisePoly θ (cupObject n))
@@ -188,7 +189,7 @@ variable {c} in
 /-- The homotopy identity: `1 - D h - h D` is the projection onto the Koszul complex followed by
 its inclusion. -/
 lemma sum_cupHomotopy_comp_cupDiff_add (hcl : IsUnit (c (Fin.last (n + 1))))
-    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) :
     (fun b => ∑ a, cupHomotopy θ _ ↑hcl.unit⁻¹ z a ≫ cupDiff θ c a b) +
         cupHomotopy θ _ ↑hcl.unit⁻¹ (fun b => ∑ a, z a ≫ cupDiff θ c a b) +
       koszulToCup θ ht hu (cupToKoszul θ c ht hu ↑hcl.unit⁻¹ z) = z := by
@@ -201,7 +202,7 @@ variable {c} in
 /-- The projection onto the Koszul complex commutes with the differentials. -/
 lemma cupToKoszul_sum_comp_cupDiff (hc : ∑ e, C (c e) * edgePoly θ e = 0)
     (hcl : IsUnit (c (Fin.last (n + 1))))
-    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ cupObj θ a) :
+    (z : ∀ a : CupIndex n, KLRWCat.of θ (cupObject n) ⟶ summandObj θ a) :
     cupToKoszul θ c ht hu ↑hcl.unit⁻¹ (fun b => ∑ a, z a ≫ cupDiff θ c a b) =
       koszulD (cupToKoszul θ c ht hu ↑hcl.unit⁻¹ z) := by
   have hf : Fin.last (n + 1) ∉ reversedEdges (cupObject n) := by simp [reversedEdges_cupObject]
@@ -267,12 +268,12 @@ theorem isExactInDegree_succ_cupComplex (hcu : ∀ e, IsUnit (c e)) (ht : ∀ d,
   · exact hY ▸ (hasKoszulComparison_cupComplex θ c hc hcu ht hu).isExactInDegree_succ k
   · exact (hasContractingHomotopy_cupComplex θ c hc hcu hY).isExactInDegree (k + 1)
 
-/-- The complex of the morphisms from a violated object is exact in degree zero. -/
-theorem isExactInDegree_zero_cupComplex (hcu : ∀ e, IsUnit (c e))
-    {Z : KLRWObject (structureA n)} (hZ : IsViolated Z) :
-    (cupComplex θ c hc).IsExactInDegree S (KLRWCat.of θ Z) 0 :=
-  (hasContractingHomotopy_cupComplex θ c hc hcu
-    fun h => not_isViolated_cupObject (h ▸ hZ)).isExactInDegree 0
+/-- The complex of the morphisms from an object other than the cup object is exact in degree
+zero. -/
+theorem isExactInDegree_zero_cupComplex_of_ne (hcu : ∀ e, IsUnit (c e))
+    {Y : KLRWObject (structureA n)} (hY : Y ≠ cupObject n) :
+    (cupComplex θ c hc).IsExactInDegree S (KLRWCat.of θ Y) 0 :=
+  (hasContractingHomotopy_cupComplex θ c hc hcu hY).isExactInDegree 0
 
 end Exactness
 
@@ -309,7 +310,8 @@ noncomputable def cupResolution (hc : ∑ e, C (c e) * edgePoly θ e = 0)
             (TwoSidedIdeal.span {violatedIdem θ (structureA n)}).asIdeal)})) :=
   (leftProjectiveResolutionOfViolated (T := cupComplex θ c hc)
     (fun a b ha _ => cupDiff_val_mem_span_violatedIdem θ c a b ha)
-    (fun _ hZ => isExactInDegree_zero_cupComplex θ c hc hcu hZ)
+    (fun _ hZ => isExactInDegree_zero_cupComplex_of_ne θ c hc hcu fun h =>
+      not_isViolated_cupObject (h ▸ hZ))
     (isExactInDegree_succ_cupComplex θ c hc hcu ht hu) cupIndex_deg_eq_zero_iff rfl).ofIso
     (LinearEquiv.ofEq _ _ (by rw [← repState_empty]; rfl)).toModuleIso
 

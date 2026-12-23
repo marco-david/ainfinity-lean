@@ -22,8 +22,6 @@ differential has no component between two summands at the cup object.
 
 ## Main statements
 
-* `KLRW.SlOmega1.isExactInDegree_zero_cupComplex_of_ne`: exactness in degree zero at the objects
-  other than the cup object.
 * `KLRW.SlOmega1.cupResolution_d_comp_eq_zero`, `KLRW.SlOmega1.projectiveResolution_d_comp_eq_zero`:
   the differential of the resolution followed by any morphism to `L` is zero.
 * `KLRW.SlOmega1.cupResolution_extMk_bijective`,
@@ -45,13 +43,6 @@ local notation "𝕃" => Submodule.span (KLRWAlg θ (structureA n))
   {(Submodule.Quotient.mk (idemMorph θ (cupObject n)) :
     KLRWAlg θ (structureA n) ⧸
       TwoSidedIdeal.asIdeal (TwoSidedIdeal.span {violatedIdem θ (structureA n)}))}
-
-/-- The complex of the morphisms from an object other than the cup object is exact in degree
-zero. -/
-theorem isExactInDegree_zero_cupComplex_of_ne (hcu : ∀ e, IsUnit (c e))
-    {Y : KLRWObject (structureA n)} (hY : Y ≠ cupObject n) :
-    (cupComplex θ c hc).IsExactInDegree S (KLRWCat.of θ Y) 0 :=
-  (hasContractingHomotopy_cupComplex θ c hc hcu hY).isExactInDegree 0
 
 /-- The object of a summand is the cup object exactly if its set of edges is empty. -/
 lemma repState_eq_cupObject_iff (a : CupIndex n) : repState a.1.1 = cupObject n ↔ a.1.1 = ∅ := by

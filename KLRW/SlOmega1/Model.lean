@@ -7,7 +7,7 @@ module
 
 public import KLRW.Exactness.Koszul
 
-/-! # The commutative model of the resolution of the cup module for `sl_n` and `ω₁`
+/-! # The commutative model of the resolution of the cup module for `sl_{n+2}` and `ω₁`
 
 Let `E` be a finite linearly ordered set (the edges of a path), `R` a commutative ring and
 `a`, `b`, `c : E → R`. This file studies a complex of free `R`-modules that describes, at every
@@ -58,7 +58,8 @@ It squares to zero if `∑ e, c e * (a e * b e) = 0` (`Model.diff_diff`).
 
 namespace KLRW.SlOmega1.Model
 
-open MvPolynomial (koszulSign koszulSign_mul_koszulSign)
+open MvPolynomial (koszulSign koszulSign_map koszulSign_mul_add koszulSign_mul_koszulSign
+  koszulSign_mul_self)
 
 variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E] [Fintype E]
 
@@ -128,19 +129,6 @@ lemma wedgeEdge_apply (e : E) (x : Finset E × ℕ → R) (p : Finset E × ℕ) 
     wedgeEdge e x p =
       if e ∈ p.1 then koszulSign e (p.1.erase e) • x (p.1.erase e, p.2) else 0 :=
   rfl
-
-lemma koszulSign_mul_self (e : E) (J : Finset E) : koszulSign e J * koszulSign e J = 1 := by
-  rw [koszulSign, ← mul_pow, neg_one_mul, neg_neg, one_pow]
-
-/-- The signs of contracting `e` and multiplying with `ε_k` in either order are opposite. -/
-lemma koszulSign_mul_add {e k : E} {K : Finset E} (he : e ∉ K) (hk : k ∉ K) (hek : e ≠ k) :
-    koszulSign e (insert k K) * koszulSign k (insert e K) + koszulSign k K * koszulSign e K =
-      0 := by
-  rcases lt_or_gt_of_ne hek with h | h
-  · rw [MvPolynomial.koszulSign_insert_of_gt h, MvPolynomial.koszulSign_insert_of_lt he h]
-    ring
-  · rw [MvPolynomial.koszulSign_insert_of_lt hk h, MvPolynomial.koszulSign_insert_of_gt h]
-    ring
 
 lemma contractEdge_self (e : E) (x : Finset E × ℕ → R) :
     contractEdge e (contractEdge e x) = 0 := by
@@ -344,26 +332,15 @@ lemma wedgePart_contractEdge_add (w : E → R) (f : E) (x : Finset E × ℕ → 
   rw [add_comm]
   simp [wedgePart_apply, ← Finset.sum_add_distrib, ← smul_add, contractEdge_wedgeEdge_add]
 
-/-- The square of a linear combination of anticommuting operators of square zero is zero. -/
-lemma sum_smul_sum_smul_eq_zero {M : Type*} [AddCommGroup M] [Module R M] (T : E → M →ₗ[R] M)
-    (hT : ∀ e x, T e (T e x) = 0) (hTT : ∀ e k x, T e (T k x) + T k (T e x) = 0) (a : E → R)
-    (x : M) : ∑ e, a e • T e (∑ k, a k • T k x) = 0 := by
-  simp only [map_sum, map_smul, Finset.smul_sum]
-  refine (Finset.sum_congr rfl fun e he => (Finset.sum_erase _ ?_).symm).trans
-    (Finset.sum_sum_erase_eq_zero_of_antisymm _ (fun e k => a e • a k • T e (T k x))
-      fun e _ k _ _ => ?_)
-  · rw [hT, smul_zero, smul_zero]
-  · rw [eq_neg_iff_add_eq_zero, smul_comm, ← smul_add, ← smul_add, hTT, smul_zero, smul_zero]
-
 lemma koszulPart_koszulPart (a : E → R) (x : Finset E × ℕ → R) :
     koszulPart a (koszulPart a x) = 0 := by
   rw [koszulPart_apply, koszulPart_apply]
-  exact sum_smul_sum_smul_eq_zero _ contractEdge_self contractEdge_contractEdge_add a x
+  exact LinearMap.sum_smul_sum_smul_eq_zero _ contractEdge_self contractEdge_contractEdge_add a x
 
 lemma wedgePart_wedgePart (w : E → R) (x : Finset E × ℕ → R) :
     wedgePart w (wedgePart w x) = 0 := by
   rw [wedgePart_apply, wedgePart_apply]
-  exact sum_smul_sum_smul_eq_zero _ wedgeEdge_self wedgeEdge_wedgeEdge_add w x
+  exact LinearMap.sum_smul_sum_smul_eq_zero _ wedgeEdge_self wedgeEdge_wedgeEdge_add w x
 
 lemma koszulPart_wedgePart_add (a w : E → R) (x : Finset E × ℕ → R) :
     koszulPart a (wedgePart w x) + wedgePart w (koszulPart a x) = (∑ e, w e * a e) • x := by
@@ -394,24 +371,34 @@ def IsConcentrated (k : ℕ) (x : Finset E × ℕ → R) : Prop :=
 def IsReduced (f : E) (x : Finset E × ℕ → R) : Prop :=
   ∀ p : Finset E × ℕ, ¬ (p.2 = 0 ∧ f ∉ p.1) → x p = 0
 
+/-- The value of the differential at `p` is zero if all values of `x` that occur in it are. -/
+lemma diff_apply_eq_zero (a b c : E → R) {x : Finset E × ℕ → R} {p : Finset E × ℕ}
+    (h₁ : ∀ e ∉ p.1, x (insert e p.1, p.2) = 0)
+    (h₂ : ∀ e ∈ p.1, x (p.1.erase e, p.2 + 1) = 0) : diff a b c x p = 0 := by
+  rw [diff_apply, Finset.sum_eq_zero fun e he => ?_, Finset.sum_eq_zero fun e he => ?_, add_zero]
+  · rw [h₂ e he, mul_zero, smul_zero]
+  · rw [h₁ e (Finset.mem_compl.1 he), mul_zero, smul_zero]
+
 lemma isTruncated_diff (a b c : E → R) {m : ℕ} {x : Finset E × ℕ → R} (hx : IsTruncated m x) :
     IsTruncated m (diff a b c x) := by
   intro p hp
-  rw [diff_apply, Finset.sum_eq_zero fun e he => ?_, Finset.sum_eq_zero fun e he => ?_, add_zero]
+  refine diff_apply_eq_zero a b c (fun e he => hx _ ?_) fun e he => hx _ ?_
+  · rw [Finset.card_insert_of_notMem he]
+    omega
   · have := Finset.card_erase_add_one he
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
-  · have := Finset.card_insert_of_notMem (Finset.mem_compl.1 he)
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
+    dsimp only
+    omega
 
 /-- The differential lowers the degree by one. -/
 lemma diff_apply_eq_zero_of_isConcentrated (a b c : E → R) {k : ℕ} {x : Finset E × ℕ → R}
     (hx : IsConcentrated k x) {p : Finset E × ℕ} (hp : p.1.card + 2 * p.2 + 1 ≠ k) :
     diff a b c x p = 0 := by
-  rw [diff_apply, Finset.sum_eq_zero fun e he => ?_, Finset.sum_eq_zero fun e he => ?_, add_zero]
+  refine diff_apply_eq_zero a b c (fun e he => hx _ ?_) fun e he => hx _ ?_
+  · rw [Finset.card_insert_of_notMem he]
+    omega
   · have := Finset.card_erase_add_one he
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
-  · have := Finset.card_insert_of_notMem (Finset.mem_compl.1 he)
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
+    dsimp only
+    omega
 
 /-- On the reduced functions only the Koszul part of the differential is not zero. -/
 lemma diff_apply_of_isReduced (a b c : E → R) {f : E} {x : Finset E × ℕ → R}
@@ -458,25 +445,30 @@ lemma homotopy_apply (f : E) (u : R) (x : Finset E × ℕ → R) (p : Finset E �
   rfl
 
 omit [Fintype E] in
+/-- The value of the homotopy at `p` is zero if the value of `x` that occurs in it is. -/
+lemma homotopy_apply_eq_zero (f : E) (u : R) {x : Finset E × ℕ → R} {p : Finset E × ℕ}
+    (h : f ∉ p.1 → 0 < p.2 → x (insert f p.1, p.2 - 1) = 0) : homotopy f u x p = 0 := by
+  rw [homotopy_apply]
+  split_ifs with hf
+  · rw [h hf.1 hf.2, mul_zero, smul_zero]
+  · rfl
+
+omit [Fintype E] in
 lemma isTruncated_homotopy (f : E) (u : R) {m : ℕ} {x : Finset E × ℕ → R}
     (hx : IsTruncated m x) : IsTruncated m (homotopy f u x) := by
   intro p hp
-  rw [homotopy_apply]
-  split_ifs with h
-  · have := Finset.card_insert_of_notMem h.1
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
-  · rfl
+  refine homotopy_apply_eq_zero f u fun hf hj => hx _ ?_
+  rw [Finset.card_insert_of_notMem hf]
+  omega
 
 omit [Fintype E] in
 /-- The homotopy raises the degree by one. -/
 lemma homotopy_apply_eq_zero_of_isConcentrated (f : E) (u : R) {k : ℕ}
     {x : Finset E × ℕ → R} (hx : IsConcentrated k x) {p : Finset E × ℕ}
     (hp : p.1.card + 2 * p.2 ≠ k + 1) : homotopy f u x p = 0 := by
-  rw [homotopy_apply]
-  split_ifs with h
-  · have := Finset.card_insert_of_notMem h.1
-    rw [hx _ (by dsimp only; omega), mul_zero, smul_zero]
-  · rfl
+  refine homotopy_apply_eq_zero f u fun hf hj => hx _ ?_
+  rw [Finset.card_insert_of_notMem hf]
+  omega
 
 /-- The projection `1 - D H - H D` of the model onto the reduced functions. -/
 def projection (a b c : E → R) (f : E) (u : R) : (Finset E × ℕ → R) →ₗ[R] (Finset E × ℕ → R) :=
@@ -693,11 +685,6 @@ omit [Fintype E] in
 lemma isReduced_koszulExtend (f : E) (y : Finset σ → R) : IsReduced f (koszulExtend emb f y) :=
   fun _ hp => ite_eq_right hp
 
-omit [Fintype E] [Fintype σ] in
-lemma koszulSign_map (k : σ) (J : Finset σ) :
-    koszulSign (emb k) (J.map emb.toEmbedding) = koszulSign k J := by
-  simp [koszulSign, Finset.filter_map]
-
 omit [Fintype E] in
 lemma koszulRestrict_koszulExtend (hf : ∀ k, emb k ≠ f) (y : Finset σ → R) :
     koszulRestrict emb (koszulExtend emb f y) = y := by
@@ -739,7 +726,7 @@ theorem koszulRestrict_diff (a b c : E → R) (hf : ∀ k, emb k ≠ f)
     Finset.sum_map]
   · refine Finset.sum_congr rfl fun k _ => ?_
     rw [koszulRestrict_apply, Finset.map_insert]
-    exact congrArg (· • _) (koszulSign_map k J)
+    exact congrArg (· • _) (koszulSign_map emb k J)
   · intro e he he'
     obtain rfl : e = f := by_contra fun h => by
       obtain ⟨k, rfl⟩ := hemb e h

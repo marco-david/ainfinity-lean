@@ -14,7 +14,7 @@ Let `f` be the sum of the idempotents of the violated objects of a KLRW algebra 
 strand of an object `M` crosses every strand to its left with trivial bigon relation (the other
 strand is black with a different, not adjacent label, or red with a weight that pairs to zero
 with the label), then it can be moved to the left end, and the idempotent of `M` lies in `A f A`
-(`KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`).
+(`KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`, in `KLRW/Minuscule/Vanishing.lean`).
 
 For `sl_{n+2}` and `ω₁` this applies to the objects with exactly one reversed edge
 (`KLRW.SlOmega1.idemMorph_mem_span_violatedIdem_of_card_eq_one`): these are the objects of the
@@ -23,51 +23,9 @@ summands of homological degree one of the resolution of the cup module.
 
 @[expose] public section
 
-namespace KLRW
+namespace KLRW.SlOmega1
 
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
-
-/-- The red analogue of `idemMorph_mem_of_isFarCross`: the crossing of a red strand and a black
-strand whose label pairs to zero with the red weight is invertible, so `e_M ∈ I` if the crossed
-object has its idempotent in `I`. -/
-lemma idemMorph_mem_of_atCross_red {I : TwoSidedIdeal (KLRWAlg θ P)} {M : KLRWObject P}
-    {k : Fin (P.numStrands - 1)} {m : Fin numRed} {j : V}
-    (hk : M.AtCross k (.red m) (.black j)) (hm : P.redStrands m j = 0)
-    (h : idemMorph θ (M.afterCross k) ∈ I) : idemMorph θ M ∈ I := by
-  have hbigon := wordMorph_bigon_red_left θ hk
-  rw [hm, pow_zero, one_smul, List.replicate_zero, wordMorph_nil] at hbigon
-  rw [← hbigon]
-  exact wordMorph_append_append_mem [.cross k] [] [.cross k] h
-
-/-- **A black strand that crosses freely to the left end.** If every strand left of the black
-strand labeled `j` at the position `p` of `M` is black with a label different from and not
-adjacent to `j`, or red with a weight that pairs to zero with `j`, then the idempotent of `M`
-lies in the two-sided ideal of the violated idempotent. -/
-theorem idemMorph_mem_span_violatedIdem_of_forall_lt {M : KLRWObject P} {p : Fin P.numStrands}
-    {j : V} (hp : M.strandSeq p = .black j)
-    (h : ∀ q < p, (∃ i, M.strandSeq q = .black i ∧ i ≠ j ∧ ¬ Γ.Adj i j) ∨
-      ∃ m, M.strandSeq q = .red m ∧ P.redStrands m j = 0) :
-    idemMorph θ M ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
-  induction p using WellFoundedLT.induction generalizing M with
-  | ind p ih =>
-    rcases Nat.eq_zero_or_pos p.val with h0 | h0
-    · refine idemMorph_mem_span_violatedIdem_of_isViolated (.inr ⟨h0 ▸ p.isLt, ?_⟩)
-      rw [← show p = ⟨0, h0 ▸ p.isLt⟩ from Fin.ext h0, hp]
-      rfl
-    obtain ⟨k, rfl⟩ := exists_adjRight_eq h0
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
-    have hcross := ih _ hlt (KLRWObject.afterCross_strandSeq_adjLeft hp) fun q hq => by
-      rw [KLRWObject.afterCross_strandSeq_of_ne hq.ne (hq.trans hlt).ne]
-      exact h q (hq.trans hlt)
-    obtain ⟨i, hi, hij, hadj⟩ | ⟨m, hm, hm0⟩ := h _ hlt
-    · exact idemMorph_mem_of_isFarCross ⟨i, j, ⟨hi, hp⟩, hij, hadj⟩ hcross
-    · exact idemMorph_mem_of_atCross_red ⟨hm, hp⟩ hm0 hcross
-
-namespace SlOmega1
-
-variable {n : ℕ} {θ : KLRWParams S (SimpleGraph.pathGraph (n + 1))}
+variable {n : ℕ} {S : Type*} [CommRing S] {θ : KLRWParams S (SimpleGraph.pathGraph (n + 1))}
 
 /-! ## The order of the strands along edges that are not reversed -/
 
@@ -152,7 +110,7 @@ lemma idemMorph_mem_span_violatedIdem_of_reversedEdges_eq {M : KLRWObject (struc
     idemMorph θ M ∈ TwoSidedIdeal.span {violatedIdem θ (structureA n)} := by
   obtain ⟨p, hp⟩ := exists_strandSeq_eq_pathStrand M i.castSucc.succ
   refine idemMorph_mem_span_violatedIdem_of_forall_lt (p := p) (j := i) ?_ fun q hq => ?_
-  · rw [hp, Fin.succ_castSucc, pathStrand_succ_castSucc]
+  · rw [hp, pathStrand_castSucc_succ]
   · obtain ⟨a, ha⟩ := exists_pathStrand_eq M q
     rw [← ha]
     exact pathStrand_far_of_lt (lt_castSucc_of_before_succ hM ⟨q, p, hq, ha.symm, hp⟩)
@@ -169,6 +127,4 @@ theorem idemMorph_mem_span_violatedIdem_of_card_eq_one {M : KLRWObject (structur
       (.inl (isRightViolated_of_reversedEdges_eq_last he))
   | cast i => exact idemMorph_mem_span_violatedIdem_of_reversedEdges_eq he
 
-end SlOmega1
-
-end KLRW
+end KLRW.SlOmega1

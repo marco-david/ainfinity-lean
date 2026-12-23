@@ -28,6 +28,8 @@ with the weight to the left of the strand.
 * `KLRW.KLRWObject.IsMinuscule.idemMorph_afterCross_mem_span_violatedIdem`: a crossing of a
   minuscule state that is not far, and not a crossing of two red strands, leads to a state whose
   idempotent lies in `A f A`.
+* `KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`: if a black strand crosses every strand to
+  its left with trivial bigon relation, then `e_M ∈ A f A`.
 
 ## Proof sketch
 
@@ -105,6 +107,17 @@ lemma idemMorph_mem_of_isFarCross (hk : M.IsFarCross k)
     (h : idemMorph θ (M.afterCross k) ∈ I) : idemMorph θ M ∈ I := by
   obtain ⟨i, j, hij, hne, hadj⟩ := hk
   rw [← wordMorph_nil, ← wordMorph_bigon_far θ hij hne hadj]
+  exact wordMorph_append_append_mem [.cross k] [] [.cross k] h
+
+/-- The red analogue of `idemMorph_mem_of_isFarCross`: the crossing of a red strand and a black
+strand whose label pairs to zero with the red weight is invertible, so `e_M ∈ I` if the crossed
+object has its idempotent in `I`. -/
+lemma idemMorph_mem_of_atCross_red {m : Fin numRed} {j : V}
+    (hk : M.AtCross k (.red m) (.black j)) (hm : P.redStrands m j = 0)
+    (h : idemMorph θ (M.afterCross k) ∈ I) : idemMorph θ M ∈ I := by
+  have hbigon := wordMorph_bigon_red_left θ hk
+  rw [hm, pow_zero, one_smul, List.replicate_zero, wordMorph_nil] at hbigon
+  rw [← hbigon]
   exact wordMorph_append_append_mem [.cross k] [] [.cross k] h
 
 /-- The dot on the right strand of a far crossing is conjugate to the dot on the left strand of
@@ -584,5 +597,32 @@ theorem idemMorph_afterCross_mem_span_violatedIdem (hM : M.IsMinuscule)
   omega
 
 end KLRWObject.IsMinuscule
+
+/-! ## A black strand that crosses freely -/
+
+omit [DecidableRel Γ.Adj] in
+/-- **A black strand that crosses freely to the left end.** If every strand left of the black
+strand labeled `j` at the position `p` of `M` is black with a label different from and not
+adjacent to `j`, or red with a weight that pairs to zero with `j`, then the idempotent of `M`
+lies in the two-sided ideal of the violated idempotent. -/
+theorem idemMorph_mem_span_violatedIdem_of_forall_lt {M : KLRWObject P} {p : Fin P.numStrands}
+    {j : V} (hp : M.strandSeq p = .black j)
+    (h : ∀ q < p, (∃ i, M.strandSeq q = .black i ∧ i ≠ j ∧ ¬ Γ.Adj i j) ∨
+      ∃ m, M.strandSeq q = .red m ∧ P.redStrands m j = 0) :
+    idemMorph θ M ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
+  induction p using WellFoundedLT.induction generalizing M with
+  | ind p ih =>
+    rcases Nat.eq_zero_or_pos p.val with h0 | h0
+    · refine idemMorph_mem_span_violatedIdem_of_isViolated (.inr ⟨h0 ▸ p.isLt, ?_⟩)
+      rw [← show p = ⟨0, h0 ▸ p.isLt⟩ from Fin.ext h0, hp]
+      rfl
+    obtain ⟨k, rfl⟩ := exists_adjRight_eq h0
+    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hcross := ih _ hlt (KLRWObject.afterCross_strandSeq_adjLeft hp) fun q hq => by
+      rw [KLRWObject.afterCross_strandSeq_of_ne hq.ne (hq.trans hlt).ne]
+      exact h q (hq.trans hlt)
+    obtain ⟨i, hi, hij, hadj⟩ | ⟨m, hm, hm0⟩ := h _ hlt
+    · exact idemMorph_mem_of_isFarCross ⟨i, j, ⟨hi, hp⟩, hij, hadj⟩ hcross
+    · exact idemMorph_mem_of_atCross_red ⟨hm, hp⟩ hm0 hcross
 
 end KLRW

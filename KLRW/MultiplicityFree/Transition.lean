@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.BigOperators
 public import KLRW.MultiplicityFree.SourceEquiv
 
 /-! # Composition in a KLRW algebra without repeated strands
@@ -89,16 +90,6 @@ lemma afterCross_before (hb : ¬ M.BothRed k) :
 
 end KLRWObject
 
-/-- Two products over a finite type whose factors agree outside of `a` and `b` have a common
-cofactor of the factors at `a` and `b`. -/
-lemma exists_prod_eq_mul_mul {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid R]
-    {f g : ι → R} {a b : ι} (hab : a ≠ b) (h : ∀ x, x ≠ a → x ≠ b → f x = g x) :
-    ∃ r, ∏ x, f x = f a * f b * r ∧ ∏ x, g x = g a * g b * r := by
-  refine ⟨∏ x ∈ Finset.univ \ {a, b}, f x, ?_, ?_⟩
-  · rw [← Finset.prod_pair hab, mul_comm, Finset.prod_sdiff (Finset.subset_univ _)]
-  · rw [Finset.prod_congr rfl fun x hx => h x (by simp_all) (by simp_all),
-      ← Finset.prod_pair hab, mul_comm, Finset.prod_sdiff (Finset.subset_univ _)]
-
 /-! ## The gauge between two orientations -/
 
 section Gauge
@@ -126,7 +117,7 @@ lemma exists_orderGauge_afterCross (hP : ∀ i, P.blackStrands i ≤ 1) {M : KLR
   have h₁ := M.before_adjLeft_adjRight k
   have h₂ := KLRWObject.afterCross_before hb
   simp only [orderGauge, Finset.prod_filter]
-  obtain ⟨r, hr, hr'⟩ := exists_prod_eq_mul_mul
+  obtain ⟨r, hr, hr'⟩ := Fintype.exists_prod_eq_mul_mul
     (f := fun x => if M.Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2 then
       pairPoly θ P x.1 x.2 else 1)
     (g := fun x => if (M.afterCross k).Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2 then
@@ -138,18 +129,6 @@ lemma exists_orderGauge_afterCross (hP : ∀ i, P.blackStrands i ≤ 1) {M : KLR
   refine ⟨r, hr.trans ?_, hr'.trans ?_⟩
   · simp [h₁, h₁.asymm hP]
   · simp [h₂, h₂.asymm hP]
-
-open Classical in
-/-- The weight of a crossing of two strands that are not both red. -/
-lemma crossWeight_eq_ite_of_not_bothRed {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
-    (hb : ¬ M.BothRed k) :
-    crossWeight θ P o (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) =
-      if o (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) then 1
-      else pairPoly θ P (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) := by
-  unfold KLRWObject.BothRed at hb
-  generalize M.strandSeq (adjLeft k) = d at *
-  generalize M.strandSeq (adjRight k) = d' at *
-  cases d <;> cases d' <;> first | rfl | exact absurd ⟨rfl, rfl⟩ hb
 
 variable {o o'} (hP : ∀ i, P.blackStrands i ≤ 1) (ho : IsOrientation P o)
   (ho' : IsOrientation P o')
@@ -164,7 +143,7 @@ lemma crossWeight_mul_orderGauge (M : KLRWObject P) (k : Fin (P.numStrands - 1))
   by_cases hb : M.BothRed k
   · simp only [crossWeight_of_bothRed θ _ hb, zero_mul, mul_zero]
   obtain ⟨r, hr, hr'⟩ := exists_orderGauge_afterCross θ o o' hP hb rfl rfl
-  rw [hr, hr', crossWeight_eq_ite_of_not_bothRed θ o hb, crossWeight_eq_ite_of_not_bothRed θ o' hb,
+  rw [hr, hr', crossWeight_eq_ite θ o hb, crossWeight_eq_ite θ o' hb,
     pairPoly_comm θ (M.strandSeq (adjRight k))]
   have h := ho M k
   have h' := ho' M k
@@ -250,6 +229,16 @@ theorem sourceEquiv_mul (x : klrwHom θ Y M) (g : klrwHom θ M N) :
       transitionPoly θ Y M N * sourceEquiv θ hP M N g * sourceEquiv θ hP Y M x := by
   rw [sourceEquiv_apply, map_mul, sourceRep_apply_coe θ hP Y M x, Matrix.mul_single_apply_same,
     sourceRep_apply_eq_transitionPoly_mul]
+
+/-- The endomorphism of an object given by a product of polynomials is the product of the
+endomorphisms. -/
+lemma sourceEquiv_symm_mul (Y : KLRWObject P) (p q : MvPolynomial V S) :
+    ((sourceEquiv θ hP Y Y).symm (p * q)).val =
+      ((sourceEquiv θ hP Y Y).symm p).val * ((sourceEquiv θ hP Y Y).symm q).val := by
+  have h := sourceEquiv_mul θ hP ((sourceEquiv θ hP Y Y).symm q) ((sourceEquiv θ hP Y Y).symm p)
+  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, transitionPoly,
+    orderGauge_before_self, one_mul, ← LinearEquiv.eq_symm_apply] at h
+  exact congrArg Subtype.val h.symm
 
 /-- Composition with the diagram from `M` to `N` without double crossings multiplies the
 polynomial of a morphism from `Y` to `M` by the transition polynomial. -/

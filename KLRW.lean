@@ -99,13 +99,16 @@ import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
 import KLRW.Exactness.SpanningFamily
 import KLRW.Flip
+import KLRW.ForMathlib.BigOperators
 import KLRW.ForMathlib.FilteredGauge
+import KLRW.ForMathlib.Finset
 import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.SMulTopIdeal
 import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
+import KLRW.ForMathlib.Tuple
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree

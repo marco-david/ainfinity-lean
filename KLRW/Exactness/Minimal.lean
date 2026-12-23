@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Exactness.DegreeZero
+public import KLRW.Exactness.HomLeftModule
 
 /-! # Minimality: the complex `Hom_A(P_•, L)` has zero differential
 
@@ -75,25 +76,20 @@ theorem comp_leftDRestrict_eq_zero_of_smul_eq_zero {M : Type*} [AddCommGroup M]
     [Module (KLRWAlg θ P) M] {n : ℕ} (φ : leftModule T n →ₗ[KLRWAlg θ P] M)
     (h : ∀ a b (y : leftModule T n), leftComponent T a b • φ y = 0) :
     φ ∘ₗ leftDRestrict T n = 0 := by
-  classical
-  refine LinearMap.ext fun x => ?_
-  let ψ := φ ∘ₗ (leftProj T n).codRestrict (leftModule T n) (leftProj_mem_leftModule n)
-  have hψ : leftDRestrict T n x = (leftProj T n).codRestrict _ (leftProj_mem_leftModule n)
-      (leftD T x) := Subtype.ext (leftProj_eq_self (leftD_mem_leftModule x.2)).symm
-  rw [LinearMap.comp_apply, hψ, ← LinearMap.comp_apply, LinearMap.pi_apply_eq_sum_univ]
+  refine LinearMap.ext fun x => (leftModuleHom_apply_eq_sum φ _).trans ?_
   refine Finset.sum_eq_zero fun b _ => ?_
+  change leftD T x.1 b • _ = _
   rw [leftD_apply, Finset.sum_smul]
-  exact Finset.sum_eq_zero fun a _ => by rw [mul_smul, LinearMap.comp_apply, h, smul_zero]
+  exact Finset.sum_eq_zero fun a _ => by rw [mul_smul, h, smul_zero]
 
-/-- A reflected component `d̂_ab` acts by zero on `L = A e_X / A f A e_X` if `d̂_ab y e_X ∈ A f A`
-for every `y ∈ A`. -/
-lemma leftComponent_smul_eq_zero {X : KLRWObject P} {a b : T.ι}
-    (h : ∀ y, leftComponent T a b * y * idemMorph θ X ∈ 𝕀) (m : 𝕃(X)) :
-    leftComponent T a b • m = 0 := by
+/-- An element `r` of `A` acts by zero on `L = A e_X / A f A e_X` if `r y e_X ∈ A f A` for every
+`y ∈ A`. -/
+lemma smul_eq_zero_of_mul_mul_idemMorph_mem {X : KLRWObject P} {r : KLRWAlg θ P}
+    (h : ∀ y, r * y * idemMorph θ X ∈ 𝕀) (m : 𝕃(X)) : r • m = 0 := by
   obtain ⟨m, hm⟩ := m
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hm
   refine Subtype.ext ?_
-  change leftComponent T a b • (c • Submodule.Quotient.mk (idemMorph θ X)) = 0
+  change r • (c • Submodule.Quotient.mk (idemMorph θ X)) = 0
   rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
     TwoSidedIdeal.mem_asIdeal, smul_eq_mul, smul_eq_mul, ← mul_assoc]
   exact h c
@@ -104,7 +100,8 @@ boundaries. -/
 theorem comp_leftDRestrict_eq_zero_of_mul_mem {X : KLRWObject P}
     (h : ∀ a b y, leftComponent T a b * y * idemMorph θ X ∈ 𝕀) {n : ℕ}
     (φ : leftModule T n →ₗ[KLRWAlg θ P] 𝕃(X)) : φ ∘ₗ leftDRestrict T n = 0 :=
-  comp_leftDRestrict_eq_zero_of_smul_eq_zero φ fun a b _ => leftComponent_smul_eq_zero (h a b) _
+  comp_leftDRestrict_eq_zero_of_smul_eq_zero φ fun a b _ =>
+    smul_eq_zero_of_mul_mul_idemMorph_mem (h a b) _
 
 /-- The condition of `comp_leftDRestrict_eq_zero_of_mul_mem` in the KLRW category: if the
 composite of the component `d_ab` with every morphism from the object of `b` to `X` lies in

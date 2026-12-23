@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.Finset
 public import KLRW.Grading.LeftModule
 public import KLRW.MultiplicityFree.Degree
 public import KLRW.SlOmega1.Complex
@@ -43,13 +44,12 @@ variable {n : ℕ} {S : Type*} [CommRing S] (θ : KLRWParams S (SimpleGraph.path
 lemma crossDegree_pathStrand_castSucc_succ (e : Fin (n + 2)) :
     crossDegree (structureA n) (pathStrand n e.castSucc) (pathStrand n e.succ) = 1 := by
   rcases Fin.eq_zero_or_eq_succ e with rfl | ⟨i, rfl⟩
-  · have h : pathStrand n (0 : Fin (n + 2)).succ = .black 0 := pathStrand_succ_castSucc n 0
-    rw [h, Fin.castSucc_zero, pathStrand_zero]
+  · rw [← Fin.castSucc_zero, pathStrand_castSucc_succ]
     simp [redStrands_structureA_zero]
   rw [pathStrand_succ_castSucc]
   rcases Fin.eq_castSucc_or_eq_last i with ⟨j, rfl⟩ | rfl
-  · have h : pathStrand n j.castSucc.succ.succ = .black j.succ := pathStrand_succ_castSucc n j.succ
-    rw [h, crossDegree_black_black_of_adj _ (adj_castSucc_succ j)]
+  · rw [Fin.succ_castSucc, pathStrand_castSucc_succ,
+      crossDegree_black_black_of_adj _ (adj_castSucc_succ j)]
   · simp [redStrands_structureA_one]
 
 /-- The crossing of two different vertices of the path that are not neighbours has degree `0`. -/
@@ -113,8 +113,7 @@ lemma inversionDegree_of_erase {M N : KLRWObject (structureA n)} {e : Fin (n + 2
     (he : e ∈ reversedEdges M) (hN : reversedEdges N = (reversedEdges M).erase e) :
     inversionDegree M N = 1 := by
   have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    ext f
-    by_cases hf : f = e <;> simp [Finset.mem_symmDiff, hN, hf, he]
+    rw [hN, Finset.symmDiff_erase_self he]
   rw [inversionDegree_eq_crossDegree h (.inr ⟨rfl, rfl⟩) (mem_reversedEdges.1 he)
     (notMem_reversedEdges.1 (by simp [hN])), crossDegree_comm, crossDegree_pathStrand_castSucc_succ]
 
@@ -124,8 +123,7 @@ lemma inversionDegree_of_insert {M N : KLRWObject (structureA n)} {e : Fin (n + 
     (he : e ∉ reversedEdges M) (hN : reversedEdges N = insert e (reversedEdges M)) :
     inversionDegree M N = 1 := by
   have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    ext f
-    by_cases hf : f = e <;> simp [Finset.mem_symmDiff, hN, hf, he]
+    rw [hN, Finset.symmDiff_insert_self he]
   rw [inversionDegree_eq_crossDegree h (.inl ⟨rfl, rfl⟩) (notMem_reversedEdges.1 he)
     (mem_reversedEdges.1 (by simp [hN])), crossDegree_pathStrand_castSucc_succ]
 
