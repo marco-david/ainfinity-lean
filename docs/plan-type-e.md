@@ -1680,6 +1680,68 @@ the augmentation to `L`. If there are several far classes of degree `0`, the com
 the sum of their cup modules; that there is only one (all minuscule words with one content are
 far-equivalent) is not needed and not proved.
 
+### 10.11 Lean, stage 3: how the complex is assembled (design, 2026-12-23)
+
+Not in the build. This fixes the Lean form of §10.10; the pieces it uses are in the build or
+with agents (block weights after a move, the map on basis elements, two moving strands,
+transport along far morphisms).
+
+**One total module.** Let `𝒞` be the set of far classes of block-minuscule states (two red
+strands, weight zero), with one chosen representative `Y_c` of each. The complex is the module
+`C = ⊕_c A e_{Y_c} / N_{Y_c}` with one differential `D` and the augmentation `ε : C → L`, where
+`L` is the sum of the modules `A e_X / A f A e_X` over the classes whose last strand is red. The
+theorem to prove is
+
+    D ∘ D = 0,   ε ∘ D = 0,   ε is surjective on ker D,   ker D ∩ ker ε = range D.
+
+The degree of a class is the number of black strands of its last block, and `D` lowers it by
+one; with this the four statements are the exactness of `… → C_1 → C_0 → L → 0`. The proof does
+not use the degree.
+
+**The differential.** For two states `Y`, `Y₂` put
+
+    m(Y, Y₂) = Σ_{a, q}  ε(Y, q) · pushRightMorph θ Y a q · farMorph θ (Y.pullLeft a q) Y₂,
+
+the sum over the position `a` of the last red strand and the free positions `q > a`. The far
+morphism is zero unless `Y.pullLeft a q` is in the far class of `Y₂`, so no case distinction is
+needed. `D` maps the summand of `c` to the summand of `c'` by right multiplication with
+`m(Y_c, Y_{c'})`; this is well defined by `KLRW.mul_pushRightMorph_mem_standardIdeal` and the
+transport of the ideal along a far morphism. The sign `ε(Y, q)` counts the black strands of the
+last block with a label smaller than that of `q`, so the labels need a linear order.
+
+**`D ∘ D = 0`.** `farMorph_mul_pushRightMorph` moves the far morphism in the middle to the
+right, so the composite from `Y` to `Y₂` is a sum over ordered pairs: a free position of `Y`
+with label `i`, then a free position of `Y⁽ⁱ⁾` with label `j`. If `i` and `j` are far, the pair
+`(j, i)` also occurs, with the opposite sign and the same diagram (two moving strands with
+different labels slide through each other without correction, and the far crossing of the two
+at the end of the first block is absorbed by the far morphism). If they are not far, the term
+is in `N_{Y₂}`: multiply on the left by the far morphism to the state `W` of the class of `Y`
+whose last strand is `i`; the pairing of `α_i^∨` with the last block of `Y⁽ⁱ⁾⁽ʲ⁾` is `0` or `3`,
+so `W` has no cut for `Y₂`, and the spanning theorem gives `e_W A e_{Y₂} ⊆ N_{Y₂}`.
+
+**Exactness.** `D` and `ε` are `A`-linear and the idempotents `e_Z` add up to `1`, so it is
+enough to treat an element `x = e_Z x`. The classes of the morphisms `standardMorph θ Y_c (Z, σ)`
+are a basis of `e_Z C` over the ring of coefficients.
+
+*`Z` ends with a black strand `i`.* A class is *lower* if the pairing of `α_i^∨` with its last
+block is `−1`, and *upper* if it is `+1`. A cut of `Z` for a lower class has `σ ℓ = ℓ`, for an
+upper class `σ ℓ = a − 1`, and other classes have no cut. Let `B` and `T` be the spans of the
+basis elements of the lower and of the upper classes. Then `φ(c, Z, σ) = ±(c⁽ⁱ⁾, Z, (cycle) σ)`
+is a bijection of the two bases, and `D b − φ(b) ∈ B` for `b ∈ B`: the component of the label
+`i` is `φ` exactly, and for `j ≠ i` the class `c⁽ʲ⁾` is not upper (pairing `−1` or `−2`).
+Linear algebra finishes: if `C = B ⊕ T`, `D ∘ D = 0`, and `φ : B → T` is bijective with
+`D b − φ(b) ∈ B`, then `ker D = range D`. (For `x = b + t` with `D x = 0` take `b'` with
+`φ(b') = t`; then `x − D b' ∈ B ∩ ker D`, and `B ∩ ker D = 0` because `φ` is injective.) The
+cup module is zero at `Z`.
+
+*`Z` ends with the red strand.* The only cut is `(Z, 1)`, for the class of `Z`, if `Z` is
+block-minuscule. `D` is zero on this summand, and `ε` maps its basis element to the basis
+element of `L` (§8.5), so `ε` is injective on `e_Z C`.
+
+**The augmentation** `A e_X / N_X → A e_X / A f A e_X` exists because the generators of `N_X`
+end at a violated state (`idemMorph_afterCross_mem_span_violatedIdem`); this needs the
+parameters `r` to be units as well.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
