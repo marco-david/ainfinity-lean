@@ -177,8 +177,10 @@ import KLRW.Standard.FineBlock
 import KLRW.Standard.HomogeneousFunctional
 import KLRW.Standard.Independence
 import KLRW.Standard.MoveBasis
+import KLRW.Standard.MoveSquare
 import KLRW.Standard.MoveStrand
 import KLRW.Standard.MoveStrandIdeal
+import KLRW.Standard.MoveTerm
 import KLRW.Standard.RedLabels
 import KLRW.Standard.ShuffleLast
 import KLRW.Standard.Spanning
