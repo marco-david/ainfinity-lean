@@ -1672,13 +1672,25 @@ there `e_Z ∇_X → e_Z L` sends the far morphism to the far morphism, the basi
 **In the build (2026-12-23):** the weight of a block (`KLRW/Standard/BlockWeight.lean`:
 `blockPairing`, `IsFarReachable.blockPairing_eq`, `not_black_black_of_weight_eq_zero`) and
 the factorization of a shuffle through the last strand (`KLRW/Standard/ShuffleLast.lean`:
-`shuffleMorph_cyclePerm_mul`, `cyclePerm_mul_mem_shuffleSet_redBlock`).
+`shuffleMorph_cyclePerm_mul`, `cyclePerm_mul_mem_shuffleSet_redBlock`); the states whose
+blocks are minuscule words under a move, with the pairings of the last block after one and
+two moves (`KLRW/Standard/BlockMove.lean`: `IsBlockMinuscule`,
+`IsRightFree.isBlockMinuscule_pullLeft_iff`); the position of the last strand of a cut, the
+moving strand on a basis element and the converse (`KLRW/Standard/MoveBasis.lean`:
+`standardMorph_mul_pushRightMorph`, `cyclePerm_inv_mul_mem_standardIndexSet`); two moving
+strands (`KLRW/Standard/TwoStrands.lean`:
+`pushRightMorph_mul_pushRightMorph_mul_farMorph_comm`); transport along a far morphism
+(`KLRW/Standard/FarTransport.lean`). One statement of the design was wrong and is corrected
+in the build: two moving strands with different labels commute only if the labels are not
+adjacent or the first strand passes no strand with the label of the second; with adjacent
+labels there is a correction term. The complex uses the statement only for two free
+strands, which are far from each other.
 
-**Lean pieces still to write:** cuts by the last strand and the bijection of cuts;
-the representatives, the signs and the differential; the squares; the lemma on `B_n ⊕ T_n`;
-the augmentation to `L`. If there are several far classes of degree `0`, the complex resolves
-the sum of their cup modules; that there is only one (all minuscule words with one content are
-far-equivalent) is not needed and not proved.
+**Lean pieces still to write:** the representatives, the signs and the differential; the
+squares; the lemma on `B_n ⊕ T_n` and the bijection of cuts as its hypothesis; the total
+module; the augmentation to `L`. If there are several far classes of degree `0`, the complex
+resolves the sum of their cup modules; that there is only one (all minuscule words with one
+content are far-equivalent) is not needed and not proved.
 
 ### 10.11 Lean, stage 3: how the complex is assembled (design, 2026-12-23)
 

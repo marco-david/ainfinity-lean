@@ -2045,7 +2045,7 @@ strand moves below the path up to terms of the kind above.
 \end{itemize}
 \end{proof}
 
-The next two statements prepare the proof that these maps form an exact complex.
+The next statements prepare the proof that these maps form an exact complex.
 
 \begin{proposition}[The weight of a block]
 \lean{KLRW.KLRWObject.blockPairing, KLRW.KLRWObject.IsFarReachable.blockPairing_eq,
@@ -2096,9 +2096,105 @@ A normal word on $n$ strands is a cycle word of the last strand followed by a no
 the first $n - 1$ strands, and the normal word of a permutation is unique.
 \end{proof}
 
+\begin{proposition}[Minuscule blocks under a move]
+\lean{KLRW.KLRWObject.IsBlockMinuscule, KLRW.KLRWObject.IsBlockMinuscule.isStandard,
+  KLRW.KLRWObject.blockPairing_pullLeft,
+  KLRW.KLRWObject.IsRightFree.isBlockMinuscule_pullLeft_iff,
+  KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_pullLeft_eq_one,
+  KLRW.KLRWObject.blockPairing_two_pullLeft_ne_one,
+  KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_pullLeft_pullLeft_ne}
+\label{KLRW.KLRWObject.IsRightFree.isBlockMinuscule_pullLeft_iff}
+\leanok
+\uses{KLRW.KLRWObject.not_black_black_of_weight_eq_zero,
+  KLRW.mul_pushRightMorph_mem_standardIdeal}
+Call a state block-minuscule if its first strand is red and every block is a minuscule word.
+Let there be two red strands and let the weight of the algebra be zero. If a black strand $i$
+of the last block of $Y$ is far from all strands to its right, the state $Y'$ in which it has
+moved to the end of the first block is block-minuscule if and only if $Y$ is. The weight of
+the last block of $Y$ has pairing $-1$ with $\alpha_i^\vee$ and that of $Y'$ has pairing $1$.
+A move of a strand with another label does not turn a pairing $-1$ into $1$, and after a
+second move, of a strand whose label is $i$ or adjacent to $i$, the pairing with
+$\alpha_i^\vee$ is $3$ or $0$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The strands other than the moved strand stay in their blocks and keep the strands to their
+left, except for the moved strand, which is far from the strands that it leaves behind. The
+moved strand then sees the whole first block, whose weight is the negative of that of the last
+block.
+\end{proof}
+
+\begin{proposition}[The moving strand on the basis]
+\lean{KLRW.KLRWObject.redBlock_ne_of_mem_standardIndexSet,
+  KLRW.KLRWObject.blockPairing_two_eq_neg_one_of_apply_last_eq,
+  KLRW.KLRWObject.blockPairing_two_eq_one_of_apply_last_ne,
+  KLRW.cyclePerm_mul_mem_standardIndexSet, KLRW.standardMorph_mul_pushRightMorph,
+  KLRW.KLRWObject.cyclePerm_inv_mul_mem_standardIndexSet}
+\label{KLRW.standardMorph_mul_pushRightMorph}
+\leanok
+\uses{KLRW.KLRWObject.IsStandard.standardBasis, KLRW.shuffleMorph_cyclePerm_mul,
+  KLRW.KLRWObject.IsRightFree.isBlockMinuscule_pullLeft_iff}
+Let $(Z, \sigma)$ index a basis element of the standard module of a block-minuscule state $Y$,
+and let the last strand of $Z$ be black with label $i$. In the source of the shuffle this
+strand is the last strand of a block: of the last block if the weight of the last block of $Y$
+has pairing $-1$ with $\alpha_i^\vee$, and of the first block if the pairing is $1$ (two red
+strands, weight zero). In the first case the diagram that moves the strand $i$ of $Y$ to the
+end of the first block sends the basis element of $(Z, \sigma)$ to the basis element of
+$(Z, c \sigma)$ of $Y'$, where $c$ is the cycle of the proposition above. Every basis element
+of the second kind arises in this way from a state whose blocks are minuscule words.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A shuffle keeps the order of the strands of a block, so the last strand of $Z$ is the last of
+its block; the weight of this block is given by the proposition on block weights. The far
+morphism slides through the moving strand, and the shuffle factors through it.
+\end{proof}
+
+\begin{proposition}[Two moving strands]
+\lean{KLRW.KLRWObject.pullLeft_pullLeft_comm, KLRW.pushRightMorph_mul_pushRightMorph_comm,
+  KLRW.KLRWObject.IsRightFree.isFarReachable_pullLeft,
+  KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_comm}
+\label{KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_comm}
+\leanok
+\uses{KLRW.mul_pushRightMorph_mem_standardIdeal}
+Let two black strands with labels $i$ and $j$ move from the left end of an interval to two
+positions $p < q$ of it. The diagrams for the two orders agree if $i$ and $j$ are not
+adjacent, or if no strand that the first one passes has the label $j$; with adjacent labels
+and such a strand the braid relation gives a correction term. If both strands are far from
+all strands to their right, the two orders agree after the far morphisms from any state.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Induction on $p$: one more crossing of the first strand moves through the path of the second
+strand. The two orders at the left end differ by one far crossing, which a far morphism
+absorbs.
+\end{proof}
+
+\begin{proposition}[Transport along a far morphism]
+\lean{KLRW.farMorph_mul_farMorph, KLRW.farMorph_mul_farMorph_symm,
+  KLRW.KLRWObject.IsFarReachable.standardIndexSet_eq, KLRW.standardMorph_mul_farMorph,
+  KLRW.standardIdeal_le_comap_farMorph}
+\label{KLRW.standardIdeal_le_comap_farMorph}
+\leanok
+\uses{KLRW.KLRWObject.IsStandard.standardBasis}
+Far morphisms compose, and the far morphisms between two states of a far class are inverse to
+each other. Right multiplication with the far morphism from $Y_2$ to $Y'$ maps the ideal of
+$Y'$ into the ideal of $Y_2$ and the basis elements of the standard module of $Y'$ to those of
+$Y_2$, with the same index set.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A word of far crossings followed by another one is a word of far crossings, and the exits of
+a state depend only on its far class.
+\end{proof}
+
 Not formalized: that these maps, for the states whose blocks are minuscule words, form a
-complex; that it is exact. The argument is in \texttt{docs/plan-type-e.md}, \S 10.4 and
-\S 10.10, on paper.
+complex; that it is exact. The argument is in \texttt{docs/plan-type-e.md}, \S 10.4,
+\S 10.10 and \S 10.11, on paper.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

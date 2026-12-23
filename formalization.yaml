@@ -985,8 +985,13 @@ alignment:
         the diagram identities are in `KLRW/Standard/CycleSlide.lean` and
         `CycleSlideCorrection.lean`, the correction terms in `KLRW/Standard/FarCycle.lean`.
         The maps are not yet assembled into a complex. For that:
-        `KLRW/Standard/BlockWeight.lean` (weights of the blocks) and
-        `KLRW/Standard/ShuffleLast.lean` (`KLRW.shuffleMorph_cyclePerm_mul`).
+        `KLRW/Standard/BlockWeight.lean` (weights of the blocks),
+        `KLRW/Standard/ShuffleLast.lean` (`KLRW.shuffleMorph_cyclePerm_mul`),
+        `KLRW/Standard/BlockMove.lean` (`KLRW.KLRWObject.IsBlockMinuscule`: a move keeps
+        the blocks minuscule), `KLRW/Standard/MoveBasis.lean`
+        (`KLRW.standardMorph_mul_pushRightMorph`: the map sends basis elements to basis
+        elements), `KLRW/Standard/TwoStrands.lean` (two moves of far strands commute) and
+        `KLRW/Standard/FarTransport.lean` (transport along a far morphism).
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
