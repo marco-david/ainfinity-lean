@@ -121,6 +121,14 @@ def IsHomogeneousWord : List (StrandGenOp P) → Prop
       M.IsHomogeneousWord ops ∧ (strandGenSeqEnd M ops).IsHomogeneousMove op :=
   Iff.rfl
 
+variable {M} in
+/-- The last part of a homogeneous word is homogeneous. -/
+lemma IsHomogeneousWord.of_append {ops ops' : List (StrandGenOp P)}
+    (h : M.IsHomogeneousWord (ops ++ ops')) : M.IsHomogeneousWord ops' := by
+  induction ops with
+  | nil => exact h
+  | cons op ops ih => exact ih h.1
+
 /-- A word of crossings is homogeneous if and only if all its crossings are far. -/
 lemma isHomogeneousWord_map_cross_iff (w : List (Fin (P.numStrands - 1))) :
     M.IsHomogeneousWord (w.map .cross) ↔ M.IsFarWord w := by

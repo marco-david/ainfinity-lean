@@ -620,6 +620,37 @@ span the diagrams inside the blocks.
 This is the form in which Chapter~9 uses the block basis: a contracting homotopy for all states
 with the same strands in each block is given by its values on the shuffles.
 
+\begin{theorem}[Diagrams inside blocks that are cut into smaller blocks]
+\lean{KLRW.exists_isNormalWord_sub_mem_lowerSpan_of_mem,
+  KLRW.idemMorph_mul_mem_of_forall_exists_isReducedWord, KLRW.unop_flip_mem_blockHom_iff,
+  KLRW.blockHom_le_span_shuffleMorph_mul, KLRW.blockHom_le_span_mul_flip_shuffleMorph}
+\label{KLRW.blockHom_le_span_shuffleMorph_mul}
+\leanok
+\uses{KLRW.blockHom_eq_span_conormalMorph, KLRW.shuffleMorph_mul_conormalMorph,
+  KLRW.exists_isNormalWord_sub_mem_lowerSpan}
+Cut each block into consecutive smaller blocks. A diagram inside the blocks from $Y$ to $X$ is
+a combination of products $\psi_\sigma u$, with $\sigma$ a shuffle of the smaller blocks into
+$X$ that preserves the blocks, and $u$ a diagram inside the smaller blocks from $Y$ to
+$X_\sigma$. It is also a combination of products $u\, \bar\psi_\sigma$, with $\sigma$ such a
+shuffle into $Y$, $\bar\psi_\sigma$ the reflection of its diagram, from $Y$ to $Y_\sigma$, and
+$u$ a diagram inside the smaller blocks from $Y_\sigma$ to $X$.
+\end{theorem}
+\begin{proof}
+\leanok
+The reflection exchanges the diagrams inside the blocks from $Y$ to $X$ and those from $X$ to
+$Y$, so the two statements are equivalent, and it suffices to treat the normal diagrams
+$y^a \psi_v e_X$ with $v$ inside the blocks, by induction on the number of crossings of $v$.
+The permutation of $v$ is the product of a permutation of the smaller blocks and a shuffle of
+the smaller blocks, and both preserve the blocks. Their normal words, one after the other, are
+a reduced word $w$ of the same permutation inside the blocks, and $y^a \psi_w e_X$ is of the
+required form. By Proposition~\ref{KLRW.exists_isNormalWord_sub_mem_lowerSpan}, in its form
+relative to a set of crossings, $y^a \psi_w e_X - y^a \psi_v e_X$ is a combination of words
+with fewer crossings, all inside the blocks.
+\end{proof}
+
+Chapter~9 uses this for the blocks of a standard state, each cut into its red strand and its
+black strands.
+
 \section{What is not formalized yet}
 
 That $e_Y A e_X$ is a free module over the polynomial ring in the dots at $Y$, with basis the

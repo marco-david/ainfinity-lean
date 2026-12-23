@@ -163,7 +163,10 @@ import KLRW.SlOmega1.Resolution
 import KLRW.SlOmega1.Structure
 import KLRW.SlOmega1.Violated
 import KLRW.Standard.Basic
+import KLRW.Standard.Basis
+import KLRW.Standard.FineBlock
 import KLRW.Standard.HomogeneousFunctional
+import KLRW.Standard.Independence
 import KLRW.Standard.RedLabels
 import KLRW.Standard.Spanning
 import KLRW.Straightening.AllStates

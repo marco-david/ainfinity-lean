@@ -69,6 +69,11 @@ theorem unop_flip_mem_blockHom_iff {Y Z : KLRWObject P} {x : KLRWAlg θ P} :
   ⟨fun h => by simpa only [KLRWAlg.unop_flip_unop_flip] using unop_flip_mem_blockHom h,
     unop_flip_mem_blockHom⟩
 
+/-- The reflection of the diagram of the shuffle `adjSwap k` is the crossing `k`. -/
+lemma unop_flip_shuffleMorph_adjSwap (X : KLRWObject P) (k : Fin (P.numStrands - 1)) :
+    (KLRWAlg.flip θ (shuffleMorph θ X (adjSwap k))).unop = wordMorph θ X [.cross k] := by
+  simp [shuffleMorph, conormalMorph, shuffleSource, KLRWAlg.flip_wordMorph]
+
 /-! ## The factors of a permutation that preserves the coarse blocks -/
 
 variable [PartialOrder α] [PartialOrder β]

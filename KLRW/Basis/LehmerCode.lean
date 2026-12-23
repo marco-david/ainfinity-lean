@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.ReducedWord
+public import KLRW.Basis.Inversions
 
 /-! # Normal words and permutations
 
@@ -24,6 +24,8 @@ are reduced.
   permutation of a normal word on the first `m` strands.
 * `KLRW.isNormalWord_normalWord`, `KLRW.wordPerm_normalWord`, `KLRW.normalWord_wordPerm`:
   `normalWord` is the inverse of `wordPerm` on the normal words on `n` strands.
+* `KLRW.normalWord_one`, `KLRW.normalWord_adjSwap`: the normal words of the identity and of the
+  exchange of two neighbouring strands.
 -/
 
 @[expose] public section
@@ -107,5 +109,22 @@ lemma normalWord_wordPerm {v : List (Fin (n - 1))} (hv : IsNormalWord n v) :
 
 lemma isReducedWord_normalWord (π : Equiv.Perm (Fin n)) : IsReducedWord (normalWord π) :=
   (isNormalWord_normalWord π).isReducedWord
+
+/-- The normal word of the identity is empty. -/
+@[simp] lemma normalWord_one : normalWord (1 : Equiv.Perm (Fin n)) = [] :=
+  normalWord_wordPerm (IsNormalWord.nil le_rfl)
+
+/-- The normal word of the exchange of two neighbouring strands is the crossing of these
+strands. -/
+@[simp] lemma normalWord_adjSwap (k : Fin (n - 1)) : normalWord (adjSwap k) = [k] := by
+  have hk : IsReducedWord [k] := by simp [IsLeftAscent, Fin.lt_def]
+  have hlen := isReducedWord_iff_card_inversions.1 (isReducedWord_normalWord (adjSwap k))
+  have hcard := isReducedWord_iff_card_inversions.1 hk
+  rw [wordPerm_cons, wordPerm_nil, mul_one, List.length_singleton] at hcard
+  rw [wordPerm_normalWord, hcard] at hlen
+  obtain ⟨l, hl⟩ := List.length_eq_one_iff.1 hlen.symm
+  have h := wordPerm_normalWord (adjSwap k)
+  rw [hl, wordPerm_cons, wordPerm_nil, mul_one] at h
+  rw [hl, adjSwap_injective h]
 
 end KLRW

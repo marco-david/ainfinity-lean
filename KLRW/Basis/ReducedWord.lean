@@ -48,6 +48,13 @@ section WordPerm
 
 variable {n : ℕ}
 
+/-- The permutation `adjSwap k` determines the crossing `k`. -/
+lemma adjSwap_injective : Function.Injective (adjSwap (n := n)) := by
+  intro k l h
+  have := congrArg Fin.val (Equiv.congr_fun h (adjLeft k))
+  rw [adjSwap_adjLeft, adjSwap_val, val_adjRight, val_adjLeft] at this
+  split_ifs at this <;> exact Fin.ext (by omega)
+
 /-- The permutation of the positions of the strands by the crossing word `v`: the strand that
 starts at position `p` ends at position `wordPerm v p`. It is the product $s_{k_1} ⋯ s_{k_r}$ of
 the transpositions of the crossings `v = [k₁, …, k_r]`. -/

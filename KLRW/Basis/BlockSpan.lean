@@ -36,6 +36,9 @@ the blocks can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles
 * `KLRW.klrwHom_le_span_shuffleMorph_mul`: these products span the morphisms from `Y` to `X`.
 * `KLRW.exists_linearMap_of_shuffles`: a linear map on the morphisms from `Y` to `X` with
   prescribed values on the shuffles, compatible with the diagrams inside the blocks.
+* `KLRW.exists_linearMap_shuffleMorph_mul`: a linear functional on the algebra that is a given
+  functional on the diagrams inside the blocks followed by one shuffle, and zero on the other
+  shuffles.
 
 ## Proof
 
@@ -258,6 +261,17 @@ lemma shuffleMorph_mem_klrwHom (X : KLRWObject P) (σ : Equiv.Perm (Fin P.numStr
     shuffleMorph θ X σ ∈ klrwHom θ (shuffleSource X σ) X :=
   conormalMorph_mem_klrwHom θ rfl []
 
+omit [PartialOrder α] in
+/-- The strands of the source of a shuffle. -/
+lemma strandSeq_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
+    (hσ : σ ∈ shuffleSet blk X) :
+    (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ := by
+  rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
+
+/-- The diagram of the identity shuffle is the idempotent. -/
+lemma shuffleMorph_one (X : KLRWObject P) : shuffleMorph θ X 1 = idemMorph θ X := by
+  simp [shuffleMorph, conormalMorph, shuffleSource, wordMorph_nil]
+
 variable (θ) in
 /-- **An element of the block form of the basis is a product**: a diagram in normal form inside
 the blocks of `Y`, followed by the diagram of a shuffle into `X`. -/
@@ -346,5 +360,28 @@ theorem exists_linearMap_of_shuffles (hblk : Monotone blk) (X Y : KLRWObject P)
     Equiv.apply_symm_apply, LinearMap.flip_apply]
   exact congrArg (act _ · (f σ)) (Subtype.ext (conormalMorph_of_count_eq hb.1.2.2.1
     (count_flatMap_finRange_replicate fun p => ds.count p)))
+
+open Classical in
+/-- **Extension of a functional along a shuffle.** Let `σ₀` be a shuffle of the blocks into `X` and
+`ψ` a linear functional on the KLRW algebra. There is a linear functional that sends a diagram `u`
+from `Y` inside the blocks, followed by a shuffle `σ` into `X`, to `ψ u` if `σ = σ₀` and to `0`
+otherwise, and that depends only on the part of an element that ends at `X`. -/
+theorem exists_linearMap_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObject P)
+    (σ₀ : Equiv.Perm (Fin P.numStrands)) (ψ : KLRWAlg θ P →ₗ[S] S) :
+    ∃ φ : KLRWAlg θ P →ₗ[S] S, (∀ y, φ (idemMorph θ X * y) = φ y) ∧
+      ∀ σ ∈ shuffleSet blk X, ∀ u ∈ blockHom θ blk Y (shuffleSource X σ),
+        φ (shuffleMorph θ X σ * u) = if σ = σ₀ then ψ u else 0 := by
+  obtain ⟨E, hE⟩ := exists_linearMap_of_shuffles θ hblk X Y (N := fun _ => S)
+    (fun Z => LinearMap.mul S S ∘ₗ ψ ∘ₗ (klrwHom θ Y Z).subtype)
+    (fun σ => if σ.1 = σ₀ then 1 else 0)
+  refine ⟨E ∘ₗ homProj θ Y X, fun y => congrArg E (Subtype.ext ?_), fun σ hσ u hu => ?_⟩
+  · change idemMorph θ X * (idemMorph θ X * y * idemMorph θ Y) =
+      idemMorph θ X * (y * idemMorph θ Y)
+    rw [mul_assoc, ← mul_assoc, (isIdempotentElem_idemMorph X).eq]
+  · have hu' := blockHom_le_klrwHom θ blk _ _ hu
+    rw [LinearMap.comp_apply,
+      homProj_of_mem (mul_mem_klrwHom hu' (shuffleMorph_mem_klrwHom θ X σ)),
+      hE ⟨σ, hσ⟩ ⟨u, hu'⟩ hu _ rfl]
+    simp
 
 end KLRW

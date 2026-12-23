@@ -99,6 +99,17 @@ lemma redBlock_adjLeft_eq_adjRight_iff (Y : KLRWObject P) (k : Fin (P.numStrands
   rw [redBlock_adjRight]
   rcases Y.strandSeq (adjRight k) with i | m <;> simp
 
+/-- Exchanging a black strand with the strand to its left preserves the blocks. -/
+lemma redBlock_adjSwap {k : Fin (P.numStrands - 1)}
+    (hr : (Y.strandSeq (adjRight k)).color = .black) (p : Fin P.numStrands) :
+    Y.redBlock (adjSwap k p) = Y.redBlock p := by
+  have hk := (Y.redBlock_adjLeft_eq_adjRight_iff k).2 hr
+  by_cases hl : p = adjLeft k
+  · rw [hl, adjSwap_adjLeft, hk]
+  by_cases hr : p = adjRight k
+  · rw [hr, adjSwap_adjRight, hk]
+  · rw [adjSwap_apply_of_ne k hl hr]
+
 /-! ## The strands of the states of a far class -/
 
 /-- Two far words can be composed. -/
@@ -109,17 +120,27 @@ lemma redBlock_adjLeft_eq_adjRight_iff (Y : KLRWObject P) (k : Fin (P.numStrands
   exact ⟨w ++ w', (isFarWord_append _ _ _).2 ⟨hw', hw⟩, by
     rw [List.map_append, strandGenSeqEnd_append]⟩
 
+/-- Crossing two strands of the same color does not change the colors at the positions. -/
+lemma color_afterCross_of_color_eq {k : Fin (P.numStrands - 1)}
+    (h : (Y.strandSeq (adjLeft k)).color = (Y.strandSeq (adjRight k)).color)
+    (p : Fin P.numStrands) :
+    ((Y.afterCross k).strandSeq p).color = (Y.strandSeq p).color := by
+  by_cases hb : Y.BothRed k
+  · rw [Y.afterCross_of_bothRed hb]
+  rw [Y.afterCross_strandSeq hb, Function.comp_apply]
+  by_cases hl : p = adjLeft k
+  · rw [hl, adjSwap_adjLeft, h]
+  by_cases hr : p = adjRight k
+  · rw [hr, adjSwap_adjRight, h]
+  · rw [adjSwap_apply_of_ne k hl hr]
+
 /-- A far crossing does not change the color of the strand at a position. -/
 lemma IsFarCross.color_afterCross {k : Fin (P.numStrands - 1)} (h : Y.IsFarCross k)
     (p : Fin P.numStrands) :
     ((Y.afterCross k).strandSeq p).color = (Y.strandSeq p).color := by
   obtain ⟨i, j, hij, -⟩ := id h
-  rw [h.strandSeq_afterCross]
-  by_cases hl : p = adjLeft k
-  · rw [hl, adjSwap_adjLeft, hij.1, hij.2, StrandData.color_black, StrandData.color_black]
-  by_cases hr : p = adjRight k
-  · rw [hr, adjSwap_adjRight, hij.1, hij.2, StrandData.color_black, StrandData.color_black]
-  · rw [adjSwap_apply_of_ne k hl hr]
+  exact color_afterCross_of_color_eq
+    (by rw [hij.1, hij.2, StrandData.color_black, StrandData.color_black]) p
 
 /-- The states of a far class have red strands at the same positions. -/
 lemma IsFarReachable.color_eq (h : X.IsFarReachable Y) (p : Fin P.numStrands) :
