@@ -1988,9 +1988,117 @@ quotient of $A e_Y$, and its basis is that of an induced module. With one red st
 shuffle is the identity, and the basis consists of the canonical morphisms to the states of the
 far class.
 
-Not formalized: the maps between the standard modules of the weights of a minuscule
-representation; that they form a complex; that it is exact. The argument is in
-\texttt{docs/plan-type-e.md}, \S 10.4, on paper.
+The standard modules of two states that differ by one strand are related by a map.
+
+\begin{theorem}[A strand that moves to the block before]
+\lean{KLRW.KLRWObject.pullLeft, KLRW.pushRightMorph, KLRW.KLRWObject.IsRightFree,
+  KLRW.KLRWObject.IsRightFree.eq, KLRW.KLRWObject.IsFarReachable.exists_isRightFree,
+  KLRW.farMorph_mul_pushRightMorph,
+  KLRW.wordMorph_mul_farMorph_mem_standardIdeal_of_not_isFarWord,
+  KLRW.KLRWObject.IsStandard.exists_not_isFar_between,
+  KLRW.conormalMorph_cycleWord_mul_farMorph_mem_standardIdeal,
+  KLRW.wordMorph_cross_mul_pushRightMorph_mul_farMorph_mem,
+  KLRW.mul_pushRightMorph_mem_standardIdeal, KLRW.standardIdeal_le_comap_pushRightMorph}
+\label{KLRW.mul_pushRightMorph_mem_standardIdeal}
+\leanok
+\uses{KLRW.standardIdeal, KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup}
+Let $Y$ be a standard state whose last block starts with the red strand at the position $a$.
+Let $q_0 > a$ be a \emph{free} position of $Y$: its strand is black, with label $i$, and it is
+far from all strands to its right. Let $Y'$ be the state in which this strand is moved left to
+the position $a$, where it is the last strand of the block before, and let
+$\tau \colon Y' \to Y$ be the diagram in which it moves back to the right, across the red
+strand and the black strands up to $q_0$. If $Y'$ is standard and the parameters $t$ and $u$
+are units, then $N_Y \tau \subseteq N_{Y'}$. So right multiplication by $\tau$ is a map of left
+modules $A e_Y / N_Y \to A e_{Y'} / N_{Y'}$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Every state $W$ of the far class of $Y$ has exactly one free position $q$ with the label $i$.
+Let $W'$ be $W$ with this strand moved left to $a$ and $\tau_W \colon W' \to W$ the diagram of
+the strand that moves back. Then $W'$ is in the far class of $Y'$, and the canonical morphisms
+$\varphi \colon Y \to W$ and $\varphi' \colon Y' \to W'$ satisfy
+$\varphi \tau = \tau_W \varphi'$. This is an induction over the far crossings of $\varphi$. A
+far crossing above the path of the moving strand commutes with it if it is away from the path,
+moves below it one step to the right if it crosses two strands that the path passes, and makes
+the path one step longer or shorter if it crosses the moving strand: a double crossing of two
+far strands is the identity.
+
+A generator of $N_Y$ is $\psi_k \varphi$ for a crossing $k$ of such a state $W$ that is not far
+and whose right strand is black. So it remains to show that
+$\psi_k \tau_W \varphi' \in N_{Y'}$.
+\begin{itemize}
+\item If the crossing is away from the path or crosses two strands that the path passes, it
+moves below the path, where it is a crossing inside a block of $W'$ that is not far. The braid
+relation adds a term if the right strand has the label $i$ and the left strand is adjacent to
+it or red. In this term a strand with the label $i$ moves right across the strands up to $q$.
+In a state of the far class of a standard state, two strands with the same label are separated
+by a strand that is not far from them. A strand that moves right inside a block across a
+strand that is not far from it, after a canonical morphism, lies in the ideal.
+\item If the crossing is that of the moving strand with its left neighbour, the product
+contains a double crossing. This is a combination of a dot on each of the two strands if the
+neighbour is black, and $u_i$ times a dot on the moving strand if it is the red strand. Dots
+after a canonical morphism lie in the ideal
+(Theorem~\ref{KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup}), and a dot on the moving
+strand moves below the path up to terms of the kind above.
+\item The crossing of the moving strand with its right neighbour is far.
+\end{itemize}
+\end{proof}
+
+The next two statements prepare the proof that these maps form an exact complex.
+
+\begin{proposition}[The weight of a block]
+\lean{KLRW.KLRWObject.blockPairing, KLRW.KLRWObject.IsFarReachable.blockPairing_eq,
+  KLRW.KLRWObject.blockPairing_redBlock_eq_neg_one, KLRW.KLRWObject.sum_blockPairing,
+  KLRW.KLRWObject.blockPairing_one_add_blockPairing_two,
+  KLRW.KLRWObject.not_black_black_of_weight_eq_zero}
+\label{KLRW.KLRWObject.not_black_black_of_weight_eq_zero}
+\leanok
+\uses{KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one}
+The weight of a block is the label of its red strand minus the simple roots of its black
+strands. The states of a far class have the same block weights, and the weights of the blocks
+add up to the weight of the algebra. If the blocks of $Y$ are minuscule words and a block ends
+with a black strand $i$, its weight has pairing $-1$ with $\alpha_i^\vee$. So if there are two
+red strands and the weight of the algebra is zero, two states of the far class of $Y$ do not
+have the same black label at the end of the first block of one and at the end of the second
+block of the other.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A far crossing exchanges two black strands of one block. The weight before the last strand of
+a block has pairing $1$ with $\alpha_i^\vee$, and the strand subtracts $\alpha_i$. The two
+block weights add up to zero, so they do not both have pairing $-1$.
+\end{proof}
+
+\begin{proposition}[Shuffles and the last strand]
+\lean{KLRW.normalWord_cyclePerm_mul, KLRW.normalWord_eq_cycleWord_append,
+  KLRW.shuffleSource_cyclePerm_mul, KLRW.shuffleMorph_cyclePerm_mul,
+  KLRW.cyclePerm_mul_mem_shuffleSet, KLRW.cyclePerm_mul_mem_shuffleSet_redBlock}
+\label{KLRW.shuffleMorph_cyclePerm_mul}
+\leanok
+\uses{KLRW.normalWord, KLRW.shuffleMorph_mul_conormalMorph,
+  KLRW.mul_pushRightMorph_mem_standardIdeal}
+Let $\ell$ be the last position, $\sigma$ a permutation that fixes $\ell$, and $c$ the cycle
+that moves $\ell$ to a position $a$ and the positions from $a$ on one step to the right. The
+normal word of $c \sigma$ is the cycle word of $c$ followed by the normal word of $\sigma$,
+and every permutation is $c \sigma$ for one such pair. So for a state $X$ the diagram of
+$c \sigma$ is $\psi_{c \sigma} = \psi_\sigma \tau$, where $\tau$ moves the strand at the
+position $a$ of its source to the right end. If $\sigma$ is a shuffle of the blocks of its
+source $U$ into $X$, the last strand of $X$ is black and the strand of $U$ at $a$ is red, then
+$c \sigma$ is a shuffle of the blocks of its source, in which the last strand of $X$ is the
+last strand of the block before.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A normal word on $n$ strands is a cycle word of the last strand followed by a normal word on
+the first $n - 1$ strands, and the normal word of a permutation is unique.
+\end{proof}
+
+Not formalized: that these maps, for the states whose blocks are minuscule words, form a
+complex; that it is exact. The argument is in \texttt{docs/plan-type-e.md}, \S 10.4 and
+\S 10.10, on paper.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

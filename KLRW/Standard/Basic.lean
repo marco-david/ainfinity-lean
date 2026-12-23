@@ -72,6 +72,15 @@ def redBlock (Y : KLRWObject P) (p : Fin P.numStrands) : ℕ :=
 lemma redBlock_monotone (Y : KLRWObject P) : Monotone Y.redBlock := fun _ _ h =>
   Finset.card_le_card (Finset.filter_subset_filter _ (Finset.Iic_subset_Iic.2 h))
 
+/-- The blocks are numbered up to the number of red strands. -/
+lemma redBlock_le (Y : KLRWObject P) (p : Fin P.numStrands) : Y.redBlock p ≤ numRed :=
+  (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ _))).trans Y.card_red.le
+
+/-- If the first strand is red, the blocks are numbered from `1`. -/
+lemma one_le_redBlock (h0 : ∀ p : Fin P.numStrands, p.val = 0 → (Y.strandSeq p).color = .red)
+    (p : Fin P.numStrands) : 1 ≤ Y.redBlock p :=
+  Finset.card_pos.2 ⟨⟨0, p.pos⟩, by simp [h0 ⟨0, p.pos⟩ rfl, Fin.le_def]⟩
+
 /-- A red strand starts a new block. -/
 lemma redBlock_lt_of_color_eq_red {p q : Fin P.numStrands} (h : p < q)
     (hq : (Y.strandSeq q).color = .red) : Y.redBlock p < Y.redBlock q := by

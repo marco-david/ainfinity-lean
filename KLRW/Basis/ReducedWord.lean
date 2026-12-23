@@ -211,6 +211,32 @@ lemma cyclePerm_inv_apply_of_lt_left {j : ℕ} {q : Fin n} (hq : q.val < j) :
     (cyclePerm j m)⁻¹ q = q :=
   Equiv.Perm.inv_eq_iff_eq.mpr (cyclePerm_apply_of_lt hq).symm
 
+/-- The inverse of `cyclePerm a m` keeps the positions `p < a` and moves the positions `a < p ≤ m`
+one step to the left. -/
+lemma val_cyclePerm_inv_apply_of_ne {a : ℕ} (hm : m < n) {p : Fin n} (hpa : p.val ≠ a)
+    (hpm : p.val ≤ m) :
+    ((cyclePerm a m)⁻¹ p).val = if p.val < a then p.val else p.val - 1 := by
+  split_ifs with h
+  · rw [cyclePerm_inv_apply_of_lt_left h]
+  · rw [cyclePerm_inv_apply_of_lt (p := ⟨p.val - 1, by omega⟩) hm (by dsimp only; omega)
+      (by dsimp only; omega) (by dsimp only; omega)]
+
+/-- The inverse of `cyclePerm a ℓ` keeps the order of the positions other than `a`. -/
+lemma cyclePerm_inv_lt_iff {a : ℕ} {ℓ : Fin n} (hℓ : ℓ.val + 1 = n) {p q : Fin n}
+    (hp : p.val ≠ a) (hq : q.val ≠ a) :
+    (cyclePerm a ℓ.val)⁻¹ p < (cyclePerm a ℓ.val)⁻¹ q ↔ p < q := by
+  rw [Fin.lt_def, Fin.lt_def, val_cyclePerm_inv_apply_of_ne ℓ.isLt hp (by omega),
+    val_cyclePerm_inv_apply_of_ne ℓ.isLt hq (by omega)]
+  split_ifs <;> omega
+
+/-- If `σ` fixes the last position `ℓ`, its inverse maps the other positions to the left
+of `ℓ`. -/
+lemma inv_apply_lt_last {ℓ : Fin n} {σ : Equiv.Perm (Fin n)} (hℓ : ℓ.val + 1 = n)
+    (hσ : σ ℓ = ℓ) {p : Fin n} (hp : p ≠ ℓ) : σ⁻¹ p < ℓ := by
+  have h : σ⁻¹ p ≠ ℓ := fun h => hp ((Equiv.Perm.inv_eq_iff_eq.1 h).trans hσ)
+  rw [ne_eq, Fin.ext_iff] at h
+  exact Fin.lt_def.2 (by omega)
+
 /-- **A crossing to the left of a cycle word** commutes with it: it is a left ascent on top of
 the cycle word if and only if it is one below it. -/
 lemma isLeftAscent_cyclePerm_mul_iff_of_lt {j : ℕ} {k : Fin (n - 1)} (hkj : k.val + 1 < j) :

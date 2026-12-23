@@ -268,6 +268,15 @@ lemma strandSeq_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStra
     (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ := by
   rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
 
+/-- If `σ` fixes a position and its normal word never crosses two red strands, the strand at this
+position does not change. -/
+lemma strandSeq_shuffleSource_of_apply_eq {X : KLRWObject P}
+    {σ : Equiv.Perm (Fin P.numStrands)} (hX : X.IsCrossable (normalWord σ))
+    {p : Fin P.numStrands} (hσ : σ p = p) :
+    (shuffleSource X σ).strandSeq p = X.strandSeq p := by
+  rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hX, wordPerm_normalWord,
+    Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.2 hσ.symm]
+
 /-- The diagram of the identity shuffle is the idempotent. -/
 lemma shuffleMorph_one (X : KLRWObject P) : shuffleMorph θ X 1 = idemMorph θ X := by
   simp [shuffleMorph, conormalMorph, shuffleSource, wordMorph_nil]

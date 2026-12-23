@@ -273,7 +273,13 @@ status:
     are linearly independent in A e_Y / N_Y for every commutative ring and all parameters,
     and a basis if t and u are units (`IsStandard.standardBasis`). A state is standard if
     every block is a minuscule word (`KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`).
-    Not formalized: the maps between standard modules (`docs/plan-type-e.md`, §10). Not in
+    If the last block of Y starts with the red strand at a and q is a position of this block
+    whose strand is far from all strands to its right (`KLRW.KLRWObject.IsRightFree`), let
+    Y' be Y with this strand moved to the end of the block before. For Y, Y' standard and
+    unit parameters, right multiplication by the diagram of the moving strand
+    (`KLRW.pushRightMorph`) maps N_Y into N_Y' (`KLRW.mul_pushRightMorph_mem_standardIdeal`),
+    so it is a map A e_Y / N_Y → A e_Y' / N_Y'. Not formalized: that these maps form a
+    complex and that it is exact (`docs/plan-type-e.md`, §10.10). Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -966,6 +972,21 @@ alignment:
         blocks). Spanning is `KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup`. The
         hypothesis `IsStandard` holds if every block is a minuscule word
         (`isStandard_of_blockPairingBefore_eq_one`, `KLRW/Standard/BlockMinuscule.lean`).
+    - source: "Blueprint, Theorem (A strand that moves to the block before)"
+      lean: "KLRW.mul_pushRightMorph_mem_standardIdeal"
+      module: "KLRW.Standard.MoveStrandIdeal"
+      status: "proved"
+      note: >-
+        Right multiplication by the diagram that moves a strand from the end of one block
+        to a free position of the next block (`KLRW.pushRightMorph`) maps the left ideal of
+        the standard module of Y into that of Y', for standard states and unit parameters;
+        `standardIdeal_le_comap_pushRightMorph` is the form for `Submodule.mapQ`. The far
+        morphisms slide through the moving strand (`KLRW.farMorph_mul_pushRightMorph`);
+        the diagram identities are in `KLRW/Standard/CycleSlide.lean` and
+        `CycleSlideCorrection.lean`, the correction terms in `KLRW/Standard/FarCycle.lean`.
+        The maps are not yet assembled into a complex. For that:
+        `KLRW/Standard/BlockWeight.lean` (weights of the blocks) and
+        `KLRW/Standard/ShuffleLast.lean` (`KLRW.shuffleMorph_cyclePerm_mul`).
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

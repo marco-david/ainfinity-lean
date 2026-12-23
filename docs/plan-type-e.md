@@ -1594,8 +1594,12 @@ is used need that a strand cannot move right by far crossings up to a second str
 label; this follows from the two conditions `not_sameBlack` and `not_braidAdjacent` on the far
 class of `Y`.
 
-**Split into Lean files** (the first two are in the build since 2026-12-23, with the names
-`KLRW.KLRWObject.pullLeft` for `W'` and `KLRW.pushRightMorph` for `ρ`; the third is not):
+**Split into Lean files** (all three are in the build since 2026-12-23, with the names
+`KLRW.KLRWObject.pullLeft` for `W'`, `KLRW.pushRightMorph` for `ρ` and
+`KLRW.KLRWObject.IsRightFree` for a free position; the result is
+`KLRW.mul_pushRightMorph_mem_standardIdeal`, in `KLRW/Standard/MoveStrandIdeal.lean`. Step I
+holds for every free position and needs neither standardness nor the colors of the last
+block; step II is stated for any standard state whose far class contains `W'`):
 
 1. `KLRW/Standard/CycleSlide.lean`: exact identities for `ρ` (one more crossing; a crossing away
    from the path; a crossing of two passed strands, without and with correction; dots).
@@ -1665,8 +1669,12 @@ The cup module is zero at `Z`. If the last strand of `Z` is red: only degree `0`
 there `e_Z ∇_X → e_Z L` sends the far morphism to the far morphism, the basis of §8.5. An
 `A`-linear complex that is exact at every `e_Z` is exact, because the `e_Z` add up to `1`.
 
-**Lean pieces still to write:** the weight of a block and the shuffles that keep the last
-strand last (agents at work, 2026-12-23); cuts by the last strand and the bijection of cuts;
+**In the build (2026-12-23):** the weight of a block (`KLRW/Standard/BlockWeight.lean`:
+`blockPairing`, `IsFarReachable.blockPairing_eq`, `not_black_black_of_weight_eq_zero`) and
+the factorization of a shuffle through the last strand (`KLRW/Standard/ShuffleLast.lean`:
+`shuffleMorph_cyclePerm_mul`, `cyclePerm_mul_mem_shuffleSet_redBlock`).
+
+**Lean pieces still to write:** cuts by the last strand and the bijection of cuts;
 the representatives, the signs and the differential; the squares; the lemma on `B_n ⊕ T_n`;
 the augmentation to `L`. If there are several far classes of degree `0`, the complex resolves
 the sum of their cup modules; that there is only one (all minuscule words with one content are
