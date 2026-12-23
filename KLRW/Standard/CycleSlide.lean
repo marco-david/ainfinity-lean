@@ -20,6 +20,7 @@ top of this diagram moves to its bottom. All statements are identities in the KL
 * `KLRW.KLRWObject.pullLeft W a q`: the state `W` with the strand at `q` moved left to `a`.
 * `KLRW.pushRightMorph θ W a q`: the diagram from `W.pullLeft a q` to `W` in which this strand
   moves right, from `a` to `q`.
+* `KLRW.pullLeftMorph θ W a q`: its reflection, the diagram from `W` to `W.pullLeft a q`.
 
 ## Main statements
 
@@ -272,6 +273,28 @@ lemma pushRightMorph_mul_pushRightMorph {a b q : ℕ} (hab : a ≤ b) (hbq : b �
   rw [pushRightMorph_eq_wordMorph θ W b q, wordMorph_mul_pushRightMorph,
     W.pullLeft_pullLeft hab hbq, ← List.map_append, ← List.reverse_append,
     cycleWord_append hab hbq, pushRightMorph_eq_wordMorph]
+
+/-- The diagram from `W` to `W.pullLeft a q` in which the strand at the position `q` moves left
+to the position `a`, across the strands at the positions `a, …, q - 1`. -/
+noncomputable def pullLeftMorph (a q : ℕ) : KLRWAlg θ P :=
+  wordMorph θ W ((cycleWord a q).map .cross)
+
+/-- `pullLeftMorph θ W a q` is a morphism from `W` to `W.pullLeft a q`. -/
+lemma pullLeftMorph_mem_klrwHom (a q : ℕ) :
+    pullLeftMorph θ W a q ∈ klrwHom θ W (W.pullLeft a q) :=
+  wordMorph_mem_klrwHom θ W _
+
+/-- A strand that moves left by no step gives the identity. -/
+@[simp] lemma pullLeftMorph_self (a : ℕ) : pullLeftMorph θ W a a = idemMorph θ W := by
+  rw [pullLeftMorph, cycleWord_self]
+  exact wordMorph_nil θ W
+
+/-- The reflection of the strand that moves right from `a` to `q` is the strand that moves left from
+`q` to `a`. -/
+lemma unop_flip_pushRightMorph (a q : ℕ) :
+    (KLRWAlg.flip θ (pushRightMorph θ W a q)).unop = pullLeftMorph θ W a q := by
+  rw [pushRightMorph_eq_wordMorph, KLRWAlg.flip_wordMorph, MulOpposite.unop_op,
+    W.strandGenSeqEnd_pullLeft, List.map_reverse, List.reverse_reverse, pullLeftMorph]
 
 end PushRight
 
