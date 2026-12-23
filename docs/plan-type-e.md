@@ -1159,7 +1159,8 @@ This is the first, cheap phase of the test named in §9.4: reading, counting and
 paper. The argument of §10.4 has since been checked by a second agent and by a computation
 on four cases (§10.7, the same day), and then proved in Lean for two red strands and weight
 zero (§10.12, the same day): `KLRW.standardComplex_exact`. §10.1 to §10.7 are the text of
-the first phase, before the proof; §10.5 (projective modules) is still not in Lean.
+the first phase, before the proof. For §10.5 (projective modules) only the reduction to the
+standard modules is in Lean; the design of the rest is §10.13.
 
 ### 10.1 Outcome
 
@@ -1345,7 +1346,7 @@ the homogeneous representation, the rank of `L`) for the cup state.
 | induction from two blocks: the algebra map from the tensor product of the two block algebras to `A`, with image the diagrams inside the blocks | the modules `Δ_μ`, and the proof that the cuts are linearly independent | done by another route on 2026-12-23 (§10.8): the standard module is a quotient of `A e_Y`, with its basis (`KLRW.KLRWObject.IsStandard.standardBasis`); no tensor product, no change to the base definitions |
 | the block modules: homogeneous representations (`KLRW.homogeneousRep`) of the far class of a state with one red strand | `KLRW.KLRWObject.IsMinuscule` asks for a red strand at both ends; the quotient by `A f A` is of no use here, since a state with one red strand is itself violated | done on 2026-12-23: the definition allows one red strand, `IsMinuscule.isHomogeneousClass` holds for weight zero or one red strand, and `KLRW/Minuscule/E6Omega1Prefix.lean` is an instance with labels that occur twice (12 states, kernel) |
 | the maps, with the action of every generator and the corrections of §10.4 steps 1 and 2; the signs; the lemma on `B_n ⊕ T_n` | §10.4 | done on 2026-12-23 (§10.12): `KLRW.standardComplex_exact` |
-| the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | unknown |
+| the sequence of Kang and Kashiwara for minuscule blocks, and cones | §10.5 | about 6 500 lines by my estimate of 2026-12-23 (§10.13); the reduction of `L` to the standard modules is done (`KLRW.hasProjectiveDimensionLT_span_mk_idemMorph`) |
 
 The first three rows together are, by my guess, two to three times the pilot (4 400 lines).
 
@@ -1812,6 +1813,132 @@ change of a statement.
 **Two statements of the design were wrong and are corrected in the build:** two moving
 strands with adjacent labels do not commute in general (§10.10), and "blocks minuscule implies
 minuscule" needs at most two red strands. Neither affects the theorem.
+
+### 10.13 The step to projective modules: design, and what Tau Ceti has (2026-12-23)
+
+After your "Start projective step" and "You are allowed to base your work on Tau Ceti too".
+Nothing in this section is proved in Lean unless it says "in the build". The paper arguments
+are mine and not refereed.
+
+**The statement aimed at.** For `P` with two red strands and weight zero and unit parameters,
+each module `L_i = A e_Y / A f A e_Y` of §10.12 has finite projective dimension over `A`, with a
+bound: Mathlib's `CategoryTheory.HasProjectiveDimensionLT (ModuleCat.of A L_i) N`. So `L_i` has
+a resolution of length less than `N` by projective modules. This is an existence statement. It
+gives no differential, and the resolution behind it is not the minimal one (§10.5).
+
+**Step 1: from `L` to the standard modules.** If every standard module `Δ_Y` of the complex has
+projective dimension less than `n`, then `L` has projective dimension less than
+`n + (number of strands) + 1`. The complex of §10.12 is graded by the number of black strands of
+the last block. Cut it into the short exact sequences of its cycles and apply Mathlib's lemma
+for a short exact sequence (`ShortComplex.ShortExact.hasProjectiveDimensionLT_X₃`) once for
+each degree. *In the build* (2026-12-23): `KLRW.hasProjectiveDimensionLT_span_mk_idemMorph` and
+`KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph` (`KLRW/Standard/ProjectiveDimension.lean`),
+from general lemmas on modules with no KLRW content
+(`KLRW/ForMathlib/ProjectiveDimension.lean`: short exact sequences of linear maps, finite
+products, `ModuleCat.hasProjectiveDimensionLT_of_exact_pi` for a graded exact complex on a
+finite product). Full build, no `sorry`, the three standard axioms. The bound is not sharp: the
+same argument gives `n + (number of strands) - 2` (the top cycle module is zero, and the last
+red strand is never the first strand; on paper, not in Lean), and the sharp count is the
+largest value of "degree + projective dimension of the term". The theorem has a hypothesis,
+the bound for the standard modules, that nothing in the build proves yet; so by itself it
+bounds nothing.
+
+**Step 2: a standard module has finite projective dimension.** This is the large part.
+Orientation as in Lean: a block is a red strand `R` and the black strands to its right, and a
+strand of the block may not cross `R` to the left.
+
+*Modules with free strands.* Fix a state `Y` and, for each block, a number `ℓ`: the first `ℓ`
+black strands of the block are *bound*, all other black strands are *free* (also those before
+the first red strand). Let `N` be the left ideal generated as in §10.8, but only by crossings
+that touch no free strand, at the states reached from `Y` by far crossings of bound strands.
+`M(Y, ℓ) = A e_Y / N`. With no free strand this is `Δ_Y`. With no bound strand `N = 0` and the
+module is `A e_Y`, which is projective.
+
+*The sequence of Kang and Kashiwara in this language.* Let `i` be the last bound strand of a
+block `R a' i`. Three modules: `F^Λ = M(Y, ℓ)`; `F`, the same state with `i` free; `F̄`, the
+state in which `i` stands directly to the left of `R` and is free. Let `m` be the diagram in
+which `i` crosses `a'` and `R`. Right multiplication by `m` is a map `F̄ → F`, and `F → F^Λ` is
+the quotient map. Claim: `0 → F̄ → F → F^Λ → 0` is exact. The modules `F̄` and `F` have one
+bound strand less, so by induction `M(Y, ℓ)` has projective dimension at most the number of
+its bound strands, and `Δ_Y` at most the number of black strands.
+
+What has to be proved:
+
+1. *The map is well defined:* `N̄ m ⊂ N_F`. Same kind of statement as stage 3b-3 (§10.9).
+2. *Exact in the middle:* the ideal of `F^Λ` is the ideal of `F` plus `A m`.
+3. *Injective.* Two inputs. (a) A basis of the modules with free strands: shuffles of the blocks
+   and the free strands, times monomials in the dots of the free strands, times far morphisms.
+   This generalizes §10.8; in particular the dot `z` of a free strand acts injectively.
+   (b) A map back: let `m'` be the diagram in which `i` crosses back. My computation: modulo
+   `N̄`, `m m'` is a unit times `z`. It goes by a recursion over the strands of the block that
+   `i` passes, with the dot count `k` of `m z^k m'` as a second variable: a far strand changes
+   nothing; a strand with an adjacent label raises `k` by one (the double crossing is
+   `t z + t' y`, and the dot `y` of a bound strand is in the ideal); a strand with the label of
+   `i` lowers `k` by one and jumps to the prefix before the nearest strand with an adjacent
+   label (the nil-Hecke relation, then the braid relation, whose main term starts with an exit
+   and whose correction is the shorter diagram); the red strand gives `z^⟨h_i, λ⟩`. Example
+   `sl₄ ω₂`, block `R 2 1 3`, `i = 2`: `t t' z` up to sign. Kang and Kashiwara use intertwiners
+   in place of `m'` and get a polynomial of higher degree; for minuscule blocks the plain
+   crossings suffice by this computation. Not tested by machine.
+
+**The same in terms of algebras without red strands.** Add to the Dynkin diagram one vertex
+`∞_m` for each red strand, joined to `i` by `⟨h_i, λ_m⟩` edges. The KLRW algebra with these red
+strands is the part of the quiver Hecke algebra of the larger diagram with one strand for each
+new vertex, divided by the dots on these strands (by comparing the relations: the double
+crossing of a black and a red strand is `Q_{∞ i}` at dot zero, and the correction of the braid
+relation `i R i` is the divided difference of `Q_{∞ i}`; this is Webster's description, which
+I cite from memory). "A black strand may not cross `R_m` to the left" is the cyclotomic
+relation for the fundamental weight of `∞_m`. Under this dictionary the sequence above is
+Theorem 4.7 of Kang and Kashiwara for the larger diagram, including the states with a black
+strand to the left of a red strand. This is my reason to believe the claim. The dictionary is
+not in Lean.
+
+**What Tau Ceti has** (github.com/TauCetiProject/TauCeti, read on 2026-12-23; I built and ran
+nothing from it). The folder `TauCeti/RepresentationTheory/KLR` has 197 files and 46 700 lines
+in the snapshot `main-2026-12-22`: the quiver Hecke algebra by generators and relations for
+general polynomials `Q_ij`, its basis theorem, cyclotomic quotients, and in
+`KLR/Cyclotomic/Resolution` (26 files) §4.3 of Kang and Kashiwara:
+
+* the two modules `K₁`, `K₀` (cyclotomic relations on a block of `n` out of `n + 1` strands),
+  the map `P : K₁ → K₀`, and that its image is the kernel of `K₀ → R^Λ_{n+1}`;
+* the map back `Q` with intertwiners, and `Q ∘ P` = a central polynomial that is not a zero
+  divisor (Theorem 4.15);
+* `K₀` and `K₁` are free over polynomials in the extra dot.
+
+Not there in that snapshot: that `P` is injective, the short exact sequence, and any statement
+on projective dimension (I searched the folder for `Injective`, `ker … = ⊥`, `ShortExact`,
+`Projective`; the module docstrings say "injectivity of the differential is a separate
+assertion"). Nothing there has red strands.
+
+*Versions.* This repository is on Lean 4.35.0 and Mathlib `v4.35.0`. Tau Ceti's tag for that
+version (`v4.35.0+patch1`, the same Mathlib commit) has no KLR folder. The folder first appears
+in the tag `v4.37.0` (2026-12-16, Lean 4.37.0, a commit of Mathlib `master`), with 11 of the 26
+resolution files. The snapshot of 2026-12-22 is on Lean 4.38.0-rc2 and Mathlib `master`.
+`AGENTS.md` pins a stable Mathlib release and `lakefile.toml` has no other dependency.
+
+**Two routes for step 2.**
+
+* *(N) In this repository,* in the language of §10.8 (left ideals of `A`), with Tau Ceti's
+  files as the model for the order of the lemmas. No new dependency. Parts, with my estimates
+  in lines: modules with free strands and their basis, 2 000; the map and its image, 1 300; the
+  composite and injectivity, 2 000; the induction over the bound strands, 1 000. With step 1
+  about 7 000 lines, the size of `KLRW/Standard/` now.
+* *(T) On top of Tau Ceti.* Needs (a) the toolchain and Mathlib of this repository moved to
+  Tau Ceti's pin, which is not a stable release, and a `require` in `lakefile.toml`: your
+  decision; (b) the last step upstream, which is not there yet; (c) in this repository: the
+  dictionary as an isomorphism (two presentations, bijective on every space of morphisms),
+  the standard modules and the modules with free strands as induced modules in Tau Ceti's
+  sense, induction products of two blocks with different weights, and the induction. My
+  estimate for (c) is 4 000 to 6 000 lines, in a library I do not know and that changes daily.
+
+I recommend (N). (T) needs your decision on (a) and cannot be finished today because of (b). A
+by-product of (T), the isomorphism between the team's KLRW algebra and a quiver Hecke algebra of
+Tau Ceti, has a value of its own and can be done later without changing (N).
+
+**What the result will be.** `L` has projective dimension at most about twice the number of
+black strands, for every `P` with two red strands and weight zero whose states are as in
+§10.12, in particular `E₆ ω₁` and `E₇ ω₇`. Not: the minimal resolution, a differential, or
+linearity.
 
 ## Appendix: the scripts of this study
 

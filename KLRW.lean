@@ -106,6 +106,7 @@ import KLRW.ForMathlib.Finset
 import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.Ideal
 import KLRW.ForMathlib.List
+import KLRW.ForMathlib.ProjectiveDimension
 import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.SMulTopIdeal
 import KLRW.ForMathlib.SemilinearBasis
@@ -185,6 +186,7 @@ import KLRW.Standard.MoveSquare
 import KLRW.Standard.MoveStrand
 import KLRW.Standard.MoveStrandIdeal
 import KLRW.Standard.MoveTerm
+import KLRW.Standard.ProjectiveDimension
 import KLRW.Standard.RedLabels
 import KLRW.Standard.ShuffleLast
 import KLRW.Standard.Spanning

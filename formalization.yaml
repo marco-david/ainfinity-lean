@@ -284,8 +284,12 @@ status:
     this complex is a resolution of the sum of the modules A e_X / A f A e_X of the
     minuscule states X, for every simple graph, every commutative ring and unit parameters
     (`KLRW.standardComplex_exact`; stated for sl₄ with ω₂, E₆ with ω₁ and E₇ with ω₇ in
-    `KLRW/Standard/Cases.lean`). Its modules are standard modules, not projective modules;
-    the passage to projective modules (`docs/plan-type-e.md`, §10.5) is not formalized. Not in
+    `KLRW/Standard/Cases.lean`). Its modules are standard modules, not projective modules.
+    Of the passage to projective modules only a reduction is formalized: if the standard
+    modules have projective dimension less than n, the modules A e_X / A f A e_X have
+    projective dimension less than n + (number of strands) + 1
+    (`KLRW.hasProjectiveDimensionLT_span_mk_idemMorph`). That a standard module has finite
+    projective dimension is not formalized (`docs/plan-type-e.md`, §10.13). Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1020,6 +1024,18 @@ alignment:
         one. The modules are standard modules, not projective modules. Instances for sl₄
         with ω₂, E₆ with ω₁ and E₇ with ω₇ are in `KLRW/Standard/Cases.lean`; they use no
         data and no compiled evaluation.
+    - source: "Blueprint, Proposition (From the standard modules to the cup modules)"
+      lean: "KLRW.hasProjectiveDimensionLT_span_mk_idemMorph"
+      module: "KLRW.Standard.ProjectiveDimension"
+      status: "proved"
+      note: >-
+        Conditional: if every standard module of the complex has projective dimension less
+        than n (Mathlib's `CategoryTheory.HasProjectiveDimensionLT` in `ModuleCat`), then
+        every module A e_Y / A f A e_Y of the complex, and their product
+        (`KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph`), has projective dimension less
+        than n + (number of strands) + 1. The hypothesis is not proved anywhere in the build.
+        The general lemmas (short exact sequences of linear maps, finite products, a graded
+        exact complex on a finite product) are in `KLRW/ForMathlib/ProjectiveDimension.lean`.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

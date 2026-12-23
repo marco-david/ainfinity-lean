@@ -2414,8 +2414,37 @@ of type $E$ are in the far classes of elements of $\mathcal{R}$.
 The structures have two red strands and weight zero.
 \end{proof}
 
-Not formalized: the passage from the standard modules to projective modules
-(\texttt{docs/plan-type-e.md}, \S 10.5), so this is not a projective resolution; that the
+\begin{proposition}[From the standard modules to the cup modules]
+\lean{ModuleCat.hasProjectiveDimensionLT_of_exact, ModuleCat.hasProjectiveDimensionLT_pi,
+  ModuleCat.hasProjectiveDimensionLT_of_projections,
+  ModuleCat.hasProjectiveDimensionLT_of_exact_pi,
+  KLRW.standardDifferential_single_eq_zero, KLRW.totalAugmentation_single_eq_zero,
+  KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph,
+  KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
+\label{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
+\leanok
+\uses{KLRW.standardComplex_exact}
+Two red strands, weight zero, unit parameters. If every standard module $A e_Y / N_Y$ of the
+complex has projective dimension less than $n$ over $A$, then every module
+$A e_Y / A f A e_Y$ with $Y \in \mathcal{R}$, and their sum $L$, has projective dimension less
+than $n + s + 1$, where $s$ is the number of strands.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Let $C_k$ be the part of degree $k$ of the complex and $Z_k$ the elements of $C_k$ that $D$
+and $\varepsilon$ kill. By the exactness, $D$ maps $C_{k+1}$ onto $Z_k$ with kernel $Z_{k+1}$,
+and $\varepsilon$ maps $C_0$ onto $L$ with kernel $Z_0$. A finite sum of modules of projective
+dimension less than $n$ has projective dimension less than $n$, and $Z_k = 0$ for $k \ge s$.
+The bound follows from the lemma on short exact sequences, by descending induction on $k$.
+\end{proof}
+
+The proposition has a hypothesis that is not proved here: a bound for the projective
+dimension of the standard modules. The bound $n + s + 1$ is not sharp.
+
+Not formalized: that a standard module has finite projective dimension
+(\texttt{docs/plan-type-e.md}, \S 10.13, gives the plan: the sequences of Kang and Kashiwara
+for modules with free strands), so no projective resolution of $L$ is proved to exist; that the
 minuscule states of a structure form one far class, so that $L$ is one cup module (it is the
 sum of the cup modules of these far classes); the case of more than two red strands.
 
