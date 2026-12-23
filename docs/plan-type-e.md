@@ -1542,6 +1542,74 @@ used through its consequences for the far class (no two neighbouring strands wit
 label, no `i j i`, pairing `1` after a red strand); it implies them for any number of blocks
 (`KLRW/Standard/BlockMinuscule.lean`, in the build since 2026-12-23).
 
+### 10.9 Lean, stage 3: the maps between standard modules (design, 2026-12-23)
+
+**In the build:** a state whose blocks are minuscule words is standard
+(`KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`, `KLRW/Standard/BlockMinuscule.lean`),
+so §10.8 applies to states with several red strands. **Not in the build:** everything below.
+It is my design for step 1 of §10.4, checked on paper only.
+
+**Orientation.** Lean is the mirror image of §10.2: a block is a red strand and the black
+strands to its *right*. A state of the complex is `Y = (R₀ a₀)(R₁ a₁)` with `R₀ a₀` and `R₁ a₁`
+minuscule words. The moving strand is the *last* strand of `Y`. For `Y = (R₀ a₀)(R₁ a₁ i)` put
+`Y' = (R₀ a₀ i)(R₁ a₁)` and let `τ : Y' → Y` carry the strand `i` to the right over `R₁` and
+`a₁`. In Lean `τ = conormalMorph θ Y' [] (cycleWord a ℓ)`, with `a` the position of `R₁` in `Y`
+and `ℓ` the last position; it is the element `standardMorph θ Y' (Y, σ)` of the basis of §10.8.
+The map `∇_Y → ∇_{Y'}` is right multiplication by `τ`. It is well defined if and only if
+`N_Y τ ⊆ N_{Y'}`, that is `g τ ∈ N_{Y'}` for every generator
+`g = (crossing k at W)(far morphism Y → W)` of `N_Y = standardIdeal θ Y`.
+
+**Notation.** For a state `W` and positions `a ≤ q`: `W'` is `W` with the strand at `q` moved
+left to `a`, and `ρ(W, a, q) : W' → W` moves it back. So `τ = ρ(Y, a, ℓ)`.
+
+**Step I (far morphisms slide through `τ`).** For every `W` in the far class of `Y` there is a
+position `q > a` such that: the strand at `q` is the moving strand; every strand to the right
+of `q` is far from it; `W'` is in the far class of `Y'`; and
+
+    (far morphism Y → W) τ = ρ(W, a, q) (far morphism Y' → W').
+
+Induction over the far word, one crossing `k` at a time, with four cases: `k` away from the
+path (it commutes); `k` between two strands that the moving strand has passed (braid relation;
+there is no correction, because the two strands are far from each other); `k` between the
+moving strand and its left neighbour (a far double crossing is the identity, `q` drops by one);
+`k` between the moving strand and its right neighbour (`q` grows by one). A far crossing never
+involves the red strand at position `a`. Needs only that the strand at `a` is red.
+
+**Step II (generators).** Let `(W, k)` be an exit of `Y` whose right strand is black, and `q`
+as in step I. Then `g τ = (crossing k at W) ρ(W, a, q) (far morphism Y' → W')`, and:
+
+| position of `k` | what happens | why the result is in `N_{Y'}` |
+|---|---|---|
+| left of `a`, or right of `q` | commutes with `ρ` | `(W', k)` is an exit of `Y'` |
+| between `a` and `q`, no braid correction | slides through `ρ` to `k + 1` | `(W', k + 1)` is an exit of `Y'` |
+| the same, with correction: right strand `y` has the label `i`, left strand is adjacent or `R₁` | extra term: the moving strand stops, `y` moves right to `q` | lemma R; `y` meets a strand that is not far from it, else `Y` has two neighbours `i i` |
+| left neighbour `z` of the moving strand, black | double crossing `= t·(dot on z) + t'·(dot on i)` | dots are in `N_{Y'}` (§10.8); the dot on `i` slides down `ρ` with one extra term for each strand `s` with label `i`, handled by lemma R, else `Y` has neighbours `i z i` |
+| left neighbour is `R₁` | double crossing `= u_i·(dot on i)`, since the pairing is `1` | dots are in `N_{Y'}`; no extra terms |
+| right neighbour of the moving strand | far by step I | not an exit |
+
+**Lemma R.** Let `V` be in the far class of `Y'` and `w` a word of crossings inside the blocks
+that is *not* a far word at `V`. Then `(diagram of w)(far morphism Y' → V) ∈ N_{Y'}`: the first
+crossing that is not far is an exit. No hypothesis on the parameters. The three places where it
+is used need that a strand cannot move right by far crossings up to a second strand with its
+label; this follows from the two conditions `not_sameBlack` and `not_braidAdjacent` on the far
+class of `Y`.
+
+**Split into Lean files** (agents at work on the first two, 2026-12-23):
+
+1. `KLRW/Standard/CycleSlide.lean`: exact identities for `ρ` (one more crossing; a crossing away
+   from the path; a crossing of two passed strands, without and with correction; dots).
+2. `KLRW/Standard/FarCycle.lean`: lemma R, the far words among the right-moving cycles, and the
+   two consequences of standardness.
+3. Step I and step II, then the linear map `∇_Y → ∇_{Y'}`.
+
+**After the maps:** squares (for adjacent `i`, `j` the composite ends with an exit of the
+target, up to the same kind of extra terms; for far `i`, `j` the two composites agree), the
+complex with signs, and exactness at each state `Z` by the last strand of `Z` (§10.4, step 4).
+For a state `Y` and a state `Z` whose last strand has the label `i`, all cuts of `Z` put this
+strand in the same block, because the two blocks have opposite weights: this is the split into
+lower and upper weights. The index set of the complex (far classes of states with two minuscule
+blocks, or their contents) is not designed yet.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
