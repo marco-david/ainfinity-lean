@@ -472,17 +472,18 @@ end ToWeight
 
 section Height
 
-variable {k : RootOrWeight} {Γ : SimpleGraph V} {R : Type*} [Fintype V] [AddCommMonoid R]
+variable {Γ : SimpleGraph V} {R : Type*} [Fintype V] [AddCommMonoid R]
 
-/-- The sum of the coefficients of `x`; for `ν ∈ Q⁺`, the height of `ν`. -/
-def height : BasisSpan k Γ R →+ R where
+/-- The height of an element of the root lattice, as an additive map: the sum of its coefficients
+in the basis of simple roots. -/
+def height : RootSpan Γ R →+ R where
   toFun x := ∑ i, x i
   map_zero' := by simp
   map_add' x y := by simp [Finset.sum_add_distrib]
 
 /-- The height of `single i r` is `r`; in particular the height of `αᵢ` is `1`. -/
 @[simp] lemma height_single [DecidableEq V] (i : V) (r : R) :
-    (single i r : BasisSpan k Γ R).height = r := by
+    (single i r : RootSpan Γ R).height = r := by
   simp [height]
 
 end Height
