@@ -194,6 +194,7 @@ import KLRW.Standard.Exact
 import KLRW.Standard.FarCycle
 import KLRW.Standard.FarTransport
 import KLRW.Standard.FineBlock
+import KLRW.Standard.GradedExact
 import KLRW.Standard.HomogeneousFunctional
 import KLRW.Standard.Independence
 import KLRW.Standard.MoveBasis
