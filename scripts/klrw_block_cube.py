@@ -11,16 +11,16 @@ recursion of the cube, as in the proof of existence in Lean (`KLRW.exists_hasCub
 * `F` is found vertex by vertex, in the order of the degree, from `d F + F d = 0`: a linear
   system with a few unknowns for each vertex.
 
-The unknowns of a vertex are tried in three stages, the first two for each set of target
+The unknowns of a vertex are tried in four stages, the first three for each set of target
 vertices before more targets are taken.  First the form that the small cases show
 (`correct` on blocks of up to 9 strands, and the last stage on a block of 10 strands of `E6`):
 `+1` or `-1` times one diagram without dots, the reduced diagram of a matching of the strands
 in which pairs of strands of one colour, one of them bound at the source and the other at the
 target, change places (*swaps*).  Then the reduced diagrams of all matchings of the strands of
 the colours that change (a block of 14 strands of `E6` has components in which three strands
-of one colour change places).  If there is no solution of these forms, all basis elements of
-the right degree to the vertices near the defect.  If that fails too the script stops with an
-error; nothing is guessed.
+of one colour change places).  Then all basis elements without dots.  If there is no solution of
+these forms, all basis elements of the right degree to the vertices near the defect.  If that
+fails too the script stops with an error; nothing is guessed.
 
 A component only depends on the strands that are not idle (they are at the far left of the
 state), so the table of `F` for a word is used for every word that ends (or, for a left block,
@@ -69,6 +69,7 @@ class BlockCube:
     tables = {}  # (side, word) -> {suffix: [(target suffix, element without idle strands)]}
     general = []  # the vertices that needed the last stage: (word, level, suffix, found)
     wide = 0  # the number of vertices that needed the second stage
+    dotless = 0  # the number of vertices that needed the third stage
     progress = 0  # report on stderr after this many vertices of a block (0: never)
     start = time.time()
 
@@ -241,7 +242,10 @@ class BlockCube:
             words = [self.matching_word(a, b, change) for change in self.matchings(a, b)]
             return [w for w in words if w is not None]
         deg = kb.vsub(self.shift(b), self.shift(a))
-        return [w for w, _ in kb.hom_basis(self.grad, self.state(a), self.state(b), deg)]
+        words = [w for w, _ in kb.hom_basis(self.grad, self.state(a), self.state(b), deg)]
+        if stage == 2:
+            return [w for w in words if all(op[0] == 'c' for op in w)]
+        return words
 
     def extend(self, a, src, j, low, ops, targets, stage, cands, columns, seen):
         """Add the unknowns of `stage` from `a` to `targets`, with their columns."""
@@ -262,9 +266,10 @@ class BlockCube:
     def solve(self, j, s):
         self.solves += 1
         if BlockCube.progress and self.solves % BlockCube.progress == 0:
-            print('  %s: %d vertices solved, %d by all matchings, %d by the last stage '
-                  '[%.0f s]' % (''.join(map(str, self.word)), self.solves, BlockCube.wide,
-                                len(BlockCube.general), time.time() - BlockCube.start),
+            print('  %s: %d vertices solved, %d by all matchings, %d without dots, %d by the '
+                  'last stage [%.0f s]' % (
+                      ''.join(map(str, self.word)), self.solves, BlockCube.wide,
+                      BlockCube.dotless, len(BlockCube.general), time.time() - BlockCube.start),
                   file=sys.stderr, flush=True)
         alg = self.alg
         a = self.with_suffix((0,) * self.m, j, 1, s)
@@ -273,8 +278,9 @@ class BlockCube:
         lead = alg.element(alg.one, src, {ops: sign})
         flat = self.defect(j, a, lead)
         result = {self.suffix(low, j): dict(lead)}
-        # At each set of targets: swaps, then all matchings; the full basis only if both fail.
-        for stages in ((0, 1), (2,)) if flat else ():
+        # At each set of targets: swaps, all matchings, the basis elements without dots; the
+        # full basis only if all three fail.
+        for stages in ((0, 1, 2), (3,)) if flat else ():
             cands, columns, seen, sol = [], [], set(), None
             frontier = {c for c, _ in flat}
             for attempt in range(4):
@@ -297,6 +303,13 @@ class BlockCube:
             if stage == 1:
                 BlockCube.wide += 1
             if stage == 2:
+                BlockCube.dotless += 1
+                if BlockCube.progress:
+                    print(describe(''.join(map(str, self.word)), j, s, {
+                        self.suffix(cands[k][0], j): (v, cands[k][1])
+                        for k, v in sol.items()}).replace('last stage', 'without dots'),
+                        file=sys.stderr, flush=True)
+            if stage == 3:
                 self.general.append((''.join(map(str, self.word)), j, s, {
                     self.suffix(cands[k][0], j): (v, cands[k][1]) for k, v in sol.items()}))
                 if BlockCube.progress:
@@ -389,11 +402,11 @@ def main():
             prods += k
         total, other = cube.count()
         line = ('%s | %s: %d vertices, %d components, %d not edges; %d new vertices solved, '
-                '%d so far by all matchings, %d by the last stage (%.1f s); d^2: %d rows, '
-                '%d products, %d nonzero entries (%.1f s)' %
+                '%d so far by all matchings, %d without dots, %d by the last stage (%.1f s); '
+                'd^2: %d rows, %d products, %d nonzero entries (%.1f s)' %
                 (''.join(map(str, left)) or '-', ''.join(map(str, right)) or '-', 2 ** m, total,
-                 other, cube.solves, BlockCube.wide, len(BlockCube.general), t1 - t0, len(rows),
-                 prods, bad, time.time() - t1))
+                 other, cube.solves, BlockCube.wide, BlockCube.dotless, len(BlockCube.general),
+                 t1 - t0, len(rows), prods, bad, time.time() - t1))
         if args.compare:
             ref = kb.correct(alg, grad, kb.stable_envelope(alg, grad, list(left), list(right), 0),
                              lambda *a: None, 'envelope')
