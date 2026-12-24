@@ -2126,8 +2126,12 @@ order). This section answers these. Its status line is §11.7.
   of the cube, and their number grows quickly (§11.5). There is no closed formula for them.
   What Lean proves in general is that they exist; what a certificate supplies is their values.
 * For `E₆ ω₁` this changes what has to be checked, not the size of the object: the complex has
-  `27 · 2^16 = 1 769 472` summands, and I estimate `10^8` components. Nothing of `E₆` beyond
-  the statements of §11.7 has been computed.
+  `27 · 2^16 = 1 769 472` summands, and I estimate `10^8` components. In Lean the resolution
+  exists, with these summands and the leading components (§11.7). Of its other components, I
+  have computed those of one cube, of a weight in the middle (§11.8); nothing more.
+* **A smaller presentation exists for the cubes** (§11.8): the cube of a state with two blocks
+  is the product of the cubes of its blocks, so `2^a + 2^b` vertices carry the data of
+  `2^(a+b)`. Tested in every case I could run; not in Lean.
 
 ### 11.2 The cube of a standard module
 
@@ -2172,8 +2176,8 @@ components.
 
 The hypothesis about injectivity is a statement about modules, not about the complex: for the
 cube it is the injectivity of the short exact sequence
-(`mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem`), which is proved once for all states. So for a complex with the summands of `cubeStates`
-(`IsCubeShape`) Lean needs:
+(`mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem`), which is proved once for all states. So for a
+complex with the summands of `cubeStates` (`IsCubeShape`) Lean needs:
 
 1. `d ∘ d = 0`: it is part of the structure, a certificate proves it by computation;
 2. triangular for the order of the cube;
@@ -2206,6 +2210,15 @@ twice the number of black strands (`32` for `E₆ ω₁`, `54` for `E₇ ω₇`)
 
 For `E₆ ω₁`: 27 classes, `27 · 2^16 = 1 769 472` summands.
 
+In Lean (`KLRW/FreeStrand/StandardCone.lean`, `KLRW/FreeStrand/CupResolution.lean`): a complex
+of this shape is an `IsStandardCone`; soundness is `IsStandardCone.projectiveResolution` (and
+`IsStandardDecomposition.isStandardCone_of_hasCubeMaps`, which takes the cubes by their leading
+maps); the list of the summands is `cupStates P`, with `card_deg_blankComplex_cupStates` for
+their number in each degree; existence is `exists_projectiveResolution_cupModules`. The module
+that is resolved is the product of the cup modules `A e_i / A f A e_i` over all classes `i`.
+Only the classes of degree zero have a cup module that is not zero; when there is one such
+class, `IsStandardCone.projectiveResolutionOfUnique` is the resolution of its cup module.
+
 ### 11.5 The comparison with the reference construction
 
 `scripts/study/cube_envelope.py` builds the stable envelopes and the cones of
@@ -2219,10 +2232,13 @@ this is `Y_S` of §11.2 for the state `R · rev(right) · L · left` and `S = {i
 cube of the standard module of the class with `|left|` strands to the right of the last red
 strand is the mirror image of the stable envelope of that weight, vertex by vertex, and the
 shift by `|left|` in the iterated cone of the reference construction is the degree in the
-complex of standard modules. (The reflection is an isomorphism onto the algebra with the red
-labels exchanged and the signs of the crossings of equal labels changed. The Lean case `E₆ ω₁`
-corresponds to the reference case `E₆ ω₆`. I have not written the conversion of the data; see
-§11.7.)
+complex of standard modules. The reflection is an isomorphism onto the algebra with the red
+labels exchanged and the parameter `r` replaced by `-r`: a diagram gets the sign `(-1)^n` for
+its `n` crossings of two black strands of equal colour. Checked: with this sign the reflected
+complex of `sl₃ ω₁`, `sl₄ ω₂` and `D₄ ω₁` squares to zero in the reflected algebra, and without
+it it does not (229 of the entries of `d²` for `sl₄`); and Lean accepts the six reflected cubes
+of `sl₄ ω₂` (`RawCertificate.check`), whose summands are `cubeStates` of their base states, in
+order (§11.7). The Lean case `E₆ ω₁` corresponds to the reference case `E₆ ω₆`.
 
 *The differential.* For each case, all stable envelopes with their corrections, and all cones:
 
@@ -2232,7 +2248,7 @@ corresponds to the reference case `E₆ ω₆`. I have not written the conversio
 | `sl₄ ω₂` | 4 | 6 | 32 | 0 (4 envelopes), 4 (2) | 0–2 | 33–75 |
 | `sl₅ ω₂` | 6 | 10 | 192 | 0 (4), 16 (4), 36 (2) | 0–6 | 178–624 |
 | `D₄ ω₁` | 6 | 8 | 192 | 0 (4), 16 (2), 32 (2) | 0–3 | 211–503 |
-| `sl₆ ω₃`, first envelopes only | 9 | 3 of 20 | 2304 | 928, 472, 288 | 13, 13, 6 | not computed |
+| `sl₆ ω₃`, envelopes only | 9 | 20 | 2304 | 128 (8), 288 (8), 472 (2), 928 (2) | 2–13 | not computed |
 
 In every envelope and every cone of the table:
 
@@ -2256,12 +2272,12 @@ edges; it happened in every case above. A generator should impose it (the existe
 says that a solution of this shape exists).
 
 *How many corrections.* An envelope whose two sides have distinct labels has none. With a label
-twice on one side there are 16 for 6 strands; `sl₆ ω₃`, where `3` occurs three times, has 928
-on 2304 edges in its first envelope, after 13 rounds. The connecting maps have about twice as
-many components as a cube has edges. For `E₆ ω₁` (labels up to four times, 16 strands) I have no
-measurement: a cube has `16 · 2^15 = 524 288` edges, so the 27 cubes have `1.4 · 10^7` edges,
-and with corrections and connecting maps of the proportions above I expect `5 · 10^7` to
-`2 · 10^8` components.
+twice on one side there are 16 for 6 strands; `sl₆ ω₃`, where `3` occurs three times, has up to
+928 on 2304 edges, after 13 rounds (all 20 envelopes computed, 11 minutes). The connecting maps
+have about twice as many components as a cube has edges. For `E₆ ω₁` (labels up to four times,
+16 strands) I have no measurement: a cube has `16 · 2^15 = 524 288` edges, so the 27 cubes have
+`1.4 · 10^7` edges, and with corrections and connecting maps of the proportions above I expect
+`5 · 10^7` to `2 · 10^8` components.
 
 ### 11.6 What this means for `E₆ ω₁`, and for a smaller presentation
 
@@ -2275,10 +2291,14 @@ the identity (then the minimal complex is a resolution too); this is again a che
 equalities only. I have not formalized this last step.
 
 *Cost.* `d ∘ d = 0` on `10^8` components is `10^9` to `10^10` products of elements with 18
-strands. I have not measured the product at 18 strands in Lean's compiled checker; with a guess
-of `10^2` to `10^3` products per second this is `10^3` to `10^5` CPU-hours, which is a cluster
-job, and `10^3` times less than the cheapest variant of §5.1. This estimate is not better than
-its two guesses.
+strands. Measured with the reference normalizer in Python (not Lean's checker), on rows of
+cubes of `E₆ ω₁`: a product of two components takes 0.1 to 0.4 ms, and a row of `d ∘ d` of a
+cube 0.02 to 0.1 s (§11.8). At this rate `10^9` to `10^10` products are `10^2` to `10^3`
+CPU-hours, a cluster job of moderate size; my earlier guess of `10^3` to `10^5` CPU-hours was
+too high for the products. It is an extrapolation in one respect: the components between the
+cubes are longer words than those inside a cube, and I have not measured them at 18 strands.
+The size of the data (`10^8` components, 10 to 20 GB in the present format) is now the
+larger obstacle for Lean than the arithmetic.
 
 *Producing it.* This is the open part. The reference construction has never been run for `E₆`
 (§3). The cone structure suggests a different generator, with local linear algebra only: the
@@ -2291,30 +2311,114 @@ needs a compiled implementation of the algebra at 18 strands. Nothing of this is
 *A smaller presentation.* What is achieved: the terms are a function, not data; and of the
 differential only the part that is not the leading differential needs to be data, if the
 leading differential is generated from its formula (minimal diagram with its sign on each edge
-of the cube; not done, the certificate format of today stores every component). What the
-experiments suggest but I have not proved: (i) an envelope with distinct labels on each side has
-no corrections at all, so its differential is a formula; (ii) corrections arise on one side of
-a red strand only, so the cube of a state with two red strands should be the product of the
-cubes of its two blocks, and a cube of a word should be determined by one chain map for each
-strand, which would replace `27 · 2^16` rows by about `2^18` for `E₆`. Using (ii) in Lean needs
-the product of diagrams side by side as an operation on complexes, which the library does not
-have. The connecting maps between the cubes are the larger part of the data in the small
-cases, and I see no formula for them. So the realistic gain is a small factor, not an order of
-magnitude; the number `10^8` stands until someone finds a formula for the connecting maps.
+of the cube; not done, the certificate format of today stores every component). An envelope
+with distinct labels on each side has no corrections in the cases I ran, so its differential
+would be a formula; I have not proved this. The cube of a state with two blocks is the product
+of the cubes of its blocks: §11.8. The connecting maps between the cubes are the larger part of
+the data in the small cases, and I see no formula for them.
 
 ### 11.7 Status
 
-In the build: the list of the states of the cube and the predicates of §11.3
-(`KLRW/FreeStrand/Cube.lean`, commit `03521c0`).
+In the build (all verified by me: read, full build, `#print axioms`). The statements of the
+first table use no axioms beyond the three standard ones, and hold for every simply-laced
+type, every commutative ring and all unit parameters:
 
-In progress (this is being written while the proofs are made; the statements may still
-change): the cone lemma and the existence of the lift (`KLRW/Exactness/`), the theorems of
-§11.3 for the cube, the exactness of the complex of standard modules degree by degree and the
-theorems of §11.4.
+| statement | declaration | file |
+| --- | --- | --- |
+| the list of the states of a cube; `2^n` entries, `binom(n, i)` of degree `i` | `KLRWObject.cubeStates`, `length_cubeStates`, `countP_cubeStates` | `KLRW/FreeStrand/Cube.lean` |
+| the cone lemma, direct sums, the resolution of `A e_X / I` | `IsResolutionOn.cone`, `IsResolutionOn.directSum`, `isResolutionOn_iInf_comap_rankProj`, `idemQuotientResolution` | `KLRW/Exactness/ConeResolution.lean`, `DirectSumResolution.lean` |
+| the components of a cone exist (lifting) | `exists_isResolutionOn_cone` | `KLRW/Exactness/ConeExtension.lean` |
+| **cube, soundness**: triangular, shape and leading maps of the cube ⟹ resolution of the standard module | `HasCubeMaps.isResolutionOn`, `standardModuleResolution` | `KLRW/FreeStrand/CubeResolution.lean` |
+| **cube, existence**: the cube of every state whose blocks are minuscule words carries such a differential | `exists_projectiveResolution_standardModule` | `KLRW/FreeStrand/CubeExistence.lean` |
+| the complex of standard modules, degree by degree: exact in every positive degree, and in degree zero with the augmentation | `map_standardDifferential_standardDegreePart_add_two`, `map_standardDifferential_standardDegreePart_one` | `KLRW/Standard/GradedExact.lean` |
+| **cup modules, soundness**: cubes glued along the complex of standard modules ⟹ resolution of the cup modules | `IsStandardCone.projectiveResolution`, `IsStandardDecomposition.isStandardCone_of_hasCubeMaps` | `KLRW/FreeStrand/StandardCone.lean`, `CupResolution.lean` |
+| **cup modules, existence**: the summands `cupStates P` carry such a differential | `exists_projectiveResolution_cupModules`, `card_deg_blankComplex_cupStates` | `KLRW/FreeStrand/CupResolution.lean` |
+| `E₆ ω₁`, `E₇ ω₇`: the standard module of the cup state (`2^16`, `2^27` summands), and the cup modules | `exists_projectiveResolution_standardModule_cupObject`, `exists_projectiveResolution_cupModules_structureE6`, `…_structureE7` | `KLRW/FreeStrand/Cases.lean` |
 
-Not done: the reflection that turns the output of `scripts/klrw_brane.py` into a certificate
-in the conventions of Lean, and a checker for it; a case in the build; the measurement of the
-product at 18 strands; the generator of §11.6; the step from this complex to the minimal one.
+"Explicit" means here: the summands are the value of a function (computable for a cube; for
+the cup modules it runs over the far classes, whose representatives are chosen), and the
+leading components are named diagrams. The other components exist by the lifting lemma, that
+is, by choice. For a concrete case they come from a certificate:
+
+| statement | declaration | file |
+| --- | --- | --- |
+| the check that a certificate is a cube, and its soundness | `checkCube`, `cubeCertificateResolution` | `KLRW/Certificate/Cube.lean`, `CubeSoundness.lean` |
+| `sl₄ ω₂`, parameters `1` over `ℤ`: the six standard modules, each a term `ProjectiveResolution (standardModule θ Y)` whose differential is all data (16 summands; 36, 32, 32, 32, 32, 36 components) | `Sl4Omega2Cubes.CubeN.resolution`, `N = 0, …, 5` | `KLRW/Certificate/Sl4Omega2Cubes.lean` |
+
+The six checks are compiled evaluations (`native_decide`); the soundness theorems are not. The
+data is written by `scripts/klrw_cube.py`: the reflected stable envelope with its corrections,
+in the order of the cone, with leading coefficients `1`. Signs and directions of the words
+matched Lean's `pullLeftMorph` without a change.
+
+Open, in the order in which I would do them:
+
+1. **One class of degree zero.** For `E₆ ω₁` and `E₇ ω₇` the theorem resolves the product of
+   the cup modules of all classes. That only the class of the cup state has a cup module that
+   is not zero needs: two minuscule states of the same structure are equivalent by far
+   crossings. In progress.
+2. **The product of the cubes of the blocks in Lean** (§11.8): then a certificate of the cube
+   of a state with two blocks is two small cubes.
+3. **Representatives.** The complex of standard modules in Lean is indexed by one state for each
+   far class, chosen by `Quotient.out` (`KLRWObject.farRep`). That is fine for the existence
+   statement. A certificate for the cup modules must name its states, so the soundness theorem
+   of §11.4 is needed for an arbitrary system of representatives, with a check that the system
+   is complete (27 classes for `E₆`). The maps `farMorph` between the standard modules of the
+   states of one class give the transport; it is not written. After it: a case for the cup
+   modules in the build from a cone certificate (`sl₃ ω₁` or `sl₄ ω₂`), the reflected complex
+   of `scripts/klrw_brane.py` before cancellation.
+4. **The minimal complex**: a chain map to the cone complex and one back with composite the
+   identity; the minimal complex is then a resolution. Not started.
+5. **A generator for `E₆`**: the cubes of the blocks with more than about 9 strands, and the
+   connecting maps. Not written; the open problem of this route (§11.6, §11.8).
+
+### 11.8 The cube of two blocks is a product (tested, not in Lean)
+
+A vertex of the stable envelope of the sequences `left`, `right` is
+`rev(left|0) L (left|1) (right|0) R rev(right|1)`: the strands of `left` stay to the left of
+those of `right`. So the corrections can be computed for `left` alone (with `L`) and for
+`right` alone (with `R`), on `2^|left|` and `2^|right|` vertices, and
+
+    d(S_L, S_R) = (-1)^|S_R| · d_L(S_L) ⊗ 1 + 1 ⊗ d_R(S_R)
+
+is a differential on the `2^(|left| + |right|)` vertices: diagrams on disjoint strands commute,
+and a relation between diagrams stays a relation when strands are added at the side. It is
+triangular for the order of the cone and has the leading maps of the cube, so by the theorem
+of §11.3 it is a resolution of the standard module. `scripts/study/cube_product.py` builds it
+and checks `d ∘ d = 0` with the reference normalizer:
+
+| Case | weights | all rows of `d ∘ d` zero | components equal to the envelope corrected as a whole |
+| --- | --- | --- | --- |
+| `sl₄ ω₂` | 6 | yes | yes (32 or 36) |
+| `sl₅ ω₂` | 10 | yes | yes (192, 208 or 228) |
+| `D₄ ω₁` | 8 | yes | yes (192, 208 or 224) |
+| `sl₆ ω₃` | 20 | yes | yes (2432, 2592, 2776, 3232; compared with §11.5) |
+| `E₆ ω₁`, weight 13 of 27 (blocks `13456245`, `31423456`) | 1 | 400 rows of 65 536, sampled | not computed as a whole |
+
+For `sl₆ ω₃` all 20 products take 3 minutes, of which 160 s are the two cubes with one block of
+9 strands; the envelopes corrected as a whole took 11 minutes.
+
+**The first cube of `E₆`.** For the weight in the middle the two blocks have 8 strands. Their
+cubes have 256 vertices and 1168 components each (1024 edges and 144 corrections), computed in
+5 s. The product has 65 536 vertices and 598 016 components, of which 524 288 are edges. It is
+the differential of a projective resolution of that standard module of `E₆` (by the argument
+above and the Lean theorem of §11.3; Lean has not read this data).
+
+What this gives for `E₆`: the 27 cubes need the cubes of the blocks of 27 pairs of words, of
+lengths `h` and `16 - h` for the weights of depth `h`; together `279 006` vertices instead of
+`1 769 472`. It does not make the two largest cubes smaller (one block of 16 strands), and it
+says nothing about the connecting maps.
+
+What limits the generator: the correction step of the reference construction solves one linear
+system over all pairs of vertices. One block took 0.7 s with 7 strands, 8 s with 8 and 80 s
+with 9 (`sl₆ ω₃`); the blocks of `E₆` with 8 strands took 2.7 s each. At this growth a block of
+12 strands is out of reach, and 20 of the 27 weights of `E₆` have a block of more than 9
+strands. The recursion of the cube (a cone of two cubes with one strand less) would replace
+the global system by one small system for each vertex; that generator is not written.
+
+In Lean the product needs: the map of KLRW algebras that adds idle strands at the side, and
+the product of two complexes of summands. Then Lean would check the two cubes of the blocks
+(256 summands each for the weight above) and conclude for the product, which it cannot hold
+as one certificate today (65 536 summands, 598 016 components). Not started.
 
 ## Appendix: the scripts of this study
 
@@ -2358,5 +2462,9 @@ product at 18 strands; the generator of §11.6; the step from this complex to th
   the cube, uncorrected edges, lowest components of the connecting maps
   (`python3 scripts/study/cube_envelope.py A 4 2 "W2 V2 V1 V3 V2 V4 V3 W3"`: 40 s; with
   `--no-cones` only the envelopes). Uses `scripts/klrw_brane.py`. Reads no data files.
+* `cube_product.py` (§11.8): the product of the cubes of the two blocks of every weight, the
+  check of `d ∘ d = 0` on all rows or a sample, and the comparison with the envelope corrected
+  as a whole. `python3 scripts/study/cube_product.py A 3 2 "W2 V2 V1 V3 V2 W2"`; `sl₆ ω₃` with
+  `--no-direct` takes 3 minutes, `E 6 1 --weights 13 --sample 400 --no-direct` one minute.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
