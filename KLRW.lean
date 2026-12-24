@@ -130,6 +130,7 @@ import KLRW.FreeStrand.Cases
 import KLRW.FreeStrand.Cube
 import KLRW.FreeStrand.CubeExistence
 import KLRW.FreeStrand.CubeResolution
+import KLRW.FreeStrand.CupResolution
 import KLRW.FreeStrand.CyclotomicIdeal
 import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.Intertwiner

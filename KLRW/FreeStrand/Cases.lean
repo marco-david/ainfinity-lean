@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.FreeStrand.CubeExistence
+public import KLRW.FreeStrand.CupResolution
 public import KLRW.FreeStrand.ProjectiveDimension
 public import KLRW.Standard.Cases
 
@@ -28,6 +29,12 @@ cup state (`KLRW.KLRWObject.cubeStates`), `2 ^ 16` of them for `E₆` and `2 ^ 2
 components of the differential are explicit. The other components exist, by a lifting argument,
 and are not computed.
 
+The file also states the explicit resolution `KLRW.exists_projectiveResolution_cupModules` for the
+two structures. It resolves the product of the cup modules of all far classes of states whose blocks
+are minuscule words, and the cup state lies in one of these classes. Only the classes with a red
+last strand have a cup module that is not zero. That the class of the cup state is the only one of
+them is not proved here.
+
 ## Main statements
 
 * `KLRW.Certificate.E6Omega1Presentation.hasProjectiveDimensionLT_span_mk_idemMorph_cupObject`: the
@@ -37,6 +44,10 @@ and are not computed.
 * `KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_standardModule_cupObject`,
   `KLRW.Certificate.E7Omega7.exists_projectiveResolution_standardModule_cupObject`: the cube of the
   cup state is a projective resolution of its standard module.
+* `KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_cupModules_structureE6`,
+  `KLRW.Certificate.E7Omega7.exists_projectiveResolution_cupModules_structureE7`: the cubes of all
+  classes, glued along the complex of standard modules, are a projective resolution of the cup
+  modules.
 -/
 
 public section
@@ -95,6 +106,26 @@ theorem card_deg_blankComplex_cubeStates_cupObject (θ : KLRWParams S (dynkinE 6
         Nat.choose 16 i := by
   rw [card_deg_blankComplex_cubeStates, card_blackCrossings_cupObject]
 
+/-- **The explicit projective resolution of the cup modules for `E₆` with `ω₁`**, over every
+commutative ring and for all parameters that are units. The summands are the modules `A e_Z` in the
+degree `d`, for the entries `(Z, d)` of `cupStates structureE6`: the cubes of all classes of states
+whose blocks are minuscule words. The differential has the leading maps of every cube, and the
+components `moveElt` between the first summands of the cubes. The number of summands of degree `d`
+is given by `KLRW.card_deg_blankComplex_cupStates`. -/
+theorem exists_projectiveResolution_cupModules_structureE6 {θ : KLRWParams S (dynkinE 6)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential (blankComplex θ (cupStates structureE6)) c)
+      (R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ structureE6)
+        ((i : BlockRep structureE6) → Submodule.span (KLRWAlg θ structureE6)
+          {(Submodule.Quotient.mk (idemMorph θ i.1) : KLRWAlg θ structureE6 ⧸
+            (TwoSidedIdeal.span {violatedIdem θ structureE6}).asIdeal)}))),
+      IsStandardCone (withLeftComponents _ c hc) Fin.val cupStart
+        (fun i => cupStart i + 2 ^ i.1.blackCrossings.card) cupFirst ∧
+      (∀ i : BlockRep structureE6,
+        HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  exists_projectiveResolution_cupModules hr ht hu weight_structureE6
+
 end E6Omega1Presentation
 
 namespace E7Omega7
@@ -144,6 +175,26 @@ theorem card_deg_blankComplex_cubeStates_cupObject (θ : KLRWParams S (dynkinE 7
       (blankComplex θ (cupObject.cubeStates cupObject.blackCrossings)).deg a = i).card =
         Nat.choose 27 i := by
   rw [card_deg_blankComplex_cubeStates, card_blackCrossings_cupObject]
+
+/-- **The explicit projective resolution of the cup modules for `E₇` with `ω₇`**, over every
+commutative ring and for all parameters that are units. The summands are the modules `A e_Z` in the
+degree `d`, for the entries `(Z, d)` of `cupStates structureE7`: the cubes of all classes of states
+whose blocks are minuscule words. The differential has the leading maps of every cube, and the
+components `moveElt` between the first summands of the cubes. The number of summands of degree `d`
+is given by `KLRW.card_deg_blankComplex_cupStates`. -/
+theorem exists_projectiveResolution_cupModules_structureE7 {θ : KLRWParams S (dynkinE 7)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential (blankComplex θ (cupStates structureE7)) c)
+      (R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ structureE7)
+        ((i : BlockRep structureE7) → Submodule.span (KLRWAlg θ structureE7)
+          {(Submodule.Quotient.mk (idemMorph θ i.1) : KLRWAlg θ structureE7 ⧸
+            (TwoSidedIdeal.span {violatedIdem θ structureE7}).asIdeal)}))),
+      IsStandardCone (withLeftComponents _ c hc) Fin.val cupStart
+        (fun i => cupStart i + 2 ^ i.1.blackCrossings.card) cupFirst ∧
+      (∀ i : BlockRep structureE7,
+        HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  exists_projectiveResolution_cupModules hr ht hu weight_structureE7
 
 end E7Omega7
 
