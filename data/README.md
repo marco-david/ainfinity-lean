@@ -779,6 +779,41 @@ lake -f lakefile.compiled.toml build KLRW.Certificate.E6Omega1Cube13.Resolution
 The unpacked files are ignored by git. The row modules are chained so that at most three are
 built at a time (`--jobs` of the script).
 
+## `e6_omega1_cubeNN.tar.xz`: `E₆` with `ω₁`, the resolutions of further standard modules
+
+Archives of the same kind as `e6_omega1_cube13.tar.xz`, for other weights `NN` of the 27: the
+complete projective resolution of the standard module of the state in the table, as the product
+of the cubes of its two blocks, checked by Lean in the same way. The theorem of each case is
+
+```
+E6Omega1CubeNN.resolution :
+  ProjectiveResolution (ModuleCat.of (KLRWAlg θ₁ structureE6) (standardModule θ₁ base))
+```
+
+for the parameters `1` over `ℤ`, with `resolution_complex`. Each product has 65 536 summands. The
+files are written by the command of the section above with `--weight NN --case E6Omega1CubeNN`
+and the value of `--jobs` in the table (how many row modules are built at a time); the script is
+not trusted. None of these is the resolution of the cup module.
+
+| weight | state (18 strands) | summands of the two cubes | components of the product | `--jobs` | CPU-minutes | bytes | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 12 | `W1 V1 V3 V4 V5 V2 V4 V3 V1 W6 V6 V5 V4 V3 V2 V4 V5 V6` | 256 × 256 | 622 592 | 3 | 94 | 25 316 | `9b2d2e79bb423fcac41b56921803bd79cedb68cb2a82c3f121ab7bbefe2e8dbb` |
+| 14 | `W1 V1 V3 V4 V5 V6 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V1` | 256 × 256 | 589 824 | 3 | 83 | 24 408 | `531ed7ce67d96ac4e07c5c5a44d0486edcba37b76cf30b75f06cf465be7d783e` |
+
+**Status of the checks.** Built on 2026-12-24 with `lakefile.compiled.toml` in a separate
+checkout at the commit `e0c91e0`, one case after the other, with no `sorry`; each archive was then
+packed and accepted by `scripts/klrw_check_archive.py` from the finished build (2 theorems, 20
+checks by `native_decide`, as for the weight 13). The CPU time of a row is that of its
+generation, its build and this check together; the sum of the rows is 3.0 CPU-hours. The machine
+ran other work at the same time, so the times are upper bounds.
+
+These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
+check one again:
+
+```
+python3 scripts/klrw_check_archive.py data/e6_omega1_cube12.tar.xz
+```
+
 ## Compiled checks
 
 The checks are proved by `native_decide`, which runs the code of the imported modules as it
