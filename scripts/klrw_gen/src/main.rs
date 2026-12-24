@@ -1,5 +1,8 @@
-//! Command line of the crate: the differential tests against the Python reference and the
-//! benchmarks, both on the fixture files of `tests/make_fixtures.py`.
+//! Command line of the crate: the cubes of blocks and the cone of cubes (`cli.rs`), and the
+//! differential tests of the core against the Python reference and its benchmarks, both on the
+//! fixture files of `tests/make_fixtures.py`.
+
+mod cli;
 
 use klrw_gen::*;
 use serde::Deserialize;
@@ -343,29 +346,32 @@ fn bench(path: &str) -> Result<(), String> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-    let ok =
-        match args.as_slice() {
-            ["selftest", files @ ..] if !files.is_empty() => {
-                files.iter().try_fold(true, |ok, path| Ok(selftest(path)? && ok))
-            }
-            ["bench", files @ ..] if !files.is_empty() => {
-                println!(
-                    "{:7} {:22} {:>6} {:>12} {:>12} {:>12} {:>9} {:>9} {:>9}",
-                    "case",
-                    "function",
-                    "calls",
-                    "first ns",
-                    "best ns",
-                    "python us",
-                    "speed-up",
-                    "median",
-                    "10%"
-                );
-                files.iter().try_for_each(|path| bench(path)).map(|()| true)
-            }
-            _ => Err("usage: klrw_gen selftest FIXTURE.json ... | klrw_gen bench FIXTURE.json ..."
-                .into()),
-        };
+    let ok = match args.as_slice() {
+        ["selftest", files @ ..] if !files.is_empty() => {
+            files.iter().try_fold(true, |ok, path| Ok(selftest(path)? && ok))
+        }
+        ["bench", files @ ..] if !files.is_empty() => {
+            println!(
+                "{:7} {:22} {:>6} {:>12} {:>12} {:>12} {:>9} {:>9} {:>9}",
+                "case",
+                "function",
+                "calls",
+                "first ns",
+                "best ns",
+                "python us",
+                "speed-up",
+                "median",
+                "10%"
+            );
+            files.iter().try_for_each(|path| bench(path)).map(|()| true)
+        }
+        ["blocks", args @ ..] => cli::blocks(args).map(|()| true),
+        ["cone", args @ ..] => cli::cone(args).map(|()| true),
+        _ => Err(format!(
+            "usage:\nklrw_gen selftest FIXTURE.json ...\nklrw_gen bench FIXTURE.json ...\n{}",
+            cli::USAGE
+        )),
+    };
     match ok {
         Ok(true) => {}
         Ok(false) => std::process::exit(1),

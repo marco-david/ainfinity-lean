@@ -2,11 +2,12 @@
 name = "klrw_gen"
 version = "0.1.0"
 edition = "2021"
-description = "Arithmetic core of the generator of KLRW certificates (port of scripts/klrw_brane.py)"
+description = "Generator of KLRW certificates: arithmetic core, block cubes, cone of cubes"
 license = "Apache-2.0"
 publish = false
 
 [dependencies]
+rayon = "1"
 rustc-hash = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

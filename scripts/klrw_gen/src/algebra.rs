@@ -424,6 +424,14 @@ struct Position {
     top: usize,
 }
 
+/// The first factor of several products, already in normal form; see [`Algebra::first_factor`].
+pub struct FirstFactor {
+    lab: [u8; N],
+    n: usize,
+    terms: Vec<Term>,
+    end: Option<Position>,
+}
+
 /// The KLRW algebra of a simply laced diagram with red strands, at the parameters
 /// `r = t = u = 1`; `Algebra` of `scripts/klrw_brane.py` with the algebra `alg.one`.
 ///
@@ -492,7 +500,7 @@ impl Algebra {
         n: usize,
         terms: &mut Vec<Term>,
         pos: &mut Position,
-        word: &[Op],
+        word: impl IntoIterator<Item = Op>,
     ) -> bool {
         let source = Source { rules: &self.rules, lab };
         let red = self.rules.rank as u8;
@@ -554,7 +562,9 @@ impl Algebra {
         for (word, coeff) in terms {
             cur.clear();
             cur.push(Term { coeff, ..Term::ONE });
-            if coeff != 0 && self.apply(&start.lab, src.len(), &mut cur, &mut { start }, word) {
+            if coeff != 0
+                && self.apply(&start.lab, src.len(), &mut cur, &mut { start }, word.iter().copied())
+            {
                 all.append(&mut cur);
             }
         }
@@ -576,7 +586,7 @@ impl Algebra {
             let mut pos = start;
             cur.clear();
             cur.push(Term { coeff: *coeff, ..Term::ONE });
-            if !self.apply(&start.lab, n, &mut cur, &mut pos, word) {
+            if !self.apply(&start.lab, n, &mut cur, &mut pos, word.iter().copied()) {
                 continue;
             }
             xs.append(&mut cur);
@@ -589,7 +599,7 @@ impl Algebra {
             for (word, coeff) in y {
                 cur.clear();
                 cur.extend(xs.iter().map(|t| Term { coeff: mul(t.coeff, *coeff), ..*t }));
-                if self.apply(&start.lab, n, &mut cur, &mut { end }, word) {
+                if self.apply(&start.lab, n, &mut cur, &mut { end }, word.iter().copied()) {
                     all.append(&mut cur);
                 }
             }
@@ -597,6 +607,61 @@ impl Algebra {
         let out = Self::collect(&mut all, n);
         self.pool.put(all);
         self.pool.put(xs);
+        self.pool.put(cur);
+        out
+    }
+
+    /// The element `x` from `src`, given by its terms, with all positions of its words moved by
+    /// `by` to the right, prepared for [`Algebra::times`].  Panics if its words do not all end at
+    /// the same state.
+    pub fn first_factor<'a>(
+        &mut self,
+        src: &[Strand],
+        x: impl IntoIterator<Item = (&'a [Op], i64)>,
+        by: usize,
+    ) -> FirstFactor {
+        let n = src.len();
+        let start = self.start(src);
+        let mut out = FirstFactor { lab: start.lab, n, terms: Vec::new(), end: None };
+        let mut cur = self.pool.take();
+        for (word, coeff) in x {
+            let mut pos = start;
+            cur.clear();
+            cur.push(Term { coeff, ..Term::ONE });
+            let word = word.iter().map(|op| op.moved(by));
+            if !self.apply(&start.lab, n, &mut cur, &mut pos, word) {
+                continue;
+            }
+            out.terms.append(&mut cur);
+            let end = out.end.get_or_insert(pos);
+            assert!(end.lab == pos.lab, "first_factor: the element has several end states");
+            end.top = end.top.max(pos.top);
+        }
+        merge(&mut out.terms);
+        self.pool.put(cur);
+        out
+    }
+
+    /// The product `x ; y` in normal form, for `y` given by its terms, with all positions of its
+    /// words moved by `by` to the right: `mul(x, moved(y, by))` in Python.
+    pub fn times<'a>(
+        &mut self,
+        x: &FirstFactor,
+        y: impl IntoIterator<Item = (&'a [Op], i64)>,
+        by: usize,
+    ) -> Elt {
+        let Some(end) = x.end else { return Elt::new() };
+        let (mut all, mut cur) = (self.pool.take(), self.pool.take());
+        for (word, coeff) in y {
+            cur.clear();
+            cur.extend(x.terms.iter().map(|t| Term { coeff: mul(t.coeff, coeff), ..*t }));
+            let word = word.iter().map(|op| op.moved(by));
+            if self.apply(&x.lab, x.n, &mut cur, &mut { end }, word) {
+                all.append(&mut cur);
+            }
+        }
+        let out = Self::collect(&mut all, x.n);
+        self.pool.put(all);
         self.pool.put(cur);
         out
     }
@@ -721,6 +786,8 @@ mod tests {
         let all = alg.nf(&src, &words.concat());
         assert_eq!(alg.mul(&src, &xy, &z), all);
         assert_eq!(alg.mul(&src, &x, &yz), all);
+        let first = alg.first_factor(&src, x.words(), 0);
+        assert_eq!(alg.times(&first, yz.words(), 0), all);
         assert!(!all.is_empty());
     }
 }

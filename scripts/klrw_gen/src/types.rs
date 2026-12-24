@@ -77,6 +77,22 @@ impl Op {
     pub fn from_code(code: u8) -> Op {
         Op(code)
     }
+
+    /// The same generator with its position moved by `by` to the right, one operation of `moved`
+    /// of `scripts/klrw_block_cube.py`.
+    #[inline]
+    pub fn moved(self, by: usize) -> Op {
+        debug_assert!((self.0 & 127) as usize + by < 128);
+        Op(self.0 + by as u8)
+    }
+
+    /// The same generator with its position moved by `by` to the left.  Panics if there is no
+    /// such position.
+    #[inline]
+    pub fn moved_back(self, by: usize) -> Op {
+        assert!((self.0 & 127) as usize >= by, "an operation on an idle strand");
+        Op(self.0 - by as u8)
+    }
 }
 
 impl fmt::Debug for Op {
@@ -136,6 +152,11 @@ impl Elt {
     /// The terms, sorted by the word.
     pub fn iter(&self) -> std::slice::Iter<'_, (Word, i64)> {
         self.0.iter()
+    }
+
+    /// The terms as pairs of a slice and a coefficient, sorted by the word.
+    pub fn words(&self) -> impl Iterator<Item = (&[Op], i64)> {
+        self.0.iter().map(|(w, c)| (w.as_slice(), *c))
     }
 
     /// The coefficient of a word (0 if it does not occur).
@@ -237,6 +258,90 @@ impl fmt::Debug for Elt {
     }
 }
 
+/// A term of a [`Row`]: the target, the coefficient and the length of the word.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct RowTerm {
+    tgt: u32,
+    coeff: i32,
+    len: u32,
+}
+
+/// The components of a differential from one summand: for each target, in increasing order, a
+/// nonzero element, all packed into two arrays.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Row {
+    terms: Box<[RowTerm]>,
+    ops: Box<[Op]>,
+}
+
+/// An element in a [`Row`]; it iterates over the pairs of a word and its coefficient, sorted by
+/// the word.
+#[derive(Clone, Copy, Debug)]
+pub struct RowElt<'a> {
+    terms: &'a [RowTerm],
+    ops: &'a [Op],
+}
+
+impl Row {
+    /// The row with the given components; zero elements are left out.  Panics if a target is
+    /// repeated or a coefficient exceeds 32 bits.
+    pub fn new(mut comps: Vec<(u32, Elt)>) -> Row {
+        comps.sort_by_key(|c| c.0);
+        assert!(comps.windows(2).all(|w| w[0].0 < w[1].0), "Row: a repeated target");
+        let (mut terms, mut ops) = (Vec::new(), Vec::new());
+        for (tgt, x) in &comps {
+            for (w, c) in x {
+                let coeff = i32::try_from(*c).expect("klrw_gen: a coefficient exceeds 32 bits");
+                terms.push(RowTerm { tgt: *tgt, coeff, len: w.len() as u32 });
+                ops.extend_from_slice(w);
+            }
+        }
+        Row { terms: terms.into(), ops: ops.into() }
+    }
+
+    /// Whether there are no components.
+    pub fn is_empty(&self) -> bool {
+        self.terms.is_empty()
+    }
+
+    /// The number of components.
+    pub fn count(&self) -> usize {
+        self.iter().count()
+    }
+
+    /// The components: the targets in increasing order with their elements.
+    pub fn iter(&self) -> impl Iterator<Item = (u32, RowElt<'_>)> + '_ {
+        let mut ops: &[Op] = &self.ops;
+        self.terms.chunk_by(|a, b| a.tgt == b.tgt).map(move |terms| {
+            let (own, rest) = ops.split_at(terms.iter().map(|t| t.len as usize).sum());
+            ops = rest;
+            (terms[0].tgt, RowElt { terms, ops: own })
+        })
+    }
+
+    /// The component to `tgt`, if there is one.
+    pub fn get(&self, tgt: u32) -> Option<RowElt<'_>> {
+        self.iter().find(|c| c.0 == tgt).map(|c| c.1)
+    }
+}
+
+impl<'a> RowElt<'a> {
+    /// The terms, sorted by the word.
+    pub fn iter(self) -> impl Iterator<Item = (&'a [Op], i64)> {
+        let mut ops = self.ops;
+        self.terms.iter().map(move |t| {
+            let (word, rest) = ops.split_at(t.len as usize);
+            ops = rest;
+            (word, t.coeff as i64)
+        })
+    }
+
+    /// The element as a map.
+    pub fn to_elt(self) -> Elt {
+        Elt(self.iter().map(|(w, c)| (Word::from_slice(w), c)).collect())
+    }
+}
+
 /// Addition of coefficients; panics on overflow.
 #[inline]
 pub(crate) fn add(a: i64, b: i64) -> i64 {
@@ -262,6 +367,20 @@ mod tests {
         assert!(w(&[Op::cross(3)]) < w(&[Op::cross(3), Op::cross(0)]));
         assert!(w(&[Op::cross(3), Op::cross(0)]) < w(&[Op::dot(0)]));
         assert!(w(&[]) < w(&[Op::cross(0)]));
+    }
+
+    #[test]
+    fn rows_keep_their_components() {
+        let w = |v: &[usize]| Word::from_iter(v.iter().map(|&k| Op::cross(k)));
+        let x = Elt::from_terms(vec![(w(&[1, 0]), 2), (w(&[]), -1)]);
+        let y = Elt::from_terms(vec![(w(&[3]), 1)]);
+        let row = Row::new(vec![(7, x.clone()), (5, Elt::new()), (2, y.clone())]);
+        let list: Vec<(u32, Elt)> = row.iter().map(|(t, z)| (t, z.to_elt())).collect();
+        assert_eq!(list, [(2, y), (7, x.clone())]);
+        assert_eq!((row.count(), row.get(7).unwrap().to_elt()), (2, x));
+        assert!(row.get(5).is_none() && Row::default().is_empty());
+        assert_eq!(Op::dot(3).moved(4), Op::dot(7));
+        assert_eq!(Op::cross(7).moved_back(7), Op::cross(0));
     }
 
     #[test]

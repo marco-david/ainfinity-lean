@@ -17,7 +17,7 @@ struct Overflow;
 
 /// Integers with checked operations.
 trait Int: Copy + Ord + Default {
-    fn from_i64(v: i64) -> Self;
+    fn from_i64(v: i64) -> Result<Self, Overflow>;
     fn to_i64(self) -> Option<i64>;
     fn is_zero(self) -> bool;
     fn sub(self, other: Self) -> Result<Self, Overflow>;
@@ -30,8 +30,9 @@ trait Int: Copy + Ord + Default {
 macro_rules! int {
     ($t:ty) => {
         impl Int for $t {
-            fn from_i64(v: i64) -> $t {
-                v as $t
+            #[inline]
+            fn from_i64(v: i64) -> Result<$t, Overflow> {
+                <$t>::try_from(v).map_err(|_| Overflow)
             }
             fn to_i64(self) -> Option<i64> {
                 self.try_into().ok()
@@ -61,10 +62,19 @@ macro_rules! int {
         }
     };
 }
+int!(i32);
 int!(i64);
 int!(i128);
 
 type Column<T> = Vec<(u32, T)>;
+
+/// The columns with entries of another integer type, without zeros.
+fn convert<T: Int>(columns: &[Sparse]) -> Result<Vec<Column<T>>, Overflow> {
+    let column = |c: &Sparse| {
+        c.iter().filter(|e| e.1 != 0).map(|&(r, v)| Ok((r, T::from_i64(v)?))).collect()
+    };
+    columns.iter().map(column).collect()
+}
 
 /// `x - k * y` for sorted sparse vectors, written to `out`; `fresh` is called for the indices
 /// that `x` does not have.
@@ -119,11 +129,9 @@ struct Core<T> {
 
 impl<T: Int> Core<T> {
     fn new(columns: &[Sparse]) -> Result<Core<T>, Overflow> {
-        let l: Vec<Column<T>> = columns
-            .iter()
-            .map(|c| c.iter().filter(|e| e.1 != 0).map(|&(r, v)| (r, T::from_i64(v))).collect())
-            .collect();
-        let u = (0..l.len()).map(|j| vec![(j as u32, T::from_i64(1))]).collect();
+        let l: Vec<Column<T>> = convert(columns)?;
+        let one = T::from_i64(1)?;
+        let u = (0..l.len()).map(|j| vec![(j as u32, one)]).collect();
         let rows = l.iter().filter_map(|c| c.last()).map(|e| e.0 as usize + 1).max().unwrap_or(0);
         let is_pivot = vec![false; l.len()];
         let mut core = Core { l, u, pivots: Vec::new(), is_pivot, rows };
@@ -192,7 +200,7 @@ impl<T: Int> Core<T> {
         let mut res = vec![T::default(); self.rows];
         for &(r, v) in rhs.iter().filter(|e| e.1 != 0) {
             match res.get_mut(r as usize) {
-                Some(x) => *x = T::from_i64(v),
+                Some(x) => *x = T::from_i64(v)?,
                 None => return Ok(None),
             }
         }
@@ -249,8 +257,8 @@ impl<T: Int> Core<T> {
             let mut better = false;
             for k in self.kernel() {
                 multiples.clear();
-                for t in [T::from_i64(1), T::from_i64(-1)] {
-                    multiples.push((T::from_i64(1), t));
+                for t in [T::from_i64(1)?, T::from_i64(-1)?] {
+                    multiples.push((T::from_i64(1)?, t));
                 }
                 for &(j, v) in k {
                     let value = x[j as usize];
@@ -283,6 +291,102 @@ impl<T: Int> Core<T> {
         }
         Ok(Some(x))
     }
+}
+
+/// The solution of [`IntSolver::solve`] for one right side, as a dense vector, with less memory.
+///
+/// The elimination is that of [`Core::reduce`], but the right side is reduced along with the
+/// columns.  So a pivot column can be forgotten as soon as it is found, and the elimination ends
+/// when the right side is 0 (the later pivot columns have the coefficient 0) or cannot be
+/// reduced at a row.  The matrix `U` is not formed: the column operations are recorded, and
+/// applied to the coefficients of the pivot columns in the reversed order.
+fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
+    let rows = columns.iter().filter_map(|c| c.last()).map(|e| e.0 as usize + 1).max().unwrap_or(0);
+    let mut res = vec![T::default(); rows];
+    for &(r, v) in rhs.iter().filter(|e| e.1 != 0) {
+        match res.get_mut(r as usize) {
+            Some(x) => *x = T::from_i64(v)?,
+            None => return Ok(None),
+        }
+    }
+    // the number of nonzero entries of the right side
+    let mut left = res.iter().filter(|v| !v.is_zero()).count();
+    let mut l: Vec<Column<T>> = convert(columns)?;
+    // the columns that are not pivot columns, by the row of their first entry
+    let mut leading: Vec<Vec<u32>> = vec![Vec::new(); rows];
+    for (j, c) in l.iter().enumerate() {
+        if let Some(e) = c.first() {
+            leading[e.0 as usize].push(j as u32);
+        }
+    }
+    let mut x = vec![T::default(); l.len()];
+    // the operations `column q -= k * column p`
+    let mut operations: Vec<(u32, u32, T)> = Vec::new();
+    let mut buffer = Vec::new();
+    for r in 0..rows {
+        if left == 0 {
+            break;
+        }
+        // these are all columns with an entry in the row: those of the earlier pivots are gone,
+        // and the others are zero in the rows before `r`
+        let mut cand = std::mem::take(&mut leading[r]);
+        cand.sort_unstable();
+        while cand.len() > 1 {
+            let mut best: Option<(T, u32)> = None;
+            for &j in &cand {
+                let v = l[j as usize][0].1.abs()?;
+                if best.is_none_or(|b| v < b.0) {
+                    best = Some((v, j));
+                }
+            }
+            let p = best.expect("a candidate").1;
+            let lp = std::mem::take(&mut l[p as usize]);
+            for &q in cand.iter().filter(|&&q| q != p) {
+                let lq = &mut l[q as usize];
+                let k = lq[0].1.div_floor(lp[0].1)?.0;
+                sub_multiple(lq, &lp, k, &mut buffer, |_| ())?;
+                // a copy without spare room
+                lq.clear();
+                lq.shrink_to(buffer.len());
+                lq.extend_from_slice(&buffer);
+                operations.push((q, p, k));
+            }
+            l[p as usize] = lp;
+            cand.retain(|&j| match l[j as usize].first() {
+                Some(e) if e.0 as usize == r => true,
+                Some(e) => {
+                    leading[e.0 as usize].push(j);
+                    false
+                }
+                None => false,
+            });
+        }
+        let column = cand.first().map(|&p| std::mem::take(&mut l[p as usize]));
+        if res[r].is_zero() {
+            continue;
+        }
+        let Some(column) = column else { return Ok(None) };
+        let (t, exact) = res[r].div_floor(column[0].1)?;
+        if !exact {
+            return Ok(None);
+        }
+        for (r, v) in column {
+            let entry = &mut res[r as usize];
+            let before = entry.is_zero();
+            *entry = entry.sub(t.mul(v)?)?;
+            left = left + before as usize - entry.is_zero() as usize;
+        }
+        x[cand[0] as usize] = t;
+    }
+    if left > 0 {
+        return Ok(None);
+    }
+    for &(q, p, k) in operations.iter().rev() {
+        if !x[q as usize].is_zero() {
+            x[p as usize] = x[p as usize].sub(k.mul(x[q as usize])?)?;
+        }
+    }
+    Ok(Some(x))
 }
 
 impl Core<i64> {
@@ -373,6 +477,20 @@ impl IntSolver {
     }
 }
 
+/// The same as `IntSolver::new(columns).solve(rhs)`, with less memory and time.
+pub fn solve(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
+    let sorted = columns.iter().all(|c| c.windows(2).all(|w| w[0].0 < w[1].0));
+    assert!(sorted, "solve: the entries of a column must be sorted by the row");
+    // 32 bits suffice in practice, and need half the memory
+    if let Ok(x) = solve_once::<i32>(columns, rhs) {
+        return x.map(|x| sparse(&x));
+    }
+    match solve_once::<i64>(columns, rhs) {
+        Ok(x) => x.map(|x| sparse(&x)),
+        Err(Overflow) => checked(solve_once::<i128>(columns, rhs)).map(|x| sparse(&x)),
+    }
+}
+
 /// A small integer solution of `A x = rhs`; `solve(columns, rhs, True)` of
 /// `scripts/study/local_cone.py`.
 pub fn solve_reduced(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
@@ -414,5 +532,48 @@ mod tests {
         assert_eq!(Int::div_floor(-7i64, 2).unwrap(), (-4, false));
         assert_eq!(Int::div_floor(7i64, -2).unwrap(), (-4, false));
         assert_eq!(Int::div_floor(-8i64, -2).unwrap(), (4, true));
+    }
+
+    #[test]
+    fn one_right_side() {
+        // pseudo-random sparse systems, with and without solutions
+        let mut seed = 1u64;
+        let mut random = |n: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let mut solvable = [0, 0];
+        for round in 0..4000 {
+            let (rows, cols) = (1 + random(12) as u32, 1 + random(14));
+            let mut columns: Vec<Sparse> = Vec::new();
+            for _ in 0..cols {
+                let entries = (0..rows).filter_map(|r| {
+                    let v = if random(3) == 0 { random(7) as i64 - 3 } else { 0 };
+                    (v != 0).then_some((r, v))
+                });
+                columns.push(entries.collect());
+            }
+            let mut dense = vec![0; rows as usize];
+            for c in &columns {
+                let t = random(5) as i64 - 2;
+                c.iter().for_each(|e| dense[e.0 as usize] += t * e.1);
+            }
+            if round % 2 == 1 {
+                dense[random(rows as u64) as usize] += 1;
+            }
+            let rhs: Vec<(u32, i64)> = (0..rows).zip(dense).filter(|e| e.1 != 0).collect();
+            let expected = IntSolver::new(&columns).solve(&rhs);
+            solvable[expected.is_some() as usize] += 1;
+            assert_eq!(solve(&columns, &rhs), expected);
+        }
+        // numbers that need more than 32 and 64 bits on the way
+        for bits in [20, 40] {
+            let big = 1i64 << bits;
+            let columns = [vec![(0, 1), (1, big)], vec![(0, big), (1, 1)]];
+            assert_eq!(solve(&columns, &[(0, 3), (1, 3 * big)]), Some(vec![(0, 3)]));
+            let expected = Some(vec![(0, 1), (1, 1)]);
+            assert_eq!(solve(&columns, &[(0, big + 1), (1, big + 1)]), expected);
+        }
+        assert!(solvable[0] > 500 && solvable[1] > 500, "{solvable:?}");
     }
 }

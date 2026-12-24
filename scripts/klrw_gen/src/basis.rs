@@ -6,7 +6,7 @@ use smallvec::SmallVec;
 use std::sync::OnceLock;
 
 /// The largest number of strands with the same label.
-const MAX_CLASS: usize = 8;
+pub(crate) const MAX_CLASS: usize = 8;
 
 /// The reduced crossing word that takes the strand `i` to the position `pos[i]`, in the form of
 /// a normal word: `i-1, ..., i-l_i` for each `i`, with `l_i` the number of the strands `j < i`
@@ -32,7 +32,7 @@ pub fn reduced_word<T: PartialEq>(src: &[T], tgt: &[T]) -> Word {
 }
 
 /// The permutations of `0..m` in lexicographic order (`itertools.permutations`).
-fn permutations(m: usize) -> &'static [[u8; MAX_CLASS]] {
+pub(crate) fn permutations(m: usize) -> &'static [[u8; MAX_CLASS]] {
     static ALL: [OnceLock<Vec<[u8; MAX_CLASS]>>; MAX_CLASS + 1] =
         [const { OnceLock::new() }; MAX_CLASS + 1];
     assert!(m <= MAX_CLASS, "more than {MAX_CLASS} strands with the same label");
@@ -305,13 +305,24 @@ impl HomSpace {
     /// The basis elements of multidegree `deg` up to a Laurent monomial in the parameters, as
     /// words: dots at the source, then a reduced crossing word; see [`hom_basis`].
     pub fn basis(&self, grad: &Multigrading, deg: &Deg) -> Vec<Word> {
+        self.words(grad, deg, None)
+    }
+
+    /// The words of [`HomSpace::basis`] with exactly `dots` dots, in the same order.
+    pub fn basis_with_dots(&self, grad: &Multigrading, deg: &Deg, dots: usize) -> Vec<Word> {
+        self.words(grad, deg, Some(dots))
+    }
+
+    fn words(&self, grad: &Multigrading, deg: &Deg, dots: Option<usize>) -> Vec<Word> {
         let mut out = Vec::new();
         if grad.defect(deg) != 0 || !grad.even_difference(deg, &self.base) {
             return out;
         }
         let bound = (0..self.classes.len()).filter(|&b| self.parent[b].is_none());
         let bound: i32 = bound.map(|b| self.best[b][0]).sum();
-        let mut state = Search { choice: vec![0; self.classes.len()], dots: Vec::new() };
+        let (least, only) = (dots.map_or(0, |k| 2 * k as i32), dots.is_some());
+        let choice = vec![0; self.classes.len()];
+        let mut state = Search { choice, dots: Vec::new(), least, only };
         self.search(0, deg[0] as i32, bound, &mut state, &mut out);
         out
     }
@@ -319,10 +330,13 @@ impl HomSpace {
     /// Chooses the permutations of the classes from `b` on.  `res` is the residual `q`-degree
     /// after the crossings among the earlier classes, `rest` the bound for the other ones.
     fn search(&self, b: usize, res: i32, rest: i32, state: &mut Search, out: &mut Vec<Word>) {
-        if res + rest < 0 {
+        if res + rest < state.least {
             return;
         }
         if b == self.classes.len() {
+            if state.only && res != state.least {
+                return;
+            }
             debug_assert!(res % 2 == 0);
             return self.emit(res as usize / 2, state, out);
         }
@@ -360,11 +374,13 @@ impl HomSpace {
     }
 }
 
-/// The state of the enumeration: the chosen permutations, and the dot words by their number of
-/// dots.
+/// The state of the enumeration: the chosen permutations, the dot words by their number of
+/// dots, the least residual `q`-degree that is wanted and whether it is the only one.
 struct Search {
     choice: Vec<usize>,
     dots: Vec<Option<Vec<Word>>>,
+    least: i32,
+    only: bool,
 }
 
 /// The elements `x^e psi_w` (dots at `src`, then a reduced word) from `src` to `tgt` that are of
@@ -413,5 +429,33 @@ mod tests {
         assert_eq!(id, [word(&[]), word(&[x, c]), word(&[y, c])]);
         let cross = hom_basis(&grad, &st, &st, &grad.cross(st[0], st[1]));
         assert_eq!(cross, [word(&[c])]);
+    }
+
+    #[test]
+    fn numbers_of_dots() {
+        let wt = MinusculeWeight::new('E', 6, 1).unwrap();
+        let grad = Multigrading::new(&wt, &[1, 6]);
+        let src: Vec<_> = [4, 3, 1, 5, 4, 2, 4, 3].map(B).into_iter().chain([R(0)]).collect();
+        let mut count = [0; 3];
+        // cyclic rotations and, as degrees, those of all words of one crossing pattern
+        for turn in 0..src.len() {
+            let mut tgt = src.clone();
+            tgt.rotate_left(turn);
+            let space = HomSpace::new(&grad, &src, &tgt).unwrap();
+            for dots in 0..3 {
+                let mut deg = space.base;
+                for p in 0..dots {
+                    deg += grad.ops(&src, &[Op::dot(p)]);
+                }
+                let all = space.basis(&grad, &deg);
+                for (k, count) in count.iter_mut().enumerate() {
+                    let dots = |w: &Word| w.iter().filter(|o| o.code() >= 128).count();
+                    let filtered: Vec<_> = all.iter().filter(|w| dots(w) == k).cloned().collect();
+                    *count += filtered.len();
+                    assert_eq!(space.basis_with_dots(&grad, &deg, k), filtered);
+                }
+            }
+        }
+        assert!(count.iter().all(|&c| c > 20), "{count:?}");
     }
 }
