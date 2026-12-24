@@ -27,6 +27,7 @@ import KLRW.Certificate.Basic
 import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.Command
 import KLRW.Certificate.Cube
+import KLRW.Certificate.CubeProduct
 import KLRW.Certificate.CubeSoundness
 import KLRW.Certificate.CupSpan
 import KLRW.Certificate.CupSpanTrees
@@ -78,6 +79,7 @@ import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
 import KLRW.Certificate.Sl4Omega2Computed
+import KLRW.Certificate.Sl4Omega2CubeProducts
 import KLRW.Certificate.Sl4Omega2Cubes
 import KLRW.Certificate.Sl4Omega2Data
 import KLRW.Certificate.Sl4Omega2Envelopes

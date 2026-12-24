@@ -29,11 +29,21 @@ leading components.  Nothing here is trusted: Lean checks the file.
 
     python3 scripts/klrw_cube.py A 3 2 "W2 V2 V1 V3 V2 W2" --weight 5 --out cube.json
     python3 scripts/klrw_cube.py A 3 2 "W2 V2 V1 V3 V2 W2" --list
+
+With `--blocks`, the script writes two smaller certificates instead: the cubes of the two blocks
+of the state, each with the strands of the other block bound (`OUT_last.json` for the block of
+the second red strand, `OUT_first.json` for the block of the first).  The cube of the state is
+their product (`KLRW.Certificate.RawCertificate.cubeProduct`), which Lean forms and checks.  The
+cubes of the blocks are generated one vertex at a time (`scripts/klrw_block_cube.py`), not by
+the correction of the whole envelope.
+
+    python3 scripts/klrw_cube.py A 3 2 "W2 V2 V1 V3 V2 W2" --weight 2 --blocks --out cube
 """
 import argparse
 import itertools
 import sys
 
+import klrw_block_cube as kbc
 import klrw_brane as kb
 import klrw_complex as kc
 
@@ -71,14 +81,47 @@ def leading_target(rank):
 
 def cube(wt, left, right, tag):
     """The mirror image of the corrected stable envelope of `left`, `right`, in the order of the
-    iterated cone, with leading coefficients `1`; and the algebra with the red labels
-    exchanged."""
+    iterated cone, with leading coefficients `1`."""
     red_labels = [wt.k, wt.dual]
     grad, alg = kb.Multigrading(wt, red_labels), kb.Algebra(wt, red_labels)
     env = kb.correct(alg, grad, kb.stable_envelope(alg, grad, left, right, tag),
                      lambda *a: None, 'stable envelope')
-    inds = list(itertools.product((0, 1), repeat=len(left) + len(right)))
-    rank = [cone_rank(ind, len(left)) for ind in inds]
+    return reflect(wt, env, len(left) + len(right), len(left))
+
+
+def block_cube(wt, left, right, side, tag):
+    """The cube of one block of the state of `left`, `right` (`side`: `'L'` or `'R'`), with the
+    strands of the other block not moved, before the reflection: a complex with its summands in
+    the order of `itertools.product`."""
+    red_labels = [wt.k, wt.dual]
+    grad, alg = kb.Multigrading(wt, red_labels), kb.Algebra(wt, red_labels)
+    nl = len(left)
+    if side == 'L':
+        blk = kbc.BlockCube(alg, grad, wt, list(left), [])
+    else:
+        blk = kbc.BlockCube(alg, grad, wt, [], list(right))
+    inds = list(itertools.product((0, 1), repeat=blk.m))
+    index = {ind: a for a, ind in enumerate(inds)}
+    env = kb.Complex()
+    for ind in inds:
+        st = blk.state(ind)
+        if side == 'L':
+            st = st[:-1] + tuple(('b', c) for c in right) + st[-1:]
+        else:
+            st = tuple(('b', c) for c in reversed(left)) + st
+        env.add(st, sum(ind), blk.shift(ind), tag)
+    for ind in inds:
+        for tgt, x in blk.outgoing(ind):
+            env.comps[(index[ind], index[tgt])] = x if side == 'L' else kbc.moved(x, nl)
+    return env
+
+
+def reflect(wt, env, n, nl):
+    """The mirror image of the complex `env` on the vertices of a cube of `n` strands, the first
+    `nl` of them in a left block: in the order of the iterated cone, with leading coefficients
+    `1`, for the algebra with the red labels exchanged."""
+    inds = list(itertools.product((0, 1), repeat=n))
+    rank = [cone_rank(ind, nl) for ind in inds]
     assert sorted(rank) == list(range(len(inds)))
     at = {r: a for a, r in enumerate(rank)}
     alg2 = kb.Algebra(wt, [wt.dual, wt.k])
@@ -135,6 +178,8 @@ def main():
     ap.add_argument('--list', action='store_true', help='list the weights and their states')
     ap.add_argument('--weight', type=int, help='the number of the weight in this list')
     ap.add_argument('--out', help='the JSON file to write')
+    ap.add_argument('--blocks', action='store_true',
+                    help='write the cubes of the two blocks, OUT_last.json and OUT_first.json')
     args = ap.parse_args()
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
@@ -151,13 +196,23 @@ def main():
         if args.out is None:
             sys.exit('--out is required with --weight')
         left, right = seqs[order[args.weight]]
-        cx = cube(wt, left, right, args.weight)
-    except kb.BraneError as err:
+        if args.blocks:
+            parts = [('last', reflect(wt, block_cube(wt, left, right, 'L', args.weight),
+                                      len(left), len(left))),
+                     ('first', reflect(wt, block_cube(wt, left, right, 'R', args.weight),
+                                       len(right), 0))]
+        else:
+            parts = [(None, cube(wt, left, right, args.weight))]
+    except (kb.BraneError, kbc.NoSolution) as err:
         sys.exit('klrw_cube: %s' % err)
     case = '%s%d_w%d weight %d, reflected' % (args.type, args.rank, args.minuscule, args.weight)
-    kc.write_json(args.out, export(case, reds, cx))
-    print('%s: the cube of %s, %d summands, %d components' %
-          (args.out, kc.state_str(reds, cx.state(0)), len(cx.summands), len(cx.comps)))
+    for name, cx in parts:
+        out = args.out if name is None else '%s_%s.json' % (args.out, name)
+        what = 'cube' if name is None else 'cube of the %s block' % name
+        kc.write_json(out, export(case if name is None else '%s, %s block' % (case, name),
+                                  reds, cx))
+        print('%s: the %s of %s, %d summands, %d components' %
+              (out, what, kc.state_str(reds, cx.state(0)), len(cx.summands), len(cx.comps)))
 
 
 if __name__ == '__main__':
