@@ -36,27 +36,23 @@ highest weight of the dual representation.
 
 ## Implementation notes
 
-* The implementation of dual weights builds on the following theory:
-  Eriksson's numbers game on a weight fires, one at a time, vertices `i` with a positive Dynkin
-  label `a`: firing applies $s_i$, which lowers the weight by $a α_i$ (the whole `i`-string). In
-  finite type (the Cartan matrix is positive definite), every order of firing stops at the same
+* Dual weights are computed with a version of Eriksson's numbers game. Given a weight, the game
+  repeatedly "fires" a vertex `i` whose Dynkin label `a` is positive, until no label is positive.
+  Firing applies $s_i$, which lowers the weight by $a α_i$ (the whole `i`-string).
+* In finite type (the Cartan matrix is positive definite), every order of firing stops at the same
   antidominant weight after the same number of steps. If the fired vertices are $i_1, …, i_m$,
   then $s_{i_m} ⋯ s_{i_1}$ is a reduced expression (Donnelly, Theorems 1.1 and 2.1 and
   Proposition 3.1). The number of steps is at most the number of positive roots, which is less
-  than $3^{|V|}$.
-* `greedyReflectionWord μ n` plays this game, firing the smallest possible vertex (which needs
-  `[LinearOrder V]`), and stops after at most `n` steps. With $n ≥ 3^{|V|}$, as in
-  `BasisSpan.dual`, it plays the whole game in finite type, so the weight at which it ends does
-  not depend on the order of firing. With smaller `n` it may stop early, at a weight that does.
-  The weight at which it ends is `μ` lowered along its flattening `flattenWord`.
-* For a dominant weight `μ` the game ends at $w_0 μ$, and the word is Webster's sequence
-  $\mathbf{i}^μ_{\mathbf{w}}$ (Definition 7.1) for a suitable reduced expression $\mathbf{w}$ of
-  $w_0$, with the letters of exponent `0` dropped. A letter `(i, a)` is the entry $i^{(a)}$: a
-  block of `a` black strands labeled `i`. This sequence indexes the divided-power idempotent
-  $e(\mathbf{i})$ (Webster, §4.3), used for the construction of $L_λ$ for non-minuscule $λ$. For
-  minuscule `μ` every exponent is `1`, and the letters form a complete minuscule word. Only this
-  minuscule case is proved, in `KLRW/Minuscule.lean`, and there it needs only that the Cartan
-  matrix is nondegenerate ($\det C ≠ 0$), which is weaker than finite type.
+  than $3^{|V|}$. This bound is far from sharp; it is the one proved for minuscule weights, where
+  it counts the weights with labels in $\{-1, 0, 1\}$.
+* `greedyReflectionWord μ n` plays this game, always firing the smallest possible vertex (which
+  needs `[LinearOrder V]`), and stops when no label is positive or after `n` steps.
+* In finite type, for a dominant weight `μ` and large enough `n`, it ends at $w_0 μ$, and the word
+  is Webster's sequence $\mathbf{i}^μ_{\mathbf{w}}$ (Definition 7.1) for a suitable reduced
+  expression $\mathbf{w}$ of $w_0$, with the letters of exponent `0` dropped. A letter `(i, a)` is
+  the entry $i^{(a)}$: a block of `a` black strands labeled `i` (§4.3).
+* These facts about finite type are cited, not formalized. For minuscule weights,
+  `KLRW/Minuscule.lean` proves that the game stops, assuming only $\det C ≠ 0$.
 * `BasisSpan.dual` is defined only for dominant weights, but lives in the namespace `BasisSpan`
   so that dot notation works for every term whose type is a `BasisSpan` (see the implementation
   notes of `KLRW/RootLattice.lean`). Its name refers to the dual representation, not to the
@@ -67,9 +63,10 @@ highest weight of the dual representation.
 * Show that `BasisSpan.dual` is the actual dual: for every dominant weight `λ` of finite type,
   $λ^* = -w_0 λ$ is the highest weight of the dual of the irreducible representation of highest
   weight `λ`. This needs the longest element $w_0$ of the Weyl group, and a proof that
-  $3^{|V|}$ letters suffice. So far it is only proved for minuscule `λ`
-  (`BasisSpan.toInt_dual`).
-* Clean up documentation; currently mostly AI written, with some corrections made.
+  $3^{|V|}$ letters suffice. So far, `BasisSpan.toInt_dual` shows for minuscule `λ` that the dual
+  is the negative of the weight at which every complete minuscule word ends, but not that this
+  weight is $w_0 λ$.
+* Consider tighter bound of steps for `BasisSpan.dual`.
 
 ## References
 
@@ -202,10 +199,10 @@ lemma greedyReflectionWord_apply_nonpos_or_length_eq (μ : WeightSpan Γ ℤ) (n
 /-- The dual $λ^* = -w_0 λ$ of a dominant weight `λ`, the highest weight of the dual of the
 irreducible representation of highest weight `λ`. It is computed as the negative of the weight at
 which the greedy reflection word for `λ` (with at most $3^{|V|}$ letters) ends. In finite type this
-word ends at $w_0 λ$, because $3^{|V|}$ exceeds the number of positive roots, but this is only
-proved for minuscule `λ`: then the dual is the negative of the weight at which any complete
-minuscule word ends (`BasisSpan.toInt_dual` in `KLRW/Minuscule.lean`). Outside finite type the
-value has no meaning. -/
+word ends at $w_0 λ$, because $3^{|V|}$ exceeds the number of positive roots, but this is not
+proved. For minuscule `λ`, the dual is proved to be the negative of the weight at which any
+complete minuscule word ends (`BasisSpan.toInt_dual` in `KLRW/Minuscule.lean`). Outside finite type
+the value has no meaning. -/
 def BasisSpan.dual (lam : DominantWeight Γ) : DominantWeight Γ :=
   (-(lam : WeightSpan Γ ℤ).lowerAlong
     (flattenWord (greedyReflectionWord (lam : WeightSpan Γ ℤ) (3 ^ Fintype.card V)))).map Int.toNat
