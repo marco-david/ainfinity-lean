@@ -93,6 +93,7 @@ import KLRW.Exactness.BaseChange
 import KLRW.Exactness.ConeExtension
 import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
+import KLRW.Exactness.DirectSumResolution
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.HomLeftModule
 import KLRW.Exactness.Koszul
@@ -131,6 +132,7 @@ import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.Intertwiner
 import KLRW.FreeStrand.IntertwinerPush
 import KLRW.FreeStrand.ProjectiveDimension
+import KLRW.FreeStrand.StandardCone
 import KLRW.FreeStrand.StandardIdeal
 import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
