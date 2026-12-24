@@ -64,6 +64,9 @@ import KLRW.Certificate.PresentationCommand
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.ResolutionRescaling
+import KLRW.Certificate.Retract
+import KLRW.Certificate.RetractCommand
+import KLRW.Certificate.RetractSoundness
 import KLRW.Certificate.Rigidity
 import KLRW.Certificate.RigidityCommand
 import KLRW.Certificate.RigiditySoundness
@@ -89,6 +92,7 @@ import KLRW.Certificate.Sl4Omega2Cubes
 import KLRW.Certificate.Sl4Omega2Data
 import KLRW.Certificate.Sl4Omega2Envelopes
 import KLRW.Certificate.Sl4Omega2Families
+import KLRW.Certificate.Sl4Omega2Retract
 import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Soundness
