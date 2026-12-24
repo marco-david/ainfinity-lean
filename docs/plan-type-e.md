@@ -2892,6 +2892,91 @@ still be minimal in the sense above (the extra summand of `A e_X` lies in `A f A
 maps to `L`), but it is not the minimal resolution. The sizes of `f` and `g` at 18 strands are not
 known; in the cases above they have about two components per summand.
 
+### 11.13 A compiled generator; the cones of `sl₅ ω₂` and `sl₆ ω₂` in Lean (2026-12-24)
+
+*Why.* A profile of `scripts/klrw_cone.py` on `D₄ ω₁` shows 91 % of the time in the normal forms
+of `scripts/klrw_reference_check.py` (about 10 ms each at 18 strands). The data of the cone is a
+sequence of small linear systems whose entries are such normal forms, so the generator is as fast
+as its arithmetic.
+
+*What.* `scripts/klrw_gen` is a Rust crate (no `unsafe`, about 5800 lines) with the arithmetic of
+the KLRW algebra at the parameters 1, the multigrading, the bases of the graded pieces, a sparse
+integer solver, and on top of them the cubes of the blocks (§11.9), their mirror images and
+products (§11.8) and the cone of cubes (§11.10, §11.11):
+
+    cargo build --release --manifest-path scripts/klrw_gen/Cargo.toml
+    klrw_gen blocks E 6 1 --max 13 --check          # the tables of the blocks, with d ∘ d = 0
+    klrw_gen cone A 5 2 "W2 V2 V1 V3 V2 V4 V3 V5 V4 W4" --out cone.json
+
+The normal form is not a port of the rewriting of the Python script: a normal word is stored as
+the exponents of its dots and the Lehmer code of its crossings, letters are applied one at a time
+on the right, and the corrections of a relation are merged after each step. Coefficients are
+checked 64-bit integers; the solver falls back to 128 bits and stops if that overflows. Nothing
+in the crate is trusted: Lean checks what it writes.
+
+*How it was validated.* By equality with the Python scripts, which stay the reference. To make
+that possible the Python cone was made deterministic (the multiples of a kernel vector were tried
+in the order of a Python set) and got three options: `klrw_cone.py --product` builds each cube as
+the product of its block cubes, as the Lean check of large cubes does; `klrw_cone.py --data FILE
+--case NAME` writes the Lean case for cone data of another generator; `klrw_block_cube.py --dump`
+writes the tables of the blocks. With `--product` the cones of `sl₄ ω₂` and `D₄ ω₁` are still
+the ones stored in the build. Then:
+
+* the arithmetic: 190 000 comparisons on recorded inputs for ten cases from `sl₄ ω₂` to `E₇ ω₇`
+  (normal forms, products, degrees, bases, linear systems), and 276 305 normal forms and 8 150
+  bases recorded from complete runs of the Python cone for `sl₅ ω₂` and `D₄ ω₁` and from rows of
+  `d ∘ d` of the cube of the weight 13 of `E₆` (18 strands): no difference;
+* the tables of the blocks of `sl₄ ω₂`, `D₄ ω₁` and of all blocks of `E₆ ω₁` up to 11 strands
+  (8430 vertices): equal;
+* the cones of `sl₃ ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`: equal in every field but the name of the
+  generator, with one and with two threads.
+
+I ran these comparisons with a script of my own, not only with the one of the crate.
+
+*Times* (one thread unless said; the Python times are those of `klrw_cone.py --product`):
+
+| | Python | `klrw_gen` |
+| --- | --- | --- |
+| one normal form at 18 strands | about 10 ms | 7 to 8 µs |
+| cone of `sl₄ ω₂` (96 summands) | 0.24 s | 0.01 s |
+| cone of `D₄ ω₁` (512 summands) | 22 s | 0.14 s |
+| cone of `sl₅ ω₂` (640 summands) | 37 s | 0.2 s |
+| cone of `sl₆ ω₂` (3840 summands, 60 136 components) | not run | 16 s; 11 s with two threads |
+| all blocks of `E₆ ω₁` up to 13 strands (46 blocks, 25 838 vertices) | about 6 minutes (§11.9) | 2 s |
+
+*Two more cup modules in Lean.* The cones of `sl₅ ω₂` (10 cubes, 640 summands, 5430 components)
+and `sl₆ ω₂` (15 cubes, 3840 summands, 60 136 components, 43 360 of them between cubes; 311
+terms have the coefficient `±2` and 9 have `±3`; 12 618 terms have one dot, 729 two, 4 three)
+were written by `klrw_gen cone`, turned into cases by `klrw_cone.py --data … --case`, and
+accepted by Lean with `lakefile.compiled.toml`:
+
+    Sl6Omega2Cone.resolution : ProjectiveResolution (the cup module of the first named state)
+
+in 15 s and 392 s, each with the two `native_decide` checks `check_cert` and `check_cone` and no
+witness of exactness. They are the archives `data/sl5_omega2_cone.tar.xz` and
+`data/sl6_omega2_cone.tar.xz`, not part of the build. For comparison: the earlier proof for
+`sl₆ ω₂` (the minimal complex, with family witnesses; `data/sl6_omega2_families.tar.xz`) needed
+1.1 GB of witnesses and 16.6 CPU-hours. The cone is a different, non-minimal resolution of the
+same module up to the mirror image of the state.
+
+*More cubes of `E₆ ω₁`.* The cubes of the weights whose blocks have at most 13 strands are 21
+of the 27. The weight 13 is in §11.9; the other 20 are being built and checked by Lean one after
+the other in the same way, about 1.5 CPU-hours each. `data/README.md` lists those that are done,
+with their archives.
+
+*What still blocks the cone of `E₆ ω₁`: the blocks of 14 to 16 strands.* The first cubes of the
+cone (the weights 0, 1, 2 and 26, 25, 24) need them. With the compiled generator the block of 14
+strands of §11.9 gets through its first 9000 vertices, among them every vertex at the top level
+with at most four bound strands. Of these, 4451 need no system, 4514 are solved by swaps (0.2 ms
+each), 16 by all matchings (0.1 s), 3 by basis elements without dots (0.6 s) and 16 by basis
+elements with one dot: 33 s each on average, up to 163 s, in systems with up to 103 556
+unknowns, 95 % of the time in the solver (the columns fill up to about 10 000 entries). The
+first of these hard vertices agrees with the Python result (17 targets, 23 terms; the Python
+script took 15 minutes for it). At five bound strands the systems have 36 637 unknowns and
+233 962 rows already without dots, and the solver runs out of the 3 GB that I allowed. So the
+method of §11.9, one system over a growing set of target vertices, does not reach 14 strands,
+however fast the arithmetic.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
