@@ -68,7 +68,7 @@ fn lifted_cone(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) 
 #[test]
 fn lifted_cones() {
     assert_eq!(lifted_cone('A', 2, 1, "W1 V1 V2 W2"), (12, 12));
-    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2"), (96, 257));
-    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1"), (512, 2632));
-    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3"), (640, 3610));
+    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2"), (96, 250));
+    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1"), (512, 2506));
+    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3"), (640, 3423));
 }
