@@ -51,10 +51,16 @@ with the compiled Lake file:
         --params "KLRWParams.one ℤ (dynkinE 6)" \
         --imports KLRW.Certificate.E6Omega1Presentation,KLRW.Certificate.TypeE
     lake -f lakefile.compiled.toml build KLRW.Certificate.E6Omega1Cube13.Resolution
+
+With `--parts PREFIX` the case is written for the cubes of the two blocks in the files
+`PREFIX_last.json` and `PREFIX_first.json`, which `klrw_gen cube` (`scripts/klrw_gen`) writes in
+the format of `--blocks`.  The blocks of 14 and more strands of `E6` are out of reach of this
+script.  The files are not checked here.
 """
 import argparse
 import hashlib
 import itertools
+import json
 import os
 import sys
 
@@ -206,6 +212,19 @@ def export(case, reds, cx):
                                       for ops, c in sorted(x.items())]}
                          for (a, b), x in sorted(cx.comps.items())],
     }
+
+
+def read_part(path, base, reds):
+    """The cube of a block that another generator wrote (the format of `export`), with the
+    tests that make a wrong file fail here and not in Lean: its first summand is the state `base`
+    of the case, and the number of its summands is a power of 2."""
+    with open(path, encoding='utf8') as f:
+        data = json.load(f)
+    count = len(data['summands'])
+    if count & (count - 1) or data['summands'][0]['state'] != kc.state_str(reds, base):
+        sys.exit('klrw_cube: %s is not the cube of a block of %s'
+                 % (path, kc.state_str(reds, base)))
+    return data
 
 
 HEADER = """/-
@@ -399,18 +418,20 @@ def wrapped(items, width, indent):
 
 
 def write_case(args, wt, base, reds, parts):
-    """Write the Lean modules and the data of a case (see the docstring of this script)."""
+    """Write the Lean modules and the data of a case (see the docstring of this script);
+    `parts` are the cubes of the last and of the first block as `export` returns them."""
     name, root = args.case, args.root
     folder = os.path.join(root, 'KLRW', 'Certificate', name)
     os.makedirs(folder, exist_ok=True)
     hashes = {}
-    for part, cx in parts:
+    for part, data in parts:
         path = os.path.join(folder, '%s.json' % part)
-        kc.write_json(path, export('%s, %s block' % (args.label, part), reds, cx))
+        kc.write_json(path, data)
         hashes[part] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
-    last, first = (len(cx.summands) for _, cx in parts)
+    last, first = (len(data['summands']) for _, data in parts)
     total = last * first
-    comps = sum(len(cx.comps) * other for (_, cx), other in zip(parts, (first, last)))
+    comps = sum(len(data['differential']) * other
+                for (_, data), other in zip(parts, (first, last)))
     extra = [m for m in args.imports.split(',') if m]
     opens = ' '.join(['KLRW'] + [m.split('.')[-1] for m in extra[:1]])
     case = 'KLRW.Certificate.%s' % name
@@ -455,6 +476,10 @@ def main():
     ap.add_argument('--blocks', action='store_true',
                     help='write the cubes of the two blocks, OUT_last.json and OUT_first.json')
     ap.add_argument('--case', help='write the Lean modules of a case with this name')
+    ap.add_argument('--parts', metavar='PREFIX',
+                    help='with --case: read the cubes of the two blocks from PREFIX_last.json '
+                         'and PREFIX_first.json (another generator wrote them; not checked '
+                         'here) in place of computing them')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
     ap.add_argument('--params', help='with --case: the Lean term of the parameters')
     ap.add_argument('--imports', default='',
@@ -483,7 +508,9 @@ def main():
         if args.out is None and args.case is None:
             sys.exit('--out or --case is required with --weight')
         left, right = seqs[order[args.weight]]
-        if args.blocks or args.case:
+        if args.parts:
+            parts = []
+        elif args.blocks or args.case:
             parts = [('last', reflect(wt, block_cube(wt, left, right, 'L', args.weight),
                                       len(left), len(left))),
                      ('first', reflect(wt, block_cube(wt, left, right, 'R', args.weight),
@@ -494,10 +521,15 @@ def main():
         sys.exit('klrw_cube: %s' % err)
     case = '%s%d_w%d weight %d, reflected' % (args.type, args.rank, args.minuscule, args.weight)
     if args.case:
-        args.label = case
         base = ([('r', 0)] + [('b', c) for c in reversed(right)] + [('r', 1)] +
                 [('b', c) for c in left])
-        write_case(args, wt, base, reds, parts)
+        if args.parts:
+            data = [(part, read_part('%s_%s.json' % (args.parts, part), base, reds))
+                    for part in ('last', 'first')]
+        else:
+            data = [(part, export('%s, %s block' % (case, part), reds, cx))
+                    for part, cx in parts]
+        write_case(args, wt, base, reds, data)
         return
     for name, cx in parts:
         out = args.out if name is None else '%s_%s.json' % (args.out, name)
