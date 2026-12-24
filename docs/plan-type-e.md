@@ -2141,8 +2141,9 @@ order). This section answers these. Its status line is §11.7.
 * **A whole resolution of a cup module from data** (§11.11): a complex given with all its
   components, the cubes and the maps between them, is accepted by one Boolean check
   (`checkCone`) and is then a `ProjectiveResolution` of the cup module
-  (`coneCertificateResolution`), again with no witness of exactness. For `sl₄ ω₂` this is part
-  of the build: 96 summands, 451 components, written by `scripts/klrw_cone.py`.
+  (`coneCertificateResolution`), again with no witness of exactness. For `sl₄ ω₂` (96
+  summands, 451 components) and `D₄ ω₁` (512 summands, 4141 components) this is part of the
+  build, with data written by `scripts/klrw_cone.py`.
 
 ### 11.2 The cube of a standard module
 
@@ -2363,6 +2364,7 @@ is, by choice. For a concrete case they come from a certificate:
 | **`E₆ ω₁`, the standard module of the state `W1 V1 V3 V4 V5 V6 V2 V4 V5 W6 V6 V5 V4 V2 V3 V1 V4 V3`** (weight 13 of 27): a term `ProjectiveResolution (standardModule θ Y)` with 65 536 summands and 598 016 components, from two cubes of 256 summands; not in the default build | `E6Omega1Cube13.resolution`, `resolution_complex` | archive `data/e6_omega1_cube13.tar.xz` (§11.9) |
 | the check that a certificate is a cone of cubes over named states, and its soundness (§11.11) | `checkCone`, `isNamedCone_of_checkCone`, `coneCertificateResolution` | `KLRW/Certificate/Cone.lean`, `ConeSoundness.lean` |
 | **`sl₄ ω₂`, the cup module**: a term `ProjectiveResolution` whose complex is the cone of the six cubes, 96 summands and 451 components, all data, no witness of exactness | `Sl4Omega2Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2Cone.lean` |
+| **`D₄ ω₁`, the cup module**: the same with eight cubes, 512 summands and 4141 components; module and data written by `scripts/klrw_cone.py --case` | `D4Omega1Cone.resolution`, `resolution_complex` | `KLRW/Certificate/D4Omega1Cone.lean` |
 
 The checks of these cases are compiled evaluations (`native_decide`); the soundness theorems are
 not. The data is written by `scripts/klrw_cube.py`: the reflected stable envelope with its
@@ -2584,7 +2586,7 @@ order of `10^3` CPU-hours in Python, and a Lean check of the same order, since a
 `d ∘ d = 0` costs in proportion to the square of the number of components of a summand (45 to
 90 ms with 9 components, in the cube of §11.9).
 
-### 11.11 A cone of cubes given as data is a resolution (2026-12-24; `sl₄ ω₂` in the build)
+### 11.11 A cone of cubes given as data is a resolution (2026-12-24; `sl₄ ω₂`, `D₄ ω₁` in the build)
 
 One Boolean check accepts a complex with **all** its components (the cubes and the maps between
 them) and gives a term whose complex is the complex of the data, with no witness of exactness:
@@ -2677,7 +2679,15 @@ named states `R 2 3 1 2 R`, `R 2 3 1 R 2`, `R 2 1 R 2 3`, `R 2 3 R 2 1`, `R 2 R 
 
 The two compiled evaluations take 0.7 s (`check_cert`) and 0.3 s (`check_cone`); the axioms of
 `resolution` are the three standard ones and these two. The script's output passed at the
-first evaluation, with no change of signs or directions. Controls: with the sign of the
+first evaluation, with no change of signs or directions. The same for **`D₄ ω₁`**
+(`KLRW/Certificate/D4Omega1Cone.lean`, also in the default build, 41 s): eight cubes, 512
+summands and 4141 components, 18 of them with the coefficient 2;
+`D4Omega1Cone.resolution` is a projective resolution of the cup module of
+`W1 V1 V2 V3 V4 V2 V1 W1`. This module and its data are written by the script
+(`scripts/klrw_cone.py … --case D4Omega1Cone …`), so from the type, the weight and the cup
+state to the Lean term is one call of the script and one build. The complex of `sl₅ ω₂` (ten
+cubes, 640 summands, 5430 components) passes the same checks in a scratch file; it is not in
+the repository. Controls: with the sign of the
 component from the first summand of the second cube to the first summand of the first cube
 changed, `check_cert` fails (my run); with that component removed, `checkConeMoves` fails;
 with a leading component inside a cube removed, `checkConeMaps` fails; with the list of states

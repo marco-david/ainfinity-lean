@@ -317,8 +317,9 @@ status:
     states in the place of the chosen ones, is accepted by a Boolean check without
     witnesses of exactness and is then a projective resolution of the cup module
     (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
-    for sl₄ with ω₂ a complex of 96 summands and 451 components,
-    `KLRW/Certificate/Sl4Omega2Cone.lean`, by `native_decide`). It is not the minimal
+    for sl₄ with ω₂ a complex of 96 summands and 451 components and for D₄ with ω₁ one of
+    512 summands and 4141 components, `KLRW/Certificate/Sl4Omega2Cone.lean` and
+    `D4Omega1Cone.lean`, by `native_decide`). It is not the minimal
     resolution, and no resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
@@ -1319,7 +1320,9 @@ alignment:
         squares to zero) and then gives a `ProjectiveResolution` of the cup module whose
         complex is the complex of the certificate; no witness of exactness. For sl₄ with ω₂:
         `KLRW.Certificate.Sl4Omega2Cone.resolution` (six cubes, 96 summands, 451 components;
-        checks by `native_decide`), data written by `scripts/klrw_cone.py`.
+        checks by `native_decide`), data written by `scripts/klrw_cone.py`. For D₄ with ω₁:
+        `KLRW.Certificate.D4Omega1Cone.resolution` (eight cubes, 512 summands, 4141
+        components), module and data written by `scripts/klrw_cone.py --case`.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"

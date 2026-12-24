@@ -35,6 +35,7 @@ import KLRW.Certificate.CupSpan
 import KLRW.Certificate.CupSpanTrees
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
+import KLRW.Certificate.D4Omega1Cone
 import KLRW.Certificate.Deformation
 import KLRW.Certificate.Display
 import KLRW.Certificate.DynkinAcyclic

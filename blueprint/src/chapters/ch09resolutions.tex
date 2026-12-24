@@ -3258,7 +3258,9 @@ of words is the anti-involution of the algebra.
   KLRW.Certificate.coneCertificateResolution,
   KLRW.Certificate.coneCertificateResolution_complex,
   KLRW.Certificate.Sl4Omega2Cone.check_cone, KLRW.Certificate.Sl4Omega2Cone.resolution,
-  KLRW.Certificate.Sl4Omega2Cone.resolution_complex}
+  KLRW.Certificate.Sl4Omega2Cone.resolution_complex,
+  KLRW.Certificate.D4Omega1Cone.resolution,
+  KLRW.Certificate.D4Omega1Cone.resolution_complex}
 \label{KLRW.Certificate.coneCertificateResolution}
 \leanok
 \uses{KLRW.IsNamedCone.projectiveResolution, KLRW.checkNamedStates,
@@ -3274,8 +3276,9 @@ Proposition~\ref{KLRW.Certificate.checkMoveElt}. If the differential squares to 
 tests succeed, the complex of the certificate is a projective resolution of the cup module of
 the named state that ends with a red strand. No witness of exactness is given or checked. For
 $\mathfrak{sl}_4$ with $\omega_2$ the certificate is a data file of the repository, written by
-the script \texttt{scripts/klrw\_cone.py}: six cubes, $96$ summands, $451$ components. Its
-checks are run by compiled code (\texttt{native\_decide}).
+the script \texttt{scripts/klrw\_cone.py}: six cubes, $96$ summands, $451$ components. For
+$D_4$ with $\omega_1$ the script writes the data and the Lean module: eight cubes, $512$
+summands, $4141$ components. The checks are run by compiled code (\texttt{native\_decide}).
 \end{theorem}
 
 \begin{proof}
