@@ -38,9 +38,24 @@ cubes of the blocks are generated one vertex at a time (`scripts/klrw_block_cube
 the correction of the whole envelope.
 
     python3 scripts/klrw_cube.py A 3 2 "W2 V2 V1 V3 V2 W2" --weight 2 --blocks --out cube
+
+With `--case NAME` (and `--structure`, `--params`, `--imports`), the script writes a case for
+Lean in place of `--out`: the module `KLRW/Certificate/NAME.lean` with the two certificates, the
+state and the product, the modules `NAME/Rows00.lean`, ... that check `d ∘ d = 0` on ranges of
+rows, and `NAME/Resolution.lean` with the projective resolution of the standard module.  The row
+modules are chained so that at most `--jobs` of them are built at a time.  A large case is built
+with the compiled Lake file:
+
+    python3 scripts/klrw_cube.py E 6 6 "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 W1" \
+        --weight 13 --case E6Omega1Cube13 --structure structureE6 \
+        --params "KLRWParams.one ℤ (dynkinE 6)" \
+        --imports KLRW.Certificate.E6Omega1Presentation,KLRW.Certificate.TypeE
+    lake -f lakefile.compiled.toml build KLRW.Certificate.E6Omega1Cube13.Resolution
 """
 import argparse
+import hashlib
 import itertools
+import os
 import sys
 
 import klrw_block_cube as kbc
@@ -169,6 +184,241 @@ def export(case, reds, cx):
     }
 
 
+HEADER = """/-
+Copyright (c) 2026 Marco David. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marco David
+-/
+module
+
+"""
+
+CASE = """/-! # The cube of the state of `{name}`, as the product of the cubes of its blocks
+
+GENERATED FILE, do not edit: produced by `scripts/klrw_cube.py` with the option `--case`.
+
+The state `base` is
+
+`{state}`.
+
+Its blocks are minuscule words. The certificates `Last.cert` and `First.cert` are the cubes of
+the block of the second red strand and of the first, with {last} and {first} summands, each
+with the strands of the other block bound. The certificate `cert` is their product
+(`KLRW.Certificate.RawCertificate.cubeProduct`), with {total} summands and {comps} components.
+
+The modules `Rows00`, ... of the folder of this case check `d ∘ d = 0` for `cert` on ranges of
+rows, and the module `Resolution` concludes: the complex of `cert` is a projective resolution of
+the standard module of `base`.
+
+The certificates of the blocks are checked here by the command `klrw_certificate`, in compiled
+code (`native_decide`), so `Last.check_cert` and `First.check_cert` depend on the axioms that
+`native_decide` adds. Nothing else depends on these two checks.
+
+Lake does not track the data files. The SHA-256 hashes of the files `last.json` and `first.json`
+of the folder of this case at the time of generation are recorded here, so that this module is
+rebuilt when the data is regenerated:
+`{hash_last}`
+`{hash_first}`
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate.{name}
+
+open CategoryTheory {opens}
+
+namespace Last
+
+klrw_certificate "{name}/last.json" for {structure}
+  with {params}
+
+end Last
+
+namespace First
+
+klrw_certificate "{name}/first.json" for {structure}
+  with {params}
+
+end First
+
+/-- The state `{state}`. -/
+def base : KLRWObject {structure} :=
+  .ofList
+    [{strands}]
+    (by decide +kernel)
+
+/-- The blocks of the state are minuscule words. -/
+theorem isBlockMinuscule_base : base.IsBlockMinuscule :=
+  ⟨by decide +kernel, by decide +kernel⟩
+
+/-- The cube of the state `base`: the product of the cubes of its two blocks. -/
+def cert : RawCertificate ℤ (Fin {rank}) 2 :=
+  Last.cert.cubeProduct First.cert ((base.cubeStates base.blackCrossings).map (·.1.toList))
+
+end KLRW.Certificate.{name}
+"""
+
+ROWS = """/-! # The cube of `{name}`: rows {lo} to {hi} of `d ∘ d = 0`
+
+GENERATED FILE, do not edit: produced by `scripts/klrw_cube.py` with the option `--case`.
+
+The check is evaluated by compiled code (`native_decide`), so the theorem of this module
+depends on an axiom that `native_decide` adds for this evaluation.
+-/
+
+public section
+
+namespace KLRW.Certificate.{name}
+
+open {opens}
+
+/-- The parameters of the case. -/
+local notation "θ₁" => {params}
+
+/-- The rows `{lo}`, ..., `{hi}` of `d ∘ d = 0` for the product. This is a compiled evaluation:
+it depends on an axiom that `native_decide` adds for it. -/
+theorem check_rows_{part} : checkRows θ₁ {structure} cert {lo} {count} = true := by
+  native_decide
+
+end KLRW.Certificate.{name}
+"""
+
+RESOLUTION = """/-! # The projective resolution of the standard module of `{name}`
+
+GENERATED FILE, do not edit: produced by `scripts/klrw_cube.py` with the option `--case`.
+
+The certificate `cert` of the case file is the product of the cubes of the two blocks of the
+state `base`, with {total} summands. Here it passes `RawCertificate.check`
+(`check_cert`; the rows of `d ∘ d = 0` are checked in the modules `Rows00`, ...) and `checkCube`
+(`check_cube`). So its complex of projective left modules is a projective resolution of the
+standard module of `base` (`KLRW.Certificate.cubeCertificateResolution`): `resolution`. No
+witness of exactness is needed.
+
+All checks are evaluated by compiled code (`native_decide`). **So `check_cert`, `check_cube`,
+`resolution` and `resolution_complex` depend on the axioms that `native_decide` adds for these
+evaluations**, that is, on the correctness of the Lean compiler.
+-/
+
+@[expose] public section
+
+namespace KLRW.Certificate.{name}
+
+open CategoryTheory {opens}
+
+/-- The parameters of the case. -/
+local notation "θ₁" => {params}
+
+/-- The number of summands of the product. This is a compiled evaluation: it depends on an axiom
+that `native_decide` adds for it. -/
+theorem length_summands : cert.summands.length = {total} := by native_decide
+
+/-- The check of the summands of the product. This is a compiled evaluation: it depends on an
+axiom that `native_decide` adds for it. -/
+theorem check_summands : checkSummands θ₁ {structure} cert = true := by
+  native_decide
+
+/-- The check of the components of the product. This is a compiled evaluation: it depends on an
+axiom that `native_decide` adds for it. -/
+theorem check_components : checkComponents θ₁ {structure} cert = true := by
+  native_decide
+
+/-- All rows of `d ∘ d = 0`, from the modules `Rows00`, .... It depends on their `native_decide`
+axioms. -/
+theorem check_rows : checkRows θ₁ {structure} cert 0 {total} = true := by
+  have h := check_rows_00
+{chain}  exact h
+
+/-- The product is a complex. It depends on the `native_decide` axioms of `length_summands`,
+`check_summands`, `check_components` and of the modules `Rows00`, .... -/
+theorem check_cert : cert.check θ₁ {structure} = true := by
+  rw [RawCertificate.check, check_summands, check_components, length_summands, check_rows]
+  rfl
+
+/-- The product is the cube of the state and of all crossings with a black right strand. This is a
+compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
+theorem check_cube :
+    checkCube θ₁ {structure} cert base base.blackCrossings = true := by
+  native_decide
+
+/-- **The projective resolution of the standard module of the state `base`** that the product of
+the two certificates describes. It depends on the `native_decide` axioms of `check_cert` and
+`check_cube`. -/
+noncomputable def resolution :
+    ProjectiveResolution (ModuleCat.of (KLRWAlg θ₁ {structure}) (standardModule θ₁ base)) :=
+  cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
+    check_cert isBlockMinuscule_base check_cube
+
+/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+theorem resolution_complex : resolution.complex =
+    leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ {structure} check_cert) := rfl
+
+end KLRW.Certificate.{name}
+"""
+
+
+def imports(public, meta):
+    """The import lines of a generated module."""
+    return ''.join('public import %s\n' % m for m in sorted(public)) + \
+        ''.join('meta import %s\n' % m for m in sorted(meta)) + '\n'
+
+
+def wrapped(items, width, indent):
+    """The items joined by `, `, broken into lines of at most `width` characters."""
+    lines, line = [], ''
+    for item in items:
+        if line and len(line) + len(item) + 2 > width:
+            lines.append(line + ',')
+            line = item
+        else:
+            line = item if not line else '%s, %s' % (line, item)
+    return ('\n' + indent).join(lines + [line])
+
+
+def write_case(args, wt, base, reds, parts):
+    """Write the Lean modules and the data of a case (see the docstring of this script)."""
+    name, root = args.case, args.root
+    folder = os.path.join(root, 'KLRW', 'Certificate', name)
+    os.makedirs(folder, exist_ok=True)
+    hashes = {}
+    for part, cx in parts:
+        path = os.path.join(folder, '%s.json' % part)
+        kc.write_json(path, export('%s, %s block' % (args.label, part), reds, cx))
+        hashes[part] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    last, first = (len(cx.summands) for _, cx in parts)
+    total = last * first
+    comps = sum(len(cx.comps) * other for (_, cx), other in zip(parts, (first, last)))
+    extra = [m for m in args.imports.split(',') if m]
+    opens = ' '.join(['KLRW'] + [m.split('.')[-1] for m in extra[:1]])
+    case = 'KLRW.Certificate.%s' % name
+    common = ['KLRW.Certificate.Command', 'KLRW.Certificate.CubeProduct'] + extra
+    meta = common + ['KLRW.Certificate.TypeA']
+    strands = wrapped(['.red %d' % x if kind == 'r' else '.black %d' % (x - 1)
+                       for kind, x in base], 92, '      ')
+    fields = dict(name=name, state=kc.state_str(reds, base), last=last, first=first,
+                  total=total, comps=comps, hash_last=hashes['last'],
+                  hash_first=hashes['first'], opens=opens, structure=args.structure,
+                  params=args.params, strands=strands.replace('[ ', '['), rank=wt.rank)
+    with open(os.path.join(root, 'KLRW', 'Certificate', name + '.lean'), 'w') as f:
+        f.write(HEADER + imports(common + ['KLRW.Certificate.CubeSoundness'], meta) +
+                CASE.format(**fields))
+    count = -(-total // args.row_modules)
+    ranges = [(lo, min(count, total - lo)) for lo in range(0, total, count)]
+    modules = ['%s.Rows%02d' % (case, i) for i in range(len(ranges))]
+    for i, (lo, n) in enumerate(ranges):
+        before = [modules[i - args.jobs]] if i >= args.jobs else []
+        with open(os.path.join(folder, 'Rows%02d.lean' % i), 'w') as f:
+            f.write(HEADER + imports([case] + before, meta + [case]) +
+                    ROWS.format(part='%02d' % i, lo=lo, hi=lo + n - 1, count=n, **fields))
+    chain = ''.join('  replace h := checkRows_append h check_rows_%02d\n' % i
+                    for i in range(1, len(ranges)))
+    with open(os.path.join(folder, 'Resolution.lean'), 'w') as f:
+        f.write(HEADER + imports([case, 'KLRW.Certificate.CubeSoundness'] + modules,
+                                 meta + [case]) +
+                RESOLUTION.format(chain=chain, **fields))
+    print('%s: the cube of %s as a product, %d x %d summands, %d components, %d row modules'
+          % (name, fields['state'], last, first, comps, len(ranges)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('type')
@@ -180,7 +430,20 @@ def main():
     ap.add_argument('--out', help='the JSON file to write')
     ap.add_argument('--blocks', action='store_true',
                     help='write the cubes of the two blocks, OUT_last.json and OUT_first.json')
+    ap.add_argument('--case', help='write the Lean modules of a case with this name')
+    ap.add_argument('--structure', help='with --case: the Lean name of the structure')
+    ap.add_argument('--params', help='with --case: the Lean term of the parameters')
+    ap.add_argument('--imports', default='',
+                    help='with --case: modules to import, the first one is also opened')
+    ap.add_argument('--row-modules', type=int, default=16,
+                    help='with --case: the number of modules for the rows (default 16)')
+    ap.add_argument('--jobs', type=int, default=3,
+                    help='with --case: row modules that may be built at a time (default 3)')
+    ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), help='with --case: the root of the repository')
     args = ap.parse_args()
+    if args.case and not (args.structure and args.params and args.weight is not None):
+        sys.exit('--case needs --weight, --structure and --params')
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
         seqs = kb.sequences(wt, seq)
@@ -193,10 +456,10 @@ def main():
                         [('b', c) for c in left])
                 print('weight %d: %s' % (step, kc.state_str(reds, base)))
             return
-        if args.out is None:
-            sys.exit('--out is required with --weight')
+        if args.out is None and args.case is None:
+            sys.exit('--out or --case is required with --weight')
         left, right = seqs[order[args.weight]]
-        if args.blocks:
+        if args.blocks or args.case:
             parts = [('last', reflect(wt, block_cube(wt, left, right, 'L', args.weight),
                                       len(left), len(left))),
                      ('first', reflect(wt, block_cube(wt, left, right, 'R', args.weight),
@@ -206,6 +469,12 @@ def main():
     except (kb.BraneError, kbc.NoSolution) as err:
         sys.exit('klrw_cube: %s' % err)
     case = '%s%d_w%d weight %d, reflected' % (args.type, args.rank, args.minuscule, args.weight)
+    if args.case:
+        args.label = case
+        base = ([('r', 0)] + [('b', c) for c in reversed(right)] + [('r', 1)] +
+                [('b', c) for c in left])
+        write_case(args, wt, base, reds, parts)
+        return
     for name, cx in parts:
         out = args.out if name is None else '%s_%s.json' % (args.out, name)
         what = 'cube' if name is None else 'cube of the %s block' % name

@@ -705,6 +705,80 @@ The unpacked files are ignored by git. In the default build, where the checks ar
 the same module would take about 95 minutes (extrapolated from the rows of 100 of the 13 110
 states, 41 s, and from the check of the factorizations, 122 s; not run to the end).
 
+## `e6_omega1_cube13.tar.xz`: `E₆` with `ω₁`, the resolution of one standard module
+
+This archive is of a third kind: the complete projective resolution of a **standard module**,
+with no witness of exactness. A state whose blocks are minuscule words has a resolution whose
+terms are known (one summand `A e_Z` for each set of its black strands,
+`KLRW.KLRWObject.cubeStates`), and a complex with these terms is a resolution as soon as its
+differential squares to zero, lowers the position in the list and has prescribed leading
+components (`KLRW.Certificate.cubeCertificateResolution`; `docs/plan-type-e.md`, §11). The
+standard modules of the 27 weights are the pieces from which the resolution of the cup module
+of `E₆ ω₁` is glued; this is the one for the weight 13 of 27, in the middle. It is not the
+resolution of the cup module.
+
+The data is two small certificates: the cubes of the two blocks of the state, each with the
+strands of the other block bound. Lean forms their product
+(`KLRW.Certificate.RawCertificate.cubeProduct`) and checks the product. The theorem of the case
+is
+
+```
+E6Omega1Cube13.resolution :
+  ProjectiveResolution (ModuleCat.of (KLRWAlg θ₁ structureE6) (standardModule θ₁ base))
+```
+
+for the parameters `1` over `ℤ`, with `resolution_complex`: its complex is the complex of the
+product.
+
+| | `e6_omega1_cube13.tar.xz` |
+| --- | --- |
+| Case | type `E₆`, `ω₁`, over `ℤ`, the state `W1 V1 V3 V4 V5 V6 V2 V4 V5 W6 V6 V5 V4 V2 V3 V1 V4 V3` (18 strands) |
+| Size | 24 488 bytes |
+| SHA-256 | `3cceee9d83880d3f6b0a80df6e8de938f0996768df19a9ac55f6bea2f5b4ec98` |
+| Contents | `E6Omega1Cube13.lean` and the folder `E6Omega1Cube13/`: 19 files, 0.5 MB |
+| `last.json`, `first.json` | the cubes of the two blocks: 256 summands and 1168 components each (250 KB each) |
+| the product, formed by Lean | 65 536 summands in degrees 0 to 16, 598 016 components |
+| `Rows00.lean`, …, `Rows15.lean` | the check of `d ∘ d = 0` on 4096 rows each |
+| `Resolution.lean` | the checks of the summands, of the components and of the cube, and the theorem |
+
+The data and the modules are written by
+
+```
+python3 scripts/klrw_cube.py E 6 6 "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 W1" \
+    --weight 13 --case E6Omega1Cube13 --structure structureE6 \
+    --params "KLRWParams.one ℤ (dynkinE 6)" \
+    --imports KLRW.Certificate.E6Omega1Presentation,KLRW.Certificate.TypeE
+```
+
+in a second (the reference case is that of the dual weight because the cube is the mirror image
+of a stable envelope); the script is not trusted.
+
+**Status of the check.** Built on 2026-12-24 with `lakefile.compiled.toml` and the Lean code of
+the commit that added this archive, on 4 cores, with no `sorry`: 31 minutes, 74 CPU-minutes
+with the rebuild of the compiled library; the 16 row modules took 170 to 383 s each (three at a
+time, 3.4 GB resident each) and `Resolution` 305 s. The archive was then packed and accepted by
+`scripts/klrw_check_archive.py` from the finished build (2 theorems, 20 checks by
+`native_decide`). The axioms of `resolution` are `propext`, `Classical.choice`, `Quot.sound`
+and these 20 axioms of `native_decide`: one for each row module, and `length_summands`,
+`check_summands`, `check_components`, `check_cube`.
+
+This check is **not** part of the build, and not in the list of the workflow on GitHub. To check
+it again:
+
+```
+python3 scripts/klrw_check_archive.py data/e6_omega1_cube13.tar.xz
+```
+
+or by hand:
+
+```
+tar -xJf data/e6_omega1_cube13.tar.xz -C KLRW/Certificate
+lake -f lakefile.compiled.toml build KLRW.Certificate.E6Omega1Cube13.Resolution
+```
+
+The unpacked files are ignored by git. The row modules are chained so that at most three are
+built at a time (`--jobs` of the script).
+
 ## Compiled checks
 
 The checks are proved by `native_decide`, which runs the code of the imported modules as it
@@ -779,7 +853,8 @@ For each archive it
 3. has Lean print the axioms of `exists_projectiveResolution` and of
    `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
    resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
-   `mem_span_violatedIdem_of_forall_ne`), and accepts `propext`, `Classical.choice`,
+   `mem_span_violatedIdem_of_forall_ne`; for the cube of a standard module: of `resolution`
+   and `resolution_complex`), and accepts `propext`, `Classical.choice`,
    `Quot.sound` and the axioms that `native_decide` adds for declarations of the namespace
    `KLRW.Certificate`; any other axiom fails the check, and so does a `sorry` (`sorryAx`),
 4. removes what it unpacked (`--keep` leaves the files).
@@ -839,6 +914,10 @@ the theorems of a case of `klrw_presentation`. With it, and the Lean code of com
 `d4_omega1_computed_families` accepted in 71 s (2 theorems, 11 checks), the compiled library
 being built already. The push of that change started the workflow on GitHub (commit `accb0ff`),
 which accepted all five archives of its list, `e7_omega7_presentation` in 427 s.
+
+**After the change of the script for cubes (2026-12-24).** The script now also knows the
+theorems of a case of `scripts/klrw_cube.py --case`. `e6_omega1_cube13` was accepted from the
+finished build (13 s; the build itself is described in its section).
 
 ## Times of the checks
 

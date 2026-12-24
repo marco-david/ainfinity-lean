@@ -11,7 +11,9 @@ a module `Case/Resolution.lean` that imports a case file of the repository). Thi
 3. asks Lean for the axioms of `exists_projectiveResolution` and of
    `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
    resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
-   `mem_span_violatedIdem_of_forall_ne`) and accepts `propext`, `Classical.choice`,
+   `mem_span_violatedIdem_of_forall_ne`; for the cube of a standard module, written by
+   `klrw_cube.py --case`: of `resolution` and `resolution_complex`) and accepts `propext`,
+   `Classical.choice`,
    `Quot.sound` and the axioms that `native_decide` adds for certificate checks, that is
    for declarations of the namespace `KLRW.Certificate`,
 4. removes the files that it unpacked (unless `--keep`).
@@ -41,6 +43,7 @@ STANDARD_AXIOMS = ('propext', 'Classical.choice', 'Quot.sound')
 THEOREMS = ('exists_projectiveResolution', 'exists_projectiveResolution_baseChange')
 PRESENTATION = ('cokernelEquiv', 'exists_sub_mem_span_violatedIdem',
                 'mem_span_violatedIdem_of_forall_ne')
+CUBE = ('resolution', 'resolution_complex')
 NAME = re.compile(r'^[A-Z][A-Za-z0-9]*$')
 PRIVATE = re.compile(r'^_private\.[A-Za-z0-9_.]+?\.0\.')
 
@@ -142,8 +145,9 @@ def axioms(module, case, lakefile):
     """The axioms of the theorems of the case, checked.
 
     Returns `{theorem: [axioms]}` and the name of the main theorem of the case: the first of
-    `THEOREMS`, or the first of `PRESENTATION` for a case that has no resolution."""
-    names = ', '.join(f'`KLRW.Certificate.{case}.{t}' for t in THEOREMS + PRESENTATION)
+    `THEOREMS`, or the first of `PRESENTATION` for a case that has no resolution, or the first
+    of `CUBE` for the cube of a standard module."""
+    names = ', '.join(f'`KLRW.Certificate.{case}.{t}' for t in THEOREMS + PRESENTATION + CUBE)
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'Axioms.lean')
         with open(path, 'w', encoding='utf8') as file:
@@ -157,10 +161,10 @@ def axioms(module, case, lakefile):
         words = line.split()
         if words[:1] == ['AXIOMS']:
             found[words[1].split('.')[-1]] = words[2:]
-    main = next((t for t in (THEOREMS[0], PRESENTATION[0]) if t in found), None)
+    main = next((t for t in (THEOREMS[0], PRESENTATION[0], CUBE[0]) if t in found), None)
     if main is None:
-        raise CheckError(f'{case}.{THEOREMS[0]} and {case}.{PRESENTATION[0]} are missing:\n'
-                         f'{result.stdout}')
+        raise CheckError(f'{case}.{THEOREMS[0]}, {case}.{PRESENTATION[0]} and {case}.{CUBE[0]} '
+                         f'are missing:\n{result.stdout}')
     for theorem, used in found.items():
         bad = [a for a in used if not allowed(a)]
         if bad:

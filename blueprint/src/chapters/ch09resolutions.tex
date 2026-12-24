@@ -2989,6 +2989,29 @@ compiled code (\texttt{native\_decide}).
 The three checks give the hypotheses of Theorem~\ref{KLRW.standardModuleResolution}.
 \end{proof}
 
+\begin{definition}[The product of two cube certificates]
+\lean{KLRW.Certificate.RawCertificate.cubeProduct, KLRW.Certificate.checkRows_append,
+  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution,
+  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution_complex}
+\label{KLRW.Certificate.RawCertificate.cubeProduct}
+\leanok
+\uses{KLRW.Certificate.cubeCertificateResolution}
+Let $Y$ have two red strands. A strand that leaves its block does not pass the other block, so
+the cube of $Y$ is the product of the cubes of its two blocks, as for a tensor product of
+complexes: its summands are the pairs $(i, j)$ of a summand of the cube of the last block and
+one of the cube of the first, and its components are those of the last block for every $j$,
+with the sign $(-1)^{\deg j}$, and those of the first block for every $i$, with the same
+generators. The product of two certificates is formed by a function and then checked as in
+Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}; nothing is proved about the
+function. So $2^m + 2^n$ summands of data give a cube of $2^{m+n}$ summands. For four states of
+$\mathfrak{sl}_4$ with $\omega_2$ this is part of the build. For $E_6$ with $\omega_1$ and the
+state of the weight in the middle of the 27 (two blocks of 8 strands), the product of two cubes
+of $256$ summands is a complex of $65\,536$ summands and $598\,016$ components, which the
+checks accept in compiled code: a projective resolution of that standard module with all its
+components given. This case is an archive of the repository
+(\texttt{data/e6\_omega1\_cube13.tar.xz}) and not part of the default build.
+\end{definition}
+
 \subsection{The cone of cubes}
 
 \begin{proposition}[The complex of standard modules, degree by degree]

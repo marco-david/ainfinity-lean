@@ -11,13 +11,15 @@ recursion of the cube, as in the proof of existence in Lean (`KLRW.exists_hasCub
 * `F` is found vertex by vertex, in the order of the degree, from `d F + F d = 0`: a linear
   system with a few unknowns for each vertex.
 
-The unknowns of a vertex are tried in two stages.  First the form that the small cases show
-(`correct` on blocks of up to 9 strands, and the second stage on a block of 10 strands of
-`E6`): `+1` or `-1` times one diagram without dots, the reduced diagram of a matching of the
-strands in which pairs of strands of one colour, one of them bound at the source and the other
-at the target, change places (*swaps*).  If there is no solution of this form, all basis
-elements of the right degree to the vertices near the defect.  If that fails too the script
-stops with an error; nothing is guessed.
+The unknowns of a vertex are tried in three stages.  First the form that the small cases show
+(`correct` on blocks of up to 9 strands, and the last stage on a block of 10 strands of `E6`):
+`+1` or `-1` times one diagram without dots, the reduced diagram of a matching of the strands
+in which pairs of strands of one colour, one of them bound at the source and the other at the
+target, change places (*swaps*).  Then the reduced diagrams of all matchings of the strands of
+the colours that change (a block of 14 strands of `E6` has components in which three strands
+of one colour change places).  If there is no solution of these forms, all basis elements of
+the right degree to the vertices near the defect.  If that fails too the script stops with an
+error; nothing is guessed.
 
 A component only depends on the strands that are not idle (they are at the far left of the
 state), so the table of `F` for a word is used for every word that ends (or, for a left block,
@@ -55,7 +57,8 @@ class BlockCube:
     """The cube of the stable envelope of `left`, `right`, one of which is empty."""
 
     tables = {}  # (side, word) -> {suffix: [(target suffix, element without idle strands)]}
-    general = []  # the vertices that needed the second stage: (word, level, suffix, found)
+    general = []  # the vertices that needed the last stage: (word, level, suffix, found)
+    wide = 0  # the number of vertices that needed the second stage
 
     def __init__(self, alg, grad, wt, left, right):
         assert not left or not right, 'one block only'
@@ -116,6 +119,11 @@ class BlockCube:
         change = {}
         for x, y in swaps:
             change[x], change[y] = y, x
+        return self.matching_word(ind, tgt, change)
+
+    def matching_word(self, ind, tgt, change):
+        """The reduced word from `ind` to `tgt` in which the strand `change[x]` takes the place
+        of the strand `x`; `None` if its degree is not that of a component."""
         marks = [change.get(mk, mk) for mk in self.marked(tgt)]
         ops = tuple(('c', q) for q in kb.reduced_word(self.marked(ind), marks))
         deg = kb.vsub(kb.vsub(self.shift(tgt), self.shift(ind)),
@@ -175,6 +183,22 @@ class BlockCube:
                 out.append(tuple(sorted(zip(choice, added))))
         return out
 
+    def matchings(self, a, b):
+        """All ways to match the strands of the colours that change from `a` to `b`, as maps
+        from a strand to the strand that takes its place.  The swaps are among them."""
+        removed = [x for x in range(self.m) if a[x] and not b[x]]
+        added = [x for x in range(self.m) if b[x] and not a[x]]
+        if len(removed) != len(added) + 1:
+            return []
+        colours = sorted({self.word[x] for x in removed + added})
+        groups = [[x for x in range(self.m) if self.word[x] == c] for c in colours]
+        out = []
+        for perms in itertools.product(*(itertools.permutations(g) for g in groups)):
+            change = {x: y for g, p in zip(groups, perms) for x, y in zip(g, p) if x != y}
+            if change:
+                out.append(change)
+        return out
+
     def fill(self, j):
         """The table of the level `j`, by increasing degree, with the earlier strands idle."""
         rest = self.order[j + 1:]
@@ -201,6 +225,9 @@ class BlockCube:
         if stage == 0:
             words = [self.swap_word(a, b, swaps) for swaps in self.pairings(a, b) if swaps]
             return [w for w in words if w is not None]
+        if stage == 1:
+            words = [self.matching_word(a, b, change) for change in self.matchings(a, b)]
+            return [w for w in words if w is not None]
         deg = kb.vsub(self.shift(b), self.shift(a))
         return [w for w, _ in kb.hom_basis(self.grad, self.state(a), self.state(b), deg)]
 
@@ -213,7 +240,7 @@ class BlockCube:
         lead = alg.element(alg.one, src, {ops: sign})
         flat = self.defect(j, a, lead)
         result = {self.suffix(low, j): dict(lead)}
-        for stage in (0, 1) if flat else ():
+        for stage in (0, 1, 2) if flat else ():
             cands, columns, seen = [], [], set()
             frontier = {c for c, _ in flat}
             for attempt in range(4):
@@ -236,7 +263,9 @@ class BlockCube:
                         acc = result.setdefault(self.suffix(cands[k][0], j), {})
                         for o, c in cands[k][1].items():
                             acc[o] = acc.get(o, 0) + v * c
-                    if stage:
+                    if stage == 1:
+                        BlockCube.wide += 1
+                    if stage == 2:
                         self.general.append((''.join(map(str, self.word)), j, s, {
                             self.suffix(cands[k][0], j): (v, cands[k][1])
                             for k, v in sol.items()}))
@@ -284,7 +313,7 @@ def main():
     ap.add_argument('--max', type=int, default=99, help='skip blocks with more strands')
     ap.add_argument('--sample', type=int, help='check this many random rows of d ; d')
     ap.add_argument('--show', type=int, default=6,
-                    help='print this many solutions of the second stage')
+                    help='print this many solutions of the last stage')
     ap.add_argument('--compare', action='store_true',
                     help='compare the number of components with `correct`')
     args = ap.parse_args()
@@ -328,11 +357,11 @@ def main():
             prods += k
         total, other = cube.count()
         line = ('%s | %s: %d vertices, %d components, %d not edges; %d new vertices solved, '
-                '%d so far by the second stage (%.1f s); d^2: %d rows, %d products, %d nonzero '
-                'entries (%.1f s)' %
+                '%d so far by all matchings, %d by the last stage (%.1f s); d^2: %d rows, '
+                '%d products, %d nonzero entries (%.1f s)' %
                 (''.join(map(str, left)) or '-', ''.join(map(str, right)) or '-', 2 ** m, total,
-                 other, cube.solves, len(BlockCube.general), t1 - t0, len(rows), prods, bad,
-                 time.time() - t1))
+                 other, cube.solves, BlockCube.wide, len(BlockCube.general), t1 - t0, len(rows),
+                 prods, bad, time.time() - t1))
         if args.compare:
             ref = kb.correct(alg, grad, kb.stable_envelope(alg, grad, list(left), list(right), 0),
                              lambda *a: None, 'envelope')
@@ -341,7 +370,7 @@ def main():
         sys.stdout.flush()
     print('total %.0f s, %d tables' % (time.time() - t_all, len(BlockCube.tables)))
     for word, j, s_, found in BlockCube.general[:args.show]:
-        print('second stage: word %s, level %d, vertex %s:' % (word, j, ''.join(map(str, s_))))
+        print('last stage: word %s, level %d, vertex %s:' % (word, j, ''.join(map(str, s_))))
         for t, (v, x) in sorted(found.items()):
             print('   to %s: %d * (%s)' % (''.join(map(str, t)), v, ' + '.join(
                 '%d %s' % (c, ' '.join('%s%d' % o for o in ops)) for ops, c in x.items())))

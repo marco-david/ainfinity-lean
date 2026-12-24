@@ -194,6 +194,14 @@ lemma checkRows_add (cert : RawCertificate S V numRed) (lo m n : ℕ) :
       (checkRows θ P cert lo m && checkRows θ P cert (lo + m) n) := by
   simp [checkRows, ← List.range'_append_1, List.all_append]
 
+omit [Fintype V] in
+variable {θ P} in
+/-- Checks of two consecutive ranges of rows give the check of their union. -/
+lemma checkRows_append {cert : RawCertificate S V numRed} {lo m n : ℕ}
+    (h₁ : checkRows θ P cert lo m = true) (h₂ : checkRows θ P cert (lo + m) n = true) :
+    checkRows θ P cert lo (m + n) = true := by
+  rw [checkRows_add, h₁, h₂, Bool.and_self]
+
 /-- The full check of a raw certificate: all summands, all components, and `d ≫ d = 0`.
 
 The function is not specialized (`@[nospecialize]`): a case file evaluates it with
