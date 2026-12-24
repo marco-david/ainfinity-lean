@@ -109,6 +109,7 @@ import KLRW.Exactness.HomFrom
 import KLRW.Exactness.HomLeftModule
 import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
+import KLRW.Exactness.LeftChainMap
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.Minimal
 import KLRW.Exactness.ModuleComplex
@@ -124,6 +125,7 @@ import KLRW.ForMathlib.Ideal
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.ProjectiveDimension
 import KLRW.ForMathlib.ProjectiveResolutionExt
+import KLRW.ForMathlib.ProjectiveResolutionRetract
 import KLRW.ForMathlib.SMulTopIdeal
 import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
