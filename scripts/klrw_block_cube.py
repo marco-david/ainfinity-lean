@@ -11,7 +11,8 @@ recursion of the cube, as in the proof of existence in Lean (`KLRW.exists_hasCub
 * `F` is found vertex by vertex, in the order of the degree, from `d F + F d = 0`: a linear
   system with a few unknowns for each vertex.
 
-The unknowns of a vertex are tried in three stages.  First the form that the small cases show
+The unknowns of a vertex are tried in three stages, the first two for each set of target
+vertices before more targets are taken.  First the form that the small cases show
 (`correct` on blocks of up to 9 strands, and the last stage on a block of 10 strands of `E6`):
 `+1` or `-1` times one diagram without dots, the reduced diagram of a matching of the strands
 in which pairs of strands of one colour, one of them bound at the source and the other at the
@@ -53,12 +54,23 @@ def moved(elt, j):
     return {tuple((kind, q + j) for kind, q in ops): v for ops, v in elt.items()}
 
 
+def describe(word, j, s, found):
+    """The components that the last stage found for a vertex, as text."""
+    lines = ['last stage: word %s, level %d, vertex %s:' % (word, j, ''.join(map(str, s)))]
+    for t, (v, x) in sorted(found.items()):
+        lines.append('   to %s: %d * (%s)' % (''.join(map(str, t)), v, ' + '.join(
+            '%d %s' % (c, ' '.join('%s%d' % o for o in ops)) for ops, c in x.items())))
+    return '\n'.join(lines)
+
+
 class BlockCube:
     """The cube of the stable envelope of `left`, `right`, one of which is empty."""
 
     tables = {}  # (side, word) -> {suffix: [(target suffix, element without idle strands)]}
     general = []  # the vertices that needed the last stage: (word, level, suffix, found)
     wide = 0  # the number of vertices that needed the second stage
+    progress = 0  # report on stderr after this many vertices of a block (0: never)
+    start = time.time()
 
     def __init__(self, alg, grad, wt, left, right):
         assert not left or not right, 'one block only'
@@ -231,8 +243,29 @@ class BlockCube:
         deg = kb.vsub(self.shift(b), self.shift(a))
         return [w for w, _ in kb.hom_basis(self.grad, self.state(a), self.state(b), deg)]
 
+    def extend(self, a, src, j, low, ops, targets, stage, cands, columns, seen):
+        """Add the unknowns of `stage` from `a` to `targets`, with their columns."""
+        alg = self.alg
+        for b in targets:
+            for w in self.candidates(a, b, stage):
+                if (b, w) in seen or (b == low and w == ops):
+                    continue
+                seen.add((b, w))
+                x = alg.element(alg.one, src, {w: 1})
+                col = defaultdict(int)
+                for c2, y in self.outgoing(b, j + 1):
+                    for o, v in alg.mul(alg.one, src, x, y).items():
+                        col[(c2, o)] += v
+                cands.append((b, x))
+                columns.append({key: v for key, v in col.items() if v})
+
     def solve(self, j, s):
         self.solves += 1
+        if BlockCube.progress and self.solves % BlockCube.progress == 0:
+            print('  %s: %d vertices solved, %d by all matchings, %d by the last stage '
+                  '[%.0f s]' % (''.join(map(str, self.word)), self.solves, BlockCube.wide,
+                                len(BlockCube.general), time.time() - BlockCube.start),
+                  file=sys.stderr, flush=True)
         alg = self.alg
         a = self.with_suffix((0,) * self.m, j, 1, s)
         src = self.state(a)
@@ -240,40 +273,36 @@ class BlockCube:
         lead = alg.element(alg.one, src, {ops: sign})
         flat = self.defect(j, a, lead)
         result = {self.suffix(low, j): dict(lead)}
-        for stage in (0, 1, 2) if flat else ():
-            cands, columns, seen = [], [], set()
+        # At each set of targets: swaps, then all matchings; the full basis only if both fail.
+        for stages in ((0, 1), (2,)) if flat else ():
+            cands, columns, seen, sol = [], [], set(), None
             frontier = {c for c, _ in flat}
             for attempt in range(4):
-                for b in sorted({b for c in frontier - seen for b in self.incoming(c, j + 1)}):
-                    for w in self.candidates(a, b, stage):
-                        if (b, w) in seen or (b == low and w == ops):
-                            continue
-                        seen.add((b, w))
-                        x = alg.element(alg.one, src, {w: 1})
-                        col = defaultdict(int)
-                        for c2, y in self.outgoing(b, j + 1):
-                            for o, v in alg.mul(alg.one, src, x, y).items():
-                                col[(c2, o)] += v
-                        cands.append((b, x))
-                        columns.append({key: v for key, v in col.items() if v})
+                targets = sorted({b for c in frontier - seen for b in self.incoming(c, j + 1)})
                 seen |= frontier
-                sol = kb.hm.IntSolver(columns).solve(dict(flat)) if columns else None
+                for stage in stages:
+                    self.extend(a, src, j, low, ops, targets, stage, cands, columns, seen)
+                    sol = kb.hm.IntSolver(columns).solve(dict(flat)) if columns else None
+                    if sol is not None:
+                        break
                 if sol is not None:
-                    for k, v in sol.items():
-                        acc = result.setdefault(self.suffix(cands[k][0], j), {})
-                        for o, c in cands[k][1].items():
-                            acc[o] = acc.get(o, 0) + v * c
-                    if stage == 1:
-                        BlockCube.wide += 1
-                    if stage == 2:
-                        self.general.append((''.join(map(str, self.word)), j, s, {
-                            self.suffix(cands[k][0], j): (v, cands[k][1])
-                            for k, v in sol.items()}))
-                    flat = None
                     break
                 frontier = {c for col in columns for c, _ in col}
-            if flat is None:
-                break
+            if sol is None:
+                continue
+            for k, v in sol.items():
+                acc = result.setdefault(self.suffix(cands[k][0], j), {})
+                for o, c in cands[k][1].items():
+                    acc[o] = acc.get(o, 0) + v * c
+            if stage == 1:
+                BlockCube.wide += 1
+            if stage == 2:
+                self.general.append((''.join(map(str, self.word)), j, s, {
+                    self.suffix(cands[k][0], j): (v, cands[k][1]) for k, v in sol.items()}))
+                if BlockCube.progress:
+                    print(describe(*self.general[-1]), file=sys.stderr, flush=True)
+            flat = None
+            break
         if flat:
             raise NoSolution('level %d of %s, vertex %s: no component found' %
                              (j, ''.join(map(str, self.word)), s))
@@ -312,12 +341,15 @@ def main():
     ap.add_argument('--all', action='store_true', help='the two blocks of every weight')
     ap.add_argument('--max', type=int, default=99, help='skip blocks with more strands')
     ap.add_argument('--sample', type=int, help='check this many random rows of d ; d')
+    ap.add_argument('--progress', type=int, default=0,
+                    help='report on stderr after this many vertices of a block')
     ap.add_argument('--show', type=int, default=6,
                     help='print this many solutions of the last stage')
     ap.add_argument('--compare', action='store_true',
                     help='compare the number of components with `correct`')
     args = ap.parse_args()
     random.seed(0)
+    BlockCube.progress, BlockCube.start = args.progress, time.time()
     wt = kb.MinusculeWeight(args.type, args.rank, args.minuscule)
     red_labels = [wt.k, wt.dual]
     grad, alg = kb.Multigrading(wt, red_labels), kb.Algebra(wt, red_labels)
@@ -369,11 +401,8 @@ def main():
         print(line)
         sys.stdout.flush()
     print('total %.0f s, %d tables' % (time.time() - t_all, len(BlockCube.tables)))
-    for word, j, s_, found in BlockCube.general[:args.show]:
-        print('last stage: word %s, level %d, vertex %s:' % (word, j, ''.join(map(str, s_))))
-        for t, (v, x) in sorted(found.items()):
-            print('   to %s: %d * (%s)' % (''.join(map(str, t)), v, ' + '.join(
-                '%d %s' % (c, ' '.join('%s%d' % o for o in ops)) for ops, c in x.items())))
+    for found in BlockCube.general[:args.show]:
+        print(describe(*found))
 
 
 if __name__ == '__main__':

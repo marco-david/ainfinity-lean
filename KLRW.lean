@@ -95,6 +95,7 @@ import KLRW.Certificate.Violated
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.Polynomial
 import KLRW.Exactness.BaseChange
+import KLRW.Exactness.ChangeOfObjects
 import KLRW.Exactness.ConeExtension
 import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
@@ -195,6 +196,7 @@ import KLRW.SlOmega1.Structure
 import KLRW.SlOmega1.Violated
 import KLRW.Standard.Basic
 import KLRW.Standard.Basis
+import KLRW.Standard.BlockFarClass
 import KLRW.Standard.BlockMinuscule
 import KLRW.Standard.BlockMove
 import KLRW.Standard.BlockWeight

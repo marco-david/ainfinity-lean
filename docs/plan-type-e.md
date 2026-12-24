@@ -2581,6 +2581,52 @@ order of `10^3` CPU-hours in Python, and a Lean check of the same order, since a
 `d ∘ d = 0` costs in proportion to the square of the number of components of a summand (45 to
 90 ms with 9 components, in the cube of §11.9).
 
+### 11.11 A checker for a cone of cubes given as data (design; started 2026-12-24)
+
+The target is one Boolean check that accepts a complex with **all** its components (the cubes
+and the maps between them) and gives a term
+
+    ProjectiveResolution (the cup module of the state Y₀)
+
+whose complex is the complex of the data, with no witness of exactness, as
+`cubeCertificateResolution` does for one cube. The theorem behind it exists
+(`KLRW.IsStandardCone.projectiveResolutionOfUnique`), but for the states that Lean chooses in
+each far class (`KLRW.BlockRep`, by `Quotient.out`). Data must name its states. The pieces:
+
+1. *Change of objects* (done, `KLRW/Exactness/ChangeOfObjects.lean`: `KLRW.withObjects`,
+   `KLRW.isResolutionOn_withObjects_iff`, `KLRW.exists_leftD_eq_of_withObjects`): replacing the
+   object of every summand by an isomorphic one gives an isomorphic complex of left modules, and
+   `IsResolutionOn` and the exactness transfer. With the far morphisms at the first summand of
+   each block, this turns a cone over named states `Y k` into one over the chosen states; the
+   elements of the differential of the complex of standard modules are natural for far
+   morphisms (`KLRW.farMorph_mul_moveElt`, `KLRW.moveElt_mul_farMorph`), and so are the
+   standard ideals (`KLRW.standardIdeal_le_comap_farMorph`).
+2. *Completeness of the named states*: every state whose blocks are minuscule words is in the
+   far class of exactly one `Y k`. For this (done, `KLRW/Standard/BlockFarClass.lean`): two
+   such states are in one far class if and only if they have the same numbers of each label in
+   each block (`KLRW.KLRWObject.blockCount`,
+   `KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq`), the version for blocks
+   of `KLRW.KLRWObject.IsMinuscule.isFarReachable`; with two red strands the numbers of the
+   last block suffice (`…isFarReachable_of_blockCount_two_eq`). So the classes are given by
+   the contents of the last block, the named states are in different classes if their
+   contents differ, and completeness is a finite closure check (to do): the empty content is
+   named, and from the content of a named state, adding a label whose pairing with the weight
+   after the last block is `1` gives the content of a named state. Every minuscule word from
+   the second red label then has a named content, by induction on its prefixes.
+3. *The leading maps as data*: the component between the first summands of two blocks must be
+   `moveElt θ (Y k) (Y l)`, a signed sum of a strand moving over the red strand followed by a
+   far morphism. The check computes a word of far crossings between two named states; such a
+   word is determined by its ends (`KLRW/Minuscule/FarClass.lean`).
+4. *The blocks*: the checks of a cube (`checkCubeShape`, `checkCubeMaps`) for a range of
+   summands, the order of the blocks by degree, and no components between different blocks
+   of the same degree.
+5. *The data*: for the cases up to 8 strands, the reflected complex of `scripts/klrw_brane.py`
+   before cancellation, in the order of the cone; a case in the build (`sl₃ ω₁`, `sl₄ ω₂`).
+
+I estimate about 2000 lines of Lean. For the cases up to 8 strands it gives nothing that the
+existing commands do not give (there the minimal complex is checked with witnesses); its use
+is `E₆`, together with the generator of §11.10.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
