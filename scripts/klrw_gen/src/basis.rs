@@ -1,0 +1,417 @@
+//! Reduced words, bijections between states, and bases of the graded pieces `e_src A e_tgt`.
+
+use crate::grading::{Deg, Multigrading};
+use crate::types::{Op, Strand, Word, MAX_STRANDS};
+use smallvec::SmallVec;
+use std::sync::OnceLock;
+
+/// The largest number of strands with the same label.
+const MAX_CLASS: usize = 8;
+
+/// The reduced crossing word that takes the strand `i` to the position `pos[i]`, in the form of
+/// a normal word: `i-1, ..., i-l_i` for each `i`, with `l_i` the number of the strands `j < i`
+/// with `pos[j] > pos[i]`.
+fn crossings_to(pos: &[u8], out: &mut Word) {
+    for i in 0..pos.len() {
+        let code = pos[..i].iter().filter(|&&p| p > pos[i]).count();
+        out.extend((i - code..i).rev().map(Op::cross));
+    }
+}
+
+/// A reduced crossing word taking the marked strands `src` to `tgt`, a rearrangement of the same
+/// distinct marks; `reduced_word` in Python.  Panics if `tgt` is not a rearrangement of `src`.
+pub fn reduced_word<T: PartialEq>(src: &[T], tgt: &[T]) -> Word {
+    assert!(src.len() == tgt.len(), "reduced_word");
+    let pos: Vec<u8> = src
+        .iter()
+        .map(|m| tgt.iter().position(|x| x == m).expect("reduced_word: a missing mark") as u8)
+        .collect();
+    let mut out = Word::new();
+    crossings_to(&pos, &mut out);
+    out
+}
+
+/// The permutations of `0..m` in lexicographic order (`itertools.permutations`).
+fn permutations(m: usize) -> &'static [[u8; MAX_CLASS]] {
+    static ALL: [OnceLock<Vec<[u8; MAX_CLASS]>>; MAX_CLASS + 1] =
+        [const { OnceLock::new() }; MAX_CLASS + 1];
+    assert!(m <= MAX_CLASS, "more than {MAX_CLASS} strands with the same label");
+    ALL[m].get_or_init(|| {
+        fn go(
+            m: usize,
+            i: usize,
+            used: u32,
+            cur: &mut [u8; MAX_CLASS],
+            out: &mut Vec<[u8; MAX_CLASS]>,
+        ) {
+            if i == m {
+                out.push(*cur);
+                return;
+            }
+            for j in (0..m).filter(|j| used >> j & 1 == 0) {
+                cur[i] = j as u8;
+                go(m, i + 1, used | 1 << j, cur, out);
+            }
+        }
+        let mut out = Vec::new();
+        go(m, 0, 0, &mut [0; MAX_CLASS], &mut out);
+        out
+    })
+}
+
+/// The strands with one label: their positions in the source and in the target.
+struct Class {
+    label: Strand,
+    src: SmallVec<[u8; MAX_CLASS]>,
+    tgt: SmallVec<[u8; MAX_CLASS]>,
+}
+
+/// The classes sorted by the label, or `None` if the states have different strands.
+fn classes(src: &[Strand], tgt: &[Strand]) -> Option<Vec<Class>> {
+    assert!(src.len() <= MAX_STRANDS, "a state with more than {MAX_STRANDS} strands");
+    if src.len() != tgt.len() {
+        return None;
+    }
+    let mut labels = src.to_vec();
+    labels.sort_unstable();
+    labels.dedup();
+    let places = |st: &[Strand], label| {
+        (0..st.len()).filter(|&p| st[p] == label).map(|p| p as u8).collect::<SmallVec<_>>()
+    };
+    labels
+        .into_iter()
+        .map(|label| Class { label, src: places(src, label), tgt: places(tgt, label) })
+        .map(|c| (c.src.len() == c.tgt.len()).then_some(c))
+        .collect()
+}
+
+/// All bijections from the strands of `src` to those of `tgt` that respect the labels, as lists
+/// `marks` with `tgt[i] = src[marks[i]]`, in the order of `permutations_between` in Python: the
+/// product over the sorted labels of the permutations of their strands, the last label fastest.
+pub fn permutations_between(src: &[Strand], tgt: &[Strand]) -> Vec<Vec<u8>> {
+    let Some(classes) = classes(src, tgt) else { return Vec::new() };
+    let mut out = vec![vec![0u8; src.len()]];
+    for c in &classes {
+        let perms = permutations(c.src.len());
+        out = out
+            .iter()
+            .flat_map(|marks| {
+                perms.iter().map(move |perm| {
+                    let mut marks = marks.clone();
+                    for (&i, &j) in c.tgt.iter().zip(perm) {
+                        marks[i as usize] = c.src[j as usize];
+                    }
+                    marks
+                })
+            })
+            .collect();
+    }
+    out
+}
+
+/// The dot words at the source with `k` dots, in the order in which `hom_basis` in Python lists
+/// them: for the distributions of the dots to the (sorted) colours in the order of
+/// `compositions`, all `dot_placements`.
+fn dot_words(blacks: &[Class], k: usize) -> Vec<Word> {
+    /// All ways to put dots on the strands of the class `c`, `left` dots from the strand
+    /// `from` on.
+    fn place(
+        blacks: &[Class],
+        split: &[usize],
+        c: usize,
+        from: usize,
+        left: usize,
+        cur: &mut Vec<u8>,
+        out: &mut Vec<Word>,
+    ) {
+        if left > 0 {
+            for j in from..blacks[c].src.len() {
+                cur.push(blacks[c].src[j]);
+                place(blacks, split, c, j, left - 1, cur, out);
+                cur.pop();
+            }
+        } else if c + 1 < split.len() {
+            place(blacks, split, c + 1, 0, split[c + 1], cur, out);
+        } else {
+            let mut dots: SmallVec<[u8; 16]> = SmallVec::from_slice(cur);
+            dots.sort_unstable();
+            out.push(dots.iter().map(|&p| Op::dot(p as usize)).collect());
+        }
+    }
+    fn compositions(k: usize, split: &mut [usize], i: usize, f: &mut dyn FnMut(&[usize])) {
+        if i + 1 == split.len() {
+            split[i] = k;
+            f(split);
+            return;
+        }
+        for first in 0..=k {
+            split[i] = first;
+            compositions(k - first, split, i + 1, f);
+        }
+    }
+    let mut out = Vec::new();
+    if blacks.is_empty() {
+        if k == 0 {
+            out.push(Word::new());
+        }
+        return out;
+    }
+    compositions(k, &mut vec![0; blacks.len()], 0, &mut |split| {
+        place(blacks, split, 0, 0, split[0], &mut Vec::new(), &mut out)
+    });
+    out
+}
+
+/// For two classes `a`, `b` the numbers of pairs of strands that cross, for all permutations.
+struct Pair {
+    /// The index of the class `a`, before that of `b`.
+    a: usize,
+    /// The number of permutations of the class `b`.
+    width: usize,
+    /// The numbers: `count[x * width + y]` for the permutations `x` of `a` and `y` of `b`.
+    count: Vec<u8>,
+}
+
+/// The data of a pair of states for [`HomSpace::basis`], to be reused for several degrees.
+///
+/// # Why this gives the list of `hom_basis` in Python
+///
+/// The basis elements are `x^e psi_w`, with `w` a bijection of the strands that respects the
+/// labels.  Python goes through all bijections and, for the residual degree `res` of `deg` after
+/// the crossings of `w`, through all distributions of `res[q] / 2` dots to the colours, and
+/// keeps those for which the rest is the degree of a parameter monomial.
+///
+/// * The one linear condition for parameter monomials (`Multigrading::monomial_exists`) holds
+///   for the degrees of all dots and crossings, so it is a condition on `deg` alone.
+/// * The number of crossings between two labels has the same parity for all bijections:
+///   exchanging the targets of two strands of the same label changes it by an even number.  So
+///   the parity conditions for the edges and red strands need to be checked for one bijection
+///   only, and then `res[q]` is even for all of them.
+///
+/// So the answer is empty, or it consists of all bijections with `res[q] >= 0`, each with all
+/// distributions of `res[q] / 2` dots.  The bijections are enumerated label by label in the
+/// order of Python; a partial choice is given up when `res[q] < 0` for an upper bound over its
+/// completions.
+pub struct HomSpace {
+    n: usize,
+    classes: Vec<Class>,
+    blacks: usize,
+    /// The degree of the crossings of the bijection that keeps the order in each class.
+    base: Deg,
+    /// For each class and permutation, twice the number of the crossings inside the class.
+    inside: Vec<Vec<i32>>,
+    /// For each class the pairs with the earlier classes whose crossings have the degree `q`.
+    earlier: Vec<Vec<Pair>>,
+    /// The last of the classes in `earlier`, if any.
+    parent: Vec<Option<usize>>,
+    /// The classes with a given parent.
+    children: Vec<Vec<usize>>,
+    /// For each class and permutation of the parent (one entry if there is none), an upper
+    /// bound of the contribution to `res[q]` of the class and its descendants.
+    best: Vec<Vec<i32>>,
+}
+
+impl HomSpace {
+    /// The data for `e_src A e_tgt`; `None` if the states do not have the same strands.
+    pub fn new(grad: &Multigrading, src: &[Strand], tgt: &[Strand]) -> Option<HomSpace> {
+        let classes = classes(src, tgt)?;
+        let mut pos = [0u8; MAX_STRANDS];
+        for c in &classes {
+            for (&p, &q) in c.src.iter().zip(&c.tgt) {
+                pos[p as usize] = q;
+            }
+        }
+        let mut base = Deg::ZERO;
+        for (p, q, entries) in grad.pair_table(src) {
+            if pos[p] > pos[q] {
+                for (i, x) in entries {
+                    base[i] += x;
+                }
+            }
+        }
+        let count = classes.len();
+        let inside = classes.iter().map(Self::inside).collect();
+        let mut earlier = Vec::with_capacity(count);
+        for b in 0..count {
+            let near = |a: &usize| grad.cross(classes[*a].label, classes[b].label)[0] == 1;
+            earlier.push((0..b).filter(near).map(|a| Self::pair(&classes, a, b)).collect());
+        }
+        let parent: Vec<Option<usize>> =
+            earlier.iter().map(|ps: &Vec<Pair>| ps.last().map(|p| p.a)).collect();
+        let children =
+            (0..count).map(|a| (0..count).filter(|&b| parent[b] == Some(a)).collect()).collect();
+        let blacks = classes.iter().filter(|c| !c.label.is_red()).count();
+        let best = vec![Vec::new(); count];
+        let n = src.len();
+        let mut out =
+            HomSpace { n, classes, blacks, base, inside, earlier, parent, children, best };
+        for b in (0..count).rev() {
+            out.best[b] = out.bound(b);
+        }
+        Some(out)
+    }
+
+    fn inside(c: &Class) -> Vec<i32> {
+        let m = c.src.len();
+        permutations(m)
+            .iter()
+            .map(|perm| {
+                (0..m).map(|i| (0..i).filter(|&j| perm[j] > perm[i]).count() as i32 * 2).sum()
+            })
+            .collect()
+    }
+
+    fn pair(classes: &[Class], a: usize, b: usize) -> Pair {
+        let (ca, cb) = (&classes[a], &classes[b]);
+        let (pa, pb) = (permutations(ca.src.len()), permutations(cb.src.len()));
+        let mut count = Vec::with_capacity(pa.len() * pb.len());
+        for x in pa {
+            // the crossings of the class `a` with a strand of `b`, by its target and source
+            let mut single = [[0u8; MAX_CLASS]; MAX_CLASS];
+            for (t, &q) in cb.tgt.iter().enumerate() {
+                for (s, &p) in cb.src.iter().enumerate() {
+                    let crossed =
+                        |(i, &q2): (usize, &u8)| ((ca.src[x[i] as usize] < p) != (q2 < q)) as u8;
+                    single[t][s] = ca.tgt.iter().enumerate().map(crossed).sum();
+                }
+            }
+            let m = cb.src.len();
+            count.extend(
+                pb.iter().map(|y| -> u8 { (0..m).map(|t| single[t][y[t] as usize]).sum() }),
+            );
+        }
+        Pair { a, width: pb.len(), count }
+    }
+
+    /// The entry `best[b]`, once those of the children are known.
+    fn bound(&self, b: usize) -> Vec<i32> {
+        let mut own = self.inside[b].clone();
+        for &e in &self.children[b] {
+            own.iter_mut().zip(&self.best[e]).for_each(|(v, w)| *v += w);
+        }
+        let Some((last, others)) = self.earlier[b].split_last() else {
+            return vec![own.into_iter().max().unwrap_or(0)];
+        };
+        for p in others {
+            for (y, v) in own.iter_mut().enumerate() {
+                let least = p.count.iter().skip(y).step_by(p.width).min();
+                *v -= *least.expect("a class has a permutation") as i32;
+            }
+        }
+        let row = |r: &[u8]| own.iter().zip(r).map(|(v, &c)| v - c as i32).max().unwrap_or(0);
+        last.count.chunks_exact(last.width).map(row).collect()
+    }
+
+    /// The basis elements of multidegree `deg` up to a Laurent monomial in the parameters, as
+    /// words: dots at the source, then a reduced crossing word; see [`hom_basis`].
+    pub fn basis(&self, grad: &Multigrading, deg: &Deg) -> Vec<Word> {
+        let mut out = Vec::new();
+        if grad.defect(deg) != 0 || !grad.even_difference(deg, &self.base) {
+            return out;
+        }
+        let bound = (0..self.classes.len()).filter(|&b| self.parent[b].is_none());
+        let bound: i32 = bound.map(|b| self.best[b][0]).sum();
+        let mut state = Search { choice: vec![0; self.classes.len()], dots: Vec::new() };
+        self.search(0, deg[0] as i32, bound, &mut state, &mut out);
+        out
+    }
+
+    /// Chooses the permutations of the classes from `b` on.  `res` is the residual `q`-degree
+    /// after the crossings among the earlier classes, `rest` the bound for the other ones.
+    fn search(&self, b: usize, res: i32, rest: i32, state: &mut Search, out: &mut Vec<Word>) {
+        if res + rest < 0 {
+            return;
+        }
+        if b == self.classes.len() {
+            debug_assert!(res % 2 == 0);
+            return self.emit(res as usize / 2, state, out);
+        }
+        let rest = rest - self.best[b][self.parent[b].map_or(0, |a| state.choice[a])];
+        for y in 0..self.inside[b].len() {
+            let mut res = res + self.inside[b][y];
+            for p in &self.earlier[b] {
+                res -= p.count[state.choice[p.a] * p.width + y] as i32;
+            }
+            let more: i32 = self.children[b].iter().map(|&e| self.best[e][y]).sum();
+            state.choice[b] = y;
+            self.search(b + 1, res, rest + more, state, out);
+        }
+    }
+
+    /// The basis elements for the chosen permutations with `k` dots.
+    fn emit(&self, k: usize, state: &mut Search, out: &mut Vec<Word>) {
+        let mut pos = [0u8; MAX_STRANDS];
+        for (c, &x) in self.classes.iter().zip(&state.choice) {
+            for (&q, &j) in c.tgt.iter().zip(&permutations(c.src.len())[x]) {
+                pos[c.src[j as usize] as usize] = q;
+            }
+        }
+        let mut cross = Word::new();
+        crossings_to(&pos[..self.n], &mut cross);
+        if state.dots.len() <= k {
+            state.dots.resize(k + 1, None);
+        }
+        let dots = state.dots[k].get_or_insert_with(|| dot_words(&self.classes[..self.blacks], k));
+        out.extend(dots.iter().map(|d| {
+            let mut w = d.clone();
+            w.extend_from_slice(&cross);
+            w
+        }));
+    }
+}
+
+/// The state of the enumeration: the chosen permutations, and the dot words by their number of
+/// dots.
+struct Search {
+    choice: Vec<usize>,
+    dots: Vec<Option<Vec<Word>>>,
+}
+
+/// The elements `x^e psi_w` (dots at `src`, then a reduced word) from `src` to `tgt` that are of
+/// multidegree `deg` up to a Laurent monomial in the parameters, in the order of the words of
+/// `hom_basis(grad, src, tgt, deg)` in Python (`mono=None`).  Their normal forms are themselves:
+/// they are a basis of the graded piece of `e_src A e_tgt` at the parameters 1.  For several
+/// degrees use one [`HomSpace`].
+pub fn hom_basis(grad: &Multigrading, src: &[Strand], tgt: &[Strand], deg: &Deg) -> Vec<Word> {
+    // most of the empty answers, without the tables
+    if grad.defect(deg) != 0 {
+        return Vec::new();
+    }
+    HomSpace::new(grad, src, tgt).map_or_else(Vec::new, |h| h.basis(grad, deg))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dynkin::MinusculeWeight;
+    use Strand::{Black as B, Red as R};
+
+    #[test]
+    fn reduced_words() {
+        let codes = |w: Word| w.iter().map(|o| o.code()).collect::<Vec<_>>();
+        assert_eq!(codes(reduced_word(&[0, 1, 2], &[2, 1, 0])), [0, 1, 0]);
+        assert_eq!(codes(reduced_word(&[0, 1, 2], &[2, 0, 1])), [1, 0]);
+        assert_eq!(codes(reduced_word(&["a", "b"], &["a", "b"])), [0u8; 0]);
+    }
+
+    #[test]
+    fn bijections() {
+        let (s, t) = ([B(1), R(0), B(1), B(2)], [B(2), B(1), B(1), R(0)]);
+        assert_eq!(permutations_between(&s, &t), [[3, 0, 2, 1], [3, 2, 0, 1]]);
+        assert!(permutations_between(&s, &[B(2), B(2), B(1), R(0)]).is_empty());
+    }
+
+    #[test]
+    fn endomorphisms_of_two_strands() {
+        let wt = MinusculeWeight::new('A', 3, 2).unwrap();
+        let grad = Multigrading::new(&wt, &[2, 2]);
+        let st = [B(1), B(1)];
+        // degree 0: the identity, and a dot times the crossing (up to the parameter `r_1`)
+        let id = hom_basis(&grad, &st, &st, &Deg::ZERO);
+        let word = |v: &[Op]| Word::from_slice(v);
+        let (x, y, c) = (Op::dot(0), Op::dot(1), Op::cross(0));
+        assert_eq!(id, [word(&[]), word(&[x, c]), word(&[y, c])]);
+        let cross = hom_basis(&grad, &st, &st, &grad.cross(st[0], st[1]));
+        assert_eq!(cross, [word(&[c])]);
+    }
+}
