@@ -36,9 +36,14 @@ the projective resolution of the cup module (`KLRW.Certificate.coneCertificateRe
     python3 scripts/klrw_cone.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Cone \
         --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
         --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+
+With `--data FILE` and `--case` the cone is not computed: the case is written for the data of
+the file, which another generator wrote in the format of `--out`.  This script does not check
+such data; Lean does.
 """
 import argparse
 import hashlib
+import json
 import os
 import sys
 import time
@@ -313,22 +318,39 @@ end KLRW.Certificate.{name}
 """
 
 
-def write_case(args, reds, cone):
-    """Write the data and the Lean module of a case (see the docstring of this script)."""
+def parse_state(reds, text):
+    """The first state of a cube from its text in an export, `W2 V1 ...`: the red strands are
+    numbered from the left."""
+    st = []
+    for tok in text.split():
+        if tok[0] == 'W':
+            m = sum(1 for d in st if d[0] == 'r')
+            if m >= len(reds) or reds[m] != tok:
+                sys.exit('klrw_cone: the state "%s" does not have the red strands %s'
+                         % (text, ' '.join(reds)))
+            st.append(('r', m))
+        else:
+            st.append(('b', int(tok[1:])))
+    return tuple(st)
+
+
+def write_case(args, reds, data):
+    """Write the data `data` (as `export` returns it) and the Lean module of a case (see the
+    docstring of this script)."""
     name = args.case
     folder = os.path.join(args.root, 'KLRW', 'Certificate', name)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, 'cone.json')
-    kc.write_json(path, export(args.label, reds, cone))
+    kc.write_json(path, data)
     extra = [m for m in args.imports.split(',') if m]
     common = ['KLRW.Certificate.Command', 'KLRW.Certificate.ConeSoundness'] + extra
     meta = ['KLRW.Certificate.Command', 'KLRW.Certificate.Cone'] + extra
-    states = [st for _, _, _, st in cone.blocks]
+    states = [parse_state(reds, blk['state']) for blk in data['blocks']]
     terms = ['.ofList [%s] (by decide +kernel)' % kq.wrapped(
         ['.red %d' % x if kind == 'r' else '.black %d' % (x - 1) for kind, x in st], 62, '      ')
         for st in states]
-    fields = dict(name=name, label=args.label, summands=len(cone.cx.summands),
-                  comps=len(cone.cx.comps), count=len(states),
+    fields = dict(name=name, label=args.label, summands=len(data['summands']),
+                  comps=len(data['differential']), count=len(states),
                   state=kc.state_str(reds, states[0]),
                   hash=hashlib.sha256(open(path, 'rb').read()).hexdigest(),
                   opens=' '.join(m.split('.')[-1] for m in extra[:1]), params=args.params,
@@ -348,6 +370,8 @@ def main():
     ap.add_argument('--product', action='store_true',
                     help='the cubes as products of the cubes of their two blocks, generated '
                          'vertex by vertex: no linear system over all vertices of a cube')
+    ap.add_argument('--data', help='with --case: do not compute the cone, take it from this '
+                                   'JSON file (the output of another generator); not checked here')
     ap.add_argument('--case', help='write the data and the Lean module of a case with this name')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
     ap.add_argument('--params', help='with --case: the Lean term of the parameters')
@@ -358,9 +382,20 @@ def main():
     args = ap.parse_args()
     if args.case and not (args.structure and args.params):
         sys.exit('--case needs --structure and --params')
+    if args.data and not args.case:
+        sys.exit('--data needs --case')
     t0 = time.time()
+    args.label = '%s%d, w%d, cone of cubes' % (args.type, args.rank, args.minuscule)
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
+        if args.data:
+            with open(args.data) as f:
+                data = json.load(f)
+            print('%s: %d cubes, %d summands, %d components, read from %s and not checked by '
+                  'this script' % (args.label, len(data['blocks']), len(data['summands']),
+                                   len(data['differential']), args.data))
+            write_case(args, ['W%d' % wt.dual, 'W%d' % wt.k], dict(data, case=args.label))
+            return
         cone = Cone(wt, seq, print, args.product)
         cone.check()
     except (kb.BraneError, kq.kbc.NoSolution) as err:
@@ -374,9 +409,8 @@ def main():
           (args.type, args.rank, args.minuscule, len(cone.blocks), len(cx.summands),
            len(cx.comps), between, time.time() - t0))
     print('  ' + ', '.join('%s: %d' % kv for kv in sorted(cone.stat.items())))
-    args.label = '%s%d, w%d, cone of cubes' % (args.type, args.rank, args.minuscule)
     if args.case:
-        write_case(args, reds, cone)
+        write_case(args, reds, export(args.label, reds, cone))
     elif args.out:
         kc.write_json(args.out, export(args.label, reds, cone))
         print('wrote %s' % args.out)
