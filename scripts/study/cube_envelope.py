@@ -153,8 +153,8 @@ def main():
                     pos += 1
         brane, owner = cx, [new_owner[i] for i in range(pos)]
     print('summary: %d components not triangular, %d leading components changed, %d cones with '
-          'components into the same height, %d cones whose lowest components into the height below '
-          'are not single braids' % tuple(bad))
+          'components into the same height, %d cones whose lowest components into the height '
+          'below are not single braids' % tuple(bad))
 
 
 if __name__ == '__main__':
