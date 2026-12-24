@@ -2138,6 +2138,11 @@ order). This section answers these. Its status line is §11.7.
   (`RawCertificate.cubeProduct`); the data of the cube of `E₆` above is two files of 250 KB.
 * **The cubes of the blocks can be generated locally** (§11.9), one vertex at a time, as in the
   proof of existence: all blocks of `E₆ ω₁` with up to 13 strands in seconds to minutes.
+* **A whole resolution of a cup module from data** (§11.11): a complex given with all its
+  components, the cubes and the maps between them, is accepted by one Boolean check
+  (`checkCone`) and is then a `ProjectiveResolution` of the cup module
+  (`coneCertificateResolution`), again with no witness of exactness. For `sl₄ ω₂` this is part
+  of the build: 96 summands, 451 components, written by `scripts/klrw_cone.py`.
 
 ### 11.2 The cube of a standard module
 
@@ -2356,6 +2361,8 @@ is, by choice. For a concrete case they come from a certificate:
 | the product of two cube certificates (a construction; the checks above are applied to the result) | `RawCertificate.cubeProduct` | `KLRW/Certificate/CubeProduct.lean` |
 | `sl₄ ω₂` again: the four states with two blocks, each resolution from the cubes of the two blocks (2 to 8 summands each) | `Sl4Omega2CubeProducts.WeightN.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2CubeProducts.lean` |
 | **`E₆ ω₁`, the standard module of the state `W1 V1 V3 V4 V5 V6 V2 V4 V5 W6 V6 V5 V4 V2 V3 V1 V4 V3`** (weight 13 of 27): a term `ProjectiveResolution (standardModule θ Y)` with 65 536 summands and 598 016 components, from two cubes of 256 summands; not in the default build | `E6Omega1Cube13.resolution`, `resolution_complex` | archive `data/e6_omega1_cube13.tar.xz` (§11.9) |
+| the check that a certificate is a cone of cubes over named states, and its soundness (§11.11) | `checkCone`, `isNamedCone_of_checkCone`, `coneCertificateResolution` | `KLRW/Certificate/Cone.lean`, `ConeSoundness.lean` |
+| **`sl₄ ω₂`, the cup module**: a term `ProjectiveResolution` whose complex is the cone of the six cubes, 96 summands and 451 components, all data, no witness of exactness | `Sl4Omega2Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2Cone.lean` |
 
 The checks of these cases are compiled evaluations (`native_decide`); the soundness theorems are
 not. The data is written by `scripts/klrw_cube.py`: the reflected stable envelope with its
@@ -2368,14 +2375,10 @@ Open, in the order in which I would do them:
 1. **The cubes of the other 26 weights of `E₆`**: generate (§11.9; a block of 14 strands needs
    a wider form of the components than the smaller ones, see there) and check, 1 to 3
    CPU-hours each by my estimate. This is a matter of running what exists.
-2. **Representatives.** The complex of standard modules in Lean is indexed by one state for each
-   far class, chosen by `Quotient.out` (`KLRWObject.farRep`). That is fine for the existence
-   statement. A certificate for the cup modules must name its states, so the soundness theorem
-   of §11.4 is needed for an arbitrary system of representatives, with a check that the system
-   is complete (27 classes for `E₆`). The maps `farMorph` between the standard modules of the
-   states of one class give the transport; it is not written. After it: a case for the cup
-   modules in the build from a cone certificate (`sl₃ ω₁` or `sl₄ ω₂`), the reflected complex
-   of `scripts/klrw_brane.py` before cancellation.
+2. **Representatives** (done, §11.11). A certificate for the cup modules names its states;
+   the soundness theorem holds for every system of named representatives that passes a
+   completeness test, and a cone of cubes given as data is accepted as a resolution of the
+   cup module (`coneCertificateResolution`; `sl₄ ω₂` in the build).
 3. **The connecting maps for `E₆`**: the components between the cubes. The local method (one
    small linear system for each summand) works in the cases up to 8 strands (§11.10), with a
    choice of the solution that keeps the coefficients small. I know no special form of these
@@ -2581,51 +2584,115 @@ order of `10^3` CPU-hours in Python, and a Lean check of the same order, since a
 `d ∘ d = 0` costs in proportion to the square of the number of components of a summand (45 to
 90 ms with 9 components, in the cube of §11.9).
 
-### 11.11 A checker for a cone of cubes given as data (design; started 2026-12-24)
+### 11.11 A cone of cubes given as data is a resolution (2026-12-24; `sl₄ ω₂` in the build)
 
-The target is one Boolean check that accepts a complex with **all** its components (the cubes
-and the maps between them) and gives a term
+One Boolean check accepts a complex with **all** its components (the cubes and the maps between
+them) and gives a term whose complex is the complex of the data, with no witness of exactness:
 
-    ProjectiveResolution (the cup module of the state Y₀)
+    KLRW.Certificate.coneCertificateResolution hw hr ht hu hcert h k₀ hk₀ :
+      ProjectiveResolution (the submodule of A / A f A generated by the class of e_{Ys[k₀]})
+    coneCertificateResolution_complex :
+      (…).complex = leftChainComplex (cert.toIdempotentSumComplexOfCheck θ P hcert)      -- rfl
 
-whose complex is the complex of the data, with no witness of exactness, as
-`cubeCertificateResolution` does for one cube. The theorem behind it exists
-(`KLRW.IsStandardCone.projectiveResolutionOfUnique`), but for the states that Lean chooses in
-each far class (`KLRW.BlockRep`, by `Quotient.out`). Data must name its states. The pieces:
+Here `P` has two red strands and weight zero (`hw`), the parameters are units, the certificate
+passes `RawCertificate.check` (`hcert`: the idempotents, and `d ∘ d = 0`) and `checkCone θ P
+cert Ys` (`h`) for a list `Ys` of named states, and `Ys[k₀]` ends with a red strand (`hk₀`).
+The theorem behind it was there (`KLRW.IsStandardCone.projectiveResolutionOfUnique`), but for
+the states that Lean chooses in each far class (`KLRW.BlockRep`, by `Quotient.out`); data must
+name its states.
 
-1. *Change of objects* (done, `KLRW/Exactness/ChangeOfObjects.lean`: `KLRW.withObjects`,
+*The layout of a certificate.* The summands are the cubes of the named states, one after the
+other in the order of the list: the block of `Ys[k]` starts at `coneOffset Ys k`, has the
+`2^b` states of `Ys[k].cubeStates Ys[k].blackCrossings`, and its degrees are those of the cube
+raised by the number of black strands after the last red strand of `Ys[k]`.
+
+*The six tests of `checkCone`* (`KLRW/Certificate/Cone.lean`). Each has its own soundness
+statement in `KLRW/Certificate/ConeSoundness.lean`, and `isNamedCone_of_checks` takes the six
+results as separate hypotheses, so that a large case can evaluate them in separate modules:
+
+| test | what is computed | what it gives |
+| --- | --- | --- |
+| `checkNamedStates Ys` | the blocks of every named state are minuscule words; the contents of their last blocks are pairwise different; the empty content is named; a named content with one more label of pairing `1` is a named content | every far class of states whose blocks are minuscule words contains exactly one named state |
+| `checkConeShape` | the states and degrees of the summands are `coneStates Ys`; the idempotents straighten to identities | `IsCubeShape` for every block |
+| `checkTriangular` | every component goes to a summand with a smaller index | `IsTriangular` |
+| `checkConeMaps` | `checkCubeMaps` for every block: the leading entries straighten to the diagrams `pushRightWord` | `HasCubeMaps` for every block, so every block resolves its standard module |
+| `checkConeOrder` | the degrees of the named states increase weakly; no component joins two different blocks of the same degree | the blocks of one degree are a direct sum |
+| `checkConeMoves` | for named states of consecutive degrees, the entry between the first summands of their blocks straightens to the reflection of `moveRawElt` | these components are the elements `moveElt` of the complex of standard modules |
+
+*The pieces of the proof*, about 2500 lines of Lean in eight files:
+
+1. *Change of objects* (`KLRW/Exactness/ChangeOfObjects.lean`: `KLRW.withObjects`,
    `KLRW.isResolutionOn_withObjects_iff`, `KLRW.exists_leftD_eq_of_withObjects`): replacing the
-   object of every summand by an isomorphic one gives an isomorphic complex of left modules, and
-   `IsResolutionOn` and the exactness transfer. With the far morphisms at the first summand of
-   each block, this turns a cone over named states `Y k` into one over the chosen states; the
-   elements of the differential of the complex of standard modules are natural for far
-   morphisms (`KLRW.farMorph_mul_moveElt`, `KLRW.moveElt_mul_farMorph`), and so are the
-   standard ideals (`KLRW.standardIdeal_le_comap_farMorph`).
-2. *Completeness of the named states*: every state whose blocks are minuscule words is in the
-   far class of exactly one `Y k`. For this (done, `KLRW/Standard/BlockFarClass.lean`): two
-   such states are in one far class if and only if they have the same numbers of each label in
-   each block (`KLRW.KLRWObject.blockCount`,
-   `KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq`), the version for blocks
-   of `KLRW.KLRWObject.IsMinuscule.isFarReachable`; with two red strands the numbers of the
-   last block suffice (`…isFarReachable_of_blockCount_two_eq`). So the classes are given by
-   the contents of the last block, the named states are in different classes if their
-   contents differ, and completeness is a finite closure check (to do): the empty content is
-   named, and from the content of a named state, adding a label whose pairing with the weight
-   after the last block is `1` gives the content of a named state. Every minuscule word from
-   the second red label then has a named content, by induction on its prefixes.
-3. *The leading maps as data*: the component between the first summands of two blocks must be
-   `moveElt θ (Y k) (Y l)`, a signed sum of a strand moving over the red strand followed by a
-   far morphism. The check computes a word of far crossings between two named states; such a
-   word is determined by its ends (`KLRW/Minuscule/FarClass.lean`).
-4. *The blocks*: the checks of a cube (`checkCubeShape`, `checkCubeMaps`) for a range of
-   summands, the order of the blocks by degree, and no components between different blocks
-   of the same degree.
-5. *The data*: for the cases up to 8 strands, the reflected complex of `scripts/klrw_brane.py`
-   before cancellation, in the order of the cone; a case in the build (`sl₃ ω₁`, `sl₄ ω₂`).
+   object of every summand by an isomorphic one gives an isomorphic complex of left modules,
+   and `IsResolutionOn` and the exactness transfer.
+2. *Far classes by contents* (`KLRW/Standard/BlockFarClass.lean`): two states whose blocks are
+   minuscule words are in one far class if and only if they have the same number of strands
+   of each label in each block (`KLRW.KLRWObject.blockCount`,
+   `…IsBlockMinuscule.isFarReachable_iff_blockCount_eq`), the version for blocks of
+   `KLRW.KLRWObject.IsMinuscule.isFarReachable`; with two red strands the last block decides.
+3. *Named states* (`KLRW/Standard/NamedStates.lean`): the pairing of a strand with the weight
+   to its left is a function of the content of the block so far
+   (`blockPairingBefore_eq_contentPairing`), so a state whose blocks are minuscule words has
+   a named content after each of its strands, by induction
+   (`exists_isFarReachable_of_checkNamedStates`).
+4. *Cones over named states* (`KLRW/FreeStrand/NamedCone.lean`): `KLRW.IsNamedCone` is
+   `IsStandardCone` with named states. With the far morphisms as the change of objects
+   (`withFarReps`), such a cone is a cone over the chosen states (`IsNamedCone.isStandardCone`);
+   the elements `moveElt` and the standard ideals are natural for far morphisms. Hence
+   `IsNamedCone.projectiveResolution`, with the augmentation "class of the component at the
+   first summand of the block of `k₀`" (`coe_namedAugmentation`).
+5. *The leading maps as raw elements* (`KLRW/Certificate/MoveElt.lean`): `moveRawElt S Y Y₂`
+   computes `moveElt θ Y Y₂` as a signed sum of raw words, a strand moving over the last red
+   strand followed by a word of far crossings (`interp_moveRawElt`). The word of far
+   crossings is found by a search (`farWordTo`) and then tested (`checkFarWord`); that the
+   search finds a word whenever one exists is not proved, and if it finds none the test
+   fails. The maps of left modules are the reflections of the entries, so the entry is
+   compared with the reflected element (`reflectElt`, `interp_reflectElt`).
+6. *The assembly* (`KLRW/Certificate/Cone.lean`, `ConeSoundness.lean`), and the case.
 
-I estimate about 2000 lines of Lean. For the cases up to 8 strands it gives nothing that the
-existing commands do not give (there the minimal complex is checked with witnesses); its use
-is `E₆`, together with the generator of §11.10.
+*The data* (`scripts/klrw_cone.py`). The script takes the cubes of the standard modules from
+`scripts/klrw_cube.py` and glues them as in §11.10, one summand at a time, in Lean's
+conventions and with two conditions that the reference construction does not impose: the
+components between the first summands are **prescribed**, as the elements `moveElt` (a strand
+of the last block that is free to the right is pulled over the red strand, then far crossings;
+sign by the number of strands of the last block with a smaller label), and cubes of the same
+degree are attached to the cubes of lower degree only. The systems stayed solvable under both
+conditions in every case I ran, and every result squares to zero and lowers the position:
+
+| case | cubes | summands | components | of them between cubes | coefficients between cubes | largest system | time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 3 | 12 | 24 | 12 | all 1 | 2 | 0.1 s |
+| `sl₄ ω₂` | 6 | 96 | 451 | 251 | all 1 | 24 | 0.3 s |
+| `sl₅ ω₂` | 10 | 640 | 5430 | 3374 | all 1 | 202 | 26 s |
+| `D₄ ω₁` | 8 | 512 | 4141 | 2509 | 1 (2836 terms), 2 (18 terms) | 140 | 17 s |
+
+*In Lean* (`KLRW/Certificate/Sl4Omega2Cone.lean`, part of the default build). The complex of
+`sl₄ ω₂` above (96 summands, 451 components, `Sl4Omega2Cone/cone.json`, 70 KB) with the six
+named states `R 2 3 1 2 R`, `R 2 3 1 R 2`, `R 2 1 R 2 3`, `R 2 3 R 2 1`, `R 2 R 2 1 3`,
+`R R 2 1 3 2`:
+
+    Sl4Omega2Cone.check_cone : checkCone θ₁ structureA3 cert states = true      -- native_decide
+    Sl4Omega2Cone.resolution : ProjectiveResolution (the cup module of R 2 3 1 2 R)
+    Sl4Omega2Cone.resolution_complex : resolution.complex = leftChainComplex (…cert…)   -- rfl
+
+The two compiled evaluations take 0.7 s (`check_cert`) and 0.3 s (`check_cone`); the axioms of
+`resolution` are the three standard ones and these two. The script's output passed at the
+first evaluation, with no change of signs or directions. Controls: with the sign of the
+component from the first summand of the second cube to the first summand of the first cube
+changed, `check_cert` fails (my run); with that component removed, `checkConeMoves` fails;
+with a leading component inside a cube removed, `checkConeMaps` fails; with the list of states
+reversed or shortened, the shape and the other tests fail (runs of the agent that wrote the
+checker, in a scratch file).
+
+*What this is and is not.* For `sl₄ ω₂` it is a complete projective resolution of the cup
+module in which every component is data and exactness is a theorem, not a computation: no
+homotopy and no rank count is checked. It is not the minimal resolution (96 summands). For the
+cases up to 10 strands the existing commands already give the minimal complex with witnesses;
+the use of this checker is `E₆`, where no witnesses of exactness of that size can be produced.
+There it applies as it stands (two red strands, weight zero). What is missing for `E₆` is the
+data: the cubes with a block of 14 or more strands (§11.9), and the components between the
+cubes at 18 strands (§11.10; the generator above is the reference arithmetic in Python and is
+not meant for that size).
 
 ## Appendix: the scripts of this study
 

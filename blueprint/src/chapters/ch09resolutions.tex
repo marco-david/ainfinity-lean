@@ -3122,9 +3122,168 @@ zero, and far morphisms identify the cup modules of the states of one class.
 
 What is explicit and what is not: the summands and their degrees are computed by a function;
 the leading maps of the cubes and the components between their first summands are explicit
-diagrams; the other components are proved to exist, and for the six cubes of
-$\mathfrak{sl}_4$ they are data. The complex is not the minimal one. Its summands are
-projective modules $A e_Z$, not their indecomposable summands.
+diagrams; the other components are proved to exist, and for $\mathfrak{sl}_4$ with $\omega_2$
+they are data (Theorem~\ref{KLRW.Certificate.coneCertificateResolution}). The complex is not
+the minimal one. Its summands are projective modules $A e_Z$, not their indecomposable summands.
+
+\subsection{The cone of cubes as data}
+
+The theorems above use the states that are chosen in each far class. A complex given as data
+names its states. This subsection states the theorem for named states and a Boolean check of
+its hypotheses.
+
+\begin{proposition}[Change of objects]
+\lean{KLRW.IsObjectChange, KLRW.withObjects, KLRW.leftComponent_withObjects,
+  KLRW.isTriangular_withObjects_iff, KLRW.IsResolutionOn.withObjects,
+  KLRW.isResolutionOn_withObjects_iff, KLRW.exists_leftD_eq_of_withObjects}
+\label{KLRW.withObjects}
+\leanok
+\uses{KLRW.IsResolutionOn}
+Let a complex have the summands $A e_{O_a}$ and the components $c_{ab}$, and let
+$p_a \in e_{X_a} A e_{O_a}$ and $q_a \in e_{O_a} A e_{X_a}$ be mutually inverse isomorphisms.
+The summands $A e_{X_a}$ with the components $p_a c_{ab} q_b$ are a complex, and right
+multiplication by $q$ is an isomorphism from the first complex of modules to the second. It
+preserves triangularity, resolutions on intervals of ranks (with the submodule of boundaries
+transported) and exactness.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Right multiplication by $q$ and by $p$ are chain maps that are inverse to each other on the
+modules of the two complexes.
+\end{proof}
+
+\begin{theorem}[Far classes of states whose blocks are minuscule words]
+\lean{KLRW.KLRWObject.blockCount, KLRW.KLRWObject.IsFarReachable.blockCount_eq,
+  KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_of_blockCount_eq,
+  KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq,
+  KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_of_blockCount_two_eq}
+\label{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule.isFarReachable}
+The \emph{content} of a block of a state is the number of its black strands of each label. Two
+states whose blocks are minuscule words are in one far class if and only if their blocks have
+the same contents. With two red strands, the content of the last block suffices.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Far crossings do not change the contents. Conversely, the argument of
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.isFarReachable} applies inside each block: the
+contents determine the positions of the red strands and the weight to the left of a strand.
+\end{proof}
+
+\begin{proposition}[A test for named representatives]
+\lean{KLRW.KLRWStructure.contentPairing,
+  KLRW.KLRWObject.blockPairingBefore_eq_contentPairing, KLRW.checkNamedStates,
+  KLRW.checkNamedStates_iff, KLRW.exists_isFarReachable_of_checkNamedStates,
+  KLRW.pairwise_not_isFarReachable_of_checkNamedStates,
+  KLRW.eq_of_lastBlockLength_getElem_eq_zero_of_checkNamedStates}
+\label{KLRW.checkNamedStates}
+\leanok
+\uses{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq}
+Two red strands. A list of states passes the test if the blocks of its entries are minuscule
+words, the contents of their last blocks are pairwise different, the zero content occurs, and
+whenever the content $c$ of an entry can be extended by a label $i$ with
+$\langle \alpha_i^\vee, \lambda - \sum_j c_j \alpha_j \rangle = 1$, where $\lambda$ is the
+second red label, the content $c + i$ occurs. Then every state whose blocks are minuscule words
+is in the far class of exactly one entry, and at most one entry ends with a red strand.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The pairing of a strand with the weight of its block to its left is a function of the content
+of the block so far. So, by induction along the last block of a state whose blocks are
+minuscule words, the content after each strand occurs in the list.
+\end{proof}
+
+\begin{theorem}[Cones over named states]
+\lean{KLRW.IsNamedCone, KLRW.withFarReps, KLRW.IsNamedCone.repEquiv,
+  KLRW.IsNamedCone.isStandardCone, KLRW.IsNamedCone.exists_leftD_eq,
+  KLRW.IsNamedCone.namedAugmentation, KLRW.IsNamedCone.coe_namedAugmentation,
+  KLRW.IsNamedCone.ker_namedAugmentation, KLRW.IsNamedCone.projectiveResolution,
+  KLRW.IsNamedCone.projectiveResolution_complex}
+\label{KLRW.IsNamedCone.projectiveResolution}
+\leanok
+\uses{KLRW.IsStandardCone.projectiveResolution, KLRW.withObjects}
+Two red strands, weight zero, $r$, $t$, $u$ units. Let $(Y_k)$ be states that represent every
+far class of states whose blocks are minuscule words exactly once, and let a complex satisfy
+the hypotheses of Theorem~\ref{KLRW.IsStandardCone.projectiveResolution} with the states $Y_k$
+in the place of the chosen ones. If $Y_{k_0}$ is the only one that ends with a red strand, the
+complex is a projective resolution of the cup module of $Y_{k_0}$; the augmentation sends a
+tuple to the class of its component at the first summand of the block of $k_0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The far morphisms between $Y_k$ and the chosen state of its class are a change of objects
+(Proposition~\ref{KLRW.withObjects}). The elements of the differential of the complex of
+standard modules and the ideals of the standard modules are natural for far morphisms, so the
+new complex satisfies the hypotheses for the chosen states.
+\end{proof}
+
+\begin{proposition}[The leading maps between the cubes as raw elements]
+\lean{KLRW.Certificate.farWordTo, KLRW.Certificate.checkFarWord,
+  KLRW.Certificate.interp_of_checkFarWord, KLRW.Certificate.moveRawTerm,
+  KLRW.Certificate.interp_moveRawTerm, KLRW.Certificate.moveRawElt,
+  KLRW.Certificate.interp_moveRawElt, KLRW.Certificate.reflectElt,
+  KLRW.Certificate.interp_reflectElt, KLRW.Certificate.checkMoveElt,
+  KLRW.Certificate.leftComponent_eq_moveElt_of_checkMoveElt}
+\label{KLRW.Certificate.checkMoveElt}
+\leanok
+\uses{KLRW.standardDifferential}
+The element of the differential between the standard modules of two states is computed as a
+signed sum of words: a strand moves over the last red strand, then a word of far crossings
+leads to the other state. The word of far crossings is found by a search and then tested; if
+the search finds none, there is no answer. An entry of a certificate passes the test if it
+straightens to the reflection of this sum, and then the map of left modules is right
+multiplication by the element.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A word of far crossings is determined by its ends as an element of the algebra. The reflection
+of words is the anti-involution of the algebra.
+\end{proof}
+
+\begin{theorem}[The cone of cubes from a certificate]
+\lean{KLRW.Certificate.coneStates, KLRW.Certificate.coneOffset,
+  KLRW.Certificate.checkConeShape, KLRW.Certificate.checkConeMaps,
+  KLRW.Certificate.checkConeOrder, KLRW.Certificate.checkConeMoves,
+  KLRW.Certificate.checkCone, KLRW.Certificate.isCubeShape_of_checkConeShape,
+  KLRW.Certificate.hasCubeMaps_of_checkConeMaps,
+  KLRW.Certificate.leftComponent_eq_zero_of_checkConeOrder,
+  KLRW.Certificate.leftComponent_eq_moveElt_of_checkConeMoves,
+  KLRW.Certificate.isNamedCone_of_checks, KLRW.Certificate.isNamedCone_of_checkCone,
+  KLRW.Certificate.coneCertificateResolution,
+  KLRW.Certificate.coneCertificateResolution_complex,
+  KLRW.Certificate.Sl4Omega2Cone.check_cone, KLRW.Certificate.Sl4Omega2Cone.resolution,
+  KLRW.Certificate.Sl4Omega2Cone.resolution_complex}
+\label{KLRW.Certificate.coneCertificateResolution}
+\leanok
+\uses{KLRW.IsNamedCone.projectiveResolution, KLRW.checkNamedStates,
+  KLRW.Certificate.checkMoveElt, KLRW.Certificate.cubeCertificateResolution}
+Two red strands, weight zero, $r$, $t$, $u$ units. Let a certificate list the cubes of named
+states one after the other, with all components of a differential. A Boolean function tests:
+the named states pass the test of Proposition~\ref{KLRW.checkNamedStates}; the summands are
+those of the cubes, with degrees raised by the degree of the named state; every component goes
+to an earlier summand; every cube has its leading maps; the named states are ordered by degree
+and no component joins two cubes of the same degree; and the components between the first
+summands of cubes of consecutive degrees pass the test of
+Proposition~\ref{KLRW.Certificate.checkMoveElt}. If the differential squares to zero and the
+tests succeed, the complex of the certificate is a projective resolution of the cup module of
+the named state that ends with a red strand. No witness of exactness is given or checked. For
+$\mathfrak{sl}_4$ with $\omega_2$ the certificate is a data file of the repository, written by
+the script \texttt{scripts/klrw\_cone.py}: six cubes, $96$ summands, $451$ components. Its
+checks are run by compiled code (\texttt{native\_decide}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+Each test gives one group of hypotheses of
+Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}; the cubes are resolutions of the standard
+modules by Theorem~\ref{KLRW.standardModuleResolution}.
+\end{proof}
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

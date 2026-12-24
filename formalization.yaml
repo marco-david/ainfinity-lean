@@ -313,8 +313,13 @@ status:
     states form one far class, `KLRW.KLRWObject.IsMinuscule.isFarReachable`), stated for the
     cup states of E₆ with ω₁ and E₇ with ω₇. Of its differential the leading maps of the
     cubes and the components between their first summands are explicit; the other
-    components are proved to exist. It is not the minimal resolution, and no complex of
-    type E has been checked from data. Not in
+    components are proved to exist. A complex of this kind given as data, with named
+    states in the place of the chosen ones, is accepted by a Boolean check without
+    witnesses of exactness and is then a projective resolution of the cup module
+    (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
+    for sl₄ with ω₂ a complex of 96 summands and 451 components,
+    `KLRW/Certificate/Sl4Omega2Cone.lean`, by `native_decide`). It is not the minimal
+    resolution, and no resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1261,6 +1266,60 @@ alignment:
         `KLRW/FreeStrand/Cases.lean`, over every commutative ring. The other components of
         the differential are proved to exist and are not computed; the representatives of
         the far classes are chosen by `Quotient.out`; the complex is not the minimal one.
+    - source: "Blueprint, Proposition (Change of objects)"
+      lean: "KLRW.isResolutionOn_withObjects_iff"
+      module: "KLRW.Exactness.ChangeOfObjects"
+      status: "proved"
+      note: >-
+        Replacing the object of every summand of a complex by an isomorphic one
+        (`KLRW.withObjects`) gives an isomorphic complex of left modules; triangularity,
+        resolutions on intervals of ranks and exactness transfer
+        (`KLRW.exists_leftD_eq_of_withObjects`). Uses no relation of the KLRW algebra.
+    - source: "Blueprint, Theorem (Far classes of states whose blocks are minuscule words)"
+      lean: "KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq"
+      module: "KLRW.Standard.BlockFarClass"
+      status: "proved"
+      note: >-
+        Two states whose blocks are minuscule words are in one far class if and only if
+        their blocks have the same numbers of strands of each label
+        (`KLRW.KLRWObject.blockCount`); with two red strands the last block suffices.
+    - source: "Blueprint, Proposition (A test for named representatives)"
+      lean: "KLRW.exists_isFarReachable_of_checkNamedStates"
+      module: "KLRW.Standard.NamedStates"
+      status: "proved"
+      note: >-
+        Two red strands: a Boolean test on a list of states (`KLRW.checkNamedStates`) after
+        which every state whose blocks are minuscule words is in the far class of exactly
+        one entry (`KLRW.pairwise_not_isFarReachable_of_checkNamedStates`).
+    - source: "Blueprint, Theorem (Cones over named states)"
+      lean: "KLRW.IsNamedCone.projectiveResolution"
+      module: "KLRW.FreeStrand.NamedCone"
+      status: "proved"
+      note: >-
+        The theorem on cones of resolutions of the standard modules for named
+        representatives of the far classes (`KLRW.IsNamedCone`), by a change of objects to
+        the chosen representatives (`KLRW.IsNamedCone.isStandardCone`): a projective
+        resolution of the cup module of the named state that ends with a red strand.
+    - source: "Blueprint, Proposition (The leading maps between the cubes as raw elements)"
+      lean: "KLRW.Certificate.leftComponent_eq_moveElt_of_checkMoveElt"
+      module: "KLRW.Certificate.MoveElt"
+      status: "proved"
+      note: >-
+        The element of the differential between two standard modules as a raw element
+        (`KLRW.Certificate.moveRawElt`, correct by `KLRW.Certificate.interp_moveRawElt`), and
+        the test that an entry of a certificate is its reflection. The search for the word of
+        far crossings is not proved complete: if it finds none, the test fails.
+    - source: "Blueprint, Theorem (The cone of cubes from a certificate)"
+      lean: "KLRW.Certificate.coneCertificateResolution"
+      module: "KLRW.Certificate.ConeSoundness"
+      status: "proved"
+      note: >-
+        A certificate with the cubes of named states and all components between them is
+        accepted by `KLRW.Certificate.checkCone` (with the check that the differential
+        squares to zero) and then gives a `ProjectiveResolution` of the cup module whose
+        complex is the complex of the certificate; no witness of exactness. For sl₄ with ω₂:
+        `KLRW.Certificate.Sl4Omega2Cone.resolution` (six cubes, 96 summands, 451 components;
+        checks by `native_decide`), data written by `scripts/klrw_cone.py`.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
