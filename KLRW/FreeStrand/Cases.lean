@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.FreeStrand.CubeExistence
 public import KLRW.FreeStrand.ProjectiveDimension
 public import KLRW.Standard.Cases
 
@@ -17,8 +18,15 @@ resolution, over every commutative ring and for all parameters that are units. N
 compiled evaluation, and nothing is read from a data file: the only computations are the weight and
 the number of strands of the structure, which the kernel evaluates.
 
-The statements give a bound for the length of a projective resolution. They do not give a
-resolution, and the bound is not sharp.
+The statements on the cup modules give a bound for the length of a projective resolution. They do
+not give a resolution, and the bound is not sharp.
+
+For the standard module of the cup state, the file also states the explicit resolution of
+`KLRW.exists_projectiveResolution_standardModule`: its summands are the entries of the cube of the
+cup state (`KLRW.KLRWObject.cubeStates`), `2 ^ 16` of them for `E₆` and `2 ^ 27` for `E₇`, and
+`Nat.choose 16 i`, respectively `Nat.choose 27 i`, in the degree `i`. The summands and the leading
+components of the differential are explicit. The other components exist, by a lifting argument,
+and are not computed.
 
 ## Main statements
 
@@ -26,6 +34,9 @@ resolution, and the bound is not sharp.
   cup module of `E₆` with `ω₁` has projective dimension less than `36`.
 * `KLRW.Certificate.E7Omega7.hasProjectiveDimensionLT_span_mk_idemMorph_cupObject`: the cup module
   of `E₇` with `ω₇` has projective dimension less than `58`.
+* `KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_standardModule_cupObject`,
+  `KLRW.Certificate.E7Omega7.exists_projectiveResolution_standardModule_cupObject`: the cube of the
+  cup state is a projective resolution of its standard module.
 -/
 
 public section
@@ -55,6 +66,35 @@ theorem hasProjectiveDimensionLT_span_mk_idemMorph_cupObject {θ : KLRWParams S 
   exact hasProjectiveDimensionLT_of_ge _ (2 * structureE6.numStrands) _
     (by rw [numStrands_structureE6])
 
+/-- The cup state of `E₆` with `ω₁` has `16` crossings with a black right strand: one for
+each black strand. -/
+theorem card_blackCrossings_cupObject : cupObject.blackCrossings.card = 16 := by
+  decide +kernel
+
+/-- **The cube of the cup state of `E₆` with `ω₁`** is a projective resolution of its standard
+module, over every commutative ring and for all parameters that are units: the complex with the
+summands `A e_Z` in the degree `i`, for the entries `(Z, i)` of the cube of the cup state, has a
+triangular differential with the leading maps of the cube that makes it a projective resolution.
+It has `2 ^ 16` summands (`card_deg_blankComplex_cubeStates_cupObject`). -/
+theorem exists_projectiveResolution_standardModule_cupObject {θ : KLRWParams S (dynkinE 6)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential
+        (blankComplex θ (cupObject.cubeStates cupObject.blackCrossings)) c)
+      (R : ProjectiveResolution
+        (ModuleCat.of (KLRWAlg θ structureE6) (standardModule θ cupObject))),
+      IsTriangular (withLeftComponents _ c hc) Fin.val ∧
+      HasCubeMaps (withLeftComponents _ c hc) Fin.val 0 cupObject cupObject.blackCrossings ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  exists_projectiveResolution_standardModule hr ht hu isMinuscule_cupObject.isBlockMinuscule
+
+/-- The resolution of `exists_projectiveResolution_standardModule_cupObject` has
+`Nat.choose 16 i` summands of degree `i`. -/
+theorem card_deg_blankComplex_cubeStates_cupObject (θ : KLRWParams S (dynkinE 6)) (i : ℕ) :
+    (Finset.univ.filter fun a =>
+      (blankComplex θ (cupObject.cubeStates cupObject.blackCrossings)).deg a = i).card =
+        Nat.choose 16 i := by
+  rw [card_deg_blankComplex_cubeStates, card_blackCrossings_cupObject]
+
 end E6Omega1Presentation
 
 namespace E7Omega7
@@ -75,6 +115,35 @@ theorem hasProjectiveDimensionLT_span_mk_idemMorph_cupObject {θ : KLRWParams S 
     hr ht hu weight_structureE7
   exact hasProjectiveDimensionLT_of_ge _ (2 * structureE7.numStrands) _
     (by rw [numStrands_structureE7])
+
+/-- The cup state of `E₇` with `ω₇` has `27` crossings with a black right strand: one for
+each black strand. -/
+theorem card_blackCrossings_cupObject : cupObject.blackCrossings.card = 27 := by
+  decide +kernel
+
+/-- **The cube of the cup state of `E₇` with `ω₇`** is a projective resolution of its standard
+module, over every commutative ring and for all parameters that are units: the complex with the
+summands `A e_Z` in the degree `i`, for the entries `(Z, i)` of the cube of the cup state, has a
+triangular differential with the leading maps of the cube that makes it a projective resolution.
+It has `2 ^ 27` summands (`card_deg_blankComplex_cubeStates_cupObject`). -/
+theorem exists_projectiveResolution_standardModule_cupObject {θ : KLRWParams S (dynkinE 7)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential
+        (blankComplex θ (cupObject.cubeStates cupObject.blackCrossings)) c)
+      (R : ProjectiveResolution
+        (ModuleCat.of (KLRWAlg θ structureE7) (standardModule θ cupObject))),
+      IsTriangular (withLeftComponents _ c hc) Fin.val ∧
+      HasCubeMaps (withLeftComponents _ c hc) Fin.val 0 cupObject cupObject.blackCrossings ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  exists_projectiveResolution_standardModule hr ht hu isMinuscule_cupObject.isBlockMinuscule
+
+/-- The resolution of `exists_projectiveResolution_standardModule_cupObject` has
+`Nat.choose 27 i` summands of degree `i`. -/
+theorem card_deg_blankComplex_cubeStates_cupObject (θ : KLRWParams S (dynkinE 7)) (i : ℕ) :
+    (Finset.univ.filter fun a =>
+      (blankComplex θ (cupObject.cubeStates cupObject.blackCrossings)).deg a = i).card =
+        Nat.choose 27 i := by
+  rw [card_deg_blankComplex_cubeStates, card_blackCrossings_cupObject]
 
 end E7Omega7
 
