@@ -2097,6 +2097,225 @@ I did not compare the result with the length of the minimal resolution). Whether
 `A e_X / A f A e_X` is the team's `L_λ` is the open identification of §8 (it waits for
 `L_lambda` in master).
 
+## 11. Explicit resolutions as iterated cones (2026-12-24)
+
+You asked to pursue the certificate for `E₆` at the scale of a cluster, to push the result of
+§10.13 beyond an existence statement, whether there is a presentation that does not list
+`2^16` terms for each standard module, and whether the cube is the cube of resolutions of
+geometry (the stable envelopes of Aganagic, LePage and Rapčák, with their corrections of higher
+order). This section answers these. Its status line is §11.7.
+
+### 11.1 Outcome
+
+* The exact sequences of §10.13 give more than a bound: unfolded, they say that a standard
+  module has a projective resolution whose terms are **known in closed form** (§11.2), and
+  that a complex with these terms is a resolution as soon as its differential squares to zero,
+  is triangular for one explicit order, and has `2^n - 1` prescribed components, each a single
+  diagram (§11.3). **No contracting homotopy and no other witness of exactness is needed.**
+  The same holds for the cup modules, with the cubes of the 27 (for `E₆`) standard modules
+  glued along the complex of standard modules of §10.12 (§11.4).
+* **Yes, it is the cube of geometry.** The terms of the cube are, after a reflection of the
+  diagrams, exactly the summands of the stable envelope of the reference construction
+  (`stable_envelope` of `klrw_project`, ported in `scripts/klrw_brane.py`), and the prescribed
+  components are components of its leading differential `δ₀`. In all cases I could run (§11.5)
+  the corrected differential of the reference construction has the shape that the Lean
+  theorem asks for. So the output of the reference construction *before cancellation* is, in
+  these cases, a certificate of the new kind as it stands.
+* The differential is **not** the leading differential with signs: corrections occur as soon
+  as a label is repeated on one side of a red strand, they are components that are not edges
+  of the cube, and their number grows quickly (§11.5). There is no closed formula for them.
+  What Lean proves in general is that they exist; what a certificate supplies is their values.
+* For `E₆ ω₁` this changes what has to be checked, not the size of the object: the complex has
+  `27 · 2^16 = 1 769 472` summands, and I estimate `10^8` components. Nothing of `E₆` beyond
+  the statements of §11.7 has been computed.
+
+### 11.2 The cube of a standard module
+
+Let `Y` be a state whose blocks are minuscule words: each block is a red strand followed by
+black strands `b₁ … b_m`. For a subset `S` of the black strands let `Y_S` be the state in which
+the strands of `S` have moved to the left of their red strand, **in reversed order**, and the
+others stay: the block becomes `rev(S) · red · (b₁ … b_m without S)`. The resolution of the
+standard module of `Y` has the term `A e_{Y_S}` in degree `|S|`, for every `S`: `2^n` terms for
+`n` black strands, `binom(n, i)` in degree `i`. For `E₆ ω₁`, `n = 16`.
+
+This is the short exact sequence of §10.13 used `n` times. The sequence binds one strand: for
+the last strand `b` of the last block that is not yet split,
+
+`0 → A e_{Y'} / J' → A e_Y / J_free → A e_Y / J → 0`,
+
+where in `J_free` the strand `b` is free, `Y'` is `Y` with `b` moved to the left of its red
+strand, and the first map is right multiplication by the diagram `m` that moves `b` back
+(`pullLeftMorph`). A resolution of the right module is the cone of a lift of `m` to resolutions
+of the other two. So the resolution is an iterated cone, the strands are bound in the order
+"last block first, in a block the last strand first", and the vertices of the cube come in the
+order of the binary numbers whose most significant digit belongs to the strand bound first.
+
+In Lean the list is a function, `KLRWObject.cubeStates Y B` (`KLRW/FreeStrand/Cube.lean`): the
+states with their degrees, in this order, computed by the recursion; its length is `2^|B|` and
+`binom(|B|, i)` entries have degree `i` (`length_cubeStates`, `countP_cubeStates`). So the
+`2^16` terms are never part of a certificate, and never written down in a proof: they are the
+value of a function, and the induction treats a cube as two cubes of half the size.
+
+### 11.3 What Lean checks: the cone lemma
+
+Let a complex of summands `A e_X` be given (an `IdempotentSumComplex`) with a rank function on
+its summands. Call it *triangular* if every nonzero component lowers the rank. An interval of
+ranks is then a subquotient complex. `IsResolutionOn T rank lo hi k N` says: the summands with
+rank in `[lo, hi)` have degree at least `k`, the subquotient is exact above degree `k`, and its
+boundaries of degree `k` are the tuples in `N`.
+
+**Cone lemma.** If `[lo, mid)` is a resolution with lowest degree `k`, `[mid, hi)` is a
+resolution with lowest degree `k + 1`, and the components from the lowest degree of the upper
+interval to the lowest degree of the lower one are injective on homology, then `[lo, hi)` is a
+resolution, and its boundaries of degree `k` are those of `[lo, mid)` plus the image of these
+components.
+
+The hypothesis about injectivity is a statement about modules, not about the complex: for the
+cube it is the injectivity of the short exact sequence
+(`mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem`), which is proved once for all states. So for a complex with the summands of `cubeStates`
+(`IsCubeShape`) Lean needs:
+
+1. `d ∘ d = 0`: it is part of the structure, a certificate proves it by computation;
+2. triangular for the order of the cube;
+3. the lowest component of each of the `2^n - 1` cones is the diagram `m` of its sequence
+   (`HasCubeMaps`): from the vertex whose least significant digit `1` is at the strand `b`, to
+   the same vertex with that digit `0`.
+
+Every other component is free. They are the lifts, and the corrections of the lifts.
+
+**Existence.** The same lemma, with the lift constructed by exactness (degree by degree, by
+choice), shows that such a differential exists on the summands of `cubeStates`, for every state
+whose blocks are minuscule words and all unit parameters. This is the explicit form of the
+resolution that can be proved without computing: terms and leading components are explicit, the
+rest exists.
+
+### 11.4 The cup modules
+
+For two red strands and weight zero the complex of standard modules
+`… → Δ^(2) → Δ^(1) → Δ^(0) → L → 0` is exact (§10.12). Its degree is the number of black
+strands to the right of the last red strand, and the component from the class of `Y` to the
+class of `Y₂` is right multiplication by `moveElt θ Y Y₂`. The resolution of the cup modules is
+the iterated cone of the cubes along this complex, from the top: the cubes of the classes of
+degree `≥ n` form a resolution `G_n` of `Δ^(n)` modulo the image of `Δ^(n+1)`, and `G_n` is the
+cone of a map from `G_(n+1)` to the sum of the cubes of degree `n`, whose lowest components are
+the `moveElt`. The injectivity that the cone lemma needs is the exactness of the complex of
+standard modules. So the summand of the vertex `S` of the cube of the class of `Y` sits in
+degree `degree(Y) + |S|`, the lowest components between cubes are the `moveElt`, components
+between cubes of the same degree are zero, and everything else is free. The length is at most
+twice the number of black strands (`32` for `E₆ ω₁`, `54` for `E₇ ω₇`).
+
+For `E₆ ω₁`: 27 classes, `27 · 2^16 = 1 769 472` summands.
+
+### 11.5 The comparison with the reference construction
+
+`scripts/study/cube_envelope.py` builds the stable envelopes and the cones of
+`scripts/klrw_brane.py` (the port of `standard_ebranes` of `klrw_project`) and tests them
+against §11.3 and §11.4.
+
+*The terms.* The stable envelope of a weight with the sequences `left`, `right` has the vertex
+`rev(left|₀) · L · left|₁ · right|₀ · R · rev(right|₁)` for `ind ∈ {0,1}^n`, in degree `|ind|`.
+Reflect the diagrams (the first strand becomes the last, the two red strands change places):
+this is `Y_S` of §11.2 for the state `R · rev(right) · L · left` and `S = {ind = 1}`. So the
+cube of the standard module of the class with `|left|` strands to the right of the last red
+strand is the mirror image of the stable envelope of that weight, vertex by vertex, and the
+shift by `|left|` in the iterated cone of the reference construction is the degree in the
+complex of standard modules. (The reflection is an isomorphism onto the algebra with the red
+labels exchanged and the signs of the crossings of equal labels changed. The Lean case `E₆ ω₁`
+corresponds to the reference case `E₆ ω₆`. I have not written the conversion of the data; see
+§11.7.)
+
+*The differential.* For each case, all stable envelopes with their corrections, and all cones:
+
+| case | black strands | envelopes | edges of a cube | components that are not edges, per envelope | correction rounds | components of a connecting map |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 2 | 3 | 4 | 0 | 0 | 5, 7 |
+| `sl₄ ω₂` | 4 | 6 | 32 | 0 (4 envelopes), 4 (2) | 0–2 | 33–75 |
+| `sl₅ ω₂` | 6 | 10 | 192 | 0 (4), 16 (4), 36 (2) | 0–6 | 178–624 |
+| `D₄ ω₁` | 6 | 8 | 192 | 0 (4), 16 (2), 32 (2) | 0–3 | 211–503 |
+| `sl₆ ω₃`, first envelopes only | 9 | 3 of 20 | 2304 | 928, 472, 288 | 13, 13, 6 | not computed |
+
+In every envelope and every cone of the table:
+
+* the corrected differential is triangular for the order of §11.2;
+* no edge of the cube is corrected; in particular the `2^n - 1` lowest components of the cones
+  are single diagrams with a sign, as §11.3 asks (the signs are the Koszul signs of the
+  reference construction; they can be moved into the basis, because these components form a
+  spanning tree of the cube);
+* all corrections are components between vertices that are not joined by an edge;
+* a connecting map has no component into an envelope of the same height, and its components
+  from the lowest vertex of the new envelope into the envelopes one step lower go to their
+  lowest vertices and are single diagrams with a sign, as §11.4 asks.
+
+So in these cases the reference construction, before it cancels anything, produces exactly a
+complex that the cone lemma accepts, and the Lean theorem explains why it is a resolution: it
+is the iterated cone of the sequences that bind one strand. Two cautions. The reference
+construction builds the cones over the weights from the bottom, one weight at a time, and Lean
+from the top, one degree at a time; the result has the same shape, the intermediate complexes
+do not. And nothing forces a solver to produce a triangular differential with uncorrected
+edges; it happened in every case above. A generator should impose it (the existence theorem
+says that a solution of this shape exists).
+
+*How many corrections.* An envelope whose two sides have distinct labels has none. With a label
+twice on one side there are 16 for 6 strands; `sl₆ ω₃`, where `3` occurs three times, has 928
+on 2304 edges in its first envelope, after 13 rounds. The connecting maps have about twice as
+many components as a cube has edges. For `E₆ ω₁` (labels up to four times, 16 strands) I have no
+measurement: a cube has `16 · 2^15 = 524 288` edges, so the 27 cubes have `1.4 · 10^7` edges,
+and with corrections and connecting maps of the proportions above I expect `5 · 10^7` to
+`2 · 10^8` components.
+
+### 11.6 What this means for `E₆ ω₁`, and for a smaller presentation
+
+*The certificate.* A certificate of `E₆ ω₁` is now: the differential of a complex on the
+summands of §11.4, nothing else. Lean computes the summands, checks the shape (cheap: zero
+tests and comparisons of single diagrams) and `d ∘ d = 0` (the cost). The witness-based plan of
+§5.1 needed, in addition, a contracting homotopy for each of the `4.6 · 10^11` states or
+families of states; that part, which made §5.1 "not a realistic plan", is gone. The complex is
+not minimal. For the minimal complex one adds a chain map to it and one back whose composite is
+the identity (then the minimal complex is a resolution too); this is again a check of
+equalities only. I have not formalized this last step.
+
+*Cost.* `d ∘ d = 0` on `10^8` components is `10^9` to `10^10` products of elements with 18
+strands. I have not measured the product at 18 strands in Lean's compiled checker; with a guess
+of `10^2` to `10^3` products per second this is `10^3` to `10^5` CPU-hours, which is a cluster
+job, and `10^3` times less than the cheapest variant of §5.1. This estimate is not better than
+its two guesses.
+
+*Producing it.* This is the open part. The reference construction has never been run for `E₆`
+(§3). The cone structure suggests a different generator, with local linear algebra only: the
+proof of existence is an algorithm. To add the components of a cone one solves, for one summand
+at a time and one degree at a time, a linear system `∂ F = r` in the complex below, which has a
+solution because that complex is exact; all summands of one degree are independent, so the work
+is parallel, and it is integral for parameters `±1` because the Lean theorem holds over `ℤ`. It
+needs a compiled implementation of the algebra at 18 strands. Nothing of this is written.
+
+*A smaller presentation.* What is achieved: the terms are a function, not data; and of the
+differential only the part that is not the leading differential needs to be data, if the
+leading differential is generated from its formula (minimal diagram with its sign on each edge
+of the cube; not done, the certificate format of today stores every component). What the
+experiments suggest but I have not proved: (i) an envelope with distinct labels on each side has
+no corrections at all, so its differential is a formula; (ii) corrections arise on one side of
+a red strand only, so the cube of a state with two red strands should be the product of the
+cubes of its two blocks, and a cube of a word should be determined by one chain map for each
+strand, which would replace `27 · 2^16` rows by about `2^18` for `E₆`. Using (ii) in Lean needs
+the product of diagrams side by side as an operation on complexes, which the library does not
+have. The connecting maps between the cubes are the larger part of the data in the small
+cases, and I see no formula for them. So the realistic gain is a small factor, not an order of
+magnitude; the number `10^8` stands until someone finds a formula for the connecting maps.
+
+### 11.7 Status
+
+In the build: the list of the states of the cube and the predicates of §11.3
+(`KLRW/FreeStrand/Cube.lean`, commit `03521c0`).
+
+In progress (this is being written while the proofs are made; the statements may still
+change): the cone lemma and the existence of the lift (`KLRW/Exactness/`), the theorems of
+§11.3 for the cube, the exactness of the complex of standard modules degree by degree and the
+theorems of §11.4.
+
+Not done: the reflection that turns the output of `scripts/klrw_brane.py` into a certificate
+in the conventions of Lean, and a checker for it; a case in the build; the measurement of the
+product at 18 strands; the generator of §11.6; the step from this complex to the minimal one.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
@@ -2134,5 +2353,10 @@ I did not compare the result with the length of the minimal resolution). Whether
   relations, the maps, `d² = 0` and the homology, over ℚ
   (`python3 -I standard_modules.py A3_w2 generic`: 2 s; `... A5_w3 generic support`: 4 min).
   Uses `scripts/klrw_reference_check.py` for the arithmetic. Reads no data files.
+* `cube_envelope.py` (§11.5): for a case, the stable envelopes and cones of
+  `scripts/klrw_brane.py` against the shape of an iterated cone: triangular for the order of
+  the cube, uncorrected edges, lowest components of the connecting maps
+  (`python3 scripts/study/cube_envelope.py A 4 2 "W2 V2 V1 V3 V2 V4 V3 W3"`: 40 s; with
+  `--no-cones` only the envelopes). Uses `scripts/klrw_brane.py`. Reads no data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
