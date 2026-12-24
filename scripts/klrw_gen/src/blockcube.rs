@@ -789,6 +789,15 @@ impl<'a> BlockCube<'a> {
         }
         stat.stages[way] =
             StageStat { vertices: 1, times: clock.times, columns: unknowns, largest: unknowns };
+        // a table with such a word would be wrong for the states without the idle strands
+        let first = self.first_active(j);
+        if result.values().any(|x| x.iter().any(|(w, _)| w.iter().any(|o| o.position() < first))) {
+            return Err(BlockError::NoSolution(format!(
+                "level {j} of {}, vertex {}: a component moves an idle strand",
+                digits(&self.word),
+                binary(s, self.word.len() - j - 1)
+            )));
+        }
         let back = |(t, x): (u32, Elt)| {
             let moved = |(w, c): &(Word, i64)| (w.iter().map(|o| o.moved_back(j)).collect(), *c);
             (t, Elt::from_terms(x.iter().map(moved).collect()))
@@ -796,9 +805,20 @@ impl<'a> BlockCube<'a> {
         Ok(Solved { row: Row::new(result.into_iter().map(back).collect()), stat, text })
     }
 
+    /// The first position of a state of the level `j` that does not hold an idle strand or the
+    /// red strand before the idle strands.  The `j` idle strands are at the far left of a left
+    /// block, and after the first red strand of a right block.
+    fn first_active(&self, j: usize) -> usize {
+        match self.side {
+            Side::Left => j,
+            Side::Right => j + 1,
+        }
+    }
+
     /// The basis words of the step `stage` of a leaf (`LEAF_STAGES`) at the level `j`.  Words that
-    /// move or dot one of the first `j` strands are left out: these strands are idle, and the
-    /// other words are the basis for the state without them, whose cubes are resolutions too.
+    /// move or dot one of the `j` idle strands are left out: the table of the level is used for
+    /// states without these strands, and the other words are the basis for the state without
+    /// them, whose cubes are resolutions too.
     fn leaf_words(&self, space: &HomSpace, deg: &Deg, stage: usize, j: usize) -> Vec<Word> {
         let last = stage + 1 == LEAF_STAGES;
         let mut words = if last {
@@ -806,8 +826,9 @@ impl<'a> BlockCube<'a> {
         } else {
             space.basis_with_dots(self.grad, deg, stage)
         };
+        let first = self.first_active(j);
         words.retain(|w| {
-            w.iter().all(|o| o.position() >= j)
+            w.iter().all(|o| o.position() >= first)
                 && (!last || w.iter().filter(|o| o.is_dot()).count() >= stage)
         });
         words

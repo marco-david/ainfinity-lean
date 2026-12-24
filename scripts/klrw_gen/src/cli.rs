@@ -16,7 +16,7 @@ pub const USAGE: &str = "\
 klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--all] [--dump FILE]
                 [--check] [METHOD]
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--max-level L] [--no-check] [--jobs N]
-                [--progress N]
+                [--progress N] [--time-limit SECONDS]
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
 METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
                 [--keep-leading] [--frontier | --lift-only]
@@ -285,7 +285,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
 
 /// `klrw_gen cone`: the cone of cubes of a cup state, as `scripts/klrw_cone.py --product`.
 pub fn cone(args: &[&str]) -> Result<(), String> {
-    let values = ["--out", "--max-level", "--jobs", "--progress"];
+    let values = ["--out", "--max-level", "--jobs", "--progress", "--time-limit"];
     let args = Args::parse(args, &values, &["--no-check"])?;
     let (typ, rank, k) = args.case()?;
     let [_, _, _, state] = args.positional[..] else {
@@ -294,7 +294,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
     let start = Instant::now();
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
-    let run = Run { progress: args.number("--progress", 0)?, ..Run::default() };
+    let run = args.run(start)?;
     let max_level = args.number("--max-level", usize::MAX)?;
     let case = format!("{typ}{rank}");
     args.in_pool(|| -> Result<(), String> {

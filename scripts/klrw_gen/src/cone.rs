@@ -124,6 +124,8 @@ pub struct Cone<'a> {
     pub stat: BTreeMap<String, u64>,
     /// The statistics of the block cubes.
     pub blocks: BlockStat,
+    /// The time limit, and whether to report on stderr after each degree of a cube.
+    run: Run,
 }
 
 impl<'a> Cone<'a> {
@@ -154,7 +156,7 @@ impl<'a> Cone<'a> {
         drop(tables);
         let grad = Multigrading::new(wt, &[wt.dual, wt.k]);
         let (sources, stat) = (Vec::new(), BTreeMap::new());
-        let mut cone = Cone { wt, grad, cubes: Vec::new(), sources, stat, blocks };
+        let mut cone = Cone { wt, grad, cubes: Vec::new(), sources, stat, blocks, run: *run };
         cubes.sort_by_key(|c| c.0);
         let mut cubes = cubes.into_iter().peekable();
         while let Some(level) = cubes.peek().map(|c| c.0) {
@@ -274,10 +276,26 @@ impl<'a> Cone<'a> {
         order.sort_by_key(|&a| glued.cube.h(a));
         let (mut products, mut columns) = (0, 0);
         for part in order.chunk_by(|&a, &b| glued.cube.h(a) == glued.cube.h(b)) {
+            let clock = Instant::now();
             let found: Vec<Result<Found, String>> = part
                 .par_iter()
                 .map_init(|| self.algebra(), |alg, &a| self.components(alg, &glued, a))
                 .collect();
+            if self.run.progress > 0 {
+                let done: Vec<&Found> = found.iter().flatten().collect();
+                eprintln!(
+                    "  cube {tag}, degree {} of the cube: {} summands, {} with a system, {:.2} s, \
+                     {} products, {} columns, largest system {}, {} components",
+                    glued.cube.h(part[0]),
+                    part.len(),
+                    done.iter().filter(|f| f.steps > 0).count(),
+                    clock.elapsed().as_secs_f64(),
+                    done.iter().map(|f| f.products).sum::<usize>(),
+                    done.iter().map(|f| f.columns).sum::<usize>(),
+                    done.iter().map(|f| f.columns).max().unwrap_or(0),
+                    done.iter().map(|f| f.row.count()).sum::<usize>()
+                );
+            }
             for (&a, found) in part.iter().zip(found) {
                 let found = found?;
                 products += found.products;
@@ -300,6 +318,9 @@ impl<'a> Cone<'a> {
     /// The components from the summand `a` of `glued` to the complex so far, when those of the
     /// summands of smaller degree are known: the body of the loop of `attach` in Python.
     fn components(&self, alg: &mut Algebra, glued: &Glued, a: usize) -> Result<Found, String> {
+        if self.run.deadline.is_some_and(|d| Instant::now() > d) {
+            return Err("the time limit is reached".into());
+        }
         let st = glued.cube.state(a);
         let known = &glued.rows[a];
         let mut out = Found::default();
