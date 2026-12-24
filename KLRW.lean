@@ -124,6 +124,7 @@ import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
 import KLRW.FreeStrand.Cube
+import KLRW.FreeStrand.CubeResolution
 import KLRW.FreeStrand.CyclotomicIdeal
 import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.Intertwiner
