@@ -2374,13 +2374,15 @@ corrections, in the order of the cone, with leading coefficients `1`; with `--bl
 
 Open, in the order in which I would do them:
 
-1. **The cubes of the other 26 weights of `E₆`**: generate (§11.9; a block of 14 strands needs
-   a wider form of the components than the smaller ones, see there) and check, 1 to 3
-   CPU-hours each by my estimate. This is a matter of running what exists.
+1. **The cubes of the other 26 weights of `E₆`**. For 20 of them both blocks have at most 13
+   strands: generate (§11.9) and check, 1 to 3 CPU-hours each by my estimate; this is a matter
+   of running what exists. The other 6 have a block of 14 to 16 strands, where the corrections
+   have dots and coefficients `±2` and the generator in its present form is too slow (§11.9):
+   these need a faster solver first.
 2. **Representatives** (done, §11.11). A certificate for the cup modules names its states;
    the soundness theorem holds for every system of named representatives that passes a
    completeness test, and a cone of cubes given as data is accepted as a resolution of the
-   cup module (`coneCertificateResolution`; `sl₄ ω₂` in the build).
+   cup module (`coneCertificateResolution`; `sl₄ ω₂` and `D₄ ω₁` in the build).
 3. **The connecting maps for `E₆`**: the components between the cubes. The local method (one
    small linear system for each summand) works in the cases up to 8 strands (§11.10), with a
    choice of the solution that keeps the coefficients small. I know no special form of these
@@ -2458,8 +2460,8 @@ strands that are not idle, so the table of `F` for a word serves every longer wo
 
 *The form of the corrections.* In every block cube I looked at, each component that is not an
 edge of the cube is `+1` or `-1` times **one diagram without dots**: the reduced diagram of a
-matching of the strands in which strands of one colour change places. The script uses this in
-three stages, and stops with an error if all fail:
+matching of the strands in which strands of one colour change places, up to 13 strands. The
+script tries forms of increasing width, and stops with an error if all fail:
 
 1. *swaps*: pairs of strands of one colour, one bound at the source and the other at the
    target, change places. Enough for all blocks of `E₆ ω₁` with up to 13 strands. For the
@@ -2470,16 +2472,32 @@ three stages, and stops with an error if all fail:
    first block of 14 strands (`42543165423456`, four strands of colour 4): three strands of
    one colour change places cyclically, one bound at the source only, one bound at both ends,
    one unbound at both ends;
-3. all basis elements of the right degree to the vertices near the defect: slow (5 minutes for
-   one vertex at 14 strands, 14 006 unknowns), used to find the forms above.
+3. *basis elements without dots* of the right degree, to the vertices near the defect;
+4. *basis elements with exactly one dot*, added to those of the stages before;
+5. all basis elements of the right degree: at 14 strands more than 73 000 unknowns for one
+   vertex, which the integer solver of the scripts (a full echelon form in Python) does not
+   finish.
 
-So the corrections do have a local description, but I have it only as an observation with two
-revisions so far, not as a formula with a proof; a larger case may need a wider form again.
-Nothing depends on it: Lean checks the result.
+The stages 1 to 4 are tried for each of four sets of target vertices of increasing size,
+then stage 5.
+
+**At 14 strands the simple form fails.** In the block `42543165423456` the first 8250 or so
+of the 16 384 vertices are solved by swaps (137 s). The next vertex (`1100000100000`, the new
+strand not bound) has no solution by swaps, by matchings or by diagrams without dots, on
+any of the four sets of targets. With one dot it has one, on the smallest set of targets: 17
+components, with the coefficients `±1` and `±2`, one of them a diagram with a dot. This one
+vertex took 11 minutes; the run then reached its limit of 25 minutes before the next 250
+vertices were done, so I do not know how many vertices of this kind the block has. So the
+corrections have a local description up to 13 strands, as an observation and not as a formula
+with a proof, and at 14 strands dots and coefficients other than `±1` enter. Nothing depends
+on the form: Lean checks the result. But the generator in its present form (Python, one dense
+integer system for each vertex) is too slow for the blocks of 14 to 16 strands; these need a
+sparse solver in a compiled language, or the full construction of the reference code at that
+size, and I have not started either.
 
 *Results for `E₆ ω₁`* (one core; the time is for the new vertices of a block, since the tables
 are shared; 300 random rows of `d ∘ d` were tested for each block and are zero; no vertex
-needed stage 2 or 3):
+of a block with up to 13 strands needed a stage after the first):
 
 | strands | blocks | vertices | components | of which not edges | time for one block |
 | --- | --- | --- | --- | --- | --- |
@@ -2492,7 +2510,7 @@ needed stage 2 or 3):
 | 11 | 4 | 2048 | 15 664 or 16 048 | 4400 or 4784 | 6 to 10 s |
 | 12 | 4 | 4096 | 35 488 or 38 288 | 10 912 or 13 712 | 19 to 41 s |
 | 13 | 2 | 8192 | 86 376 | 33 128 | 80 to 126 s |
-| 14 | 2 | 16 384 | not finished | | (one vertex needed stage 3, which gave the form of stage 2; the run with stage 2 was not finished when this was written) |
+| 14 | 2 | 16 384 | not finished | | (more than 8250 vertices of one block in 137 s, all by swaps; then a vertex that needs a dot, 11 minutes; see above) |
 
 The blocks of 15 and 16 strands (one for each side and length; the cup state itself has a
 block of 16) are not computed. With blocks of up to 13 strands, the cubes of 21 of the 27
