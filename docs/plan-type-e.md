@@ -2131,7 +2131,7 @@ order). This section answers these. Its status line is §11.7.
   **one of the 27 cubes is a Lean term with all its components** (§11.9), the resolution of the
   standard module of a weight in the middle, with 65 536 summands and 598 016 components,
   accepted by compiled checks in 1.2 CPU-hours. The connecting maps between the cubes are not
-  computed.
+  computed for `E₆`; in small cases they can be built one summand at a time (§11.10).
 * **A smaller presentation exists for the cubes** (§11.8): the cube of a state with two blocks
   is the product of the cubes of its blocks, so `2^a + 2^b` vertices carry the data of
   `2^(a+b)`. Lean forms the product from the two small certificates and checks the result
@@ -2376,10 +2376,11 @@ Open, in the order in which I would do them:
    states of one class give the transport; it is not written. After it: a case for the cup
    modules in the build from a cone certificate (`sl₃ ω₁` or `sl₄ ω₂`), the reflected complex
    of `scripts/klrw_brane.py` before cancellation.
-3. **The connecting maps for `E₆`**: the components between the cubes. The same local method
-   applies in principle (one linear system for each summand, in the complex below, which is
-   exact), but the targets are the summands of other cubes and I know no special form of the
-   components. Not written; the open problem of this route.
+3. **The connecting maps for `E₆`**: the components between the cubes. The local method (one
+   small linear system for each summand) works in the cases up to 8 strands (§11.10), with a
+   choice of the solution that keeps the coefficients small. I know no special form of these
+   components, so the generator has to solve; at 18 strands it is not written, and by a rough
+   extrapolation both it and the Lean check are of the order of 10^3 CPU-hours.
 4. **The minimal complex**: a chain map to the cone complex and one back with composite the
    identity; the minimal complex is then a resolution. Not started.
 5. **The product as a theorem**: that the product of two cubes is a complex follows from the
@@ -2530,6 +2531,56 @@ CPU-hours each, more for the cubes with a long block, which have 11 to 12 compon
 summand in place of 9) and the connecting maps between the cubes are needed, and the soundness
 theorem for named representatives (§11.7, items 1 to 3). And it is not minimal.
 
+### 11.10 The maps between the cubes, one summand at a time (tested up to 8 strands)
+
+The cone of cubes needs, besides the cubes, the components from each cube to the cubes below
+it. The reference construction finds them for one cube at a time as the generator of an `Ext`
+group, by one linear system over all pairs of summands; that is what limits it (a minute for
+`sl₅ ω₂`, out of reach at 18 strands). `scripts/study/local_cone.py` builds them locally
+instead, in the convention of the reference construction (the mirror image of Lean's). The
+cone of a map `f` from a cube to the complex built so far is a complex when, for every summand
+`a` of the cube,
+
+    f(a) ; d = Σ d(a, a') ; f(a')        (over the components a → a' of the cube).
+
+With `f` known on the summands below `a`, this is one linear system for `f(a)`, and its right
+side is a cycle of a complex that is exact in positive degrees, so it has a solution. The
+unknowns are the basis elements from `a` to those summands that have a component into the
+support of the right side. Results (every cone was checked to square to zero; the seed, `f` on
+the one summand of the lowest degree of each cube, was taken from the global solution):
+
+| case | summands | components between cubes: local | global | time: local | global | coefficients, local |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 12 | 12 | 12 | 0 s | 0 s | all 1 |
+| `sl₄ ω₂` | 96 | 252 | 259 | 0 s | 0.2 s | all 1 |
+| `sl₅ ω₂` | 640 | 4145 | 4164 | 2.5 s | 58 s | 1 (5202 times), 2 (96 times) |
+| `D₄ ω₁` | 512 | 3057 | 3280 | 1.6 s | 36 s | 1 (3557), 2 (92), 3 (5) |
+
+(The "global" numbers are for the maps into the complex built locally, so that the two columns
+answer the same question.) What I learned:
+
+* **The systems are local.** In all cases but 28 of about 1100 the first set of unknowns was
+  enough, and the largest system had 203 unknowns.
+* **The choice of the solution matters.** The solution is not unique (it can be changed by a
+  homotopy), and later summands inherit the choice. With the solution as the solver returns
+  it, `sl₅ ω₂` gets coefficients up to 14 and a fifth more components. The table is for a
+  solution made small with the kernel of the system; then the local maps are as small as the
+  global ones.
+* **No special form.** Unlike the components inside a cube (§11.9), these have dots and sums
+  of several diagrams, and they reach cubes two and more steps below (in `D₄ ω₁`, for the
+  global solution: 1360 components one step below, 868 two, 499 three, 67 four, 15 five).
+  These are the higher corrections of the iterated cone.
+
+Not done, and what a generator for `E₆` needs: the seed from the explicit leading maps in place
+of the global solution; the unknowns of a pair of summands without a pass over all matchings
+of the strands (6912 for `E₆`), or tables shared between summands as for the block cubes, if
+the components allow it; compiled code. A rough extrapolation, not a measurement: the density
+grows with the case (2.6, 6.0, 6.5 components between cubes for each summand in the three
+larger cases), so for `E₆` I expect of the order of `10^8` components, a generation of the
+order of `10^3` CPU-hours in Python, and a Lean check of the same order, since a row of
+`d ∘ d = 0` costs in proportion to the square of the number of components of a summand (45 to
+90 ms with 9 components, in the cube of §11.9).
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
@@ -2576,5 +2627,11 @@ theorem for named representatives (§11.7, items 1 to 3). And it is not minimal.
   check of `d ∘ d = 0` on all rows or a sample, and the comparison with the envelope corrected
   as a whole. `python3 scripts/study/cube_product.py A 3 2 "W2 V2 V1 V3 V2 W2"`; `sl₆ ω₃` with
   `--no-direct` takes 3 minutes, `E 6 1 --weights 13 --sample 400 --no-direct` one minute.
+* `local_cone.py` (§11.10): the maps between the stable envelopes of the cup brane built one
+  summand at a time, compared with the global solution of `scripts/klrw_brane.py`; every cone
+  is checked to square to zero (`python3 scripts/study/local_cone.py A 4 2 "W2 V2 V1 V3 V2
+  V4 V3 W3"`: one minute, nearly all of it the global solution; a last argument `plain`
+  leaves the solutions as the solver returns them). Uses `scripts/klrw_brane.py`. Reads no
+  data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
