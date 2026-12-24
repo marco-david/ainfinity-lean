@@ -5,8 +5,10 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.FreeStrand.BindStrandExact
 public import KLRW.FreeStrand.CubeExistence
 public import KLRW.FreeStrand.StandardCone
+public import KLRW.Minuscule.FarUnique
 
 /-! # The explicit projective resolution of the cup modules
 
@@ -30,6 +32,8 @@ other components exist, by lifting arguments, and are not computed.
   list, as a number and as a summand.
 * `KLRW.IsStandardCone.projectiveResolutionOfUnique`: the resolution of one cup module, if there is
   only one class of degree zero.
+* `KLRW.KLRWObject.IsFarReachable.cupModuleEquiv`: the isomorphism of the cup modules of two states
+  of a far class, right multiplication by a far morphism.
 
 ## Main statements
 
@@ -39,6 +43,10 @@ other components exist, by lifting arguments, and are not computed.
 * `KLRW.exists_isStandardCone_cupStates`, `KLRW.exists_projectiveResolution_cupModules`: such a
   differential exists on the summands of `KLRW.cupStates P`.
 * `KLRW.card_deg_blankComplex_cupStates`: the number of summands of each degree.
+* `KLRW.BlockRep.eq_of_lastBlockLength_eq_zero`: if there is a minuscule state, its class is the
+  only class of degree zero.
+* `KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule`: the same complex is a
+  projective resolution of the cup module of every minuscule state.
 -/
 
 @[expose] public section
@@ -474,5 +482,91 @@ noncomputable def IsStandardCone.projectiveResolutionOfUnique :
     (hT.projectiveResolutionOfUnique hr ht hu hw h₀).complex = leftChainComplex T := rfl
 
 end Unique
+
+/-! ## The cup module of a minuscule state -/
+
+section CupModule
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
+variable {X Y : KLRWObject P}
+
+/-- Right multiplication by `farMorph θ X Y`, as a map from the cup module of `X` to the cup module
+of `Y`, and back again is the identity. -/
+lemma idemQuotientMap_farMorph_farMorph (h : X.IsFarReachable Y)
+    (hI : ∀ x ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal,
+      x * farMorph θ X Y ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)
+    (hJ : ∀ x ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal,
+      x * farMorph θ Y X ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) (v) :
+    idemQuotientMap (farMorph_mem_klrwHom θ Y X) hJ
+      (idemQuotientMap (farMorph_mem_klrwHom θ X Y) hI v) = v := by
+  obtain ⟨v, hv⟩ := v
+  obtain ⟨x, hx, rfl⟩ := (mem_span_mk_idemMorph_iff _).1 hv
+  rw [idemQuotientMap_mk _ _ hx, idemQuotientMap_mk _ _
+    (by rw [mul_assoc, mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ X Y)])]
+  simp only [mul_assoc, farMorph_mul_farMorph_symm θ h, hx]
+
+/-- **The cup modules of a far class are isomorphic**: for two states `X` and `Y` of one far class,
+right multiplication by `farMorph θ X Y` is an isomorphism from the cup module of `X` to the cup
+module of `Y`. -/
+noncomputable def KLRWObject.IsFarReachable.cupModuleEquiv (h : X.IsFarReachable Y) :
+    Submodule.span (KLRWAlg θ P) {(Submodule.Quotient.mk (idemMorph θ X) :
+        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} ≃ₗ[KLRWAlg θ P]
+      Submodule.span (KLRWAlg θ P) {(Submodule.Quotient.mk (idemMorph θ Y) :
+        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} :=
+  have hI (z : KLRWAlg θ P) : ∀ x ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal,
+      x * z ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := fun _ hx =>
+    TwoSidedIdeal.mem_asIdeal.2 (TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mem_asIdeal.1 hx))
+  { idemQuotientMap (farMorph_mem_klrwHom θ X Y) (hI _) with
+    invFun := idemQuotientMap (farMorph_mem_klrwHom θ Y X) (hI _)
+    left_inv := idemQuotientMap_farMorph_farMorph θ h (hI _) (hI _)
+    right_inv := idemQuotientMap_farMorph_farMorph θ h.symm (hI _) (hI _) }
+
+end CupModule
+
+section Minuscule
+
+variable {V : Type u} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable {S : Type v} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ 2}
+variable {X : KLRWObject P}
+
+/-- **There is only one class of degree zero**, the class of the minuscule states: if `i` is the
+class of a minuscule state `X`, every class of degree zero is `i`. So all factors of the product of
+the cup modules other than the cup module of `X` are zero. -/
+theorem BlockRep.eq_of_lastBlockLength_eq_zero (hX : X.IsMinuscule) {i j : BlockRep P}
+    (hi : i.1.IsFarReachable X) (hj : j.1.lastBlockLength = 0) : j = i := by
+  obtain ⟨ℓ, hℓ⟩ := j.1.exists_val_add_one_eq two_pos
+  have hred : (j.1.strandSeq ℓ).color = .red := (StrandColor.eq_black_or_eq_red _).resolve_left
+    fun hb => ((lastBlockLength_pos_iff hℓ).2 hb).ne' hj
+  have hmin := j.2.2.isMinuscule_of_color_last_eq_red le_rfl hℓ hred
+  exact (BlockRep.eq_of_isFarReachable (hi.trans (hX.isFarReachable hmin))).symm
+
+variable [LinearOrder V]
+
+/-- **The explicit projective resolution of the cup module of a minuscule state.** Let `P` have two
+red strands and weight zero, let the parameters be units, and let `X` be a minuscule state. The cup
+module of `X`, the submodule of `A / A f A` generated by the class of the idempotent `e_X`, has a
+projective resolution with the summands `A e_Z` in the degree `d`, for the entries `(Z, d)` of
+`cupStates P`. Its differential is as in `KLRW.exists_projectiveResolution_cupModules`. Here `f` is
+the violated idempotent. -/
+theorem KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule (hX : X.IsMinuscule)
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    (hw : P.weight = 0) :
+    ∃ (c : _) (hc : IsLeftDifferential (blankComplex θ (cupStates P)) c)
+      (R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+        {(Submodule.Quotient.mk (idemMorph θ X) :
+          KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)}))),
+      IsStandardCone (withLeftComponents _ c hc) Fin.val cupStart
+        (fun i => cupStart i + 2 ^ i.1.blackCrossings.card) cupFirst ∧
+      (∀ i : BlockRep P,
+        HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  have ⟨_, hi, _⟩ := hX.isBlockMinuscule.existsUnique_blockRep
+  have ⟨c, hc, hC, hm⟩ := exists_isStandardCone_cupStates hr ht hu hw
+  ⟨c, hc, (hC.projectiveResolutionOfUnique hr ht hu hw fun _ =>
+    BlockRep.eq_of_lastBlockLength_eq_zero hX hi).ofIso (hi.cupModuleEquiv θ).toModuleIso,
+    hC, hm, rfl⟩
+
+end Minuscule
 
 end KLRW

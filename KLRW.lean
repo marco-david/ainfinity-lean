@@ -157,6 +157,7 @@ import KLRW.Minuscule.E6Omega1Prefix
 import KLRW.Minuscule.Exit
 import KLRW.Minuscule.FarClass
 import KLRW.Minuscule.FarClassCheck
+import KLRW.Minuscule.FarUnique
 import KLRW.Minuscule.FarWord
 import KLRW.Minuscule.Heap
 import KLRW.Minuscule.HeapCheck

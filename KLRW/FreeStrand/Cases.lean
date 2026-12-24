@@ -32,8 +32,9 @@ and are not computed.
 The file also states the explicit resolution `KLRW.exists_projectiveResolution_cupModules` for the
 two structures. It resolves the product of the cup modules of all far classes of states whose blocks
 are minuscule words, and the cup state lies in one of these classes. Only the classes with a red
-last strand have a cup module that is not zero. That the class of the cup state is the only one of
-them is not proved here.
+last strand have a cup module that is not zero, and the class of the cup state is the only one of
+them (`KLRW.BlockRep.eq_of_lastBlockLength_eq_zero`). So the same complex is a projective resolution
+of the cup module of the cup state itself.
 
 ## Main statements
 
@@ -48,6 +49,9 @@ them is not proved here.
   `KLRW.Certificate.E7Omega7.exists_projectiveResolution_cupModules_structureE7`: the cubes of all
   classes, glued along the complex of standard modules, are a projective resolution of the cup
   modules.
+* `KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_cupModule_cupObject`,
+  `KLRW.Certificate.E7Omega7.exists_projectiveResolution_cupModule_cupObject`: this complex is a
+  projective resolution of the cup module of the cup state.
 -/
 
 public section
@@ -126,6 +130,24 @@ theorem exists_projectiveResolution_cupModules_structureE6 {θ : KLRWParams S (d
       R.complex = leftChainComplex (withLeftComponents _ c hc) :=
   exists_projectiveResolution_cupModules hr ht hu weight_structureE6
 
+/-- **The explicit projective resolution of the cup module of `E₆` with `ω₁`**, over every
+commutative ring and for all parameters that are units: the complex of
+`exists_projectiveResolution_cupModules_structureE6` is a projective resolution of the module
+`A e_X / A f A e_X` of the cup state `X`. -/
+theorem exists_projectiveResolution_cupModule_cupObject {θ : KLRWParams S (dynkinE 6)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential (blankComplex θ (cupStates structureE6)) c)
+      (R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ structureE6)
+        (Submodule.span (KLRWAlg θ structureE6)
+          {(Submodule.Quotient.mk (idemMorph θ cupObject) : KLRWAlg θ structureE6 ⧸
+            (TwoSidedIdeal.span {violatedIdem θ structureE6}).asIdeal)}))),
+      IsStandardCone (withLeftComponents _ c hc) Fin.val cupStart
+        (fun i => cupStart i + 2 ^ i.1.blackCrossings.card) cupFirst ∧
+      (∀ i : BlockRep structureE6,
+        HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  isMinuscule_cupObject.exists_projectiveResolution_cupModule hr ht hu weight_structureE6
+
 end E6Omega1Presentation
 
 namespace E7Omega7
@@ -195,6 +217,24 @@ theorem exists_projectiveResolution_cupModules_structureE7 {θ : KLRWParams S (d
         HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
       R.complex = leftChainComplex (withLeftComponents _ c hc) :=
   exists_projectiveResolution_cupModules hr ht hu weight_structureE7
+
+/-- **The explicit projective resolution of the cup module of `E₇` with `ω₇`**, over every
+commutative ring and for all parameters that are units: the complex of
+`exists_projectiveResolution_cupModules_structureE7` is a projective resolution of the module
+`A e_X / A f A e_X` of the cup state `X`. -/
+theorem exists_projectiveResolution_cupModule_cupObject {θ : KLRWParams S (dynkinE 7)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    ∃ (c : _) (hc : IsLeftDifferential (blankComplex θ (cupStates structureE7)) c)
+      (R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ structureE7)
+        (Submodule.span (KLRWAlg θ structureE7)
+          {(Submodule.Quotient.mk (idemMorph θ cupObject) : KLRWAlg θ structureE7 ⧸
+            (TwoSidedIdeal.span {violatedIdem θ structureE7}).asIdeal)}))),
+      IsStandardCone (withLeftComponents _ c hc) Fin.val cupStart
+        (fun i => cupStart i + 2 ^ i.1.blackCrossings.card) cupFirst ∧
+      (∀ i : BlockRep structureE7,
+        HasCubeMaps (withLeftComponents _ c hc) Fin.val (cupStart i) i.1 i.1.blackCrossings) ∧
+      R.complex = leftChainComplex (withLeftComponents _ c hc) :=
+  isMinuscule_cupObject.exists_projectiveResolution_cupModule hr ht hu weight_structureE7
 
 end E7Omega7
 

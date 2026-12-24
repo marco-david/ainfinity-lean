@@ -20,8 +20,9 @@ the weight of the structure, which the kernel evaluates.
 
 The modules of the complex are standard modules, not projective modules. The complex resolves the
 sum of the cup modules `A e_X / A f A e_X` over the far classes of the minuscule states `X`; the cup
-state of type `E` is one of them (`existsUnique_blockRep_cupObject`). That there is no other far
-class of minuscule states is not proved.
+state of type `E` is one of them (`existsUnique_blockRep_cupObject`). There is no other far class
+of minuscule states: this is `KLRW.KLRWObject.IsMinuscule.isFarReachable` in
+`KLRW/Minuscule/FarUnique.lean`.
 
 ## Main statements
 
