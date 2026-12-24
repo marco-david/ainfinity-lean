@@ -54,6 +54,7 @@ import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.Minimal
+import KLRW.Certificate.MoveElt
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Parallel
 import KLRW.Certificate.PresentationCommand
@@ -138,6 +139,7 @@ import KLRW.FreeStrand.CyclotomicIdeal
 import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.Intertwiner
 import KLRW.FreeStrand.IntertwinerPush
+import KLRW.FreeStrand.NamedCone
 import KLRW.FreeStrand.ProjectiveDimension
 import KLRW.FreeStrand.StandardCone
 import KLRW.FreeStrand.StandardIdeal
@@ -217,6 +219,7 @@ import KLRW.Standard.MoveSquare
 import KLRW.Standard.MoveStrand
 import KLRW.Standard.MoveStrandIdeal
 import KLRW.Standard.MoveTerm
+import KLRW.Standard.NamedStates
 import KLRW.Standard.ProjectiveDimension
 import KLRW.Standard.RedLabels
 import KLRW.Standard.ShuffleLast
