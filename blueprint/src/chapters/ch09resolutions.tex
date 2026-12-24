@@ -2808,11 +2808,300 @@ morphisms between $X$ and the chosen state are inverse to each other, and $A f A
 two-sided ideal. The cup states of type $E$ have $18$ and $29$ strands.
 \end{proof}
 
-The theorem says that a finite projective resolution exists. It gives no differential, the
-bound is not sharp, and the resolution behind it is not the minimal one. Not formalized: that
-the minuscule states of a structure form one far class, so that $L$ is one cup module (it is
-the sum of the cup modules of these far classes); the case of more than two red strands, for
-which only the bound for the standard modules is proved.
+The theorem says that a finite projective resolution exists; it gives no differential, and the
+bound is not sharp. The next section makes a resolution explicit. Not formalized: the case of
+more than two red strands, for which only the bound for the standard modules is proved.
+
+\section{Explicit resolutions: cones of cubes}
+
+The short exact sequences of the last section are made into complexes. The result is a complex
+of modules $A e_Z$ whose summands are listed by a function of the state, with a proof that it is
+a projective resolution: of a standard module (a \emph{cube}), and of the cup module (a cone of
+cubes along the complex of standard modules). The components of the differential that the
+proofs use are explicit. The others are proved to exist, or are read from a file and checked;
+no witness of exactness is needed.
+
+\subsection{The cone lemma}
+
+\begin{definition}[Resolutions on an interval of ranks]
+\lean{KLRW.rankProj, KLRW.IsTriangular, KLRW.leftModuleOn, KLRW.leftDOn, KLRW.IsResolutionOn}
+\label{KLRW.IsResolutionOn}
+\leanok
+\uses{KLRW.leftChainComplex}
+Let $T$ be a complex of summands with the modules $P_n$ of
+Definition~\ref{KLRW.leftChainComplex}, and let $\operatorname{rank}$ be a function from its
+summands to $\mathbb{N}$. The differential is \emph{triangular} if every component that is not
+zero goes to a summand of smaller rank. Then the summands with rank in an interval $[lo, hi)$
+form a subquotient complex. It is a \emph{resolution on $[lo, hi)$ from the degree $k$ with
+boundaries $N$} if its summands have degree at least $k$, it is exact in the degrees above $k$,
+and its boundaries of degree $k$ are the tuples in the submodule $N$.
+\end{definition}
+
+\begin{theorem}[Cone lemma]
+\lean{KLRW.IsResolutionOn.cone, KLRW.IsResolutionOn.directSum,
+  KLRW.isResolutionOn_iInf_comap_rankProj, KLRW.IsResolutionOn.exists_leftD_eq,
+  KLRW.idemQuotientResolution, KLRW.idemQuotientResolution_complex}
+\label{KLRW.IsResolutionOn.cone}
+\leanok
+\uses{KLRW.IsResolutionOn, KLRW.leftProjectiveResolution}
+Let the differential be triangular and $lo \le mid \le hi$.
+\begin{enumerate}
+\item Let $[lo, mid)$ be a resolution from the degree $k$ with boundaries $N_s$ and
+  $[mid, hi)$ a resolution from the degree $k + 1$ with boundaries $N_t$. The components from
+  $[mid, hi)$ to $[lo, mid)$ are a chain map $F$. If a tuple $y$ of degree $k + 1$ on
+  $[mid, hi)$ lies in $N_t$ whenever $F y \in N_s$, then $[lo, hi)$ is a resolution from the
+  degree $k$, with boundaries $N_s$ plus the image of $F$ in degree $k$.
+\item Let finitely many disjoint intervals cover the summands of $[lo, hi)$, without
+  components between two of them, each a resolution from the degree $k$. Then $[lo, hi)$ is
+  one, and a tuple is a boundary if and only if all its projections are.
+\item If an interval contains all summands, a resolution on it from the degree $0$ whose
+  boundaries are the tuples with component in a left ideal $I$ at one summand $A e_X$ of degree
+  $0$ gives a projective resolution of $A e_X / I$ with the complex of $T$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+(1) The complex on $[lo, hi)$ is the mapping cone of $F$; this is the long exact sequence of
+the cone, written for tuples. No relation of the algebra is used. (2) The complex is a direct
+sum. (3) Evaluation at the summand is the augmentation.
+\end{proof}
+
+\begin{proposition}[The cone exists]
+\lean{KLRW.IsLeftDifferential, KLRW.withLeftComponents, KLRW.IsLowestComponentMatrix,
+  KLRW.exists_isConeLift, KLRW.exists_isLeftDifferential, KLRW.exists_isResolutionOn_cone}
+\label{KLRW.exists_isResolutionOn_cone}
+\leanok
+\uses{KLRW.IsResolutionOn.cone}
+In the situation of Theorem~\ref{KLRW.IsResolutionOn.cone} (1), let $T$ have no components from
+$[mid, hi)$ to $[lo, mid)$, and let $m$ be a matrix of components from the summands of degree
+$k + 1$ of $[mid, hi)$ to those of degree $k$ of $[lo, mid)$ that maps $N_t$ into $N_s$. Then
+there are components from $[mid, hi)$ to $[lo, mid)$, equal to $m$ in the lowest degree, with
+which the summands of $T$ are again a complex with a triangular differential. If moreover only
+the tuples of $N_t$ are mapped into $N_s$, then $[lo, hi)$ is a resolution from the degree $k$
+for it.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The usual lift of a map of modules to a chain map of resolutions, degree by degree: the
+summands are projective and $[lo, mid)$ is exact above the degree $k$. Then
+Theorem~\ref{KLRW.IsResolutionOn.cone}.
+\end{proof}
+
+\subsection{The cube of a standard module}
+
+\begin{definition}[The cube]
+\lean{KLRW.lastBlockFirst, KLRW.KLRWObject.cubeStates, KLRW.KLRWObject.length_cubeStates,
+  KLRW.KLRWObject.countP_cubeStates, KLRW.IsCubeShape, KLRW.HasCubeMaps}
+\label{KLRW.KLRWObject.cubeStates}
+\leanok
+\uses{KLRW.gluedBlock, KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
+Let $B$ be a set of glued crossings. The \emph{cube} of $(Y, B)$ is a list of $2^{|B|}$ states
+with degrees, defined by recursion on $|B|$: for $B = \emptyset$ it is $(Y, 0)$; otherwise, with
+the last block from $\rho$ to $q$ and the crossings $k_0$ left of $q$ and $k_1$ right of $\rho$
+as in Definition~\ref{KLRW.gluedBlock}, it is the cube of $(Y, B - k_0)$ followed by the cube of
+$(\bar Y, B - k_1)$ with all degrees raised by one. It has $\binom{|B|}{i}$ states of degree
+$i$. A part of a complex with a rank function \emph{has the shape} of the cube from the rank
+$lo$ and the degree $k$ if its summand of rank $lo + j$ is $A e_Z$ in degree $k + i$ for the
+entry $(Z, i)$ number $j$ of the list. It \emph{has the leading maps} of the cube if, in each
+step of the recursion, the component from the first summand of the second half to the first
+summand of the first half is the morphism $m$ of
+Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph} in which the strand moves from
+$q$ to $\rho$.
+\end{definition}
+
+\begin{theorem}[The cube is a projective resolution]
+\lean{KLRW.HasCubeMaps.isResolutionOn, KLRW.cubeResolution,
+  KLRW.cyclotomicIdeal_gluedBlock_blackCrossings, KLRW.standardModuleResolution,
+  KLRW.standardModuleResolution_complex}
+\label{KLRW.standardModuleResolution}
+\leanok
+\uses{KLRW.KLRWObject.cubeStates, KLRW.IsResolutionOn.cone,
+  KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph,
+  KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem,
+  KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}
+Let $r$, $t$, $u$ be units and let the blocks of $B$ be minuscule words of $Y$. If a complex
+has a triangular differential and a part of it has the shape and the leading maps of the cube
+of $(Y, B)$, then this part is a resolution whose boundaries of the lowest degree are the
+tuples with component in $J_B(Y)$ at the first summand. So if the blocks of $Y$ are minuscule
+words and the whole complex has the shape and the leading maps of the cube of $Y$ with all
+crossings whose right strand is black, then its complex of modules is a projective resolution
+of the standard module $A e_Y / N_Y$. Only the leading maps enter: no other component of the
+differential is named, and no homotopy is needed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By induction over the recursion of the cube, with the cone lemma. The boundaries of the two
+halves are $J_{B - k_0}(Y)$ and $J_{B - k_1}(\bar Y)$; the leading map sends the second into the
+first, their sum with $A m$ is $J_B(Y)$
+(Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}), and $x m \in J_{B - k_0}(Y)$
+implies $x \in J_{B - k_1}(\bar Y)$
+(Proposition~\ref{KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem}).
+\end{proof}
+
+\begin{theorem}[The cube exists]
+\lean{KLRW.exists_hasCubeMaps, KLRW.blankComplex, KLRW.isCubeShape_blankComplex_cubeStates,
+  KLRW.card_deg_blankComplex_cubeStates, KLRW.exists_projectiveResolution_standardModule,
+  KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_standardModule_cupObject,
+  KLRW.Certificate.E6Omega1Presentation.card_deg_blankComplex_cubeStates_cupObject,
+  KLRW.Certificate.E7Omega7.exists_projectiveResolution_standardModule_cupObject,
+  KLRW.Certificate.E7Omega7.card_deg_blankComplex_cubeStates_cupObject}
+\label{KLRW.exists_projectiveResolution_standardModule}
+\leanok
+\uses{KLRW.standardModuleResolution, KLRW.exists_isResolutionOn_cone}
+Let $r$, $t$, $u$ be units and let the blocks of $Y$ be minuscule words. On the summands $A e_Z$
+in the degrees $i$, for the entries $(Z, i)$ of the cube of $Y$, there is a differential that
+is triangular and has the leading maps of the cube; with it, the complex is a projective
+resolution of the standard module of $Y$. For the cup states of $E_6$ with $\omega_1$ and $E_7$
+with $\omega_7$ it has $\binom{16}{i}$ and $\binom{27}{i}$ summands in degree $i$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By induction over the recursion, with Proposition~\ref{KLRW.exists_isResolutionOn_cone} for the
+matrix with the one entry $m$.
+\end{proof}
+
+\begin{proposition}[Cubes from certificates]
+\lean{KLRW.Certificate.checkTriangular, KLRW.Certificate.checkCubeShape,
+  KLRW.Certificate.checkCubeMaps, KLRW.Certificate.checkCube,
+  KLRW.Certificate.isTriangular_of_checkTriangular,
+  KLRW.Certificate.isCubeShape_of_checkCubeShape, KLRW.Certificate.hasCubeMaps_of_checkCubeMaps,
+  KLRW.Certificate.cubeCertificateResolution, KLRW.Certificate.cubeCertificateResolution_complex,
+  KLRW.Certificate.Sl4Omega2Cubes.Cube0.resolution,
+  KLRW.Certificate.Sl4Omega2Cubes.Cube0.resolution_complex}
+\label{KLRW.Certificate.cubeCertificateResolution}
+\leanok
+\uses{KLRW.standardModuleResolution}
+A certificate of a complex with all its components, in the order of the cube, is checked by a
+Boolean function: the differential squares to zero, every component goes to an earlier
+summand, the summands are those of the cube, and the leading maps are the right diagrams. If
+the check succeeds, the complex of the certificate is a projective resolution of the standard
+module. For six states of $\mathfrak{sl}_4$ with $\omega_2$ the certificates are data files of
+the repository, written by the script \texttt{scripts/klrw\_cube.py}, and the check is run by
+compiled code (\texttt{native\_decide}).
+\end{proposition}
+
+\begin{proof}
+\leanok
+The three checks give the hypotheses of Theorem~\ref{KLRW.standardModuleResolution}.
+\end{proof}
+
+\subsection{The cone of cubes}
+
+\begin{proposition}[The complex of standard modules, degree by degree]
+\lean{KLRW.KLRWObject.lastBlockLength, KLRW.standardDegreePart,
+  KLRW.KLRWObject.lastBlockLength_of_moveElt_ne_zero,
+  KLRW.mk_idemMorph_eq_zero_of_lastBlockLength_pos,
+  KLRW.map_standardDifferential_standardDegreePart_add_two,
+  KLRW.map_standardDifferential_standardDegreePart_one,
+  KLRW.map_totalAugmentation_standardDegreePart_zero}
+\label{KLRW.standardDegreePart}
+\leanok
+\uses{KLRW.standardComplex_exact}
+Two red strands, weight zero, $r$, $t$, $u$ units. The \emph{degree} of a state is the number of
+black strands to the right of its last red strand. The differential of the complex of standard
+modules lowers the degree by one, the cup module of a state of positive degree is zero, and the
+complex is exact in every degree: the image of the part of degree $n + 1$ is the kernel in the
+part of degree $n$, and the augmentation maps the part of degree zero onto the cup modules with
+the image of the part of degree one as kernel.
+\end{proposition}
+
+\begin{proof}
+\leanok
+From Theorem~\ref{KLRW.standardComplex_exact}, which is stated for the sum of all degrees.
+\end{proof}
+
+\begin{theorem}[A cone of resolutions of the standard modules]
+\lean{KLRW.IsStandardDecomposition, KLRW.IsStandardCone, KLRW.cupAugmentation,
+  KLRW.IsStandardCone.isResolutionOn, KLRW.IsStandardCone.exists_leftD_eq,
+  KLRW.IsStandardCone.ker_cupAugmentation, KLRW.IsStandardCone.projectiveResolution,
+  KLRW.IsStandardCone.projectiveResolution_complex,
+  KLRW.IsStandardDecomposition.exists_isStandardCone}
+\label{KLRW.IsStandardCone.projectiveResolution}
+\leanok
+\uses{KLRW.standardDegreePart, KLRW.IsResolutionOn.cone, KLRW.exists_isResolutionOn_cone,
+  KLRW.standardDifferential}
+Two red strands, weight zero, $r$, $t$, $u$ units. Let the summands of a complex with a
+triangular differential be divided into intervals of ranks, one for every far class of states
+whose blocks are minuscule words, with the classes of smaller degree first. Suppose that the
+interval of a class is a resolution from the degree of the class, with boundaries the tuples
+with component in $N_Y$ at its first summand $A e_Y$; that there are no components between the
+intervals of two classes of the same degree; and that the components between the first
+summands are the elements of the differential of the complex of standard modules. Then the
+complex of modules is a projective resolution of the product of the cup modules of the
+classes. Conversely, if the intervals are such resolutions and there are no components between
+different intervals, then components between them exist for which all this holds.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By downward induction on $n$, for the intervals of the classes of degree at least $n$. The
+intervals of one degree are a direct sum, and the step is the cone lemma; its hypothesis is the
+exactness of the complex of standard modules in degree $n + 1$
+(Proposition~\ref{KLRW.standardDegreePart}).
+\end{proof}
+
+\begin{theorem}[Minuscule states form one far class]
+\lean{KLRW.KLRWObject.IsMinuscule.strandSeq_eq_red_iff,
+  KLRW.KLRWObject.IsMinuscule.isFarReachable}
+\label{KLRW.KLRWObject.IsMinuscule.isFarReachable}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule}
+For any number of red strands and any weight: two minuscule states of one structure have their
+red strands at the same positions, and each is reached from the other by crossings of black
+strands with far labels.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $X$, $Y$ be minuscule and agree to the right of the position $p$, where $X$ has a black
+strand with the label $i$. The weight of the strands up to $p$ is the same for both, with
+pairing $-1$ with $\alpha_i^\vee$. Let $q \le p$ be the last position up to $p$ at which $Y$ has
+the label $i$. After $q$ the pairing is $-1$ as well, and no strand of $Y$ at $q + 1, \dots, p$
+lowers it, so none raises it: their labels are far from $i$, and the strand at $q$ moves to $p$.
+\end{proof}
+
+\begin{theorem}[An explicit projective resolution of the cup module]
+\lean{KLRW.cupStates, KLRW.isStandardDecomposition_cupStates,
+  KLRW.card_deg_blankComplex_cupStates, KLRW.exists_isStandardCone_cupStates,
+  KLRW.exists_projectiveResolution_cupModules, KLRW.BlockRep.eq_of_lastBlockLength_eq_zero,
+  KLRW.KLRWObject.IsFarReachable.cupModuleEquiv,
+  KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule,
+  KLRW.Certificate.E6Omega1Presentation.exists_projectiveResolution_cupModule_cupObject,
+  KLRW.Certificate.E7Omega7.exists_projectiveResolution_cupModule_cupObject}
+\label{KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule}
+\leanok
+\uses{KLRW.IsStandardCone.projectiveResolution, KLRW.exists_projectiveResolution_standardModule,
+  KLRW.KLRWObject.IsMinuscule.isFarReachable}
+Two red strands, weight zero, $r$, $t$, $u$ units. Let the list of summands be the cubes of the
+chosen states of all far classes whose blocks are minuscule words, in the order of their
+degrees, the cube of a class shifted by its degree. It has
+$\sum_Y \binom{b_Y}{d - \deg Y}$ summands in degree $d$, where $b_Y$ is the number of
+crossings of $Y$ with a black right strand. On these summands there is a differential, with
+the leading maps of all cubes and the elements of the complex of standard modules between the
+first summands of the cubes, such that the complex is a projective resolution of the cup module
+$A e_X / A f A e_X$ of every minuscule state $X$. This holds for the cup states of $E_6$ with
+$\omega_1$ and of $E_7$ with $\omega_7$, over every commutative ring.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Theorems~\ref{KLRW.exists_projectiveResolution_standardModule}
+and~\ref{KLRW.IsStandardCone.projectiveResolution} give a resolution of the product of the cup
+modules of the classes. A state of degree zero has the red strand last, so it is in the far
+class of $X$ by Theorem~\ref{KLRW.KLRWObject.IsMinuscule.isFarReachable} (its blocks being
+minuscule words, it is minuscule when the weight is zero); the other factors of the product are
+zero, and far morphisms identify the cup modules of the states of one class.
+\end{proof}
+
+What is explicit and what is not: the summands and their degrees are computed by a function;
+the leading maps of the cubes and the components between their first summands are explicit
+diagrams; the other components are proved to exist, and for the six cubes of
+$\mathfrak{sl}_4$ they are data. The complex is not the minimal one. Its summands are
+projective modules $A e_Z$, not their indecomposable summands.
 
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 

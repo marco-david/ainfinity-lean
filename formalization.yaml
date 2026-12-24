@@ -294,8 +294,23 @@ status:
     A e_X / A f A e_X of such a state has projective dimension less than twice the number of
     strands (`KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph`;
     stated for the cup states of E₆ with ω₁ and E₇ with ω₇ in `KLRW/FreeStrand/Cases.lean`).
-    So a finite projective resolution exists; no differential is given, the bound is not
-    sharp, and it is not the minimal resolution. Not in
+    The bound is not sharp. The resolution is also explicit, as an iterated mapping cone
+    (`KLRW/Exactness/ConeResolution.lean`, `KLRW/FreeStrand/Cube.lean` and the files after
+    it): the standard module of a state with b bound strands is resolved by a cube of 2^b
+    summands A e_Z listed by a function (`KLRW.KLRWObject.cubeStates`), for every triangular
+    differential with the leading maps of the cube (`KLRW.standardModuleResolution`); such a
+    differential exists (`KLRW.exists_projectiveResolution_standardModule`), and one given
+    as data is accepted by a Boolean check without witnesses of exactness
+    (`KLRW.Certificate.cubeCertificateResolution`; six standard modules of sl₄ with ω₂ by
+    `native_decide`). For two red strands and weight zero, the cubes of all far classes
+    glued along the complex of standard modules are a projective resolution of the cup
+    module of every minuscule state
+    (`KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule`; the minuscule
+    states form one far class, `KLRW.KLRWObject.IsMinuscule.isFarReachable`), stated for the
+    cup states of E₆ with ω₁ and E₇ with ω₇. Of its differential the leading maps of the
+    cubes and the components between their first summands are explicit; the other
+    components are proved to exist. It is not the minimal resolution, and no complex of
+    type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1143,6 +1158,92 @@ alignment:
         `KLRW/FreeStrand/Cases.lean`, over every commutative ring; no data and no compiled
         evaluation. An existence statement: it gives no differential, and the resolution
         behind it is not the minimal one.
+    - source: "Blueprint, Theorem (Cone lemma)"
+      lean: "KLRW.IsResolutionOn.cone"
+      module: "KLRW.Exactness.ConeResolution"
+      status: "proved"
+      note: >-
+        For a complex of summands A e_Z with a rank function that the differential lowers:
+        the cone of a chain map between two resolutions on adjacent intervals of ranks is a
+        resolution if the map is injective on the homology of the lowest degree. With
+        direct sums (`KLRW.IsResolutionOn.directSum`,
+        `KLRW.isResolutionOn_iInf_comap_rankProj`), the bridge to Mathlib's
+        `ProjectiveResolution` (`KLRW.idemQuotientResolution`) and the existence of the
+        components of the cone by lifting (`KLRW.exists_isResolutionOn_cone`,
+        `KLRW/Exactness/ConeExtension.lean`). Uses no relation of the KLRW algebra.
+    - source: "Blueprint, Theorem (The cube is a projective resolution)"
+      lean: "KLRW.standardModuleResolution"
+      module: "KLRW.FreeStrand.CubeResolution"
+      status: "proved"
+      note: >-
+        Unit parameters, a state Y whose blocks are minuscule words: a complex with a
+        triangular differential whose summands are those of the cube of Y
+        (`KLRW.KLRWObject.cubeStates`, 2^b summands for b bound strands; `KLRW.IsCubeShape`)
+        and whose leading maps are those of the cube (`KLRW.HasCubeMaps`) is a projective
+        resolution of the standard module of Y. Only the leading maps are named; no witness
+        of exactness enters.
+    - source: "Blueprint, Theorem (The cube exists)"
+      lean: "KLRW.exists_projectiveResolution_standardModule"
+      module: "KLRW.FreeStrand.CubeExistence"
+      status: "proved"
+      note: >-
+        A differential with these properties exists on the summands of the cube. Stated for
+        the cup states of E₆ with ω₁ and E₇ with ω₇ in `KLRW/FreeStrand/Cases.lean`, with
+        choose(16, i) and choose(27, i) summands in degree i. The components other than the
+        leading maps are not computed.
+    - source: "Blueprint, Proposition (Cubes from certificates)"
+      lean: "KLRW.Certificate.cubeCertificateResolution"
+      module: "KLRW.Certificate.CubeSoundness"
+      status: "proved"
+      note: >-
+        A certificate with all components of a cube is accepted by the Boolean function
+        `KLRW.Certificate.checkCube` (with the check that the differential squares to zero)
+        and then gives a `ProjectiveResolution` of the standard module. Six standard modules
+        of sl₄ with ω₂ from data files, in `KLRW/Certificate/Sl4Omega2Cubes.lean`; their
+        checks are evaluated by compiled code (`native_decide`). The data are written by
+        `scripts/klrw_cube.py`.
+    - source: "Blueprint, Proposition (The complex of standard modules, degree by degree)"
+      lean: "KLRW.map_standardDifferential_standardDegreePart_add_two"
+      module: "KLRW.Standard.GradedExact"
+      status: "proved"
+      note: >-
+        The exactness of the complex of standard modules in each degree, the degree of a
+        state being the number of black strands to the right of its last red strand; with
+        `KLRW.map_standardDifferential_standardDegreePart_one` and
+        `KLRW.map_totalAugmentation_standardDegreePart_zero` for the degree zero.
+    - source: "Blueprint, Theorem (A cone of resolutions of the standard modules)"
+      lean: "KLRW.IsStandardCone.projectiveResolution"
+      module: "KLRW.FreeStrand.StandardCone"
+      status: "proved"
+      note: >-
+        Two red strands, weight zero, unit parameters: a complex whose summands are divided
+        into resolutions of the standard modules of all far classes, with the elements of
+        the complex of standard modules as components between their first summands, is a
+        projective resolution of the product of the cup modules of the classes. The
+        components between the resolutions exist
+        (`KLRW.IsStandardDecomposition.exists_isStandardCone`).
+    - source: "Blueprint, Theorem (Minuscule states form one far class)"
+      lean: "KLRW.KLRWObject.IsMinuscule.isFarReachable"
+      module: "KLRW.Minuscule.FarUnique"
+      status: "proved"
+      note: >-
+        Any number of red strands and any weight: two minuscule states of one structure are
+        equivalent by crossings of black strands with far labels.
+    - source: "Blueprint, Theorem (An explicit projective resolution of the cup module)"
+      lean: "KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule"
+      module: "KLRW.FreeStrand.CupResolution"
+      status: "proved"
+      note: >-
+        Two red strands, weight zero, unit parameters: on the summands `KLRW.cupStates P`
+        (the cubes of the chosen states of all far classes, a computable list given the
+        representatives; the number of summands of each degree is
+        `KLRW.card_deg_blankComplex_cupStates`) there is a differential with the leading
+        maps of all cubes and the elements of the complex of standard modules between their
+        first summands, for which the complex is a projective resolution of the cup module
+        of every minuscule state. Stated for the cup states of E₆ with ω₁ and E₇ with ω₇ in
+        `KLRW/FreeStrand/Cases.lean`, over every commutative ring. The other components of
+        the differential are proved to exist and are not computed; the representatives of
+        the far classes are chosen by `Quotient.out`; the complex is not the minimal one.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
