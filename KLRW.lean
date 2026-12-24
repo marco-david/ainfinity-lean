@@ -36,6 +36,7 @@ import KLRW.Certificate.CupSpanTrees
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.D4Omega1Cone
+import KLRW.Certificate.D4Omega1Retract
 import KLRW.Certificate.Deformation
 import KLRW.Certificate.Display
 import KLRW.Certificate.DynkinAcyclic
@@ -57,6 +58,7 @@ import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
 import KLRW.Certificate.Minimal
+import KLRW.Certificate.MinimalFarClass
 import KLRW.Certificate.MoveElt
 import KLRW.Certificate.NilHecke
 import KLRW.Certificate.Parallel
@@ -177,6 +179,7 @@ import KLRW.Minuscule.FarWord
 import KLRW.Minuscule.Heap
 import KLRW.Minuscule.HeapCheck
 import KLRW.Minuscule.HomogeneousRep
+import KLRW.Minuscule.Minimal
 import KLRW.Minuscule.Presentation
 import KLRW.Minuscule.Rank
 import KLRW.Minuscule.TypeE

@@ -11,7 +11,7 @@ public import KLRW.Certificate.Retract
 /-! # Reading the maps of a retraction of certificate complexes
 
 `klrw_retraction "maps.json" from certM to certT` reads two raw matrices `f` and `g`, written by
-untrusted code (`scripts/study/cone_retract.py`), between the summands of two certificates. The
+untrusted code (`scripts/klrw_retract.py`), between the summands of two certificates. The
 tests of `KLRW/Certificate/Retract.lean` are about the matrices that were read, so nothing is proved
 about the reader.
 
