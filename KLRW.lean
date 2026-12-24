@@ -90,6 +90,8 @@ import KLRW.Certificate.Violated
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.Polynomial
 import KLRW.Exactness.BaseChange
+import KLRW.Exactness.ConeExtension
+import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.HomLeftModule
