@@ -3,7 +3,7 @@
 //! `product=True`.
 
 use crate::algebra::Algebra;
-use crate::blockcube::{BlockStat, Run, Tables};
+use crate::blockcube::{BlockStat, Run, Tables, LEAF_STAGES};
 use crate::cube::{product_cube, ProductCube, ShortState};
 use crate::dynkin::{sequences, MinusculeWeight};
 use crate::grading::{Deg, Multigrading};
@@ -109,6 +109,11 @@ struct Found {
     /// The number of steps, 0 if there was no linear system.
     steps: usize,
     coefficients: Vec<u64>,
+    /// With the triangular lifting: the number of leaves, how many of them were solved at each
+    /// step of the candidates, and the largest number of unknowns of a leaf.
+    leaves: usize,
+    leaf_stages: [usize; LEAF_STAGES],
+    largest: usize,
 }
 
 /// The glued complex; `Cone` in Python.
@@ -283,17 +288,25 @@ impl<'a> Cone<'a> {
                 .collect();
             if self.run.progress > 0 {
                 let done: Vec<&Found> = found.iter().flatten().collect();
+                let stages = |i: usize| done.iter().map(|f| f.leaf_stages[i]).sum::<usize>();
                 eprintln!(
                     "  cube {tag}, degree {} of the cube: {} summands, {} with a system, {:.2} s, \
-                     {} products, {} columns, largest system {}, {} components",
+                     {} products, {} columns, largest system {}, {} components, {} terms; \
+                     {} leaves (dots 0: {}, 1: {}, 2: {}, all: {})",
                     glued.cube.h(part[0]),
                     part.len(),
                     done.iter().filter(|f| f.steps > 0).count(),
                     clock.elapsed().as_secs_f64(),
                     done.iter().map(|f| f.products).sum::<usize>(),
                     done.iter().map(|f| f.columns).sum::<usize>(),
-                    done.iter().map(|f| f.columns).max().unwrap_or(0),
-                    done.iter().map(|f| f.row.count()).sum::<usize>()
+                    done.iter().map(|f| f.largest.max(f.columns)).max().unwrap_or(0),
+                    done.iter().map(|f| f.row.count()).sum::<usize>(),
+                    done.iter().map(|f| f.coefficients.len()).sum::<usize>(),
+                    done.iter().map(|f| f.leaves).sum::<usize>(),
+                    stages(0),
+                    stages(1),
+                    stages(2),
+                    stages(3)
                 );
             }
             for (&a, found) in part.iter().zip(found) {
@@ -343,6 +356,9 @@ impl<'a> Cone<'a> {
         if flat.is_empty() {
             out.row = known.clone();
             return Ok(out);
+        }
+        if self.run.lift_cone {
+            return self.lift(alg, glued, a, flat, out);
         }
         let h = glued.level + glued.cube.h(a) as usize;
         let shift = glued.shift + glued.cube.shift(a);
@@ -399,6 +415,118 @@ impl<'a> Cone<'a> {
             row.entry(*b).or_default().add_term(word, v);
         }
         out.row = Row::new(row.into_iter().collect());
+        Ok(out)
+    }
+
+    /// The triangular lifting of `BlockCube::lift`, for the cone: the components from the summand
+    /// `a` of `glued` with `x ; d = rhs`, one target at a time.
+    ///
+    /// Every component of the cone lowers the position.  So the targets can be taken from the
+    /// last position to the first, and the unknowns at a target `c` are the components to the
+    /// summands whose last target is `c`: inside a cube these are the vertices `c + e_i` for the
+    /// strands `i` after the last bound strand of `c`.  The other components of these summands
+    /// go to earlier targets, where they are subtracted from the right side.  The summands with
+    /// a known component (the bottoms of the cubes one level down, for the bottom of the new
+    /// cube) are not unknowns.
+    fn lift(
+        &self,
+        alg: &mut Algebra,
+        glued: &Glued,
+        a: usize,
+        flat: Vec<(u32, Elt)>,
+        mut out: Found,
+    ) -> Result<Found, String> {
+        let st = glued.cube.state(a);
+        let known = &glued.rows[a];
+        let shift = glued.shift + glued.cube.shift(a);
+        let mut residual: BTreeMap<u32, Elt> = flat.into_iter().collect();
+        let mut row: BTreeMap<u32, Elt> = known.iter().map(|(b, x)| (b, x.to_elt())).collect();
+        out.steps = 1;
+        while let Some((c, rhs)) = residual.pop_last() {
+            if rhs.is_empty() {
+                continue;
+            }
+            out.leaves += 1;
+            let last = |b: usize| self.outgoing(b).map(|e| e.0).max() == Some(c as usize);
+            let mut sources: Vec<usize> = self
+                .incoming(c as usize)
+                .filter(|&b| known.get(b as u32).is_none() && last(b))
+                .collect();
+            sources.sort_unstable();
+            let spaces: Vec<Option<(HomSpace, Deg)>> = sources
+                .iter()
+                .map(|&b| {
+                    let space = HomSpace::new(&self.grad, &st, &self.state(b))?;
+                    Some((space, self.shift(b) - shift))
+                })
+                .collect();
+            let mut cands: Vec<(u32, Word)> = Vec::new();
+            let mut system = System::new();
+            let rhs = [(0, rhs)];
+            let mut found = None;
+            for stage in 0..LEAF_STAGES {
+                let before = system.len();
+                for (&b, space) in sources.iter().zip(&spaces) {
+                    let Some((space, deg)) = space else { continue };
+                    let words = if stage + 1 < LEAF_STAGES {
+                        space.basis_with_dots(&self.grad, deg, stage)
+                    } else {
+                        let mut all = space.basis(&self.grad, deg);
+                        all.retain(|w| w.iter().filter(|o| o.is_dot()).count() >= stage);
+                        all
+                    };
+                    if words.is_empty() {
+                        continue;
+                    }
+                    let mut edges = self.outgoing(b).filter(|e| e.0 == c as usize);
+                    let (_, edge, sign) = edges.next().expect("a component to the target");
+                    for w in words {
+                        let first = alg.first_factor(&st, [(w.as_slice(), 1)], 0);
+                        let mut xy = alg.times(&first, edge.iter(), 0);
+                        xy.scale(sign);
+                        out.products += 1;
+                        system.push([(0, xy)]);
+                        cands.push((b as u32, w));
+                    }
+                }
+                if system.len() > before {
+                    if let Some(sol) = system.solve(&rhs, false) {
+                        out.leaf_stages[stage] += 1;
+                        found = Some(sol);
+                        break;
+                    }
+                }
+            }
+            out.columns += system.len();
+            out.largest = out.largest.max(system.len());
+            let Some(sol) = found else {
+                return Err(format!(
+                    "no components found for the summand {a} of the cube of {:?}: the lifting \
+                     has no solution at the target {c} ({} sources, {} unknowns)",
+                    glued.cube.state(0),
+                    sources.len(),
+                    system.len()
+                ));
+            };
+            let mut lifts: BTreeMap<u32, Elt> = BTreeMap::new();
+            for (k, v) in sol {
+                out.coefficients.push(v.unsigned_abs());
+                let (b, w) = &cands[k as usize];
+                lifts.entry(*b).or_default().add_term(w, v);
+            }
+            for (b, x) in lifts {
+                let first = alg.first_factor(&st, x.words(), 0);
+                for (c2, y, sign) in self.outgoing(b as usize) {
+                    if c2 != c as usize {
+                        let xy = alg.times(&first, y.iter(), 0);
+                        residual.entry(c2 as u32).or_default().absorb(xy, -sign);
+                        out.products += 1;
+                    }
+                }
+                row.entry(b).or_default().absorb(x, 1);
+            }
+        }
+        out.row = Row::new(row.into_iter().filter(|e| !e.1.is_empty()).collect());
         Ok(out)
     }
 

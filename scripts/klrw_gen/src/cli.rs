@@ -16,7 +16,9 @@ pub const USAGE: &str = "\
 klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--all] [--dump FILE]
                 [--check] [METHOD]
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--max-level L] [--no-check] [--jobs N]
-                [--progress N] [--time-limit SECONDS]
+                [--progress N] [--time-limit SECONDS] [--lift]
+  --lift: the components between the cubes by the triangular lifting (for E6), not by the
+          systems of scripts/klrw_cone.py
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
 METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
                 [--keep-leading] [--frontier | --lift-only]
@@ -86,6 +88,7 @@ impl<'a> Args<'a> {
             steps: self.number("--steps", 0)?,
             swaps_only: self.get("--matchings").is_none(),
             normalize: self.get("--keep-leading").is_none(),
+            lift_cone: false,
             progress: self.number("--progress", 0)?,
             deadline: limit.transpose()?.map(|s| start + Duration::from_secs_f64(s)),
         })
@@ -286,7 +289,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
 /// `klrw_gen cone`: the cone of cubes of a cup state, as `scripts/klrw_cone.py --product`.
 pub fn cone(args: &[&str]) -> Result<(), String> {
     let values = ["--out", "--max-level", "--jobs", "--progress", "--time-limit"];
-    let args = Args::parse(args, &values, &["--no-check"])?;
+    let args = Args::parse(args, &values, &["--no-check", "--lift"])?;
     let (typ, rank, k) = args.case()?;
     let [_, _, _, state] = args.positional[..] else {
         return Err(format!("a cup state is needed\n{USAGE}"));
@@ -294,7 +297,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
     let start = Instant::now();
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
-    let run = args.run(start)?;
+    let run = Run { lift_cone: args.get("--lift").is_some(), ..args.run(start)? };
     let max_level = args.number("--max-level", usize::MAX)?;
     let case = format!("{typ}{rank}");
     args.in_pool(|| -> Result<(), String> {

@@ -1,8 +1,10 @@
 //! The triangular lifting of `blockcube.rs` on small blocks, forced for every vertex with a
-//! linear system: the differential squares to zero.
+//! linear system: the differential squares to zero.  And the triangular lifting of `cone.rs`
+//! for the components between the cubes: the cone squares to zero.
 
 use klrw_gen::blockcube::{BlockCube, Method, Run, Side, Tables, LIFTED, TRIVIAL};
-use klrw_gen::{MinusculeWeight, Multigrading};
+use klrw_gen::cone::Cone;
+use klrw_gen::{cup_data, MinusculeWeight, Multigrading};
 
 /// Without and with normalized leading components; the smaller number of lifted vertices (it
 /// depends on the choices for the vertices before).
@@ -50,4 +52,23 @@ fn blocks_of_type_d() {
 #[test]
 fn blocks_of_type_e() {
     assert!(check('E', 6, 1, 9) > 100);
+}
+
+/// The cone of a cup state with the components between the cubes by the triangular lifting;
+/// returns the numbers of summands and of components between the cubes.
+fn lifted_cone(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) {
+    let tokens: Vec<&str> = state.split_whitespace().collect();
+    let (wt, seq) = cup_data(typ, rank, Some(k), &tokens).unwrap();
+    let run = Run { lift_cone: true, ..Run::default() };
+    let cone = Cone::new(&wt, &seq, usize::MAX, &run, |_| ()).unwrap();
+    cone.check().unwrap();
+    (cone.len(), cone.count().1)
+}
+
+#[test]
+fn lifted_cones() {
+    assert_eq!(lifted_cone('A', 2, 1, "W1 V1 V2 W2"), (12, 12));
+    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2"), (96, 257));
+    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1"), (512, 2632));
+    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3"), (640, 3610));
 }

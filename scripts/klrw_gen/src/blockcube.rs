@@ -107,6 +107,9 @@ pub struct Run {
     /// components by a boundary so that the leading component is a single diagram.  Without
     /// this a leaf of the lifting can have no solution.
     pub normalize: bool,
+    /// In the cone, find the components between the cubes by the triangular lifting, not by the
+    /// method of Python (systems over growing sets of targets).
+    pub lift_cone: bool,
     /// Report on stderr after this many vertices of a block (0: never).
     pub progress: usize,
     /// Give up when a vertex would start after this time.
@@ -116,7 +119,15 @@ pub struct Run {
 impl Default for Run {
     fn default() -> Run {
         let method = Method::default();
-        Run { method, steps: 0, swaps_only: true, normalize: true, progress: 0, deadline: None }
+        Run {
+            method,
+            steps: 0,
+            swaps_only: true,
+            normalize: true,
+            lift_cone: false,
+            progress: 0,
+            deadline: None,
+        }
     }
 }
 
