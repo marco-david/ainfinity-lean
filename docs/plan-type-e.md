@@ -2870,10 +2870,27 @@ about the complex (`KLRW/Certificate/GradedResolution.lean`) need only `check_ce
 they are; the one about the augmentation would need a test of the degrees of the entries of `f`.
 At 10 strands the cone script is the limit: for `sl₆ ω₂` it had glued 9 of the 15 cubes (2304 of
 3840 summands) when its limit of 40 minutes stopped it; the script is a reference
-implementation in Python and was not written for speed. For `E₆` the route to the minimal complex is now: the cone (§11.9 to
-§11.11), then `f` and `g`. All of its checks are by rows and need no state outside the two
-complexes, but the cone at 18 strands is the missing data, and the sizes of `f` and `g` there are
-not known (in the cases above, about two components per summand).
+implementation in Python and was not written for speed.
+
+*What `E₆` still needs for the minimal complex.* The checks of this section are by rows and name
+no state outside the two complexes, so they scale as the check of `d² = 0` does. Three things are
+missing, in this order. (1) The cone at 18 strands (§11.9 to §11.11): the missing data. (2) The
+minimal complex itself. The linear strand of `scripts/klrw_complex.py` refuses a colour that
+occurs three times (§3.1), and the reference project has not constructed the summands for `E₆`
+either. The complex would have to be computed from the cone, by splitting the modules `A e_Y` into
+indecomposable summands and cancelling; no script here does that. The cone has `dim V · 2^16` = 1
+769 472 summands, and the minimal resolution is estimated at 2.6 to 3.2 million finer ones (§2.2),
+so the cone has fewer summands, each of them larger. (3) The condition in degree `0`. For `E₆ ω₁`
+the module `A e_X` is not indecomposable (§3.1): the minimal resolution starts with a proper
+summand `A g` of `A e_X`, and `g ; f` in degree `0` is then `g`, not the identity.
+`ProjectiveResolution.ofRetract` only asks for `r ≫ i ≫ π = π`, which holds as soon as `g ; f - 1`
+in degree `0` is `h ; d` for a matrix `h` from degree `0` to degree `1`. `leftRetractResolution`
+and the test `checkCompEqIdemDegreeZero` ask for the identity and would have to be relaxed in this
+way. Not done: the smallest cases of this kind are `D₆ ω₆`, `E₆ ω₁` and `sl₈ ω₄`, so there is no
+case to test it on. Without the change, a complex that keeps `A e_X` in degree `0` passes; it can
+still be minimal in the sense above (the extra summand of `A e_X` lies in `A f A e_X` and has no
+maps to `L`), but it is not the minimal resolution. The sizes of `f` and `g` at 18 strands are not
+known; in the cases above they have about two components per summand.
 
 ## Appendix: the scripts of this study
 
