@@ -2144,6 +2144,16 @@ order). This section answers these. Its status line is §11.7.
   (`coneCertificateResolution`), again with no witness of exactness. For `sl₄ ω₂` (96
   summands, 451 components) and `D₄ ω₁` (512 summands, 4141 components) this is part of the
   build, with data written by `scripts/klrw_cone.py`.
+* **The minimal complex, and its minimality, again with no witness of exactness** (§11.12).
+  The cone of cubes is not the minimal resolution. Two matrices `f`, `g` between the minimal
+  complex and the cone, checked by one Boolean function (`checkRetraction`), make the minimal
+  complex a retract of the cone, hence a `ProjectiveResolution` of the cup module
+  (`retractCertificateResolution`). Minimality (`Hom_A(P_•, L)` has zero differential, so
+  `Ext^n(L, L)` is `Hom_A(P_n, L)`) follows from the far class of the cup state. In the build
+  for `sl₄ ω₂` (100 summands) and `D₄ ω₁` (554 summands, 3770 components), written by
+  `scripts/klrw_retract.py`. For `D₄ ω₁` the data is 1.6 MB and the scripts take 2.3 minutes,
+  where the witnesses of exactness for the same complex are 12 MB and took 6 minutes; the Lean
+  check takes 2.4 CPU-minutes, the same order as a check of the witnesses with today's code.
 
 ### 11.2 The cube of a standard module
 
@@ -2365,6 +2375,12 @@ is, by choice. For a concrete case they come from a certificate:
 | the check that a certificate is a cone of cubes over named states, and its soundness (§11.11) | `checkCone`, `isNamedCone_of_checkCone`, `coneCertificateResolution` | `KLRW/Certificate/Cone.lean`, `ConeSoundness.lean` |
 | **`sl₄ ω₂`, the cup module**: a term `ProjectiveResolution` whose complex is the cone of the six cubes, 96 summands and 451 components, all data, no witness of exactness | `Sl4Omega2Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2Cone.lean` |
 | **`D₄ ω₁`, the cup module**: the same with eight cubes, 512 summands and 4141 components; module and data written by `scripts/klrw_cone.py --case` | `D4Omega1Cone.resolution`, `resolution_complex` | `KLRW/Certificate/D4Omega1Cone.lean` |
+| a retract of a projective resolution, compatible with the augmentation, is a projective resolution (any category with a zero object; no KLRW content) | `ProjectiveResolution.ofRetract` | `KLRW/ForMathlib/ProjectiveResolutionRetract.lean` |
+| chain maps of complexes of projective left modules from matrices; the retract of a resolution (§11.12) | `IsLeftChainMap`, `leftChainMap`, `leftRetractResolution` | `KLRW/Exactness/LeftChainMap.lean` |
+| the check that the complex of a certificate is a retract of the complex of another one, its soundness, and the reader of the two matrices | `checkRetraction`, `isLeftChainMap_of_checkChainMap`, `retractCertificateResolution`, `klrw_retraction` | `KLRW/Certificate/Retract.lean`, `RetractSoundness.lean`, `RetractCommand.lean` |
+| minimality at a minuscule state from its far class, with no witness of exactness: `Hom_A(P_•, L)` has zero differential, `Ext^n(L, L)` is `Hom_A(P_n, L)` | `KLRWObject.IsMinuscule.leftChainComplex_d_comp_eq_zero`, `RawCertificate.d_comp_eq_zero_of_isMinuscule`, `RawCertificate.extMk_bijective_of_isMinuscule` | `KLRW/Minuscule/Minimal.lean`, `KLRW/Certificate/MinimalFarClass.lean` |
+| **`sl₄ ω₂`, the minimal complex** (100 summands, 435 components): a projective resolution of the cup module, as a retract of the cone of cubes; minimal | `Sl4Omega2Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/Sl4Omega2Retract.lean` |
+| **`D₄ ω₁`, the minimal complex** (554 summands, 3770 components): the same; module and data written by `scripts/klrw_retract.py --case` | `D4Omega1Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/D4Omega1Retract.lean` |
 
 The checks of these cases are compiled evaluations (`native_decide`); the soundness theorems are
 not. The data is written by `scripts/klrw_cube.py`: the reflected stable envelope with its
@@ -2388,8 +2404,10 @@ Open, in the order in which I would do them:
    choice of the solution that keeps the coefficients small. I know no special form of these
    components, so the generator has to solve; at 18 strands it is not written, and by a rough
    extrapolation both it and the Lean check are of the order of 10^3 CPU-hours.
-4. **The minimal complex**: a chain map to the cone complex and one back with composite the
-   identity; the minimal complex is then a resolution. Not started.
+4. **The minimal complex** (done for the cases up to 8 strands, §11.12): a chain map to the
+   cone complex and one back with composite the identity; the minimal complex is then a
+   resolution, and it is minimal by the far class of the cup state. For `E₆` it needs the cone
+   first (items 1 and 3).
 5. **The product as a theorem**: that the product of two cubes is a complex follows from the
    two factors (diagrams on disjoint strands commute, and a relation stays a relation when
    strands are added at the side). With it Lean would check `2 · 256` rows for the cube of
@@ -2714,13 +2732,148 @@ checker, in a scratch file).
 
 *What this is and is not.* For `sl₄ ω₂` it is a complete projective resolution of the cup
 module in which every component is data and exactness is a theorem, not a computation: no
-homotopy and no rank count is checked. It is not the minimal resolution (96 summands). For the
+homotopy and no rank count is checked. It is not the minimal resolution (96 summands; §11.12
+gets the minimal complex from it). For the
 cases up to 10 strands the existing commands already give the minimal complex with witnesses;
 the use of this checker is `E₆`, where no witnesses of exactness of that size can be produced.
 There it applies as it stands (two red strands, weight zero). What is missing for `E₆` is the
 data: the cubes with a block of 14 or more strands (§11.9), and the components between the
 cubes at 18 strands (§11.10; the generator above is the reference arithmetic in Python and is
 not meant for that size).
+
+### 11.12 The minimal complex as a retract of the cone, and minimality (2026-12-24; `sl₄ ω₂`, `D₄ ω₁` in the build)
+
+The cone of cubes is a projective resolution of the cup module, but not the minimal one: its
+summands `A e_Y` are not indecomposable, and it has contractible parts. This section gets the
+minimal complex from it (the linear strand of `scripts/klrw_complex.py` at the cup state, with
+summands `A g` for idempotents `g`), again with no witness of exactness.
+
+**The statement.** Let `T` be a complex of summands whose complex of projective left modules is
+a projective resolution `R` of a module `Z`. Let `M` be a second complex, and let `f` and `g`
+be matrices over `A`: `f` from the summands of `M` to those of `T`, and `g` back. Suppose
+
+1. `f` and `g` are chain maps: their entries go between summands of the same homological
+   degree, absorb the idempotents of their targets, and the matrices commute with the
+   differentials;
+2. `f ; g` is the matrix of the idempotents of `M`, that is, the identity of `M`;
+3. `g ; f` is the identity on the summands of `T` of degree `0`.
+
+Then the complex of `M`, with the augmentation `f` followed by that of `R`, is a projective
+resolution of `Z`. Proof: by 2 the complex of `M` is a retract of that of `T`; by 3 the
+retraction is compatible with the augmentation, which only sees degree `0`; and a retract of
+a quasi-isomorphism is a quasi-isomorphism (Mathlib, `quasiIso_of_retractArrow`). No homology
+is computed and no state other than those of the two complexes is named.
+
+In Lean:
+
+| what | declaration | file |
+| --- | --- | --- |
+| a retract `K` of the complex of a projective resolution `P` of `Z`, with `r ≫ i ≫ π = π`, is a projective resolution of `Z` | `ProjectiveResolution.ofRetract` | `KLRW/ForMathlib/ProjectiveResolutionRetract.lean` |
+| a matrix defines a chain map of the complexes of left modules; the composites; the resolution of a retract | `IsLeftChainMap`, `leftChainMap`, `leftChainMap_comp_leftChainMap_eq_id`, `leftRetractResolution` | `KLRW/Exactness/LeftChainMap.lean` |
+| the Boolean tests of 1, 2 and 3 on two certificates and two raw matrices | `checkChainMap`, `checkCompEqIdemRows`, `checkCompEqIdemDegreeZero`, `checkRetraction` | `KLRW/Certificate/Retract.lean` |
+| soundness | `isLeftChainMap_of_checkChainMap`, `retractCertificateResolution`, `retractCertificateResolution_complex` (by `rfl`) | `KLRW/Certificate/RetractSoundness.lean` |
+| the reader `klrw_retraction "maps.json" from certM to certT`, which defines `f` and `g` | `rawMatrixOfExport` | `KLRW/Certificate/RetractCommand.lean` |
+
+The tests are by rows, as for `d² = 0`;
+`checkChainMapRows_append` and `checkCompEqIdemRows_append` join ranges of rows, so a large
+case can evaluate them in separate modules.
+
+**Where the maps come from.** Both complexes resolve the same module, so the identity of the
+module lifts to chain maps in both directions. `scripts/klrw_retract.py` computes the lifts one
+summand at a time, in the order of the homological degree: the components of `f` out of a
+summand `a` solve `f_a ; d = (d ; f)_a`, a linear system over the integers in the coefficients
+of the basis diagrams of the right degree (the solver of §11.10), and the same for `g`. The
+first summand of both complexes is at the cup state, and `f` and `g` start with the identity
+there, which is condition 3. Condition 2 is not imposed. In all four cases below the composite
+`f ; g` is the identity of `M` exactly. I expect this for every choice of the lifts, because
+`M` is minimal and linear (`f ; g` is homotopic to the identity, and a homotopy would have to
+be made of morphisms of degree `-1` between indecomposable summands), but I did not prove it;
+Lean checks the equality as data.
+
+| case | strands | cone `T`: summands, components | minimal complex `M`: summands (idempotent not `1`), components | components of `f`, `g` | largest system | script | Lean |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 4 | 12 | 12 (0) | 12, 12 | 1 | 0.0 s | not run |
+| `sl₄ ω₂` | 6 | 96, 451 | 100 (40), 435 | 132, 126 | 30 | 0.8 s | 6 s, in the build |
+| `D₄ ω₁` | 8 | 512, 4141 | 554 (372), 3770 | 1056, 957 | 595 | 138 s | 102 s, in the build |
+| `sl₅ ω₂` | 8 | 640, 5430 | 692 (464), 4754 | 1316, 1197 | 689 | 205 s | 177 s, scratch file |
+
+The coefficients of `f` and `g` are `±1`, except two entries `±2` for `D₄ ω₁`. For `sl₃ ω₁` `f`
+and `g` are inverse isomorphisms (`g ; f` is the identity of the cone too); in the other cases `g
+; f` is not the identity. The time of the script includes the cone. The time of Lean is that of
+the module of the retract: the check of the minimal complex (`d² = 0`), `checkRetraction` and the
+check of minimality below; the cone is a module of its own (41 s for `D₄ ω₁`, §11.11). For `sl₅
+ω₂` the 177 s also contain `d² = 0` of the cone.
+
+**The cases.** `KLRW/Certificate/Sl4Omega2Retract.lean` and `KLRW/Certificate/D4Omega1Retract.lean`
+are in the default build. Both files and their data (`minimal.json`, `maps.json`) are written by
+
+    python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Retract \
+        --cone D4Omega1Cone --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
+        --graph "dynkinD 4" --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+
+which stops if its cone differs from the stored cone of the case `D4Omega1Cone`. So for `D₄ ω₁`
+the two scripts and one build go from the type, the weight and the cup state to
+
+    D4Omega1Retract.resolution : ProjectiveResolution (the cup module of W1 V1 V2 V3 V4 V2 V1 W1)
+    D4Omega1Retract.resolution_complex : resolution.complex = leftChainComplex (…cert…)   -- rfl
+
+where `cert` is the minimal complex: 554 summands, 372 of them with an idempotent that is not
+an identity, and 3770 components. It is the complex of `D4Omega1Computed`. Axioms: the three
+standard ones and one `native_decide` axiom for each of the checks (two for the cone, three
+here). Controls for `sl₄ ω₂`, in scratch files: with one entry of `f` removed, with the sign
+of one entry of `g` changed, or with `f` and `g` exchanged, `checkRetraction` is `false`
+(reported by the agent that wrote the checker); with all of `f` negated, both tests of chain
+maps pass and both tests of the composites fail; with `f` and `g` both negated,
+`checkRetraction` passes, as it should (my runs).
+
+**Against witnesses of exactness.** The same theorem for the same complex was proved before
+from homotopies at families of states (`docs/plan-ten-strands.md`, §6.2):
+
+| | data | generator | Lean check |
+| --- | --- | --- | --- |
+| `D₄ ω₁`, family witnesses | 12 MB | 6 min | 42 CPU-minutes on 2026-12-19, before the two speed-ups of the checks; not measured again |
+| `D₄ ω₁`, cone and retraction | 0.67 + 0.61 + 0.28 MB | 2.3 min | 41 s + 102 s, default build |
+| `sl₅ ω₂`, family witnesses | 23 MB | 20 min | 93 CPU-minutes on 2026-12-19; 5.7 CPU-minutes with the final code, compiled build |
+| `sl₅ ω₂`, cone and retraction (scratch file, not in the repository) | 0.86 + 0.77 + 0.35 MB | 3.4 min | 177 s, default build, without `checkCone` |
+
+So the data is 8 to 12 times smaller and the generator 3 to 6 times faster. The time of the
+Lean check is of the same order as that of the witnesses with the final code (the two were
+not measured in the same build). The difference that matters for larger cases is another one:
+the witnesses are one homotopy for every family of states of the algebra, and the retraction
+names no state outside the two complexes.
+The witnesses prove more (exactness of the complex of morphisms from every state); the
+resolution and its minimality do not need it.
+
+**Minimality.** Let `X` be a minuscule state with cup module `L`, and let the parameters be
+units. A morphism to `X` from a state outside the far class of `X` lies in `A f A` (§8,
+`IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`). So for a complex `P_•` of summands,
+the composite of a component `d_ab` with a morphism to `X` lies in `A f A` unless the states of
+`a` and `b` are both in the far class, and `Hom_A(P_•, L)` has zero differential as soon as
+the components between two summands in the far class lie in `A f A`
+(`KLRWObject.IsMinuscule.leftChainComplex_d_comp_eq_zero`, `KLRW/Minuscule/Minimal.lean`; no
+exactness is used). For a certificate this is the existing test `checkMinimal` at the list
+`RawState.farClass` of the cup state, and for every projective resolution `R` of `L` with this
+complex, `Ext^n_A(L, L)` is `Hom_A(P_n, L)` by the class map
+(`RawCertificate.d_comp_eq_zero_of_isMinuscule`, `RawCertificate.extMk_bijective_of_isMinuscule`,
+`KLRW/Certificate/MinimalFarClass.lean`; three standard axioms). Both cases state it:
+`resolution_d_comp_eq_zero`, `resolution_extMk_bijective`. In both the far class has two
+states, and the summands at these states sit in the homological degrees `0, 2, 4, 4, 6, 8`
+(`sl₄ ω₂`) and `0, 2, 4, 6, 6, 8, 10, 12` (`D₄ ω₁`): the degrees of the cohomology of the
+Grassmannian `Gr(2, 4)` and of the quadric of dimension 6. All are even, so there is no
+component between two of them and the test has nothing to check.
+
+*What this is and is not.* For `sl₄ ω₂` and `D₄ ω₁` the minimal resolution of the cup module is a
+Lean term with every component given, exact and minimal by theorems, from data of 0.2 and 1.6 MB.
+Not stated for these cases: the theorems for all unit parameters and the graded statement for the
+augmentation, which `klrw_resolution` gives for the cases with witnesses. The graded statements
+about the complex (`KLRW/Certificate/GradedResolution.lean`) need only `check_cert` and apply as
+they are; the one about the augmentation would need a test of the degrees of the entries of `f`.
+At 10 strands the cone script is the limit: for `sl₆ ω₂` it had glued 9 of the 15 cubes (2304 of
+3840 summands) when its limit of 40 minutes stopped it; the script is a reference
+implementation in Python and was not written for speed. For `E₆` the route to the minimal complex is now: the cone (§11.9 to
+§11.11), then `f` and `g`. All of its checks are by rows and need no state outside the two
+complexes, but the cone at 18 strands is the missing data, and the sizes of `f` and `g` there are
+not known (in the cases above, about two components per summand).
 
 ## Appendix: the scripts of this study
 

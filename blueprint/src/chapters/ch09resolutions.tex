@@ -3288,6 +3288,135 @@ Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}; the cubes are resolutions o
 modules by Theorem~\ref{KLRW.standardModuleResolution}.
 \end{proof}
 
+\subsection{The minimal complex as a retract}
+
+The cone of cubes is a projective resolution of the cup module, and not the minimal one. The
+minimal complex is a retract of it, and this is tested on data, again with no witness of
+exactness.
+
+\begin{proposition}[A retract of a projective resolution]
+\lean{CategoryTheory.ProjectiveResolution.retractArrowπ,
+  CategoryTheory.ProjectiveResolution.ofRetract,
+  CategoryTheory.ProjectiveResolution.ofRetract_complex,
+  CategoryTheory.ProjectiveResolution.ofRetract_π}
+\label{CategoryTheory.ProjectiveResolution.ofRetract}
+\leanok
+Let $P_\bullet \to Z$ be a projective resolution with augmentation $\pi$ in an abelian
+category, and let $K_\bullet$ be a retract of $P_\bullet$ by chain maps
+$i : K_\bullet \to P_\bullet$ and $r : P_\bullet \to K_\bullet$ with $i\, r = 1$ and
+$\pi \circ i \circ r = \pi$. Then $K_\bullet$ with the augmentation $\pi \circ i$ is a
+projective resolution of $Z$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The terms of $K_\bullet$ are retracts of projective objects. The augmentation of $K_\bullet$
+is a retract of $\pi$ as an arrow, and a retract of a quasi-isomorphism is a
+quasi-isomorphism.
+\end{proof}
+
+\begin{proposition}[Chain maps from matrices]
+\lean{KLRW.IsLeftChainMap, KLRW.IsLeftChainMap.linearCombination_mem_leftModule,
+  KLRW.IsLeftChainMap.leftD_linearCombination, KLRW.leftChainMap,
+  KLRW.leftChainMap_comp_leftChainMap_eq_id, KLRW.leftRetract,
+  KLRW.leftRetractResolution, KLRW.leftRetractResolution_complex}
+\label{KLRW.leftRetractResolution}
+\leanok
+\uses{KLRW.leftChainComplex, CategoryTheory.ProjectiveResolution.ofRetract}
+Let $M$ and $T$ be complexes of idempotent summands. A matrix $f$ over $A$, from the summands
+of $M$ to those of $T$, defines a chain map between the complexes of projective left modules
+if its entries absorb the idempotents of their targets, vanish between summands of different
+homological degrees, and commute with the differentials. Let $f$ and a matrix $g$ back be
+such, with $f g$ the matrix of the idempotents of $M$ and $g f$ the matrix of the idempotents
+of $T$ on the summands of degree $0$. If the complex of $T$ is a projective resolution of $Z$,
+then so is the complex of $M$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The two chain maps make the complex of $M$ a retract of the complex of $T$, and the condition
+in degree $0$ gives the compatibility with the augmentation.
+Proposition~\ref{CategoryTheory.ProjectiveResolution.ofRetract} applies.
+\end{proof}
+
+\begin{theorem}[The minimal complex from a certificate]
+\lean{KLRW.Certificate.checkMapEntries, KLRW.Certificate.checkChainMap,
+  KLRW.Certificate.checkChainMapRows_append, KLRW.Certificate.checkCompEqIdemRows,
+  KLRW.Certificate.checkCompEqIdemRows_append, KLRW.Certificate.checkCompEqIdemDegreeZero,
+  KLRW.Certificate.checkRetraction, KLRW.Certificate.isLeftChainMap_of_checkChainMap,
+  KLRW.Certificate.retractCertificateResolution,
+  KLRW.Certificate.retractCertificateResolution_complex,
+  KLRW.Certificate.rawMatrixOfExport,
+  KLRW.Certificate.Sl4Omega2Retract.check_retraction,
+  KLRW.Certificate.Sl4Omega2Retract.resolution,
+  KLRW.Certificate.Sl4Omega2Retract.resolution_complex,
+  KLRW.Certificate.D4Omega1Retract.check_retraction,
+  KLRW.Certificate.D4Omega1Retract.resolution,
+  KLRW.Certificate.D4Omega1Retract.resolution_complex}
+\label{KLRW.Certificate.retractCertificateResolution}
+\leanok
+\uses{KLRW.leftRetractResolution, KLRW.Certificate.coneCertificateResolution}
+Let two certificates pass the check that their differentials square to zero, and let the
+complex of the second be a projective resolution of a module $Z$. A Boolean function tests two
+raw matrices $f$ and $g$ between their summands, row by row with the straightening: the
+hypotheses of Proposition~\ref{KLRW.leftRetractResolution}. If it succeeds, the complex of the
+first certificate is a projective resolution of $Z$. The command \texttt{klrw\_retraction}
+reads the two matrices from a file. For $\mathfrak{sl}_4$ with $\omega_2$ and for $D_4$ with
+$\omega_1$ the second certificate is the cone of cubes of
+Theorem~\ref{KLRW.Certificate.coneCertificateResolution} and the first is the minimal complex:
+$100$ summands and $435$ components, and $554$ summands and $3770$ components. The script
+\texttt{scripts/klrw\_retract.py} writes the data and the Lean modules. The checks are run by
+compiled code (\texttt{native\_decide}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+The entries of the products of the raw matrices straighten to the entries of the matrices
+compared, so the interpretations of $f$ and $g$ satisfy the hypotheses of
+Proposition~\ref{KLRW.leftRetractResolution}.
+\end{proof}
+
+\begin{theorem}[Minimality at a minuscule state]
+\lean{KLRW.KLRWObject.IsMinuscule.comp_val_mem_span_violatedIdem,
+  KLRW.KLRWObject.IsMinuscule.leftComponent_mul_mul_idemMorph_mem,
+  KLRW.KLRWObject.IsMinuscule.leftChainComplex_d_comp_eq_zero,
+  KLRW.Straightening.RawState.farClass, KLRW.KLRWObject.mem_farClass_toList_iff,
+  KLRW.Certificate.RawCertificate.d_comp_eq_zero_of_isMinuscule,
+  KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule,
+  KLRW.Certificate.retractCertificateResolution_d_comp_eq_zero,
+  KLRW.Certificate.retractCertificateResolution_extMk_bijective,
+  KLRW.Certificate.Sl4Omega2Retract.resolution_d_comp_eq_zero,
+  KLRW.Certificate.Sl4Omega2Retract.resolution_extMk_bijective,
+  KLRW.Certificate.D4Omega1Retract.resolution_d_comp_eq_zero,
+  KLRW.Certificate.D4Omega1Retract.resolution_extMk_bijective}
+\label{KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv,
+  KLRW.Certificate.RawCertificate.comp_leftDRestrict_eq_zero,
+  KLRW.Certificate.retractCertificateResolution}
+Let $X$ be a minuscule state with cup module $L$, and let $r$, $t$, $u$ be units. Let $T$ be a
+complex of idempotent summands such that every component between two summands whose states
+are both in the far class of $X$ lies in $A f A$. Then every $A$-linear map from a term of the
+complex of $T$ to $L$ vanishes on the image of the differential. No exactness is assumed. For
+a certificate the hypothesis is the finite check of
+Theorem~\ref{KLRW.Certificate.RawCertificate.comp_leftDRestrict_eq_zero} at the list of the
+states of the far class, which is computed from $X$. So if $P_\bullet \to L$ is a projective
+resolution with the complex of the certificate, the class map is a bijection from
+$\operatorname{Hom}_A(P_n, L)$ onto $\operatorname{Ext}^n_A(L, L)$ for every $n$. This holds for
+the two resolutions of Theorem~\ref{KLRW.Certificate.retractCertificateResolution}: the far
+class of the cup state has two states, the summands at these states have even homological
+degrees, and no component goes between two of them.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A map to $L$ is determined by morphisms to $X$ modulo $A f A$. By
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv} a morphism to $X$ from a state
+outside the far class of $X$ lies in $A f A$, so the composite of a component with a morphism
+to $X$ lies in $A f A$ unless both its states are in the far class, where the hypothesis
+applies.
+\end{proof}
+
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 
 The resolutions of the sections above are computed case by case, and checked. For

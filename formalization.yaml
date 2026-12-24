@@ -320,7 +320,13 @@ status:
     for sl₄ with ω₂ a complex of 96 summands and 451 components and for D₄ with ω₁ one of
     512 summands and 4141 components, `KLRW/Certificate/Sl4Omega2Cone.lean` and
     `D4Omega1Cone.lean`, by `native_decide`). It is not the minimal
-    resolution, and no resolution of a cup module of type E has been checked from data. Not in
+    resolution. The minimal complex is certified as a retract of it, with two matrices that
+    pass a Boolean check (`KLRW.Certificate.retractCertificateResolution`), and its
+    minimality follows from the far class of the cup state
+    (`KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule`); for sl₄ with ω₂ (100
+    summands) and D₄ with ω₁ (554 summands, 3770 components) this is part of the build
+    (`KLRW/Certificate/Sl4Omega2Retract.lean`, `D4Omega1Retract.lean`, by `native_decide`).
+    No resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
@@ -1323,6 +1329,33 @@ alignment:
         checks by `native_decide`), data written by `scripts/klrw_cone.py`. For D₄ with ω₁:
         `KLRW.Certificate.D4Omega1Cone.resolution` (eight cubes, 512 summands, 4141
         components), module and data written by `scripts/klrw_cone.py --case`.
+    - source: "Blueprint, Theorem (The minimal complex from a certificate)"
+      lean: "KLRW.Certificate.retractCertificateResolution"
+      module: "KLRW.Certificate.RetractSoundness"
+      status: "proved"
+      note: >-
+        Two certificates and two raw matrices f, g between their summands that pass
+        `KLRW.Certificate.checkRetraction` (chain maps, f ; g the identity, g ; f the
+        identity in degree 0): if the complex of the second certificate is a projective
+        resolution of a module, so is the complex of the first. Rests on
+        `CategoryTheory.ProjectiveResolution.ofRetract` and `KLRW.leftRetractResolution`.
+        With the cone of cubes as the second certificate, the minimal complex is a
+        resolution of the cup module with no witness of exactness:
+        `KLRW.Certificate.Sl4Omega2Retract.resolution` (100 summands, 435 components) and
+        `KLRW.Certificate.D4Omega1Retract.resolution` (554 summands, 3770 components);
+        checks by `native_decide`, modules and data written by
+        `scripts/klrw_retract.py --case`.
+    - source: "Blueprint, Theorem (Minimality at a minuscule state)"
+      lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
+      module: "KLRW.Certificate.MinimalFarClass"
+      status: "proved"
+      note: >-
+        For a minuscule state and unit parameters, Hom_A(P_•, L) has zero differential as
+        soon as the components between two summands at states of the far class lie in
+        A f A (`KLRW.KLRWObject.IsMinuscule.leftChainComplex_d_comp_eq_zero`; no exactness
+        is used), a finite check for a certificate. Then Ext^n_A(L, L) is Hom_A(P_n, L) for
+        every resolution with this complex. Stated for the two retract cases
+        (`resolution_extMk_bijective`); the finite check is by `native_decide`.
     - source: "Blueprint, Theorem (The pairs of the exits are the covering pairs)"
       lean: "KLRW.KLRWObject.Exit.mem_range_pair_iff"
       module: "KLRW.Minuscule.Heap"
