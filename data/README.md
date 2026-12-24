@@ -863,6 +863,7 @@ not trusted. None of these is the resolution of the cup module.
 
 | weight | state (18 strands) | summands of the two cubes | components of the product | `--jobs` | CPU-minutes | bytes | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V1 W6 V6 V5 V4 V3 V2 V4` | 64 × 1024 | 612 352 | 3 | 95 | 60 312 | `933c73ea7b82e2191540932e9619e9ab0e70170a3e0e0867bd980dbc35377fc6` |
 | 10 | `W1 V1 V3 V4 V5 V6 V2 V4 V3 V1 W6 V6 V5 V4 V3 V2 V4 V5` | 128 × 512 | 606 208 | 3 | 82 | 32 180 | `fbe1b520a7d9fd7a1c5d66e7f519122e31e83a34ad23b0cf2252639bc9e57003` |
 | 11 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 W6 V6 V5 V4 V2 V3 V1 V4` | 128 × 512 | 595 968 | 3 | 78 | 32 120 | `3e5afecc4e348126ef7c5e3983a1de0babfba289b7475e9499810e19b64dbdfe` |
 | 12 | `W1 V1 V3 V4 V5 V2 V4 V3 V1 W6 V6 V5 V4 V3 V2 V4 V5 V6` | 256 × 256 | 622 592 | 3 | 94 | 25 316 | `9b2d2e79bb423fcac41b56921803bd79cedb68cb2a82c3f121ab7bbefe2e8dbb` |
@@ -874,7 +875,7 @@ not trusted. None of these is the resolution of the cup module.
 checkout at the commit `e0c91e0`, one case after the other, with no `sorry`; each archive was then
 packed and accepted by `scripts/klrw_check_archive.py` from the finished build (2 theorems, 20
 checks by `native_decide`, as for the weight 13). The CPU time of a row is that of its
-generation, its build and this check together; the sum of the rows is 8.4 CPU-hours. The machine
+generation, its build and this check together; the sum of the rows is 9.9 CPU-hours. The machine
 ran other work at the same time, so the times are upper bounds.
 
 These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
