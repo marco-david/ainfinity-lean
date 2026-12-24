@@ -2394,7 +2394,7 @@ Open, in the order in which I would do them:
    strands: generate (§11.9) and check, 1 to 3 CPU-hours each by my estimate; this is a matter
    of running what exists. The other 6 have a block of 14 to 16 strands, where the corrections
    have dots and coefficients `±2` and the generator in its present form is too slow (§11.9):
-   these need a faster solver first.
+   these need a faster solver first (now there: §11.14).
 2. **Representatives** (done, §11.11). A certificate for the cup modules names its states;
    the soundness theorem holds for every system of named representatives that passes a
    completeness test, and a cone of cubes given as data is accepted as a resolution of the
@@ -2511,7 +2511,8 @@ with a proof, and at 14 strands dots and coefficients other than `±1` enter. No
 on the form: Lean checks the result. But the generator in its present form (Python, one dense
 integer system for each vertex) is too slow for the blocks of 14 to 16 strands; these need a
 sparse solver in a compiled language, or the full construction of the reference code at that
-size, and I have not started either.
+size. (Done since: the compiled generator of §11.13 with the triangular lifting of §11.14
+computes all blocks up to 16 strands in minutes.)
 
 *Results for `E₆ ω₁`* (one core; the time is for the new vertices of a block, since the tables
 are shared; 300 random rows of `d ∘ d` were tested for each block and are zero; no vertex
@@ -2531,8 +2532,8 @@ of a block with up to 13 strands needed a stage after the first):
 | 14 | 2 | 16 384 | not finished | | (more than 8250 vertices of one block in 137 s, all by swaps; then a vertex that needs a dot, 11 minutes; see above) |
 
 The blocks of 15 and 16 strands (one for each side and length; the cup state itself has a
-block of 16) are not computed. With blocks of up to 13 strands, the cubes of 21 of the 27
-weights can be written.
+block of 16) are not computed by this script; §11.14 has them. With blocks of up to 13 strands,
+the cubes of 21 of the 27 weights can be written.
 
 *The first cube of `E₆` in Lean.* For the weight 13 of 27 (in the middle; both blocks have 8
 strands) `scripts/klrw_cube.py --case E6Omega1Cube13` writes the two block cubes (256 summands
@@ -2975,7 +2976,102 @@ first of these hard vertices agrees with the Python result (17 targets, 23 terms
 script took 15 minutes for it). At five bound strands the systems have 36 637 unknowns and
 233 962 rows already without dots, and the solver runs out of the 3 GB that I allowed. So the
 method of §11.9, one system over a growing set of target vertices, does not reach 14 strands,
-however fast the arithmetic.
+however fast the arithmetic. §11.14 replaces it by a method that does.
+
+### 11.14 The blocks of 14 to 16 strands by triangular lifting (2026-12-24)
+
+*The method.* Fix a level `j` of a block cube and a vertex `a` in which the strand `j` is bound;
+the strands before `j` are idle. Its uncorrected component `lead` unbinds the strand `j`. The
+other components `x` of `a` go to the *lower cube* (strand `j` unbound, the later strands as
+they are) and have to solve
+
+    x ; d = y,        y = -(lead ; d + d ; F)     (the defect, a cycle of the lower cube).
+
+§11.9 solves this as one linear system over a growing set of target vertices. But the lower cube
+is itself an iterated cone: a component of a level `i` unbinds the strand `i` and changes only
+later strands. So the equation can be solved **one target at a time**. Order the targets by
+their digits (1 = bound), the first strand most significant, and take the largest target `c`
+with a nonzero remainder. Let `q` be its last bound strand. The only vertices that have a
+component to `c` and none to a larger target are the `c + eᵢ` with `i > q`, and their component
+to `c` is an uncorrected one, a single diagram `leadᵢ`. So the unknowns at `c` are components
+`xᵢ : a → c + eᵢ`, `i > q`, and the equation is the one row
+
+    Σᵢ xᵢ ; leadᵢ = remainder at c.
+
+After solving it, the other components of the `c + eᵢ` (all to smaller targets) are subtracted
+from the remainder there, and the next target is taken. Each vertex `c + eᵢ` belongs to exactly
+one target, and at the end all remainders are zero. I call a target with its unknowns a *leaf*.
+
+*Why a leaf has a solution* (a sketch, not formalized; nothing depends on it, since the result
+is tested and then checked by Lean). The vertices with the digits of `c` up to `q` form a
+smaller cube with `c` at its bottom. It is a resolution of a module of the same kind (a
+standard module with some strands bound), and the remainder at `c` is its part in degree 0. The
+whole remainder is a cycle of the part of the lower cube that is left, which is this small cube
+glued to the vertices after it; since the parts of a cube that are cut off in this order are
+again resolutions, the class of the remainder in the module of the small cube is zero. So the
+row at `c` has a solution, whatever was chosen at the leaves before.
+
+*The candidates of a leaf* are basis elements of the right degree, taken in four steps: without
+dots, with one dot, with two dots, all. Words that touch an idle strand are left out, because
+the table of a level is used for the states without the idle strands. The systems of a leaf
+are large in the number of unknowns but have the rows of one target only, and are sparse.
+
+*Two corrections that the tests forced.*
+
+* The word `lead` itself has to be allowed as an unknown at its target: without it one leaf of a
+  block of 11 strands has no solution. Then the component to that target can come out as
+  `lead` plus other terms, and the reflection of §11.6 needs a single diagram there. So after
+  the lifting the components of the vertex are changed by a boundary `z ; d` that makes the
+  leading component the single diagram again (6 of the 5329 lifted vertices of `E₆ ω₁`).
+* In a right block the idle strands follow the first red strand, so the first position that a
+  candidate may use is `j + 1`, not `j`. With the wrong bound one cube (the weight 1 of the cup
+  state of `ω₆`) stored a component with a dot on an idle strand and stopped in a later
+  product. A component that touches an idle strand is now an error at the vertex that
+  produces it.
+
+*What the generator does now* (`klrw_gen blocks`, `klrw_gen cube`, `klrw_gen cone`): swaps over
+the first set of targets, as in §11.9; every vertex that this does not solve is lifted. Up to 13
+strands the swaps solve everything, so the tables there, and the cones of `sl₃` to `sl₆` and
+`D₄`, are the ones of the Python scripts, bit for bit. The other stages of §11.9 are behind
+`--frontier`; all matchings before the lifting are behind `--matchings` (they solve a few
+hundred vertices of a block of 14 strands, but cost minutes where the lifting costs seconds).
+
+*All blocks of `E₆ ω₁`.* `klrw_gen blocks E 6 1 --max 16 --check` computes the 52 block cubes
+(both sides, 1 to 16 strands) in 5 minutes with two threads and tests `d ∘ d = 0` on every
+vertex of every block: no nonzero entry. Of the 140 526 vertices of the tables, 68 254 need no
+system, 66 943 are solved by swaps and 5329 are lifted.
+
+| block | vertices | components | terms | lifted (new level) | time, one thread |
+| --- | --- | --- | --- | --- | --- |
+| 14 strands, right `42543165423456` | 16 384 | 234 267 | 238 132 | 689 | 14 s |
+| 14 strands, left `13425431654234` | 16 384 | 236 524 | 242 311 | 814 | 14 s |
+| 15 strands, right `342543165423456` | 32 768 | 574 486 | 594 849 | 1299 | 92 s |
+| 15 strands, left `134254316542345` | 32 768 | 579 892 | 602 592 | 1245 | 73 s |
+| 16 strands, right `1342543165423456` | 65 536 | 1 247 357 | 1 292 419 | 630 | 71 s |
+| 16 strands, left `1342543165423456` | 65 536 | 1 258 612 | 1 307 914 | 652 | 76 s |
+
+(The time is for the new levels of a block, since the tables are shared; the test of
+`d ∘ d = 0` takes 3 to 15 s more.) The lifted vertices by the number `k` of bound strands after
+that of the level:
+
+| `k` | vertices | leaves | solved without dots / one dot / two dots | largest leaf (unknowns × rows) | targets | terms | largest coefficient |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | 16 | 158 | 141 / 17 / 0 | 6307 × 7565 | 246 | 355 | 2 |
+| 4 | 141 | 2115 | 1906 / 206 / 3 | 22 940 × 26 515 | 2743 | 4226 | 3 |
+| 5 | 515 | 9807 | 9003 / 782 / 22 | 28 133 × 30 719 | 11 755 | 17 504 | 3 |
+| 6 | 1083 | 23 189 | 21 597 / 1565 / 27 | 53 788 × 61 959 | 26 467 | 36 584 | 3 |
+| 7 | 1449 | 32 036 | 30 139 / 1885 / 12 | 53 480 × 64 506 | 35 408 | 46 816 | 3 |
+| 8 | 1249 | 26 577 | 25 192 / 1380 / 5 | 38 715 × 37 386 | 28 761 | 37 073 | 3 |
+| 9 | 658 | 12 769 | 12 178 / 590 / 1 | 20 028 × 20 028 | 13 648 | 17 236 | 3 |
+| 10 | 192 | 3322 | 3190 / 132 / 0 | 13 250 × 13 250 | 3529 | 4339 | 2 |
+| 11 | 25 | 357 | 346 / 11 / 0 | 4402 × 4402 | 382 | 455 | 2 |
+| 12 | 1 | 8 | 8 / 0 / 0 | 243 × 243 | 9 | 9 | 1 |
+
+No leaf needed the full basis; no term has more than two dots; the coefficients are at most
+`3` in absolute value. A lifted vertex takes 58 ms on average (products 62 %, candidates 19 %,
+solver 20 %), the slowest 1.7 s. So the corrections of the long blocks are not much larger than
+those of the short ones: about 20 components for a vertex, where the edges of the cube alone
+are 7 or 8.
 
 ## Appendix: the scripts of this study
 
