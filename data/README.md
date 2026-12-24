@@ -868,12 +868,13 @@ not trusted. None of these is the resolution of the cup module.
 | 12 | `W1 V1 V3 V4 V5 V2 V4 V3 V1 W6 V6 V5 V4 V3 V2 V4 V5 V6` | 256 × 256 | 622 592 | 3 | 94 | 25 316 | `9b2d2e79bb423fcac41b56921803bd79cedb68cb2a82c3f121ab7bbefe2e8dbb` |
 | 14 | `W1 V1 V3 V4 V5 V6 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V1` | 256 × 256 | 589 824 | 3 | 83 | 24 408 | `531ed7ce67d96ac4e07c5c5a44d0486edcba37b76cf30b75f06cf465be7d783e` |
 | 15 | `W1 V1 V3 V4 V5 V6 V2 V4 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5` | 512 × 128 | 595 968 | 3 | 83 | 31 204 | `bbee203da186cbaa303efe5889545fa50bcd241246a13d56dffd43244e57dc42` |
+| 16 | `W1 V1 V3 V4 V5 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1` | 512 × 128 | 606 208 | 3 | 82 | 31 084 | `13244b8f45a6a46c2f770c4a6ac5ce8bd49e2e568586a71961390359f716124c` |
 
 **Status of the checks.** Built on 2026-12-24 with `lakefile.compiled.toml` in a separate
 checkout at the commit `e0c91e0`, one case after the other, with no `sorry`; each archive was then
 packed and accepted by `scripts/klrw_check_archive.py` from the finished build (2 theorems, 20
 checks by `native_decide`, as for the weight 13). The CPU time of a row is that of its
-generation, its build and this check together; the sum of the rows is 7.0 CPU-hours. The machine
+generation, its build and this check together; the sum of the rows is 8.4 CPU-hours. The machine
 ran other work at the same time, so the times are upper bounds.
 
 These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
