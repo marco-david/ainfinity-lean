@@ -42,7 +42,9 @@ def size(x):
 
 def solve(columns, rhs, reduce):
     """An integer solution of `A x = rhs`; with `reduce`, made smaller with the kernel: for
-    each kernel vector the multiple that lowers the sum of the absolute values, repeated."""
+    each kernel vector the multiple that lowers the sum of the absolute values, repeated.  The
+    multiples are tried in a fixed order (by absolute value, the negative one first), so that
+    the result does not depend on the order of a set."""
     solver = kb.hm.IntSolver(columns)
     x = solver.solve(rhs)
     if x is None or not reduce:
@@ -54,7 +56,7 @@ def solve(columns, rhs, reduce):
         for k in kernel:
             best, arg = size(x), None
             quotients = {q for j in k if j in x for q in (x[j] // k[j], -(-x[j] // k[j]))}
-            for t in quotients | {1, -1}:
+            for t in sorted(quotients | {1, -1}, key=lambda t: (abs(t), t)):
                 y = dict(x)
                 for j, v in k.items():
                     y[j] = y.get(j, 0) - t * v
