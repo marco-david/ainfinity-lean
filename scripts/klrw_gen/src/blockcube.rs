@@ -8,6 +8,14 @@
 //!
 //! Python orders the vertices by the tuples `ind`.  For a right block that is the order of the
 //! ranks, for a left block the order of the ranks read backwards: [`BlockCube::key`].
+//!
+//! Python finds the components of a vertex by linear systems over a growing set of targets (the
+//! *frontier method*).  From 14 strands on these systems become too large.  By default the
+//! vertices that the first stage of Python (swaps, at the first set of targets) does not solve
+//! are treated by the *triangular lifting* instead (`BlockCube::lift`), which uses that the cube
+//! is an iterated cone; see [`Run`] and [`Method`].  For all blocks of `E6` up to 13 strands, and
+//! all blocks of the small cases, the first stage solves every vertex, so the tables are those
+//! of Python.
 
 use crate::algebra::Algebra;
 use crate::basis::{permutations, reduced_word, HomSpace};
@@ -22,8 +30,19 @@ use std::io::Write;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The number of stages in which the components of a vertex are searched.
+/// The number of stages of the frontier method, in which Python searches the components of a
+/// vertex: swaps, all matchings, the basis elements without dots, those with one dot, all.
 pub const STAGES: usize = 5;
+
+/// The index of the triangular lifting in [`BlockStat::stages`].
+pub const LIFTED: usize = STAGES;
+
+/// The index of the vertices without a linear system in [`BlockStat::stages`].
+pub const TRIVIAL: usize = STAGES + 1;
+
+/// The number of steps in which the candidates of a leaf of the lifting are taken: the basis
+/// elements without dots, with at most one dot, with at most two dots, all.
+pub const LEAF_STAGES: usize = 4;
 
 /// The marks of the red strands among the numbers of the black strands.
 const LEFT: u8 = 254;
@@ -54,13 +73,62 @@ pub struct Level {
 #[derive(Default)]
 pub struct Tables(FxHashMap<(Side, Vec<u8>), Arc<Level>>);
 
-/// How to run the computation of the tables.
-#[derive(Clone, Copy, Debug, Default)]
+/// How the components of the vertices with a linear system are found.
+///
+/// Up to 13 strands of `E6` all methods but `LiftingOnly` give the same tables, those of Python:
+/// every vertex is solved by swaps at the first set of targets.  From 14 strands on only the
+/// triangular lifting gets through, and its components are not those of the frontier method.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Method {
+    /// The first stages of the frontier method (the swaps; with `Run::swaps_only` off also the
+    /// matchings), then the triangular lifting.
+    #[default]
+    Lifting,
+    /// All stages of the frontier method, as in Python.
+    Frontier,
+    /// Only the triangular lifting, to test it.
+    LiftingOnly,
+}
+
+/// How to run the computation of the tables.  The default is the method that reaches the
+/// blocks of 16 strands of `E6`: swaps at the first set of targets, then the lifting with
+/// normalized leading components.
+#[derive(Clone, Copy, Debug)]
 pub struct Run {
+    /// How the components are found.
+    pub method: Method,
+    /// The largest number of steps of the frontier method; 0 for the number of the method: 4
+    /// for `Method::Frontier`, as in Python, and 1 before a lifting.
+    pub steps: usize,
+    /// Leave out the matchings: the vertices that the swaps do not solve are lifted.  (With
+    /// the matchings the block of 14 strands of `E6` takes minutes in place of seconds.)
+    pub swaps_only: bool,
+    /// Let the lifting use the word of the uncorrected component, and then change the lifted
+    /// components by a boundary so that the leading component is a single diagram.  Without
+    /// this a leaf of the lifting can have no solution.
+    pub normalize: bool,
     /// Report on stderr after this many vertices of a block (0: never).
     pub progress: usize,
     /// Give up when a vertex would start after this time.
     pub deadline: Option<Instant>,
+}
+
+impl Default for Run {
+    fn default() -> Run {
+        let method = Method::default();
+        Run { method, steps: 0, swaps_only: true, normalize: true, progress: 0, deadline: None }
+    }
+}
+
+impl Run {
+    /// The largest number of steps of the frontier method in this run.
+    pub fn frontier_steps(&self) -> usize {
+        match (self.steps, self.method) {
+            (0, Method::Frontier) => 4,
+            (0, _) => 1,
+            (steps, _) => steps,
+        }
+    }
 }
 
 /// The seconds of the parts of a computation.
@@ -120,13 +188,76 @@ impl StageStat {
     }
 }
 
-/// The statistics of a block: by the stage that solved a vertex, and last the vertices that only
-/// have the uncorrected component.
+/// What is counted for the vertices solved by the triangular lifting.
 #[derive(Clone, Copy, Debug, Default)]
+pub struct LiftStat {
+    /// The number of vertices.
+    pub vertices: usize,
+    /// The number of leaves with a residual that is not zero.
+    pub leaves: usize,
+    /// The number of leaves by the step of the candidates that solved them.
+    pub leaf_stages: [usize; LEAF_STAGES],
+    /// The unknowns and the rows of the leaf system with most unknowns.
+    pub largest: (usize, usize),
+    /// The time for the lifting alone.
+    pub times: Times,
+    /// The longest time for one vertex, in seconds.
+    pub slowest: f64,
+    /// The number of targets of the components, with the uncorrected one.
+    pub targets: usize,
+    /// The number of terms of the components.
+    pub terms: usize,
+    /// The largest number of terms of the components from one vertex.
+    pub most_terms: usize,
+    /// The largest absolute value of a coefficient.
+    pub coefficient: u64,
+    /// The largest number of dots of a term.
+    pub dots: usize,
+    /// The number of vertices whose leading component was normalized.
+    pub normalized: usize,
+}
+
+impl LiftStat {
+    /// Counts the components of one vertex.
+    fn count(&mut self, components: &BTreeMap<u32, Elt>) {
+        self.targets = components.values().filter(|x| !x.is_empty()).count();
+        for (w, v) in components.values().flatten() {
+            self.terms += 1;
+            self.coefficient = self.coefficient.max(v.unsigned_abs());
+            self.dots = self.dots.max(w.iter().filter(|o| o.is_dot()).count());
+        }
+        self.most_terms = self.terms;
+    }
+
+    /// Adds the statistics of other vertices.
+    pub fn add(&mut self, other: &LiftStat) {
+        self.vertices += other.vertices;
+        self.leaves += other.leaves;
+        self.leaf_stages.iter_mut().zip(other.leaf_stages).for_each(|(a, b)| *a += b);
+        self.largest = self.largest.max(other.largest);
+        self.times.add(&other.times);
+        self.slowest = self.slowest.max(other.slowest);
+        self.targets += other.targets;
+        self.terms += other.terms;
+        self.most_terms = self.most_terms.max(other.most_terms);
+        self.coefficient = self.coefficient.max(other.coefficient);
+        self.dots = self.dots.max(other.dots);
+        self.normalized += other.normalized;
+    }
+}
+
+/// The statistics of a block: by the way in which a vertex was solved.
+#[derive(Clone, Debug, Default)]
 pub struct BlockStat {
-    /// The entry `i < STAGES` is for the stage `i`, the last one for the vertices without a
-    /// linear system.
-    pub stages: [StageStat; STAGES + 1],
+    /// The entry `i < STAGES` is for the stage `i` of the frontier method, then follow the
+    /// entries [`LIFTED`] and [`TRIVIAL`] (the vertices that only have the uncorrected
+    /// component).
+    pub stages: [StageStat; STAGES + 2],
+    /// The vertices solved by the triangular lifting, by the number of their bound strands
+    /// after the strand of the level.
+    pub lifted: BTreeMap<u32, LiftStat>,
+    /// The number of vertices solved by the frontier method after its first step.
+    pub late_steps: usize,
 }
 
 impl BlockStat {
@@ -138,13 +269,18 @@ impl BlockStat {
     /// Adds the statistics of other vertices.
     pub fn add(&mut self, other: &BlockStat) {
         self.stages.iter_mut().zip(&other.stages).for_each(|(a, b)| a.add(b));
+        for (k, stat) in &other.lifted {
+            self.lifted.entry(*k).or_default().add(stat);
+        }
+        self.late_steps += other.late_steps;
     }
 }
 
 /// Why a block cube was not computed.
 #[derive(Clone, Debug)]
 pub enum BlockError {
-    /// A vertex has no component of the expected form; `NoSolution` in Python.
+    /// A vertex has no component of the expected form (`NoSolution` in Python), or a step of the
+    /// triangular lifting fails, which contradicts the theory.
     NoSolution(String),
     /// The deadline of the [`Run`] has passed.
     Deadline(Box<BlockStat>),
@@ -473,7 +609,7 @@ impl<'a> BlockCube<'a> {
                         || Algebra::new(&self.wt.diagram, self.grad.red_labels()),
                         |alg, &s| {
                             let late = run.deadline.is_some_and(|d| Instant::now() > d);
-                            (!late).then(|| self.solve(alg, &rows, j, s, run.progress > 0))
+                            (!late).then(|| self.solve(alg, &rows, j, s, run))
                         },
                     )
                     .collect();
@@ -495,7 +631,7 @@ impl<'a> BlockCube<'a> {
                     rows[s as usize] = x.row;
                 }
                 if late {
-                    return Err(BlockError::Deadline(Box::new(*stat)));
+                    return Err(BlockError::Deadline(Box::new(stat.clone())));
                 }
             }
         }
@@ -536,8 +672,9 @@ impl<'a> BlockCube<'a> {
         rows: &[Row],
         j: usize,
         s: u32,
-        describe: bool,
+        run: &Run,
     ) -> Result<Solved, BlockError> {
+        let describe = run.progress > 0;
         let own = 1u32 << (self.word.len() - 1 - j);
         let a = own | s;
         let src = self.state(a);
@@ -549,10 +686,16 @@ impl<'a> BlockCube<'a> {
         clock.lap(|t| &mut t.products);
         let mut result: BTreeMap<u32, Elt> = BTreeMap::from([(low, lead)]);
         let mut stat = BlockStat::default();
-        let (mut text, mut way, mut unknowns) = (None, STAGES, 0);
+        let (mut text, mut way, mut unknowns) = (None, TRIVIAL, 0);
         // At each set of targets: swaps, all matchings, the basis elements without dots, those
-        // with one dot; the full basis only if all four fail.
-        let search: &[&[usize]] = if flat.is_empty() { &[] } else { &[&[0, 1, 2, 3], &[4]] };
+        // with one dot; the full basis only if all four fail.  Or only the first two of them.
+        let search: &[&[usize]] = match run.method {
+            _ if flat.is_empty() => &[],
+            Method::Lifting if run.swaps_only => &[&[0]],
+            Method::Lifting => &[&[0, 1]],
+            Method::Frontier => &[&[0, 1, 2, 3], &[4]],
+            Method::LiftingOnly => &[],
+        };
         'search: for stages in search {
             let mut cands: Vec<(u32, Elt)> = Vec::new();
             let mut system = System::new();
@@ -560,7 +703,7 @@ impl<'a> BlockCube<'a> {
             let mut words: FxHashSet<(u32, Word)> = FxHashSet::default();
             // the vertices are recovered from their keys, which are involutive
             let mut frontier: FxHashSet<u32> = flat.iter().map(|e| self.key(e.0)).collect();
-            for step in 1..=4 {
+            for step in 1..=run.frontier_steps() {
                 let new = frontier.difference(&seen);
                 let mut targets: Vec<u32> = new.flat_map(|&c| self.incoming(c, j + 1)).collect();
                 targets.sort_unstable_by_key(|&b| self.key(b));
@@ -610,13 +753,34 @@ impl<'a> BlockCube<'a> {
                             text = Some(self.describe(j, s, stage, &cands, &sol));
                         }
                         (way, unknowns) = (stage, system.len());
+                        stat.late_steps += (step > 1) as usize;
                         break 'search;
                     }
                 }
                 frontier = system.targets().into_iter().map(|c| self.key(c)).collect();
             }
         }
-        if way == STAGES && !flat.is_empty() {
+        if way == TRIVIAL && !flat.is_empty() && run.method != Method::Frontier {
+            let residual = flat.into_iter().map(|(c, x)| (self.key(c), x)).collect();
+            let mut lifted =
+                self.lift(alg, (a, j), (low, &ops), residual, &mut result, run.normalize)?;
+            if run.normalize {
+                self.normalize(alg, (a, j), (low, &ops, sign), &mut result, &mut lifted)?;
+            }
+            lifted.count(&result);
+            let before = clock.times;
+            clock.times.add(&lifted.times);
+            if describe {
+                eprintln!(
+                    "  level {j}, vertex {}: {}; swaps and matchings {:.2} s",
+                    binary(s, self.word.len() - j - 1),
+                    lift_text(&lifted),
+                    before.total()
+                );
+            }
+            (way, unknowns) = (LIFTED, lifted.largest.0);
+            stat.lifted.insert(s.count_ones(), lifted);
+        } else if way == TRIVIAL && !flat.is_empty() {
             return Err(BlockError::NoSolution(format!(
                 "level {j} of {}, vertex {}: no component found",
                 digits(&self.word),
@@ -630,6 +794,199 @@ impl<'a> BlockCube<'a> {
             (t, Elt::from_terms(x.iter().map(moved).collect()))
         };
         Ok(Solved { row: Row::new(result.into_iter().map(back).collect()), stat, text })
+    }
+
+    /// The basis words of the step `stage` of a leaf (`LEAF_STAGES`) at the level `j`.  Words that
+    /// move or dot one of the first `j` strands are left out: these strands are idle, and the
+    /// other words are the basis for the state without them, whose cubes are resolutions too.
+    fn leaf_words(&self, space: &HomSpace, deg: &Deg, stage: usize, j: usize) -> Vec<Word> {
+        let last = stage + 1 == LEAF_STAGES;
+        let mut words = if last {
+            space.basis(self.grad, deg)
+        } else {
+            space.basis_with_dots(self.grad, deg, stage)
+        };
+        words.retain(|w| {
+            w.iter().all(|o| o.position() >= j)
+                && (!last || w.iter().filter(|o| o.is_dot()).count() >= stage)
+        });
+        words
+    }
+
+    /// The triangular lifting: adds to `result` the components from the vertex `a` of the level
+    /// `j` with `x ; d = residual`, one leaf after the other.
+    ///
+    /// A component of a level `i` changes the digit `i` of a vertex from 1 to 0, and the digits
+    /// after it.  So the lower cube is an iterated cone over its prefixes, and a right side can
+    /// be lifted through this tower of cones.  The leaves are the targets `c` with a residual,
+    /// from the largest rank to the smallest.  The unknowns of a leaf are the components to the
+    /// vertices `c + e_i` for the digits `i` after the last 1 of `c`.  Their only component to
+    /// `c` is an uncorrected one, a diagram, and their other components go to later leaves.
+    /// Every `c + e_i` belongs to one leaf only.  Every leaf has a solution, since the partial
+    /// cubes are resolutions.
+    ///
+    /// The word `lead` is not an unknown: its coefficient in the component to `low` is fixed.
+    fn lift(
+        &self,
+        alg: &mut Algebra,
+        (a, j): (u32, usize),
+        (low, lead): (u32, &Word),
+        mut residual: BTreeMap<u32, Elt>,
+        result: &mut BTreeMap<u32, Elt>,
+        use_lead: bool,
+    ) -> Result<LiftStat, BlockError> {
+        let m = self.word.len();
+        let src = self.state(a);
+        let mut clock = Clock::new();
+        let mut stat = LiftStat { vertices: 1, ..LiftStat::default() };
+        let failure = |c: u32, text: &str| {
+            BlockError::NoSolution(format!(
+                "level {j} of {}, vertex {}, lifting at the target {}: {text}",
+                digits(&self.word),
+                binary(a, m),
+                binary(c, m)
+            ))
+        };
+        while let Some((c, rhs)) = residual.pop_last() {
+            if rhs.is_empty() {
+                continue;
+            }
+            stat.leaves += 1;
+            // the free digits after the last 1 of `c`, all digits after `j` if there is none
+            let count = if c == 0 { m - 1 - j } else { c.trailing_zeros() as usize };
+            let targets: Vec<u32> = (0..count).rev().map(|i| c | 1 << i).collect();
+            let spaces: Vec<Option<(HomSpace, Deg)>> = targets
+                .iter()
+                .map(|&b| {
+                    let space = HomSpace::new(self.grad, &src, &self.state(b))?;
+                    Some((space, self.shift(b) - self.shift(a)))
+                })
+                .collect();
+            let mut cands: Vec<(u32, Word)> = Vec::new();
+            let mut system = System::new();
+            let rhs = [(0, rhs)];
+            let mut found = None;
+            for stage in 0..LEAF_STAGES {
+                let before = system.len();
+                for (&b, space) in targets.iter().zip(&spaces) {
+                    let Some((space, deg)) = space else { continue };
+                    let mut words = self.leaf_words(space, deg, stage, j);
+                    words.retain(|w| use_lead || b != low || w != lead);
+                    clock.lap(|t| &mut t.candidates);
+                    if !words.is_empty() {
+                        let mut edges = self.outgoing_from(b, j + 1).filter(|e| e.0 == c);
+                        let (_, edge, by) = edges.next().expect("an uncorrected component");
+                        for w in words {
+                            let first = alg.first_factor(&src, [(w.as_slice(), 1)], 0);
+                            system.push([(0, alg.times(&first, edge.iter(), by))]);
+                            cands.push((b, w));
+                        }
+                    }
+                    clock.lap(|t| &mut t.products);
+                }
+                let sol = (system.len() > before).then(|| system.solve(&rhs, false)).flatten();
+                clock.lap(|t| &mut t.solver);
+                if let Some(sol) = sol {
+                    stat.leaf_stages[stage] += 1;
+                    found = Some(sol);
+                    break;
+                }
+            }
+            stat.largest = stat.largest.max((system.len(), system.rows()));
+            let Some(sol) = found else {
+                if targets.contains(&low) {
+                    let mut edges = self.outgoing_from(low, j + 1).filter(|e| e.0 == c);
+                    let (_, edge, by) = edges.next().expect("an uncorrected component");
+                    let first = alg.first_factor(&src, [(lead.as_slice(), 1)], 0);
+                    system.push([(0, alg.times(&first, edge.iter(), by))]);
+                    if system.solve(&rhs, false).is_some() {
+                        return Err(failure(c, "only solvable with the leading word"));
+                    }
+                }
+                return Err(failure(c, "no solution"));
+            };
+            let mut lifts: BTreeMap<u32, Elt> = BTreeMap::new();
+            for (k, v) in sol {
+                let (b, w) = &cands[k as usize];
+                lifts.entry(*b).or_default().add_term(w, v);
+            }
+            for (b, x) in lifts {
+                let first = alg.first_factor(&src, x.words(), 0);
+                for (c2, y, by) in self.outgoing_from(b, j + 1).filter(|e| e.0 != c) {
+                    if c2 > c {
+                        return Err(failure(c, "a component to an earlier leaf"));
+                    }
+                    let xy = alg.times(&first, y.iter(), by);
+                    residual.entry(c2).or_default().absorb(xy, -1);
+                }
+                result.entry(b).or_default().absorb(x, 1);
+            }
+            clock.lap(|t| &mut t.products);
+        }
+        stat.times = clock.times;
+        stat.slowest = clock.times.total();
+        Ok(stat)
+    }
+
+    /// Changes the components `result` from the vertex `a` of the level `j` by a boundary `z ; d`
+    /// so that the component to `low` is `sign * lead`.  This is possible: some differential of
+    /// the cube has this leading component, and the difference of two lifts of positive degree
+    /// is a cycle, hence a boundary.
+    fn normalize(
+        &self,
+        alg: &mut Algebra,
+        (a, j): (u32, usize),
+        (low, lead, sign): (u32, &Word, i64),
+        result: &mut BTreeMap<u32, Elt>,
+        stat: &mut LiftStat,
+    ) -> Result<(), BlockError> {
+        let mut clock = Clock::new();
+        let mut rhs = Elt::from_terms(vec![(lead.clone(), sign)]);
+        rhs.add_scaled(&result[&low], -1);
+        if rhs.is_empty() {
+            return Ok(());
+        }
+        stat.normalized += 1;
+        let (src, rhs) = (self.state(a), [(0, rhs)]);
+        let mut targets: Vec<u32> = self.incoming(low, j + 1).collect();
+        targets.sort_unstable();
+        let mut cands: Vec<(u32, Word)> = Vec::new();
+        let mut system = System::new();
+        for stage in 0..LEAF_STAGES {
+            for &b in &targets {
+                let Some(space) = HomSpace::new(self.grad, &src, &self.state(b)) else { continue };
+                let deg = self.shift(b) - self.shift(a);
+                let words = self.leaf_words(&space, &deg, stage, j);
+                clock.lap(|t| &mut t.candidates);
+                let mut edges = self.outgoing_from(b, j + 1).filter(|e| e.0 == low);
+                let (_, edge, by) = edges.next().expect("a component to the leading target");
+                for w in words {
+                    let first = alg.first_factor(&src, [(w.as_slice(), 1)], 0);
+                    system.push([(0, alg.times(&first, edge.iter(), by))]);
+                    cands.push((b, w));
+                }
+                clock.lap(|t| &mut t.products);
+            }
+            let sol = system.solve(&rhs, false);
+            clock.lap(|t| &mut t.solver);
+            let Some(sol) = sol else { continue };
+            for (k, v) in sol {
+                let (b, w) = &cands[k as usize];
+                let first = alg.first_factor(&src, [(w.as_slice(), v)], 0);
+                for (c, y, by) in self.outgoing_from(*b, j + 1) {
+                    result.entry(c).or_default().absorb(alg.times(&first, y.iter(), by), 1);
+                }
+            }
+            clock.lap(|t| &mut t.products);
+            stat.times.add(&clock.times);
+            stat.slowest = stat.times.total();
+            return Ok(());
+        }
+        Err(BlockError::NoSolution(format!(
+            "level {j} of {}, vertex {}: the leading component cannot be normalized",
+            digits(&self.word),
+            binary(a, self.word.len())
+        )))
     }
 
     /// The components that a late stage found for a vertex, as text; `describe` in Python.
@@ -673,6 +1030,27 @@ impl<'a> BlockCube<'a> {
         out
     }
 
+    /// The number of terms of all components.
+    pub fn terms(&self) -> usize {
+        let terms = |row: &Row| row.iter().map(|(_, x)| x.iter().count()).sum::<usize>();
+        let level = |(j, l): (usize, &Arc<Level>)| l.rows.iter().map(terms).sum::<usize>() << j;
+        self.levels.iter().enumerate().map(level).sum()
+    }
+
+    /// The number of vertices of the tables whose component to the vertex with the first strand
+    /// unbound is not a single diagram with the coefficient `1` or `-1`.  Then
+    /// [`crate::cube::ReflectedBlock`] refuses the cube.
+    pub fn leading_defects(&self) -> usize {
+        let level = |l: &Arc<Level>| {
+            let diagram = |(s, row): (usize, &Row)| {
+                let mut terms = row.get(s as u32).expect("a leading component").iter();
+                matches!((terms.next(), terms.next()), (Some((_, 1 | -1)), None))
+            };
+            l.rows.iter().enumerate().filter(|r| !diagram(*r)).count()
+        };
+        self.levels.iter().map(level).sum()
+    }
+
     /// The number of nonzero entries of `d ; d` over all vertices; `square_row` in Python.
     pub fn square_defects(&self) -> usize {
         let row = |alg: &mut Algebra, r: u32| {
@@ -713,20 +1091,41 @@ impl Clock {
     }
 }
 
+/// The statistics of one vertex solved by the triangular lifting, as text.
+fn lift_text(stat: &LiftStat) -> String {
+    let [a, b, c, d] = stat.leaf_stages;
+    format!(
+        "{} leaves (dots 0: {a}, 1: {b}, 2: {c}, all: {d}), largest {} x {}, {}; {} targets, \
+         {} terms, coefficients up to {}, {} dots",
+        stat.leaves,
+        stat.largest.0,
+        stat.largest.1,
+        stat.times,
+        stat.targets,
+        stat.terms,
+        stat.coefficient,
+        stat.dots
+    )
+}
+
 /// The numbers of vertices solved by each stage, as text.
 pub fn stage_text(stat: &BlockStat) -> String {
     let n = |i: usize| stat.stages[i].vertices;
-    format!(
-        "{} vertices solved: {} without a system, {} by swaps, {} by all matchings, {} without \
-         dots, {} with one dot, {} by the last stage",
+    let mut out = format!(
+        "{} vertices solved: {} without a system, {} by swaps, {} by all matchings",
         stat.vertices(),
-        n(STAGES),
+        n(TRIVIAL),
         n(0),
-        n(1),
-        n(2),
-        n(3),
-        n(4)
-    )
+        n(1)
+    );
+    if n(LIFTED) > 0 {
+        out += &format!(", {} by triangular lifting", n(LIFTED));
+    }
+    if n(2) + n(3) + n(4) > 0 {
+        out +=
+            &format!(", {} without dots, {} with one dot, {} by the last stage", n(2), n(3), n(4));
+    }
+    out
 }
 
 impl Tables {

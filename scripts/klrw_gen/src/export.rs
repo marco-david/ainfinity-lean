@@ -1,9 +1,11 @@
-//! The cone as JSON in the format of the exports; port of `export` of `scripts/klrw_cone.py` and
+//! The cone, and the cube of a block, as JSON in the format of the exports; port of `export` of
+//! `scripts/klrw_cone.py` and
 //! `scripts/klrw_cube.py`, and of `state_str`, `term_json` and `write_json` of
 //! `scripts/klrw_complex.py`.
 
 use crate::algebra::end_state;
 use crate::cone::Cone;
+use crate::cube::ReflectedBlock;
 use crate::dynkin::MinusculeWeight;
 use crate::types::{Op, OpKind, Strand};
 use std::collections::BTreeMap;
@@ -129,4 +131,58 @@ pub fn write_file(
 /// Writes the cone with the label `case`: sorted keys, no spaces, one newline at the end.
 pub fn write_json(path: &str, case: &str, wt: &MinusculeWeight, cone: &Cone) -> Result<(), String> {
     write_file(path, |out| write_cone(out, case, &[wt.dual, wt.k], cone))
+}
+
+/// The field `source` of the export of the cube of a block.
+pub const CUBE_SOURCE: &str = "scripts/klrw_gen (mirror image of the cube of a block, in the \
+     order of the iterated cone)";
+
+fn write_block(
+    out: &mut impl Write,
+    case: &str,
+    reds: &[u8],
+    cube: &ReflectedBlock,
+    tag: usize,
+) -> std::io::Result<()> {
+    let separator = |first: &mut bool| if std::mem::take(first) { "" } else { "," };
+    write!(out, "{{\"case\":\"{case}\",\"conventions\":\"{CONVENTIONS}\",\"differential\":[")?;
+    let mut first = true;
+    for (a, (row, st)) in cube.rows.iter().zip(&cube.states).enumerate() {
+        for (b, x) in row.iter() {
+            write!(out, "{}{{\"element\":[", separator(&mut first))?;
+            let mut first_term = true;
+            for (word, c) in x.iter() {
+                write!(out, "{}", separator(&mut first_term))?;
+                write_term(out, reds, st, word, c)?;
+            }
+            write!(out, "],\"src\":{a},\"tgt\":{b}}}")?;
+        }
+    }
+    write!(out, "],\"source\":\"{CUBE_SOURCE}\",\"summands\":[")?;
+    first = true;
+    for (a, (st, shift)) in cube.states.iter().zip(&cube.shifts).enumerate() {
+        // the degree is the number of bound strands
+        let h = a.count_ones();
+        write!(out, "{}{{\"h\":{h},\"id\":{a},\"idempotent\":[", separator(&mut first))?;
+        write_term(out, reds, st, &[], 1)?;
+        write!(
+            out,
+            "],\"offset\":{},\"state\":\"{}\",\"type\":{tag}}}",
+            -(shift[0] as i64) - h as i64,
+            state_str(reds, st)
+        )?;
+    }
+    writeln!(out, "]}}")
+}
+
+/// Writes the cube of a block with the label `case`; `tag` is the number of the weight.
+/// `export` of `scripts/klrw_cube.py`.
+pub fn write_block_json(
+    path: &str,
+    case: &str,
+    wt: &MinusculeWeight,
+    cube: &ReflectedBlock,
+    tag: usize,
+) -> Result<(), String> {
+    write_file(path, |out| write_block(out, case, &[wt.dual, wt.k], cube, tag))
 }

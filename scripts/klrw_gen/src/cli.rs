@@ -1,10 +1,11 @@
-//! The subcommands `blocks` and `cone`.
+//! The subcommands `blocks`, `cone` and `cube`.
 
 use klrw_gen::blockcube::{
-    stage_text, BlockCube, BlockError, BlockStat, Run, Side, Tables, STAGES,
+    stage_text, BlockCube, BlockError, BlockStat, Method, Run, Side, Tables, LIFTED, TRIVIAL,
 };
 use klrw_gen::cone::Cone;
-use klrw_gen::export::{write_file, write_json};
+use klrw_gen::cube::ReflectedBlock;
+use klrw_gen::export::{state_str, write_block_json, write_file, write_json};
 use klrw_gen::*;
 use std::collections::BTreeSet;
 use std::str::FromStr;
@@ -12,10 +13,24 @@ use std::time::{Duration, Instant};
 
 /// How to call the subcommands.
 pub const USAGE: &str = "\
-klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--dump FILE] [--check]
-                [--jobs N] [--progress N] [--time-limit SECONDS]
+klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--all] [--dump FILE]
+                [--check] [METHOD]
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--max-level L] [--no-check] [--jobs N]
-                [--progress N]";
+                [--progress N]
+klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
+METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
+                [--keep-leading] [--frontier | --lift-only]
+  default: swaps at the first set of targets, then the triangular lifting
+  --frontier: all stages of scripts/klrw_block_cube.py, for comparison (up to 13 strands)
+  --lift-only: the lifting for every vertex with a system, to test it
+  --matchings: try all matchings before the lifting; --steps N: N sets of targets
+  --keep-leading: the lifting may not use the leading word (a leaf can then fail)";
+
+/// The options with a value that say how the tables of the blocks are computed.
+const METHOD_VALUES: &[&str] = &["--jobs", "--progress", "--time-limit", "--steps"];
+
+/// The options without a value that say how the tables of the blocks are computed.
+const METHOD_FLAGS: &[&str] = &["--frontier", "--lift-only", "--matchings", "--keep-leading"];
 
 /// The arguments: the positional ones, and the options with their values.
 struct Args<'a> {
@@ -57,6 +72,25 @@ impl<'a> Args<'a> {
         Ok((typ.parse().map_err(|_| bad())?, number(rank)?, number(k)?))
     }
 
+    /// The options of `METHOD_VALUES` and `METHOD_FLAGS`.
+    fn run(&self, start: Instant) -> Result<Run, String> {
+        let limit = self.get("--time-limit").map(|_| self.number("--time-limit", 0.0));
+        let method = match (self.get("--frontier"), self.get("--lift-only")) {
+            (None, None) => Method::Lifting,
+            (Some(_), None) => Method::Frontier,
+            (None, Some(_)) => Method::LiftingOnly,
+            _ => return Err("--frontier and --lift-only exclude each other".into()),
+        };
+        Ok(Run {
+            method,
+            steps: self.number("--steps", 0)?,
+            swaps_only: self.get("--matchings").is_none(),
+            normalize: self.get("--keep-leading").is_none(),
+            progress: self.number("--progress", 0)?,
+            deadline: limit.transpose()?.map(|s| start + Duration::from_secs_f64(s)),
+        })
+    }
+
     /// Runs `f` with the number of threads of the option `--jobs`.
     fn in_pool<T: Send>(&self, f: impl FnOnce() -> T + Send) -> Result<T, String> {
         let jobs = self.number("--jobs", 1)?;
@@ -87,7 +121,8 @@ fn all_blocks(typ: char, rank: usize, wt: &MinusculeWeight) -> Result<Vec<[Vec<u
 
 /// The table of the stages, for the statistics.
 fn print_stages(stat: &BlockStat) {
-    let names = ["swaps", "all matchings", "no dots", "one dot", "last stage", "no system"];
+    let names =
+        ["swaps", "all matchings", "no dots", "one dot", "last stage", "lifting", "no system"];
     println!(
         "  {:14} {:>8} {:>10} {:>10} {:>10} {:>10} {:>10} {:>11} {:>8}",
         "stage",
@@ -100,7 +135,7 @@ fn print_stages(stat: &BlockStat) {
         "columns",
         "largest"
     );
-    for i in [STAGES, 0, 1, 2, 3, 4] {
+    for i in [TRIVIAL, 0, 1, 2, 3, 4, LIFTED] {
         let s = &stat.stages[i];
         if s.vertices > 0 {
             println!(
@@ -117,12 +152,59 @@ fn print_stages(stat: &BlockStat) {
             );
         }
     }
+    if stat.late_steps > 0 {
+        println!("  {} vertices solved after the first step of the frontier", stat.late_steps);
+    }
+    if stat.lifted.is_empty() {
+        return;
+    }
+    let normalized: usize = stat.lifted.values().map(|s| s.normalized).sum();
+    if normalized > 0 {
+        println!("  {normalized} leading components normalized");
+    }
+    println!(
+        "  lifting: k = number of bound strands after that of the level\n  {:>2} {:>8} {:>8} \
+         {:>27} {:>14} {:>9} {:>9} {:>9} {:>8} {:>9} {:>9} {:>6} {:>6} {:>4}",
+        "k",
+        "vertices",
+        "leaves",
+        "by dots 0/1/2/all",
+        "largest",
+        "cand. s",
+        "prod. s",
+        "solver s",
+        "slowest",
+        "targets",
+        "terms",
+        "most",
+        "coeff",
+        "dots"
+    );
+    for (k, s) in &stat.lifted {
+        let [a, b, c, d] = s.leaf_stages;
+        println!(
+            "  {k:2} {:8} {:8} {:>27} {:>14} {:9.2} {:9.2} {:9.2} {:8.2} {:9} {:9} {:6} {:6} {:4}",
+            s.vertices,
+            s.leaves,
+            format!("{a}/{b}/{c}/{d}"),
+            format!("{} x {}", s.largest.0, s.largest.1),
+            s.times.candidates,
+            s.times.products,
+            s.times.solver,
+            s.slowest,
+            s.targets,
+            s.terms,
+            s.most_terms,
+            s.coefficient,
+            s.dots
+        );
+    }
 }
 
 /// `klrw_gen blocks`: the cubes of the blocks of a case, as `scripts/klrw_block_cube.py`.
 pub fn blocks(args: &[&str]) -> Result<(), String> {
-    let values = ["--max", "--left", "--right", "--dump", "--jobs", "--progress", "--time-limit"];
-    let args = Args::parse(args, &values, &["--all", "--check"])?;
+    let values = [&["--max", "--left", "--right", "--dump"], METHOD_VALUES].concat();
+    let args = Args::parse(args, &values, &[&["--all", "--check"], METHOD_FLAGS].concat())?;
     let (typ, rank, k) = args.case()?;
     let wt = MinusculeWeight::new(typ, rank, k)?;
     let grad = Multigrading::new(&wt, &[wt.k, wt.dual]);
@@ -142,9 +224,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
     }
     let max = args.number("--max", 99)?;
     let start = Instant::now();
-    let limit = args.get("--time-limit").map(|_| args.number("--time-limit", 0.0)).transpose()?;
-    let deadline = limit.map(|s| start + Duration::from_secs_f64(s));
-    let run = Run { progress: args.number("--progress", 0)?, deadline };
+    let run = args.run(start)?;
     let mut tables = Tables::new();
     let mut sum = BlockStat::default();
     args.in_pool(|| -> Result<(), String> {
@@ -173,10 +253,12 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
             };
             let (all, other) = cube.count();
             let mut line = format!(
-                "{} | {}: {} vertices, {all} components, {other} not edges; {} ({seconds:.2} s)",
+                "{} | {}: {} vertices, {all} components, {other} not edges, {} terms; {} \
+                 ({seconds:.2} s)",
                 name(left),
                 name(right),
                 cube.vertices(),
+                cube.terms(),
                 stage_text(&stat)
             );
             if args.get("--check").is_some() {
@@ -184,6 +266,10 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
                 let bad = cube.square_defects();
                 let seconds = t0.elapsed().as_secs_f64();
                 line += &format!("; d^2: {bad} nonzero entries ({seconds:.2} s)");
+            }
+            let bad = cube.leading_defects();
+            if bad > 0 {
+                line += &format!("; {bad} leading components are not a diagram");
             }
             println!("{line}");
         }
@@ -208,7 +294,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
     let start = Instant::now();
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
-    let run = Run { progress: args.number("--progress", 0)?, deadline: None };
+    let run = Run { progress: args.number("--progress", 0)?, ..Run::default() };
     let max_level = args.number("--max-level", usize::MAX)?;
     let case = format!("{typ}{rank}");
     args.in_pool(|| -> Result<(), String> {
@@ -235,6 +321,54 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
         if let Some(path) = args.get("--out") {
             write_json(path, &format!("{case}, w{k}, cone of cubes"), &wt, &cone)?;
             println!("wrote {path}");
+        }
+        println!("total {:.2} s", start.elapsed().as_secs_f64());
+        Ok(())
+    })?
+}
+
+/// `klrw_gen cube`: the reflected cubes of the two blocks of a weight, as
+/// `scripts/klrw_cube.py --blocks`.
+pub fn cube(args: &[&str]) -> Result<(), String> {
+    let values = [&["--weight", "--out"], METHOD_VALUES].concat();
+    let args = Args::parse(args, &values, &[&["--check"], METHOD_FLAGS].concat())?;
+    let (typ, rank, k) = args.case()?;
+    let ([_, _, _, state], Some(_), Some(out)) =
+        (&args.positional[..], args.get("--weight"), args.get("--out"))
+    else {
+        return Err(format!("a cup state, --weight and --out are needed\n{USAGE}"));
+    };
+    let start = Instant::now();
+    let run = args.run(start)?;
+    let tokens: Vec<&str> = state.split_whitespace().collect();
+    let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
+    let weight: usize = args.number("--weight", 0)?;
+    let order = wt.linear_extension();
+    let mu = order.get(weight).ok_or(format!("there is no weight {weight}"))?;
+    let seqs = sequences(&wt, &seq);
+    let s = seqs.iter().find(|s| s.weight == *mu).expect("a weight");
+    let grad = Multigrading::new(&wt, &[wt.k, wt.dual]);
+    args.in_pool(|| -> Result<(), String> {
+        for (name, side, word) in [("last", Side::Left, &s.left), ("first", Side::Right, &s.right)]
+        {
+            // new tables for each block, as in Python
+            let (cube, stat) = BlockCube::new(&wt, &grad, side, word, &mut Tables::new(), &run)
+                .map_err(|e| e.to_string())?;
+            let check = args.get("--check").is_some();
+            let block = ReflectedBlock::new(&wt, &cube, side, &s.left, &s.right, check)?;
+            let path = format!("{out}_{name}.json");
+            let case = format!("{typ}{rank}_w{k} weight {weight}, reflected, {name} block");
+            write_block_json(&path, &case, &wt, &block, weight)?;
+            println!(
+                "{path}: the cube of the {name} block of {}, {} summands, {} components; {}",
+                state_str(&[wt.dual, wt.k], &block.states[0]),
+                block.len(),
+                block.components(),
+                stage_text(&stat)
+            );
+            if run.progress > 0 {
+                print_stages(&stat);
+            }
         }
         println!("total {:.2} s", start.elapsed().as_secs_f64());
         Ok(())

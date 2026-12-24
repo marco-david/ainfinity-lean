@@ -60,14 +60,16 @@ pub struct ReflectedBlock {
 
 impl ReflectedBlock {
     /// The reflection of the cube of the block `side` of the state with the colours `left`,
-    /// `right`.  An error if the result does not have the form of an iterated cone; this checks
-    /// that the differential squares to zero.
+    /// `right`.  An error if a leading component is not a diagram with the coefficient 1 or -1, or
+    /// a component does not lower the rank, or, with `check`, if the differential does not
+    /// square to zero.
     pub fn new(
         wt: &MinusculeWeight,
         cube: &BlockCube,
         side: Side,
         left: &[u8],
         right: &[u8],
+        check: bool,
     ) -> Result<ReflectedBlock, String> {
         let blacks =
             |colours: &[u8]| -> State { colours.iter().map(|&c| Strand::Black(c)).collect() };
@@ -136,7 +138,7 @@ impl ReflectedBlock {
             row.iter().for_each(|(t, _)| sources[t as usize].push(r as u32));
         }
         let out = ReflectedBlock { states, shifts, rows, sources };
-        if !out.squares_to_zero(&mut alg) {
+        if check && !out.squares_to_zero(&mut alg) {
             return Err("the reflected differential does not square to zero".into());
         }
         Ok(out)
@@ -145,6 +147,11 @@ impl ReflectedBlock {
     /// The number of summands.
     pub fn len(&self) -> usize {
         self.states.len()
+    }
+
+    /// The number of components.
+    pub fn components(&self) -> usize {
+        self.rows.iter().map(|r| r.count()).sum()
     }
 
     /// Whether there are no summands; this is never the case.
@@ -254,7 +261,7 @@ pub fn product_cube(
         let (cube, new) =
             BlockCube::new(wt, grad, side, word, tables, run).map_err(|e| e.to_string())?;
         stat.add(&new);
-        ReflectedBlock::new(wt, &cube, side, left, right)
+        ReflectedBlock::new(wt, &cube, side, left, right, true)
     };
     let last = block(Side::Left, left)?;
     let first = block(Side::Right, right)?;

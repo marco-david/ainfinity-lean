@@ -66,6 +66,18 @@ impl Op {
         }
     }
 
+    /// The position of the dot, or of the left strand of the crossing.
+    #[inline]
+    pub fn position(self) -> usize {
+        (self.0 & 127) as usize
+    }
+
+    /// Whether the operation is a dot.
+    #[inline]
+    pub fn is_dot(self) -> bool {
+        self.0 >= 128
+    }
+
     /// The byte: `k` for a crossing, `128 + p` for a dot.
     #[inline]
     pub fn code(self) -> u8 {
