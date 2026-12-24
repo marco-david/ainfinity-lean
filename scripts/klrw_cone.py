@@ -19,7 +19,9 @@ writes the glued complex with all its components, in the conventions of Lean:
   small with the kernel (`scripts/study/local_cone.py`, docs/plan-type-e.md §11.10).
 
 The cubes are the mirror images of the corrected stable envelopes (`scripts/klrw_cube.py`), so
-the Lean structure has the red strands `W_k*`, `W_k`.  Before it writes, the script checks with
+the Lean structure has the red strands `W_k*`, `W_k`.  With `--product` each cube is the product
+of the cubes of its two blocks, generated vertex by vertex (`product_cube` of that script): the
+only form that is feasible for large cubes.  Before it writes, the script checks with
 the reference normalizer that the complex squares to zero and lowers the position.  Nothing here
 is trusted: Lean checks the file.
 
@@ -105,7 +107,7 @@ def move_elt(wt, alg, src, tgt):
 class Cone:
     """The glued complex, block by block."""
 
-    def __init__(self, wt, seq, log):
+    def __init__(self, wt, seq, log, product=False):
         self.wt, self.log = wt, log
         reds = [wt.dual, wt.k]
         self.alg, self.grad = kb.Algebra(wt, reds), kb.Multigrading(wt, reds)
@@ -116,7 +118,8 @@ class Cone:
         cubes = []
         for tag, mu in enumerate(wt.linear_extension()):
             left, right = seqs[mu]
-            cubes.append((len(left), tag, kq.cube(wt, left, right, tag)))
+            make = kq.product_cube if product else kq.cube
+            cubes.append((len(left), tag, make(wt, left, right, tag)))
         for level in sorted({c[0] for c in cubes}):
             new = [self.attach(cube, level, tag) for lv, tag, cube in cubes if lv == level]
             for cube, shift, comps, tag in new:
@@ -342,6 +345,9 @@ def main():
     ap.add_argument('minuscule', type=int, help='the number k of the minuscule weight')
     ap.add_argument('state', help='the cup state of the reference case, "W2 V2 V1 V3 V2 W2"')
     ap.add_argument('--out', help='the JSON file to write')
+    ap.add_argument('--product', action='store_true',
+                    help='the cubes as products of the cubes of their two blocks, generated '
+                         'vertex by vertex: no linear system over all vertices of a cube')
     ap.add_argument('--case', help='write the data and the Lean module of a case with this name')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
     ap.add_argument('--params', help='with --case: the Lean term of the parameters')
@@ -355,9 +361,9 @@ def main():
     t0 = time.time()
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
-        cone = Cone(wt, seq, print)
+        cone = Cone(wt, seq, print, args.product)
         cone.check()
-    except kb.BraneError as err:
+    except (kb.BraneError, kq.kbc.NoSolution) as err:
         sys.exit('klrw_cone: %s' % err)
     reds = ['W%d' % wt.dual, 'W%d' % wt.k]
     cx = cone.cx

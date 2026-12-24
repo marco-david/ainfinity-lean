@@ -131,6 +131,30 @@ def block_cube(wt, left, right, side, tag):
     return env
 
 
+def product_cube(wt, left, right, tag):
+    """The cube of the state of `left`, `right` as the product of the cubes of its two blocks,
+    each generated vertex by vertex (`scripts/klrw_block_cube.py`): the complex of
+    `RawCertificate.cubeProduct` in Lean.  The summand `i * n + j` belongs to the summands `i`
+    of the cube of the last block and `j` of the cube of the first block, which has `n`
+    summands; the components of the last block have the sign of the degree of `j`.  This needs
+    no linear system over all vertices, so it is the form for large cubes."""
+    hi = reflect(wt, block_cube(wt, left, right, 'L', tag), len(left), len(left))
+    lo = reflect(wt, block_cube(wt, left, right, 'R', tag), len(right), 0)
+    n, cut = len(lo.summands), 1 + len(right)
+    cx = kb.Complex()
+    for st_hi, h_hi, sh_hi, _ in hi.summands:
+        for st_lo, h_lo, sh_lo, _ in lo.summands:
+            cx.add(st_lo[:cut] + st_hi[cut:], h_hi + h_lo, kb.vadd(sh_hi, sh_lo), tag)
+    for (a, b), x in hi.comps.items():
+        for j in range(n):
+            sign = -1 if lo.h(j) % 2 else 1
+            cx.comps[(a * n + j, b * n + j)] = {ops: sign * v for ops, v in x.items()}
+    for (a, b), x in lo.comps.items():
+        for i in range(len(hi.summands)):
+            cx.comps[(i * n + a, i * n + b)] = dict(x)
+    return cx
+
+
 def reflect(wt, env, n, nl):
     """The mirror image of the complex `env` on the vertices of a cube of `n` strands, the first
     `nl` of them in a left block: in the order of the iterated cone, with leading coefficients

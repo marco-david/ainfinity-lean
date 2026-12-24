@@ -36,6 +36,7 @@ of the two blocks of a state as certificates for Lean.
 """
 import argparse
 import itertools
+import json
 import os
 import random
 import sys
@@ -345,6 +346,17 @@ class BlockCube:
         return {c: z for c, z in acc.items() if any(z.values())}, prods
 
 
+def dump_tables():
+    """The tables of all blocks as data for JSON: for the side and the word, for each suffix
+    (the bound strands as a string of `0` and `1`), the list of the targets with their elements;
+    a word of an element is written `c3 d0 ...` in time order."""
+    def text(elt):
+        return [[' '.join('%s%d' % op for op in ops), v] for ops, v in sorted(elt.items())]
+    return {'%s %s' % (side, ''.join(map(str, word))): {
+        ''.join(map(str, s)): [[''.join(map(str, t)), text(x)] for t, x in sorted(comps)]
+        for s, comps in table.items()} for (side, word), table in BlockCube.tables.items()}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('type')
@@ -361,6 +373,7 @@ def main():
                     help='print this many solutions of the last stage')
     ap.add_argument('--compare', action='store_true',
                     help='compare the number of components with `correct`')
+    ap.add_argument('--dump', help='write the tables of all blocks to this JSON file')
     args = ap.parse_args()
     random.seed(0)
     BlockCube.progress, BlockCube.start = args.progress, time.time()
@@ -415,6 +428,9 @@ def main():
         print(line)
         sys.stdout.flush()
     print('total %.0f s, %d tables' % (time.time() - t_all, len(BlockCube.tables)))
+    if args.dump:
+        with open(args.dump, 'w') as f:
+            json.dump(dump_tables(), f, indent=0, sort_keys=True)
     for found in BlockCube.general[:args.show]:
         print(describe(*found))
 
