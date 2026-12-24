@@ -280,6 +280,21 @@ theorem eq_of_isFarReachable_getElem_of_checkNamedStates (h : checkNamedStates Y
   · rfl
   · exact absurd hkl.symm (hne l k l.isLt k.isLt hlt)
 
+omit [DecidableRel Γ.Adj] in
+/-- The last block of a state is empty if and only if its content is zero. -/
+lemma KLRWObject.lastBlockLength_eq_zero_iff {Y : KLRWObject P} :
+    Y.lastBlockLength = 0 ↔ Y.blockCount 2 = 0 := by
+  simp [Y.lastBlockLength_eq_sum_blockCount, funext_iff]
+
+/-- At most one named state has an empty last block. -/
+theorem eq_of_lastBlockLength_getElem_eq_zero_of_checkNamedStates (h : checkNamedStates Ys = true)
+    {k l : Fin Ys.length} (hk : (Ys[k]).lastBlockLength = 0) (hl : (Ys[l]).lastBlockLength = 0) :
+    k = l := by
+  rw [KLRWObject.lastBlockLength_eq_zero_iff] at hk hl
+  refine Fin.ext (((checkNamedStates_iff.1 h).2.1.getElem_inj_iff (hi := by simp)
+    (hj := by simp)).1 ?_)
+  simpa only [List.getElem_map] using! hk.trans hl.symm
+
 end TwoBlocks
 
 end KLRW

@@ -351,14 +351,25 @@ section Cone
 variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ} {lo : BlockRep P → ℕ}
 
 include hr ht hu in
+/-- If the blocks of `Y` are minuscule words, the cube of `Y` and all crossings with a black right
+strand is a resolution of the standard module of `Y`. -/
+lemma KLRWObject.IsBlockMinuscule.isResolutionOn_standardIdeal {Y : KLRWObject P}
+    (hY : Y.IsBlockMinuscule) (hT : IsTriangular T rank) {lo k : ℕ} {v : T.ι}
+    (hs : IsCubeShape T rank lo k Y Y.blackCrossings)
+    (hc : HasCubeMaps T rank lo Y Y.blackCrossings) (hv : rank v = lo) :
+    IsResolutionOn T rank lo (lo + 2 ^ Y.blackCrossings.card) k
+      (Submodule.comap (LinearMap.proj v) (standardIdeal θ Y)) :=
+  cyclotomicIdeal_gluedBlock_blackCrossings hr ht hu hY ▸
+    hc.isResolutionOn hr ht hu hT hY.isGluedMinuscule hs hv
+
+include hr ht hu in
 /-- The cube of a class `i` is a resolution of the standard module of `i`. -/
 lemma BlockRep.isResolutionOn_standardIdeal (i : BlockRep P) (hT : IsTriangular T rank)
     {lo k : ℕ} {v : T.ι} (hs : IsCubeShape T rank lo k i.1 i.1.blackCrossings)
     (hc : HasCubeMaps T rank lo i.1 i.1.blackCrossings) (hv : rank v = lo) :
     IsResolutionOn T rank lo (lo + 2 ^ i.1.blackCrossings.card) k
       (Submodule.comap (LinearMap.proj v) (standardIdeal θ i.1)) :=
-  cyclotomicIdeal_gluedBlock_blackCrossings hr ht hu i.2.2 ▸
-    hc.isResolutionOn hr ht hu hT i.2.2.isGluedMinuscule hs hv
+  i.2.2.isResolutionOn_standardIdeal hr ht hu hT hs hc hv
 
 variable [LinearOrder V]
 
