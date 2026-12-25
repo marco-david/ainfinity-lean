@@ -2961,9 +2961,12 @@ witness of exactness. They are the archives `data/sl5_omega2_cone.tar.xz` and
 same module up to the mirror image of the state.
 
 *More cubes of `E₆ ω₁`.* The cubes of the weights whose blocks have at most 13 strands are 21
-of the 27. The weight 13 is in §11.9; the other 20 are being built and checked by Lean one after
-the other in the same way, about 1.5 CPU-hours each. `data/README.md` lists those that are done,
-with their archives.
+of the 27. The weight 13 is in §11.9. Of the other 20, eight were built and checked by Lean in
+the same way, about 1.5 CPU-hours each: the weights 8, 9, 10, 11, 12, 14, 15 and 16
+(`data/e6_omega1_cubeNN.tar.xz`, listed in `data/README.md`). I stopped there, at the CPU time
+that was agreed for this batch. After the change of §11.16, which makes a cube six times
+cheaper, the weights 17 and 18 followed. So eleven of the 27 standard modules of `E₆ ω₁` have a
+resolution that Lean accepted.
 
 *What still blocks the cone of `E₆ ω₁`: the blocks of 14 to 16 strands.* The first cubes of the
 cone (the weights 0, 1, 2 and 26, 25, 24) need them. With the compiled generator the block of 14
@@ -2976,7 +2979,8 @@ first of these hard vertices agrees with the Python result (17 targets, 23 terms
 script took 15 minutes for it). At five bound strands the systems have 36 637 unknowns and
 233 962 rows already without dots, and the solver runs out of the 3 GB that I allowed. So the
 method of §11.9, one system over a growing set of target vertices, does not reach 14 strands,
-however fast the arithmetic. §11.14 replaces it by a method that does.
+however fast the arithmetic. §11.14 replaces it by a method that does, and §11.15 uses the same
+method for the components between the cubes.
 
 ### 11.14 The blocks of 14 to 16 strands by triangular lifting (2026-12-24)
 
@@ -3041,6 +3045,11 @@ hundred vertices of a block of 14 strands, but cost minutes where the lifting co
 vertex of every block: no nonzero entry. Of the 140 526 vertices of the tables, 68 254 need no
 system, 66 943 are solved by swaps and 5329 are lifted.
 
+The cubes and the cone use the cup state `W6 … W1` (`E 6 6`), whose blocks are the mirror images.
+`klrw_gen blocks E 6 6 --max 16 --check` computes these 52 block cubes in 6 minutes on one
+thread, and every one squares to zero (67 849 vertices without a system, 66 441 by swaps, 5228
+by lifting).
+
 | block | vertices | components | terms | lifted (new level) | time, one thread |
 | --- | --- | --- | --- | --- | --- |
 | 14 strands, right `42543165423456` | 16 384 | 234 267 | 238 132 | 689 | 14 s |
@@ -3072,6 +3081,196 @@ No leaf needed the full basis; no term has more than two dots; the coefficients 
 solver 20 %), the slowest 1.7 s. So the corrections of the long blocks are not much larger than
 those of the short ones: about 20 components for a vertex, where the edges of the cube alone
 are 7 or 8.
+
+### 11.15 The maps between the cubes by triangular lifting; the second cube of `E₆` (2026-12-25)
+
+*Summary.* The lifting of §11.14 also finds the components between the cubes of the cone, and
+with two changes to how the unknowns are chosen it reaches 18 strands: the second of the 27
+cubes of `E₆ ω₁` is attached to the first in 18 minutes on one thread (65 536 summands,
+2 452 815 components between the two cubes). `klrw_gen cone … --lift` does this; without the
+option the generator still reproduces the Python cones.
+
+*The method.* Every component of the cone lowers the position (§11.11), so the equation
+`x ; d = r` for the components `x` of a summand `a` of a new cube can be solved one target at a
+time, from the last position to the first. At a target `c` the unknowns are the components of
+`a` to the summands whose *last* target is `c`; inside a cube these are the vertices `c + e_i`
+for the strands `i` after the last bound strand of `c`, as in §11.14. The system has the rows of
+`c` only. The other components of these summands go to earlier targets, where their products
+with the solution are subtracted from the right side. The summands to which `a` has a prescribed
+component (for the bottom of the new cube: the bottoms of the cubes one level down) are not
+unknowns. That every target has a solution is not proved; it is what the runs below test, and
+the generator stops with an error at a target that has none.
+
+*The unknowns come from the right side.* With all basis words of the right degree as unknowns,
+as in §11.14, a target of the second cube of `E₆` has up to 143 948 unknowns at degree 2 of the
+cube, and at degree 3 the run exceeded the 5 GB that I allowed. Now the unknowns of a target are
+found by division: for a word `w` of the right side and a term `t` of the component `b → c`, the
+basis word `a → b` whose strands go where those of `w` go, followed backwards along `t`. Its
+number of dots is fixed by the degree; the dots are those of `w`, or some of them, or at most
+two more. If this has no solution, the same is done for the words of the columns that are not in
+the right side, up to four rounds; only then all basis words are tried, by their number of dots.
+
+*Small solutions.* Among the solutions of a target the generator takes a size-reduced one
+(`solve` of `scripts/study/local_cone.py`): a solution with more terms leaves a larger right
+side to all later targets. At degree 6 of the second cube of `E₆` the first solution that the
+elimination finds gives 489 482 components with 8 645 781 terms in 333 s, the size-reduced one
+282 876 components with 2 078 328 terms in 88 s (both measured while other work was running).
+
+*Small cases.* Every cone below is complete and passes the test of the generator (`d ∘ d = 0`
+on every summand, every component lowers the position). "By division" counts the targets that
+were solved in the rounds 1 / 2 / 3 / 4; the last column those that needed all basis words.
+"Python method" is `klrw_gen cone` without `--lift`, which gives the cone of `klrw_cone.py`.
+
+| case | summands | components between the cubes: Python method / lifting | time, one thread: Python method / lifting | targets | by division | all words |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 12 | 12 / 12 | | 8 | 8 / 0 / 0 / 0 | 0 |
+| `sl₄ ω₂` | 96 | 251 / 250 | | 199 | 187 / 12 / 0 / 0 | 0 |
+| `D₄ ω₁` | 512 | 2509 / 2506 | 0.2 s / 0.1 s | 2074 | 1979 / 87 / 8 / 0 | 0 |
+| `sl₅ ω₂` | 640 | 3374 / 3423 | 0.2 s / 0.1 s | 2847 | 2640 / 204 / 2 / 0 | 1 |
+| `D₅ ω₁` | 2560 | 24 792 / 20 299 | 5.3 s / 0.6 s | 17 222 | 16 586 / 563 / 65 / 8 | 0 |
+| `sl₆ ω₂` | 3840 | 43 360 / 37 804 | 15.3 s / 1.1 s | 31 909 | 29 503 / 2342 / 42 / 2 | 20 |
+
+The lifted cone of `D₄ ω₁` (4138 components) was turned into a case by
+`klrw_cone.py --data … --case` in a scratch folder and accepted by Lean in 59 s:
+`resolution : ProjectiveResolution (the cup module)`, with the two checks `check_cert` and
+`check_cone` by `native_decide`. It is not in the build and not archived; the cone of `D₄ ω₁` in
+the build is the one of the Python method.
+
+*The second cube of `E₆ ω₁`.* `klrw_gen cone E 6 6 "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5
+V4 V3 V1 W1" --max-level 1 --lift` builds the cubes of the weights 0 and 1 (blocks of 16 + 0 and
+15 + 1 strands, 4 minutes for the tables) and the components from the second cube to the first.
+By the degree of the summand in its cube:
+
+| degree | summands | seconds | components | terms | targets | by division, rounds 1 / 2 / 3 / 4 | largest system |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 16 | 0.01 | 31 | 57 | 16 | 15 / 0 / 0 / 1 | 275 |
+| 2 | 120 | 0.21 | 408 | 1 034 | 263 | 237 / 9 / 14 / 3 | 7 001 |
+| 3 | 560 | 2.31 | 3 745 | 13 067 | 2 468 | 2 131 / 256 / 68 / 13 | 81 088 |
+| 4 | 1 820 | 9.69 | 23 863 | 112 863 | 16 611 | 14 384 / 1 995 / 197 / 35 | 88 802 |
+| 5 | 4 368 | 33.18 | 101 304 | 619 594 | 74 938 | 66 046 / 8 376 / 462 / 54 | 106 831 |
+| 6 | 8 008 | 103.02 | 282 876 | 2 078 328 | 221 499 | 198 639 / 21 921 / 878 / 61 | 160 388 |
+| 7 | 11 440 | 226.00 | 520 308 | 4 213 145 | 430 248 | 393 203 / 35 888 / 1 104 / 53 | 202 904 |
+| 8 | 12 870 | 289.57 | 629 758 | 5 190 067 | 547 736 | 509 838 / 37 061 / 803 / 34 | 144 861 |
+| 9 | 11 440 | 223.66 | 501 981 | 3 908 220 | 456 450 | 432 198 / 23 908 / 329 / 15 | 88 394 |
+| 10 | 8 008 | 132.61 | 265 635 | 1 811 099 | 250 467 | 241 102 / 9 287 / 75 / 3 | 29 381 |
+| 11 | 4 368 | 38.53 | 94 861 | 526 197 | 91 750 | 89 583 / 2 158 / 9 / 0 | 7 808 |
+| 12 | 1 820 | 7.42 | 23 479 | 100 019 | 23 044 | 22 717 / 326 / 1 / 0 | 2 267 |
+| 13 | 560 | 0.96 | 4 060 | 13 041 | 4 018 | 3 983 / 35 / 0 / 0 | 393 |
+| 14 | 120 | 0.08 | 470 | 1 105 | 468 | 466 / 2 / 0 / 0 | 50 |
+| 15 | 16 | 0.00 | 34 | 56 | 34 | 34 / 0 / 0 / 0 | 10 |
+| 16 | 1 | 0.00 | 1 | 1 | 1 | 1 / 0 / 0 / 0 | 1 |
+| all | 65 536 | 1 067 | 2 452 815 | 18 587 893 | 2 120 011 | 1 974 577 / 141 222 / 3 940 / 272 | 202 904 |
+
+All 2 120 011 targets were solved by the division, 93 % of them in the first round; none needed
+all basis words. The coefficients are at most 14 in absolute value (92 % are ±1, 7 % ±2). A
+summand has 37 components to the first cube on average, with 284 terms; inside its own cube it
+has about 19 components with about 20 terms. So the maps between the cubes are the larger part
+of the data, by the number of terms by a factor of 14.
+
+A second run of the same command with two threads gave the same numbers and then ran the test
+of the generator on the result: the differential of the two cubes together (131 072 summands,
+4 902 181 components) squares to zero on every summand, and every component lowers the position
+(5.5 minutes for the test). This is a test by the untrusted generator, not by Lean, and the
+complex is not written to a file: as JSON it would be several gigabytes.
+
+*What this says about the whole cone of `E₆ ω₁`, as an estimate.* The cone has 27 cubes. If
+each of the other 25 attachments were like this one, the generator would need about 8 CPU-hours
+and produce about 64 million components with 480 million terms between the cubes. A cube
+further up has components to more than one earlier cube, so the true numbers are larger; I have
+not measured a third cube. The generator keeps the whole cone in memory, which is tens of
+gigabytes at this size, more than the 16 GB of this machine. So generating the cone is no longer
+the cluster-scale part. The check by Lean is: `checkCone` reads the certificate from one JSON
+file and looks up the components of a summand by a pass over the whole list of components,
+which is quadratic; for 1.77 million summands and of the order of 10⁸ components it needs a
+checker with indexed access, a certificate split into files, and a split of the check into
+modules, as for the cubes (§11.9). §11.16 gives indexed access to the checks that the cubes
+use. The rest is not started.
+
+### 11.16 The checks of a cube with tables: a cube of `E₆` in a sixth of the time (2026-12-25)
+
+*Summary.*
+
+* The checks of a certificate found the summands and the components by passes over lists. For
+  the products of `E₆ ω₁` (65 536 summands, 6·10⁵ to 10⁶ components) this was most of the time
+  of a check. Compiled code now runs the check of the components, the check of the rows of
+  `d ∘ d = 0` and the cube check with an array of the summands and a table of the components
+  by their source. Three theorems say that these are the same functions, so no statement
+  changes, and the archives of `data/` are checked as before.
+* A cube of `E₆ ω₁` whose blocks have at most 13 strands now takes about 0.24 CPU-hours, not
+  1.5.
+* The cube of the weight 2 (a block of 14 strands, from the triangular lifting of §11.14) is
+  not complete in Lean: Lean accepted the certificates of its two blocks and the first 8192 of
+  the 65 536 rows. With the new checks I estimate 4 to 5 CPU-hours for it, which I did not
+  spend.
+
+*Where the time went.* The cube of the weight 2 has 1 003 604 components. Its row modules took
+12 and 18 minutes, the third one more than 33, against 3 to 12 for the other cubes. A row `a`
+needs the paths of two steps from `a`, and `RawCertificate.twoStepPaths` finds them with
+`cert.outgoing`, a pass over all components, once for `a` and once for every component of `a`.
+On 16 rows at six places of this cube, the lookups alone and the whole check of the rows took:
+
+| first row | paths of two steps | targets | lookups, ms | whole check, ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 48 | 24 | 545 | 582 |
+| 4096 | 112 | 56 | 715 | 754 |
+| 8192 | 128 | 60 | 724 | 843 |
+| 12 288 | 440 | 184 | 1805 | 2159 |
+| 30 000 | 3330 | 1372 | 4305 | 9712 |
+| 60 000 | 2902 | 1155 | 3858 | 7280 |
+
+So the lookups are 85 to 95 % of the time in the first quarter of the rows and about half of
+it later, where the rows have many paths. The last module of a cube had the same defect twice:
+at the weight 17 the check of the summands takes 3 s, the check of the components 123 s
+(`cert.summands[a]?` on a list takes `a` steps) and the cube check 312 s (`checkCubeMaps` reads
+65 535 entries `cert.dElt a b`, each by a pass over all components).
+
+*The change* (`KLRW/Certificate/Basic.lean`, `KLRW/Certificate/Cube.lean`).
+`RawCertificate.outgoingTable` sorts the components by their source in one pass, and
+`cert.outgoingFrom table a` reads the entry `a`; `outgoingFrom_outgoingTable` says that this is
+`cert.outgoing a`. The functions `checkRowsImpl`, `checkComponentsImpl` and `checkCubeImpl` are
+the three checks with these lookups, and the theorems `checkRows_eq_checkRowsImpl`,
+`checkComponents_eq_checkComponentsImpl` and `checkCube_eq_checkCubeImpl` say that they are equal
+to `checkRows`, `checkComponents` and `checkCube`. The theorems carry the attribute `csimp`: the
+compiler then puts the second function in place of the first in compiled code, and the theorem
+is the proof that this changes nothing. A statement such as
+`checkRows θ₁ structureE6 cert 0 4096 = true` is the same statement as before, with the same
+soundness theorems; only its evaluation by `native_decide` is faster. For the check of the
+components, `checkComponent` is now written with `checkComponentBetween` (the test for two given
+summands), which the array version shares; for the cube check, `checkCubeMapsWith` is
+`checkCubeMaps` with the entries of the differential as a parameter.
+
+*Measurement.* Three cubes of `E₆ ω₁` with blocks of 10 and 6 strands or 9 and 7, built with
+`lakefile.compiled.toml`, three modules at a time. The times of the modules are those that
+Lake prints (wall time), the last line is the CPU time of the whole build.
+
+| | weight 16, lists | weight 17, table for the rows | weight 18, all three |
+| --- | ---: | ---: | ---: |
+| components of the product | 606 208 | 644 096 | 612 352 |
+| the 16 row modules, each | 183 to 510 s | 14 to 85 s | 24 to 77 s |
+| the 16 row modules, sum | 5181 s | 574 s | 779 s |
+| last module (`Resolution`) | 325 s | 438 s | 30 s |
+| whole build, CPU | 4871 s | 1298 s | 866 s |
+
+The builds of the weights 17 and 18 include the compilation of the changed library modules, and
+the one of the weight 18 ran next to a full build of the repository, which is why its row
+modules are slower than those of the weight 17. Both cubes were accepted, with 20 checks by
+`native_decide` each, as before.
+
+*The cube of the weight 2.* Its blocks have 14 and 2 strands; the block of 14 strands is the
+first one from the triangular lifting (640 of its 16 384 vertices), with dots and coefficients
+`±2`. Lean accepted the certificates of both blocks (`First.check_cert` for 16 384 summands and
+234 517 components, in a module that took 38 minutes) and the rows 0 to 8191 of the product.
+This was with the lists; I stopped the build in the third row module. The profile above says
+what the rest costs with the table: the straightening alone takes 210 to 340 ms per row at the
+two places measured in the later three quarters, against 10 ms in a cube of the batch, because
+a row has 200 paths with long elements. That is 4 to 5 CPU-hours for the 65 536 rows, an
+estimate from 32 rows. The six cubes with a block of 14 to 16 strands (the weights 0, 1, 2 and
+24, 25, 26) are the expensive ones; none of them is checked.
+
+*What is still read from lists.* `checkCone` (the entries between the cubes, `checkMoveElt`,
+and one `checkCubeMaps` per cube), the homotopy checks of the family witnesses
+(`KLRW/Certificate/Homotopy.lean`), and `RawCertificate.cubeProduct`, which builds the product
+as a list. None of them is in the way of a cube. The cone of `E₆ ω₁` needs the first one.
 
 ## Appendix: the scripts of this study
 
