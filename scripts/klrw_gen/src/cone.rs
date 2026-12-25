@@ -394,9 +394,14 @@ impl<'a> Cone<'a> {
         self.sources.is_empty()
     }
 
+    /// The number of the cube of a summand.
+    pub fn block(&self, a: usize) -> usize {
+        self.cubes.partition_point(|g| g.first <= a) - 1
+    }
+
     /// The cube of a summand and its number in the cube.
     pub fn locate(&self, a: usize) -> (&Glued, usize) {
-        let i = self.cubes.partition_point(|g| g.first <= a) - 1;
+        let i = self.block(a);
         (&self.cubes[i], a - self.cubes[i].first)
     }
 

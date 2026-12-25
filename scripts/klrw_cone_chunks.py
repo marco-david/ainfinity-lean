@@ -30,6 +30,11 @@ degree `h` to other blocks.  In the folder `KLRW/Certificate/NAME/` the script w
 and, next to the folder, the module `NAME.lean`, which puts the results together by lemmas: it
 evaluates nothing.  Every module of a part imports only the modules of the chunks that it loads.
 
+For a cone that is too large for one file, `klrw_gen cone --chunks DIR` writes the files of the
+summands and of the chunks itself, with `index.json`, and this script takes the folder `DIR` in
+the place of the cone file.  It then reads the index only, and a part loads all chunks that the
+targets of its two chunks may need, which can be more than its rows need.
+
 Nothing here is trusted: Lean checks the files.  Components with the same source are written
 together, as the reader of Lean expects (`KLRW/Certificate/ExportChunks.lean`).
 """
@@ -37,6 +42,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 from collections import defaultdict
 
@@ -88,24 +94,57 @@ def chunk_file(key):
 
 
 class Cone:
-    """The data of a cone: its blocks, the degrees of the summands and the chunks."""
+    """The data of a cone that the modules need: its blocks, the degrees of the summands, and
+    for every chunk its size and where its file comes from.  `chunks` has the components of the
+    chunks, if they are in memory, and `targets` the targets of the components of a summand;
+    otherwise `reach` lists for a chunk between blocks the blocks and degrees of its targets."""
 
-    def __init__(self, data):
-        self.summands = data['summands']
-        self.blocks = [(blk['first'], blk['size'], blk['state']) for blk in data['blocks']]
-        self.block = [k for k, (_, size, _) in enumerate(self.blocks) for _ in range(size)]
-        if len(self.block) != len(self.summands):
+    def __init__(self, blocks, deg):
+        self.blocks, self.deg = blocks, deg
+        self.block = [k for k, (_, size, _) in enumerate(blocks) for _ in range(size)]
+        if len(self.block) != len(deg):
             sys.exit('klrw_cone_chunks: the blocks do not have as many summands as the complex')
-        self.deg = [x['h'] for x in self.summands]
-        index = {x['id']: i for i, x in enumerate(self.summands)}
-        self.chunks, self.targets = defaultdict(list), defaultdict(set)
+        self.chunks = self.targets = self.reach = self.folder = None
+        self.sizes, self.label, self.summands = {}, '', None
+
+    @classmethod
+    def from_data(cls, data):
+        """The cone of a file of `scripts/klrw_cone.py --out` or `klrw_gen cone --out`."""
+        cone = cls([(blk['first'], blk['size'], blk['state']) for blk in data['blocks']],
+                   [x['h'] for x in data['summands']])
+        index = {x['id']: i for i, x in enumerate(data['summands'])}
+        cone.chunks, cone.targets = defaultdict(list), defaultdict(set)
         for x in data['differential']:
             a, b = index[x['src']], index[x['tgt']]
-            self.chunks[self.key(a, b)].append(dict(x, src=a, tgt=b))
-            self.targets[a].add(b)
-        for chunk in self.chunks.values():
+            cone.chunks[cone.key(a, b)].append(dict(x, src=a, tgt=b))
+            cone.targets[a].add(b)
+        for chunk in cone.chunks.values():
             chunk.sort(key=lambda x: (x['src'], x['tgt']))
-        self.keys = sorted(self.chunks, key=order)
+        cone.sizes = {key: len(chunk) for key, chunk in cone.chunks.items()}
+        cone.summands = {'summands': [dict(x, id=i) for i, x in enumerate(data['summands'])],
+                         'differential': [], 'conventions': data.get('conventions', '')}
+        cone.label = data.get('case', '')
+        return cone.finish()
+
+    @classmethod
+    def from_folder(cls, folder):
+        """The cone of a folder of `klrw_gen cone --chunks`.  Only `index.json` is read."""
+        with open(os.path.join(folder, 'index.json')) as f:
+            index = json.load(f)
+        cone = cls([(blk['first'], blk['size'], blk['state']) for blk in index['blocks']],
+                   [h for blk in index['blocks'] for h in blk['degrees']])
+        cone.folder, cone.reach, cone.label = folder, {}, index.get('case', '')
+        for chunk in index['chunks']:
+            key = (chunk['block'], chunk['degree'])
+            if chunk['file'] != chunk_file(key):
+                sys.exit('klrw_cone_chunks: unexpected name of a chunk file: ' + chunk['file'])
+            cone.sizes[key] = chunk['components']
+            cone.reach[key] = [tuple(x) for x in chunk['reach']]
+        return cone.finish()
+
+    def finish(self):
+        self.keys = sorted(self.sizes, key=order)
+        return self
 
     def key(self, a, b):
         k = self.block[a]
@@ -113,8 +152,39 @@ class Cone:
 
     def source_keys(self, a):
         """The keys of the chunks that may contain components with source `a`."""
-        return {key for key in ((self.block[a], None), (self.block[a], self.deg[a]))
-                if key in self.chunks}
+        return self.keys_at(self.block[a], self.deg[a])
+
+    def keys_at(self, k, h):
+        """The keys of the chunks that may contain components from the block `k` and the
+        degree `h`."""
+        return {key for key in ((k, None), (k, h)) if key in self.sizes}
+
+    def target_keys(self, k, h, rows):
+        """Keys of chunks that contain all components from the targets of the components of
+        the rows `rows`, which lie in the block `k` and have the degree `h`.  If the components
+        are not in memory, this is a bound from the index: all chunks that the targets of the
+        two chunks of the rows may need."""
+        out = set()
+        if self.targets is not None:
+            for a in rows:
+                for b in self.targets[a]:
+                    out |= self.source_keys(b)
+            return out
+        for key in self.keys_at(k, h):
+            for l, h1 in ([(k, h - 1)] if key[1] is None else self.reach[key]):
+                out |= self.keys_at(l, h1)
+        return out
+
+    def write_files(self, folder):
+        """Write `summands.json` and the files of the chunks into `folder`."""
+        if self.folder is None:
+            kc.write_json(os.path.join(folder, 'summands.json'), self.summands)
+            for key in self.keys:
+                kc.write_json(os.path.join(folder, chunk_file(key)),
+                              {'differential': self.chunks[key]})
+        elif os.path.realpath(self.folder) != os.path.realpath(folder):
+            for name in ['summands.json'] + [chunk_file(key) for key in self.keys]:
+                shutil.copyfile(os.path.join(self.folder, name), os.path.join(folder, name))
 
     def block_part(self, k):
         """The part with all work for the block `k`: its chunks, the leading maps of its cube,
@@ -122,10 +192,10 @@ class Cone:
         first, size, _ = self.blocks[k]
         own = [key for key in self.keys if key[0] == k]
         load = set(own) | {(k, None)}
-        for a in range(first, first + size):
-            for b in self.targets[a]:
-                load |= self.source_keys(b)
         labels = sorted({self.deg[a] for a in range(first, first + size)})
+        for h in labels:
+            load |= self.target_keys(k, h, [a for a in range(first, first + size)
+                                            if self.deg[a] == h])
         return Part('all components and rows of the block %d' % k, load, chunks=own, maps=[k],
                     moves=[k], lo=first, n=size, labels=labels)
 
@@ -136,7 +206,7 @@ class Cone:
             return [self.block_part(k) for k in range(len(self.blocks))]
         out = []
         for k, (first, size, _) in enumerate(self.blocks):
-            inner = [key for key in [(k, None)] if key in self.chunks]
+            inner = [key for key in [(k, None)] if key in self.sizes]
             out.append(Part('the components inside the block %d and the leading maps of its cube'
                             % k, [(k, None)], chunks=inner, maps=[k]))
             degrees = defaultdict(list)
@@ -151,15 +221,11 @@ class Cone:
     def row_part(self, k, h, rows, leading):
         """The part with the rows `rows` of the block `k` and the degree `h`.  The leading one
         of a degree also tests the chunk `(k, some h)`."""
-        load = set()
-        for a in rows:
-            load |= self.source_keys(a)
-            for b in self.targets[a]:
-                load |= self.source_keys(b)
+        load = self.keys_at(k, h) | self.target_keys(k, h, rows)
         fields = dict(lo=rows[0], n=rows[-1] + 1 - rows[0], labels=[h])
         title = 'the rows of degree %d from %d to %d of the block %d' % (h, rows[0], rows[-1], k)
         if leading:
-            if (k, h) in self.chunks:
+            if (k, h) in self.sizes:
                 load.add((k, h))
                 fields['chunks'] = [(k, h)]
                 title += ',\nand its components of this degree to other blocks'
@@ -421,15 +487,12 @@ def table(keys, indent):
                       94 - len(indent), indent)
 
 
-def write_data(folder, cone, data, fields, block_data):
+def write_data(folder, cone, fields, block_data):
     """Write the summands, the chunks and the data modules; the result gives the module of each
     chunk."""
-    kc.write_json(os.path.join(folder, 'summands.json'),
-                  {'summands': [dict(x, id=i) for i, x in enumerate(cone.summands)],
-                   'differential': [], 'conventions': data.get('conventions', '')})
+    cone.write_files(folder)
     modules = defaultdict(list)
     for key in cone.keys:
-        kc.write_json(os.path.join(folder, chunk_file(key)), {'differential': cone.chunks[key]})
         name = 'Data%02d' % key[0]
         if not block_data and key[1] is not None:
             name += 'Deg%02d' % key[1]
@@ -439,7 +502,7 @@ def write_data(folder, cone, data, fields, block_data):
         for key in keys:
             what = 'inside the block %d' % key[0] if key[1] is None else \
                 'from the summands of degree %d of the block %d to other blocks' % key[::-1]
-            text += CHUNK.format(size=len(cone.chunks[key]), what=what, chunk=chunk_name(key),
+            text += CHUNK.format(size=cone.sizes[key], what=what, chunk=chunk_name(key),
                                  file=chunk_file(key), **fields)
         hashes = '\n'.join('`%s`' % sha256(os.path.join(folder, chunk_file(key)))
                            for key in keys)
@@ -448,9 +511,9 @@ def write_data(folder, cone, data, fields, block_data):
     return {key: name for name, keys in modules.items() for key in keys}
 
 
-def write_case(args, data):
+def write_case(args, cone):
     """Write the data and the Lean modules of the case (see the docstring of this script)."""
-    cone, name = Cone(data), args.case
+    name, comps = args.case, sum(cone.sizes.values())
     parts = cone.parts(args.rows, args.block_parts)
     root = os.path.join(args.root, 'KLRW', 'Certificate')
     folder, prefix = os.path.join(root, name), 'KLRW.Certificate.%s.' % name
@@ -462,12 +525,12 @@ def write_case(args, data):
         for st in states]
     extra = [m for m in args.imports.split(',') if m]
     fields = dict(
-        name=name, label=args.label or data.get('case', name), params=args.params, ring=args.ring,
+        name=name, label=args.label or cone.label or name, params=args.params, ring=args.ring,
         structure=args.structure, vertices=args.vertices, count=len(states),
         opens=' '.join(m.split('.')[-1] for m in extra[:1]) or 'KLRW',
-        summands=len(cone.summands), comps=len(data['differential']), parts_count=len(parts),
+        summands=len(cone.deg), comps=comps, parts_count=len(parts),
         state=cone.blocks[0][2])
-    module = write_data(folder, cone, data, fields, args.block_data)
+    module = write_data(folder, cone, fields, args.block_data)
     fields['chunks'] = len(cone.keys)
     checks = ['KLRW.Certificate.ConeChunks', prefix + 'Setup']
     groups = [range(i, min(i + GROUP_SIZE, len(parts)))
@@ -501,15 +564,16 @@ def write_case(args, data):
     write_module(root, name, ['KLRW.Certificate.ConeSoundness'] + [prefix + m for m in names], [],
                  CASE.format(tables=tables, groups=proofs, group_proofs=kq.wrapped(
                      ['check_' + head['group'] for head in heads], 80, '    '), **fields))
-    largest = max(sum(len(cone.chunks.get(key, ())) for key in r.load) for r in parts)
+    largest = max(sum(cone.sizes.get(key, 0) for key in r.load) for r in parts)
     print('wrote the case %s: %d summands, %d components in %d chunks, %d parts; a part loads at '
-          'most %d components' % (name, len(cone.summands), len(data['differential']),
-                                  len(cone.keys), len(parts), largest))
+          'most %d components' % (name, len(cone.deg), comps, len(cone.keys), len(parts),
+                                  largest))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('data', help='the cone, a JSON file written by scripts/klrw_cone.py')
+    ap.add_argument('data', help='the cone: a JSON file of scripts/klrw_cone.py or klrw_gen '
+                    'cone --out, or a folder of klrw_gen cone --chunks')
     ap.add_argument('--case', required=True, help='the name of the case')
     ap.add_argument('--label', help='the title of the case (default: the one in the data)')
     ap.add_argument('--structure', required=True, help='the Lean name of the structure')
@@ -528,9 +592,12 @@ def main():
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='the root of the repository')
     args = ap.parse_args()
-    with open(args.data) as f:
-        data = json.load(f)
-    write_case(args, data)
+    if os.path.isdir(args.data):
+        cone = Cone.from_folder(args.data)
+    else:
+        with open(args.data) as f:
+            cone = Cone.from_data(json.load(f))
+    write_case(args, cone)
 
 
 if __name__ == '__main__':
