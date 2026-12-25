@@ -863,6 +863,11 @@ not trusted. None of these is the resolution of the cup module.
 
 | weight | state (18 strands) | summands of the two cubes | components of the product | `--jobs` | CPU-minutes | bytes | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 W6 V6 V5 V4` | 8 × 8192 | 789 312 | 3 | 45 | 796 964 | `a9b28019eb70bd32d540eba63dc75c19709ce1bf648ddcfe36d694a56f691584` |
+| 4 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V2 V1 W6 V6 V5 V4 V3` | 16 × 4096 | 698 880 | 3 | 18 | 321 540 | `0bbaf6fbf843bffc82642905030df2484de832cd736c3dd3058177732fcb7b72` |
+| 5 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 W6 V6 V5 V4 V2` | 16 × 4096 | 743 680 | 3 | 22 | 350 044 | `2e25d2c1781eb4d7572b0adb157ec8751edc13901d1de61d7e1909f9e6295d5c` |
+| 6 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 W6 V6 V5 V4 V2 V3` | 32 × 2048 | 665 088 | 3 | 14 | 144 572 | `17b717e2f9bf35b62d3154c5be56906d03bc031ca9675be4283676985b470310` |
+| 7 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V2 W6 V6 V5 V4 V3 V1` | 32 × 2048 | 677 376 | 3 | 14 | 148 168 | `ac2226d905d90bf988e73081c30eb12910ba5f7f867940f1dbad5349f7476542` |
 | 8 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V1 W6 V6 V5 V4 V3 V2 V4` | 64 × 1024 | 612 352 | 3 | 95 | 60 312 | `933c73ea7b82e2191540932e9619e9ab0e70170a3e0e0867bd980dbc35377fc6` |
 | 9 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 W6 V6 V5 V4 V2 V3 V1` | 64 × 1024 | 644 096 | 3 | 28 after the restart | 66 468 | `bd2f8da3f60e70d2980d121c6176c73401aba1f6f78e2678dfc35d47badb9e57` |
 | 10 | `W1 V1 V3 V4 V5 V6 V2 V4 V3 V1 W6 V6 V5 V4 V3 V2 V4 V5` | 128 × 512 | 606 208 | 3 | 82 | 32 180 | `fbe1b520a7d9fd7a1c5d66e7f519122e31e83a34ad23b0cf2252639bc9e57003` |
@@ -873,12 +878,17 @@ not trusted. None of these is the resolution of the cup module.
 | 16 | `W1 V1 V3 V4 V5 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1` | 512 × 128 | 606 208 | 3 | 82 | 31 084 | `13244b8f45a6a46c2f770c4a6ac5ce8bd49e2e568586a71961390359f716124c` |
 | 17 | `W1 V1 V3 V4 V5 V6 V2 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4` | 1024 × 64 | 644 096 | 3 | 22 | 63 412 | `65ebbcc2d983769fef461bb1cae9815c8350c023634d50506a92c5cda7241ec4` |
 | 18 | `W1 V1 V3 V4 V5 V2 V4 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1 V3` | 1024 × 64 | 612 352 | 3 | 15 | 58 088 | `2dbf1fa9cda5285326a61a835233ea5e1cba8f683fd30f413898c0bc0dc8b8d9` |
+| 19 | `W1 V1 V3 V4 V5 V2 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1 V3 V4` | 2048 × 32 | 665 088 | 3 | 14 | 140 464 | `98a8e2267cf8869e764ceb0e77ca0c846176a32103840febe72cd1b311add604` |
+| 20 | `W1 V1 V3 V4 V5 V6 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2` | 2048 × 32 | 677 376 | 3 | 15 | 142 632 | `601242ed86f685cbc68ea33c98ca826168e64d1d53e4e662ddedd47481ed1531` |
+| 21 | `W1 V1 V3 V4 V2 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1 V3 V4 V5` | 4096 × 16 | 743 680 | 3 | 23 | 342 052 | `bcf1814a8452d56698865886da7c928608389a322cf2404f5863695e560ce1fb` |
+| 22 | `W1 V1 V3 V4 V5 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6` | 4096 × 16 | 698 880 | 3 | 26 | 312 436 | `683e910f0d5e87b5a511a3535bee075a15e0527e564db9c2d261cc4c25751a04` |
+| 23 | `W1 V1 V3 V4 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5` | 8192 × 8 | 789 312 | 3 | 47 | 775 700 | `1e89873cee11110528fd32a5f1eff988254edd9c08c2c990ab737592d72bc10f` |
 
 **Status of the checks.** Built on 2026-12-24 and 2026-12-25 with `lakefile.compiled.toml` in
 a separate checkout at the commit `e0c91e0`, one case after the other, with no `sorry`; each
 archive was then packed and accepted by `scripts/klrw_check_archive.py` from the finished build
 (2 theorems, 20 checks by `native_decide`, as for the weight 13). The CPU time of a row is that
-of its generation, its build and this check together; the sum of the rows is 11.0 CPU-hours. The
+of its generation, its build and this check together; the sum of the rows is 15.0 CPU-hours. The
 machine ran other work at the same time, so the times are upper bounds. The machine was
 restarted during the build of the weight 9, after 14 of its 16 row modules; the build was
 finished from these modules, and the time before the restart (about an hour of CPU) is not in
@@ -888,7 +898,8 @@ The weights 8 to 12 and 14 to 16 were built with the checks as they were at that
 others were built after the checks got their tables (`docs/plan-type-e.md`, §11.16), in the same
 checkout with `KLRW/Certificate/Basic.lean`, `Soundness.lean` and `Cube.lean` replaced by the new
 versions (for the weight 17, only `Basic.lean` with the table for the rows). The statements are
-the same; the checks take a sixth of the time.
+the same; for blocks of the same sizes the checks take a sixth of the time. With the weight 13
+these are all cubes of `E₆ ω₁` whose blocks have at most 13 strands, 21 of the 27.
 
 These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
 check one again:
