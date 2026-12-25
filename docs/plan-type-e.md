@@ -2963,10 +2963,11 @@ same module up to the mirror image of the state.
 *More cubes of `E₆ ω₁`.* The cubes of the weights whose blocks have at most 13 strands are 21
 of the 27. The weight 13 is in §11.9. Of the other 20, eight were built and checked by Lean in
 the same way, about 1.5 CPU-hours each: the weights 8, 9, 10, 11, 12, 14, 15 and 16
-(`data/e6_omega1_cubeNN.tar.xz`, listed in `data/README.md`). I stopped there, at the CPU time
-that was agreed for this batch. After the change of §11.16, which makes a cube six times
-cheaper, the weights 17 and 18 followed. So eleven of the 27 standard modules of `E₆ ω₁` have a
-resolution that Lean accepted.
+(`data/e6_omega1_cubeNN.tar.xz`, listed in `data/README.md`). After the change of §11.16, which
+makes a cube six times cheaper, the other twelve followed: the weights 3 to 7 and 17 to 23, 14
+to 47 CPU-minutes each. The 20 cubes took 15.0 CPU-hours together. So 21 of the 27 standard
+modules of `E₆ ω₁` have a resolution that Lean accepted, all those whose blocks have at most 13
+strands.
 
 *What still blocks the cone of `E₆ ω₁`: the blocks of 14 to 16 strands.* The first cubes of the
 cone (the weights 0, 1, 2 and 26, 25, 24) need them. With the compiled generator the block of 14
@@ -3196,8 +3197,8 @@ use. The rest is not started.
   `d ∘ d = 0` and the cube check with an array of the summands and a table of the components
   by their source. Three theorems say that these are the same functions, so no statement
   changes, and the archives of `data/` are checked as before.
-* A cube of `E₆ ω₁` whose blocks have at most 13 strands now takes about 0.24 CPU-hours, not
-  1.5.
+* A cube of `E₆ ω₁` with blocks of 10 and 6 strands now takes about 0.24 CPU-hours, not 1.5.
+  With this, all 21 cubes whose blocks have at most 13 strands are accepted by Lean (§11.13).
 * The cube of the weight 2 (a block of 14 strands, from the triangular lifting of §11.14) is
   not complete in Lean: Lean accepted the certificates of its two blocks and the first 8192 of
   the 65 536 rows. With the new checks I estimate 4 to 5 CPU-hours for it, which I did not
@@ -3255,6 +3256,12 @@ The builds of the weights 17 and 18 include the compilation of the changed libra
 the one of the weight 18 ran next to a full build of the repository, which is why its row
 modules are slower than those of the weight 17. Both cubes were accepted, with 20 checks by
 `native_decide` each, as before.
+
+*The rest of the batch.* The twelve cubes that §11.13 had left were then built in 4.6
+CPU-hours: 14 or 15 CPU-minutes for blocks of at most 11 strands, 18 to 26 for a block of 12
+strands, 45 and 47 for a block of 13 strands (the weights 3 and 23). For the large blocks the
+first module, which checks the certificate of the block of 8192 summands, takes 7 minutes, and
+the Python script that writes the block takes another 7.
 
 *The cube of the weight 2.* Its blocks have 14 and 2 strands; the block of 14 strands is the
 first one from the triangular lifting (640 of its 16 384 vertices), with dots and coefficients

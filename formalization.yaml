@@ -304,9 +304,9 @@ status:
     (`KLRW.Certificate.cubeCertificateResolution`; six standard modules of sl₄ with ω₂ by
     `native_decide`). The cube of a state with two blocks is the product of the cubes of
     its blocks (`KLRW.Certificate.RawCertificate.cubeProduct`, a construction whose result
-    is checked); eleven of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
+    is checked); 21 of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
     by a complex of 2^16 summands with all components given (archives
-    `data/e6_omega1_cubeNN.tar.xz` for the weights 8 to 18, compiled build only). For two
+    `data/e6_omega1_cubeNN.tar.xz` for the weights 3 to 23, compiled build only). For two
     red strands and weight zero, the cubes of all far classes
     glued along the complex of standard modules are a projective resolution of the cup
     module of every minuscule state
@@ -1231,8 +1231,9 @@ alignment:
         components, from two cubes of 256 summands): `E6Omega1Cube13.resolution` in the
         archive `data/e6_omega1_cube13.tar.xz`, built with `lakefile.compiled.toml` (74
         CPU-minutes, 20 checks by `native_decide`); not part of the default build. In the
-        same way the weights 8, 9, 10, 11, 12, 14, 15, 16, 17 and 18
-        (`data/e6_omega1_cubeNN.tar.xz`). Compiled code runs the checks of a certificate
+        same way the other weights from 3 to 23, which are all weights whose blocks have at
+        most 13 strands (`data/e6_omega1_cubeNN.tar.xz`; 15.0 CPU-hours for the 20 cubes).
+        Compiled code runs the checks of a certificate
         with an array of the summands and a table of the components by their source
         (`KLRW.Certificate.checkRows_eq_checkRowsImpl`,
         `KLRW.Certificate.checkComponents_eq_checkComponentsImpl` and
