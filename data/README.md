@@ -871,16 +871,24 @@ not trusted. None of these is the resolution of the cup module.
 | 14 | `W1 V1 V3 V4 V5 V6 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V1` | 256 × 256 | 589 824 | 3 | 83 | 24 408 | `531ed7ce67d96ac4e07c5c5a44d0486edcba37b76cf30b75f06cf465be7d783e` |
 | 15 | `W1 V1 V3 V4 V5 V6 V2 V4 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5` | 512 × 128 | 595 968 | 3 | 83 | 31 204 | `bbee203da186cbaa303efe5889545fa50bcd241246a13d56dffd43244e57dc42` |
 | 16 | `W1 V1 V3 V4 V5 V2 V4 V3 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1` | 512 × 128 | 606 208 | 3 | 82 | 31 084 | `13244b8f45a6a46c2f770c4a6ac5ce8bd49e2e568586a71961390359f716124c` |
+| 17 | `W1 V1 V3 V4 V5 V6 V2 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4` | 1024 × 64 | 644 096 | 3 | 22 | 63 412 | `65ebbcc2d983769fef461bb1cae9815c8350c023634d50506a92c5cda7241ec4` |
+| 18 | `W1 V1 V3 V4 V5 V2 V4 W6 V6 V5 V4 V3 V2 V4 V5 V6 V1 V3` | 1024 × 64 | 612 352 | 3 | 15 | 58 088 | `2dbf1fa9cda5285326a61a835233ea5e1cba8f683fd30f413898c0bc0dc8b8d9` |
 
 **Status of the checks.** Built on 2026-12-24 and 2026-12-25 with `lakefile.compiled.toml` in
 a separate checkout at the commit `e0c91e0`, one case after the other, with no `sorry`; each
 archive was then packed and accepted by `scripts/klrw_check_archive.py` from the finished build
 (2 theorems, 20 checks by `native_decide`, as for the weight 13). The CPU time of a row is that
-of its generation, its build and this check together; the sum of the rows is 10.4 CPU-hours. The
+of its generation, its build and this check together; the sum of the rows is 11.0 CPU-hours. The
 machine ran other work at the same time, so the times are upper bounds. The machine was
 restarted during the build of the weight 9, after 14 of its 16 row modules; the build was
 finished from these modules, and the time before the restart (about an hour of CPU) is not in
 the table.
+
+The weights 8 to 12 and 14 to 16 were built with the checks as they were at that commit. The
+others were built after the checks got their tables (`docs/plan-type-e.md`, §11.16), in the same
+checkout with `KLRW/Certificate/Basic.lean`, `Soundness.lean` and `Cube.lean` replaced by the new
+versions (for the weight 17, only `Basic.lean` with the table for the rows). The statements are
+the same; the checks take a sixth of the time.
 
 These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
 check one again:
