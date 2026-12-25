@@ -26,6 +26,17 @@ one generator at a time with a table of the words met (`KLRW.Straightening.allZe
 
 All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then `y`".
 
+## Implementation notes
+
+The summands and the components of a certificate are lists, and the checks are stated with
+lookups in these lists: `cert.summands[a]?` and `cert.outgoing a`, a pass over all components.
+For a certificate with 10⁵ components these lookups would be most of the time of a check. So
+compiled code runs `checkComponents` and `checkRows` in the forms `checkComponentsImpl` and
+`checkRowsImpl`, which read the summands from an array and the components with a given source
+from a table (`RawCertificate.outgoingTable`). The theorems
+`checkComponents_eq_checkComponentsImpl` and `checkRows_eq_checkRowsImpl` (`csimp` lemmas) say
+that these are the same functions, so no statement refers to the implementations.
+
 ## Soundness
 
 `KLRW/Certificate/Soundness.lean` proves what the checks mean. Write `interp` for the
@@ -114,6 +125,55 @@ def RawCertificate.outgoing (cert : RawCertificate S V numRed) (a : ℕ) :
     List (RawComponent S V numRed) :=
   cert.components.filter fun x => x.src = a
 
+/-- The components sorted by their source, in one pass: the entry `a` of the table is
+`cert.outgoing a`, for every summand `a` (`RawCertificate.outgoingFrom_outgoingTable`). -/
+def RawCertificate.outgoingTable (cert : RawCertificate S V numRed) :
+    Array (List (RawComponent S V numRed)) :=
+  cert.components.foldr (fun x t => t.modify x.src (x :: ·))
+    (Array.replicate cert.summands.length [])
+
+/-- The components with source `a`, read from a table where it has an entry for `a`. With the
+table `cert.outgoingTable` this is `cert.outgoing a`
+(`RawCertificate.outgoingFrom_outgoingTable`). -/
+def RawCertificate.outgoingFrom (cert : RawCertificate S V numRed)
+    (table : Array (List (RawComponent S V numRed))) (a : ℕ) : List (RawComponent S V numRed) :=
+  if a < table.size then table.getD a [] else cert.outgoing a
+
+/-- Sorting a list of components into a table by their sources keeps the size of the table. -/
+lemma size_foldr_modify_src (l : List (RawComponent S V numRed))
+    (t : Array (List (RawComponent S V numRed))) :
+    (l.foldr (fun x t => t.modify x.src (x :: ·)) t).size = t.size := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [List.foldr_cons, Array.size_modify, ih]
+
+/-- Sorting a list of components into a table by their sources puts the components with source
+`a` in front of the entry `a`, in their order. -/
+lemma getD_foldr_modify_src (l : List (RawComponent S V numRed))
+    (t : Array (List (RawComponent S V numRed))) {a : ℕ} (ha : a < t.size) :
+    (l.foldr (fun x t => t.modify x.src (x :: ·)) t).getD a [] =
+      l.filter (fun x => x.src = a) ++ t.getD a [] := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    have hsize := (size_foldr_modify_src l t).symm ▸ ha
+    rw [Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem hsize, Option.getD_some] at ih
+    rw [Array.getD_eq_getD_getElem?, List.foldr_cons, Array.getElem?_modify,
+      Array.getElem?_eq_getElem hsize, List.filter_cons]
+    by_cases hx : x.src = a <;> simp [hx, ih]
+
+/-- The table of the components by their source gives `cert.outgoing`. -/
+@[simp]
+lemma RawCertificate.outgoingFrom_outgoingTable (cert : RawCertificate S V numRed) (a : ℕ) :
+    cert.outgoingFrom cert.outgoingTable a = cert.outgoing a := by
+  by_cases ha : a < cert.outgoingTable.size
+  · simp only [outgoingFrom, ha, ↓reduceIte]
+    unfold outgoingTable at ha ⊢
+    rw [size_foldr_modify_src] at ha
+    rw [getD_foldr_modify_src _ _ ha, Array.getD_eq_getD_getElem?, Array.getElem?_replicate]
+    split_ifs <;> simp [outgoing]
+  · simp only [outgoingFrom, ha, ↓reduceIte]
+
 section Check
 
 variable [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
@@ -127,16 +187,23 @@ def checkSummand (s : RawSummand S V numRed) : Bool :=
     s.idem.isHomogeneous P 0 &&
     (normalize θ P ((s.idem.comp s.idem).sub s.idem)).isZero
 
-/-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
-word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
-is homogeneous of degree `1 + offset_a - offset_b`, and `g_a ; x ; g_b = x`. -/
-def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numRed) : Bool :=
-  match cert.summands[x.src]?, cert.summands[x.tgt]? with
+/-- The check of a component `x` between the summands `a` and `b`, which both have to exist:
+`h_a = h_b + 1`, every word of `x` goes from the state of `a` to the state of `b` and uses only
+positions in range, `x` is homogeneous of degree `1 + offset_a - offset_b`, and
+`g_a ; x ; g_b = x`. -/
+def checkComponentBetween (x : RawComponent S V numRed) :
+    Option (RawSummand S V numRed) → Option (RawSummand S V numRed) → Bool
   | some a, some b =>
     a.hdeg = b.hdeg + 1 && x.elt.isFromTo a.state b.state &&
       x.elt.isHomogeneous P (1 + a.offset - b.offset) &&
       (normalize θ P (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
   | _, _ => false
+
+/-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
+word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
+is homogeneous of degree `1 + offset_a - offset_b`, and `g_a ; x ; g_b = x`. -/
+def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numRed) : Bool :=
+  checkComponentBetween θ P x cert.summands[x.src]? cert.summands[x.tgt]?
 
 /-- The paths of two steps of the differential that start at the summand `a`: the pairs of a
 component `x` with source `a` and a component `y` with source `x.tgt`. -/
@@ -181,11 +248,50 @@ def checkSummands (cert : RawCertificate S V numRed) : Bool :=
 def checkComponents (cert : RawCertificate S V numRed) : Bool :=
   cert.components.all (checkComponent θ P cert)
 
+/-- The check of `checkComponents`, as compiled code runs it
+(`checkComponents_eq_checkComponentsImpl`): the summands are read from an array. In the list
+`cert.summands`, reading the summand `a` takes `a` steps, which is most of the time of this
+check when the certificate has 10⁴ summands or more. Not specialized, like
+`RawCertificate.check`. -/
+@[nospecialize]
+def checkComponentsImpl (cert : RawCertificate S V numRed) : Bool :=
+  let summands := cert.summands.toArray
+  cert.components.all fun x => checkComponentBetween θ P x summands[x.src]? summands[x.tgt]?
+
+/-- In compiled code, `checkComponents` reads the summands from an array. -/
+@[csimp]
+theorem checkComponents_eq_checkComponentsImpl : @checkComponents = @checkComponentsImpl := by
+  funext S V numRed _ Γ _ _ _ θ P cert
+  simp only [checkComponentsImpl, List.getElem?_toArray]
+  rfl
+
 /-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. The rows are checked one
 after the other, not as parallel tasks (`allAsync`): a row reads all components of the
 certificate several times, and threads that share the certificate slow each other down. -/
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
   (List.range' lo n).all (checkRow θ P cert)
+
+/-- The check of `checkRows`, as compiled code runs it (`checkRows_eq_checkRowsImpl`): the
+components are sorted by their source once (`RawCertificate.outgoingTable`), and the paths of
+two steps of a row are read from this table. In `checkRows` every row passes over all
+components once for each of its components, which is most of the time of a check when the
+certificate has 10⁵ components or more. Not specialized, like `RawCertificate.check`. -/
+@[nospecialize]
+def checkRowsImpl (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
+  let table := cert.outgoingTable
+  (List.range' lo n).all fun a =>
+    let paths := (cert.outgoingFrom table a).flatMap fun x =>
+      (cert.outgoingFrom table x.tgt).map fun y => (x, y)
+    allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
+      (((paths.map (·.2.tgt)).dedup).map fun c =>
+        (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)
+
+/-- In compiled code, `checkRows` reads the components of a summand from a table. -/
+@[csimp]
+theorem checkRows_eq_checkRowsImpl : @checkRows = @checkRowsImpl := by
+  funext S V numRed _ Γ _ _ _ θ P cert lo n
+  simp only [checkRowsImpl, RawCertificate.outgoingFrom_outgoingTable]
+  rfl
 
 omit [Fintype V] in
 /-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/

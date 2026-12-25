@@ -215,7 +215,8 @@ lemma checkComponent_spec {a b : RawSummand S V numRed} (ha : cert.summands[x.sr
     a.hdeg = b.hdeg + 1 ∧ RawElt.isFromTo a.state b.state x.elt = true ∧
       RawElt.isZero (normalize θ P
         (RawElt.sub (RawElt.comp (RawElt.comp a.idem x.elt) b.idem) x.elt)) = true := by
-  simp only [checkComponent, ha, hb, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [checkComponent, checkComponentBetween, ha, hb, Bool.and_eq_true,
+    decide_eq_true_eq] at h
   exact ⟨h.1.1.1, h.1.1.2, h.2⟩
 
 omit [Fintype V] in
@@ -223,14 +224,14 @@ omit [Fintype V] in
 theorem src_lt_of_checkComponent : x.src < cert.summands.length := by
   by_contra hlt
   rw [checkComponent, List.getElem?_eq_none (by omega)] at h
-  simp at h
+  simp [checkComponentBetween] at h
 
 omit [Fintype V] in
 /-- The target of a checked component is a summand. -/
 theorem tgt_lt_of_checkComponent : x.tgt < cert.summands.length := by
   by_contra hlt
   rw [checkComponent, List.getElem?_eq_none (l := cert.summands) (i := x.tgt) (by omega)] at h
-  cases cert.summands[x.src]? <;> simp at h
+  cases cert.summands[x.src]? <;> simp [checkComponentBetween] at h
 
 omit [Fintype V] in
 /-- A checked component lowers the homological degree by one. -/
@@ -245,7 +246,7 @@ omit [Fintype V] in
 lemma isHomogeneous_of_checkComponent {a b : RawSummand S V numRed}
     (ha : cert.summands[x.src]? = some a) (hb : cert.summands[x.tgt]? = some b) :
     RawElt.isHomogeneous P (1 + a.offset - b.offset) x.elt = true := by
-  simp only [checkComponent, ha, hb, Bool.and_eq_true] at h
+  simp only [checkComponent, checkComponentBetween, ha, hb, Bool.and_eq_true] at h
   exact h.1.2
 
 /-- A checked component is a morphism from the object of its source to the object of its

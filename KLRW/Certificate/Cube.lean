@@ -33,6 +33,10 @@ The components of a certificate are morphisms of the KLRW category, and the maps
 left modules are their reflections. The reflection of `KLRW.pullLeftMorph`, in which a strand moves
 to the left, is `KLRW.pushRightMorph`, in which it moves back to the right. So `checkCubeMaps`
 compares the components with the raw word `pushRightWord`.
+
+Compiled code runs `checkCube` in the form `checkCubeImpl` (`checkCube_eq_checkCubeImpl`, a
+`csimp` lemma), which reads the entries of the differential from the table
+`RawCertificate.outgoingTable`, not by a pass over all components for every entry.
 -/
 
 @[expose] public section
@@ -84,6 +88,32 @@ decreasing_by
   · exact Finset.card_erase_lt_of_mem (B.max'_mem hB)
   · exact Finset.card_erase_lt_of_mem (lastBlockFirst_mem hB)
 
+/-- The test `checkCubeMaps`, with the entries of the differential given by a function `d` in
+place of `cert.dElt` (`checkCubeMapsWith_dElt`). Compiled code runs it with entries read from a
+table (`checkCubeImpl`). -/
+def checkCubeMapsWith (d : ℕ → ℕ → RawElt S V numRed) (lo : ℕ) (Y : KLRWObject P)
+    (B : Finset (Fin (P.numStrands - 1))) : Bool :=
+  if hB : B.Nonempty then
+    checkCubeMapsWith d lo Y (B.erase (B.max' hB)) &&
+      checkCubeMapsWith d (lo + 2 ^ (B.card - 1))
+        (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))
+        (B.erase (lastBlockFirst B hB)) &&
+      (normalize θ P ((d (lo + 2 ^ (B.card - 1)) lo).sub
+        [(1, pushRightWord Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))])).isZero
+  else true
+termination_by B.card
+decreasing_by
+  · exact Finset.card_erase_lt_of_mem (B.max'_mem hB)
+  · exact Finset.card_erase_lt_of_mem (lastBlockFirst_mem hB)
+
+/-- With the entries of the differential of the certificate, `checkCubeMapsWith` is
+`checkCubeMaps`. -/
+lemma checkCubeMapsWith_dElt (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) :
+    checkCubeMapsWith θ P cert.dElt lo Y B = checkCubeMaps θ P cert lo Y B := by
+  fun_induction checkCubeMaps θ P cert lo Y B with
+  | case1 lo Y B hB ih₁ ih₂ => rw [checkCubeMapsWith, dite_eq_left hB, ih₁, ih₂]
+  | case2 lo Y B hB => rw [checkCubeMapsWith, dite_eq_right hB]
+
 /-- **The check that a certificate is the cube of `(Y, B)`**: its summands are those of the cube,
 its differential is triangular, and it has the leading maps of the cube. Together with
 `RawCertificate.check`, this shows that the certificate is a projective resolution.
@@ -92,5 +122,24 @@ Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkCube (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bool :=
   checkCubeShape θ P cert Y B && checkTriangular cert && checkCubeMaps θ P cert 0 Y B
+
+/-- The check of `checkCube`, as compiled code runs it (`checkCube_eq_checkCubeImpl`): the
+components are sorted by their source once (`RawCertificate.outgoingTable`), and the entries of
+the differential that `checkCubeMaps` tests are read from this table. With `cert.dElt`, every
+one of the `2 ^ B.card - 1` entries is found by a pass over all components. Not specialized,
+like `RawCertificate.check`. -/
+@[nospecialize]
+def checkCubeImpl (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bool :=
+  let table := cert.outgoingTable
+  checkCubeShape θ P cert Y B && checkTriangular cert &&
+    checkCubeMapsWith θ P
+      (fun a b => ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)) 0 Y B
+
+/-- In compiled code, `checkCube` reads the entries of the differential from a table. -/
+@[csimp]
+theorem checkCube_eq_checkCubeImpl : @checkCube = @checkCubeImpl := by
+  funext S V _ numRed _ Γ _ _ _ θ P cert Y B
+  simp only [checkCubeImpl, RawCertificate.outgoingFrom_outgoingTable]
+  exact congrArg (_ && ·) (checkCubeMapsWith_dElt θ P cert 0 Y B).symm
 
 end KLRW.Certificate
