@@ -3017,14 +3017,16 @@ components given. This case is an archive of the repository
 \lean{KLRW.Certificate.RawCertificate.outgoingFrom_outgoingTable,
   KLRW.Certificate.checkRows_eq_checkRowsImpl,
   KLRW.Certificate.checkComponents_eq_checkComponentsImpl,
-  KLRW.Certificate.checkCubeMapsWith_dElt, KLRW.Certificate.checkCube_eq_checkCubeImpl}
+  KLRW.Certificate.checkCubeMapsWith_dElt, KLRW.Certificate.checkCube_eq_checkCubeImpl,
+  KLRW.Certificate.checkCone_eq_checkConeImpl}
 \label{KLRW.Certificate.checkRows_eq_checkRowsImpl}
 \leanok
 \uses{KLRW.Certificate.cubeCertificateResolution}
 The checks of a certificate are stated with lookups in the lists of its summands and of its
 components: the components with a given source are found by a pass over all components. Compiled
-code evaluates the check of the components, the check of the rows of $d \circ d = 0$ and the
-check of the cube in a second form, with an array of the summands and a table of the components
+code evaluates the check of the components, the check of the rows of $d \circ d = 0$, the
+check of the cube and the check of the cone of cubes in a second form, with an array of the
+summands and a table of the components
 sorted by their source. The two forms are the same functions, so the statements that
 \texttt{native\_decide} evaluates do not change. For the cubes of $E_6$ with $\omega_1$, with
 $65\,536$ summands and about $6 \cdot 10^5$ components, the checks then take a sixth of the
