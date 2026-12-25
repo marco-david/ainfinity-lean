@@ -31,8 +31,8 @@ highest weight of the dual representation.
 
 * `KLRW.simpleReflection_of_apply_nonneg`: if the `i`-th Dynkin label `a` of `μ` is nonnegative,
   then $s_i μ$ is `μ` lowered along the word `[i, …, i]` of length `a`.
-* `KLRW.greedyReflectionWord_apply_nonpos_or_length_eq`: the greedy reflection word ends at an
-  antidominant weight, or uses all its letters.
+* `KLRW.lowerAlong_flattenWord_greedyReflectionWord_nonpos_or_length_eq`: the greedy reflection
+  word ends at an antidominant weight, or uses all its letters.
 
 ## Implementation notes
 
@@ -182,7 +182,8 @@ def greedyReflectionWord (μ : WeightSpan Γ ℤ) : ℕ → List (V × ℕ)
 /-- The greedy reflection word with at most `n` letters ends at an antidominant weight, or has
 exactly `n` letters. It ends at the weight reached along its flattening, since a letter `(i, a)`
 lowers the weight by $a α_i$. -/
-lemma greedyReflectionWord_apply_nonpos_or_length_eq (μ : WeightSpan Γ ℤ) (n : ℕ) :
+lemma lowerAlong_flattenWord_greedyReflectionWord_nonpos_or_length_eq
+    (μ : WeightSpan Γ ℤ) (n : ℕ) :
     (∀ i, μ.lowerAlong (flattenWord (greedyReflectionWord μ n)) i ≤ 0) ∨
       (greedyReflectionWord μ n).length = n := by
   induction n generalizing μ with

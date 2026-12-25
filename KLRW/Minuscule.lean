@@ -45,8 +45,8 @@ dropped (see the implementation notes of `KLRW/SimpleReflection.lean`).
   weight are permutations of each other, so they have the same length and end at the same weight.
 * `KLRW.IsMinuscule.exists_isCompleteMinusculeWord_append`: for a nondegenerate Cartan matrix,
   every minuscule word for a minuscule weight extends to a complete one.
-* `KLRW.IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord`: for a nondegenerate Cartan
-  matrix, the letters of the greedy reflection word for a minuscule weight form a complete
+* `KLRW.IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord`: for a nondegenerate
+  Cartan matrix, the letters of the greedy reflection word for a minuscule weight form a complete
   minuscule word.
 * `KLRW.BasisSpan.toInt_dual`: for a nondegenerate Cartan matrix, the dual $λ^*$ of a
   minuscule dominant weight `λ` is the negative of the weight at which any complete minuscule word
@@ -80,7 +80,8 @@ dropped (see the implementation notes of `KLRW/SimpleReflection.lean`).
   labels in `{-1, 0, 1}`, so the word is shorter than $3^{|V|}$
   (`IsMinuscule.length_lt_of_isMinusculeWord`). `IsMinuscule.exists_isCompleteMinusculeWord_append`
   proves existence without an algorithm, by extending a minuscule word one letter at a time, and
-  `IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord` gives a canonical complete word.
+  `IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord` gives a canonical complete
+  word.
 * The weights are integral (`WeightSpan Γ ℤ`): a word lowers a dominant weight out of the
   dominant cone.
 * The finite sets take the length `n` as an argument, so they need no bound on the length of
@@ -152,7 +153,7 @@ lemma perm_of_reflTransGen (h : Relation.ReflTransGen (CommutationMove Γ) w₁ 
 
 /-- A letter `j` that commutes with every letter of `a` can be moved to the front of
 `a ++ j :: b`. -/
-lemma reflTransGen_append_cons {a b : List V} {j : V} (ha : ∀ k ∈ a, Γᶜ.Adj k j) :
+lemma reflTransGen_append_cons {a : List V} (b : List V) {j : V} (ha : ∀ k ∈ a, Γᶜ.Adj k j) :
     Relation.ReflTransGen (CommutationMove Γ) (a ++ j :: b) (j :: (a ++ b)) := by
   induction a with
   | nil => exact .refl
@@ -180,6 +181,17 @@ def IsMinuscule (μ : WeightSpan Γ ℤ) : Prop :=
 
 variable {μ : WeightSpan Γ ℤ}
 
+/-- A criterion for minuscule weights: `μ` is minuscule if it lies in a set `S` of weights that is
+closed under simple reflections and whose weights all have their Dynkin labels in `{-1, 0, 1}`.
+If `S` is finite, for example the orbit of `μ`, the hypotheses can be checked with `decide`. -/
+lemma isMinuscule_of_forall_simpleReflection_mem {S : Set (WeightSpan Γ ℤ)} (hμ : μ ∈ S)
+    (hS : ∀ ν ∈ S, ∀ i, simpleReflection i ν ∈ S) (h : ∀ ν ∈ S, ∀ j, |ν j| ≤ 1) :
+    IsMinuscule μ := fun l j => by
+  refine h _ ?_ j
+  induction l with
+  | nil => exact hμ
+  | cons i l ih => exact hS _ ih i
+
 /-- The Dynkin labels of a minuscule weight lie in `{-1, 0, 1}`. -/
 lemma IsMinuscule.abs_apply_le_one (hμ : IsMinuscule μ) (j : V) : |μ j| ≤ 1 :=
   hμ [] j
@@ -190,7 +202,7 @@ lemma IsMinuscule.apply_eq_one_of_pos (hμ : IsMinuscule μ) {i : V} (h : 0 < μ
   omega
 
 /-- Simple reflections preserve minuscule weights. -/
-lemma IsMinuscule.simpleReflection (hμ : IsMinuscule μ) (i : V) :
+protected lemma IsMinuscule.simpleReflection (hμ : IsMinuscule μ) (i : V) :
     IsMinuscule (simpleReflection i μ) := fun l j => by
   simpa using hμ (l ++ [i]) j
 
@@ -376,11 +388,11 @@ lemma IsMinuscule.exists_eq_append_cons (hμ : IsMinuscule μ) {w : List V}
     rw [isCompleteMinusculeWord_cons] at hw
     by_cases hkj : k = j
     · exact ⟨[], w, by rw [hkj, List.nil_append], by simp⟩
-    have hk : Γᶜ.Adj k j := (Γ.compl_adj k j).mpr ⟨hkj, hμ.not_adj hw.1 hj⟩
-    obtain ⟨a, b, rfl, ha⟩ := ih (hμ.sub_simpleRoot hw.1) hw.2
-      (by rw [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply_of_compl_adj hk, sub_zero,
-        hj])
-    exact ⟨k :: a, b, rfl, List.forall_mem_cons.mpr ⟨hk, ha⟩⟩
+    · have hk : Γᶜ.Adj k j := (Γ.compl_adj k j).mpr ⟨hkj, hμ.not_adj hw.1 hj⟩
+      obtain ⟨a, b, rfl, ha⟩ := ih (hμ.sub_simpleRoot hw.1) hw.2
+        (by rw [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply_of_compl_adj hk,
+          sub_zero, hj])
+      exact ⟨k :: a, b, rfl, List.forall_mem_cons.mpr ⟨hk, ha⟩⟩
 
 /-- If the `j`-th Dynkin label of a minuscule weight `μ` is `1`, commutation moves bring every
 complete minuscule word for `μ` to the form `j :: w'`, with `w'` complete for $μ - α_j$. -/
@@ -389,7 +401,7 @@ lemma IsMinuscule.exists_reflTransGen_cons (hμ : IsMinuscule μ) {w : List V}
     ∃ w', IsCompleteMinusculeWord (μ - (simpleRoot Γ j).toWeight) w' ∧
       Relation.ReflTransGen (CommutationMove Γ) w (j :: w') := by
   obtain ⟨a, b, rfl, hab⟩ := hμ.exists_eq_append_cons hw hj
-  have h := CommutationMove.reflTransGen_append_cons (b := b) hab
+  have h := CommutationMove.reflTransGen_append_cons b hab
   exact ⟨a ++ b, (isCompleteMinusculeWord_cons.mp
     ((isCompleteMinusculeWord_iff_of_reflTransGen h).mp hw)).2, h⟩
 
@@ -444,10 +456,8 @@ lemma IsMinuscule.length_lt_of_isMinusculeWord (hΓ : Γ.cartanMatrix.det ≠ 0)
     have := abs_le.mp ((hμ.lowerAlong (hw.take k)).abs_apply_le_one j)
     omega
   have := Finset.card_le_card_of_injOn f hf fun k hk l hl hkl => by
-    have h := congrArg BasisSpan.height
-      (BasisSpan.toWeight_injective hΓ (sub_right_injective (DFunLike.coe_injective hkl)))
-    simp only [height_wordContent, List.length_take, Nat.cast_inj] at h
-    simp only [Finset.coe_range, Set.mem_Iio] at hk hl
+    have h := ((BasisSpan.lowerAlong_eq_iff_perm hΓ).mp (DFunLike.coe_injective hkl)).length_eq
+    simp only [List.length_take, Finset.coe_range, Set.mem_Iio] at h hk hl
     omega
   simp only [Finset.card_range, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ] at this
   exact Nat.lt_of_succ_le this
@@ -463,11 +473,11 @@ lemma IsMinuscule.exists_isCompleteMinusculeWord_append (hΓ : Γ.cartanMatrix.d
   | succ n ih =>
     by_cases hc : ∀ i, μ.lowerAlong w i ≠ 1
     · exact ⟨[], by rw [List.append_nil]; exact ⟨hw, hc⟩⟩
-    obtain ⟨i, hi⟩ := not_forall_not.mp hc
-    obtain ⟨w', hw'⟩ := ih
-      (isMinusculeWord_append.mpr ⟨hw, isMinusculeWord_cons.mpr ⟨hi, isMinusculeWord_nil⟩⟩)
-      (by simp only [List.length_append, List.length_singleton]; omega)
-    exact ⟨i :: w', by simpa using hw'⟩
+    · obtain ⟨i, hi⟩ := not_forall_not.mp hc
+      obtain ⟨w', hw'⟩ := ih
+        (isMinusculeWord_append.mpr ⟨hw, isMinusculeWord_cons.mpr ⟨hi, isMinusculeWord_nil⟩⟩)
+        (by simp only [List.length_append, List.length_singleton]; omega)
+      exact ⟨i :: w', by simpa using hw'⟩
 
 /-- For a nondegenerate Cartan matrix, every minuscule weight has a complete minuscule word. -/
 lemma IsMinuscule.exists_isCompleteMinusculeWord (hΓ : Γ.cartanMatrix.det ≠ 0)
@@ -529,7 +539,7 @@ lemma IsMinuscule.snd_eq_one_of_mem_greedyReflectionWord (hμ : IsMinuscule μ) 
     · simp at hp
 
 /-- For a minuscule weight, the letters of the greedy reflection word form a minuscule word. -/
-lemma IsMinuscule.isMinusculeWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
+lemma IsMinuscule.isMinusculeWord_map_fst_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
     IsMinusculeWord μ ((greedyReflectionWord μ n).map Prod.fst) := by
   induction n generalizing μ with
   | zero => exact isMinusculeWord_nil
@@ -548,12 +558,13 @@ lemma IsMinuscule.flattenWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : �
 
 /-- For a nondegenerate Cartan matrix, the letters of the greedy reflection word with at most
 $3^{|V|}$ letters for a minuscule weight form a complete minuscule word. -/
-lemma IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord (hΓ : Γ.cartanMatrix.det ≠ 0)
-    (hμ : IsMinuscule μ) :
+lemma IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord
+    (hΓ : Γ.cartanMatrix.det ≠ 0) (hμ : IsMinuscule μ) :
     IsCompleteMinusculeWord μ ((greedyReflectionWord μ (3 ^ Fintype.card V)).map Prod.fst) := by
-  have hw := hμ.isMinusculeWord_greedyReflectionWord (3 ^ Fintype.card V)
+  have hw := hμ.isMinusculeWord_map_fst_greedyReflectionWord (3 ^ Fintype.card V)
   refine ⟨hw, fun i => ?_⟩
-  obtain h | h := greedyReflectionWord_apply_nonpos_or_length_eq μ (3 ^ Fintype.card V)
+  obtain h | h :=
+    lowerAlong_flattenWord_greedyReflectionWord_nonpos_or_length_eq μ (3 ^ Fintype.card V)
   · have := h i
     rw [hμ.flattenWord_greedyReflectionWord] at this
     omega
@@ -569,7 +580,7 @@ lemma BasisSpan.toInt_dual (hΓ : Γ.cartanMatrix.det ≠ 0) {lam : DominantWeig
   have := hlam.lowerAlong_apply_nonpos hw i
   simp only [BasisSpan.dual, toInt_apply, map_apply, neg_apply,
     hlam.flattenWord_greedyReflectionWord, (hlam.perm_of_isCompleteMinusculeWord
-      (hlam.isCompleteMinusculeWord_greedyReflectionWord hΓ) hw).lowerAlong_eq]
+      (hlam.isCompleteMinusculeWord_map_fst_greedyReflectionWord hΓ) hw).lowerAlong_eq]
   omega
 
 end Dual

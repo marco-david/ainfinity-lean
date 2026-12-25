@@ -31,6 +31,8 @@ fundamental weights $ω_i$.
   the simple coroot $α_i^∨$.
 * `KLRW.BasisSpan.toWeight`: the linear map sending an element $β$ of the root lattice to its
   Dynkin labels $Cβ$.
+* `KLRW.BasisSpan.height`: the height of an element of the root lattice, i.e. the sum of its
+  coefficients.
 * `KLRW.wordContent Γ w`: the content $α_{i_1} + ⋯ + α_{i_n}$ of a word `[i₁, …, iₙ]`.
 * `KLRW.BasisSpan.lowerAlong μ w`: the weight $μ - α_{i_1} - ⋯ - α_{i_n}$.
 
@@ -345,6 +347,11 @@ lemma single_left_injective {r : R} (hr : r ≠ 0) :
     Function.Injective fun i => (single i r : BasisSpan k Γ R) :=
   fun i j h => by simpa [single_apply, eq_comm, hr] using DFunLike.congr_fun h i
 
+@[simp, norm_cast] lemma toInt_single (i : V) (r : ℕ) :
+    ((single i r : BasisSpan k Γ ℕ) : BasisSpan k Γ ℤ) = single i (r : ℤ) := by
+  ext j
+  simp [toInt_apply, single_apply]
+
 end Single
 
 /-! ### The basis of simple roots or fundamental weights -/
@@ -524,10 +531,35 @@ lemma _root_.List.Perm.wordContent_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) 
     (wordContent Γ w₁ : RootSpan Γ R) = wordContent Γ w₂ :=
   (h.map _).sum_eq
 
+/-- The coefficient of $α_i$ in the content of a word is the number of times `i` occurs in it. -/
+lemma wordContent_apply {S : Type*} [AddCommMonoidWithOne S] (w : List V) (i : V) :
+    (wordContent Γ w : RootSpan Γ S) i = w.count i := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    rw [wordContent_cons, BasisSpan.add_apply, ih, BasisSpan.single_apply, List.count_cons]
+    rcases eq_or_ne i j with rfl | h
+    · simp [add_comm]
+    · simp [h, h.symm]
+
+/-- Two words have the same content iff they are permutations of each other. -/
+lemma wordContent_eq_iff_perm {S : Type*} [AddCommMonoidWithOne S] [CharZero S]
+    {w₁ w₂ : List V} :
+    (wordContent Γ w₁ : RootSpan Γ S) = wordContent Γ w₂ ↔ w₁.Perm w₂ := by
+  simp [DFunLike.ext_iff, wordContent_apply, List.perm_iff_count]
+
 /-- The height of the content of a word is its length. -/
 @[simp] lemma height_wordContent [Fintype V] {S : Type*} [AddCommMonoidWithOne S] (w : List V) :
     (wordContent Γ w : RootSpan Γ S).height = w.length := by
   simp [wordContent, map_list_sum, Function.comp_def]
+
+/-- The content of a word over `ℕ`, viewed as an element of the root lattice, is its content over
+`ℤ`. -/
+@[simp, norm_cast] lemma toInt_wordContent (w : List V) :
+    ((wordContent Γ w : RootSpan Γ ℕ) : RootSpan Γ ℤ) = wordContent Γ w := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simp [ih]
 
 end WordContent
 
@@ -561,6 +593,14 @@ variable (μ : WeightSpan Γ ℤ)
 lemma _root_.List.Perm.lowerAlong_eq {w₁ w₂ : List V} (h : w₁.Perm w₂) :
     μ.lowerAlong w₁ = μ.lowerAlong w₂ := by
   rw [lowerAlong, lowerAlong, h.wordContent_eq]
+
+variable {μ} in
+/-- For a nondegenerate Cartan matrix, two words lower `μ` to the same weight iff they are
+permutations of each other. One direction, `List.Perm.lowerAlong_eq`, holds for every `Γ`. -/
+lemma lowerAlong_eq_iff_perm (hΓ : Γ.cartanMatrix.det ≠ 0) {w₁ w₂ : List V} :
+    μ.lowerAlong w₁ = μ.lowerAlong w₂ ↔ w₁.Perm w₂ := by
+  rw [lowerAlong, lowerAlong, sub_right_inj, (toWeight_injective hΓ).eq_iff,
+    wordContent_eq_iff_perm]
 
 end LowerAlong
 
