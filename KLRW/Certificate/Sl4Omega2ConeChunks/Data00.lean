@@ -16,7 +16,8 @@ chunk. A file that cannot be read gives no components.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated:
-`d1629e3040beae12d2c0eaf25d21133571557549836ee032137b121da2b5f7ff`
+`527c068ecd7aa7f6d5c0dfe827dd2bde2ed6ca578da9d9d589ab5d95db38d7db`
+`ca53f6df10d24d81d5aea886dec2b61105187873859aabc6bb457bd09c520517`
 -/
 
 public section
@@ -24,8 +25,15 @@ public section
 namespace KLRW.Certificate.Sl4Omega2ConeChunks
 
 set_option compiler.extract_closed false in
-/-- The components inside the block 0 (number: 36). -/
-def chunk00 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block00.json")
+/-- The components from the summands with the label 0 of the block 0,
+inside the block (number: 12). -/
+def chunk00In0000 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block00_in0000.json")
+
+set_option compiler.extract_closed false in
+/-- The components from the summands with the label 1 of the block 0,
+inside the block (number: 24). -/
+def chunk00In0001 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block00_in0001.json")
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

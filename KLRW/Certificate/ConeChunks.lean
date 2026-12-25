@@ -18,12 +18,17 @@ that is too large for one process can still give a projective resolution
 
 ## The chunks
 
-Fix a label `deg a` for every summand `a`, for instance its homological degree. The keys of the
-chunks are pairs `ℕ × Option ℕ`:
+Fix a label `deg a` for every summand `a`, for instance its homological degree, or the number of
+a range of indices. The keys of the chunks are pairs `ℕ × (ℕ ⊕ ℕ)`:
 
-* `(k, none)` is the chunk of the components inside the block of the `k`-th named state;
-* `(k, some h)` is the chunk of the components from summands of the block `k` with the label `h` to
+* `(k, .inl h)` is the chunk of the components inside the block of the `k`-th named state, from its
+  summands with the label `h`;
+* `(k, .inr h)` is the chunk of the components from summands of the block `k` with the label `h` to
   other blocks.
+
+So the components that start at a summand are in two chunks, which depend on its block and its
+label only, and a test of some rows loads the chunks of these rows and of the summands that they
+reach.
 
 ## The parts
 
@@ -39,7 +44,7 @@ work. How the work is divided does not matter for the theorems.
 * `coneSrcKeys`, `conePairKeys`: the places where the components live.
 * `coneChunks`: the function from the keys to the chunks that is given by a table for each block.
 * `checkConeMapsAt`, `checkConeMovesAt`: the tests of `checkConeMaps` and `checkConeMoves` for one
-  block, on a part of the certificate with one chunk.
+  block, on a part of the certificate: the chunks inside the block, or one chunk.
 * `ConePart`, `checkConePart`, `checkConeSummands`: see above.
 * `summandDegrees`, `degreeFrom`: the homological degrees as labels of the summands.
 
@@ -102,20 +107,20 @@ end Blocks
 
 /-- The keys of the chunks that may contain components with source `a`, for the blocks `block` and
 the labels `deg` of the summands. -/
-def coneSrcKeys (block deg : ℕ → ℕ) (a : ℕ) : List (ℕ × Option ℕ) :=
-  [(block a, none), (block a, some (deg a))]
+def coneSrcKeys (block deg : ℕ → ℕ) (a : ℕ) : List (ℕ × (ℕ ⊕ ℕ)) :=
+  [(block a, .inl (deg a)), (block a, .inr (deg a))]
 
 /-- The keys of the chunks that may contain components from `a` to `b`, for the blocks `block` and
 the labels `deg` of the summands: there is one, and it depends on whether `a` and `b` lie in the
 same block. -/
-def conePairKeys (block deg : ℕ → ℕ) (a b : ℕ) : List (ℕ × Option ℕ) :=
-  if block a = block b then [(block a, none)] else [(block a, some (deg a))]
+def conePairKeys (block deg : ℕ → ℕ) (a b : ℕ) : List (ℕ × (ℕ ⊕ ℕ)) :=
+  if block a = block b then [(block a, .inl (deg a))] else [(block a, .inr (deg a))]
 
 /-- The chunks of a cone from tables of functions (`chunkOf`), one table for every block. The keys
 of the table with the number `k` should be pairs `(k, _)`: the chunk of a key is looked up in the
 table of its block only, so that a proof by `rfl` finds it in a few steps. -/
-def coneChunks {α : Type*} (tables : List (List ((ℕ × Option ℕ) × (Unit → List α))))
-    (key : ℕ × Option ℕ) : List α :=
+def coneChunks {α : Type*} (tables : List (List ((ℕ × (ℕ ⊕ ℕ)) × (Unit → List α))))
+    (key : ℕ × (ℕ ⊕ ℕ)) : List α :=
   chunkOf (tables.getD key.1 []) key
 
 /-! ## Faster forms of two tests -/
@@ -188,20 +193,23 @@ section Tests
 
 variable [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ 2) (s : List (RawSummand S V 2))
-variable (keys : List (ℕ × Option ℕ)) (comps : ℕ × Option ℕ → List (RawComponent S V 2))
+variable (keys : List (ℕ × (ℕ ⊕ ℕ))) (comps : ℕ × (ℕ ⊕ ℕ) → List (RawComponent S V 2))
 variable (Ys : List (KLRWObject P)) (deg : ℕ → ℕ)
 
 /-- The part of the certificate with the single chunk `key`, or with none if `key` is not one of
 the keys. -/
-def singleChunk (key : ℕ × Option ℕ) : RawCertificate S V 2 :=
+def singleChunk (key : ℕ × (ℕ ⊕ ℕ)) : RawCertificate S V 2 :=
   .ofChunks s (keys.filter fun k => k = key) comps
 
+/-- The part of the certificate with the chunks inside the block `k`. -/
+def innerChunks (k : ℕ) : RawCertificate S V 2 :=
+  .ofChunks s (keys.filter fun key => decide (key.1 = k) && key.2.isLeft) comps
+
 /-- The test of `checkConeMaps` for the block of the `k`-th named state, with the components of the
-chunk `(k, none)` only. -/
+chunks `(k, .inl _)` only. -/
 def checkConeMapsAt (k : ℕ) : Bool :=
   if h : k < Ys.length then
-    checkCubeMaps θ P (singleChunk s keys comps (k, none)) (coneOffset Ys k) Ys[k]
-      Ys[k].blackCrossings
+    checkCubeMaps θ P (innerChunks s keys comps k) (coneOffset Ys k) Ys[k] Ys[k].blackCrossings
   else true
 
 /-- The test of `checkConeMoves` for the components that start at the block of the `k`-th named
@@ -209,7 +217,7 @@ state, with the components of one chunk only: the chunk that contains the compon
 summand of the block to other blocks. -/
 def checkConeMovesAt [LinearOrder V] (k : ℕ) : Bool :=
   if h : k < Ys.length then
-    let part := singleChunk s keys comps (k, some (deg (coneOffset Ys k)))
+    let part := singleChunk s keys comps (k, .inr (deg (coneOffset Ys k)))
     (List.finRange Ys.length).all fun l =>
       Ys[k].lastBlockLength ≠ Ys[l].lastBlockLength + 1 ||
         checkMoveElt θ P part (coneOffset Ys k) (coneOffset Ys l) Ys[k] Ys[l]
@@ -224,18 +232,18 @@ variable (hk : ∀ k ∈ keys, checkChunkKeys (coneSrcKeys (coneBlock Ys) deg)
 include hk
 
 omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
-/-- An entry of the differential inside the block `k` is read from the chunk `(k, none)`. -/
-lemma dElt_singleChunk_none {a b k : ℕ} (ha : coneBlock Ys a = k) (hb : coneBlock Ys b = k) :
-    (singleChunk s keys comps (k, none)).dElt a b =
-      (RawCertificate.ofChunks s keys comps).dElt a b := by
-  refine RawCertificate.dElt_ofChunks_filter hk fun k' hk' _ => decide_eq_true ?_
-  rwa [conePairKeys, ite_eq_left (ha.trans hb.symm), List.mem_singleton, ha] at hk'
+/-- An entry of the differential inside the block `k` is read from the chunks inside it. -/
+lemma dElt_innerChunks {a b k : ℕ} (ha : coneBlock Ys a = k) (hb : coneBlock Ys b = k) :
+    (innerChunks s keys comps k).dElt a b = (RawCertificate.ofChunks s keys comps).dElt a b := by
+  refine RawCertificate.dElt_ofChunks_filter hk fun k' hk' _ => ?_
+  rw [conePairKeys, ite_eq_left (ha.trans hb.symm), List.mem_singleton, ha] at hk'
+  simp [hk']
 
 omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
 /-- An entry of the differential from the block `k` to another block is read from the chunk of its
 label. -/
-lemma dElt_singleChunk_some {a b k : ℕ} (ha : coneBlock Ys a = k) (hb : coneBlock Ys b ≠ k) :
-    (singleChunk s keys comps (k, some (deg a))).dElt a b =
+lemma dElt_singleChunk_inr {a b k : ℕ} (ha : coneBlock Ys a = k) (hb : coneBlock Ys b ≠ k) :
+    (singleChunk s keys comps (k, .inr (deg a))).dElt a b =
       (RawCertificate.ofChunks s keys comps).dElt a b := by
   refine RawCertificate.dElt_ofChunks_filter hk fun k' hk' _ => decide_eq_true ?_
   rwa [conePairKeys, ite_eq_right fun h => hb (h.symm.trans ha), List.mem_singleton, ha] at hk'
@@ -248,7 +256,7 @@ theorem checkConeMaps_ofChunks
   have hm := h k k.isLt
   rw [checkConeMapsAt, dite_eq_left k.isLt] at hm
   refine (checkCubeMaps_congr θ fun a b h₁ h₂ h₃ => ?_).symm.trans hm
-  exact dElt_singleChunk_none hk (coneBlock_eq k.isLt (by omega) h₃)
+  exact dElt_innerChunks hk (coneBlock_eq k.isLt (by omega) h₃)
     (coneBlock_eq k.isLt h₁ (h₂.trans h₃))
 
 /-- `checkConeMoves`, block by block, with one chunk for each block. -/
@@ -263,7 +271,7 @@ theorem checkConeMoves_ofChunks [LinearOrder V]
   refine or_iff_not_imp_left.2 fun hd => ?_
   have hkl : (l : ℕ) ≠ k := fun h => hd (by simp [Fin.ext h])
   have hd := hm.resolve_left hd
-  rwa [checkMoveElt, dElt_singleChunk_some hk (coneBlock_coneOffset k.isLt)
+  rwa [checkMoveElt, dElt_singleChunk_inr hk (coneBlock_coneOffset k.isLt)
     ((coneBlock_coneOffset l.isLt).trans_ne hkl)] at hd
 
 end Soundness
@@ -284,9 +292,9 @@ end Tests
 tests that `checkConePart` runs with them. -/
 structure ConePart where
   /-- The keys of the chunks that the part loads. -/
-  load : List (ℕ × Option ℕ)
+  load : List (ℕ × (ℕ ⊕ ℕ))
   /-- The keys of the chunks whose components the part tests one by one. -/
-  chunks : List (ℕ × Option ℕ) := []
+  chunks : List (ℕ × (ℕ ⊕ ℕ)) := []
   /-- The blocks for which the part tests the leading maps of the cube. -/
   maps : List ℕ := []
   /-- The blocks for which the part tests the components of the complex of standard modules that
@@ -302,7 +310,7 @@ structure ConePart where
 namespace ConePart
 
 /-- The rows of a part, as a part of a certificate in chunks. -/
-def toChunkPart (r : ConePart) (deg : ℕ → ℕ) : ChunkPart (ℕ × Option ℕ) where
+def toChunkPart (r : ConePart) (deg : ℕ → ℕ) : ChunkPart (ℕ × (ℕ ⊕ ℕ)) where
   chunks k := decide (k ∈ r.load)
   lo := r.lo
   n := r.n
@@ -310,7 +318,7 @@ def toChunkPart (r : ConePart) (deg : ℕ → ℕ) : ChunkPart (ℕ × Option �
 
 /-- The parts `parts` cover all work for a certificate with `n` summands with the labels `deg`, `m`
 blocks and the chunks `keys`: every chunk, every block and every row is tested in some part. -/
-def checkCover (parts : List ConePart) (keys : List (ℕ × Option ℕ)) (deg : ℕ → ℕ) (m n : ℕ) :
+def checkCover (parts : List ConePart) (keys : List (ℕ × (ℕ ⊕ ℕ))) (deg : ℕ → ℕ) (m n : ℕ) :
     Bool :=
   (keys.all fun k => parts.any fun r => decide (k ∈ r.chunks)) &&
     ((List.range m).all fun k => parts.any fun r => decide (k ∈ r.maps)) &&
@@ -319,7 +327,7 @@ def checkCover (parts : List ConePart) (keys : List (ℕ × Option ℕ)) (deg : 
       decide (r.lo ≤ a) && decide (a < r.lo + r.n) && decide (deg a ∈ r.labels)
 
 /-- The four conditions of `checkCover`. -/
-lemma checkCover_iff {parts : List ConePart} {keys : List (ℕ × Option ℕ)} {deg : ℕ → ℕ}
+lemma checkCover_iff {parts : List ConePart} {keys : List (ℕ × (ℕ ⊕ ℕ))} {deg : ℕ → ℕ}
     {m n : ℕ} : checkCover parts keys deg m n = true ↔
       (∀ k ∈ keys, ∃ r ∈ parts, k ∈ r.chunks) ∧ (∀ k < m, ∃ r ∈ parts, k ∈ r.maps) ∧
         (∀ k < m, ∃ r ∈ parts, k ∈ r.moves) ∧
@@ -342,8 +350,24 @@ section Parts
 
 variable [LinearOrder V] [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ 2) (s : List (RawSummand S V 2))
-variable (keys : List (ℕ × Option ℕ)) (comps : ℕ × Option ℕ → List (RawComponent S V 2))
+variable (keys : List (ℕ × (ℕ ⊕ ℕ))) (comps : ℕ × (ℕ ⊕ ℕ) → List (RawComponent S V 2))
 variable (Ys : List (KLRWObject P)) (deg : ℕ → ℕ)
+
+/-- The chunks of `keys` with the property `p` are among the loaded ones. -/
+def checkLoaded (keys load : List (ℕ × (ℕ ⊕ ℕ))) (p : ℕ × (ℕ ⊕ ℕ) → Bool) : Bool :=
+  keys.all fun key => !p key || decide (key ∈ load)
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [CommRing S] [DecidableEq S] in
+/-- Stored chunks give the same part of the certificate as the chunks, for a part whose chunks are
+all loaded. -/
+lemma ofChunks_filter_chunkFrom {s : List (RawSummand S V 2)} {keys load : List (ℕ × (ℕ ⊕ ℕ))}
+    {comps : ℕ × (ℕ ⊕ ℕ) → List (RawComponent S V 2)} {p : ℕ × (ℕ ⊕ ℕ) → Bool}
+    (h : checkLoaded keys load p = true) :
+    RawCertificate.ofChunks s (keys.filter p) (chunkFrom (loadChunks load comps)) =
+      .ofChunks s (keys.filter p) comps := by
+  refine RawCertificate.ofChunks_congr fun k hk => chunkFrom_loadChunks comps ?_
+  obtain ⟨hkk, hp⟩ := List.mem_filter.1 hk
+  simpa [hp] using List.all_eq_true.1 h k hkk
 
 /-- The tests of a part, for a function `comps` whose values are stored: `checkConePart` applies it
 to the stored chunks. The parameter `block` is the function `coneBlock Ys`, in a form that is fast
@@ -354,10 +378,10 @@ def checkConePartWith (block : ℕ → ℕ) (r : ConePart) : Bool :=
   (r.chunks.all fun k => decide (k ∈ r.load) &&
       checkChunk θ P s comps srcKeys (conePairKeys block deg) k &&
       checkConeOrder ⟨s, comps k⟩ Ys) &&
-    (r.maps.all fun k => decide ((k, none) ∈ r.load) && checkConeMapsAt θ P s keys comps Ys k) &&
+    (r.maps.all fun k => checkLoaded keys r.load (fun key => decide (key.1 = k) && key.2.isLeft) &&
+      checkConeMapsAt θ P s keys comps Ys k) &&
     (r.moves.all fun k =>
-      (decide ((k, some (deg (coneOffset Ys k))) ∈ r.load) ||
-          !decide ((k, some (deg (coneOffset Ys k))) ∈ keys)) &&
+      checkLoaded keys r.load (fun key => key = (k, .inr (deg (coneOffset Ys k)))) &&
         checkConeMovesAt θ P s keys comps Ys deg k) &&
     checkPartRows θ P s keys comps srcKeys (r.toChunkPart deg)
 
@@ -386,7 +410,7 @@ variable {θ P s keys comps Ys deg}
 
 /-- **`checkConePart` depends only on the chunks that the part loads.** So a module can evaluate it
 for a function `comps` that knows only these chunks. -/
-theorem checkConePart_congr {comps' : ℕ × Option ℕ → List (RawComponent S V 2)} {r : ConePart}
+theorem checkConePart_congr {comps' : ℕ × (ℕ ⊕ ℕ) → List (RawComponent S V 2)} {r : ConePart}
     (h : r.load.map comps = r.load.map comps') :
     checkConePart θ P s keys comps Ys deg r = checkConePart θ P s keys comps' Ys deg r := by
   simp only [checkConePart, loadChunks_congr h]
@@ -394,25 +418,15 @@ theorem checkConePart_congr {comps' : ℕ × Option ℕ → List (RawComponent S
 /-- A part that passes its test for a function `comps'` passes it for every function `comps` with
 the same chunks at the keys that the part loads. The second hypothesis holds by `rfl` if both
 functions are given by tables. -/
-theorem checkConePart_of_load {comps' : ℕ × Option ℕ → List (RawComponent S V 2)} {r : ConePart}
+theorem checkConePart_of_load {comps' : ℕ × (ℕ ⊕ ℕ) → List (RawComponent S V 2)} {r : ConePart}
     (h : checkConePart θ P s keys comps' Ys deg r = true)
     (hc : r.load.map comps = r.load.map comps') :
     checkConePart θ P s keys comps Ys deg r = true :=
   (checkConePart_congr hc).trans h
 
-omit [DecidableEq V] [Fintype V] [LinearOrder V] [CommRing S] [DecidableEq S] in
-/-- The part of a certificate with one chunk that is loaded is the same for the stored chunks. -/
-lemma singleChunk_chunkFrom {load : List (ℕ × Option ℕ)} {key : ℕ × Option ℕ}
-    (h : key ∈ keys → key ∈ load) :
-    singleChunk s keys (chunkFrom (loadChunks load comps)) key = singleChunk s keys comps key := by
-  refine RawCertificate.ofChunks_congr fun k hk => chunkFrom_loadChunks comps ?_
-  obtain ⟨hkk, hkey⟩ := List.mem_filter.1 hk
-  obtain rfl := of_decide_eq_true hkey
-  exact h hkk
-
 omit [Fintype V] [LinearOrder V] in
 /-- The rows of a part are the same for the stored chunks. -/
-lemma checkPartRows_chunkFrom {srcKeys : ℕ → List (ℕ × Option ℕ)} {r : ConePart} :
+lemma checkPartRows_chunkFrom {srcKeys : ℕ → List (ℕ × (ℕ ⊕ ℕ))} {r : ConePart} :
     checkPartRows θ P s keys (chunkFrom (loadChunks r.load comps)) srcKeys (r.toChunkPart deg) =
       checkPartRows θ P s keys comps srcKeys (r.toChunkPart deg) := by
   have h : ∀ k ∈ keys.filter (r.toChunkPart deg).chunks,
@@ -429,8 +443,7 @@ theorem checkConePart_spec {r : ConePart} (h : checkConePart θ P s keys comps Y
       checkPartRows θ P s keys comps (coneSrcKeys (coneBlock Ys) deg) (r.toChunkPart deg) =
         true := by
   simp only [checkConePart, checkConePartWith, blockOfSizes_coneSizes, checkPartRows_chunkFrom,
-    Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, Bool.or_eq_true, Bool.not_eq_true',
-    decide_eq_false_iff_not] at h
+    Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hc, hm⟩, hv⟩, hr⟩ := h
   refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, hr⟩
   · obtain ⟨⟨hkr, h₁⟩, h₂⟩ := hc k hk
@@ -438,16 +451,17 @@ theorem checkConePart_spec {r : ConePart} (h : checkConePart θ P s keys comps Y
     rw [checkChunk, chunkFrom_loadChunks comps hkr] at h₁
     exact ⟨h₁, h₂⟩
   · have := (hm k hk).2
-    rwa [checkConeMapsAt, singleChunk_chunkFrom fun _ => (hm k hk).1] at this
+    rwa [checkConeMapsAt, innerChunks, ofChunks_filter_chunkFrom (hm k hk).1] at this
   · have := (hv k hk).2
-    rwa [checkConeMovesAt, singleChunk_chunkFrom fun h => (hv k hk).1.resolve_right (· h)] at this
+    rwa [checkConeMovesAt, singleChunk, ofChunks_filter_chunkFrom
+      (by simpa only [decide_eq_true_eq] using (hv k hk).1)] at this
 
 variable {parts : List ConePart} (h₀ : checkConeSummands θ P s keys Ys deg parts = true)
   (h : ∀ r ∈ parts, checkConePart θ P s keys comps Ys deg r = true)
 include h₀ h
 
 /-- Every chunk passes its tests. -/
-lemma checkChunk_of_checkConePart {k : ℕ × Option ℕ} (hk : k ∈ keys) :
+lemma checkChunk_of_checkConePart {k : ℕ × (ℕ ⊕ ℕ)} (hk : k ∈ keys) :
     checkChunk θ P s comps (coneSrcKeys (coneBlock Ys) deg) (conePairKeys (coneBlock Ys) deg) k =
       true ∧ checkConeOrder ⟨s, comps k⟩ Ys = true := by
   simp only [checkConeSummands, Bool.and_eq_true] at h₀

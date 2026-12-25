@@ -34,14 +34,14 @@ an axiom that `native_decide` adds for it. -/
 theorem check_part_000 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
     (chunkOf
-      [((0, none), chunk00)])
-    states (degreeFrom (summandDegrees (summands ())))
-    { load := [(0, none)],
-      chunks := [(0, none)],
+      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001)])
+    states (· / 8)
+    { load := [(0, .inl 0), (0, .inl 1)],
+      chunks := [(0, .inl 0), (0, .inl 1)],
       maps := [0],
       moves := [0],
       n := 16,
-      labels := [0, 1, 2, 3, 4] } = true := by
+      labels := [0, 1] } = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

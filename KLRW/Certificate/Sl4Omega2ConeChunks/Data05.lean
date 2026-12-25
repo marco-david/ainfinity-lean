@@ -16,12 +16,10 @@ chunk. A file that cannot be read gives no components.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated:
-`57b6afbf4abb7f2b176b9280222c31475971e7b049b6ed6476423a4bbbd23b62`
-`fd2b7a12be2634224fff0983a0f94e73bc421e0d72ce59d29ac201913fc0681d`
-`edacf33382d4d48cf5916396b49430eabea5fa134bdadd8d419ed575cc0a50c3`
-`27c169e3f59dfec7ce769405d561d9a895c5659a52f40456c971b5bb8c5ec5de`
-`0565e05b88a32a6f13904b32c6793b52845cf7812e075c05c995305e65238162`
-`bdfcd4c6326c1f0444a593a81b3288e4337b4a03bd6632c18959a14809f57cb9`
+`2e1670e81adb60e7fc6e8bd3665ac98eaf9cd6fc01f672de9ec279c58fb91f1f`
+`fb4f2453a828394b9f160cac779fcc2408ae1f2f05404bf212fc69c6a39e765e`
+`45d6fe378b45463dd47fe1357a30ee73559ecbaf81c0eeb72ebb5bda541eff70`
+`82ef89582b42bffd178383cf24cfe5e7765fa92f91ea49ec13da3a7d44bcdbc3`
 -/
 
 public section
@@ -29,33 +27,27 @@ public section
 namespace KLRW.Certificate.Sl4Omega2ConeChunks
 
 set_option compiler.extract_closed false in
-/-- The components inside the block 5 (number: 36). -/
-def chunk05 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05.json")
+/-- The components from the summands with the label 10 of the block 5,
+inside the block (number: 12). -/
+def chunk05In0010 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block05_in0010.json")
 
 set_option compiler.extract_closed false in
-/-- The components from the summands of degree 4 of the block 5 to other blocks (number: 6). -/
-def chunk05Deg04 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05_deg04.json")
+/-- The components from the summands with the label 10 of the block 5,
+to other blocks (number: 47). -/
+def chunk05Out0010 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block05_out0010.json")
 
 set_option compiler.extract_closed false in
-/-- The components from the summands of degree 5 of the block 5 to other blocks (number: 26). -/
-def chunk05Deg05 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05_deg05.json")
+/-- The components from the summands with the label 11 of the block 5,
+inside the block (number: 24). -/
+def chunk05In0011 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block05_in0011.json")
 
 set_option compiler.extract_closed false in
-/-- The components from the summands of degree 6 of the block 5 to other blocks (number: 32). -/
-def chunk05Deg06 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05_deg06.json")
-
-set_option compiler.extract_closed false in
-/-- The components from the summands of degree 7 of the block 5 to other blocks (number: 12). -/
-def chunk05Deg07 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05_deg07.json")
-
-set_option compiler.extract_closed false in
-/-- The components from the summands of degree 8 of the block 5 to other blocks (number: 1). -/
-def chunk05Deg08 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
-  componentsOfExport (finOfNat? 3) (include_str "block05_deg08.json")
+/-- The components from the summands with the label 11 of the block 5,
+to other blocks (number: 30). -/
+def chunk05Out0011 (_ : Unit) : List (RawComponent ℤ (Fin 3) 2) :=
+  componentsOfExport (finOfNat? 3) (include_str "block05_out0011.json")
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

@@ -15,9 +15,12 @@ use std::time::{Duration, Instant};
 pub const USAGE: &str = "\
 klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--all] [--dump FILE]
                 [--check] [METHOD]
-klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR] [--max-level L] [--no-check]
-                [--jobs N] [--progress N] [--time-limit SECONDS] [--lift]
-  --chunks: the cone in several files, for scripts/klrw_cone_chunks.py
+klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR [--chunk-bits T]]
+                [--max-level L] [--no-check] [--jobs N] [--progress N]
+                [--time-limit SECONDS] [--lift]
+  --chunks: the cone in several files, for scripts/klrw_cone_chunks.py: for each cube, the
+          components from its summands of one homological degree in two files (inside the
+          cube, to other cubes); with --chunk-bits T, from 2^T summands that follow each other
   --lift: the components between the cubes by the triangular lifting (for E6), not by the
           systems of scripts/klrw_cone.py
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
@@ -289,7 +292,15 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
 
 /// `klrw_gen cone`: the cone of cubes of a cup state, as `scripts/klrw_cone.py --product`.
 pub fn cone(args: &[&str]) -> Result<(), String> {
-    let values = ["--out", "--chunks", "--max-level", "--jobs", "--progress", "--time-limit"];
+    let values = [
+        "--out",
+        "--chunks",
+        "--chunk-bits",
+        "--max-level",
+        "--jobs",
+        "--progress",
+        "--time-limit",
+    ];
     let args = Args::parse(args, &values, &["--no-check", "--lift"])?;
     let (typ, rank, k) = args.case()?;
     let [_, _, _, state] = args.positional[..] else {
@@ -327,7 +338,10 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
             println!("wrote {path}");
         }
         if let Some(dir) = args.get("--chunks") {
-            let chunks = write_chunks(dir, &format!("{case}, w{k}, cone of cubes"), &wt, &cone)?;
+            let bits = args.get("--chunk-bits").map(|_| args.number("--chunk-bits", 0u32));
+            let bits = bits.transpose()?;
+            let label = format!("{case}, w{k}, cone of cubes");
+            let chunks = write_chunks(dir, &label, &wt, &cone, bits)?;
             let largest = chunks.iter().map(|c| c.terms).max().unwrap_or(0);
             println!("wrote {dir}: {} chunks, at most {largest} terms in a chunk", chunks.len());
         }

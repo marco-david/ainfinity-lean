@@ -36,7 +36,7 @@ theorem length_summands : (summands ()).length = 96 := by
 adds for it. -/
 theorem check_summands : checkConeSummands
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys states
-    (degreeFrom (summandDegrees (summands ()))) parts = true := by
+    (· / 8) parts = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

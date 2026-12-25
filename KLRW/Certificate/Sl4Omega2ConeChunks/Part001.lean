@@ -36,18 +36,17 @@ an axiom that `native_decide` adds for it. -/
 theorem check_part_001 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
     (chunkOf
-      [((0, none), chunk00), ((1, none), chunk01), ((1, some 1), chunk01Deg01),
-      ((1, some 2), chunk01Deg02), ((1, some 3), chunk01Deg03), ((1, some 4), chunk01Deg04),
-      ((1, some 5), chunk01Deg05)])
-    states (degreeFrom (summandDegrees (summands ())))
-    { load := [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-        (1, some 5)],
-      chunks := [(1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4), (1, some 5)],
+      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
+      ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003),
+      ((1, .inr 3), chunk01Out0003)])
+    states (· / 8)
+    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
+      chunks := [(1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
       maps := [1],
       moves := [1],
       lo := 16,
       n := 16,
-      labels := [1, 2, 3, 4, 5] } = true := by
+      labels := [2, 3] } = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

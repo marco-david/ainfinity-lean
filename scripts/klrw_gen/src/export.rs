@@ -160,46 +160,45 @@ pub fn write_json(path: &str, case: &str, wt: &MinusculeWeight, cone: &Cone) -> 
     write_file(path, |out| write_cone(out, case, &[wt.dual, wt.k], cone, true))
 }
 
-/// A chunk of the components of a cone: those inside the cube `block` (`degree` is `None`), or
-/// those from its summands of the homological degree `degree` to other cubes.
+/// A chunk of the components of a cone: those from the summands of the cube `block` with the
+/// label `label` to summands of the same cube (`inner`), or to other cubes.
 pub struct Chunk {
     /// The number of the cube of the sources.
     pub block: usize,
-    /// The homological degree of the sources, for the components to other cubes.
-    pub degree: Option<usize>,
+    /// Whether the targets are in the cube of the sources.
+    pub inner: bool,
+    /// The label of the sources.
+    pub label: usize,
     /// The number of components.
     pub components: usize,
     /// The number of terms of all components.
     pub terms: usize,
-    /// The cubes and the homological degrees of the targets, for the components to other cubes.
+    /// The cubes and the labels of the targets.
     pub reach: BTreeSet<(usize, usize)>,
 }
 
 impl Chunk {
     /// The name of the file of the chunk, as `chunk_file` of `scripts/klrw_cone_chunks.py`.
     pub fn file(&self) -> String {
-        match self.degree {
-            None => format!("block{:02}.json", self.block),
-            Some(h) => format!("block{:02}_deg{h:02}.json", self.block),
-        }
+        let kind = if self.inner { "in" } else { "out" };
+        format!("block{:02}_{kind}{:04}.json", self.block, self.label)
     }
 }
 
 /// Writes one chunk into the folder `dir`: the components that `rows` lists for each source,
-/// as `(source, target, element, sign)` with the numbers in the cone.  An empty chunk gets no
-/// file.
+/// as `(source, target, element, sign)` with the numbers in the cone.  `label` gives the labels
+/// of the summands.  An empty chunk gets no file.
 fn write_chunk<'a, I>(
     dir: &str,
     reds: &[u8],
-    cone: &'a Cone,
-    (block, degree): (usize, Option<usize>),
+    (cone, label): (&'a Cone, &dyn Fn(usize) -> usize),
+    mut chunk: Chunk,
     sources: &[usize],
     rows: impl Fn(usize) -> I,
 ) -> Result<Option<Chunk>, String>
 where
     I: Iterator<Item = (usize, RowElt<'a>, i64)>,
 {
-    let mut chunk = Chunk { block, degree, components: 0, terms: 0, reach: BTreeSet::new() };
     let path = format!("{dir}/{}", chunk.file());
     write_file(&path, |out| {
         write!(out, "{{\"differential\":[")?;
@@ -209,9 +208,7 @@ where
             for (b, x, sign) in rows(a) {
                 chunk.terms += write_component(out, &mut first, reds, &st, (a, b), x, sign)?;
                 chunk.components += 1;
-                if degree.is_some() {
-                    chunk.reach.insert((cone.block(b), cone.h(b)));
-                }
+                chunk.reach.insert((cone.block(b), label(b)));
             }
         }
         writeln!(out, "]}}")
@@ -227,17 +224,17 @@ fn write_index(
     out: &mut impl Write,
     case: &str,
     reds: &[u8],
-    cone: &Cone,
+    (cone, label, bits): (&Cone, &dyn Fn(usize) -> usize, Option<u32>),
     chunks: &[Chunk],
 ) -> std::io::Result<()> {
     let list = |items: Vec<String>| items.join(",");
     let blocks = cone.cubes.iter().map(|g| {
-        let degrees = (g.first..g.first + g.cube.len()).map(|a| cone.h(a).to_string());
+        let labels = (g.first..g.first + g.cube.len()).map(|a| label(a).to_string());
         format!(
-            "{{\"degree\":{},\"degrees\":[{}],\"first\":{},\"size\":{},\"state\":\"{}\"}}",
+            "{{\"degree\":{},\"first\":{},\"labels\":[{}],\"size\":{},\"state\":\"{}\"}}",
             g.level,
-            list(degrees.collect()),
             g.first,
+            list(labels.collect()),
             g.cube.len(),
             state_str(reds, &g.cube.state(0))
         )
@@ -245,57 +242,72 @@ fn write_index(
     let entries = chunks.iter().map(|c| {
         let reach = c.reach.iter().map(|(l, h)| format!("[{l},{h}]"));
         format!(
-            "{{\"block\":{},\"components\":{},\"degree\":{},\"file\":\"{}\",\"reach\":[{}],\
-             \"terms\":{}}}",
+            "{{\"block\":{},\"components\":{},\"file\":\"{}\",\"inner\":{},\"label\":{},\
+             \"reach\":[{}],\"terms\":{}}}",
             c.block,
             c.components,
-            c.degree.map_or("null".to_string(), |h| h.to_string()),
             c.file(),
+            c.inner,
+            c.label,
             list(reach.collect()),
             c.terms
         )
     });
     writeln!(
         out,
-        "{{\"blocks\":[{}],\"case\":\"{case}\",\"chunks\":[{}],\"summands\":{}}}",
+        "{{\"blocks\":[{}],\"case\":\"{case}\",\"chunks\":[{}],\"label_bits\":{},\
+         \"summands\":{}}}",
         list(blocks.collect()),
         list(entries.collect()),
+        bits.map_or("null".to_string(), |t| t.to_string()),
         cone.len()
     )
 }
 
 /// Writes the cone with the label `case` in chunks into the folder `dir`, for
-/// `scripts/klrw_cone_chunks.py`: `summands.json` (the cone without its differential), a file
-/// for the components inside each cube and one for the components from each cube and
-/// homological degree to other cubes, and `index.json`, which lists the chunks with their sizes
-/// and the degrees of the summands.  The components of a file are sorted by their source.
+/// `scripts/klrw_cone_chunks.py`: `summands.json` (the cone without its differential), and for
+/// each cube and each label of its summands a file with the components from these summands
+/// inside the cube and one with their components to other cubes, and `index.json`, which lists
+/// the chunks with their sizes and the labels of the summands.  The label of a summand is its
+/// homological degree, or with `bits` its number in the cone without its last `bits` binary
+/// digits.  The components of a file are sorted by their source.
 pub fn write_chunks(
     dir: &str,
     case: &str,
     wt: &MinusculeWeight,
     cone: &Cone,
+    bits: Option<u32>,
 ) -> Result<Vec<Chunk>, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {dir}: {e}"))?;
     let reds = [wt.dual, wt.k];
     let summands = format!("{dir}/summands.json");
     write_file(&summands, |out| write_cone(out, case, &reds, cone, false))?;
+    let label = |a: usize| bits.map_or(cone.h(a), |t| a >> t);
     let mut chunks = Vec::new();
-    for (k, g) in cone.cubes.iter().enumerate() {
-        let all: Vec<usize> = (g.first..g.first + g.cube.len()).collect();
-        let inside =
-            |a: usize| g.cube.outgoing(a - g.first).map(move |(b, x, sign)| (g.first + b, x, sign));
-        chunks.extend(write_chunk(dir, &reds, cone, (k, None), &all, inside)?);
-        let mut degrees: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for &a in &all {
-            degrees.entry(cone.h(a)).or_default().push(a);
+    for (block, g) in cone.cubes.iter().enumerate() {
+        let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for a in g.first..g.first + g.cube.len() {
+            groups.entry(label(a)).or_default().push(a);
         }
-        for (h, sources) in degrees {
+        for (label_here, sources) in groups {
+            let new = |inner| Chunk {
+                block,
+                inner,
+                label: label_here,
+                components: 0,
+                terms: 0,
+                reach: BTreeSet::new(),
+            };
+            let inside = |a: usize| {
+                g.cube.outgoing(a - g.first).map(move |(b, x, sign)| (g.first + b, x, sign))
+            };
+            chunks.extend(write_chunk(dir, &reds, (cone, &label), new(true), &sources, inside)?);
             let between = |a: usize| g.rows[a - g.first].iter().map(|(b, x)| (b as usize, x, 1));
-            chunks.extend(write_chunk(dir, &reds, cone, (k, Some(h)), &sources, between)?);
+            chunks.extend(write_chunk(dir, &reds, (cone, &label), new(false), &sources, between)?);
         }
     }
     let index = format!("{dir}/index.json");
-    write_file(&index, |out| write_index(out, case, &reds, cone, &chunks))?;
+    write_file(&index, |out| write_index(out, case, &reds, (cone, &label, bits), &chunks))?;
     Ok(chunks)
 }
 

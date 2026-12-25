@@ -38,21 +38,20 @@ an axiom that `native_decide` adds for it. -/
 theorem check_part_003 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
     (chunkOf
-      [((0, none), chunk00), ((1, none), chunk01), ((1, some 1), chunk01Deg01),
-      ((1, some 2), chunk01Deg02), ((1, some 3), chunk01Deg03), ((1, some 4), chunk01Deg04),
-      ((1, some 5), chunk01Deg05), ((3, none), chunk03), ((3, some 2), chunk03Deg02),
-      ((3, some 3), chunk03Deg03), ((3, some 4), chunk03Deg04), ((3, some 5), chunk03Deg05),
-      ((3, some 6), chunk03Deg06)])
-    states (degreeFrom (summandDegrees (summands ())))
-    { load := [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-        (1, some 5), (3, none), (3, some 2), (3, some 3), (3, some 4), (3, some 5),
-        (3, some 6)],
-      chunks := [(3, none), (3, some 2), (3, some 3), (3, some 4), (3, some 5), (3, some 6)],
+      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
+      ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003),
+      ((1, .inr 3), chunk01Out0003), ((3, .inl 6), chunk03In0006),
+      ((3, .inr 6), chunk03Out0006), ((3, .inl 7), chunk03In0007),
+      ((3, .inr 7), chunk03Out0007)])
+    states (· / 8)
+    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3),
+        (3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
+      chunks := [(3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
       maps := [3],
       moves := [3],
       lo := 48,
       n := 16,
-      labels := [2, 3, 4, 5, 6] } = true := by
+      labels := [6, 7] } = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

@@ -30,7 +30,7 @@ first named state is
 
 `W2 V2 V3 V1 V2 W2`.
 
-The components are given in 31 chunks (`KLRW/Certificate/ConeChunks.lean`), and no evaluation
+The components are given in 22 chunks (`KLRW/Certificate/ConeChunks.lean`), and no evaluation
 reads all of them. The modules of the folder of this case run the checks in 6 parts.
 This module puts them together by lemmas and evaluates nothing.
 
@@ -45,8 +45,8 @@ The script is not trusted: the theorems are about the data that Lean read and ch
 
 **The checks are compiled evaluations** (`native_decide`): the declarations `check_parts00`, ...,
 `check_parts`, `check_cert`, `check_cone`, `resolution` and `resolution_complex` depend on the
-axioms that `native_decide` adds for the theorems `check_summands` and `check_part_000`, ... of the
-folder, that is, on the correctness of the Lean compiler.
+axioms that `native_decide` adds for the theorems `check_summands` and `check_part_000`, ...
+of the folder, that is, on the correctness of the Lean compiler.
 -/
 
 @[expose] public section
@@ -58,23 +58,23 @@ open CategoryTheory Sl4Omega2
 /-- The parameters of the case. -/
 local notation "θ₁" => KLRWParams.one ℤ (SimpleGraph.pathGraph 3)
 
-/-- The homological degrees of the summands. -/
-local notation "deg₁" => degreeFrom (summandDegrees (summands ()))
+/-- The labels of the summands: its number divided by 8. -/
+local notation "deg₁" => (· / 8)
 
 /-- The chunks of the components, by their keys. A chunk is read when it is asked for. -/
-def comps : ℕ × Option ℕ → List (RawComponent ℤ (Fin 3) 2) :=
+def comps : ℕ × (ℕ ⊕ ℕ) → List (RawComponent ℤ (Fin 3) 2) :=
   coneChunks
-    [[((0, none), chunk00)],
-    [((1, none), chunk01), ((1, some 1), chunk01Deg01), ((1, some 2), chunk01Deg02),
-      ((1, some 3), chunk01Deg03), ((1, some 4), chunk01Deg04), ((1, some 5), chunk01Deg05)],
-    [((2, none), chunk02), ((2, some 2), chunk02Deg02), ((2, some 3), chunk02Deg03),
-      ((2, some 4), chunk02Deg04), ((2, some 5), chunk02Deg05), ((2, some 6), chunk02Deg06)],
-    [((3, none), chunk03), ((3, some 2), chunk03Deg02), ((3, some 3), chunk03Deg03),
-      ((3, some 4), chunk03Deg04), ((3, some 5), chunk03Deg05), ((3, some 6), chunk03Deg06)],
-    [((4, none), chunk04), ((4, some 3), chunk04Deg03), ((4, some 4), chunk04Deg04),
-      ((4, some 5), chunk04Deg05), ((4, some 6), chunk04Deg06), ((4, some 7), chunk04Deg07)],
-    [((5, none), chunk05), ((5, some 4), chunk05Deg04), ((5, some 5), chunk05Deg05),
-      ((5, some 6), chunk05Deg06), ((5, some 7), chunk05Deg07), ((5, some 8), chunk05Deg08)]]
+    [[((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001)],
+    [((1, .inl 2), chunk01In0002), ((1, .inr 2), chunk01Out0002),
+      ((1, .inl 3), chunk01In0003), ((1, .inr 3), chunk01Out0003)],
+    [((2, .inl 4), chunk02In0004), ((2, .inr 4), chunk02Out0004),
+      ((2, .inl 5), chunk02In0005), ((2, .inr 5), chunk02Out0005)],
+    [((3, .inl 6), chunk03In0006), ((3, .inr 6), chunk03Out0006),
+      ((3, .inl 7), chunk03In0007), ((3, .inr 7), chunk03Out0007)],
+    [((4, .inl 8), chunk04In0008), ((4, .inr 8), chunk04Out0008),
+      ((4, .inl 9), chunk04In0009), ((4, .inr 9), chunk04Out0009)],
+    [((5, .inl 10), chunk05In0010), ((5, .inr 10), chunk05Out0010),
+      ((5, .inl 11), chunk05In0011), ((5, .inr 11), chunk05Out0011)]]
 
 /-- The certificate: the summands and the components of all chunks. It is marked `noncomputable`
 because no evaluation should load the whole certificate. -/

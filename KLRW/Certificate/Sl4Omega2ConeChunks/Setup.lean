@@ -18,7 +18,7 @@ meta import KLRW.Certificate.TypeA
 GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 The complex is a cone of cubes with 6 blocks, 96 summands and 451 components in
-31 chunks. This module has its summands, the named states of the blocks, the keys of the
+22 chunks. This module has its summands, the named states of the blocks, the keys of the
 chunks, and the 6 parts that the modules `Part000`, ... of this folder test.
 
 Lake does not track the data files. The SHA-256 hash of `summands.json` is recorded here, so that
@@ -47,71 +47,65 @@ def states : List (KLRWObject structureA3) :=
     .ofList [.red 0, .black 1, .red 1, .black 1, .black 0, .black 2] (by decide +kernel),
     .ofList [.red 0, .red 1, .black 1, .black 0, .black 2, .black 1] (by decide +kernel)]
 
-/-- The keys of the chunks: `(k, none)` for the components inside the block `k`, and `(k, some h)`
-for the components from the summands of degree `h` of the block `k` to other blocks. -/
-def keys : List (ℕ × Option ℕ) :=
-  [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-    (1, some 5), (2, none), (2, some 2), (2, some 3), (2, some 4), (2, some 5),
-    (2, some 6), (3, none), (3, some 2), (3, some 3), (3, some 4), (3, some 5),
-    (3, some 6), (4, none), (4, some 3), (4, some 4), (4, some 5), (4, some 6),
-    (4, some 7), (5, none), (5, some 4), (5, some 5), (5, some 6), (5, some 7),
-    (5, some 8)]
+/-- The keys of the chunks: `(k, .inl l)` for the components from the summands with the label `l`
+of the block `k` that stay inside the block, and `(k, .inr l)` for their components to other
+blocks. The label of a summand is its number divided by 8. -/
+def keys : List (ℕ × (ℕ ⊕ ℕ)) :=
+  [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3),
+    (2, .inl 4), (2, .inr 4), (2, .inl 5), (2, .inr 5), (3, .inl 6), (3, .inr 6),
+    (3, .inl 7), (3, .inr 7), (4, .inl 8), (4, .inr 8), (4, .inl 9), (4, .inr 9),
+    (5, .inl 10), (5, .inr 10), (5, .inl 11), (5, .inr 11)]
 
 /-- The parts 000 to 005 of the check. -/
 def parts00 : List ConePart :=
-  [{ load := [(0, none)],
-      chunks := [(0, none)],
+  [{ load := [(0, .inl 0), (0, .inl 1)],
+      chunks := [(0, .inl 0), (0, .inl 1)],
       maps := [0],
       moves := [0],
       n := 16,
-      labels := [0, 1, 2, 3, 4] },
-    { load := [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-        (1, some 5)],
-      chunks := [(1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4), (1, some 5)],
+      labels := [0, 1] },
+    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
+      chunks := [(1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
       maps := [1],
       moves := [1],
       lo := 16,
       n := 16,
-      labels := [1, 2, 3, 4, 5] },
-    { load := [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-        (1, some 5), (2, none), (2, some 2), (2, some 3), (2, some 4), (2, some 5),
-        (2, some 6)],
-      chunks := [(2, none), (2, some 2), (2, some 3), (2, some 4), (2, some 5), (2, some 6)],
+      labels := [2, 3] },
+    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3),
+        (2, .inl 4), (2, .inr 4), (2, .inl 5), (2, .inr 5)],
+      chunks := [(2, .inl 4), (2, .inr 4), (2, .inl 5), (2, .inr 5)],
       maps := [2],
       moves := [2],
       lo := 32,
       n := 16,
-      labels := [2, 3, 4, 5, 6] },
-    { load := [(0, none), (1, none), (1, some 1), (1, some 2), (1, some 3), (1, some 4),
-        (1, some 5), (3, none), (3, some 2), (3, some 3), (3, some 4), (3, some 5),
-        (3, some 6)],
-      chunks := [(3, none), (3, some 2), (3, some 3), (3, some 4), (3, some 5), (3, some 6)],
+      labels := [4, 5] },
+    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3),
+        (3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
+      chunks := [(3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
       maps := [3],
       moves := [3],
       lo := 48,
       n := 16,
-      labels := [2, 3, 4, 5, 6] },
-    { load := [(0, none), (1, none), (1, some 3), (1, some 4), (2, none), (2, some 2),
-        (2, some 3), (2, some 4), (2, some 5), (2, some 6), (3, none), (3, some 2),
-        (3, some 3), (3, some 4), (3, some 5), (3, some 6), (4, none), (4, some 3),
-        (4, some 4), (4, some 5), (4, some 6), (4, some 7)],
-      chunks := [(4, none), (4, some 3), (4, some 4), (4, some 5), (4, some 6), (4, some 7)],
+      labels := [6, 7] },
+    { load := [(0, .inl 1), (1, .inl 3), (1, .inr 3), (2, .inl 4), (2, .inr 4), (2, .inl 5),
+        (2, .inr 5), (3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7), (4, .inl 8),
+        (4, .inr 8), (4, .inl 9), (4, .inr 9)],
+      chunks := [(4, .inl 8), (4, .inr 8), (4, .inl 9), (4, .inr 9)],
       maps := [4],
       moves := [4],
       lo := 64,
       n := 16,
-      labels := [3, 4, 5, 6, 7] },
-    { load := [(1, none), (1, some 3), (1, some 4), (1, some 5), (2, none), (2, some 3),
-        (2, some 4), (2, some 5), (2, some 6), (3, none), (3, some 3), (3, some 4),
-        (3, some 5), (3, some 6), (4, none), (4, some 3), (4, some 4), (4, some 5),
-        (4, some 6), (4, some 7), (5, none), (5, some 4), (5, some 5), (5, some 6),
-        (5, some 7), (5, some 8)],
-      chunks := [(5, none), (5, some 4), (5, some 5), (5, some 6), (5, some 7), (5, some 8)],
+      labels := [8, 9] },
+    { load := [(1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3), (2, .inl 4), (2, .inr 4),
+        (2, .inl 5), (2, .inr 5), (3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7),
+        (4, .inl 8), (4, .inr 8), (4, .inl 9), (4, .inr 9), (5, .inl 10),
+        (5, .inr 10), (5, .inl 11), (5, .inr 11)],
+      chunks := [(5, .inl 10), (5, .inr 10), (5, .inl 11), (5, .inr 11)],
       maps := [5],
       moves := [5],
       lo := 80,
       n := 16,
-      labels := [4, 5, 6, 7, 8] }]
+      labels := [10, 11] }]
 
 /-- The parts of the check. -/
 def parts : List ConePart :=
