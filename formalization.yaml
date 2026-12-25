@@ -304,9 +304,9 @@ status:
     (`KLRW.Certificate.cubeCertificateResolution`; six standard modules of sl₄ with ω₂ by
     `native_decide`). The cube of a state with two blocks is the product of the cubes of
     its blocks (`KLRW.Certificate.RawCertificate.cubeProduct`, a construction whose result
-    is checked); 21 of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
+    is checked); 22 of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
     by a complex of 2^16 summands with all components given (archives
-    `data/e6_omega1_cubeNN.tar.xz` for the weights 3 to 23, compiled build only). For two
+    `data/e6_omega1_cubeNN.tar.xz` for the weights 2 to 23, compiled build only). For two
     red strands and weight zero, the cubes of all far classes
     glued along the complex of standard modules are a projective resolution of the cup
     module of every minuscule state
@@ -320,7 +320,11 @@ status:
     (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
     for sl₄ with ω₂ a complex of 96 summands and 451 components and for D₄ with ω₁ one of
     512 summands and 4141 components, `KLRW/Certificate/Sl4Omega2Cone.lean` and
-    `D4Omega1Cone.lean`, by `native_decide`). It is not the minimal
+    `D4Omega1Cone.lean`, by `native_decide`). Such a complex can also be given in chunks,
+    files with a part of the components each, and is then accepted by checks that read a
+    few chunks each, with no evaluation on the whole complex
+    (`KLRW.Certificate.checkCone_ofChunks_of_checkConePart`; sl₄ with ω₂ in
+    `KLRW/Certificate/Sl4Omega2ConeChunks.lean`). It is not the minimal
     resolution. The minimal complex is certified as a retract of it, with two matrices that
     pass a Boolean check (`KLRW.Certificate.retractCertificateResolution`), and its
     minimality follows from the far class of the cup state
@@ -380,7 +384,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes and KLRW.Certificate.E6Omega1Presentation)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -1340,6 +1344,20 @@ alignment:
         checks by `native_decide`), data written by `scripts/klrw_cone.py`. For D₄ with ω₁:
         `KLRW.Certificate.D4Omega1Cone.resolution` (eight cubes, 512 summands, 4141
         components), module and data written by `scripts/klrw_cone.py --case`.
+    - source: "Blueprint, Theorem (A cone of cubes in chunks)"
+      lean: "KLRW.Certificate.checkCone_ofChunks_of_checkConePart"
+      module: "KLRW.Certificate.ConeChunks"
+      status: "proved"
+      note: >-
+        The components of a cone of cubes are given in chunks (inside each cube, and from
+        each cube and label to other cubes). Tests of parts of the work, each with a few
+        chunks, give `RawCertificate.check` and `checkCone` for the whole certificate
+        (`KLRW.Certificate.check_ofChunks_of_checkConePart` and this theorem; the general
+        statement for certificates in chunks is `KLRW.Certificate.check_ofChunks`). For sl₄
+        with ω₂: `KLRW.Certificate.Sl4Omega2ConeChunks.resolution` (31 chunks, six parts,
+        seven checks by `native_decide`), modules and data written by
+        `scripts/klrw_cone_chunks.py`. Not yet used for a case that needs it: the cone of
+        E₆ with ω₁ has not been generated.
     - source: "Blueprint, Theorem (The minimal complex from a certificate)"
       lean: "KLRW.Certificate.retractCertificateResolution"
       module: "KLRW.Certificate.RetractSoundness"

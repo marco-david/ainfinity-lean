@@ -3315,6 +3315,71 @@ Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}; the cubes are resolutions o
 modules by Theorem~\ref{KLRW.standardModuleResolution}.
 \end{proof}
 
+\begin{proposition}[A certificate in chunks]
+\lean{KLRW.Certificate.RawCertificate.ofChunks, KLRW.Certificate.checkChunkKeys,
+  KLRW.Certificate.checkChunk, KLRW.Certificate.ChunkPart, KLRW.Certificate.checkPartRows,
+  KLRW.Certificate.RawCertificate.outgoing_ofChunks_filter,
+  KLRW.Certificate.RawCertificate.dElt_ofChunks_filter,
+  KLRW.Certificate.RawCertificate.twoStepPaths_ofChunks_filter,
+  KLRW.Certificate.checkRow_ofChunks_filter, KLRW.Certificate.checkRow_of_checkPartRows,
+  KLRW.Certificate.checkPartRows_eq_checkPartRowsImpl, KLRW.Certificate.check_ofChunks}
+\label{KLRW.Certificate.check_ofChunks}
+\leanok
+Let the components of a certificate be given in chunks, one list for every key of a list of
+keys, and let two functions say which chunks may contain a component with a given source, and
+a component with a given source and target. If every chunk obeys this, then a part of the
+certificate, the chunks of some of the keys, has the same components with source $a$ as the
+whole certificate as soon as it has the chunks that may contain them, and the same row $a$ of
+$d \circ d = 0$ as soon as it also has those for the targets of these components. So the
+certificate passes its check if its summands and every chunk pass their tests, every part of a
+list passes the test of its rows, and every row is a row of some part. Each test reads the
+chunks of one part.
+\end{proposition}
+
+\begin{theorem}[A cone of cubes in chunks]
+\lean{KLRW.Certificate.coneSrcKeys, KLRW.Certificate.conePairKeys,
+  KLRW.Certificate.coneChunks, KLRW.Certificate.checkConeMapsAt,
+  KLRW.Certificate.checkConeMovesAt, KLRW.Certificate.checkConeMaps_ofChunks,
+  KLRW.Certificate.checkConeMoves_ofChunks, KLRW.Certificate.checkConeOrder_ofChunks,
+  KLRW.Certificate.ConePart, KLRW.Certificate.checkConePart,
+  KLRW.Certificate.checkConeSummands, KLRW.Certificate.checkConePart_congr,
+  KLRW.Certificate.checkConePart_of_load, KLRW.Certificate.checkConePart_spec,
+  KLRW.Certificate.check_ofChunks_of_checkConePart,
+  KLRW.Certificate.checkCone_ofChunks_of_checkConePart,
+  KLRW.Certificate.checkCubeMaps_eq_checkCubeMapsImpl,
+  KLRW.Certificate.checkConeOrder_eq_checkConeOrderImpl,
+  KLRW.Certificate.componentsOfExport,
+  KLRW.Certificate.Sl4Omega2ConeChunks.check_cert,
+  KLRW.Certificate.Sl4Omega2ConeChunks.check_cone,
+  KLRW.Certificate.Sl4Omega2ConeChunks.resolution,
+  KLRW.Certificate.Sl4Omega2ConeChunks.resolution_complex}
+\label{KLRW.Certificate.checkCone_ofChunks_of_checkConePart}
+\leanok
+\uses{KLRW.Certificate.check_ofChunks, KLRW.Certificate.coneCertificateResolution}
+Let a cone of cubes be given in chunks: for every cube the components inside it, and for every
+cube and every label of its summands (for instance the homological degree) the components from
+the summands with this label to other cubes. The work of
+Theorem~\ref{KLRW.Certificate.coneCertificateResolution} is divided into parts. A part loads
+some chunks and tests, with them only, some chunks, the leading maps of some cubes, the maps of
+the complex of standard modules that start at some cubes, and the rows of $d \circ d = 0$ in a
+range with given labels. If every part passes, and a test that reads no component says that
+the summands are those of the cubes and that the parts cover every chunk, every cube and every
+row, then the whole certificate passes the two checks of
+Theorem~\ref{KLRW.Certificate.coneCertificateResolution}. No evaluation reads all components.
+The test of a part depends only on the chunks that it loads, so the module of a part imports
+only their files. For $\mathfrak{sl}_4$ with $\omega_2$ the cone of $96$ summands is in the
+repository in this form, in $31$ chunks and six parts, with the same resolution as before. The
+checks are run by compiled code (\texttt{native\_decide}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+An entry of the differential inside a cube is read from the chunk of the cube, and an entry
+from the first summand of a cube to another cube from one chunk, by
+Proposition~\ref{KLRW.Certificate.check_ofChunks}; the tests of the cubes and of the complex
+of standard modules read only such entries.
+\end{proof}
+
 \subsection{The minimal complex as a retract}
 
 The cone of cubes is a projective resolution of the cup module, and not the minimal one. The

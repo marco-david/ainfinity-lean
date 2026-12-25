@@ -3201,8 +3201,8 @@ use. The rest is not started.
   With this, all 21 cubes whose blocks have at most 13 strands are accepted by Lean (§11.13).
 * The cube of the weight 2 (a block of 14 strands, from the triangular lifting of §11.14) is
   not complete in Lean: Lean accepted the certificates of its two blocks and the first 8192 of
-  the 65 536 rows. With the new checks I estimate 4 to 5 CPU-hours for it, which I did not
-  spend.
+  the 65 536 rows. With the new checks I estimated 4 to 5 CPU-hours for it. The estimate was
+  three times too high: the cube is accepted, in 1.5 CPU-hours (§11.17).
 
 *Where the time went.* The cube of the weight 2 has 1 003 604 components. Its row modules took
 12 and 18 minutes, the third one more than 33, against 3 to 12 for the other cubes. A row `a`
@@ -3272,12 +3272,164 @@ what the rest costs with the table: the straightening alone takes 210 to 340 ms 
 two places measured in the later three quarters, against 10 ms in a cube of the batch, because
 a row has 200 paths with long elements. That is 4 to 5 CPU-hours for the 65 536 rows, an
 estimate from 32 rows. The six cubes with a block of 14 to 16 strands (the weights 0, 1, 2 and
-24, 25, 26) are the expensive ones; none of them is checked.
+24, 25, 26) are the expensive ones; none of them was checked at this point. (The complete build
+of §11.17 took 1.5 CPU-hours: the 32 rows were in two of the most expensive quarters.)
 
 *What is still read from lists.* `checkCone` (the entries between the cubes, `checkMoveElt`,
 and one `checkCubeMaps` per cube), the homotopy checks of the family witnesses
 (`KLRW/Certificate/Homotopy.lean`), and `RawCertificate.cubeProduct`, which builds the product
-as a list. None of them is in the way of a cube. The cone of `E₆ ω₁` needs the first one.
+as a list. None of them is in the way of a cube. The cone of `E₆ ω₁` needs the first one;
+it has its table since §11.17.
+
+### 11.17 A cone of cubes in chunks; the cubes with a block of 14 strands (2026-12-25)
+
+*Summary.*
+
+* `checkCone` also runs with a table in compiled code (`checkConeImpl`, with the `csimp` theorem
+  `checkCone_eq_checkConeImpl`).
+* A cone of cubes can now be given to Lean **in chunks**: files with a part of the components
+  each. Every evaluation reads a few of them, and the two facts that
+  `coneCertificateResolution` needs, `RawCertificate.check` and `checkCone` for the whole
+  certificate, follow by lemmas. No evaluation and no process holds the whole cone. The cone of
+  `sl₄ ω₂` is in the build in this form, with the same theorem as the case of §11.11.
+* The cube of the weight 2 of `E₆ ω₁`, the first with a block of 14 strands, is accepted by
+  Lean: 1.54 CPU-hours, a third of my estimate.
+* Open for `E₆ ω₁`: the generator still holds the whole cone in memory, and the division into
+  chunks by cube and degree is too coarse at that size (below).
+
+*The chunks* (`KLRW/Certificate/Chunks.lean`). The components of a certificate are a function
+`comps : κ → List (RawComponent S V numRed)` on a type of keys, and the certificate is
+`RawCertificate.ofChunks s keys comps`, with the summands `s` and the components of the chunks of
+the list `keys`. Two functions say where a component may live: `srcKeys a` lists the keys of the
+chunks that may contain a component with source `a`, and `pairKeys a b` those that may contain
+a component from `a` to `b`. The test `checkChunkKeys` of a chunk says that its components obey
+this. Then a part of the certificate, `ofChunks s (keys.filter p) comps`, has the same components
+with source `a` as the whole certificate as soon as it has the chunks of `srcKeys a`
+(`RawCertificate.outgoing_ofChunks_filter`), the same entry of the differential from `a` to `b`
+as soon as it has the chunks of `pairKeys a b` (`RawCertificate.dElt_ofChunks_filter`), and the
+same row `a` of `d ∘ d = 0` as soon as it has the chunks of `srcKeys` for `a` and for the targets
+of the components of `a` (`checkRow_ofChunks_filter`). The test `checkPartRows` of a part checks
+its rows and that the part has these chunks, so it is a statement about the part only. The
+theorem `check_ofChunks` puts the tests together:
+
+```
+theorem check_ofChunks {parts : List (ChunkPart κ)}
+    (hs : checkSummands θ P ⟨s, []⟩ = true)
+    (hc : ∀ k ∈ keys, checkChunk θ P s comps srcKeys pairKeys k = true)
+    (hr : ∀ r ∈ parts, checkPartRows θ P s keys comps srcKeys r = true)
+    (hp : ∀ a < s.length, ∃ r ∈ parts, a ∈ r.rows) :
+    (RawCertificate.ofChunks s keys comps).check θ P = true
+```
+
+*The chunks of a cone* (`KLRW/Certificate/ConeChunks.lean`). Every summand has a label `deg a`
+(in the cases, its homological degree). The keys are pairs `ℕ × Option ℕ`: the chunk `(k, none)`
+has the components inside the cube `k`, and `(k, some h)` those from the summands of the cube
+`k` with the label `h` to other cubes. The work is a list of parts (`ConePart`). A part names
+the chunks that it loads and the tests that run with them: the tests of single chunks
+(`checkChunk` and the order of the cubes), the leading maps of a cube (`checkConeMapsAt`, with
+the chunk `(k, none)` only), the maps of the complex of standard modules that start at a cube
+(`checkConeMovesAt`, with one chunk), and the rows of a range with given labels. `checkConePart`
+runs the tests of one part and loads each of its chunks once; `checkConeSummands` runs what needs
+no component, and tests that the parts cover every chunk, every cube and every row. The
+conclusions are
+
+```
+theorem check_ofChunks_of_checkConePart
+    (h₀ : checkConeSummands θ P s keys Ys deg parts = true)
+    (h : ∀ r ∈ parts, checkConePart θ P s keys comps Ys deg r = true) :
+    (RawCertificate.ofChunks s keys comps).check θ P = true
+
+theorem checkCone_ofChunks_of_checkConePart (h₀ : …) (h : …) :
+    checkCone θ P (.ofChunks s keys comps) Ys = true
+```
+
+and `coneCertificateResolution` applies to them as to a certificate in one file. How the work is
+divided into parts is not trusted and does not enter the theorems: a wrong division fails
+`checkConeSummands` or the test `checkClosedAt` inside `checkPartRows`.
+
+*One evaluation per module.* A compiled module computes its closed constants when it is
+loaded, in every process that imports it, used or not. I measured this in a small Lake project
+with `precompileModules`: a constant `def c := f (include_str "x.json")` of an imported module
+is computed by an importer that never mentions it, and a function
+`set_option compiler.extract_closed false in def c (_ : Unit) := …` only when it is called. So
+a chunk is a function of `Unit` in a module of its own (or one module for the chunks of a cube),
+and the module of a part imports only the chunks that it loads: its statement is
+`checkConePart … (chunkOf [((k, none), chunk03), …]) … r = true` with a local table of these
+chunks. The last module has the table of all chunks (`coneChunks`, a table for every cube) and
+gets the statement for it by `checkConePart_of_load check_part_NNN rfl`: `checkConePart` depends
+only on the chunks that the part loads (`checkConePart_congr`), and the two tables agree there
+by reduction of the lookup, with no chunk evaluated. The reader of a chunk file is
+`componentsOfExport` (`KLRW/Certificate/ExportChunks.lean`); it takes the state of the source of
+a component from its first term, so it needs no summands.
+
+*The script* `scripts/klrw_cone_chunks.py` writes such a case from a cone file of
+`scripts/klrw_cone.py` or `klrw_gen cone`: the files of the summands and of the chunks, the
+modules `Setup` (summands, named states, keys, parts), `Summands` (`checkConeSummands`), one data
+module for a chunk or for a cube (`--block-data`), one module `PartNNN` for a part, and the last
+module, which evaluates nothing. By default there is a part for the cube tests of each cube and
+a part for the rows of each cube and degree, split further by `--rows N`; `--block-parts` makes
+one part for each cube, for small cases.
+
+*Checks.*
+
+* `KLRW/Certificate/Sl4Omega2ConeChunks.lean` is in the build: 96 summands, 451 components, 31
+  chunks, 6 parts (one for each cube). Its `resolution` has the type of
+  `Sl4Omega2Cone.resolution` and depends on 7 axioms of `native_decide` (six parts and
+  `check_summands`). The library theorems depend on `propext`, `Classical.choice` and
+  `Quot.sound` only.
+* The cone of `D₄ ω₁` with the division by cube and degree and `--rows 16`: 512 summands, 4141
+  components, 57 chunks, 72 parts, 131 modules, built in 3 minutes in the default build; the
+  resolution has the type of `D4Omega1Cone.resolution`, with the same named states, and depends
+  on 73 such axioms. Not kept in the repository.
+* Seven controls on the `sl₄` case, each a statement `… = false` proved by `native_decide`: a
+  part whose load lacks a chunk that its rows need; two chunks exchanged in the table; a chunk
+  replaced by the empty list; a component dropped from the chunk inside a cube; a coefficient
+  doubled in a chunk between cubes; a part removed from the list (`checkConeSummands`); and a
+  label removed from every part (`checkConeSummands`). All are rejected, and the honest part is
+  accepted in the same file.
+
+*What this does not yet give for `E₆ ω₁`.* Three things, in the order in which they matter.
+
+1. *The generator.* `klrw_gen cone` attaches the cubes one after the other and keeps everything
+   in memory, and it writes one file. The second cube took 18 minutes (§11.15); the whole cone
+   has 27 cubes and of the order of 10⁸ components. Neither the run nor its output fits this
+   machine.
+2. *The size of a part.* A part that tests rows of the cube `k` with the label `h` needs the
+   components that start at their targets, so it loads `(l, none)` and `(l, some (h - 1))` for
+   every cube `l` that the rows reach. For `sl₄` and `D₄` that is at most 2054 components. For
+   `E₆ ω₁` a chunk `(l, none)` is a whole cube, 10⁶ components and about 3.6 GB in a Lean
+   process (the measurement below), and a row reaches many cubes. The components inside a cube
+   must be divided by labels as well, and the labels must be finer than the degree: the label
+   is any function of the summand, so this needs a change of the keys in
+   `KLRW/Certificate/ConeChunks.lean` but not of `KLRW/Certificate/Chunks.lean`. How fine, and
+   along which coordinates of the cubes, should be decided on data: the targets of a range of
+   rows of the second cube of `E₆ ω₁`, which this machine can generate.
+3. *The time.* Between the first two cubes a summand has 37 components with 284 terms to the
+   earlier cube, against 19 components with 20 terms inside its cube (§11.15), so a row of the
+   cone has far more paths than a row of a cube. I have no measurement of a row of the cone of
+   `E₆ ω₁` in Lean yet.
+
+*The cube of the weight 2.* The state is `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 W6 V6 V5`,
+with blocks of 14 and 2 strands. `klrw_gen cube` writes the cubes of the two blocks in 9 s (the
+block of 14 strands has 16 384 summands and 234 517 components; 640 of its vertices come from
+the triangular lifting of §11.14, with dots and coefficients `±2`), and
+`scripts/klrw_cube.py --parts` writes the Lean case from them. The product has 4 × 16 384
+summands and 1 003 604 components. Built with `lakefile.compiled.toml` and the table-based
+checks, three modules at a time:
+
+| module | time (wall) |
+| --- | ---: |
+| the two blocks and the product (`E6Omega1Cube02`) | 1902 s |
+| the 16 row modules, each | 68 to 593 s |
+| the 16 row modules, sum | 4003 s |
+| whole build, CPU | 5481 s |
+
+With the generation and the check of the archive this is 1.54 CPU-hours, and a Lean process
+used about 3.6 GB. The four row modules with the rows 12 288 to 16 383 of each quarter took 499
+to 593 s, the others 68 to 241 s. My estimate of 4 to 5 CPU-hours (§11.16) came from 32 rows in
+two of the expensive ranges. The archive `data/e6_omega1_cube02.tar.xz` was accepted by
+`scripts/klrw_check_archive.py` (2 theorems, 20 checks by `native_decide`); it is 2.3 MB, most
+of it the file of the block of 14 strands.
 
 ## Appendix: the scripts of this study
 
