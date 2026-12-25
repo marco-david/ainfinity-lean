@@ -3356,9 +3356,10 @@ chunks of one part.
 \label{KLRW.Certificate.checkCone_ofChunks_of_checkConePart}
 \leanok
 \uses{KLRW.Certificate.check_ofChunks, KLRW.Certificate.coneCertificateResolution}
-Let a cone of cubes be given in chunks: for every cube the components inside it, and for every
-cube and every label of its summands (for instance the homological degree) the components from
-the summands with this label to other cubes. The work of
+Let a cone of cubes be given in chunks: every summand has a label (for instance its homological
+degree, or the number of a range of summands that follow each other), and for every cube and
+every label there are two chunks, with the components from the summands of the cube with this
+label that stay inside the cube, and with their components to other cubes. The work of
 Theorem~\ref{KLRW.Certificate.coneCertificateResolution} is divided into parts. A part loads
 some chunks and tests, with them only, some chunks, the leading maps of some cubes, the maps of
 the complex of standard modules that start at some cubes, and the rows of $d \circ d = 0$ in a
@@ -3368,14 +3369,14 @@ row, then the whole certificate passes the two checks of
 Theorem~\ref{KLRW.Certificate.coneCertificateResolution}. No evaluation reads all components.
 The test of a part depends only on the chunks that it loads, so the module of a part imports
 only their files. For $\mathfrak{sl}_4$ with $\omega_2$ the cone of $96$ summands is in the
-repository in this form, in $31$ chunks and six parts, with the same resolution as before. The
+repository in this form, in $22$ chunks and six parts, with the same resolution as before. The
 checks are run by compiled code (\texttt{native\_decide}).
 \end{theorem}
 
 \begin{proof}
 \leanok
-An entry of the differential inside a cube is read from the chunk of the cube, and an entry
-from the first summand of a cube to another cube from one chunk, by
+An entry of the differential inside a cube is read from the chunks inside the cube, and an
+entry from the first summand of a cube to another cube from one chunk, by
 Proposition~\ref{KLRW.Certificate.check_ofChunks}; the tests of the cubes and of the complex
 of standard modules read only such entries.
 \end{proof}

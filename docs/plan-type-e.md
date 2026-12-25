@@ -3292,8 +3292,9 @@ it has its table since §11.17.
   `coneCertificateResolution` needs, `RawCertificate.check` and `checkCone` for the whole
   certificate, follow by lemmas. No evaluation and no process holds the whole cone. The cone of
   `sl₄ ω₂` is in the build in this form, with the same theorem as the case of §11.11.
-* The cube of the weight 2 of `E₆ ω₁`, the first with a block of 14 strands, is accepted by
-  Lean: 1.54 CPU-hours, a third of my estimate.
+* The cubes of the weights 2 and 24 of `E₆ ω₁`, the two with a block of 14 strands, are
+  accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. With them 23 of the 27
+  cubes are accepted; the four that remain have a block of 15 or 16 strands.
 * Open for `E₆ ω₁`: the generator still holds the whole cone in memory, and the division into
   chunks by cube and degree is too coarse at that size (below).
 
@@ -3321,14 +3322,18 @@ theorem check_ofChunks {parts : List (ChunkPart κ)}
     (RawCertificate.ofChunks s keys comps).check θ P = true
 ```
 
-*The chunks of a cone* (`KLRW/Certificate/ConeChunks.lean`). Every summand has a label `deg a`
-(in the cases, its homological degree). The keys are pairs `ℕ × Option ℕ`: the chunk `(k, none)`
-has the components inside the cube `k`, and `(k, some h)` those from the summands of the cube
-`k` with the label `h` to other cubes. The work is a list of parts (`ConePart`). A part names
-the chunks that it loads and the tests that run with them: the tests of single chunks
-(`checkChunk` and the order of the cubes), the leading maps of a cube (`checkConeMapsAt`, with
-the chunk `(k, none)` only), the maps of the complex of standard modules that start at a cube
-(`checkConeMovesAt`, with one chunk), and the rows of a range with given labels. `checkConePart`
+*The chunks of a cone* (`KLRW/Certificate/ConeChunks.lean`). Every summand has a label `deg a`:
+any function of the summand, in the cases its homological degree or its number divided by a
+power of two. The keys are pairs `ℕ × (ℕ ⊕ ℕ)`: the chunk `(k, .inl l)` has the components from
+the summands of the cube `k` with the label `l` that stay inside the cube, and `(k, .inr l)`
+their components to other cubes. So the components that start at a summand are in two chunks,
+which its cube and its label determine. (The first version, of the morning of this day, had one
+chunk `(k, none)` for all components inside a cube; that is too coarse for `E₆`, see below.)
+The work is a list of parts (`ConePart`). A part names the chunks that it loads and the tests
+that run with them: the tests of single chunks (`checkChunk` and the order of the cubes), the
+leading maps of a cube (`checkConeMapsAt`, with the chunks inside the cube), the maps of the
+complex of standard modules that start at a cube (`checkConeMovesAt`, with one chunk), and the
+rows of a range with given labels. `checkConePart`
 runs the tests of one part and loads each of its chunks once; `checkConeSummands` runs what needs
 no component, and tests that the parts cover every chunk, every cube and every row. The
 conclusions are
@@ -3354,7 +3359,7 @@ is computed by an importer that never mentions it, and a function
 `set_option compiler.extract_closed false in def c (_ : Unit) := …` only when it is called. So
 a chunk is a function of `Unit` in a module of its own (or one module for the chunks of a cube),
 and the module of a part imports only the chunks that it loads: its statement is
-`checkConePart … (chunkOf [((k, none), chunk03), …]) … r = true` with a local table of these
+`checkConePart … (chunkOf [((3, .inl 6), chunk03In0006), …]) … r = true` with a local table of these
 chunks. The last module has the table of all chunks (`coneChunks`, a table for every cube) and
 gets the statement for it by `checkConePart_of_load check_part_NNN rfl`: `checkConePart` depends
 only on the chunks that the part loads (`checkConePart_congr`), and the two tables agree there
@@ -3366,26 +3371,41 @@ a component from its first term, so it needs no summands.
 `scripts/klrw_cone.py` or `klrw_gen cone`: the files of the summands and of the chunks, the
 modules `Setup` (summands, named states, keys, parts), `Summands` (`checkConeSummands`), one data
 module for a chunk or for a cube (`--block-data`), one module `PartNNN` for a part, and the last
-module, which evaluates nothing. By default there is a part for the cube tests of each cube and
-a part for the rows of each cube and degree, split further by `--rows N`; `--block-parts` makes
-one part for each cube, for small cases.
+module, which evaluates nothing. The labels are the homological degrees, or with
+`--chunk-bits T` the numbers of the summands without their last `T` binary digits. By default
+there is a part for the leading maps of each cube and a part for the rows of each cube and
+label, which also tests the two chunks of the label, split further by `--rows N`;
+`--block-parts` makes one part for each cube, for small cases.
+
+*The generator.* `klrw_gen cone --chunks DIR [--chunk-bits T]` writes the cone in this form
+itself: `summands.json`, a file for every chunk, and `index.json` with the labels of the
+summands and for every chunk its size and the cubes and labels of its targets. The script takes
+the folder in the place of the cone file. It then reads the index only, and a part loads the
+chunks of all cubes and labels that its two chunks reach, which can be more than its rows
+need. `klrw_gen cone --out` is unchanged, byte for byte, on `D₄`, `sl₅ ω₂` and `sl₆ ω₂`.
 
 *Checks.*
 
-* `KLRW/Certificate/Sl4Omega2ConeChunks.lean` is in the build: 96 summands, 451 components, 31
-  chunks, 6 parts (one for each cube). Its `resolution` has the type of
+* `KLRW/Certificate/Sl4Omega2ConeChunks.lean` is in the build: 96 summands, 451 components, 22
+  chunks with labels for 8 summands each (`--chunk-bits 3`), 6 parts (one for each cube). Its
+  `resolution` has the type of
   `Sl4Omega2Cone.resolution` and depends on 7 axioms of `native_decide` (six parts and
   `check_summands`). The library theorems depend on `propext`, `Classical.choice` and
   `Quot.sound` only.
-* The cone of `D₄ ω₁` with the division by cube and degree and `--rows 16`: 512 summands, 4141
-  components, 57 chunks, 72 parts, 131 modules, built in 3 minutes in the default build; the
-  resolution has the type of `D4Omega1Cone.resolution`, with the same named states, and depends
-  on 73 such axioms. Not kept in the repository.
-* Seven controls on the `sl₄` case, each a statement `… = false` proved by `native_decide`: a
-  part whose load lacks a chunk that its rows need; two chunks exchanged in the table; a chunk
-  replaced by the empty list; a component dropped from the chunk inside a cube; a coefficient
-  doubled in a chunk between cubes; a part removed from the list (`checkConeSummands`); and a
-  label removed from every part (`checkConeSummands`). All are rejected, and the honest part is
+* The cone of `D₄ ω₁` (512 summands, 4141 components) from the folders of the generator, built
+  in the default build: with the homological degrees as labels and `--rows 16`, 97 chunks and
+  72 parts; with `--chunk-bits 3`, 120 chunks and 72 parts. Each resolution has the type of
+  `D4Omega1Cone.resolution`, with the same named states, and depends on 73 such axioms (72
+  parts and `check_summands`). Not kept in the repository.
+* The two folders of chunks of `D₄` are partitions of the differential of the cone file, with
+  the labels, the sizes and the targets that the index states (a script of mine compares them).
+* Ten controls on the `sl₄` case, each a statement `… = false` proved by `native_decide`: a
+  part whose load lacks a chunk that its rows need; a part that tests the leading maps of a
+  cube without one of the chunks inside it; two chunks exchanged in the table; the two chunks
+  of a label exchanged; a chunk replaced by the empty list; a component dropped from a chunk
+  inside a cube; a coefficient doubled in a chunk between cubes; a part removed from the list
+  (`checkConeSummands`); a label removed from every part (`checkConeSummands`); and the degrees
+  as labels with the chunks of the index ranges. All are rejected, and the honest part is
   accepted in the same file.
 
 *What this does not yet give for `E₆ ω₁`.* Three things, in the order in which they matter.
@@ -3430,6 +3450,15 @@ to 593 s, the others 68 to 241 s. My estimate of 4 to 5 CPU-hours (§11.16) came
 two of the expensive ranges. The archive `data/e6_omega1_cube02.tar.xz` was accepted by
 `scripts/klrw_check_archive.py` (2 theorems, 20 checks by `native_decide`); it is 2.3 MB, most
 of it the file of the block of 14 strands.
+
+*The cube of the weight 24* is the mirror case: the state is
+`W1 V1 V3 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4`, with blocks of 2 and 14 strands, and
+the product has 16 384 × 4 summands and 1 007 632 components. The same build: the module of
+the two blocks and the product 2013 s, the 16 row modules 43 to 1239 s (sum 4096 s; here the
+rows of the product follow the order of the large block, and the last four modules, with its
+last quarter, took 226 to 1239 s), whole build 6178 s of CPU, with generation and archive
+check 1.73 CPU-hours. The archive `data/e6_omega1_cube24.tar.xz` (2.3 MB) was accepted
+by `scripts/klrw_check_archive.py` in the same way.
 
 ## Appendix: the scripts of this study
 
