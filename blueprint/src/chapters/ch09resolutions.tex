@@ -3009,8 +3009,33 @@ state of the weight in the middle of the 27 (two blocks of 8 strands), the produ
 of $256$ summands is a complex of $65\,536$ summands and $598\,016$ components, which the
 checks accept in compiled code: a projective resolution of that standard module with all its
 components given. This case is an archive of the repository
-(\texttt{data/e6\_omega1\_cube13.tar.xz}) and not part of the default build.
+(\texttt{data/e6\_omega1\_cube13.tar.xz}) and not part of the default build; the archives
+\texttt{data/e6\_omega1\_cubeNN.tar.xz} are the same for other weights.
 \end{definition}
+
+\begin{proposition}[The checks in compiled code]
+\lean{KLRW.Certificate.RawCertificate.outgoingFrom_outgoingTable,
+  KLRW.Certificate.checkRows_eq_checkRowsImpl,
+  KLRW.Certificate.checkComponents_eq_checkComponentsImpl,
+  KLRW.Certificate.checkCubeMapsWith_dElt, KLRW.Certificate.checkCube_eq_checkCubeImpl}
+\label{KLRW.Certificate.checkRows_eq_checkRowsImpl}
+\leanok
+\uses{KLRW.Certificate.cubeCertificateResolution}
+The checks of a certificate are stated with lookups in the lists of its summands and of its
+components: the components with a given source are found by a pass over all components. Compiled
+code evaluates the check of the components, the check of the rows of $d \circ d = 0$ and the
+check of the cube in a second form, with an array of the summands and a table of the components
+sorted by their source. The two forms are the same functions, so the statements that
+\texttt{native\_decide} evaluates do not change. For the cubes of $E_6$ with $\omega_1$, with
+$65\,536$ summands and about $6 \cdot 10^5$ components, the checks then take a sixth of the
+time.
+\end{proposition}
+
+\begin{proof}
+\leanok
+By induction over the list of components, the entry of the table for a summand is the list of
+the components with this source, in their order.
+\end{proof}
 
 \subsection{The cone of cubes}
 
