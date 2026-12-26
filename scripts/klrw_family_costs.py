@@ -195,13 +195,13 @@ def run_experiment(args, cert, allst, cup, fams):
             failures.append('family %d (%s): %s' % (i, fam.name(), bad))
         elif args.certificate:
             witnesses.append(fs.witness_json())
+    if args.present:
+        failures += time_stored_states(cert, args.stored, args.present, rnd, emit)
     if args.certificate and not failures:
         with open(args.certificate, 'w') as f:
             json.dump(dict(source=os.path.basename(args.complex), families=witnesses), f,
                       separators=(',', ':'))
             f.write('\n')
-    if args.present:
-        failures += time_stored_states(cert, args.stored, args.present, rnd, emit)
     if failures:
         raise SystemExit('%d failures%s:\n%s' % (
             len(failures), ', %s is not written' % args.certificate if args.certificate else '',
@@ -266,7 +266,7 @@ def summarize_stored(stored, tot):
             n += 1
             r = len(st['entries'])
             th = sum(len(e[2]) for e in st['entries'])
-            tb = sum(len(e[3]) for e in st['entries'])
+            tb = sum(len(e[3]) for e in st['entries'] if len(e) > 3)
             stored_rows, h, b = stored_rows + r, h + th, b + tb
             if st['kind'] == 'homotopy':
                 nh, hr, hh = nh + 1, hr + r, hh + th + tb

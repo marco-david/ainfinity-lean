@@ -35,7 +35,7 @@ The data folder of a case (`--json-dir DIR`):
   that the cup class costs one comparison with the Koszul complex, which is expensive;
 * with `--lean-prefix MODULE` (`DIR` is `KLRW/Certificate/Name` for `KLRW.Certificate.Name`)
   one Lean module for each file of witnesses, and `Resolution.lean`, so that Lake checks the
-  files in parallel.  The Lean command `klrw_resolve ... as modules` calls the script in this
+  files in parallel.  The Lean command `klrw_resolve ... with modules` calls the script in this
   way, with `--modules-only`.
 
 With more than one job each family is solved in a process of its own, so that its memory is
@@ -104,8 +104,9 @@ def leaf_blocks(x0, cup):
         return prod(comb(mc, pc) for mc, pc in zip(m, p)) * (m[i] - p[i])
 
     def possible(p, a, side):
-        """A red strand is only moved past the other red strands if all of them are in the block
-        already, since red strands do not cross."""
+        """Whether the strand `a` can come next to the block `p`: for a red strand, all red
+        strands before it (side 'front') or after it (side 'back') must be in the block, since
+        red strands do not cross."""
         if a[0] != 'r':
             return True
         j = a[1]
@@ -576,8 +577,9 @@ def check_options(ap, args):
         ap.error('give the export of a complex, or --summary FILE.jsonl')
     if args.present and not args.stored:
         ap.error('--present needs --stored GLOB')
-    if args.modules_only and not args.lean_prefix:
-        ap.error('--modules-only needs --lean-prefix')
+    lean = [x for x in DATA_OPTIONS if x.startswith('lean_') and getattr(args, x) is not None]
+    if (args.modules_only or lean) and not args.lean_prefix:
+        ap.error('--modules-only and the options --lean-... need --lean-prefix')
     if args.chunk < 1:
         ap.error('--chunk must be at least 1')
     if args.family_time_limit < 0:
