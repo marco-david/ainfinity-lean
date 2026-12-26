@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.List.Dedup
 public import Mathlib.Data.List.FinRange
 public import Mathlib.Data.List.OfFn
@@ -27,6 +28,7 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
   `List.all_any_eq_all_isSome_and_all_reduceOption`, `List.all_dedup_map_filter`.
 * Cuts, ranges and `List.ofFn`: `List.take_drop_append_of_length_eq`,
   `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`.
+* `List.map_foldl_eq_sum_add`: the value of a fold whose steps add something to the value.
 -/
 
 @[expose] public section
@@ -173,5 +175,17 @@ lemma getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {p : ℕ} (hp : p < n) :
 lemma map_some_eq_map_range_getElem? (l : List α) :
     l.map some = (List.range l.length).map (l[·]?) :=
   List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
+
+/-! ## Folds -/
+
+/-- If every step of a fold adds `g a` to the value `φ`, the fold adds the sum of the `g a`. -/
+lemma map_foldl_eq_sum_add {β M : Type*} [AddCommMonoid M] (φ : β → M) {f : β → α → β}
+    {g : α → M} {l : List α} (h : ∀ a ∈ l, ∀ b, φ (f b a) = g a + φ b) (b : β) :
+    φ (l.foldl f b) = (l.map g).sum + φ b := by
+  induction l generalizing b with
+  | nil => simp
+  | cons a l ih =>
+    rw [foldl_cons, ih fun a ha => h a (mem_cons_of_mem _ ha), h a mem_cons_self, map_cons,
+      sum_cons, add_assoc, add_left_comm]
 
 end List

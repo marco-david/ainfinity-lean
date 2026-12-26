@@ -85,48 +85,23 @@ lemma SlidesInto.exists_singleton_mul_interPushMorph_eq (hK : SlidesInto blkB ρ
     (hq : (Y.strandSeq q).color = .black) (op : StrandGenOp P) (hop : CrossingsIn K [op]) :
     ∃ y ∈ blockHom θ blkB (Y.pullLeft ρ q) ((op.apply Y).pullLeft ρ q),
       wordMorph θ Y [op] * interPushMorph θ Y ρ q = interPushMorph θ (op.apply Y) ρ q * y := by
-  cases op with
-  | dot p =>
-    exact ⟨_, wordMorph_mem_blockHom (by simp) rfl, wordMorph_dot_mul_interPushMorph θ Y _ _ p⟩
-  | idem =>
-    refine ⟨_, idemMorph_mem_blockHom θ blkB _, ?_⟩
-    rw [wordMorph_cons_idem, wordMorph_nil]
-    exact (idemMorph_mul_of_mem _ (interPushMorph_mem_klrwHom θ Y ρ q)).trans
-      (mul_idemMorph_of_mem _ (interPushMorph_mem_klrwHom θ Y ρ q)).symm
-  | cross k =>
-    rcases hK k ((crossingsIn_cons_cross k []).1 hop).1 with ⟨hρk, hkq, hb⟩ | ⟨hfar, hb⟩
-    · exact ⟨_, wordMorph_mem_blockHom (ops := [.cross ⟨k.val + 1, by omega⟩])
-        ((crossingsIn_cons_cross _ []).2 ⟨hb _ rfl, crossingsIn_nil⟩)
-        (Y.pullLeft_afterCross_of_mem rfl hρk hkq).symm,
-        wordMorph_cross_mul_interPushMorph_of_mem θ Y hq rfl hρk hkq⟩
-    · exact ⟨_, wordMorph_mem_blockHom (ops := [.cross k])
-        ((crossingsIn_cons_cross _ []).2 ⟨hb, crossingsIn_nil⟩)
-        (Y.pullLeft_afterCross_of_far hfar).symm,
-        wordMorph_cross_mul_interPushMorph_of_far θ Y hfar⟩
+  obtain ⟨op', hK', -, hE, h⟩ :=
+    exists_crossingsIn_singleton_mul_interPushMorph_eq θ Y (fun _ => hq) hK op hop
+  exact ⟨_, wordMorph_mem_blockHom hK' hE, h⟩
 
 variable (θ) in
 /-- **A word above the moving strand** moves to the bottom and becomes a diagram inside the blocks
-of `blkB`. This refines `KLRW.exists_wordMorph_mul_interPushMorph_eq`, which does not say which
-crossings away from the path occur at the bottom. -/
+of `blkB`. This is `KLRW.exists_crossingsIn_wordMorph_mul_interPushMorph_eq` for the crossings
+inside the blocks of `blkB` at the bottom. -/
 theorem SlidesInto.exists_wordMorph_mul_interPushMorph_eq (hK : SlidesInto blkB ρ q K)
-    (hρq : ρ ≤ q) (hq : (Y.strandSeq q).color = .black) (ops : List (StrandGenOp P))
+    (_hρq : ρ ≤ q) (hq : (Y.strandSeq q).color = .black) (ops : List (StrandGenOp P))
     (hops : CrossingsIn K ops) :
     ∃ y ∈ blockHom θ blkB (Y.pullLeft ρ q) ((strandGenSeqEnd Y ops).pullLeft ρ q),
       wordMorph θ Y ops * interPushMorph θ Y ρ q =
         interPushMorph θ (strandGenSeqEnd Y ops) ρ q * y := by
-  induction ops with
-  | nil =>
-    exact ⟨_, idemMorph_mem_blockHom θ blkB _,
-      (idemMorph_mul_of_mem _ (interPushMorph_mem_klrwHom θ Y ρ q)).trans
-        (mul_idemMorph_of_mem _ (interPushMorph_mem_klrwHom θ Y ρ q)).symm⟩
-  | cons op ops ih =>
-    obtain ⟨hop, hops⟩ := (crossingsIn_append [op] ops).1 hops
-    obtain ⟨y, hy, hy'⟩ := ih hops
-    obtain ⟨z, hz, hz'⟩ := hK.exists_singleton_mul_interPushMorph_eq θ
-      (Y := strandGenSeqEnd Y ops) (by rwa [hK.strandSeq_strandGenSeqEnd hρq hops]) op hop
-    refine ⟨z * y, mul_mem_blockHom hy hz, ?_⟩
-    rw [wordMorph_cons, mul_assoc, hy', ← mul_assoc, hz', mul_assoc]
-    rfl
+  obtain ⟨ops', hK', -, hE, h⟩ :=
+    exists_crossingsIn_wordMorph_mul_interPushMorph_eq θ Y hq hK ops hops
+  exact ⟨_, wordMorph_mem_blockHom hK' hE, h⟩
 
 end Words
 
@@ -157,6 +132,16 @@ lemma slidesInto_of_blocks (hblock : ∀ p, blk p = blk q ↔ ρ ≤ p ∧ p ≤
   · refine .inr ⟨by omega, (hB _ _).2 ⟨hb, ?_⟩⟩
     simp only [Fin.ext_iff, val_adjLeft, val_adjRight]
     omega
+
+omit [DecidableEq V] in
+/-- The crossings between `ρ` and `k` slide through the path from `ρ` to `k + 1` into a block that
+contains the positions `ρ + 1, …, k + 1`. -/
+lemma slidesInto_of_forall_eq {k : Fin (P.numStrands - 1)}
+    (hblk : ∀ p p', ρ < p → p ≤ adjRight k → ρ < p' → p' ≤ adjRight k → blkB p = blkB p') :
+    SlidesInto blkB ρ (adjRight k) {l | ρ.val ≤ l.val ∧ l.val < k.val} := by
+  rintro l ⟨hρl, hlk⟩
+  refine .inl ⟨hρl, Nat.succ_lt_succ hlk, fun l' hl' => hblk _ _ ?_ ?_ ?_ ?_⟩ <;>
+    simp only [Fin.lt_def, Fin.le_def, val_adjLeft, val_adjRight] <;> omega
 
 /-- If the strand of `Z` at `k + 1` is red, and the crossing `k` slides through the path from `ρ` to
 `q` into the blocks of `blkB`, then `Z.pullLeft ρ q` is violated for `blkB`. -/
@@ -203,13 +188,6 @@ section Step
 
 variable {W : KLRWObject P} {a : ℕ} {k : Fin (P.numStrands - 1)}
 
-/-- **The first step of the strand that moves left** from `k + 1` to `a` is the crossing `k`. -/
-lemma pullLeftMorph_succ (hak : a ≤ k.val) : pullLeftMorph θ W a (k.val + 1) =
-    pullLeftMorph θ (W.afterCross k) a k.val * wordMorph θ W [.cross k] := by
-  rw [pullLeftMorph, pullLeftMorph, ← cycleWord_append hak (Nat.le_succ _),
-    cycleWord_eq_cons (Nat.lt_succ_self _), cycleWord_self, List.map_append, wordMorph_append]
-  rfl
-
 /-- **The composite of the two paths**, with its last steps in the middle. -/
 lemma pullLeftMorph_mul_interPushMorph_succ (hak : a ≤ k.val) :
     pullLeftMorph θ W a (k.val + 1) * interPushMorph θ W a (k.val + 1) =
@@ -225,13 +203,6 @@ lemma cross_mul_interMorph_of_not_sameBlack (h : ∀ i, ¬ (W.afterCross k).Same
     wordMorph θ W [.cross k] * interMorph θ (W.afterCross k) k =
       wordMorph θ (W.afterCross k) [.cross k, .cross k] := by
   rw [interMorph_of_not_sameBlack θ h, wordMorph_mul_wordMorph θ _ _ (by simp)]
-  rfl
-
-/-- A power of the dot at `p`, with the first dot split off. -/
-lemma wordMorph_replicate_dot_succ' (M : KLRWObject P) (p : Fin P.numStrands) (d : ℕ) :
-    wordMorph θ M (List.replicate (d + 1) (.dot p)) =
-      wordMorph θ M (List.replicate d (.dot p)) * wordMorph θ M [.dot p] := by
-  rw [List.replicate_succ', wordMorph_append]
   rfl
 
 variable {ρ : Fin P.numStrands} {i j : V}
@@ -321,10 +292,7 @@ lemma pullLeftMorph_mul_interPushMorph_succ_mem (hρk : ρ < adjLeft k)
   have hl : (W.strandSeq (adjLeft k)).color = .black := by rw [h.1]; rfl
   have hr : (W.strandSeq (adjRight k)).color = .black := by rw [h.2]; rfl
   have hρk' : ρ.val < k.val := hρk
-  have hK : SlidesInto blkB ρ (adjRight k) {l | ρ.val ≤ l.val ∧ l.val < k.val} := by
-    refine fun l hl => .inl ⟨hl.1, Nat.succ_lt_succ hl.2, fun l' hl' => hblk _ _ ?_ ?_ ?_ ?_⟩ <;>
-      simp only [Fin.lt_def, Fin.le_def, val_adjLeft, val_adjRight] <;>
-      have := hl.1 <;> have := hl.2 <;> omega
+  have hK := slidesInto_of_forall_eq hblk
   have hρr : ρ ≤ adjRight k := Fin.le_def.2 (Nat.le_succ_of_le hρk'.le)
   obtain ⟨y, hy, hy'⟩ := hK.exists_wordMorph_mul_interPushMorph_eq θ hρr hr
     ((cycleWord ρ k.val).map .cross) ((crossingsIn_map_cross _).2 fun l hl => mem_cycleWord.1 hl)
@@ -424,9 +392,7 @@ lemma exists_pullLeftMorph_mul_interPushMorph_sub_mem_succ (hr : ∀ i, IsUnit (
           cyclotomicIdeal θ blkB (W.pullLeft ρ (k.val + 1)) := by
   have hP : (W.afterCross k).pullLeft ρ k.val = W.pullLeft ρ (k.val + 1) :=
     KLRWObject.pullLeft_afterCross_adjLeft hρk.le
-  have hred : ¬ W.BothRed k := by simp [KLRWObject.BothRed, hW.1]
-  have hW' : (W.afterCross k).AtCross k (.black i) (.black j) := by
-    simp [KLRWObject.AtCross, W.afterCross_strandSeq hred, hW.1, hW.2]
+  have hW' := hW.afterCross
   rw [W.blockPairingBefore_adjRight (by rw [hW.2]; rfl), hW.1]
   by_cases hij : i = j
   · subst hij
@@ -465,26 +431,23 @@ theorem exists_pullLeftMorph_mul_interPushMorph_sub_mem_of_isMinusculeBetween
   induction s using WellFoundedLT.induction generalizing W with
   | ind s ih =>
     obtain ⟨k, rfl⟩ := exists_adjRight_eq (Nat.zero_lt_of_lt hρs)
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hlt := adjLeft_lt_adjRight k
     have hP : (W.afterCross k).pullLeft ρ k.val = W.pullLeft ρ (k.val + 1) :=
       KLRWObject.pullLeft_afterCross_adjLeft (Nat.le_of_lt_succ hρs)
-    have hred : ¬ W.BothRed k := by simp [KLRWObject.BothRed, hs]
     rcases (Fin.le_def.2 (Nat.le_of_lt_succ hρs) : ρ ≤ adjLeft k).eq_or_lt with rfl | hρk
     · obtain ⟨m, hk⟩ : ∃ m, W.AtCross k (.red m) (.black i) :=
         ⟨_, StrandData.eq_red_redIndex _ hW.1, hs⟩
-      have hk' : (W.afterCross k).AtCross k (.black i) (.red m) :=
-        ⟨by rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft, hs],
-          by rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjRight, hk.1]⟩
       refine ⟨_, _, (hu i).pow (P.redStrands m i), (hk.blockPairingBefore_adjRight i).le, ?_⟩
       rw [val_adjLeft, KLRWObject.pullLeft_self] at hP
-      rw [val_adjLeft, val_adjRight, ← hP, pullLeftMorph_mul_interPushMorph_of_red hk', sub_self]
+      rw [val_adjLeft, val_adjRight, ← hP, pullLeftMorph_mul_interPushMorph_of_red hk.afterCross,
+        sub_self]
       exact zero_mem _
     obtain ⟨j, hj, hj1⟩ := hW.2 _ hρk hlt
     have hbr : (W.strandSeq (adjRight k)).color = .black := by rw [hs]; rfl
     obtain ⟨c, d, hc, hd, hE⟩ := ih _ hlt hρk
       (fun p p' h₁ h₂ h₃ h₄ => hblk p p' h₁ (h₂.trans hlt.le) h₃ (h₄.trans hlt.le))
       ((hW.of_le hlt.le).afterCross_of_le ⟨hj, hs⟩ hρk le_rfl)
-      (by rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft, hs])
+      (KLRWObject.afterCross_strandSeq_adjLeft hs)
     rw [KLRWObject.blockPairingBefore_afterCross_of_ne (by rw [hj]; rfl) hbr hlt.ne] at hd
     rw [val_adjLeft, hP] at hE
     have hy := wordMorph_dot_mem_cyclotomicIdeal_pullLeft hr ht hu hW hbr hblk
@@ -509,31 +472,13 @@ theorem exists_pullLeftMorph_mul_interPushMorph_sub_mem (hr : ∀ i, IsUnit (θ.
     ∃ (c : S) (d : ℕ), IsUnit c ∧ pullLeftMorph θ Y ρ q * interPushMorph θ Y ρ q -
       c • wordMorph θ (Y.pullLeft ρ q) (List.replicate d (.dot ρ)) ∈
         cyclotomicIdeal θ blkB (Y.pullLeft ρ q) := by
-  obtain ⟨i, hi⟩ : ∃ i, Y.strandSeq q = .black i := by
-    cases h : Y.strandSeq q with
-    | black i => exact ⟨i, rfl⟩
-    | red m => rw [h] at hq; cases hq
+  obtain ⟨i, hi⟩ := StrandData.exists_eq_black hq
   obtain ⟨c, d, hc, -, h⟩ :=
     exists_pullLeftMorph_mul_interPushMorph_sub_mem_of_isMinusculeBetween hr ht hu hblkB
       (fun p hp => ((hB p ρ).1 hp).2.2 rfl) hρq (fun p p' h₁ h₂ h₃ h₄ => (hB p p').2
         ⟨((hblock p).2 ⟨h₁.le, h₂⟩).trans ((hblock p').2 ⟨h₃.le, h₄⟩).symm,
           iff_of_false h₁.ne' h₃.ne'⟩) hY hi
   exact ⟨c, d, hc, h⟩
-
-omit [DecidableRel Γ.Adj] in
-/-- A power of the dot of a black strand that is alone in its block is injective modulo the
-cyclotomic ideal. -/
-lemma mem_cyclotomicIdeal_of_mul_replicate_dot_mem (hblkB : Monotone blkB)
-    (hρB : ∀ p, blkB p = blkB ρ → p = ρ) (hW : (W.strandSeq ρ).color = .black)
-    {x : KLRWAlg θ P} (hx : x * idemMorph θ W = x) {d : ℕ}
-    (h : x * wordMorph θ W (List.replicate d (.dot ρ)) ∈ cyclotomicIdeal θ blkB W) :
-    x ∈ cyclotomicIdeal θ blkB W := by
-  induction d with
-  | zero => rwa [List.replicate_zero, wordMorph_nil, hx] at h
-  | succ d ih =>
-    rw [wordMorph_replicate_dot_succ', ← mul_assoc] at h
-    exact ih (mem_cyclotomicIdeal_of_mul_dot_mem hblkB hρB hW
-      (by rw [mul_assoc, wordMorph_mul_idemMorph]) h)
 
 /-- **Binding one strand is injective.** Let `[ρ, q]` be a block of `blk`, let `blkF` split off its
 last position `q`, and `blkB`, whose blocks are consecutive, its first position `ρ`. Let `Y` have a

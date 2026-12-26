@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.FreeStrand.SingleMoves
 public import KLRW.Minuscule.Vanishing
 public import KLRW.Standard.BlockMinuscule
 
@@ -150,8 +151,7 @@ lemma wordMorph_replicate_dot_mem_of_red (hJ : IsBlockIdealFamily blk J)
   refine mem_ideal_of_isUnit_smul_mem ((hu j).pow (P.redStrands m j)) ?_
   rw [← wordMorph_bigon_red_left θ hk]
   refine hJ.wordMorph_append_append_cross_mem hb [.cross k] [] (hJ.idemMorph_mem _ k hb ?_)
-  rw [M.afterCross_strandSeq (by simp [KLRWObject.BothRed, hk.2]), Function.comp_apply,
-    adjSwap_adjRight, hk.1]
+  rw [hk.afterCross.2]
   rfl
 
 /-- If the dot on the left one of two black strands with the same label lies in the family, then
@@ -253,7 +253,7 @@ that these are minuscule. -/
 lemma afterCross_of_le {i j : V} (hM : M.IsMinusculeBetween a p)
     (hk : M.AtCross k (.black i) (.black j)) (hak : a < adjLeft k) (hp : p ≤ adjLeft k) :
     (M.afterCross k).IsMinusculeBetween a p := by
-  have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  have hlt := adjLeft_lt_adjRight k
   refine ⟨?_, fun q haq hq => ?_⟩
   · rw [afterCross_strandSeq_of_ne hak.ne (hak.trans hlt).ne, hM.1]
   have hqL := hq.trans_le hp
@@ -312,7 +312,7 @@ lemma neg_one_le_blockPairingBefore (hM : M.IsMinusculeBetween a p) (hap : a < p
   induction p using WellFoundedLT.induction with
   | ind p ih =>
     obtain ⟨k, rfl⟩ := exists_adjRight_eq (Nat.zero_lt_of_lt hap)
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hlt := adjLeft_lt_adjRight k
     rcases (Fin.le_def.2 (Nat.le_of_lt_succ hap) : a ≤ adjLeft k).eq_or_lt with rfl | hak
     · have := StrandData.pairing_nonneg_of_color_eq_red (P := P) hM.1 j
       rw [KLRWObject.blockPairingBefore_adjRight hp, blockPairingBefore_of_color_eq_red hM.1]
@@ -393,9 +393,9 @@ lemma idemMorph_mem_of_adj_of_far_between (hJ : IsBlockIdealFamily blk J)
   | succ d ihd =>
     obtain ⟨l, rfl⟩ : ∃ l : Fin (P.numStrands - 1), adjLeft l = q := ⟨⟨q.val, by omega⟩, rfl⟩
     rw [val_adjLeft] at hd
-    have hl0 : adjLeft l < adjRight l := Nat.lt_succ_self l.val
+    have hl0 := adjLeft_lt_adjRight l
     have hlL : adjRight l < adjLeft k := by rw [Fin.lt_def, val_adjRight, val_adjLeft]; omega
-    have hlR : adjRight l < adjRight k := hlL.trans (Nat.lt_succ_self k.val)
+    have hlR : adjRight l < adjRight k := hlL.trans (adjLeft_lt_adjRight k)
     obtain ⟨c, hc, hcj, hadj⟩ := hfar (adjRight l) hl0 hlL
     have hl : M.IsFarCross l := ⟨j, c, ⟨hq, hc⟩, hcj.symm, fun h => hadj h.symm⟩
     refine hJ.idemMorph_mem_of_isFarCross ((hblk _ haq.le (hl0.trans hlR).le).trans
@@ -435,7 +435,7 @@ lemma mem_of_adj (hJ : IsBlockIdealFamily blk J) (hr : ∀ i, IsUnit (θ.r i))
     (hi1 : M.blockPairingBefore (adjLeft k) i = 1) :
     (M.blockPairingBefore (adjRight k) j ≤ 0 → idemMorph θ M ∈ J M) ∧
       (M.blockPairingBefore (adjRight k) j = 1 → wordMorph θ M [.dot (adjRight k)] ∈ J M) := by
-  have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  have hlt := adjLeft_lt_adjRight k
   have hcl : (M.strandSeq (adjLeft k)).color = .black := by rw [hk.1]; rfl
   have hcr : (M.strandSeq (adjRight k)).color = .black := by rw [hk.2]; rfl
   have hML := hM.of_le hlt.le
@@ -465,7 +465,7 @@ lemma mem_of_black (hJ : IsBlockIdealFamily blk J) (hr : ∀ i, IsUnit (θ.r i))
     (hi1 : M.blockPairingBefore (adjLeft k) i = 1) :
     (M.blockPairingBefore (adjRight k) j ≤ 0 → idemMorph θ M ∈ J M) ∧
       (M.blockPairingBefore (adjRight k) j = 1 → wordMorph θ M [.dot (adjRight k)] ∈ J M) := by
-  have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  have hlt := adjLeft_lt_adjRight k
   have hcl : (M.strandSeq (adjLeft k)).color = .black := by rw [hk.1]; rfl
   have hcr : (M.strandSeq (adjRight k)).color = .black := by rw [hk.2]; rfl
   have hML := hM.of_le hlt.le
@@ -499,7 +499,7 @@ theorem idemMorph_mem_and_dot_mem_of_isMinusculeBetween (hJ : IsBlockIdealFamily
   induction p using WellFoundedLT.induction generalizing M j with
   | ind p ih =>
     obtain ⟨k, rfl⟩ := exists_adjRight_eq (Nat.zero_lt_of_lt hap)
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hlt := adjLeft_lt_adjRight k
     rcases (Fin.le_def.2 (Nat.le_of_lt_succ hap) : a ≤ adjLeft k).eq_or_lt with rfl | hak
     · exact hJ.mem_of_color_eq_red hu (hblk _ hlt.le le_rfl).symm hM.1 hp
     · obtain ⟨i, hi, hi1⟩ := hM.2 _ hak hlt
@@ -508,13 +508,9 @@ theorem idemMorph_mem_and_dot_mem_of_isMinusculeBetween (hJ : IsBlockIdealFamily
 
 end IsBlockIdealFamily
 
-/-- **Vanishing inside one block, for a family of left ideals.** For every state `N` let `J N` be a
-left ideal of the KLRW algebra. Assume that right multiplication by the crossings inside the blocks
-of `blk` preserves the family, and that `e_N ∈ J N` if a red strand of `N` is not the first strand
-of its block of `blk`. Let the strand of `M` at `a` be red, followed by black strands up to the
-position `p`, all in one block of `blk`, and let the strands strictly between `a` and `p` have
-pairing `1` with the weight of the strands of their block to their left. If the strand at `p` has
-pairing at most `0`, then `e_M ∈ J M`; if it has pairing `1`, then the dot on it lies in `J M`. -/
+/-- **Vanishing inside one block, for a family of left ideals.** This is
+`KLRW.IsBlockIdealFamily.idemMorph_mem_and_dot_mem_of_isMinusculeBetween`, with the hypotheses on
+the family and on the strands between `a` and `p` written out. -/
 theorem idemMorph_mem_and_dot_mem_of_blockPairingBefore
     (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (hcross : ∀ (N : KLRWObject P) (k : Fin (P.numStrands - 1)),

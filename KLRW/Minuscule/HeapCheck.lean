@@ -122,23 +122,6 @@ namespace KLRWObject
 
 variable [Fintype V] {P : KLRWStructure Γ numRed} (X : KLRWObject P)
 
-omit [DecidableRel Γ.Adj] in
-/-- The last step of a chain in the heap. -/
-lemma heapLT_iff_exists_heapRel {p q : Fin P.numStrands} :
-    X.HeapLT p q ↔ ∃ a, (a = p ∨ X.HeapLT p a) ∧ X.HeapRel a q := by
-  rw [HeapLT, Relation.TransGen.tail'_iff]
-  simp only [Relation.reflTransGen_iff_eq_or_transGen]
-
-omit [DecidableRel Γ.Adj] in
-/-- A position between `p` and `q` in the heap can be chosen such that its strand and the strand
-at `q` are not far. -/
-lemma exists_heapLT_heapLT_iff {p q : Fin P.numStrands} :
-    (∃ r, X.HeapLT p r ∧ X.HeapLT r q) ↔ ∃ r, X.HeapLT p r ∧ X.HeapRel r q := by
-  refine ⟨fun ⟨r, hpr, hrq⟩ => ?_, fun ⟨r, hpr, hrq⟩ => ⟨r, hpr, .single hrq⟩⟩
-  obtain ⟨a, rfl | hra, haq⟩ := X.heapLT_iff_exists_heapRel.1 hrq
-  · exact ⟨a, hpr, haq⟩
-  · exact ⟨a, hpr.trans hra, haq⟩
-
 /-- The test `isLinked` on the list of strands of an object. -/
 lemma isLinked_toList_iff (p q : Fin P.numStrands) :
     RawState.isLinked Γ X.toList p.val q.val = true ↔
@@ -215,6 +198,12 @@ theorem Exit.card_range_pair :
   rw [h, Nat.card_coe_set_eq, ← Set.ncard_image_of_injective _
     (Fin.val_injective.prodMap Fin.val_injective), ← X.coe_toFinset_coveringPairs,
     Set.ncard_coe_finset, List.toFinset_card_of_nodup (RawState.nodup_coveringPairs _)]
+
+/-- The number of pairs of exits of the far class of the object of a list of strands. -/
+theorem Exit.card_range_pair_ofList {st : List (StrandData V numRed)}
+    (hv : RawState.isValid P st = true) {n : ℕ} (h : (RawState.coveringPairs Γ st).length = n) :
+    Nat.card (Set.range (Exit.pair (X := ofList st hv))) = n := by
+  rw [Exit.card_range_pair, toList_ofList, h]
 
 end KLRWObject
 

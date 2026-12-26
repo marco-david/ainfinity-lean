@@ -5,13 +5,14 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Straightening.LocalRule
+public import KLRW.KLRWAlgebra
+public import KLRW.Straightening.InsertResult
 
 /-! # Straightening by inserting generators
 
 `normalize` searches the whole word for a pattern before every rewriting step. This file
 straightens a word one generator at a time instead, without a search and without a table:
-`insertGen R src n g w` straightens the word `g :: w`, for a word `w` in normal form.
+`insertGen R src g w` straightens the word `g :: w`, for a word `w` in normal form.
 
 ## The algorithm
 
@@ -27,19 +28,27 @@ relations of the KLRW algebra:
 The strands at a place in the word are only looked up where a relation depends on them, by
 following a position back to the source (`sourcePos`).
 
+Words with a dot on a red strand or a crossing of two red strands are zero. The algorithm does not
+look for them. The caller removes them first (`hasRedPattern`), and the moves create no new ones.
+
 ## Main definitions
 
-* `GenComb`: a linear combination of lists of generators, applied at one source state.
+* `DotComb`: a linear combination of products of dots, the form of all correction terms.
 * `InsertRules`: the constants of the relations; `InsertRules.ofParams θ P` are those of `θ`.
 * `insertGen`, `insertWord`: a generator, or a word, after straightened words.
+* `insertMeasure`: the measure for the termination of `insertGen`.
 
 `KLRW/Straightening/InsertionSoundness.lean` proves that inserting generators does not change the
 value in the KLRW algebra, whatever the word `w`.
 
 ## Implementation notes
 
-The number `n` only bounds the depth of the recursion. If it is used up, `insertGen` returns the
-word `g :: w` unchanged, which is sound. So the definition needs no proof of termination.
+The recursion inserts generators into its own results, so its termination needs a fact about them:
+no result has more crossings than the word that it straightens. The results carry this bound
+(`BoundedResult`), and `insertGen` forgets it. With the bound, every recursive call decreases
+`insertMeasure`. Calls with the same number of crossings are of three kinds: a dot moves into a
+shorter word; the crossing that a dot has passed is inserted again; and a crossing `k` that has
+passed the crossing `h < k` is followed by inserting `h` again.
 
 The functions take the operations of the ring one by one (`Mul S`, `Add S`, ...), and the constants
 of the relations as a record. Compiled code that is not specialized to a ring would otherwise build
@@ -52,58 +61,15 @@ namespace KLRW.Straightening
 
 variable {V : Type*} {numRed : ℕ} {S : Type*}
 
-/-! ## Combinations of words -/
-
-/-- A linear combination of lists of generators, all applied at the same source state. -/
-abbrev GenComb (S : Type*) := List (S × List RawGen)
-
-namespace GenComb
-
-variable [Add S]
-
-/-- Add the term `c • w`, merging equal words. -/
-def addTerm (c : S) (w : List RawGen) : GenComb S → GenComb S
-  | [] => [(c, w)]
-  | u :: x => if u.2 = w then (u.1 + c, w) :: x else u :: addTerm c w x
-
-/-- Add `c • x` to `acc`. -/
-def addSMul [Mul S] (c : S) (x acc : GenComb S) : GenComb S :=
-  x.foldl (fun acc t => addTerm (c * t.1) t.2 acc) acc
-
-end GenComb
-
-/-- The result of inserting generators: a single word with the coefficient `1`, the usual case,
-which needs no arithmetic, or a linear combination of words. -/
-inductive InsertResult (S : Type*) where
-  /-- One word with the coefficient `1`. -/
-  | word (w : List RawGen)
-  /-- A linear combination of words. -/
-  | comb (x : GenComb S)
-
-namespace InsertResult
-
-/-- Put `g` in front of all words. -/
-def cons (g : RawGen) : InsertResult S → InsertResult S
-  | .word w => .word (g :: w)
-  | .comb x => .comb (x.map fun t => (t.1, g :: t.2))
-
-variable [Add S] [Mul S]
-
-/-- Add `c • r` to `acc`. -/
-def addTo (c : S) (acc : GenComb S) : InsertResult S → GenComb S
-  | .word w => GenComb.addTerm c w acc
-  | .comb x => GenComb.addSMul c x acc
-
-/-- Replace every word `w` of `r` by `f w`. -/
-@[inline] def bind [Zero S] [DecidableEq S] (f : List RawGen → InsertResult S)
-    (r : InsertResult S) : InsertResult S :=
-  match r with
-  | .word w => f w
-  | .comb x => .comb (x.foldl (fun acc t => if t.1 = 0 then acc else (f t.2).addTo t.1 acc) [])
-
-end InsertResult
-
 /-! ## The constants of the relations -/
+
+/-- A linear combination of products of dots. A product is given by the positions of its dots. All
+correction terms of the relations have this form. -/
+abbrev DotComb (S : Type*) := List (S × List ℕ)
+
+/-- The products of dots as words. -/
+def DotComb.toGenComb (ts : DotComb S) : GenComb S :=
+  ts.map fun t => (t.1, t.2.map .dot)
 
 /-- The constants of the relations of the KLRW algebra, with their signs. -/
 structure InsertRules (S V : Type*) (numRed : ℕ) where
@@ -142,34 +108,34 @@ def ofParams [CommRing S] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] (θ : KLRWP
 variable [DecidableEq V] (R : InsertRules S V numRed)
 
 /-- The correction term for a dot that passes a crossing of the two given strands: `c i` times the
-empty word if both are black `i`. -/
+empty product if both are black `i`. -/
 def dotTerms (c : V → S) :
-    Option (StrandData V numRed) → Option (StrandData V numRed) → GenComb S
+    Option (StrandData V numRed) → Option (StrandData V numRed) → DotComb S
   | some (.black i), some (.black j) => if i = j then [(c i, [])] else []
   | _, _ => []
 
-/-- The right side of the bigon relation at `h` for the two given strands; `none` if there is no
-relation for them. -/
+/-- The right side of the bigon relation at `h` for the two given strands; `none` if one of them
+does not exist or both are red. -/
 def bigonTerms [One S] (h : ℕ) :
-    Option (StrandData V numRed) → Option (StrandData V numRed) → Option (GenComb S)
+    Option (StrandData V numRed) → Option (StrandData V numRed) → Option (DotComb S)
   | some (.black i), some (.black j) =>
     if i = j then some []
-    else if R.adj i j then some [(R.bigon i j, [.dot h]), (R.bigon j i, [.dot (h + 1)])]
+    else if R.adj i j then some [(R.bigon i j, [h]), (R.bigon j i, [h + 1])]
     else some [(1, [])]
   | some (.red m), some (.black i) =>
-    some [(R.bigonRed m i, List.replicate (R.redDots m i) (.dot (h + 1)))]
+    some [(R.bigonRed m i, List.replicate (R.redDots m i) (h + 1))]
   | some (.black i), some (.red m) =>
-    some [(R.bigonRed m i, List.replicate (R.redDots m i) (.dot h))]
+    some [(R.bigonRed m i, List.replicate (R.redDots m i) h)]
   | _, _ => none
 
 /-- The correction terms of the braid relation at `h` for the three given strands. -/
 def braidTerms (h : ℕ) : Option (StrandData V numRed) → Option (StrandData V numRed) →
-    Option (StrandData V numRed) → GenComb S
+    Option (StrandData V numRed) → DotComb S
   | some (.black i), some (.black j), some (.black i') =>
     if i' = i ∧ R.adj i j then [(R.braid i j, [])] else []
   | some (.black i), some (.red m), some (.black i') =>
     if i' = i then (List.range (R.redDots m i)).map fun e => (R.braidRed m i,
-      List.replicate e (.dot h) ++ List.replicate (R.redDots m i - 1 - e) (.dot (h + 2)))
+      List.replicate e h ++ List.replicate (R.redDots m i - 1 - e) (h + 2))
     else []
   | _, _, _ => []
 
@@ -177,13 +143,15 @@ end InsertRules
 
 /-! ## Inserting a generator -/
 
-/-- The position at the source of the strand that is at the position `p` after the word. -/
+/-- The position at the source of the strand that is at the position `p` after the word, if every
+crossing of the word swaps two strands (see `strandAfter`). -/
 def sourcePos : List RawGen → ℕ → ℕ
   | [], p => p
   | .dot _ :: w, p => sourcePos w p
   | .cross k :: w, p => sourcePos w (if p = k then k + 1 else if p = k + 1 then k else p)
 
-/-- The strand at the position `p` after the word `w` from the state `src`. -/
+/-- The strand at the position `p` after the word `w` from the state `src`, if all crossings of `w`
+are in range and none is of two red strands. Otherwise `w` is zero. -/
 @[inline] def strandAfter (src : Array (StrandData V numRed)) (w : List RawGen) (p : ℕ) :
     Option (StrandData V numRed) :=
   src[sourcePos w p]?
@@ -193,66 +161,121 @@ def runReaches (k h : ℕ) : List RawGen → Bool
   | .cross j :: w => j = h + 1 && (j = k || runReaches k j w)
   | _ => false
 
+/-! ## The measure for termination -/
+
+/-- A run through `k` that starts above `h` shows `h < k`. -/
+lemma lt_of_runReaches {k : ℕ} : ∀ {h : ℕ} {w : List RawGen}, runReaches k h w = true → h < k
+  | h, .cross j :: w, hr => by
+    simp only [runReaches, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hr
+    rcases hr with ⟨rfl, rfl | hr⟩
+    · exact Nat.lt_succ_self _
+    · exact Nat.lt_of_succ_lt (lt_of_runReaches hr)
+  | _, [], hr => by simp [runReaches] at hr
+  | _, .dot _ :: _, hr => by simp [runReaches] at hr
+
+/-- A word that starts with a run has one crossing more than its tail. -/
+lemma numCrossings_tail_of_runReaches {k h : ℕ} {w : List RawGen} (hr : runReaches k h w = true) :
+    numCrossings w.tail + 1 = numCrossings w := by
+  rcases w with _ | ⟨_ | j, w⟩ <;> simp_all [runReaches]
+
+/-- The measure that decreases in the recursion of `boundedInsertGen`, in the lexicographic order:
+the number of crossings of `g :: w`; then a crossing `g` is smaller than a dot; then the position of
+the crossing `g`, or the length of `w` for a dot. -/
+def insertMeasure : RawGen → List RawGen → ℕ × ℕ × ℕ
+  | .dot _, w => (numCrossings w, 1, w.length)
+  | .cross k, w => (numCrossings w + 1, 0, k)
+
+/-! ## The algorithm -/
+
 section Insert
 
 variable [Zero S] [One S] [Add S] [Mul S] [DecidableEq S]
 
-/-- Add the products of the terms `ts` with the word `w` to `acc`, where `f` inserts a
-generator. -/
-@[specialize] def addProducts (f : RawGen → List RawGen → InsertResult S) (ts : GenComb S)
-    (w : List RawGen) (acc : GenComb S) : GenComb S :=
-  ts.foldl (fun acc t =>
-    (t.2.foldr (fun g (r : InsertResult S) => r.bind (f g)) (.word w)).addTo t.1 acc) acc
+section Products
+
+variable {m m' : ℕ} (f : (p : ℕ) → (w : List RawGen) → numCrossings w ≤ m → BoundedResult S m)
+
+/-- Insert the dots at the positions `ps` after the words of `r`, where `f` inserts a dot. -/
+@[specialize] def insertDots (ps : List ℕ) (r : BoundedResult S m) : BoundedResult S m :=
+  ps.foldr (fun p r => r.bind (f p)) r
+
+/-- Add the products of the terms `ts` with the word `w` to `acc`, where `f` inserts a dot. -/
+@[specialize] def addProducts (hm : m ≤ m') (ts : DotComb S) (w : List RawGen)
+    (hw : numCrossings w ≤ m) (acc : BoundedComb S m') : BoundedComb S m' :=
+  ts.foldl (fun acc t => acc.addSMul t.1 ((insertDots f t.2 (.word w hw)).ofLE hm)) acc
 
 /-- The result `main`, plus the products of the correction terms `ts` with the word `w`. -/
-@[specialize] def addCorrections (f : RawGen → List RawGen → InsertResult S) (ts : GenComb S)
-    (w : List RawGen) (main : InsertResult S) : InsertResult S :=
+@[specialize] def addCorrections (hm : m ≤ m') (ts : DotComb S) (w : List RawGen)
+    (hw : numCrossings w ≤ m) (main : BoundedResult S m') : BoundedResult S m' :=
   match ts with
   | [] => main
-  | ts => .comb (addProducts f ts w (main.addTo 1 []))
+  | ts => .comb (addProducts f hm ts w hw main.terms)
+
+end Products
 
 variable [DecidableEq V] (R : InsertRules S V numRed) (src : Array (StrandData V numRed))
 
-/-- The straightening of the word `g :: w`, for a word `w` in normal form from the state `src`. The
-first argument bounds the depth of the recursion (see the module docstring). -/
-def insertGen : ℕ → RawGen → List RawGen → InsertResult S
-  | 0, g, w => .word (g :: w)
-  | _ + 1, g, [] => .word [g]
-  | n + 1, .dot p, .dot q :: w =>
-    if q ≤ p then .word (.dot p :: .dot q :: w) else (insertGen n (.dot p) w).cons (.dot q)
-  | n + 1, .dot p, .cross h :: w =>
+/-- The straightening of the word `g :: w`, for a word `w` in normal form from the state `src`,
+together with the bound for its crossings that the recursion needs (`insertMeasure`). -/
+def boundedInsertGen : (g : RawGen) → (w : List RawGen) → BoundedResult S (numCrossings (g :: w))
+  | g, [] => .word [g] le_rfl
+  | .dot p, .dot q :: w =>
+    if q ≤ p then .word (.dot p :: .dot q :: w) le_rfl
+    else (boundedInsertGen (.dot p) w).cons (.dot q) (by simp)
+  | .dot p, .cross h :: w =>
+    let insertDot (p : ℕ) (u : List RawGen) (hu : numCrossings u ≤ numCrossings w) :=
+      (boundedInsertGen (.dot p) u).ofLE (by simpa using hu)
+    let insertCross (u : List RawGen) (hu : numCrossings u ≤ numCrossings w) :=
+      (boundedInsertGen (.cross h) u).ofLE (m' := numCrossings (.dot p :: .cross h :: w))
+        (by simpa using hu)
     if p = h then
-      addCorrections (insertGen n)
-        (InsertRules.dotTerms R.dotLeft (strandAfter src w h) (strandAfter src w (h + 1))) w
-        ((insertGen n (.dot (h + 1)) w).bind (insertGen n (.cross h)))
+      addCorrections insertDot (by simp)
+        (InsertRules.dotTerms R.dotLeft (strandAfter src w h) (strandAfter src w (h + 1))) w le_rfl
+        ((insertDot (h + 1) w le_rfl).bind insertCross)
     else if p = h + 1 then
-      addCorrections (insertGen n)
-        (InsertRules.dotTerms R.dotRight (strandAfter src w h) (strandAfter src w (h + 1))) w
-        ((insertGen n (.dot h) w).bind (insertGen n (.cross h)))
-    else (insertGen n (.dot p) w).bind (insertGen n (.cross h))
-  | _ + 1, .cross k, .dot q :: w => .word (.cross k :: .dot q :: w)
-  | n + 1, .cross k, .cross h :: w =>
+      addCorrections insertDot (by simp)
+        (InsertRules.dotTerms R.dotRight (strandAfter src w h) (strandAfter src w (h + 1))) w le_rfl
+        ((insertDot h w le_rfl).bind insertCross)
+    else (insertDot p w le_rfl).bind insertCross
+  | .cross k, .dot q :: w => .word (.cross k :: .dot q :: w) le_rfl
+  | .cross k, .cross h :: w =>
     if k = h then
       match R.bigonTerms h (strandAfter src w h) (strandAfter src w (h + 1)) with
-      | some ts => .comb (addProducts (insertGen n) ts w [])
-      | none => .word (.cross k :: .cross h :: w)
-    else if k + 1 < h then (insertGen n (.cross k) w).cons (.cross h)
-    else if runReaches k h w then
+      | some [(c, [])] => if c = 1 then .word w (by grind) else
+          .comb ⟨[(c, w)], List.forall_mem_singleton.2 (by grind)⟩
+      | some ts => .comb (addProducts (m := numCrossings w)
+          (fun p u hu => (boundedInsertGen (.dot p) u).ofLE (by simpa using hu))
+          (by grind) ts w le_rfl ⟨[], List.forall_mem_nil _⟩)
+      | none => .word (.cross k :: .cross h :: w) le_rfl
+    else if k + 1 < h then (boundedInsertGen (.cross k) w).cons (.cross h) (by simp)
+    else if hr : runReaches k h w then
+      have hlt := lt_of_runReaches hr
+      have hw := numCrossings_tail_of_runReaches hr
       if h + 1 = k then
-        let v := w.tail
-        addCorrections (insertGen n)
-          (R.braidTerms h (strandAfter src v h) (strandAfter src v (h + 1))
-            (strandAfter src v (h + 2))) v
-          (((insertGen n (.cross h) v).cons (.cross k)).cons (.cross h))
-      else (insertGen n (.cross k) w).bind (insertGen n (.cross h))
-    else .word (.cross k :: .cross h :: w)
+        addCorrections (m := numCrossings w.tail)
+          (fun p u hu => (boundedInsertGen (.dot p) u).ofLE (by simpa using hu))
+          (by grind)
+          (R.braidTerms h (strandAfter src w.tail h) (strandAfter src w.tail (h + 1))
+            (strandAfter src w.tail (h + 2))) w.tail le_rfl
+          (((boundedInsertGen (.cross h) w.tail).cons (m' := numCrossings w.tail + 2) (.cross k)
+            (by simp)).cons (.cross h) (by grind))
+      else (boundedInsertGen (.cross k) w).bind fun u hu =>
+        (boundedInsertGen (.cross h) u).ofLE (by grind)
+    else .word (.cross k :: .cross h :: w) le_rfl
+termination_by g w => insertMeasure g w
+decreasing_by
+  all_goals
+    simp only [insertMeasure, Prod.lex_def, numCrossings_dot_cons, numCrossings_cross_cons,
+      List.length_cons, true_and] at *
+    omega
 
-/-- The bound for the depth of the recursion of `insertGen` that `insertWord` uses. -/
-def insertDepth : ℕ := 1000000
+/-- The straightening of the word `g :: w`, for a word `w` in normal form from the state `src`. -/
+def insertGen (g : RawGen) (w : List RawGen) : InsertResult S :=
+  (boundedInsertGen R src g w).1
 
 /-- The straightening of the words of `r`, each followed by the word `gens`. -/
 def insertWord (gens : List RawGen) (r : InsertResult S) : InsertResult S :=
-  gens.foldr (fun g r => r.bind (insertGen R src insertDepth g)) r
+  gens.foldr (fun g r => r.bind r.forall_true fun w _ => insertGen R src g w) r
 
 end Insert
 

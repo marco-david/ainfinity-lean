@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Flip
 public import KLRW.Minuscule.FarWord
 public import KLRW.Minuscule.Vanishing
 
@@ -39,6 +40,8 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
 * `KLRW.farMorph_mul_farMorph`: the composite of two far morphisms is a far morphism;
   `KLRW.farMorph_mul_farMorph_symm`: the far morphisms in the two directions are inverse to each
   other.
+* `KLRW.KLRWObject.IsMinuscule.unop_flip_farMorph`: the reflection of the algebra exchanges the far
+  morphisms in the two directions.
 
 ## Proof
 
@@ -141,6 +144,8 @@ end KLRWObject
 
 /-! ## The morphisms between the objects of a far class -/
 
+section FarMorph
+
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {X Y : KLRWObject P}
 
 open Classical in
@@ -196,11 +201,13 @@ lemma wordMorph_mul_farMorph {W : KLRWObject P} (h : W.IsFarReachable Y)
   exact (farMorph_eq_wordMorph θ ((KLRWObject.isFarWord_append _ _ _).2 ⟨hu, hw⟩)
     (by rw [List.map_append, strandGenSeqEnd_append])).symm
 
+end FarMorph
+
 /-! ## Composites of far morphisms -/
 
 section Composites
 
-variable {U Y' Y₂ : KLRWObject P} (θ : KLRWParams S Γ)
+variable {S : Type*} [CommRing S] {U Y' Y₂ : KLRWObject P} (θ : KLRWParams S Γ)
 
 /-- **Far morphisms compose**: the far morphism from `Y₂` to `Y'`, followed by the far morphism
 from `Y'` to `U`, is the far morphism from `Y₂` to `U`. -/
@@ -217,7 +224,9 @@ theorem farMorph_mul_farMorph_symm (h : Y'.IsFarReachable Y₂) :
 
 end Composites
 
-variable {U Y' Y₂ : KLRWObject P}
+section CompositesOfOne
+
+variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {U Y' Y₂ : KLRWObject P}
 
 /-- Far morphisms compose if `Y'` and `Y₂` are in one far class. If `U` is not in this class, both
 sides are `0`. -/
@@ -236,5 +245,37 @@ lemma farMorph_mul_farMorph_of_left (hU : U.IsFarReachable Y') (Y₂ : KLRWObjec
   · exact farMorph_mul_farMorph θ hU h
   · rw [farMorph_of_not_isFarReachable θ h, mul_zero, farMorph_of_not_isFarReachable θ
       fun h' => h (hU.symm.trans h')]
+
+end CompositesOfOne
+
+/-! ## The reflection of a far morphism -/
+
+namespace KLRWObject.IsMinuscule
+
+variable {S : Type*} [CommRing S] {X : KLRWObject P} (θ : KLRWParams S Γ)
+
+/-- The reflection of the canonical morphism from `Y` to `X` is the canonical morphism from `X`
+to `Y`. -/
+lemma unop_flip_farMorph {Y : KLRWObject P} (h : X.IsFarReachable Y) :
+    (KLRWAlg.flip θ (farMorph θ X Y)).unop = farMorph θ Y X := by
+  obtain ⟨w, hw, rfl⟩ := h
+  rw [farMorph_eq_wordMorph θ hw rfl, KLRWAlg.flip_wordMorph, MulOpposite.unop_op,
+    ← List.map_reverse, farMorph_eq_wordMorph θ hw.reverse hw.strandGenSeqEnd_reverse]
+
+/-- The reflection takes the span of the canonical morphisms to `X` to the span of the canonical
+morphisms from `X`. -/
+lemma unop_flip_mem_span_farMorph {u : KLRWAlg θ P}
+    (hu : u ∈ Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1)) :
+    (KLRWAlg.flip θ u).unop ∈
+      Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ Y.1 X) := by
+  induction hu using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨Y, rfl⟩ := hx
+    exact Submodule.subset_span ⟨Y, (unop_flip_farMorph θ Y.2).symm⟩
+  | zero => simp
+  | add x y _ _ hx hy => simpa using add_mem hx hy
+  | smul c x _ hx => simpa using Submodule.smul_mem _ c hx
+
+end KLRWObject.IsMinuscule
 
 end KLRW

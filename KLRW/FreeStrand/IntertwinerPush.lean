@@ -35,6 +35,8 @@ correction term**, and so does every dot.
 * `KLRW.wordMorph_dot_mul_interPushMorph`: a dot moves to the bottom.
 * `KLRW.exists_wordMorph_mul_interPushMorph_eq`: a word of dots, of crossings of two strands that
   the moving strand has passed, and of crossings away from the path moves to the bottom.
+* `KLRW.exists_crossingsIn_wordMorph_mul_interPushMorph_eq`: the same for a given set of crossings
+  at the top, with a set of crossings that contains those at the bottom.
 -/
 
 @[expose] public section
@@ -139,6 +141,13 @@ lemma interPushMorph_mem_klrwHom (a q : ℕ) :
     interPushMorph θ W a q ∈ klrwHom θ (W.pullLeft a q) W := by
   have h := interWordMorph_mem_klrwHom θ (W.pullLeft a q) (cycleWord a q).reverse
   rwa [W.strandGenSeqEnd_pullLeft] at h
+
+/-- The identity above the moving strand is the identity below it. -/
+lemma idemMorph_mul_interPushMorph (a q : ℕ) :
+    idemMorph θ W * interPushMorph θ W a q =
+      interPushMorph θ W a q * idemMorph θ (W.pullLeft a q) :=
+  (idemMorph_mul_of_mem _ (interPushMorph_mem_klrwHom θ W a q)).trans
+    (mul_idemMorph_of_mem _ (interPushMorph_mem_klrwHom θ W a q)).symm
 
 /-- Moving right from `a` to `b` and then to `q` is moving right from `a` to `q`. -/
 lemma interPushMorph_mul_interPushMorph {a b q : ℕ} (hab : a ≤ b) (hbq : b ≤ q) :
@@ -273,26 +282,91 @@ theorem wordMorph_cross_mul_interPushMorph_of_mem {k' : Fin (P.numStrands - 1)}
 
 /-! ## Words above the moving strand -/
 
-variable {W}
+/-- **One move above the moving strand, for two sets of crossings.** Let every crossing of `K` be a
+crossing of two strands that the moving strand has passed, with the next crossing in `K'`, or a
+crossing of `K'` away from the path from `a` to `q`. A dot or a crossing of `K` moves to the bottom
+and becomes a dot or a crossing of `K'`. -/
+lemma exists_crossingsIn_singleton_mul_interPushMorph_eq {q : Fin P.numStrands}
+    (hq : a ≤ q.val → (W.strandSeq q).color = .black)
+    {K K' : Set (Fin (P.numStrands - 1))}
+    (hK : ∀ k ∈ K, (a ≤ k.val ∧ k.val + 1 < q.val ∧
+        ∀ k' : Fin (P.numStrands - 1), k'.val = k.val + 1 → k' ∈ K') ∨
+      ((k.val + 1 < a ∨ q.val < k.val) ∧ k ∈ K'))
+    (op : StrandGenOp P) (hop : CrossingsIn K [op]) :
+    ∃ op' : StrandGenOp P, CrossingsIn K' [op'] ∧
+      (∀ p', op' = .dot p' → ∃ p, op = .dot p ∧ p' = cyclePerm a q.val p) ∧
+      op'.apply (W.pullLeft a q.val) = (op.apply W).pullLeft a q.val ∧
+      wordMorph θ W [op] * interPushMorph θ W a q.val =
+        interPushMorph θ (op.apply W) a q.val * wordMorph θ (W.pullLeft a q.val) [op'] := by
+  cases op with
+  | dot p =>
+    exact ⟨.dot (cyclePerm a q.val p), by simp, by simp, rfl,
+      wordMorph_dot_mul_interPushMorph θ W a q.val p⟩
+  | idem =>
+    refine ⟨.idem, by simp, by simp, rfl, ?_⟩
+    rw [wordMorph_cons_idem, wordMorph_cons_idem]
+    exact idemMorph_mul_interPushMorph θ W a q.val
+  | cross k =>
+    rcases hK k ((crossingsIn_cons_cross k []).mp hop).1 with ⟨hak, hkq, hk'⟩ | ⟨hk, hk'⟩
+    · exact ⟨.cross ⟨k.val + 1, by omega⟩,
+        (crossingsIn_cons_cross _ []).mpr ⟨hk' _ rfl, crossingsIn_nil⟩, by simp,
+        (W.pullLeft_afterCross_of_mem rfl hak hkq).symm,
+        wordMorph_cross_mul_interPushMorph_of_mem θ W (hq (by omega)) rfl hak hkq⟩
+    · exact ⟨.cross k, (crossingsIn_cons_cross k []).mpr ⟨hk', crossingsIn_nil⟩, by simp,
+        (W.pullLeft_afterCross_of_far hk).symm,
+        wordMorph_cross_mul_interPushMorph_of_far θ W hk⟩
 
-/-- A word none of whose crossings involves the position `q` keeps the strand at `q`. -/
-lemma KLRWObject.strandSeq_strandGenSeqEnd_of_forall {q : Fin P.numStrands}
-    {ops : List (StrandGenOp P)} (h : ∀ k, .cross k ∈ ops → k.val + 1 < q.val ∨ q.val < k.val) :
-    (strandGenSeqEnd W ops).strandSeq q = W.strandSeq q := by
+/-- **A word above the moving strand, for two sets of crossings.** Let `K` and `K'` be as in
+`KLRW.exists_crossingsIn_singleton_mul_interPushMorph_eq`. A word `ops` with crossings in `K` after
+the moving strand equals a word `ops'` before it with crossings in `K'`, whose dots are at the
+positions `cyclePerm a q p` for dots `p` of `ops`. -/
+theorem exists_crossingsIn_wordMorph_mul_interPushMorph_eq {q : Fin P.numStrands}
+    (hq : (W.strandSeq q).color = .black)
+    {K K' : Set (Fin (P.numStrands - 1))}
+    (hK : ∀ k ∈ K, (a ≤ k.val ∧ k.val + 1 < q.val ∧
+        ∀ k' : Fin (P.numStrands - 1), k'.val = k.val + 1 → k' ∈ K') ∨
+      ((k.val + 1 < a ∨ q.val < k.val) ∧ k ∈ K'))
+    (ops : List (StrandGenOp P)) (hops : CrossingsIn K ops) :
+    ∃ ops' : List (StrandGenOp P), CrossingsIn K' ops' ∧
+      (∀ p', .dot p' ∈ ops' → ∃ p, .dot p ∈ ops ∧ p' = cyclePerm a q.val p) ∧
+      strandGenSeqEnd (W.pullLeft a q.val) ops' = (strandGenSeqEnd W ops).pullLeft a q.val ∧
+      wordMorph θ W ops * interPushMorph θ W a q.val =
+        interPushMorph θ (strandGenSeqEnd W ops) a q.val *
+          wordMorph θ (W.pullLeft a q.val) ops' := by
   induction ops with
-  | nil => rfl
+  | nil =>
+    exact ⟨[], crossingsIn_nil, by simp, rfl, idemMorph_mul_interPushMorph θ W a q.val⟩
   | cons op ops ih =>
-    have ih' := ih fun k hk => h k (List.mem_cons_of_mem _ hk)
-    cases op with
-    | dot p => exact ih'
-    | idem => exact ih'
-    | cross k =>
-      have hk := h k List.mem_cons_self
-      rw [strandGenSeqEnd_cons, StrandGenOp.apply_cross, afterCross_strandSeq_apply,
-        adjSwap_apply_of_ne k, ite_self, ih'] <;>
-        simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight] <;> omega
+    rw [← List.singleton_append, crossingsIn_append] at hops
+    obtain ⟨ops', hC, hD, hE, hM⟩ := ih hops.2
+    have hq' (haq : a ≤ q.val) : ((strandGenSeqEnd W ops).strandSeq q).color = .black := by
+      rw [KLRWObject.strandSeq_strandGenSeqEnd_of_forall fun k hk => ?_, hq]
+      rcases hK k (hops.2 k hk) with h | h <;> omega
+    obtain ⟨op', hC', hD', hE', hM'⟩ :=
+      exists_crossingsIn_singleton_mul_interPushMorph_eq θ _ hq' hK op hops.1
+    refine ⟨op' :: ops', (crossingsIn_append [op'] ops').mpr ⟨hC', hC⟩, fun p' hp' => ?_, ?_, ?_⟩
+    · rcases List.mem_cons.mp hp' with h | h
+      · obtain ⟨p, rfl, hp⟩ := hD' p' h.symm
+        exact ⟨p, List.mem_cons_self, hp⟩
+      · obtain ⟨p, hp, hp'⟩ := hD p' h
+        exact ⟨p, List.mem_cons_of_mem _ hp, hp'⟩
+    · rw [strandGenSeqEnd_cons, hE, hE', strandGenSeqEnd_cons]
+    · rw [wordMorph_cons, mul_assoc, hM, ← mul_assoc, hM', mul_assoc, ← hE, ← wordMorph_cons,
+        strandGenSeqEnd_cons]
 
-variable (W)
+omit [DecidableEq V] in
+/-- The crossings of two strands that the moving strand has passed, and those away from the path,
+satisfy the condition of `KLRW.exists_crossingsIn_wordMorph_mul_interPushMorph_eq`. -/
+private lemma mem_or_mem_of_mem_or_far {q : Fin P.numStrands} :
+    ∀ k ∈ {k : Fin (P.numStrands - 1) |
+        (a ≤ k.val ∧ k.val + 1 < q.val) ∨ k.val + 1 < a ∨ q.val < k.val},
+      (a ≤ k.val ∧ k.val + 1 < q.val ∧ ∀ k' : Fin (P.numStrands - 1), k'.val = k.val + 1 →
+        k' ∈ {k | (a + 1 ≤ k.val ∧ k.val + 1 ≤ q.val) ∨ k.val + 1 < a ∨ q.val < k.val}) ∨
+      ((k.val + 1 < a ∨ q.val < k.val) ∧
+        k ∈ {k | (a + 1 ≤ k.val ∧ k.val + 1 ≤ q.val) ∨ k.val + 1 < a ∨ q.val < k.val}) := by
+  rintro k (⟨hak, hkq⟩ | hk)
+  · exact .inl ⟨hak, hkq, fun k' hk' => .inl (by omega)⟩
+  · exact .inr ⟨hk, .inr hk⟩
 
 /-- **One move above the moving strand.** A dot, a crossing of two strands that the moving strand
 has passed, or a crossing away from the path from `a` to `q` moves to the bottom. -/
@@ -305,26 +379,8 @@ lemma exists_wordMorph_singleton_mul_interPushMorph_eq {q : Fin P.numStrands}
       (∀ p', op' = .dot p' → ∃ p, op = .dot p ∧ p' = cyclePerm a q.val p) ∧
       op'.apply (W.pullLeft a q.val) = (op.apply W).pullLeft a q.val ∧
       wordMorph θ W [op] * interPushMorph θ W a q.val =
-        interPushMorph θ (op.apply W) a q.val * wordMorph θ (W.pullLeft a q.val) [op'] := by
-  cases op with
-  | dot p =>
-    exact ⟨.dot (cyclePerm a q.val p), by simp, by simp, rfl,
-      wordMorph_dot_mul_interPushMorph θ W a q.val p⟩
-  | idem =>
-    refine ⟨.idem, by simp, by simp, rfl, ?_⟩
-    rw [wordMorph_cons_idem, wordMorph_cons_idem, wordMorph_nil, wordMorph_nil,
-      idemMorph_mul_of_mem _ (interPushMorph_mem_klrwHom θ W a q.val)]
-    exact (mul_idemMorph_of_mem _ (interPushMorph_mem_klrwHom θ W a q.val)).symm
-  | cross k =>
-    rcases ((crossingsIn_cons_cross k []).mp hop).1 with ⟨hak, hkq⟩ | hk
-    · refine ⟨.cross ⟨k.val + 1, by omega⟩, ?_, by simp,
-        (W.pullLeft_afterCross_of_mem rfl hak hkq).symm,
-        wordMorph_cross_mul_interPushMorph_of_mem θ W (hq (by omega)) rfl hak hkq⟩
-      simp only [crossingsIn_cons_cross, crossingsIn_nil, and_true, Set.mem_ofPred_eq]
-      omega
-    · exact ⟨.cross k, (crossingsIn_cons_cross k []).mpr ⟨.inr hk, crossingsIn_nil⟩, by simp,
-        (W.pullLeft_afterCross_of_far hk).symm,
-        wordMorph_cross_mul_interPushMorph_of_far θ W hk⟩
+        interPushMorph θ (op.apply W) a q.val * wordMorph θ (W.pullLeft a q.val) [op'] :=
+  exists_crossingsIn_singleton_mul_interPushMorph_eq θ W hq mem_or_mem_of_mem_or_far op hop
 
 /-- **A word above the moving strand moves to the bottom.** Let every crossing of the word `ops`
 be a crossing of two strands that the moving strand has passed, or away from the path from `a` to
@@ -343,29 +399,8 @@ theorem exists_wordMorph_mul_interPushMorph_eq {q : Fin P.numStrands}
       strandGenSeqEnd (W.pullLeft a q.val) ops' = (strandGenSeqEnd W ops).pullLeft a q.val ∧
       wordMorph θ W ops * interPushMorph θ W a q.val =
         interPushMorph θ (strandGenSeqEnd W ops) a q.val *
-          wordMorph θ (W.pullLeft a q.val) ops' := by
-  induction ops with
-  | nil =>
-    refine ⟨[], crossingsIn_nil, by simp, rfl, ?_⟩
-    exact (idemMorph_mul_of_mem _ (interPushMorph_mem_klrwHom θ W a q.val)).trans
-      (mul_idemMorph_of_mem _ (interPushMorph_mem_klrwHom θ W a q.val)).symm
-  | cons op ops ih =>
-    rw [← List.singleton_append, crossingsIn_append] at hops
-    obtain ⟨ops', hK, hD, hE, hM⟩ := ih hops.2
-    have hq' (haq : a ≤ q.val) : ((strandGenSeqEnd W ops).strandSeq q).color = .black := by
-      rw [KLRWObject.strandSeq_strandGenSeqEnd_of_forall fun k hk => ?_, hq]
-      rcases hops.2 k hk with h | h | h <;> omega
-    obtain ⟨op', hK', hD', hE', hM'⟩ :=
-      exists_wordMorph_singleton_mul_interPushMorph_eq θ _ hq' op hops.1
-    refine ⟨op' :: ops', (crossingsIn_append [op'] ops').mpr ⟨hK', hK⟩, fun p' hp' => ?_, ?_, ?_⟩
-    · rcases List.mem_cons.mp hp' with h | h
-      · obtain ⟨p, rfl, hp⟩ := hD' p' h.symm
-        exact ⟨p, List.mem_cons_self, hp⟩
-      · obtain ⟨p, hp, hp'⟩ := hD p' h
-        exact ⟨p, List.mem_cons_of_mem _ hp, hp'⟩
-    · rw [strandGenSeqEnd_cons, hE, hE', strandGenSeqEnd_cons]
-    · rw [wordMorph_cons, mul_assoc, hM, ← mul_assoc, hM', mul_assoc, ← hE, ← wordMorph_cons,
-        strandGenSeqEnd_cons]
+          wordMorph θ (W.pullLeft a q.val) ops' :=
+  exists_crossingsIn_wordMorph_mul_interPushMorph_eq θ W hq mem_or_mem_of_mem_or_far ops hops
 
 end InterPush
 

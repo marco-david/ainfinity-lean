@@ -30,8 +30,6 @@ can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles`).
 ## Main results
 
 * `KLRW.mul_mem_blockHom`: the diagrams inside the blocks are closed under composition.
-* `KLRW.wordMorph_mem_of_forall_unop_flip_mem`: a submodule that contains the reflected normal
-  diagrams with crossings in a set `K` contains the words with crossings in `K`.
 * `KLRW.blockHom_eq_span_conormalMorph`: the diagrams inside the blocks are spanned by those in
   normal form.
 * `KLRW.shuffleMorph_mul_conormalMorph`: an element of `KLRW.blockBasis` is a diagram inside the
@@ -125,31 +123,6 @@ theorem mul_mem_blockHom {Y Z W : KLRWObject P} {x y : KLRWAlg θ P}
 
 /-! ## Diagrams in normal form -/
 
-/-- The reflected crossings of a word from `Z` to `Y`, after dots at `Y`, go from `Y` to `Z`. -/
-lemma strandGenSeqEnd_reverse_map_cross_append {Y Z : KLRWObject P}
-    {v : List (Fin (P.numStrands - 1))} (h : strandGenSeqEnd Z (v.map .cross) = Y)
-    (ds : List (Fin P.numStrands)) :
-    strandGenSeqEnd Y ((v.map .cross).reverse ++ ds.map .dot) = Z := by
-  rw [strandGenSeqEnd_append, strandGenSeqEnd_map_dot, ← h, strandGenSeqEnd_reverse]
-
-variable (θ) in
-/-- The reflection of a diagram from `Z` to `Y` with crossing word `v` is a morphism from `Y` to
-`Z`. -/
-lemma conormalMorph_mem_klrwHom {Y Z : KLRWObject P} {v : List (Fin (P.numStrands - 1))}
-    (h : strandGenSeqEnd Z (v.map .cross) = Y) (ds : List (Fin P.numStrands)) :
-    conormalMorph θ Y ds v ∈ klrwHom θ Y Z := by
-  have hmem := wordMorph_mem_klrwHom θ Y ((v.map .cross).reverse ++ ds.map .dot)
-  rwa [strandGenSeqEnd_reverse_map_cross_append h ds] at hmem
-
-/-- The reflected crossings of `b ++ s` are those of `b` followed by those of `s`. -/
-lemma conormalMorph_append {Y Z : KLRWObject P} {b : List (Fin (P.numStrands - 1))}
-    (h : strandGenSeqEnd Z (b.map .cross) = Y) (s : List (Fin (P.numStrands - 1)))
-    (ds : List (Fin P.numStrands)) :
-    conormalMorph θ Y ds (b ++ s) = conormalMorph θ Z [] s * conormalMorph θ Y ds b := by
-  rw [conormalMorph, conormalMorph, conormalMorph,
-    wordMorph_mul_wordMorph θ Y Z (strandGenSeqEnd_reverse_map_cross_append h ds)]
-  simp
-
 /-- A diagram in normal form whose word preserves the blocks is inside the blocks. -/
 lemma conormalMorph_mem_blockHom (hblk : Monotone blk) {Y Z : KLRWObject P}
     {ds : List (Fin P.numStrands)} {b : List (Fin (P.numStrands - 1))}
@@ -157,18 +130,6 @@ lemma conormalMorph_mem_blockHom (hblk : Monotone blk) {Y Z : KLRWObject P}
     conormalMorph θ Y ds b ∈ blockHom θ blk Y Z := by
   refine wordMorph_mem_blockHom ?_ (strandGenSeqEnd_reverse_map_cross_append hb.1.2.2.1 ds)
   simpa using hb.1.1.blk_adjLeft_eq_blk_adjRight hblk hb.2
-
-/-- `e_Y` times a word from `Z` with crossings in `K` is a combination of the normal diagrams from
-`Z` to `Y` with crossings in `K`. -/
-lemma idemMorph_mul_wordMorph_mem_span_of_crossingsIn {K : Set (Fin (P.numStrands - 1))}
-    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) :
-    idemMorph θ Y * wordMorph θ Z ops ∈ Submodule.span S
-      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
-        normalMorph θ Z i.1 i.2) '' {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, k ∈ K}) := by
-  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
-    (Submodule.mem_map_of_mem (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z h))
-  rintro _ ⟨a, v, hv, hvK, rfl⟩
-  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hvK⟩
 
 omit [PartialOrder α] in
 /-- `e_Y` times a word from `Z` inside the blocks is a combination of the normal diagrams from `Z`
@@ -181,29 +142,6 @@ lemma idemMorph_mul_wordMorph_mem_span {Y Z : KLRWObject P} {ops : List (StrandG
         {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, blk (adjLeft k) = blk (adjRight k)}) :=
   idemMorph_mul_wordMorph_mem_span_of_crossingsIn h
 
-/-- **Spanning by reflected normal diagrams, relative to a set of crossings.** If a submodule `T`
-contains the reflections of the normal diagrams from `Z` to `Y` with crossings in `K`, then it
-contains the words from `Y` to `Z` with crossings in `K`: the reflection of such a word, cut by the
-idempotent `e_Y`, is a combination of these normal diagrams. -/
-lemma wordMorph_mem_of_forall_unop_flip_mem {K : Set (Fin (P.numStrands - 1))}
-    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops)
-    (hZ : strandGenSeqEnd Y ops = Z) {T : Submodule S (KLRWAlg θ P)}
-    (hT : ∀ i ∈ normalIndexSet Z Y, (∀ k ∈ i.2, k ∈ K) →
-      (KLRWAlg.flip θ (normalMorph θ Z i.1 i.2)).unop ∈ T) : wordMorph θ Y ops ∈ T := by
-  let F : KLRWAlg θ P →ₗ[S] KLRWAlg θ P :=
-    (MulOpposite.opLinearEquiv S).symm.toLinearMap ∘ₗ (KLRWAlg.flip θ).toLinearMap
-  have hY : strandGenSeqEnd Z ops.reverse = Y := by rw [← hZ, strandGenSeqEnd_reverse]
-  have hmem : wordMorph θ Z ops.reverse ∈ klrwHom θ Z Y := hY ▸ wordMorph_mem_klrwHom θ Z _
-  have hF : F (idemMorph θ Y * wordMorph θ Z ops.reverse) = wordMorph θ Y ops := by
-    rw [idemMorph_mul_of_mem _ hmem]
-    change (KLRWAlg.flip θ _).unop = _
-    rw [KLRWAlg.flip_wordMorph, MulOpposite.unop_op, hY, List.reverse_reverse]
-  rw [← hF]
-  refine (Submodule.map_span_le F _ _).mpr ?_ (Submodule.mem_map_of_mem
-    (idemMorph_mul_wordMorph_mem_span_of_crossingsIn (Y := Y) ((crossingsIn_reverse ops).2 h)))
-  rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩
-  exact hT i hi hK
-
 omit [PartialOrder α] in
 /-- The reflection of a normal diagram from `Z` to `Y` whose word only crosses strands inside a
 block is a diagram in normal form inside the blocks from `Y` to `Z`. -/
@@ -213,11 +151,8 @@ lemma unop_flip_normalMorph_mem_span {Y Z : KLRWObject P}
     (KLRWAlg.flip θ (normalMorph θ Z i.1 i.2)).unop ∈ Submodule.span S
       {x | ∃ (ds : List (Fin P.numStrands)) (b : List (Fin (P.numStrands - 1))),
         ((fun p => ds.count p), b) ∈ blockIndexSet blk Z Y ∧ x = conormalMorph θ Y ds b} := by
-  obtain ⟨ds, hds⟩ := exists_count_eq i.1
-  refine Submodule.subset_span ⟨ds, i.2, ?_, ?_⟩
-  · rw [hds]
-    exact ⟨hi, blk_wordPerm_apply hK⟩
-  · rw [conormalMorph_eq_unop_flip ds hi.2.2.1, hds]
+  obtain ⟨ds, hds, h⟩ := exists_unop_flip_normalMorph_eq_conormalMorph (θ := θ) i.1 hi.2.2.1
+  exact Submodule.subset_span ⟨ds, i.2, by rw [hds]; exact ⟨hi, blk_wordPerm_apply hK⟩, h⟩
 
 omit [PartialOrder α] in
 /-- **A word inside the blocks is a combination of diagrams in normal form inside the blocks.**
@@ -281,12 +216,18 @@ lemma shuffleMorph_mem_klrwHom (X : KLRWObject P) (σ : Equiv.Perm (Fin P.numStr
     shuffleMorph θ X σ ∈ klrwHom θ (shuffleSource X σ) X :=
   conormalMorph_mem_klrwHom θ rfl []
 
+/-- The strands of the source of the diagram of a permutation that never crosses two red strands. -/
+lemma strandSeq_shuffleSource_of_isCrossable {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
+    (hX : X.IsCrossable (normalWord σ)) :
+    (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ := by
+  rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hX, wordPerm_normalWord]
+
 omit [PartialOrder α] in
 /-- The strands of the source of a shuffle. -/
 lemma strandSeq_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet blk X) :
-    (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ := by
-  rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
+    (shuffleSource X σ).strandSeq = X.strandSeq ∘ ⇑σ⁻¹ :=
+  strandSeq_shuffleSource_of_isCrossable hσ.2
 
 variable {Z : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)} in
 omit [PartialOrder α] in
@@ -302,8 +243,8 @@ lemma strandSeq_shuffleSource_of_apply_eq {X : KLRWObject P}
     {σ : Equiv.Perm (Fin P.numStrands)} (hX : X.IsCrossable (normalWord σ))
     {p : Fin P.numStrands} (hσ : σ p = p) :
     (shuffleSource X σ).strandSeq p = X.strandSeq p := by
-  rw [shuffleSource, strandSeq_strandGenSeqEnd_map_cross hX, wordPerm_normalWord,
-    Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.2 hσ.symm]
+  rw [strandSeq_shuffleSource_of_isCrossable hX, Function.comp_apply,
+    Equiv.Perm.inv_eq_iff_eq.2 hσ.symm]
 
 /-- The diagram of the identity shuffle is the idempotent. -/
 lemma shuffleMorph_one (X : KLRWObject P) : shuffleMorph θ X 1 = idemMorph θ X := by
@@ -353,13 +294,10 @@ lemma linearMap_apply_eq_of_mem_blockHom (hblk : Monotone blk) {Y Z : KLRWObject
       F ⟨_, conormalMorph_mem_klrwHom θ hb.1.2.2.1 ds⟩ =
         G ⟨_, conormalMorph_mem_klrwHom θ hb.1.2.2.1 ds⟩)
     (u : klrwHom θ Y Z) (hu : (u : KLRWAlg θ P) ∈ blockHom θ blk Y Z) : F u = G u := by
-  have hle : blockHom θ blk Y Z ≤ (LinearMap.eqLocus F G).map (klrwHom θ Y Z).subtype := by
-    rw [blockHom_eq_span_conormalMorph θ hblk, Submodule.span_le]
-    rintro _ ⟨ds, b, hb, rfl⟩
-    exact ⟨_, LinearMap.mem_eqLocus.mpr (h ds b hb), rfl⟩
-  obtain ⟨u', hu', hu'u⟩ := hle hu
-  obtain rfl : u' = u := Subtype.ext hu'u
-  exact hu'
+  rw [blockHom_eq_span_conormalMorph θ hblk] at hu
+  refine linearMap_apply_eq_of_mem_span ?_ u hu
+  rintro _ ⟨ds, b, hb, rfl⟩
+  exact ⟨_, h ds b hb⟩
 
 variable (θ) in
 /-- **A map that commutes with the diagrams inside the blocks is given by its values on the

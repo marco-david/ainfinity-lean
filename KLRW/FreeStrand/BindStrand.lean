@@ -7,7 +7,8 @@ module
 
 public import KLRW.Basis.RelativeBlock
 public import KLRW.FreeStrand.CyclotomicIdeal
-public import KLRW.Standard.CycleSlide
+public import KLRW.FreeStrand.CycleShuffle
+public import KLRW.FreeStrand.SingleMoves
 
 /-! # The diagram that binds one strand
 
@@ -56,39 +57,7 @@ variable {α β γ : Type*} [PartialOrder α] [PartialOrder β] [PartialOrder γ
 variable {blk : Fin P.numStrands → α} {blkF : Fin P.numStrands → β} {blkB : Fin P.numStrands → γ}
 variable {Y Z : KLRWObject P} {ρ q : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)}
 
-/-! ## The cycle of a strand that moves left -/
-
-/-- The cycle word that moves the strand at `q` to the left is a normal word on `m > q` strands. -/
-lemma isNormalWord_cycleWord {n a q m : ℕ} (haq : a ≤ q) (hq : q < m) (hm : m ≤ n) :
-    IsNormalWord m (cycleWord a q : List (Fin (n - 1))) := by
-  induction m, hq using Nat.le_induction with
-  | base => simpa using (IsNormalWord.nil (by omega)).succ a haq hm
-  | succ m _ ih => simpa using (ih (by omega)).succ m le_rfl hm
-
-/-- The normal word of the cycle `cyclePerm a q` is its cycle word. -/
-lemma normalWord_cyclePerm {n a : ℕ} {q : Fin n} (haq : a ≤ q.val) :
-    normalWord (cyclePerm a q.val : Equiv.Perm (Fin n)) = cycleWord a q.val := by
-  rw [← normalWord_wordPerm (isNormalWord_cycleWord haq q.isLt le_rfl), wordPerm_cycleWord]
-
-/-- The source of the shuffle `cyclePerm a t` is `Y` with the strand at `t` moved left to `a`. -/
-lemma shuffleSource_cyclePerm (Y : KLRWObject P) {a : ℕ} {t : Fin P.numStrands}
-    (hat : a ≤ t.val) : shuffleSource Y (cyclePerm a t.val) = Y.pullLeft a t.val := by
-  rw [shuffleSource, normalWord_cyclePerm hat, KLRWObject.pullLeft]
-
-variable (θ) in
-/-- The reflection of the shuffle `cyclePerm a t` is the strand that moves left from `t` to `a`. -/
-lemma unop_flip_shuffleMorph_cyclePerm (Y : KLRWObject P) {a : ℕ} {t : Fin P.numStrands}
-    (hat : a ≤ t.val) : (KLRWAlg.flip θ (shuffleMorph θ Y (cyclePerm a t.val))).unop =
-      pullLeftMorph θ Y a t.val := by
-  rw [← unop_flip_pushRightMorph, shuffleMorph, shuffleSource_cyclePerm Y hat,
-    normalWord_cyclePerm hat, pushRightMorph]
-
-variable (θ) in
-/-- A strand that moves left inside its block gives a diagram inside the blocks. -/
-lemma pullLeftMorph_mem_blockHom (hblk : Monotone blk) (Y : KLRWObject P) {a t : Fin P.numStrands}
-    (h : blk a = blk t) : pullLeftMorph θ Y a t ∈ blockHom θ blk Y (Y.pullLeft a t) :=
-  wordMorph_mem_blockHom ((crossingsIn_map_cross _).2 fun _ =>
-    blk_adjLeft_eq_of_mem_cycleWord hblk rfl rfl h) rfl
+/-! ## The shuffles that split off a position -/
 
 omit [PartialOrder γ] in
 /-- **The shuffles that split off the first position of a block are cycles.** Let `ρ` be the first
@@ -115,18 +84,6 @@ theorem eq_cyclePerm_of_mem_shuffleSet (hblk : Monotone blk) (hρ : ∀ p, blk p
 
 /-! ## Diagrams to a violated state -/
 
-/-- If there is a nonzero diagram inside the blocks from `Y` to `Z`, then `Y` and `Z` have the same
-strands in each block, in some order. -/
-lemma exists_perm_strandSeq_eq_of_mem_blockHom (hblk : Monotone blk) {x : KLRWAlg θ P}
-    (hx : x ∈ blockHom θ blk Y Z) (h0 : x ≠ 0) :
-    ∃ π : Equiv.Perm (Fin P.numStrands), (∀ p, blk (π p) = blk p) ∧
-      ∀ p, Y.strandSeq p = Z.strandSeq (π p) := by
-  by_contra he
-  rw [blockHom_eq_span_conormalMorph θ hblk] at hx
-  refine h0 ((Submodule.mem_bot S).1 (Submodule.span_le.2 ?_ hx))
-  rintro _ ⟨ds, b, hb, -⟩
-  exact absurd (exists_perm_strandSeq_eq_of_mem_blockIndexSet hb) he
-
 /-- **The source of a shuffle into a violated state.** If a shuffle `σ` puts a red strand of `Z` and
 a strand to its left into the same block, then its source is violated. -/
 lemma isBlockViolated_shuffleSource (hblk : Monotone blk) (hσ : σ ∈ shuffleSet blk Z)
@@ -149,8 +106,7 @@ lemma mem_cyclotomicIdeal_of_forall_shuffle (hblk : Monotone blk) (hblkF : Monot
         ∀ p, Y.strandSeq p = (shuffleSource Z σ).strandSeq (π p)) →
       (shuffleSource Z σ).IsBlockViolated blkF)
     {x : KLRWAlg θ P} (hx : x ∈ blockHom θ blk Y Z) : x ∈ cyclotomicIdeal θ blkF Y := by
-  refine (Submodule.span_le (p := (cyclotomicIdeal θ blkF Y).restrictScalars S)).2 ?_
-    (blockHom_le_span_shuffleMorph_mul θ hblk hblkF hfine Z Y hx)
+  refine mem_of_mem_span_of_subset (blockHom_le_span_shuffleMorph_mul θ hblk hblkF hfine Z Y hx) ?_
   rintro _ ⟨σ, hσ, hσb, v, hv, rfl⟩
   refine Ideal.mul_mem_left _ _ ?_
   by_cases h0 : v = 0
@@ -214,7 +170,7 @@ theorem mul_pullLeftMorph_mem_cyclotomicIdeal (hblk : Monotone blk) (hblkF : Mon
   have hmem := mul_mem_blockHom (pullLeftMorph_mem_blockHom θ hblk Y hbρ)
     (blockHom_mono θ (fun p p' h => ((hB p p').1 h).1) _ _ hu)
   obtain ⟨hkb, hkρ⟩ := (hB _ _).1 hk
-  have hlr : adjLeft k < adjRight k := Fin.lt_def.2 (by simp)
+  have hlr := adjLeft_lt_adjRight k
   by_cases hbq : blk (adjRight k) = blk q
   · have hle := ((hblock _).1 (hkb.trans hbq)).1
     have hne : ρ ≠ adjLeft k := fun h => hlr.ne (h.symm.trans (hkρ.1 h.symm).symm)
@@ -267,9 +223,8 @@ lemma mem_sup_span_pullLeftMorph_of_color_eq_red (hblk : Monotone blk) (hblkF : 
     x ∈ cyclotomicIdeal θ blkF Y ⊔ Ideal.span {pullLeftMorph θ Y ρ q} := by
   have hρq : ρ ≤ q := ((hblock r).1 hr).1.trans ((hblock r).1 hr).2
   have hbρ : blk ρ = blk q := (hblock ρ).2 ⟨le_rfl, hρq⟩
-  refine (Submodule.span_le (p := (cyclotomicIdeal θ blkF Y ⊔
-    Ideal.span {pullLeftMorph θ Y ρ q}).restrictScalars S)).2 ?_
-    (blockHom_le_span_mul_flip_shuffleMorph θ hblk hblkB (fun p p' h => ((hB p p').1 h).1) Z Y hx)
+  refine mem_of_mem_span_of_subset (blockHom_le_span_mul_flip_shuffleMorph θ hblk hblkB
+    (fun p p' h => ((hB p p').1 h).1) Z Y hx) ?_
   rintro _ ⟨σ, hσ, hσb, v, hv, rfl⟩
   have hcyc := eq_cyclePerm_of_mem_shuffleSet hblk
     (fun p hp => ((hblock p).1 (hp.trans hbρ)).1) hB hσ hσb
@@ -307,7 +262,7 @@ theorem cyclotomicIdeal_eq_sup_span_pullLeftMorph (hblk : Monotone blk) (hblkF :
   have hbρ : blk ρ = blk q := (hblock ρ).2 ⟨le_rfl, hρq.le⟩
   refine le_antisymm (cyclotomicIdeal_le_iff.2 fun Z ⟨k, hk, hred⟩ x hx => ?_)
     (sup_le (cyclotomicIdeal_mono (fun p p' h => ((hF p p').1 h).1) Y) ?_)
-  · have hlr : adjLeft k < adjRight k := Fin.lt_def.2 (by simp)
+  · have hlr := adjLeft_lt_adjRight k
     by_cases hbq : blk (adjRight k) = blk q
     · have hle := ((hblock _).1 (hk.trans hbq)).1
       exact mem_sup_span_pullLeftMorph_of_color_eq_red hblk hblkF hblkB hblock hF hB hρ hblack hbq

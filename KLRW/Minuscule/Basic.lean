@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Straightening.WordRelations
+public import KLRW.Minuscule.Crossing
 public import KLRW.ViolatedIdempotents
 
 /-! # Minuscule states and far crossings
@@ -30,6 +30,8 @@ system is used: the definitions are stated for every simple graph and all labels
 * `KLRW.KLRWObject.IsMinuscule M`: the first strand of `M` is red, a red strand is the first or the
   last strand, and every black strand has pairing `1`. So there are two shapes: one red strand on
   the left, or two red strands at the two ends.
+* `KLRW.StrandData.IsFar Γ s t`: the strands `s` and `t` are black with distinct labels that are
+  not adjacent.
 * `KLRW.KLRWObject.IsFarCross M k`: the crossing `k` of `M` crosses two black strands with
   distinct labels that are not adjacent. Such a crossing is invertible: its square is the
   identity (`KLRW.wordMorph_bigon_far`).
@@ -217,6 +219,16 @@ lemma not_isRightViolated_iff :
   · rw [h _ (Nat.sub_add_cancel h0)] at hb
     exact absurd hb (by decide)
 
+omit [DecidableRel Γ.Adj] in
+/-- An object is not left violated if and only if its first strand is red. -/
+lemma not_isLeftViolated_iff :
+    ¬ IsLeftViolated M ↔ ∀ p : Fin P.numStrands, p.val = 0 → (M.strandSeq p).color = .red := by
+  refine ⟨fun h p hp => (StrandColor.eq_black_or_eq_red _).resolve_left fun hb => h ⟨p.pos, ?_⟩,
+    fun h ⟨h0, hb⟩ => ?_⟩
+  · rwa [show (⟨0, _⟩ : Fin P.numStrands) = p from Fin.ext hp.symm]
+  · rw [h _ rfl] at hb
+    exact absurd hb (by decide)
+
 /-- If there is not exactly one red strand, the last strand of a minuscule state is red. -/
 lemma IsMinuscule.not_isRightViolated (hM : M.IsMinuscule) (h : numRed ≠ 1) :
     ¬ IsRightViolated M := by
@@ -280,6 +292,59 @@ end KLRWObject
 
 end Pairing
 
+/-! ## Far strands -/
+
+omit [DecidableEq V] [Fintype V] in
+/-- Two strands are *far* if they are black with distinct labels that are not adjacent. Two such
+strands that are neighbours cross by a far crossing. -/
+def StrandData.IsFar (Γ : SimpleGraph V) (s t : StrandData V numRed) : Prop :=
+  ∃ i j, (s = .black i ∧ t = .black j) ∧ i ≠ j ∧ ¬ Γ.Adj i j
+
+omit [DecidableEq V] [Fintype V] in
+/-- Being far is a symmetric relation. -/
+lemma StrandData.IsFar.symm {s t : StrandData V numRed} (h : StrandData.IsFar Γ s t) :
+    StrandData.IsFar Γ t s := by
+  obtain ⟨i, j, ⟨hs, ht⟩, hne, hadj⟩ := h
+  exact ⟨j, i, ⟨ht, hs⟩, hne.symm, fun h => hadj h.symm⟩
+
+variable [DecidableRel Γ.Adj] in
+omit [DecidableEq V] [Fintype V] in
+/-- A strand that is far from a black strand with label `i` has pairing `0` with the simple coroot
+of `i`. -/
+lemma StrandData.IsFar.pairing_eq_zero [DecidableEq V] {i : V}
+    {d : StrandData V numRed} (h : StrandData.IsFar Γ (.black i) d) : d.pairing P i = 0 := by
+  obtain ⟨i', j, ⟨hi, rfl⟩, hne, hadj⟩ := h
+  obtain rfl := StrandData.black.inj hi
+  exact StrandData.pairing_black_of_far hne.symm fun h => hadj h.symm
+
+section FarPairing
+
+variable {i : V} [DecidableRel Γ.Adj]
+
+omit [Fintype V] in
+/-- A strand that is not black with the label `i` does not lower the pairing with the coroot of
+`i`. -/
+lemma StrandData.pairing_nonneg_of_ne {d : StrandData V numRed}
+    (h : d ≠ .black i) : 0 ≤ d.pairing P i := by
+  cases d with
+  | black j =>
+    rw [StrandData.pairing_black, ite_eq_right fun hj => h (congrArg _ hj)]
+    split_ifs <;> simp
+  | red m => simp
+
+omit [Fintype V] in
+/-- A black strand with a label other than `i` and pairing `0` with the simple coroot of `i` is far
+from the strands with label `i`. This is the converse of `KLRW.StrandData.IsFar.pairing_eq_zero`. -/
+lemma StrandData.isFar_of_pairing_eq_zero {j : V}
+    (hne : (.black j : StrandData V numRed) ≠ .black i)
+    (h : (.black j : StrandData V numRed).pairing P i = 0) :
+    StrandData.IsFar Γ (.black i) (.black j : StrandData V numRed) := by
+  refine ⟨i, j, ⟨rfl, rfl⟩, fun hij => hne (congrArg _ hij.symm), fun hadj => ?_⟩
+  rw [StrandData.pairing_black_of_adj hadj.symm] at h
+  exact one_ne_zero h
+
+end FarPairing
+
 /-! ## Far crossings -/
 
 namespace KLRWObject
@@ -306,19 +371,34 @@ def IsFarWord (N : KLRWObject P) : List (Fin (P.numStrands - 1)) → Prop
 
 variable {M}
 
+/-- A crossing is far if and only if its two strands are far. -/
+lemma isFarCross_iff_isFar {k : Fin (P.numStrands - 1)} :
+    M.IsFarCross k ↔
+      StrandData.IsFar Γ (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) :=
+  Iff.rfl
+
 /-- A far crossing does not cross two red strands. -/
 lemma IsFarCross.not_bothRed {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
     ¬ M.BothRed k := by
   obtain ⟨i, j, hij, -⟩ := h
   simp [BothRed, hij.1]
 
+/-- The strands after a far crossing, position by position. -/
+lemma IsFarCross.strandSeq_afterCross {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k)
+    (p : Fin P.numStrands) : (M.afterCross k).strandSeq p = M.strandSeq (adjSwap k p) :=
+  congrFun (M.afterCross_strandSeq h.not_bothRed) p
+
+/-- A far crossing crosses two different strands. -/
+lemma IsFarCross.strandSeq_ne {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
+    M.strandSeq (adjLeft k) ≠ M.strandSeq (adjRight k) := by
+  obtain ⟨i, j, ⟨hi, hj⟩, hne, -⟩ := h
+  rw [hi, hj]
+  exact fun h => hne (StrandData.black.inj h)
+
 /-- A far crossing does not cross two black strands with the same label. -/
 lemma IsFarCross.not_sameBlack {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) (i : V) :
-    ¬ M.SameBlack k i := by
-  obtain ⟨i', j', hij, hne, -⟩ := h
-  rintro ⟨h₁, h₂⟩
-  exact hne (StrandData.black.inj (hij.1.symm.trans h₁) |>.trans
-    (StrandData.black.inj (hij.2.symm.trans h₂)).symm)
+    ¬ M.SameBlack k i :=
+  fun hs => h.strandSeq_ne (hs.1.trans hs.2.symm)
 
 /-- A far crossing does not change whether an object is right violated. -/
 lemma IsFarCross.isRightViolated_afterCross_iff {k : Fin (P.numStrands - 1)}
@@ -335,11 +415,38 @@ lemma IsFarCross.isRightViolated_afterCross_iff {k : Fin (P.numStrands - 1)}
 /-- After a far crossing, the same crossing is far. -/
 lemma IsFarCross.afterCross {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
     (M.afterCross k).IsFarCross k := by
-  obtain ⟨i, j, hij, hne, hadj⟩ := h
-  have hred : ¬ M.BothRed k := by simp [BothRed, hij.1]
-  refine ⟨j, i, ⟨?_, ?_⟩, hne.symm, fun h => hadj h.symm⟩
-  · rw [M.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft, hij.2]
-  · rw [M.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjRight, hij.1]
+  rw [isFarCross_iff_isFar, h.strandSeq_afterCross, h.strandSeq_afterCross, adjSwap_adjLeft,
+    adjSwap_adjRight]
+  exact StrandData.IsFar.symm h
+
+/-- Whether a crossing is far depends only on the two strands that it crosses. -/
+lemma isFarCross_congr {k l : Fin (P.numStrands - 1)} {M' : KLRWObject P}
+    (hl : M.strandSeq (adjLeft k) = M'.strandSeq (adjLeft l))
+    (hr : M.strandSeq (adjRight k) = M'.strandSeq (adjRight l)) :
+    M.IsFarCross k ↔ M'.IsFarCross l := by
+  simp only [IsFarCross, AtCross, hl, hr]
+
+/-! ### A red strand and a far crossing -/
+
+section RedStrand
+
+variable {W : KLRWObject P} {a q : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
+
+/-- The strands of a far crossing are not red. -/
+lemma IsFarCross.ne_of_color_eq_red (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red) :
+    a ≠ adjLeft k ∧ a ≠ adjRight k := by
+  obtain ⟨j, j', ⟨hj, hj'⟩, -⟩ := hk
+  constructor <;> rintro rfl
+  · simp [hj] at ha
+  · simp [hj'] at ha
+
+/-- A far crossing keeps the strands to the right of a red strand on this side. -/
+lemma IsFarCross.lt_adjSwap (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red)
+    (haq : a < q) : a < adjSwap k q := by
+  obtain ⟨hl, hr⟩ := hk.ne_of_color_eq_red ha
+  simpa only [adjSwap_apply_of_ne k hl hr] using adjSwap_lt_adjSwap k haq fun h => hl h.1
+
+end RedStrand
 
 end KLRWObject
 

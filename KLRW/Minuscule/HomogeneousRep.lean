@@ -141,12 +141,6 @@ lemma isHomogeneousWord_map_cross_iff (w : List (Fin (P.numStrands - 1))) :
   | cons k w ih => simp [ih]
 
 /-- A word that contains a dot is not homogeneous. -/
-lemma not_isHomogeneousWord_replicate_dot (p : Fin P.numStrands) {n : ℕ} (hn : 0 < n) :
-    ¬ M.IsHomogeneousWord (List.replicate n (.dot p)) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn
-  simp [List.replicate_succ]
-
-/-- A word that contains a dot is not homogeneous. -/
 lemma not_isHomogeneousWord_of_dot_mem {ops : List (StrandGenOp P)} {p : Fin P.numStrands}
     (h : .dot p ∈ ops) : ¬ M.IsHomogeneousWord ops := by
   induction ops with
@@ -155,6 +149,11 @@ lemma not_isHomogeneousWord_of_dot_mem {ops : List (StrandGenOp P)} {p : Fin P.n
     rcases List.mem_cons.1 h with rfl | h
     · simp
     · exact fun hw => ih h hw.1
+
+/-- A positive power of a dot is not a homogeneous word. -/
+lemma not_isHomogeneousWord_replicate_dot (p : Fin P.numStrands) {n : ℕ} (hn : 0 < n) :
+    ¬ M.IsHomogeneousWord (List.replicate n (.dot p)) :=
+  M.not_isHomogeneousWord_of_dot_mem (List.mem_replicate.2 ⟨hn.ne', rfl⟩)
 
 variable {M}
 
@@ -186,16 +185,41 @@ lemma isFarCross_afterCross_of_far {k l : Fin (P.numStrands - 1)}
 /-- Crossing the left two strands of a braid, if this crossing is far. -/
 lemma AtBraid.afterCross_left {k : Fin (P.numStrands - 2)} {a b c : StrandData V numRed}
     (h : M.AtBraid k a b c) (hk : M.IsFarCross (braidCrossLeft k)) :
-    (M.afterCross (braidCrossLeft k)).AtBraid k b a c := by
-  simpa [AtBraid, M.afterCross_strandSeq hk.not_bothRed, adjSwap_braid_apply] using
-    ⟨h.2.1, h.1, h.2.2⟩
+    (M.afterCross (braidCrossLeft k)).AtBraid k b a c :=
+  h.afterCross_left_of_not_bothRed hk.not_bothRed
 
 /-- Crossing the right two strands of a braid, if this crossing is far. -/
 lemma AtBraid.afterCross_right {k : Fin (P.numStrands - 2)} {a b c : StrandData V numRed}
     (h : M.AtBraid k a b c) (hk : M.IsFarCross (braidCrossRight k)) :
-    (M.afterCross (braidCrossRight k)).AtBraid k a c b := by
-  simpa [AtBraid, M.afterCross_strandSeq hk.not_bothRed, adjSwap_braid_apply] using
-    ⟨h.1, h.2.2, h.2.1⟩
+    (M.afterCross (braidCrossRight k)).AtBraid k a c b :=
+  h.afterCross_right_of_not_bothRed hk.not_bothRed
+
+/-- The left crossing of a braid is far if and only if the left two strands are far. -/
+lemma AtBraid.isFarCross_left_iff {k : Fin (P.numStrands - 2)} {a b c : StrandData V numRed}
+    (h : M.AtBraid k a b c) : M.IsFarCross (braidCrossLeft k) ↔ StrandData.IsFar Γ a b := by
+  rw [isFarCross_iff_isFar, adjLeft_braidCrossLeft, adjRight_braidCrossLeft, h.1, h.2.1]
+
+/-- The right crossing of a braid is far if and only if the right two strands are far. -/
+lemma AtBraid.isFarCross_right_iff {k : Fin (P.numStrands - 2)} {a b c : StrandData V numRed}
+    (h : M.AtBraid k a b c) : M.IsFarCross (braidCrossRight k) ↔ StrandData.IsFar Γ b c := by
+  rw [isFarCross_iff_isFar, adjLeft_braidCrossRight, adjRight_braidCrossRight, h.2.1, h.2.2]
+
+/-- The strands at a braid are black with labels that are pairwise distinct and not adjacent if and
+only if they are pairwise far. -/
+lemma AtBraid.exists_black_iff_isFar {k : Fin (P.numStrands - 2)} {a b c : StrandData V numRed}
+    (h : M.AtBraid k a b c) :
+    (∃ i j l, M.AtBraid k (.black i) (.black j) (.black l) ∧ (i ≠ j ∧ ¬ Γ.Adj i j) ∧
+        (i ≠ l ∧ ¬ Γ.Adj i l) ∧ (j ≠ l ∧ ¬ Γ.Adj j l)) ↔
+      StrandData.IsFar Γ a b ∧ StrandData.IsFar Γ a c ∧ StrandData.IsFar Γ b c := by
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  constructor
+  · rintro ⟨i, j, l, ⟨hi, hj, hl⟩, hij, hil, hjl⟩
+    exact ⟨⟨i, j, ⟨hi, hj⟩, hij⟩, ⟨i, l, ⟨hi, hl⟩, hil⟩, ⟨j, l, ⟨hj, hl⟩, hjl⟩⟩
+  · rintro ⟨⟨i, j, ⟨hi, hj⟩, hij⟩, ⟨i', l, ⟨hi', hl⟩, hil⟩, ⟨j', l', ⟨hj', hl'⟩, hjl⟩⟩
+    cases hi.symm.trans hi'
+    cases hj.symm.trans hj'
+    cases hl.symm.trans hl'
+    exact ⟨i, j, l, ⟨hi, hj, hl⟩, hij, hil, hjl⟩
 
 /-- Crossing three strands along a braid, starting on the left, is homogeneous if and only if the
 strands are black and their labels are pairwise distinct and not adjacent. -/
@@ -206,23 +230,12 @@ lemma isHomogeneousWord_braid_left_iff (k : Fin (P.numStrands - 2)) :
         (i ≠ l ∧ ¬ Γ.Adj i l) ∧ (j ≠ l ∧ ¬ Γ.Adj j l) := by
   simp only [isHomogeneousWord_cons, isHomogeneousWord_nil, true_and, strandGenSeqEnd_cons,
     strandGenSeqEnd_nil, StrandGenOp.apply_cross, isHomogeneousMove_cross]
-  constructor
-  · rintro ⟨⟨h₁, h₂⟩, h₃⟩
-    have hb := AtBraid.afterCross_left ⟨rfl, rfl, rfl⟩ h₁
-    have hb' := hb.afterCross_right h₂
-    obtain ⟨i, j, h, hij⟩ := h₁
-    obtain ⟨i', l, h', hil⟩ := h₂
-    obtain ⟨j', l', h'', hjl⟩ := h₃
-    cases h.1.symm.trans (hb.2.1.symm.trans h'.1)
-    cases h.2.symm.trans (hb'.1.symm.trans h''.1)
-    cases (hb.2.2.symm.trans h'.2).symm.trans (hb'.2.1.symm.trans h''.2)
-    exact ⟨i, j, l, ⟨h.1, h.2, hb.2.2.symm.trans h'.2⟩, hij, hil, hjl⟩
-  · rintro ⟨i, j, l, h, hij, hil, hjl⟩
-    have h₁ : M.IsFarCross (braidCrossLeft k) := ⟨i, j, ⟨h.1, h.2.1⟩, hij⟩
-    have hb := h.afterCross_left h₁
-    have h₂ : (M.afterCross _).IsFarCross (braidCrossRight k) := ⟨i, l, hb.2, hil⟩
-    have hb' := hb.afterCross_right h₂
-    exact ⟨⟨h₁, h₂⟩, j, l, ⟨hb'.1, hb'.2.1⟩, hjl⟩
+  have hb : M.AtBraid k _ _ _ := ⟨rfl, rfl, rfl⟩
+  rw [hb.exists_black_iff_isFar, and_assoc, ← hb.isFarCross_left_iff]
+  refine and_congr_right fun h₁ => ?_
+  have hb' := hb.afterCross_left h₁
+  rw [← hb'.isFarCross_right_iff]
+  exact and_congr_right fun h₂ => (hb'.afterCross_right h₂).isFarCross_left_iff
 
 /-- Crossing three strands along a braid, starting on the right, is homogeneous if and only if the
 strands are black and their labels are pairwise distinct and not adjacent. -/
@@ -233,23 +246,13 @@ lemma isHomogeneousWord_braid_right_iff (k : Fin (P.numStrands - 2)) :
         (i ≠ l ∧ ¬ Γ.Adj i l) ∧ (j ≠ l ∧ ¬ Γ.Adj j l) := by
   simp only [isHomogeneousWord_cons, isHomogeneousWord_nil, true_and, strandGenSeqEnd_cons,
     strandGenSeqEnd_nil, StrandGenOp.apply_cross, isHomogeneousMove_cross]
-  constructor
-  · rintro ⟨⟨h₁, h₂⟩, h₃⟩
-    have hb := AtBraid.afterCross_right ⟨rfl, rfl, rfl⟩ h₁
-    have hb' := hb.afterCross_left h₂
-    obtain ⟨j, l, h, hjl⟩ := h₁
-    obtain ⟨i, l', h', hil⟩ := h₂
-    obtain ⟨i', j', h'', hij⟩ := h₃
-    cases h.2.symm.trans (hb.2.1.symm.trans h'.2)
-    cases h.1.symm.trans (hb'.2.2.symm.trans h''.2)
-    cases (hb.1.symm.trans h'.1).symm.trans (hb'.2.1.symm.trans h''.1)
-    exact ⟨i, j, l, ⟨hb.1.symm.trans h'.1, h.1, h.2⟩, hij, hil, hjl⟩
-  · rintro ⟨i, j, l, h, hij, hil, hjl⟩
-    have h₁ : M.IsFarCross (braidCrossRight k) := ⟨j, l, h.2, hjl⟩
-    have hb := h.afterCross_right h₁
-    have h₂ : (M.afterCross _).IsFarCross (braidCrossLeft k) := ⟨i, l, ⟨hb.1, hb.2.1⟩, hil⟩
-    have hb' := hb.afterCross_left h₂
-    exact ⟨⟨h₁, h₂⟩, i, j, hb'.2, hij⟩
+  have hb : M.AtBraid k _ _ _ := ⟨rfl, rfl, rfl⟩
+  rw [hb.exists_black_iff_isFar, and_comm (a := StrandData.IsFar Γ _ _),
+    and_comm (a := StrandData.IsFar Γ _ _), ← hb.isFarCross_right_iff, and_assoc, and_assoc]
+  refine and_congr_right fun h₁ => ?_
+  have hb' := hb.afterCross_right h₁
+  rw [← hb'.isFarCross_left_iff]
+  exact and_congr_right fun h₂ => (hb'.afterCross_left h₂).isFarCross_right_iff
 
 /-- The braid around a red strand that starts on the left is not homogeneous. -/
 lemma BraidRed.not_isHomogeneousWord_left {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V}

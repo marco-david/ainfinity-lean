@@ -250,6 +250,26 @@ lemma IsFarReachable.farMorph_mul_dot_mem_of_red_of_exit_mem (hu : ∀ i, IsUnit
   rw [wordMorph_bigon_red_left θ hm, h1, pow_one, mul_smul_comm] at hb
   exact (Submodule.smul_mem_iff_of_isUnit _ (hu j)).1 hb
 
+/-- The step of the induction on the position of the dot: the dot on the right strand of the
+crossing `k` lies in `N` if, for all states of the class, the dot on the left strand does. -/
+lemma IsFarReachable.farMorph_mul_dot_adjRight_mem_of_exit_mem (ht : ∀ d, IsUnit (θ.t d))
+    (hu : ∀ i, IsUnit (θ.u i)) (h : X.IsFarReachable Y) (hsame : ∀ i, ¬ Y.SameBlack k i)
+    (hone : ∀ m i, Y.AtCross k (.red m) (.black i) → P.redStrands m i = 1)
+    (hL : ∀ W, X.IsFarReachable W → farMorph θ X W * wordMorph θ W [.dot (adjLeft k)] ∈ N) :
+    farMorph θ X Y * wordMorph θ Y [.dot (adjRight k)] ∈ N := by
+  rcases hj : Y.strandSeq (adjRight k) with j | m
+  swap
+  · rw [wordMorph_dot_on_red θ (by rw [hj]; rfl), mul_zero]
+    exact zero_mem _
+  rcases hi : Y.strandSeq (adjLeft k) with i | m
+  swap
+  · exact h.farMorph_mul_dot_mem_of_red_of_exit_mem hN hexit hu ⟨hi, hj⟩ (hone m j ⟨hi, hj⟩)
+  by_cases hadj : Γ.Adj i j
+  · exact h.farMorph_mul_dot_mem_of_adj_of_exit_mem hN hexit ht ⟨hi, hj⟩ hadj (hL Y h)
+  have hk : Y.IsFarCross k := ⟨i, j, ⟨hi, hj⟩, fun e => hsame j ⟨e ▸ hi, hj⟩, hadj⟩
+  rw [h.farMorph_mul_dot_eq hk]
+  exact hN _ (hL _ (h.afterCross hk)) _
+
 /-- **Dots lie in the right ideal of the exits with a black right strand.** Suppose that in every
 state of the far class of `X` the first strand is red, neighbouring black strands have distinct
 labels, and a black strand directly to the right of a red strand has pairing `1` with its label.
@@ -271,19 +291,8 @@ theorem IsFarReachable.farMorph_mul_wordMorph_dot_mem_of_exit_mem
     exact zero_mem _
   | succ n ih =>
     obtain ⟨k, rfl⟩ : ∃ k, p = adjRight k := ⟨⟨n, by omega⟩, Fin.ext hn⟩
-    have hL : (adjLeft k).val = n := Nat.succ.inj hn
-    rcases hj : Y.strandSeq (adjRight k) with j | m
-    · rcases hi : Y.strandSeq (adjLeft k) with i | m
-      · by_cases hadj : Γ.Adj i j
-        · exact h.farMorph_mul_dot_mem_of_adj_of_exit_mem hN hexit ht ⟨hi, hj⟩ hadj (ih h _ hL)
-        have hne : i ≠ j := fun e => hsame Y h k j ⟨e ▸ hi, hj⟩
-        have hk : Y.IsFarCross k := ⟨i, j, ⟨hi, hj⟩, hne, hadj⟩
-        rw [h.farMorph_mul_dot_eq hk]
-        exact hN _ (ih (h.afterCross hk) _ hL) _
-      · exact h.farMorph_mul_dot_mem_of_red_of_exit_mem hN hexit hu ⟨hi, hj⟩
-          (hone Y h k m j ⟨hi, hj⟩)
-    · rw [wordMorph_dot_on_red θ (by rw [hj]; rfl), mul_zero]
-      exact zero_mem _
+    exact h.farMorph_mul_dot_adjRight_mem_of_exit_mem hN hexit ht hu (hsame Y h k)
+      (hone Y h k) fun W hW => ih hW _ (Nat.succ.inj hn)
 
 end RightIdeal
 
@@ -344,14 +353,17 @@ end IsMinuscule
 
 /-! ## The far morphisms span modulo the boundaries -/
 
+/-- The span of the far morphisms to `X`, one for each state of the far class of `X`. -/
+local notation "𝔽(" X ")" =>
+  Submodule.span S (Set.range fun Z : {Z // IsFarReachable X Z} => farMorph θ X (Subtype.val Z))
+
 /-- The composite of a crossing that ends at a state of the class with the far morphism to `X` is
 a far morphism, a boundary or zero. -/
 lemma IsFarReachable.farMorph_mul_wordMorph_cross_mem
     (hg : ∀ e : X.Exit, ∃ c z, e.morph θ = (g c).morph θ * z) (h : X.IsFarReachable Y)
     (k : Fin (P.numStrands - 1)) :
     farMorph θ X Y * wordMorph θ (Y.afterCross k) [.cross k] ∈
-      Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1) ⊔
-        boundarySpan (exitComplex θ g) none := by
+      𝔽(X) ⊔ boundarySpan (exitComplex θ g) none := by
   by_cases hk : Y.IsFarCross k
   · rw [farMorph_mul_wordMorph_cross θ h hk]
     exact Submodule.mem_sup_left (Submodule.subset_span ⟨⟨_, h.afterCross hk⟩, rfl⟩)
@@ -371,8 +383,7 @@ variable (θ X g) in
 boundaries. -/
 lemma idemMorph_mem_span_farMorph_sup_boundarySpan :
     idemMorph θ X ∈
-      Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1) ⊔
-        boundarySpan (exitComplex θ g) none :=
+      𝔽(X) ⊔ boundarySpan (exitComplex θ g) none :=
   Submodule.mem_sup_left (Submodule.subset_span ⟨⟨X, .refl X⟩, farMorph_self θ X⟩)
 
 namespace IsMinuscule
@@ -385,8 +396,7 @@ lemma farMorph_mul_wordMorph_mem (hX : X.IsMinuscule) (ht : ∀ d, IsUnit (θ.t 
     (hu : ∀ i, IsUnit (θ.u i)) (hg : ∀ e : X.Exit, ∃ c z, e.morph θ = (g c).morph θ * z)
     (h : X.IsFarReachable Y) (M : KLRWObject P) (op : StrandGenOp P) :
     farMorph θ X Y * wordMorph θ M [op] ∈
-      Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1) ⊔
-        boundarySpan (exitComplex θ g) none := by
+      𝔽(X) ⊔ boundarySpan (exitComplex θ g) none := by
   by_cases hM : op.apply M = Y
   swap
   · exact farMorph_mul_wordMorph_eq_zero (θ := θ) (X := X) hM ▸ zero_mem _
@@ -421,7 +431,7 @@ lemma d_none_mem_span_violatedIdem (a : (exitComplex θ g).ι) :
 /-- **The far morphisms span.** Let `X` be minuscule. The far morphisms to `X`, one for each state
 of the far class of `X`, span `e_X A` modulo the two-sided ideal `A f A`. -/
 theorem exists_sub_mem_span_violatedIdem (x : KLRWAlg θ P) :
-    ∃ u ∈ Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1),
+    ∃ u ∈ 𝔽(X),
       idemMorph θ X * x - u ∈ TwoSidedIdeal.span {violatedIdem θ P} :=
   KLRW.exists_sub_mem_span_violatedIdem
     (T := exitComplex θ (Finite.equivFin X.Exit).symm) (a₀ := none)

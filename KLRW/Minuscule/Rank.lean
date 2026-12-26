@@ -7,6 +7,8 @@ module
 
 public import KLRW.Minuscule.HomogeneousRep
 public import KLRW.Minuscule.Presentation
+public import KLRW.Minuscule.QuotientSpan
+public import KLRW.Minuscule.Weight
 
 /-! # The rank of the cup module of a minuscule state
 
@@ -33,8 +35,6 @@ not act by zero on it, and the theorems on `A e_X / A f A e_X` below do not conc
 
 ## Main statements
 
-* `KLRW.KLRWObject.sum_pairing`: the pairings of all strands of a state add up to the pairing
-  with the weight of the structure.
 * `KLRW.KLRWObject.IsMinuscule.isHomogeneousClass`: the far class of a minuscule state is
   homogeneous if the weight is zero or there is one red strand.
 * `KLRW.KLRWObject.IsMinuscule.linearIndependent_mk_farMorph`: the canonical morphisms from `X`
@@ -54,53 +54,6 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
 namespace KLRWObject
-
-/-- The pairing of a strand is the label of its red strand minus the pairing with its content. -/
-lemma pairing_eq_sum_sub_sum (d : StrandData V numRed) (j : V) :
-    d.pairing P j = ∑ m, (if d = .red m then ((P.redStrands m j : ℕ) : ℤ) else 0) -
-      ∑ i, Γ.cartanMatrix j i * (d.content Γ i : ℤ) := by
-  cases d with
-  | black i =>
-    simp [StrandData.pairing, simpleRoot, BasisSpan.single_apply, Γ.isSymm_cartanMatrix.apply i j]
-  | red m => simp
-
-omit [DecidableRel Γ.Adj] in
-/-- A sum over the strands of a function supported on the red strand `m` has one term. -/
-lemma sum_ite_strandSeq_eq_red (M : KLRWObject P) (m : Fin numRed) (a : ℤ) :
-    ∑ q, (if M.strandSeq q = .red m then a else 0) = a := by
-  obtain ⟨p, hp⟩ := M.red_mem m
-  rw [Finset.sum_eq_single p (fun q _ hq => ite_eq_right fun h =>
-    hq (M.eq_of_strandSeq_eq_red h hp)) (by simp), ite_eq_left hp]
-
-omit [DecidableRel Γ.Adj] in
-/-- The coefficients of the contents of the strands add up to those of the content of the
-structure. -/
-lemma sum_content_apply (M : KLRWObject P) (i : V) :
-    ∑ q, ((M.strandSeq q).content Γ i : ℤ) = P.blackStrands i := by
-  rw [← M.content_eq, content, BasisSpan.sum_apply, Nat.cast_sum]
-
-/-- The pairings of all strands of a state add up to the pairing with the weight of the
-structure. -/
-theorem sum_pairing (M : KLRWObject P) (j : V) :
-    ∑ q, (M.strandSeq q).pairing P j = P.weight j := by
-  simp only [pairing_eq_sum_sub_sum, Finset.sum_sub_distrib]
-  rw [KLRWStructure.weight, weightOf_apply]
-  refine congrArg₂ _ (Finset.sum_comm.trans ?_) (Finset.sum_comm.trans ?_)
-  · simp only [sum_ite_strandSeq_eq_red]
-  · simp only [← Finset.mul_sum, sum_content_apply]
-    rfl
-
-/-- If the right strand of the crossing `k` is the last strand, the pairings at this strand and
-of this strand add up to the pairing with the weight of the structure. -/
-lemma pairingBefore_adjRight_add_pairing (M : KLRWObject P) {k : Fin (P.numStrands - 1)}
-    (hk : k.val + 2 = P.numStrands) (j : V) :
-    M.pairingBefore (adjRight k) j + (M.strandSeq (adjRight k)).pairing P j = P.weight j := by
-  have huniv : Finset.univ = insert (adjRight k) (Finset.Iio (adjRight k)) := by
-    ext q
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_Iio, Fin.lt_def, Fin.ext_iff,
-      val_adjRight, true_iff]
-    omega
-  rw [← M.sum_pairing, huniv, Finset.sum_insert (by simp), add_comm, pairingBefore]
 
 namespace IsMinuscule
 
@@ -122,11 +75,8 @@ theorem redStrands_eq_one_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight 
 lemma not_isRightViolated_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight = 0) :
     ¬ IsRightViolated X := by
   refine not_isRightViolated_iff.2 fun p hp => ?_
-  rcases Nat.eq_zero_or_pos p.val with h0 | h0
-  · exact hX.color_eq_red_of_val_eq_zero p h0
-  obtain ⟨k, rfl⟩ := exists_adjRight_eq h0
-  rcases hi : X.strandSeq (adjRight k) with i | m
-  · have h := X.pairingBefore_adjRight_add_pairing hp i
+  rcases hi : X.strandSeq p with i | m
+  · have h := X.pairingBefore_add_pairing_of_last hp i
     rw [hX.pairingBefore_eq_one _ i hi, hi, hw, StrandData.pairing_black_self,
       BasisSpan.zero_apply] at h
     exact absurd h (by decide)
@@ -154,27 +104,6 @@ lemma redStrands_eq_one_of_red_black (hX : X.IsMinuscule) {k : Fin (P.numStrands
     {m : Fin numRed} (h : X.AtCross k (.red m) (.black i)) : P.redStrands m i = 1 :=
   hX.redStrands_eq_one h
 
-/-- A minuscule state has no neighbouring black strands labeled `i`, `j`, `i` with `i` and `j`
-adjacent. -/
-lemma not_braidAdjacent (hX : X.IsMinuscule) (k : Fin (P.numStrands - 2)) (i j : V) :
-    ¬ X.BraidAdjacent k i j := by
-  rintro ⟨hadj, h₁, h₂, h₃⟩
-  have hL := X.pairingBefore_adjRight (braidCrossLeft k) i
-  have hR := X.pairingBefore_adjRight (braidCrossRight k) i
-  rw [adjRight_braidCrossLeft, adjLeft_braidCrossLeft,
-    hX.pairingBefore_eq_one _ i h₁, h₁, StrandData.pairing_black_self] at hL
-  rw [adjRight_braidCrossRight, adjLeft_braidCrossRight, hX.pairingBefore_eq_one _ i h₃, h₂,
-    StrandData.pairing_black_of_adj hadj.symm, hL] at hR
-  exact absurd hR (by decide)
-
-/-- A minuscule state has no red strand between two black strands. -/
-lemma not_braidRed (hX : X.IsMinuscule) (k : Fin (P.numStrands - 2)) (m : Fin numRed) (i : V) :
-    ¬ X.BraidRed k m i := by
-  intro h
-  have hmid := hX.val_eq_zero_or_of_color_eq_red (braidMid k) (by rw [h.2.1]; rfl)
-  rw [val_braidMid] at hmid
-  omega
-
 /-- The far class of a minuscule state is a homogeneous set of states, if the weight of the
 structure is zero or if there is one red strand. -/
 theorem isHomogeneousClass (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 1) :
@@ -191,6 +120,15 @@ theorem isHomogeneousClass (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 
 
 variable (θ : KLRWParams S Γ)
 
+/-- The ideal `A f A` acts by zero in the homogeneous representation of the far class of a minuscule
+state of weight zero. -/
+lemma homogeneousRep_eq_zero_of_mem (hX : X.IsMinuscule) (hw : P.weight = 0) {a : KLRWAlg θ P}
+    (ha : a ∈ TwoSidedIdeal.span {violatedIdem θ P}) :
+    homogeneousRep θ (hX.isHomogeneousClass (.inl hw)) a = 0 :=
+  homogeneousRep_eq_zero_of_mem_span_violatedIdem θ _
+    (fun _ hM => (IsFarReachable.isMinuscule hM hX).not_isViolated
+      ((IsFarReachable.isMinuscule hM hX).not_isRightViolated_of_weight_eq_zero hw)) ha
+
 /-- The value of the homogeneous representation of the far class of `X` at the basis vector of
 `X`, as a linear map on `A / A f A`. -/
 noncomputable def homogeneousEval (hX : X.IsMinuscule) (hw : P.weight = 0) :
@@ -200,11 +138,7 @@ noncomputable def homogeneousEval (hX : X.IsMinuscule) (hw : P.weight = 0) :
     ((LinearMap.applyₗ (Pi.single ⟨X, .refl X⟩ 1)).comp
       (homogeneousRep θ (hX.isHomogeneousClass (.inl hw))).toLinearMap)
     fun a ha => by
-      have h := homogeneousRep_eq_zero_of_mem_span_violatedIdem θ (hX.isHomogeneousClass (.inl hw))
-        (fun M hM => (IsFarReachable.isMinuscule hM hX).not_isViolated
-          ((IsFarReachable.isMinuscule hM hX).not_isRightViolated_of_weight_eq_zero hw))
-        (TwoSidedIdeal.mem_asIdeal.1 ha)
-      simp [h]).comp
+      simp [hX.homogeneousRep_eq_zero_of_mem θ hw (TwoSidedIdeal.mem_asIdeal.1 ha)]).comp
     (Submodule.Quotient.restrictScalarsEquiv S _).symm.toLinearMap
 
 /-- The canonical morphism from `X` to `Y` takes the basis vector of `X` to that of `Y`. -/
@@ -227,30 +161,6 @@ theorem linearIndependent_mk_farMorph (hX : X.IsMinuscule) (hw : P.weight = 0) :
   rw [show _ ∘ _ = _ from funext (homogeneousEval_mk_farMorph θ hX hw)]
   exact Pi.linearIndependent_single_one {Y | X.IsFarReachable Y} S
 
-omit [DecidableRel Γ.Adj] in
-/-- The reflection of the canonical morphism from `Y` to `X` is the canonical morphism from `X`
-to `Y`. -/
-lemma unop_flip_farMorph {Y : KLRWObject P} (h : X.IsFarReachable Y) :
-    (KLRWAlg.flip θ (farMorph θ X Y)).unop = farMorph θ Y X := by
-  obtain ⟨w, hw, rfl⟩ := h
-  rw [farMorph_eq_wordMorph θ hw rfl, KLRWAlg.flip_wordMorph, MulOpposite.unop_op,
-    ← List.map_reverse, farMorph_eq_wordMorph θ hw.reverse hw.strandGenSeqEnd_reverse]
-
-omit [DecidableRel Γ.Adj] in
-/-- The reflection takes the span of the canonical morphisms to `X` to the span of the canonical
-morphisms from `X`. -/
-lemma unop_flip_mem_span_farMorph {u : KLRWAlg θ P}
-    (hu : u ∈ Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1)) :
-    (KLRWAlg.flip θ u).unop ∈
-      Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ Y.1 X) := by
-  induction hu using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨Y, rfl⟩ := hx
-    exact Submodule.subset_span ⟨Y, (unop_flip_farMorph θ Y.2).symm⟩
-  | zero => simp
-  | add x y _ _ hx hy => simpa using add_mem hx hy
-  | smul c x _ hx => simpa using Submodule.smul_mem _ c hx
-
 variable {θ}
 
 /-- The canonical morphisms from `X` span `A e_X` modulo `A f A`, if the parameters are units. -/
@@ -269,10 +179,8 @@ omit [DecidableRel Γ.Adj] in
 lemma mk_farMorph_mem_span_mk_idemMorph (Y : KLRWObject P) :
     (Submodule.Quotient.mk (farMorph θ Y X) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) ∈
-      Submodule.span (KLRWAlg θ P) {Submodule.Quotient.mk (idemMorph θ X)} := by
-  refine Submodule.mem_span_singleton.2 ⟨farMorph θ Y X, ?_⟩
-  rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
-    mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ Y X)]
+      Submodule.span (KLRWAlg θ P) {Submodule.Quotient.mk (idemMorph θ X)} :=
+  mk_mem_span_mk_of_mul_eq _ (mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ Y X))
 
 /-- **The canonical morphisms span.** Let `X` be a minuscule state and let the parameters be
 units. The canonical morphisms from `X` to the states of its far class span the left module
@@ -285,16 +193,10 @@ theorem span_mk_farMorph (hX : X.IsMinuscule) (hr : ∀ i, IsUnit (θ.r i))
       (Submodule.span (KLRWAlg θ P)
         {(Submodule.Quotient.mk (idemMorph θ X) :
           KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)}).restrictScalars S := by
-  refine le_antisymm (Submodule.span_le.2 ?_) fun x hx => ?_
-  · rintro _ ⟨Y, rfl⟩
-    exact mk_farMorph_mem_span_mk_idemMorph Y.1
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
+  refine span_range_mk_eq_restrictScalars_span_mk _
+    (fun Y => mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ Y.1 X)) fun a => ?_
   obtain ⟨v, hv, h⟩ := hX.exists_mul_idemMorph_sub_mem_span_violatedIdem hr ht hu a
-  rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
-    (Submodule.Quotient.eq _).2 (TwoSidedIdeal.mem_asIdeal.2 h)]
-  have hmap := Submodule.mem_map_of_mem (f := (Submodule.mkQ
-    (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal).restrictScalars S) hv
-  rwa [Submodule.map_span, ← Set.range_comp] at hmap
+  exact Submodule.mem_sup.2 ⟨v, hv, _, TwoSidedIdeal.mem_asIdeal.2 h, add_sub_cancel _ _⟩
 
 /-- **A basis of `A e_X / A f A e_X`.** Let `X` be a minuscule state of weight zero and let the
 parameters be units. The canonical morphisms from `X` to the states of its far class are a basis

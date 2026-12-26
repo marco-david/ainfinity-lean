@@ -59,18 +59,16 @@ theorem isMinuscule_cupObject : cupObject.IsMinuscule :=
 /-- The exits of the far class of the cup state of `E₆` with `ω₁` have `22` pairs of strands: the
 covering pairs of the heap of the cup state. -/
 theorem card_range_pair_cupObject :
-    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 22 := by
-  rw [KLRWObject.Exit.card_range_pair, cupObject, KLRWObject.toList_ofList]
-  decide +kernel
+    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 22 :=
+  KLRWObject.Exit.card_range_pair_ofList _ (by decide +kernel)
 
 /-- The structure of the cup state of `E₆` with `ω₁` has weight zero. -/
 theorem weight_structureE6 : structureE6.weight = 0 := by decide +kernel
 
 /-- The far class of the cup state of `E₆` with `ω₁` has `78` states. -/
 theorem card_isFarReachable_cupObject :
-    Nat.card {Y // cupObject.IsFarReachable Y} = 78 := by
-  rw [KLRWObject.card_isFarReachable, cupObject, KLRWObject.toList_ofList]
-  decide +kernel
+    Nat.card {Y // cupObject.IsFarReachable Y} = 78 :=
+  KLRWObject.card_isFarReachable_ofList _ (by decide +kernel)
 
 /-- **The rank of the cup module of `E₆` with `ω₁`.** Over every nontrivial commutative ring
 and for all parameters that are units, the cup module `A e_X / A f A e_X` of the cup state `X` is
@@ -120,18 +118,16 @@ theorem isMinuscule_cupObject : cupObject.IsMinuscule :=
 /-- The exits of the far class of the cup state of `E₇` with `ω₇` have `38` pairs of strands: the
 covering pairs of the heap of the cup state. -/
 theorem card_range_pair_cupObject :
-    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 38 := by
-  rw [KLRWObject.Exit.card_range_pair, cupObject, KLRWObject.toList_ofList]
-  decide +kernel
+    Nat.card (Set.range (KLRWObject.Exit.pair (X := cupObject))) = 38 :=
+  KLRWObject.Exit.card_range_pair_ofList _ (by decide +kernel)
 
 /-- The structure of the cup state of `E₇` with `ω₇` has weight zero. -/
 theorem weight_structureE7 : structureE7.weight = 0 := by decide +kernel
 
 /-- The far class of the cup state of `E₇` with `ω₇` has `13110` states. -/
 theorem card_isFarReachable_cupObject :
-    Nat.card {Y // cupObject.IsFarReachable Y} = 13110 := by
-  rw [KLRWObject.card_isFarReachable, cupObject, KLRWObject.toList_ofList]
-  decide +kernel
+    Nat.card {Y // cupObject.IsFarReachable Y} = 13110 :=
+  KLRWObject.card_isFarReachable_ofList _ (by decide +kernel)
 
 /-- **The rank of the cup module of `E₇` with `ω₇`.** Over every nontrivial commutative ring
 and for all parameters that are units, the cup module `A e_X / A f A e_X` of the cup state `X` is

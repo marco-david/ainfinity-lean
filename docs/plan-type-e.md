@@ -3573,10 +3573,13 @@ running; a module that tests no rows takes 7.5 s):
   multiplies the value in the algebra by its generators;
   `KLRW.Certificate.checkRow_of_checkRowByInsertion`: a row that passes passes `checkRow`, by
   the completeness of the library zero test). What is not proved: that the test accepts
-  every valid row (that the results are normal forms), and that the insertion terminates.
-  The recursion has a bound on its depth (`insertDepth`, one million); at the bound it
-  returns the word unchanged, which keeps the value, so soundness does not depend on the
-  bound. A proof of termination would remove it.
+  every valid row (that the results are normal forms).
+* Termination is proved. The first version had a bound on the depth of the recursion
+  (`insertDepth`, one million). It is gone: `insertGen` is defined by well-founded recursion
+  on `KLRW.Straightening.insertMeasure` (the number of crossings; then a crossing is smaller
+  than a dot; then the position of the crossing, or the length of the word for a dot), which
+  needs that no result has more crossings than the word that it straightens. The heavy part
+  took 380.6 s with this version and 374.2 s before it, one run each on a shared machine.
 * The heavy part had 4.9 GB resident at its peak.
 
 *What limits the whole cone, beyond the row test.* Every part reads all summands (10 s and

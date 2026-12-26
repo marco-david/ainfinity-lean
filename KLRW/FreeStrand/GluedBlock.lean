@@ -64,14 +64,19 @@ def gluedBlock (B : Finset (Fin (n - 1))) (p : Fin n) : ℕ :=
 lemma gluedBlock_monotone (B : Finset (Fin (n - 1))) : Monotone (gluedBlock B) := fun _ _ h =>
   Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ hk => hk.trans_le h)
 
+/-- The crossings to the left of the right strand of `k` are those to the left of its left strand,
+and `k`. -/
+private lemma filter_val_lt_adjRight (s : Finset (Fin (n - 1))) (k : Fin (n - 1)) :
+    (s.filter fun l => l.val < (adjRight k).val) =
+      (s.filter fun l => l.val < (adjLeft k).val) ∪ s.filter fun l => l = k := by
+  rw [← Finset.filter_or]
+  exact Finset.filter_congr fun l _ => by simp only [val_adjLeft, val_adjRight]; omega
+
 /-- A new block starts at the right strand of a crossing if and only if it is not glued. -/
 lemma gluedBlock_adjRight (B : Finset (Fin (n - 1))) (k : Fin (n - 1)) :
     gluedBlock B (adjRight k) = gluedBlock B (adjLeft k) + if k ∈ B then 0 else 1 := by
-  have h : (Bᶜ.filter fun l => l.val < (adjRight k).val) =
-      (Bᶜ.filter fun l => l.val < (adjLeft k).val) ∪ Bᶜ.filter fun l => l = k := by
-    rw [← Finset.filter_or]
-    exact Finset.filter_congr fun l _ => by simp only [val_adjLeft, val_adjRight]; omega
-  rw [gluedBlock, h, Finset.card_union_of_disjoint, Finset.filter_eq', gluedBlock]
+  rw [gluedBlock, filter_val_lt_adjRight, Finset.card_union_of_disjoint, Finset.filter_eq',
+    gluedBlock]
   · split_ifs <;> simp_all
   · exact Finset.disjoint_filter.2 fun l _ hl h => (h ▸ hl).ne rfl
 
@@ -167,7 +172,7 @@ lemma gluedBlock_eq_adjRight_iff (p : Fin n) :
         (h _ le_rfl (Fin.le_def.2 (by simp only [val_adjRight]; omega)))
       exact absurd (Fin.le_def.1 this) (by simp)
     · obtain rfl := hp.antisymm h.2
-      exact fun k h' h'' => absurd (h'.trans_lt (Nat.lt_succ_self k.val)) (not_lt.2 h'')
+      exact fun k h' h'' => absurd (h'.trans_lt (adjLeft_lt_adjRight k)) (not_lt.2 h'')
 
 /-- Two positions of the same block that are separated by a crossing `k` of the last block are in
 the last block. -/
@@ -271,10 +276,9 @@ theorem gluedBlock_blackCrossings_eq_iff (Y : KLRWObject P) (p p' : Fin P.numStr
 lemma card_blackCrossings_add_le (Y : KLRWObject P) :
     Y.blackCrossings.card + numRed ≤ P.numStrands := by
   have hle : Y.blackCrossings.card ≤
-      (Finset.univ.filter fun p => ¬ (Y.strandSeq p).color = .red).card := by
-    refine Finset.card_le_card_of_injOn adjRight (fun k hk => ?_) fun k _ k' _ h => ?_
-    · simp [mem_blackCrossings.1 hk]
-    · exact Fin.ext (by simpa [Fin.ext_iff] using h)
+      (Finset.univ.filter fun p => ¬ (Y.strandSeq p).color = .red).card :=
+    Finset.card_le_card_of_injOn adjRight (fun k hk => by simp [mem_blackCrossings.1 hk])
+      adjRight_injective.injOn
   have htot := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset (Fin P.numStrands))) fun p => (Y.strandSeq p).color = .red
   rw [Y.card_red, Finset.card_univ, Fintype.card_fin] at htot
@@ -422,16 +426,39 @@ theorem pullLeft_erase_first :
     (Finset.ne_of_mem_erase hk'), fun k hk' => ?_⟩
   obtain ⟨hne, hkB⟩ := Finset.mem_erase.1 hk'
   rcases h.lt_or_exists_of_mem_of_ne hB hred hkB hne with hlt | ⟨l, hl, hl₁, hl₀, hv, he⟩
-  · have hlt' : adjLeft k < adjLeft k₁ := (Nat.lt_succ_self k.val).trans hlt
+  · have hlt' : adjLeft k < adjLeft k₁ := (adjLeft_lt_adjRight k).trans hlt
     rw [strandSeq_pullLeft_of_far hq (.inl hlt')]
     refine (h.color_eq_red_or_exists k hkB).imp_right fun ⟨l, hl, he⟩ =>
       ⟨l, Finset.mem_erase.2 ⟨?_, hl⟩, he⟩
     rintro rfl
-    exact hlt'.not_gt (he ▸ Nat.lt_succ_self l.val)
+    exact hlt'.not_gt (he ▸ adjLeft_lt_adjRight l)
   · rcases hl₁.eq_or_lt with rfl | hl₁
     · refine .inl ?_
       rwa [strandSeq_pullLeft_of_mem hq le_rfl (Nat.lt_succ_of_le hk) hv]
     · exact .inr ⟨l, Finset.mem_erase.2 ⟨hl₁.ne', hl⟩, he⟩
+
+/-- **The last block of a step of the induction.** For the crossings `k₁` and `k₀` of the last
+block, the positions from `adjLeft k₁` to `adjRight k₀` are a block, a red strand followed by
+black strands that form a minuscule word. Cutting `k₀` splits off its last position, and cutting
+`k₁` its first position. -/
+theorem lastBlock_of_forall_mem_iff :
+    adjLeft k₁ < adjRight k₀ ∧
+      (∀ p, gluedBlock B p = gluedBlock B (adjRight k₀) ↔ adjLeft k₁ ≤ p ∧ p ≤ adjRight k₀) ∧
+      (∀ p p', gluedBlock (B.erase k₀) p = gluedBlock (B.erase k₀) p' ↔
+        gluedBlock B p = gluedBlock B p' ∧ (p = adjRight k₀ ↔ p' = adjRight k₀)) ∧
+      (∀ p p', gluedBlock (B.erase k₁) p = gluedBlock (B.erase k₁) p' ↔
+        gluedBlock B p = gluedBlock B p' ∧ (p = adjLeft k₁ ↔ p' = adjLeft k₁)) ∧
+      (Y.strandSeq (adjLeft k₁)).color = .red ∧
+      (∀ p, adjLeft k₁ < p → p ≤ adjRight k₀ → (Y.strandSeq p).color = .black) ∧
+      Y.IsMinusculeBetween (adjLeft k₁) (adjRight k₀) := by
+  have h₁ := h.adjRight_ne_of_color_eq_red hred
+  have hblack {p} := h.exists_black_of_mem_last (p := p) hB
+  refine ⟨Nat.lt_succ_of_le hk, gluedBlock_eq_adjRight_iff hk hB h₁,
+    gluedBlock_erase_last_eq_iff hk hB h₁, gluedBlock_erase_first_eq_iff hk hB h₁, hred,
+    fun p hp hp' => ?_, hred, fun p hp hp' => hblack hp hp'.le⟩
+  obtain ⟨i, hi, -⟩ := hblack hp hp'
+  rw [hi]
+  rfl
 
 end LastBlock
 
@@ -459,16 +486,9 @@ theorem exists_lastBlock (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) :
       Y.IsGluedMinuscule (B.erase k₀) ∧
       (Y.pullLeft ρ q).IsGluedMinuscule (B.erase k₁) := by
   obtain ⟨k₁, k₀, hk, hred, hB⟩ := h.exists_first_last hB
-  have h₁ := h.adjRight_ne_of_color_eq_red hred
-  have hblack {p} := h.exists_black_of_mem_last (p := p) hB
-  refine ⟨k₁, (hB k₁ le_rfl).2 hk, k₀, (hB k₀ hk).2 le_rfl, adjLeft k₁, adjRight k₀,
-    Nat.lt_succ_of_le hk, gluedBlock_eq_adjRight_iff hk hB h₁,
-    gluedBlock_erase_last_eq_iff hk hB h₁, gluedBlock_erase_first_eq_iff hk hB h₁, hred,
-    fun p hp hp' => ?_, ⟨hred, fun p hp hp' => hblack hp hp'.le⟩, h.erase_last hk hB,
-    h.pullLeft_erase_first hk hB hred⟩
-  obtain ⟨i, hi, -⟩ := hblack hp hp'
-  rw [hi]
-  rfl
+  obtain ⟨hlt, hblock, hlast, hfirst, hρ, hblack, hmin⟩ := h.lastBlock_of_forall_mem_iff hk hB hred
+  exact ⟨k₁, (hB k₁ le_rfl).2 hk, k₀, (hB k₀ hk).2 le_rfl, _, _, hlt, hblock, hlast, hfirst, hρ,
+    hblack, hmin, h.erase_last hk hB, h.pullLeft_erase_first hk hB hred⟩
 
 end IsGluedMinuscule
 

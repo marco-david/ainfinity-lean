@@ -5,7 +5,9 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.CrossNormalWord
 public import KLRW.Basis.LocalReduction
+public import KLRW.Basis.WordSpan
 
 /-! # The normal words span
 
@@ -38,10 +40,9 @@ are spanned by the elements `normalMorph θ X a v` with `v` a normal word with l
 ## Implementation notes
 
 The proof is by induction on the number of crossings of a word. Dots move to the top
-(`wordMorph_map_cross_dots_mem`), so it suffices to put one crossing `ψ_k` on top of a normal word
-`cycleWord j m ++ w`; the four cases are described in `NormalWord.lean`. No step leaves the set
-`K`: correction terms have no crossings, and the braid case replaces `ψ_k` by `ψ_{k-1}`, a letter
-of the cycle word. The basis theorem uses `K = Set.univ`.
+(`wordMorph_cross_dots_mem`), so it suffices to put one crossing `ψ_k` on top of a normal word.
+Modulo words with fewer crossings this is a normal word or zero, and no step leaves the set `K`
+(`CrossNormalWord.lean`). The basis theorem uses `K = Set.univ`.
 -/
 
 @[expose] public section
@@ -53,6 +54,8 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
 /-! ## Words in normal form -/
+
+section NormalForm
 
 variable (P) in
 /-- The words in normal form on the first `m` strands with at most `c` crossings, all at
@@ -107,6 +110,13 @@ lemma normalSpan_le_iff {m c : ℕ} {T : Submodule S (KLRWAlg θ P)} :
       wordSpan θ X (normalFormWords P K m c) ≤ T ∧ lowerSpan θ X K c ≤ T :=
   sup_le_iff
 
+/-- If words with fewer than `d` crossings are combinations of words in normal form with at most `d`
+crossings, then `normalSpan` consists of such combinations. -/
+lemma normalSpan_le_wordSpan_normalFormWords {m c d : ℕ} (h : c ≤ d)
+    (hlow : lowerSpan θ X K d ≤ wordSpan θ X (normalFormWords P K m d)) :
+    normalSpan θ X K m c ≤ wordSpan θ X (normalFormWords P K m d) :=
+  (normalSpan_mono h).trans (normalSpan_le_iff.2 ⟨le_rfl, hlow⟩)
+
 /-- Dots on top of a combination of words in normal form, up to words with fewer than `c`
 crossings, give such a combination. -/
 lemma dot_mul_mem_normalSpan {N : KLRWObject P} {m c : ℕ} (ds : List (Fin P.numStrands))
@@ -121,27 +131,13 @@ lemma dot_mul_mem_normalSpan {N : KLRWObject P} {m c : ℕ} (ds : List (Fin P.nu
 
 end NormalSpan
 
+end NormalForm
+
 /-! ## A crossing on top of a normal word -/
 
 section Key
 
 variable {θ : KLRWParams S Γ} {X : KLRWObject P} {K : Set (Fin (P.numStrands - 1))}
-
-omit [DecidableEq V] [Fintype V] in
-/-- The letters of a cycle word are letters of every cycle word that contains its range. -/
-lemma mem_cycleWord_of_le {n a b j m : ℕ} {l : Fin (n - 1)} (hl : l ∈ cycleWord a b)
-    (hj : j ≤ a) (hm : b ≤ m) : l ∈ cycleWord j m := by
-  rw [mem_cycleWord] at hl ⊢
-  omega
-
-omit [DecidableEq V] [Fintype V] in
-/-- If the letters of `cycleWord j m ++ w` are in `K`, then so are those of `cycleWord a b ++ w`
-for a smaller range. -/
-lemma forall_mem_cycleWord_append_of_le {n a b j m : ℕ} {w : List (Fin (n - 1))}
-    {K : Set (Fin (n - 1))} (hK : ∀ l ∈ cycleWord j m ++ w, l ∈ K) (hj : j ≤ a) (hm : b ≤ m) :
-    ∀ l ∈ cycleWord a b ++ w, l ∈ K := fun l hl =>
-  hK l ((List.mem_append.mp hl).elim
-    (fun h => List.mem_append_left _ (mem_cycleWord_of_le h hj hm)) (List.mem_append_right _))
 
 /-- **A cycle word on top.** If the crossing word `u` is a combination of words in normal form
 on the first `m` strands, up to lower terms, then so is `cycleWord j m ++ u`, on the first
@@ -170,16 +166,6 @@ lemma wordMorph_cycleWord_append_mem {m j c : ℕ} (hj : j ≤ m) (hm : m < P.nu
       (pre := (cycleWord j m).map .cross) ((crossingsIn_map_cross _).2 hK) hz
     rwa [crossCount_map_cross] at h
 
-variable (X) in
-/-- A crossing `ψ_k` far from the crossings of a cycle word `cycleWord a b` commutes with it. -/
-lemma wordMorph_cross_cycleWord_comm (pre post : List (StrandGenOp P))
-    (k : Fin (P.numStrands - 1)) (a b : ℕ) (hk : k.val + 1 < a ∨ b < k.val) :
-    wordMorph θ X (pre ++ .cross k :: ((cycleWord a b).map .cross ++ post)) =
-      wordMorph θ X (pre ++ ((cycleWord a b).map .cross ++ .cross k :: post)) :=
-  wordMorph_cross_map_cross_comm X pre post k _ fun l hl => by
-    have := mem_cycleWord.mp hl
-    omega
-
 /-- A crossing far to the left of a cycle word commutes with it, and lands on the normal word
 below. -/
 lemma wordMorph_cross_cycleWord_mem_of_lt {m j : ℕ} {w : List (Fin (P.numStrands - 1))}
@@ -202,8 +188,7 @@ lemma wordMorph_cross_cycleWord_mem_of_succ_eq {m j : ℕ} {w : List (Fin (P.num
     (hkj : k.val + 1 = j) :
     wordMorph θ X ((k :: (cycleWord j m ++ w)).map .cross) ∈
       normalSpan θ X K (m + 1) ((cycleWord j m ++ w).length + 1) := by
-  have hcyc : k :: cycleWord j m = cycleWord k.val m := by
-    rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
+  have hcyc := cons_cycleWord hkj hj
   refine wordMorph_mem_normalSpan ⟨[], cycleWord k.val m ++ w, .succ k.val (by omega) hm hw,
     ?_, ?_, ?_⟩
   · rw [← hcyc, List.cons_append]
@@ -211,55 +196,12 @@ lemma wordMorph_cross_cycleWord_mem_of_succ_eq {m j : ℕ} {w : List (Fin (P.num
   · simp [← hcyc]
   · simp [← hcyc]
 
-/-- A crossing at the first position of a cycle word forms a bigon with it, which has fewer
-crossings. -/
-lemma wordMorph_cross_cycleWord_mem_lowerSpan {m : ℕ} {w : List (Fin (P.numStrands - 1))}
-    {k : Fin (P.numStrands - 1)} (hkm : k.val < m) (hK : ∀ l ∈ cycleWord k.val m ++ w, l ∈ K) :
-    wordMorph θ X ((k :: (cycleWord k.val m ++ w)).map .cross) ∈
-      lowerSpan θ X K ((cycleWord k.val m ++ w).length + 1) := by
-  rw [cycleWord_eq_cons hkm]
-  obtain ⟨rhs, hrule, hrhs⟩ :=
-    exists_wordRule_bigon θ (strandGenSeqEnd X ((cycleWord (k.val + 1) m ++ w).map .cross)) k
-  have h := wordMorph_mem_lowerSpan_of_wordRule X (pre := []) crossingsIn_nil
-    ((crossingsIn_map_cross _).2 (forall_mem_cycleWord_append_of_le hK (Nat.le_succ _) le_rfl))
-    hrule hrhs
-  simp only [List.map_cons, List.map_append, List.nil_append, List.cons_append,
-    crossCount_append, crossCount_map_cross, crossCount_nil] at h ⊢
-  exact lowerSpan_mono (by simp) h
-
 /-- A crossing at the first position of a cycle word forms a bigon with it. -/
 lemma wordMorph_cross_cycleWord_mem_of_eq {m : ℕ} {w : List (Fin (P.numStrands - 1))}
     {k : Fin (P.numStrands - 1)} (hkm : k.val < m) (hK : ∀ l ∈ cycleWord k.val m ++ w, l ∈ K) :
     wordMorph θ X ((k :: (cycleWord k.val m ++ w)).map .cross) ∈
       normalSpan θ X K (m + 1) ((cycleWord k.val m ++ w).length + 1) :=
   lowerSpan_le_normalSpan le_rfl (wordMorph_cross_cycleWord_mem_lowerSpan hkm hK)
-
-/-- **A crossing inside a cycle word** passes it with one braid relation, becoming the crossing
-one position to the left, up to words with fewer crossings. -/
-lemma wordMorph_cross_cycleWord_sub_mem_lowerSpan {m j : ℕ} {w : List (Fin (P.numStrands - 1))}
-    {k' k : Fin (P.numStrands - 1)} (hk : k'.val + 1 = k.val) (hjk : j ≤ k'.val)
-    (hkm : k.val < m) (hK : ∀ l ∈ cycleWord j m ++ w, l ∈ K) :
-    wordMorph θ X ((k :: (cycleWord j m ++ w)).map .cross) -
-        wordMorph θ X ((cycleWord j m ++ k' :: w).map .cross) ∈
-      lowerSpan θ X K ((cycleWord j m ++ w).length + 1) := by
-  obtain ⟨rest, hrule, hrest⟩ := exists_wordRule_braid_of_succ_eq θ
-    (strandGenSeqEnd X ((cycleWord (k.val + 1) m ++ w).map .cross)) hk
-  have h1 := wordMorph_cross_cycleWord_comm (θ := θ) X []
-    ((k' :: k :: (cycleWord (k.val + 1) m ++ w)).map .cross) k j k'.val (.inr (by omega))
-  have h3 := wordMorph_cross_cycleWord_comm (θ := θ) X
-    ((cycleWord j k'.val).map .cross ++ [.cross k', .cross k]) (w.map .cross) k' (k.val + 1) m
-    (.inl (by omega))
-  have h2 := wordMorph_sub_mem_lowerSpan_of_wordRule X (pre := (cycleWord j k'.val).map .cross)
-    ((crossingsIn_map_cross _).2 fun l hl => hK l
-      (List.mem_append_left _ (mem_cycleWord_of_le hl le_rfl (by omega))))
-    ((crossingsIn_map_cross _).2 (forall_mem_cycleWord_append_of_le hK (by omega) le_rfl))
-    hrule hrest
-  rw [cycleWord_eq_append_cons_cons hk hjk hkm]
-  simp only [List.map_cons, List.map_append, List.nil_append, List.cons_append,
-    List.append_assoc, List.length_append, List.length_cons, crossCount_append,
-    crossCount_map_cross] at h1 h2 h3 ⊢
-  rw [h1, ← h3]
-  exact lowerSpan_mono (by omega) h2
 
 /-- A crossing inside a cycle word passes it with one braid relation, becoming the crossing
 one position to the left, and lands on the normal word below. -/
@@ -285,24 +227,13 @@ theorem wordMorph_cross_mem_of_isNormalWord {m : ℕ} {w : List (Fin (P.numStran
     (hw : IsNormalWord m w) (hwK : ∀ l ∈ w, l ∈ K) (k : Fin (P.numStrands - 1)) (hkK : k ∈ K)
     (hk : k.val + 1 < m) :
     wordMorph θ X ((k :: w).map .cross) ∈ normalSpan θ X K m (w.length + 1) := by
-  induction hw generalizing k with
-  | zero => omega
-  | @succ m v j hj hm hv ih =>
-    have hvK : ∀ l ∈ v, l ∈ K := fun l hl => hwK l (List.mem_append_right _ hl)
-    have hcK : ∀ l ∈ (cycleWord j m : List (Fin (P.numStrands - 1))), l ∈ K :=
-      fun l hl => hwK l (List.mem_append_left _ hl)
-    rcases lt_or_ge (k.val + 1) j with hkj | hkj
-    · exact wordMorph_cross_cycleWord_mem_of_lt hj hm hcK hkj (ih hvK k hkK (by omega))
-    rcases hkj.eq_or_lt with hkj | hkj
-    · exact wordMorph_cross_cycleWord_mem_of_succ_eq hj hm hv hwK hkK hkj.symm
-    rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj
-    · subst hkj
-      exact wordMorph_cross_cycleWord_mem_of_eq (by omega) hwK
-    · have hk'K := hcK ⟨k.val - 1, by omega⟩ (mem_cycleWord.mpr ⟨by dsimp only; omega,
-        by dsimp only; omega⟩)
-      exact wordMorph_cross_cycleWord_mem_of_gt (k' := ⟨k.val - 1, by omega⟩) hj hm
-        (by dsimp only; omega) (by dsimp only; omega) (by omega) hwK
-        (ih hvK _ hk'K (by dsimp only; omega))
+  by_cases hasc : IsLeftAscent (wordPerm w) k
+  · obtain ⟨w', hw', hlen, -, hK', hsub⟩ :=
+      exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem (θ := θ) (X := X) hw hwK k hkK hk hasc
+    exact (Submodule.sub_mem_iff_left _ (wordMorph_mem_normalSpan
+      ⟨[], w', hw', hK', hlen.le, by simp⟩)).mp (lowerSpan_le_normalSpan le_rfl hsub)
+  · exact lowerSpan_le_normalSpan le_rfl
+      (wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent_of_mem hw hwK k hkK hk hasc)
 
 end Key
 
@@ -321,10 +252,7 @@ lemma wordMorph_cross_normalForm_mem {c : ℕ}
     (hvK : ∀ l ∈ v, l ∈ K) (hlen : v.length + 1 ≤ c) :
     wordMorph θ X ([.cross k] ++ (ds.map .dot ++ v.map .cross)) ∈
       wordSpan θ X (normalFormWords P K P.numStrands c) := by
-  have hsup : normalSpan θ X K P.numStrands (v.length + 1) ≤
-      wordSpan θ X (normalFormWords P K P.numStrands c) :=
-    normalSpan_le_iff.2
-      ⟨wordSpan_mono (normalFormWords_mono hlen), (lowerSpan_mono hlen).trans hlow⟩
+  have hsup := normalSpan_le_wordSpan_normalFormWords hlen hlow
   refine wordMorph_cross_dots_mem X k (v.map .cross) ds [] crossingsIn_nil
     ((crossingsIn_map_cross v).2 hvK) (fun ds' => hsup ?_)
     (((lowerSpan_mono (by simpa using hlen))).trans hlow)
@@ -361,6 +289,16 @@ theorem wordMorph_mem_wordSpan_normalFormWords (c : ℕ) (ops : List (StrandGenO
       rintro _ ⟨ds, v, hv, hvK, hlen, rfl⟩
       exact wordMorph_cross_normalForm_mem hlow k hK.1 ds hv hvK (by omega)
 
+/-- The words in normal form are the elements `normalMorph θ X a v`. -/
+lemma wordSpan_normalFormWords_le (K : Set (Fin (P.numStrands - 1))) (m c : ℕ) :
+    wordSpan θ X (normalFormWords P K m c) ≤ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
+      (v : List (Fin (P.numStrands - 1))), IsNormalWord m v ∧ (∀ k ∈ v, k ∈ K) ∧ v.length ≤ c ∧
+        x = normalMorph θ X a v} := by
+  refine wordSpan_le_iff.mpr ?_
+  rintro _ ⟨ds, v, hv, hvK, hlen, rfl⟩
+  exact Submodule.subset_span
+    ⟨_, v, hv, hvK, hlen, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
+
 end Induction
 
 /-! ## The normal words span -/
@@ -376,10 +314,9 @@ theorem wordMorph_mem_span_normalMorph_of_crossingsIn (X : KLRWObject P)
     {K : Set (Fin (P.numStrands - 1))} {ops : List (StrandGenOp P)} (hK : CrossingsIn K ops) :
     wordMorph θ X ops ∈ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
       (v : List (Fin (P.numStrands - 1))), IsNormalWord P.numStrands v ∧ (∀ k ∈ v, k ∈ K) ∧
-        x = normalMorph θ X a v} := by
-  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords _ ops le_rfl hK)
-  rintro _ ⟨ds, v, hv, hvK, -, rfl⟩
-  exact Submodule.subset_span ⟨_, v, hv, hvK, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
+        x = normalMorph θ X a v} :=
+  Submodule.span_mono (by rintro _ ⟨a, v, hv, hvK, -, hx⟩; exact ⟨a, v, hv, hvK, hx⟩)
+    (wordSpan_normalFormWords_le K _ _ (wordMorph_mem_wordSpan_normalFormWords _ ops le_rfl hK))
 
 /-- **The normal words span.** Every word started at `X` is a combination of the elements
 `normalMorph θ X a v` $= y^a ψ_v e_X$ with `v` a normal word. -/
@@ -389,55 +326,6 @@ theorem wordMorph_mem_span_normalMorph (X : KLRWObject P) (ops : List (StrandGen
         x = normalMorph θ X a v} :=
   Submodule.span_mono (by rintro _ ⟨a, v, hv, -, hx⟩; exact ⟨a, v, hv, hx⟩)
     (wordMorph_mem_span_normalMorph_of_crossingsIn θ X (crossingsIn_univ ops))
-
-/-- The span of the words is closed under multiplication: a product of two words is `0` or a
-word. -/
-lemma mul_mem_span_wordMorph {x y : KLRWAlg θ P}
-    (hx : x ∈ Submodule.span S {z | ∃ (M : KLRWObject P) (ops : List (StrandGenOp P)),
-      z = wordMorph θ M ops})
-    (hy : y ∈ Submodule.span S {z | ∃ (M : KLRWObject P) (ops : List (StrandGenOp P)),
-      z = wordMorph θ M ops}) :
-    x * y ∈ Submodule.span S {z | ∃ (M : KLRWObject P) (ops : List (StrandGenOp P)),
-      z = wordMorph θ M ops} := by
-  have h := Submodule.mul_mem_mul hx hy
-  rw [Submodule.span_mul_span] at h
-  refine Submodule.span_le.mpr ?_ h
-  rintro _ ⟨_, ⟨N, ops₁, rfl⟩, _, ⟨M, ops₂, rfl⟩, rfl⟩
-  change wordMorph θ N ops₁ * wordMorph θ M ops₂ ∈ _
-  by_cases hM : strandGenSeqEnd M ops₂ = N
-  · rw [wordMorph_mul_wordMorph θ M N hM]
-    exact Submodule.subset_span ⟨M, _, rfl⟩
-  · rw [wordMorph_mul_wordMorph_of_ne θ M N hM]
-    exact zero_mem _
-
-/-- The image of every element of the free algebra is a combination of words. -/
-lemma mk'_mem_span_wordMorph (x : KLRWFreeAlg S P) :
-    (klrwRel θ P).mk' x ∈ Submodule.span S
-      {z | ∃ (M : KLRWObject P) (ops : List (StrandGenOp P)), z = wordMorph θ M ops} := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r =>
-    rw [Algebra.algebraMap_eq_smul_one, klrwRel_mk'_smul, map_one,
-      ← (completeOrthogonalIdempotents_idemMorph (θ := θ)).complete]
-    exact Submodule.smul_mem _ _
-      (Submodule.sum_mem _ fun M _ => Submodule.subset_span ⟨M, [], (wordMorph_nil θ M).symm⟩)
-  | grade1 g =>
-    refine Submodule.subset_span ⟨g.domain, [g.op], ?_⟩
-    rw [wordMorph, strandGenSeq, strandGenSeq, map_mul]
-    exact (generator_mul_idemMorph g).symm
-  | mul a b ha hb =>
-    rw [map_mul]
-    exact mul_mem_span_wordMorph θ ha hb
-  | add a b ha hb =>
-    rw [map_add]
-    exact add_mem ha hb
-
-/-- **The words span the KLRW algebra.** -/
-theorem span_wordMorph_eq_top :
-    Submodule.span S {z | ∃ (M : KLRWObject P) (ops : List (StrandGenOp P)),
-      z = wordMorph θ M ops} = ⊤ := by
-  refine eq_top_iff.mpr fun x _ => ?_
-  obtain ⟨x, rfl⟩ := (klrwRel θ P).mk'_surjective x
-  exact mk'_mem_span_wordMorph θ x
 
 /-- A crossing word that crosses two red strands is zero, in any context. -/
 lemma wordMorph_append_map_cross_eq_zero {X : KLRWObject P} {v : List (Fin (P.numStrands - 1))}
@@ -505,6 +393,21 @@ lemma idemMorph_mul_normalMorph_mem_span_image {X Y : KLRWObject P}
   · rw [wordMorph_mul_wordMorph_of_ne θ X Y hY]
     exact zero_mem _
 
+/-- `e_Y` times a combination of basis candidates started at `X` whose words satisfy `p` is a
+combination of the basis elements from `X` to `Y` whose words satisfy `p`. -/
+lemma idemMorph_mul_mem_span_image_of_forall {X Y : KLRWObject P}
+    {p : List (Fin (P.numStrands - 1)) → Prop} {x : KLRWAlg θ P}
+    (hx : x ∈ Submodule.span S {x | ∃ (a : Fin P.numStrands → ℕ)
+      (v : List (Fin (P.numStrands - 1))), IsNormalWord P.numStrands v ∧ p v ∧
+        x = normalMorph θ X a v}) :
+    idemMorph θ Y * x ∈ Submodule.span S
+      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ X i.1 i.2) '' {i | i ∈ normalIndexSet X Y ∧ p i.2}) := by
+  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
+    (Submodule.mem_map_of_mem hx)
+  rintro _ ⟨a, v, hv, hp, rfl⟩
+  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hp⟩
+
 /-- Multiplying a combination of basis candidates started at `X` by `e_Y` on the left gives a
 combination of the basis elements of the morphisms from `X` to `Y`. -/
 lemma idemMorph_mul_mem_span_image {X Y : KLRWObject P} {x : KLRWAlg θ P}
@@ -514,10 +417,9 @@ lemma idemMorph_mul_mem_span_image {X Y : KLRWObject P} {x : KLRWAlg θ P}
     idemMorph θ Y * x ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X i.1 i.2) '' normalIndexSet X Y) := by
-  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
-    (Submodule.mem_map_of_mem hx)
-  rintro _ ⟨a, v, hv, rfl⟩
-  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => h
+  simpa only [true_and, and_true, Set.ofPred_mem_eq] using
+    idemMorph_mul_mem_span_image_of_forall θ (Y := Y) (p := fun _ => True)
+      (by simpa only [true_and] using hx)
 
 /-- **The basis candidates span the morphisms.** The morphisms from `X` to `Y` are spanned by
 the elements `normalMorph θ X a v` $= y^a ψ_v e_X$ with `(a, v) ∈ normalIndexSet X Y`. -/

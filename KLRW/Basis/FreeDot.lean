@@ -70,8 +70,8 @@ lemma blockBasis_mul_dot (hblk : Monotone blk) (X Y : KLRWObject P) {p₀ : Fin 
     (hY : (Y.strandSeq p₀).color = .black) (i : normalIndexSet X Y) :
     (blockBasis θ X Y hblk i : KLRWAlg θ P) * wordMorph θ Y [.dot p₀] =
       blockBasis θ X Y hblk ⟨_, update_add_one_mem_normalIndexSet hY i.2⟩ := by
-  set ds := (List.finRange P.numStrands).flatMap fun p => List.replicate (i.1.1 p) p
-  have hds : ∀ p, ds.count p = i.1.1 p := count_flatMap_finRange_replicate i.1.1
+  obtain ⟨ds, hds⟩ := exists_count_eq i.1.1
+  replace hds := congrFun hds
   rw [coe_blockBasis θ X Y hblk i hds, coe_blockBasis θ X Y hblk _ (ds := ds ++ [p₀])]
   · exact conormalMorph_mul_wordMorph_map_dot Y ds [p₀] _
   · intro p
@@ -193,10 +193,8 @@ omit [PartialOrder α] in
 lemma mul_mem_klrwHom_of_mem_span {β g : KLRWAlg θ P} (hβ : β ∈ klrwHom θ W X)
     (hg : g ∈ Submodule.span S {w | ∃ ops : List (StrandGenOp P), IsBlockWord blk ops ∧
       StrandGenOp.dot p₀ ∉ ops ∧ w = wordMorph θ Y ops}) : β * g ∈ klrwHom θ Y X := by
-  have hgY : g * idemMorph θ Y = g := by
-    refine LinearMap.eqOn_span (f := LinearMap.mulRight S (idemMorph θ Y)) (g := .id) ?_ hg
-    rintro _ ⟨ops, -, -, rfl⟩
-    exact wordMorph_mul_idemMorph θ Y ops
+  have hgY := mul_idemMorph_of_mem_span_wordMorph (Submodule.span_mono
+    (by rintro _ ⟨ops, -, -, rfl⟩; exact ⟨ops, rfl⟩) hg)
   rw [mem_klrwHom_iff, ← mul_assoc, idemMorph_mul_of_mem _ hβ, mul_assoc, hgY]
 
 /-- Let `g` be a combination of words inside the blocks without a dot at `p₀`, and let `I` be a left

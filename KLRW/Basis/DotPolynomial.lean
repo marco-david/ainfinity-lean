@@ -60,19 +60,19 @@ lemma normalMorph_nil_eq_wordMorph (a : Fin P.numStrands → ℕ) :
 /-- Monomials in the dots are endomorphisms of `Y`. -/
 lemma normalMorph_nil_mem_klrwHom (a : Fin P.numStrands → ℕ) :
     normalMorph θ Y a [] ∈ klrwHom θ Y Y := by
-  rw [normalMorph_nil_eq_wordMorph]
-  simpa only [strandGenSeqEnd_map_dot] using wordMorph_mem_klrwHom θ Y
-    (((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot)
+  obtain ⟨ds, rfl⟩ := exists_count_eq a
+  simpa only [strandGenSeqEnd_map_dot, wordMorph_map_dot_eq_normalMorph] using
+    wordMorph_mem_klrwHom θ Y (ds.map .dot)
 
 /-- Monomials in the dots multiply by adding exponents. -/
 lemma normalMorph_nil_mul_normalMorph_nil (a b : Fin P.numStrands → ℕ) :
     normalMorph θ Y a [] * normalMorph θ Y b [] = normalMorph θ Y (a + b) [] := by
-  have h := wordMorph_append θ Y
-    (((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot)
-    (((List.finRange P.numStrands).flatMap fun p => List.replicate (b p) p).map .dot)
-  rw [strandGenSeqEnd_map_dot, ← List.map_append, wordMorph_map_dot_eq_normalMorph] at h
-  rw [normalMorph_nil_eq_wordMorph θ Y a, normalMorph_nil_eq_wordMorph θ Y b, ← h]
-  simp only [List.count_append, count_flatMap_finRange_replicate, Pi.add_def]
+  obtain ⟨as, rfl⟩ := exists_count_eq a
+  obtain ⟨bs, rfl⟩ := exists_count_eq b
+  have h := wordMorph_append θ Y (as.map .dot) (bs.map .dot)
+  rw [strandGenSeqEnd_map_dot, ← List.map_append] at h
+  simp only [wordMorph_map_dot_eq_normalMorph, List.count_append] at h
+  exact h.symm
 
 /-- The polynomial `f` in the dots on the strands of `Y`, as an element of the KLRW algebra:
 the linear map that sends the monomial $y^a$ to the diagram with straight strands and `a p`
@@ -133,38 +133,44 @@ lemma wordMorph_map_dot_eq_dotPoly (ds : List (Fin P.numStrands)) :
     rw [List.map_cons, wordMorph_cons, strandGenSeqEnd_map_dot, List.map_cons, List.prod_cons,
       dotPoly_mul, dotPoly_X, ih]
 
+/-- The exponents of a monomial in the dots on the black strands of `Y`, with the empty word, are an
+index of the basis of the endomorphisms of `Y`. -/
+lemma mapDomain_mem_normalIndexSet (e : {p // (Y.strandSeq p).color = .black} →₀ ℕ) :
+    ((⇑(e.mapDomain Subtype.val), []) :
+      (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))) ∈ normalIndexSet Y Y :=
+  ⟨IsNormalWord.nil le_rfl, trivial, rfl, fun p hp =>
+    Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨q, rfl⟩; simp [q.2] at hp)⟩
+
 /-- The monomials in the dots on the black strands of `Y` are linearly independent. -/
 lemma linearIndependent_normalMorph_mapDomain :
     LinearIndependent S fun e : {p // (Y.strandSeq p).color = .black} →₀ ℕ =>
       normalMorph θ Y (e.mapDomain Subtype.val) [] := by
-  have key : ∀ e : {p // (Y.strandSeq p).color = .black} →₀ ℕ,
-      ((⇑(e.mapDomain Subtype.val), []) :
-        (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))) ∈ normalIndexSet Y Y :=
-    fun e => ⟨IsNormalWord.nil le_rfl, trivial, rfl, fun p hp =>
-      Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨q, rfl⟩; simp [q.2] at hp)⟩
-  have hinj : Function.Injective fun e : {p // (Y.strandSeq p).color = .black} →₀ ℕ =>
-      (⟨_, key e⟩ : normalIndexSet Y Y) := fun e e' h =>
-    Finsupp.mapDomain_injective Subtype.val_injective
-      (DFunLike.coe_injective (congrArg (fun i : normalIndexSet Y Y => i.1.1) h))
-  have h := ((normalBasis θ Y Y).linearIndependent.comp _ hinj).map' (klrwHom θ Y Y).subtype
+  let e (d : {p // (Y.strandSeq p).color = .black} →₀ ℕ) : normalIndexSet Y Y :=
+    ⟨_, mapDomain_mem_normalIndexSet Y d⟩
+  have he : Function.Injective e := fun d d' h => Finsupp.mapDomain_injective
+    Subtype.val_injective (DFunLike.coe_injective (congrArg (·.1.1) h))
+  have h := ((normalBasis θ Y Y).linearIndependent.comp e he).map' (klrwHom θ Y Y).subtype
     (Submodule.ker_subtype _)
   convert h using 1
-  funext e
-  simp
+  funext d
+  simp [e]
+
+/-- A polynomial in the dots on the black strands of `Y` that gives the endomorphism `0` is `0`. -/
+lemma eq_zero_of_dotPoly_rename_eq_zero
+    {f : MvPolynomial {p // (Y.strandSeq p).color = .black} S}
+    (hf : dotPoly θ Y (rename Subtype.val f) = 0) : f = 0 := by
+  rw [f.as_sum, map_sum, map_sum] at hf
+  simp only [rename_monomial, dotPoly_monomial] at hf
+  have h := linearIndependent_iff'.1 (linearIndependent_normalMorph_mapDomain θ Y) _ _ hf
+  exact support_eq_empty.1 (Finset.eq_empty_of_forall_notMem fun e he =>
+    (mem_support_iff.1 he) (h e he))
 
 /-- A polynomial in the dots on the black strands of `Y` is determined by the endomorphism of
 `Y` it gives: the dots on the black strands are algebraically independent. -/
 theorem dotPoly_rename_injective :
     Function.Injective fun f : MvPolynomial {p // (Y.strandSeq p).color = .black} S =>
-      dotPoly θ Y (rename Subtype.val f) := by
-  have hzero : ∀ f : MvPolynomial {p // (Y.strandSeq p).color = .black} S,
-      dotPoly θ Y (rename Subtype.val f) = 0 → f = 0 := fun f hf => by
-    rw [f.as_sum, map_sum, map_sum] at hf
-    simp only [rename_monomial, dotPoly_monomial] at hf
-    have h := linearIndependent_iff'.1 (linearIndependent_normalMorph_mapDomain θ Y) _ _ hf
-    exact support_eq_empty.1 (Finset.eq_empty_of_forall_notMem fun e he =>
-      (mem_support_iff.1 he) (h e he))
-  intro f g hfg
-  exact sub_eq_zero.1 (hzero _ (by simpa [sub_eq_zero] using hfg))
+      dotPoly θ Y (rename Subtype.val f) :=
+  fun _ _ hfg => sub_eq_zero.1
+    (eq_zero_of_dotPoly_rename_eq_zero θ Y (by simpa [sub_eq_zero] using hfg))
 
 end KLRW

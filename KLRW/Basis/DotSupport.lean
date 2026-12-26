@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.BlockSpan
+public import KLRW.Basis.VariableProjection
 
 /-! # The dots of the normal form of a word inside the blocks
 
@@ -41,152 +42,11 @@ namespace KLRW
 
 open MvPolynomial
 
-/-! ## Homomorphisms that fix the variables of a crossing -/
-
-section Operators
-
-variable {V : Type*} {Γ : SimpleGraph V} {numRed : ℕ} {S : Type*} [CommRing S]
-variable {σ : Type*} [DecidableEq σ] {E : MvPolynomial σ S →ₐ[S] MvPolynomial σ S} {p q : σ}
-
-/-- An endomorphism of the polynomial ring that fixes `X p` and `X q`, and that sends the other
-variables to themselves or to zero, commutes with the swap of `X p` and `X q`. -/
-lemma map_rename_swap (hp : E (X p) = X p) (hq : E (X q) = X q)
-    (hE : ∀ i, E (X i) = X i ∨ E (X i) = 0) (f : MvPolynomial σ S) :
-    E (rename (Equiv.swap p q) f) = rename (Equiv.swap p q) (E f) := by
-  suffices h : E.comp (rename (Equiv.swap p q)) = (rename (Equiv.swap p q)).comp E from
-    congr($h f)
-  refine algHom_ext fun i => ?_
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X]
-  by_cases hip : i = p
-  · rw [hip, Equiv.swap_apply_left, hp, hq, rename_X, Equiv.swap_apply_left]
-  by_cases hiq : i = q
-  · rw [hiq, Equiv.swap_apply_right, hp, hq, rename_X, Equiv.swap_apply_right]
-  rw [Equiv.swap_apply_of_ne_of_ne hip hiq]
-  rcases hE i with h | h <;> simp [h, Equiv.swap_apply_of_ne_of_ne hip hiq]
-
-/-- Such an endomorphism commutes with the divided difference in `X p` and `X q`. -/
-lemma map_divDiff (hp : E (X p) = X p) (hq : E (X q) = X q)
-    (hE : ∀ i, E (X i) = X i ∨ E (X i) = 0) (f : MvPolynomial σ S) :
-    E (divDiff p q f) = divDiff p q (E f) := by
-  rcases eq_or_ne p q with rfl | h
-  · simp
-  refine ((divDiff_eq_iff h).2 ?_).symm
-  have h' := congrArg E (X_sub_X_mul_divDiff p q f)
-  rwa [map_mul, map_sub, map_sub, hp, hq, map_rename_swap hp hq hE] at h'
-
-variable [LinearOrder V] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-
-omit [DecidableEq σ] in
-/-- An endomorphism of the polynomial ring that fixes `X p` and `X q` fixes the factor of a
-crossing at `p` and `q`. -/
-lemma map_crossFactor (hp : E (X p) = X p) (hq : E (X q) = X q) (d d' : StrandData V numRed) :
-    E (crossFactor θ P d d' p q) = crossFactor θ P d d' p q := by
-  rcases d with i | m <;> rcases d' with j | m'
-  · by_cases h : Γ.Adj i j ∧ j < i
-    · simp [crossFactor_black_black_of_adj_of_lt h.1 h.2, hp, hq]
-    · simp [crossFactor_black_black_of_not h]
-  all_goals simp [hq]
-
-/-- An endomorphism of the polynomial ring that fixes `X p` and `X q`, and that sends the other
-variables to themselves or to zero, commutes with a crossing at `p` and `q`. -/
-lemma map_crossOp (hp : E (X p) = X p) (hq : E (X q) = X q)
-    (hE : ∀ i, E (X i) = X i ∨ E (X i) = 0) (d d' : StrandData V numRed)
-    (f : MvPolynomial σ S) : E (crossOp θ P d d' p q f) = crossOp θ P d d' p q (E f) := by
-  by_cases h : d = d'
-  · subst h
-    cases d <;> simp [map_divDiff hp hq hE]
-  · rw [crossOp_of_ne h, crossOp_of_ne h, map_mul, map_crossFactor hp hq, map_rename_swap hp hq hE]
-
-end Operators
-
-/-! ## The operators of words -/
-
-section WordAction
-
-variable {V : Type*} [LinearOrder V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable {D : Set (Fin P.numStrands)}
-variable {E : MvPolynomial (Fin P.numStrands) S →ₐ[S] MvPolynomial (Fin P.numStrands) S}
-
-/-- The operator of a word that does not cross the strand at `p` is linear over `X p`. -/
-lemma wordAction_X_mul (M : KLRWObject P) {p : Fin P.numStrands} {ops : List (StrandGenOp P)}
-    (h : CrossingsIn {k | p ≠ adjLeft k ∧ p ≠ adjRight k} ops)
-    (f : MvPolynomial (Fin P.numStrands) S) :
-    wordAction θ M ops (X p * f) = X p * wordAction θ M ops f := by
-  induction ops with
-  | nil => rfl
-  | cons op ops ih =>
-    cases op with
-    | dot q =>
-      rw [wordAction_cons, LinearMap.comp_apply, ih ((crossingsIn_cons_dot q ops).1 h)]
-      cases h' : (strandGenSeqEnd M ops).strandSeq q <;> simp [h', mul_left_comm]
-    | idem => simpa using ih ((crossingsIn_cons_idem ops).1 h)
-    | cross k =>
-      obtain ⟨hk, h⟩ := (crossingsIn_cons_cross k ops).1 h
-      rw [wordAction_cons, LinearMap.comp_apply, ih h]
-      exact crossOp_mul_of_rename_swap_eq _ _
-        (by rw [rename_X, Equiv.swap_apply_of_ne_of_ne hk.1 hk.2]) _
-
-/-- The operator of a word with crossings and dots at positions in `D` commutes with an
-endomorphism of the polynomial ring that fixes the variables in `D` and kills the others. -/
-lemma map_wordAction (hE : ∀ p ∈ D, E (X p) = X p) (hE' : ∀ p ∉ D, E (X p) = 0)
-    (M : KLRWObject P) {ops : List (StrandGenOp P)}
-    (h : CrossingsIn {k | adjLeft k ∈ D ∧ adjRight k ∈ D} ops)
-    (hdot : ∀ p, StrandGenOp.dot p ∈ ops → p ∈ D) (f : MvPolynomial (Fin P.numStrands) S) :
-    E (wordAction θ M ops f) = wordAction θ M ops (E f) := by
-  induction ops with
-  | nil => rfl
-  | cons op ops ih =>
-    have hdot' := fun p hp => hdot p (List.mem_cons_of_mem _ hp)
-    cases op with
-    | dot q =>
-      have ih := ih ((crossingsIn_cons_dot q ops).1 h) hdot'
-      have hq := hE q (hdot q List.mem_cons_self)
-      cases h' : (strandGenSeqEnd M ops).strandSeq q <;> simp [h', ih, hq]
-    | idem => simpa using ih ((crossingsIn_cons_idem ops).1 h) hdot'
-    | cross k =>
-      obtain ⟨hk, h⟩ := (crossingsIn_cons_cross k ops).1 h
-      rw [wordAction_cons, LinearMap.comp_apply, LinearMap.comp_apply, ← ih h hdot']
-      exact map_crossOp (hE _ hk.1) (hE _ hk.2) (fun i => (em (i ∈ D)).imp (hE i) (hE' i)) _ _ _
-
-/-- An endomorphism of the polynomial ring that kills `X p` kills the values of a word of dots
-with a dot at `p`. -/
-lemma map_wordAction_map_dot_eq_zero {p : Fin P.numStrands} (hE : E (X p) = 0)
-    (M : KLRWObject P) {ds : List (Fin P.numStrands)} (hp : p ∈ ds)
-    (f : MvPolynomial (Fin P.numStrands) S) : E (wordAction θ M (ds.map .dot) f) = 0 := by
-  induction ds with
-  | nil => simp at hp
-  | cons q ds ih =>
-    rcases List.mem_cons.1 hp with rfl | hp
-    · cases h : (strandGenSeqEnd M (ds.map .dot)).strandSeq p <;> simp [h, hE]
-    · cases h : (strandGenSeqEnd M (ds.map .dot)).strandSeq q <;> simp [h, ih hp]
-
-omit [LinearOrder V] in
-/-- A linear endomorphism of the polynomial ring is zero if it is zero on the polynomials that `E`
-fixes and linear over the variables outside `D`. -/
-lemma linearMap_eq_zero_of_forall_X_mul (hE : ∀ p ∈ D, E (X p) = X p)
-    {L : MvPolynomial (Fin P.numStrands) S →ₗ[S] MvPolynomial (Fin P.numStrands) S}
-    (hL : ∀ g, E g = g → L g = 0) (hX : ∀ p ∉ D, ∀ g, L (X p * g) = X p * L g) : L = 0 := by
-  suffices h : ∀ f g, E g = g → L (f * g) = 0 from
-    LinearMap.ext fun f => by simpa using h f 1 (map_one E)
-  intro f
-  induction f using MvPolynomial.induction_on with
-  | C a => exact fun g hg => hL _ (by rw [map_mul, hg, algHom_C]; rfl)
-  | add f f' hf hf' => exact fun g hg => by rw [add_mul, map_add, hf g hg, hf' g hg, add_zero]
-  | mul_X f p hf =>
-    intro g hg
-    by_cases hp : p ∈ D
-    · rw [mul_assoc]
-      exact hf _ (by rw [map_mul, hE p hp, hg])
-    · rw [mul_comm f, mul_assoc, hX p hp, hf g hg, mul_zero]
-
-end WordAction
-
 /-! ## Words in normal form -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {P : KLRWStructure Γ numRed}
-variable {α : Type*} {blk : Fin P.numStrands → α} {D : Set (Fin P.numStrands)}
+variable {α : Type*}
 
 /-- A dot commutes with a generator that does not cross its strand. -/
 lemma wordMorph_cons_dot_cons_comm {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
@@ -295,10 +155,8 @@ lemma eq_zero_of_mem_span_wordMorph_of_mem_span_conormalMorph [IsDomain S] (hθ 
     aeval fun p => if p ∈ D then X p else 0
   have hE : ∀ p ∈ D, E (X p) = X p := fun p hp => by simp [E, hp]
   have hE' : ∀ p ∉ D, E (X p) = 0 := fun p hp => by simp [E, hp]
-  have hmem : x ∈ klrwHom θ Y Z := by
-    refine Submodule.span_le.2 ?_ hx
-    rintro _ ⟨ops, -, -, rfl, rfl⟩
-    exact wordMorph_mem_klrwHom θ Y ops
+  have hmem : x ∈ klrwHom θ Y Z := Submodule.span_le.2
+    (by rintro _ ⟨ops, -, -, rfl, rfl⟩; exact wordMorph_mem_klrwHom θ Y ops) hx
   refine polyRepHom_injOn_klrwHom hθ Y Z hmem (zero_mem _) ?_
   rw [map_zero]
   refine linearMap_eq_zero_of_forall_X_mul hE (fun f hf => ?_)
@@ -325,13 +183,11 @@ lemma wordMorph_mem_span_sup_span (D : Set (Fin P.numStrands)) (h : CrossingsIn 
         ((fun p => ds.count p), b) ∈ normalIndexSet Z Y ∧ (∀ k ∈ b, k ∈ K) ∧ (∃ p ∈ ds, p ∉ D) ∧
           x = conormalMorph θ Y ds b} := by
   refine wordMorph_mem_of_forall_unop_flip_mem h hZ fun i hi hK => ?_
-  obtain ⟨ds, hds⟩ := exists_count_eq i.1
-  have hx := conormalMorph_eq_unop_flip (θ := θ) ds hi.2.2.1
-  rw [hds] at hx
+  obtain ⟨ds, hds, hx⟩ := exists_unop_flip_normalMorph_eq_conormalMorph (θ := θ) i.1 hi.2.2.1
   by_cases hD : ∀ p ∈ ds, p ∈ D
-  · exact Submodule.mem_sup_left (Submodule.subset_span ⟨ds, i.2, hds ▸ hi, hK, hD, hx.symm⟩)
+  · exact Submodule.mem_sup_left (Submodule.subset_span ⟨ds, i.2, hds ▸ hi, hK, hD, hx⟩)
   · push Not at hD
-    exact Submodule.mem_sup_right (Submodule.subset_span ⟨ds, i.2, hds ▸ hi, hK, hD, hx.symm⟩)
+    exact Submodule.mem_sup_right (Submodule.subset_span ⟨ds, i.2, hds ▸ hi, hK, hD, hx⟩)
 
 /-- `KLRW.wordMorph_mem_span_conormalMorph_of_dots_mem` over a domain with nondegenerate
 parameters, with a linear order on the labels: there the polynomial representation is faithful. -/
@@ -371,15 +227,9 @@ theorem wordMorph_mem_span_conormalMorph_of_dots_mem {D : Set (Fin P.numStrands)
   have hu := wordMorph_mem_span_conormalMorph_of_dots_mem_of_linearOrder
     (univParams_isNondegenerate Γ ℤ) hKD h hZ hdot
   rw [← KLRWAlg.baseChange_wordMorph]
-  generalize wordMorph (univParams ℤ Γ) Y ops = w at hu ⊢
-  induction hu using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨ds, b, hb, hbK, hds, rfl⟩ := hx
-    exact Submodule.subset_span
-      ⟨ds, b, hb, hbK, hds, KLRWAlg.baseChange_wordMorph f _ Y _⟩
-  | zero => rw [map_zero]; exact zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [KLRWAlg.baseChange_smul]; exact Submodule.smul_mem _ _ hx
+  refine KLRWAlg.baseChange_mem_of_mem_span ?_ hu
+  rintro _ ⟨ds, b, hb, hbK, hds, rfl⟩
+  exact Submodule.subset_span ⟨ds, b, hb, hbK, hds, KLRWAlg.baseChange_wordMorph f _ Y _⟩
 
 /-- **A word without dots on a strand that is alone in its block.** Let the position `p₀` be alone
 in its block. A word inside the blocks without a dot at `p₀` is a combination of diagrams in normal

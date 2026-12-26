@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.PolynomialRep.Expansion
-public import KLRW.Basis.NormalWord
+public import KLRW.Basis.WordPerm
 
 /-! # Linear independence of the normal words
 
@@ -36,56 +36,6 @@ then moves position `m` to position `j`. Comparing the coefficients of the permu
 -/
 
 @[expose] public section
-
-namespace KLRW
-
-open MvPolynomial
-
-/-! ## Cycle permutations -/
-
-/-- The permutation `s_j s_{j+1} ⋯ s_{m-1}` of the cycle word `cycleWord j m`: for `j ≤ m < n` it
-maps position `m` to `j`, moves the positions `j, …, m - 1` one step to the right and fixes the
-others. It is `1` if `m ≤ j`. Compare Mathlib's `Fin.cycleIcc`. -/
-def cyclePerm {n : ℕ} (j m : ℕ) : Equiv.Perm (Fin n) :=
-  ((cycleWord j m : List (Fin (n - 1))).map adjSwap).prod
-
-@[simp] lemma cyclePerm_self {n : ℕ} (m : ℕ) : (cyclePerm m m : Equiv.Perm (Fin n)) = 1 := by
-  simp [cyclePerm]
-
-lemma cyclePerm_eq_adjSwap_mul {n m : ℕ} {k : Fin (n - 1)} (hk : k.val < m) :
-    (cyclePerm k.val m : Equiv.Perm (Fin n)) = adjSwap k * cyclePerm (k.val + 1) m := by
-  rw [cyclePerm, cycleWord_eq_cons hk, List.map_cons, List.prod_cons, cyclePerm]
-
-lemma val_adjSwap_apply_of_val_eq {n : ℕ} {k : Fin (n - 1)} {p : Fin n}
-    (hp : p.val = k.val + 1) : (adjSwap k p).val = k.val := by
-  rw [adjSwap_val]
-  simp [hp]
-
-/-- `cyclePerm j m` maps position `m` to position `j`. -/
-lemma val_cyclePerm_apply {n m j : ℕ} (hjm : j ≤ m) (hm : m < n) :
-    (cyclePerm j m ⟨m, hm⟩ : Fin n).val = j := by
-  induction hjm using Nat.decreasingInduction with
-  | self => simp
-  | of_succ j hj ih =>
-    obtain ⟨k, rfl⟩ : ∃ k : Fin (n - 1), k.val = j := ⟨⟨j, by omega⟩, rfl⟩
-    rw [cyclePerm_eq_adjSwap_mul hj, Equiv.Perm.mul_apply]
-    exact val_adjSwap_apply_of_val_eq ih
-
-/-- If `s_k` moves position `p` to a position `> k`, then `p ≥ k`. -/
-lemma le_val_of_le_val_adjSwap_apply {n : ℕ} {k : Fin (n - 1)} {p : Fin n}
-    (h : k.val + 1 ≤ (adjSwap k p).val) : k.val ≤ p.val := by
-  rw [adjSwap_val] at h
-  split_ifs at h <;> omega
-
-/-- If `s_k ρ` fixes a position to the right of `k + 1`, so does `ρ`. -/
-lemma apply_eq_self_of_adjSwap_mul_apply {n : ℕ} {k : Fin (n - 1)} {ρ : Equiv.Perm (Fin n)}
-    {p : Fin n} (hp : k.val + 1 < p.val) (h : (adjSwap k * ρ) p = p) : ρ p = p := by
-  have h₁ : p ≠ adjLeft k := fun h' => by simp [h'] at hp
-  have h₂ : p ≠ adjRight k := fun h' => by simp [h'] at hp
-  rwa [Equiv.Perm.mul_apply, adjSwap, Equiv.swap_apply_eq_iff,
-    Equiv.swap_apply_of_ne_of_ne h₁ h₂] at h
-
-end KLRW
 
 /-! ## Renaming by a permutation -/
 
@@ -169,7 +119,7 @@ lemma sum_filter_rename_inv_mul_eq_zero (hm : m < n) {j₀ : ℕ} (hj₀ : j₀ 
   · refine sum_rename_inv_mul_eq_zero _ (Finset.sum_filter_eq_zero_of_sum_eq_zero j j₀
       (hsum (cyclePerm j₀ m * τ)) hlt (fun i hi hne => ?_) fun i hi hji => ?_)
     · have := hi₂ i hi _ hne
-      rwa [Equiv.Perm.mul_apply, hτ _ le_rfl, val_cyclePerm_apply hj₀ hm] at this
+      rwa [val_cyclePerm_mul_apply hj₀ hm (hτ _ le_rfl)] at this
     · rw [← hji]
       exact hii₂ i hi τ (hτ _ le_rfl)
   · push Not at hτ
@@ -260,8 +210,7 @@ theorem exists_hasExpansion_cycleWord_comp {m : ℕ} (hm : m < P.numStrands)
       · exact (hi ρ h0).trans' (Nat.le_succ _)
     · have h0 : c' (cyclePerm k.val m * τ) = 0 := by_contra fun h0 => by
         have := hi _ h0
-        rw [Equiv.Perm.mul_apply, hτ, val_cyclePerm_apply hj.le hm] at this
-        omega
+        rw [val_cyclePerm_mul_apply hj.le hm hτ] at this; omega
       dsimp only
       rw [h0, cyclePerm_eq_adjSwap_mul hj, mul_assoc (adjSwap k), adjSwap,
         Equiv.swap_mul_self_mul, hii τ hτ, map_mul, rename_rename, ← Equiv.Perm.coe_mul]
@@ -300,8 +249,8 @@ theorem exists_expansion_of_isNormalWord_succ (X : KLRWObject P) {m : ℕ}
 
 /-! ## Independence of the crossing words -/
 
-/-- The only normal word on no strands is the empty word, so a combination of operators of
-normal words on no strands that vanishes has a single coefficient, which is zero. -/
+/-- The case `m = 0` of `eq_zero_of_forall_sum_mul_wordAction_eq_zero`: the only normal word on no
+strands is the empty word. -/
 lemma eq_zero_of_isNormalWord_zero {ι : Type*} (X : KLRWObject P) {F : Finset ι}
     {u : ι → List (Fin (P.numStrands - 1))} (hu : Set.InjOn u F)
     (hF : ∀ i ∈ F, IsNormalWord 0 (u i)) {Q : ι → MvPolynomial (Fin P.numStrands) S}
@@ -329,6 +278,8 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
     choose! j v N₁ c₁ N₂ c₂ B hj hv hw h₁ hs₁ h₂ hi₂ hii₂ hB using
       fun i (hi : i ∈ F) => exists_expansion_of_isNormalWord_succ θ X (hF i hi).1 hm
     obtain ⟨K, hK⟩ : ∃ K, ∀ i ∈ F, N₂ i ≤ K := ⟨F.sup N₂, fun i hi => Finset.le_sup hi⟩
+    have hcr : ∀ i ∈ F, X.IsCrossable (v i) := fun i hi =>
+      KLRWObject.isCrossable_of_append (by rw [← hw i hi]; exact (hF i hi).2)
     suffices ∀ j₀, ∀ i ∈ F, j i = j₀ → Q i = 0 from fun i hi => this _ i hi rfl
     intro j₀
     induction j₀ using Nat.strong_induction_on with
@@ -339,11 +290,10 @@ theorem eq_zero_of_forall_sum_mul_wordAction_eq_zero [IsDomain S] (hθ : θ.IsNo
       (sum_mul_discr_pow_mul_eq_zero h₂ hK hQ)
       (fun i hi hlt => by simp [ihj _ hlt i hi rfl]) hs₁ hi₂ hii₂
     intro i hi hji
-    have h0 := ih hm.le (Finset.injOn_filter_of_eq_append (w := fun j => cycleWord j m) hu hw j₀)
-      (fun i hi => ⟨hv i (Finset.mem_filter.mp hi).1, KLRWObject.isCrossable_of_append
-        (by rw [← hw i (Finset.mem_filter.mp hi).1]; exact (hF i (Finset.mem_filter.mp hi).1).2)⟩)
-      (sum_mul_discr_pow_mul_eq_zero_of_forall (fun i hi => h₁ i (Finset.mem_filter.mp hi).1)
-        hfib) i (Finset.mem_filter.mpr ⟨hi, hji⟩)
+    have hsub : ∀ i ∈ F.filter fun i => j i = j₀, i ∈ F := fun _ => Finset.mem_of_mem_filter _
+    have hzero := sum_mul_discr_pow_mul_eq_zero_of_forall (fun i hi => h₁ i (hsub i hi)) hfib
+    have h0 := ih hm.le (Finset.injOn_filter_of_eq_append (w := (cycleWord · m)) hu hw j₀)
+      (fun i hi => ⟨hv i (hsub i hi), hcr i (hsub i hi)⟩) hzero i (Finset.mem_filter.mpr ⟨hi, hji⟩)
     simpa [discr_ne_zero, Equiv.injective, hB i hi ‹_› hθ (hF i hi).2] using h0
 
 /-- For nondegenerate parameters over a domain, the operators of the crossable normal words on
@@ -396,12 +346,14 @@ theorem linearIndependent_wordAction_normalIndexSet [IsDomain S] (hθ : θ.IsNon
     (X Y : KLRWObject P) :
     LinearIndependent S (fun i : normalIndexSet X Y =>
       wordAction θ X (dotsWord i.1.1 ++ i.1.2.map .cross)) := by
-  have h := (linearIndependent_smul (basisMonomials _ S).linearIndependent
-    (linearIndependent_wordAction_map_cross θ hθ _ le_rfl X)).comp
-    (fun i : normalIndexSet X Y => (Finsupp.equivFunOnFinite.symm i.1.1, ⟨i.1.2, i.2.1, i.2.2.1⟩))
-    fun i i' h => Subtype.ext (Prod.ext (Finsupp.equivFunOnFinite.symm.injective
-      (congrArg Prod.fst h)) (congrArg (fun x => x.2.1) h))
-  convert h using 2 with i
+  have h := linearIndependent_smul (basisMonomials _ S).linearIndependent
+    (linearIndependent_wordAction_map_cross θ hθ _ le_rfl X)
+  let e (i : normalIndexSet X Y) : (Fin P.numStrands →₀ ℕ) ×
+      {v // IsNormalWord P.numStrands v ∧ X.IsCrossable v} :=
+    (Finsupp.equivFunOnFinite.symm i.1.1, ⟨i.1.2, i.2.1, i.2.2.1⟩)
+  have he : Function.Injective e := fun i i' hi => Subtype.ext (Prod.ext
+    (Finsupp.equivFunOnFinite.symm.injective (congrArg Prod.fst hi)) (congrArg (·.2.1) hi))
+  convert h.comp e he using 2 with i
   exact LinearMap.ext (wordAction_dotsWord_append θ i.2.2.2.1 i.2.2.2.2)
 
 end KLRW

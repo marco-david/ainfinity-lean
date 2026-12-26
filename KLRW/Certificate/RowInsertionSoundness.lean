@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.RowInsertion
 public import KLRW.Certificate.Soundness
+public import KLRW.ForMathlib.List
 public import KLRW.Straightening.Completeness
 public import KLRW.Straightening.InsertionSoundness
 
@@ -40,23 +41,12 @@ variable {src : List (StrandData V numRed)}
 
 /-! ## Words with a red pattern -/
 
-/-- A word followed by a dot on a red strand or a crossing of two red strands is zero. -/
-lemma gensValue_eq_zero_of_rule {w : List RawGen} {g : RawGen} {rule : LocalRule}
-    (h : rule.rhs θ P (endState src w) [g] = some []) : gensValue θ P src (g :: w) = 0 := by
-  have := gensValue_append_eq_of_rule θ (P := P) (src := src) (w := w) (sub := [g]) (rhs := [])
-    (fun N hN => ⟨rule, hN.endState_eq ▸ h⟩) (by simp)
-  simpa using this
-
 /-- A word with a red pattern, applied after the word `w`, is zero. -/
-lemma gensValue_append_of_hasRedPattern {w gens : List RawGen}
+lemma gensValue_append_eq_zero_of_hasRedPattern {w gens : List RawGen}
     (h : hasRedPattern (redPositions 0 (endState src w)) src.length gens = true) :
     gensValue θ P src (gens ++ w) = 0 := by
-  have hlen : ∀ w, (endState src w).length = src.length := fun w => by
-    induction w with
-    | nil => rfl
-    | cons g w ih => rw [endState_cons, RawGen.length_apply, ih]
   obtain ⟨⟨i, r⟩, hf⟩ := Option.isSome_iff_exists.1 h
-  rw [← hlen w] at hf
+  rw [← length_endState src w] at hf
   obtain ⟨pre, g, rest, hg, -, hr⟩ :=
     findRed_eq_some_spec θ P gens.reverse (mem_redPositions_iff _) hf
   obtain rfl : gens = rest.reverse ++ g :: pre.reverse := by
@@ -81,9 +71,11 @@ lemma TermTree.value_addTerm (h : UInt64) (c : S) (w : List RawGen) (t : TermTre
   | leaf => simp [addTerm, value]
   | node h' c' w' l r ihl ihr =>
     simp only [addTerm]
-    split_ifs with _ _ hw <;> simp only [value, ihl, ihr, add_smul]
-    on_goal 3 => rw [hw]
-    all_goals abel
+    split_ifs with _ _ hw
+    · simp only [value, ihl]; abel
+    · simp only [value, ihr]; abel
+    · simp only [value, hw, add_smul]; abel
+    · simp only [value, ihr]; abel
 
 omit [DecidableRel Γ.Adj] in
 lemma TermTree.value_addSMul (c : S) (t : TermTree S) (r : InsertResult S) :
@@ -91,12 +83,9 @@ lemma TermTree.value_addSMul (c : S) (t : TermTree S) (r : InsertResult S) :
   cases r with
   | word w => rw [addSMul, value_addTerm, InsertResult.value_word]
   | comb x =>
-    rw [addSMul, InsertResult.value_comb]
-    induction x generalizing t with
-    | nil => simp
-    | cons u x ih =>
-      rw [List.foldl_cons, ih, value_addTerm, GenComb.value_cons, smul_add, mul_smul]
-      abel
+    rw [addSMul, InsertResult.value_comb, GenComb.value, List.smul_sum, List.map_map]
+    refine List.map_foldl_eq_sum_add (value θ P src) (fun u _ t => ?_) t
+    rw [value_addTerm, mul_smul, Function.comp_apply]
 
 omit [DecidableRel Γ.Adj] in
 lemma TermTree.value_eq_zero_of_allZero [DecidableEq S] {t : TermTree S}
@@ -126,17 +115,15 @@ lemma value_addComposite {w : List RawGen} {N : InsertResult S}
     (addComposite (.ofParams θ P) src.toArray (endState src w)
       (redPositions 0 (endState src w)) N c y acc).value θ P src =
       RawElt.interp θ P y * (c • gensValue θ P src w) + acc.value θ P src := by
-  induction y generalizing acc with
-  | nil => simp [addComposite]
-  | cons u y ih =>
-    have hu := RawWord.interp_mul_interp θ (P := P) u.2 ⟨src, w⟩
-    simp only [interp_eq_gensValue θ P ⟨_, _⟩] at hu
-    rw [addComposite, List.foldl_cons, ← addComposite, ih, RawElt.interp_cons, add_mul,
-      smul_mul_smul_comm, interp_eq_gensValue θ P u.2, hu, mul_comm u.1, List.size_toArray]
-    split_ifs with h₁ h₂
-    · rw [gensValue_append_of_hasRedPattern θ h₂, smul_zero, zero_add]
-    · rw [TermTree.value_addSMul, value_insertWord, hN, ← gensValue_append]; abel
-    · rw [smul_zero, zero_add]
+  rw [RawElt.interp, ← List.sum_map_mul_right]
+  refine List.map_foldl_eq_sum_add (TermTree.value θ P src) (fun u _ acc => ?_) acc
+  have hu := RawWord.interp_mul_interp θ (P := P) u.2 ⟨src, w⟩
+  simp only [interp_eq_gensValue θ P ⟨_, _⟩] at hu
+  rw [smul_mul_smul_comm, interp_eq_gensValue θ P u.2, hu, mul_comm u.1, List.size_toArray]
+  split_ifs with h₁ h₂
+  · rw [gensValue_append_eq_zero_of_hasRedPattern θ h₂, smul_zero, zero_add]
+  · rw [TermTree.value_addSMul, value_insertWord, hN, ← gensValue_append]
+  · rw [smul_zero, zero_add]
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- Adding values to the entries of a table by the targets of the components `ys`. -/
@@ -165,7 +152,7 @@ lemma entryValue_addComposites {t : S × RawWord V numRed} (ht : t.2.src = src)
       valueTo θ P ys c * (t.1 • t.2.interp θ P) + entryValue θ P src T c := by
   rw [interp_eq_gensValue, ht, addComposites, List.size_toArray]
   split_ifs with hr
-  · have hz := gensValue_append_of_hasRedPattern θ (P := P) (w := []) hr
+  · have hz := gensValue_append_eq_zero_of_hasRedPattern θ (P := P) (w := []) hr
     rw [List.append_nil] at hz
     rw [hz, smul_zero, mul_zero, zero_add]
   · rw [ht]
@@ -178,12 +165,9 @@ lemma entryValue_foldl_addComposites (ys : List (RawComponent S V numRed)) (c : 
     entryValue θ P src (x.foldl (fun T t =>
       addComposites (.ofParams θ P) src.toArray (redPositions 0 src) t ys T) T) c =
       valueTo θ P ys c * RawElt.interp θ P x + entryValue θ P src T c := by
-  induction x generalizing T with
-  | nil => simp
-  | cons t x ih =>
-    rw [List.foldl_cons, ih fun u hu => hx u (List.mem_cons_of_mem _ hu),
-      entryValue_addComposites θ (hx t List.mem_cons_self), RawElt.interp_cons, mul_add]
-    abel
+  rw [RawElt.interp, ← List.sum_map_mul_left]
+  exact List.map_foldl_eq_sum_add (entryValue θ P src · c)
+    (fun t ht T => entryValue_addComposites θ (hx t ht) ys T c) T
 
 /-- **The values of the entries of a row** are those of the composites of two components. -/
 lemma entryValue_rowEntries {out : List (RawComponent S V numRed)}
@@ -192,16 +176,9 @@ lemma entryValue_rowEntries {out : List (RawComponent S V numRed)}
     entryValue θ P src
       (rowEntries (.ofParams θ P) src.toArray (redPositions 0 src) out next) c =
       (out.map fun x => valueTo θ P (next x.tgt) c * RawElt.interp θ P x.elt).sum := by
-  rw [rowEntries, ← add_zero (List.sum _),
-    ← show entryValue θ P src ∅ c = 0 by simp [entryValue, TermTree.value]]
-  generalize (∅ : Std.HashMap ℕ (TermTree S)) = T
-  induction out generalizing T with
-  | nil => simp
-  | cons x out ih =>
-    rw [List.foldl_cons, ih fun y hy => hs y (List.mem_cons_of_mem _ hy),
-      entryValue_foldl_addComposites θ _ c (hs x List.mem_cons_self), List.map_cons,
-      List.sum_cons]
-    abel
+  refine (List.map_foldl_eq_sum_add (entryValue θ P src · c)
+    (fun x hx T => entryValue_foldl_addComposites θ (next x.tgt) c (hs x hx) T) ∅).trans ?_
+  simp [entryValue, TermTree.value]
 
 /-! ## Soundness -/
 
@@ -262,11 +239,11 @@ lemma exists_toList_eq_of_checkSummands (hs : checkSummands θ P cert = true) {a
     {sa : RawSummand S V numRed} (ha : cert.summands[a]? = some sa) :
     ∃ X : KLRWObject P, X.toList = sa.state := by
   have h := List.all_eq_true.1 hs sa (List.mem_of_getElem? ha)
-  simp only [checkSummand, Bool.and_eq_true] at h
-  exact (isValid_iff_exists_toList_eq _).1 h.1.1.1
+  exact (isValid_iff_exists_toList_eq _).1 (isValid_of_checkSummand h)
 
 /-- **A row that passes `checkRowByInsertion` passes `checkRow`**, if the summands and the
-components of the certificate pass their tests. -/
+components of the certificate pass their tests. The state `src` need not be known to be that of the
+summand `a`: with a wrong state the test fails, unless the row has no terms. -/
 theorem checkRow_of_checkRowByInsertion (hs : checkSummands θ P cert = true)
     (hc : checkComponents θ P cert = true) {a : ℕ}
     (h : checkRowByInsertion θ P src (cert.outgoing a) cert.outgoing = true) :

@@ -8,6 +8,7 @@ module
 public import KLRW.Minuscule.Basic
 public import KLRW.Basis.Basic
 public import KLRW.Basis.ReducedWord
+public import KLRW.Minuscule.Permutation
 public import KLRW.BaseChange
 
 /-! # Words of far crossings
@@ -20,6 +21,8 @@ element of the KLRW algebra, by the objects where it starts and ends, and that i
 
 * `KLRW.KLRWObject.isFarWord_append`, `KLRW.KLRWObject.IsFarWord.reverse`: concatenations and
   reverses of words of far crossings.
+* `KLRW.KLRWObject.IsFarWord.exists_black_of_wordPerm_lt`: two strands whose order is reversed by a
+  word of far crossings are far.
 * `KLRW.KLRWObject.IsFarWord.wordPerm_eq`: two words of far crossings with the same endpoints
   have the same permutation.
 * `KLRW.wordAction_map_cross_of_isFarWord`: in the polynomial representation, a word of far
@@ -45,39 +48,6 @@ and all parameters are specializations of the universal ones.
 @[expose] public section
 
 namespace KLRW
-
-/-! ## Permutations that keep the order of equal strands -/
-
-/-- A permutation of a finite linear order that preserves the fibres of `s` and is increasing on
-each of them is the identity. -/
-lemma perm_eq_one_of_strictMono_fibres {n : ℕ} {α : Type*} {s : Fin n → α}
-    {τ : Equiv.Perm (Fin n)} (hs : ∀ p, s (τ p) = s p)
-    (hτ : ∀ p q, p < q → s p = s q → τ p < τ q) : τ = 1 := by
-  ext1 p
-  induction p using WellFoundedLT.induction with
-  | ind p ih =>
-    rcases lt_trichotomy (τ p) p with hlt | heq | hgt
-    · exact τ.injective (ih _ hlt)
-    · exact heq
-    · obtain ⟨q, rfl⟩ := τ.surjective p
-      rcases lt_trichotomy q (τ q) with hlt | heq | hq
-      · exact congrArg τ (ih q hlt)
-      · exact congrArg τ heq.symm
-      · exact absurd (hτ _ _ hq (hs q)) hgt.asymm
-
-/-- A permutation `π` that keeps the order of any two positions with the same value of `s` is
-determined by the sequences `s` and `s ∘ π⁻¹`. -/
-lemma perm_eq_of_comp_inv_eq {n : ℕ} {α : Type*} {s : Fin n → α} {π π' : Equiv.Perm (Fin n)}
-    (hπ : ∀ p q, p < q → s p = s q → π p < π q)
-    (hπ' : ∀ p q, p < q → s p = s q → π' p < π' q) (h : s ∘ ⇑π⁻¹ = s ∘ ⇑π'⁻¹) : π = π' := by
-  have hs (p) : s ((π'⁻¹ * π) p) = s p := by simpa using (congrFun h (π p)).symm
-  refine (inv_mul_eq_one.1 (perm_eq_one_of_strictMono_fibres hs fun p q hpq hsq => ?_)).symm
-  by_contra hle
-  rcases (not_lt.1 hle).eq_or_lt with heq | hlt
-  · exact hpq.ne' ((π'⁻¹ * π).injective heq)
-  · have := hπ' _ _ hlt (by rw [hs, hs, hsq])
-    simp only [Equiv.Perm.mul_apply, Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at this
-    exact this.asymm (hπ p q hpq hsq)
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
@@ -126,24 +96,40 @@ lemma IsFarWord.isCrossable {w : List (Fin (P.numStrands - 1))} (hw : M.IsFarWor
   | nil => trivial
   | cons k w ih => exact ⟨ih hw.1, hw.2.not_bothRed⟩
 
-/-- A far crossing crosses two different strands. -/
-lemma IsFarCross.strandSeq_ne {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
-    M.strandSeq (adjLeft k) ≠ M.strandSeq (adjRight k) := by
-  obtain ⟨i, j, ⟨hi, hj⟩, hne, -⟩ := h
-  rw [hi, hj]
-  exact fun h => hne (StrandData.black.inj h)
+/-- A word of far crossings moves the strand at `p` to the position `wordPerm w p`. -/
+lemma IsFarWord.strandSeq_wordPerm {X : KLRWObject P} {w : List (Fin (P.numStrands - 1))}
+    (hw : X.IsFarWord w) (p : Fin P.numStrands) :
+    (strandGenSeqEnd X (w.map .cross)).strandSeq (wordPerm w p) = X.strandSeq p := by
+  simp [strandSeq_strandGenSeqEnd_map_cross hw.isCrossable]
+
+/-- Two strands whose order is reversed by a word of far crossings are black, with distinct
+labels that are not adjacent. -/
+lemma IsFarWord.exists_black_of_wordPerm_lt {w : List (Fin (P.numStrands - 1))}
+    (hw : M.IsFarWord w) {p q : Fin P.numStrands} (hpq : p < q)
+    (h : wordPerm w q < wordPerm w p) :
+    ∃ i j, (M.strandSeq p = .black i ∧ M.strandSeq q = .black j) ∧ i ≠ j ∧ ¬ Γ.Adj i j := by
+  induction w with
+  | nil => exact absurd h hpq.asymm
+  | cons k w ih =>
+    rcases lt_or_gt_of_ne ((wordPerm w).injective.ne hpq.ne) with hlt | hgt
+    · have hk : wordPerm w p = adjLeft k ∧ wordPerm w q = adjRight k := by
+        by_contra hne
+        exact (adjSwap_lt_adjSwap k hlt hne).asymm h
+      have hfar := hw.2
+      simp only [IsFarCross, AtCross] at hfar
+      rw [strandSeq_strandGenSeqEnd_map_cross hw.1.isCrossable, ← hk.1,
+        ← hk.2] at hfar
+      simpa using hfar
+    · exact ih hw.1 hgt
 
 /-- A word of far crossings keeps the order of any two equal strands. -/
 lemma IsFarWord.wordPerm_lt {w : List (Fin (P.numStrands - 1))} (hw : M.IsFarWord w)
     {p q : Fin P.numStrands} (hpq : p < q) (h : M.strandSeq p = M.strandSeq q) :
     wordPerm w p < wordPerm w q := by
-  induction w with
-  | nil => exact hpq
-  | cons k w ih =>
-    rw [wordPerm_cons, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-    refine adjSwap_lt_adjSwap k (ih hw.1) fun ⟨hl, hr⟩ => hw.2.strandSeq_ne ?_
-    rw [strandSeq_strandGenSeqEnd_map_cross hw.1.isCrossable, ← hl, ← hr]
-    simpa using h
+  by_contra hle
+  obtain ⟨i, j, ⟨hp, hq⟩, hne, -⟩ := hw.exists_black_of_wordPerm_lt hpq
+    ((not_lt.1 hle).lt_of_ne ((wordPerm w).injective.ne hpq.ne'))
+  exact hne (StrandData.black.inj (hp.symm.trans (h.trans hq)))
 
 /-- Two words of far crossings with the same endpoints have the same permutation. -/
 theorem IsFarWord.wordPerm_eq {w w' : List (Fin (P.numStrands - 1))} (hw : M.IsFarWord w)

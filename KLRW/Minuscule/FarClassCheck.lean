@@ -114,26 +114,28 @@ lemma reflTransGen_farSwap_cons (a : StrandData V numRed)
     Relation.ReflTransGen (FarSwap Γ) (a :: l) (a :: l') :=
   h.lift (a :: ·) fun _ _ => .cons a
 
+/-- Exchanging the neighbours at the positions `k` and `k + 1` is an exchange if they are far. -/
+lemma farSwap_swapAdj {k : ℕ} (ha : l[k]? = some a) (hb : l[k + 1]? = some b)
+    (hab : StrandData.IsFar Γ a b) : FarSwap Γ l (swapAdj k l) := by
+  induction k generalizing l with
+  | zero =>
+    match l, ha, hb with
+    | _ :: _ :: l, rfl, rfl => exact .swap hab l
+  | succ k ih =>
+    match l, ha, hb with
+    | c :: l, ha, hb => exact .cons c (ih ha hb)
+
 /-- An exchange, described by its position. -/
 lemma farSwap_iff_exists_swapAdj :
     FarSwap Γ l l' ↔
       ∃ k a b, l[k]? = some a ∧ l[k + 1]? = some b ∧ StrandData.IsFar Γ a b ∧
         l' = swapAdj k l := by
-  constructor
-  · intro h
-    induction h with
-    | @swap a b h l => exact ⟨0, a, b, rfl, rfl, h, rfl⟩
-    | cons c _ ih =>
-      obtain ⟨k, a, b, ha, hb, hab, rfl⟩ := ih
-      exact ⟨k + 1, a, b, ha, hb, hab, rfl⟩
-  · rintro ⟨k, a, b, ha, hb, hab, rfl⟩
-    induction k generalizing l with
-    | zero =>
-      match l, ha, hb with
-      | _ :: _ :: l, rfl, rfl => exact .swap hab l
-    | succ k ih =>
-      match l, ha, hb with
-      | c :: l, ha, hb => exact .cons c (ih ha hb)
+  refine ⟨fun h => ?_, fun ⟨_, _, _, ha, hb, hab, h⟩ => h ▸ farSwap_swapAdj ha hb hab⟩
+  induction h with
+  | @swap a b h l => exact ⟨0, a, b, rfl, rfl, h, rfl⟩
+  | cons c _ ih =>
+    obtain ⟨k, a, b, ha, hb, hab, rfl⟩ := ih
+    exact ⟨k + 1, a, b, ha, hb, hab, rfl⟩
 
 end FarSwap
 
@@ -266,12 +268,16 @@ namespace KLRWObject
 variable [Fintype V] {P : KLRWStructure Γ numRed} (X : KLRWObject P)
 
 omit [DecidableRel Γ.Adj] in
+/-- A crossing that is not of two red strands exchanges two entries of the list of strands. -/
+lemma toList_afterCross {k : Fin (P.numStrands - 1)} (h : ¬ X.BothRed k) :
+    (X.afterCross k).toList = swapAdj k X.toList := by
+  rw [toList, toList, X.afterCross_strandSeq h, swapAdj_ofFn]
+
+omit [DecidableRel Γ.Adj] in
 /-- The exchanges of neighbours that are far in the list of strands of an object are its far
 crossings. -/
 lemma farSwap_toList_iff {l : List (StrandData V numRed)} :
     RawState.FarSwap Γ X.toList l ↔ ∃ k, X.IsFarCross k ∧ (X.afterCross k).toList = l := by
-  have h {k} (hk : X.IsFarCross k) : (X.afterCross k).toList = swapAdj k X.toList := by
-    rw [toList, toList, X.afterCross_strandSeq hk.not_bothRed, swapAdj_ofFn]
   rw [RawState.farSwap_iff_exists_swapAdj]
   constructor
   · rintro ⟨k, a, b, ha, hb, ⟨i, j, ⟨rfl, rfl⟩, hij⟩, rfl⟩
@@ -279,12 +285,12 @@ lemma farSwap_toList_iff {l : List (StrandData V numRed)} :
     lift k to Fin (P.numStrands - 1) using by omega
     have hf : X.IsFarCross k := ⟨i, j, (atCross_toList_eq_some_iff X k _ _).1
       (by simp [atCross, ha, hb]), hij⟩
-    exact ⟨k, hf, h hf⟩
+    exact ⟨k, hf, X.toList_afterCross hf.not_bothRed⟩
   · rintro ⟨k, hk, rfl⟩
     obtain ⟨i, j, hat, hij⟩ := id hk
     exact ⟨k, _, _, (X.getElem?_toList_fin (adjLeft k)).trans (congrArg some hat.1),
       (X.getElem?_toList_fin (adjRight k)).trans (congrArg some hat.2),
-      ⟨i, j, ⟨rfl, rfl⟩, hij⟩, h hk⟩
+      ⟨i, j, ⟨rfl, rfl⟩, hij⟩, X.toList_afterCross hk.not_bothRed⟩
 
 variable {X} in
 omit [DecidableRel Γ.Adj] in
@@ -312,17 +318,27 @@ theorem mem_farClass_toList_iff {l : List (StrandData V numRed)} :
     obtain ⟨w, hw, rfl⟩ := hY.symm
     exact hw.reflTransGen_farSwap
 
+/-- The list `farClass` of the list of strands of an object consists of the lists of strands of the
+objects of its far class. -/
+lemma coe_toFinset_farClass :
+    ((RawState.farClass Γ X.toList).toFinset : Set (List (StrandData V numRed))) =
+      toList '' {Y | X.IsFarReachable Y} := by
+  ext l
+  simp [mem_farClass_toList_iff]
+
 /-- The number of states of the far class of `X` is the number of lists in the far class of its
 list of strands. -/
-theorem card_isFarReachable (X : KLRWObject P) :
+theorem card_isFarReachable :
     Nat.card {Y // X.IsFarReachable Y} = (RawState.farClass Γ X.toList).length := by
-  have h : ((RawState.farClass Γ X.toList).toFinset : Set _) =
-      toList '' {Y | X.IsFarReachable Y} := by
-    ext l
-    simp [mem_farClass_toList_iff]
-  rw [← List.toFinset_card_of_nodup (RawState.nodup_farClass _), ← Set.ncard_coe_finset, h,
-    Set.ncard_image_of_injective _ toList_injective]
+  rw [← List.toFinset_card_of_nodup (RawState.nodup_farClass _), ← Set.ncard_coe_finset,
+    X.coe_toFinset_farClass, Set.ncard_image_of_injective _ toList_injective]
   exact Nat.card_coe_set_eq _
+
+/-- The number of states of the far class of the object of a list of strands. -/
+theorem card_isFarReachable_ofList {st : List (StrandData V numRed)}
+    (hv : RawState.isValid P st = true) {n : ℕ} (h : (RawState.farClass Γ st).length = n) :
+    Nat.card {Y // (ofList st hv).IsFarReachable Y} = n := by
+  rw [card_isFarReachable, toList_ofList, h]
 
 end KLRWObject
 

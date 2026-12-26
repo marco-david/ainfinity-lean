@@ -26,7 +26,6 @@ are reduced.
   `normalWord` is the inverse of `wordPerm` on the normal words on `n` strands.
 * `KLRW.normalWord_one`, `KLRW.normalWord_adjSwap`: the normal words of the identity and of the
   exchange of two neighbouring strands.
-* `KLRW.val_cyclePerm_apply_eq_ite`: the positions after the cycle `cyclePerm a q`.
 -/
 
 @[expose] public section
@@ -55,51 +54,6 @@ theorem IsNormalWord.isReducedWord {v : List (Fin (n - 1))} (hv : IsNormalWord m
   induction hv with
   | zero => trivial
   | succ j hj hm hw ih => exact isReducedWord_cycleWord_append hm hw ih hj
-
-/-- The inverse of a cycle permutation fixes the positions to the right of the cycle. -/
-lemma cyclePerm_inv_apply_of_gt {j : ℕ} {p : Fin n} (hp : m < p.val) :
-    (cyclePerm j m)⁻¹ p = p :=
-  Equiv.Perm.inv_eq_iff_eq.mpr (wordPerm_apply_of_forall fun _ hl => .inr (by
-    have := (mem_cycleWord.mp hl).2
-    omega)).symm
-
-/-- The cycle `cyclePerm a q` moves the position `q` to `a` and the positions `a, …, q - 1` one step
-to the right. -/
-lemma val_cyclePerm_apply_eq_ite {n : ℕ} {a q : Fin n} (haq : a ≤ q) (r : Fin n) :
-    (cyclePerm a.val q.val r).val =
-      if r = q then a.val else if a ≤ r ∧ r < q then r.val + 1 else r.val := by
-  split_ifs with h h'
-  · exact h ▸ val_cyclePerm_apply haq q.isLt
-  · exact val_cyclePerm_apply_of_lt q.isLt h'.1 h'.2
-  · obtain hr | hr : r < a ∨ q < r := by omega
-    · rw [cyclePerm_apply_of_lt hr]
-    · rw [← Equiv.Perm.inv_eq_iff_eq.1 (cyclePerm_inv_apply_of_gt (j := a.val) hr)]
-
-/-- The cycle `cyclePerm a q` moves the position `q` to `a`. -/
-lemma cyclePerm_apply_right {n : ℕ} {a q : Fin n} (haq : a ≤ q) :
-    cyclePerm a.val q.val q = a :=
-  Fin.ext (val_cyclePerm_apply haq q.isLt)
-
-/-- The cycle `cyclePerm a q` preserves the order of the positions other than `q`. -/
-lemma cyclePerm_lt_iff {n : ℕ} {a q r s : Fin n} (haq : a ≤ q) (hr : r ≠ q) (hs : s ≠ q) :
-    cyclePerm a.val q.val r < cyclePerm a.val q.val s ↔ r < s := by
-  rw [Fin.lt_def, val_cyclePerm_apply_eq_ite haq, val_cyclePerm_apply_eq_ite haq]
-  split_ifs <;> omega
-
-/-- The cycle `cyclePerm a q` moves the positions `s ≥ a` other than `q` to the right of `a`. -/
-lemma lt_cyclePerm_iff {n : ℕ} {a q s : Fin n} (haq : a ≤ q) (hs : s ≠ q) :
-    a < cyclePerm a.val q.val s ↔ a ≤ s := by
-  rw [Fin.lt_def, val_cyclePerm_apply_eq_ite haq]
-  split_ifs <;> omega
-
-/-- The permutation `cyclePerm a ℓ * σ` determines `a` and `σ` if `σ` fixes `ℓ`. -/
-lemma eq_and_eq_of_cyclePerm_mul_eq {n : ℕ} {ℓ a a₁ : Fin n} {σ σ₁ : Equiv.Perm (Fin n)}
-    (haℓ : a ≤ ℓ) (haℓ₁ : a₁ ≤ ℓ) (hσ : σ ℓ = ℓ) (hσ₁ : σ₁ ℓ = ℓ)
-    (h : cyclePerm a.val ℓ.val * σ = cyclePerm a₁.val ℓ.val * σ₁) : a = a₁ ∧ σ = σ₁ := by
-  have haa : a = a₁ := by
-    simpa [hσ, hσ₁, cyclePerm_apply_right, haℓ, haℓ₁] using Equiv.congr_fun h ℓ
-  subst haa
-  exact ⟨rfl, mul_left_cancel h⟩
 
 /-- If `π` fixes the positions `≥ m + 1`, then undoing the cycle that brings position `m` to
 `π m` gives a permutation that fixes the positions `≥ m`. -/
@@ -156,15 +110,10 @@ lemma isReducedWord_normalWord (π : Equiv.Perm (Fin n)) : IsReducedWord (normal
 /-- The normal word of the exchange of two neighbouring strands is the crossing of these
 strands. -/
 @[simp] lemma normalWord_adjSwap (k : Fin (n - 1)) : normalWord (adjSwap k) = [k] := by
-  have hk : IsReducedWord [k] := by simp [IsLeftAscent, Fin.lt_def]
-  have hlen := isReducedWord_iff_card_inversions.1 (isReducedWord_normalWord (adjSwap k))
-  have hcard := isReducedWord_iff_card_inversions.1 hk
-  rw [wordPerm_cons, wordPerm_nil, mul_one, List.length_singleton] at hcard
-  rw [wordPerm_normalWord, hcard] at hlen
-  obtain ⟨l, hl⟩ := List.length_eq_one_iff.1 hlen.symm
-  have h := wordPerm_normalWord (adjSwap k)
-  rw [hl, wordPerm_cons, wordPerm_nil, mul_one] at h
-  rw [hl, adjSwap_injective h]
+  have h : IsNormalWord (k.val + 2) [k] := by
+    simpa [cycleWord_eq_cons (Nat.lt_succ_self k.val)] using
+      (IsNormalWord.nil (n := n) (by omega)).succ k.val (Nat.le_succ _) (by omega)
+  simpa using normalWord_wordPerm (h.mono (by omega) le_rfl)
 
 /-! ## Normal words and the last position -/
 
@@ -178,9 +127,7 @@ lemma isNormalWord_normalWord_of_apply_eq (hℓ : ℓ.val + 1 = n) (hσ : σ ℓ
     IsNormalWord ℓ.val (normalWord σ) := by
   obtain ⟨v, hv, rfl⟩ := exists_isNormalWord_wordPerm_eq ℓ.isLt.le σ fun p hp => by
     rwa [show p = ℓ from Fin.ext (by omega)]
-  have hv' := hv.succ ℓ.val le_rfl ℓ.isLt
-  rw [cycleWord_self, List.nil_append, hℓ] at hv'
-  rwa [normalWord_wordPerm hv']
+  rwa [normalWord_wordPerm (hv.mono ℓ.isLt.le le_rfl)]
 
 /-- If `σ` fixes the last position `ℓ`, the cycle word that moves the last strand to the position
 `a`, on top of the normal word of `σ`, is a normal word. -/

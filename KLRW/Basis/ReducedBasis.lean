@@ -73,10 +73,10 @@ theorem lowerSpan_le_span_normalMorph_of_mem (X : KLRWObject P) (K : Set (Fin (P
         v.length < c ∧ x = normalMorph θ X a v} := by
   refine wordSpan_le_iff.mpr fun ops hops => ?_
   obtain ⟨hc, hK⟩ : crossCount ops < c ∧ CrossingsIn K ops := hops
-  refine wordSpan_le_iff.mpr ?_ (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega) hK)
-  rintro _ ⟨ds, v, hv, hvK, hlen, rfl⟩
-  exact Submodule.subset_span
-    ⟨_, v, hv, hvK, by omega, wordMorph_map_dot_append_eq_normalMorph X ds v⟩
+  refine Submodule.span_mono ?_ (wordSpan_normalFormWords_le K _ _
+    (wordMorph_mem_wordSpan_normalFormWords (c - 1) ops (by omega) hK))
+  rintro _ ⟨a, v, hv, hvK, hlen, hx⟩
+  exact ⟨a, v, hv, hvK, by omega, hx⟩
 
 /-- **The filtered spanning theorem.** The words started at `X` with fewer than `c` crossings are
 combinations of the elements `normalMorph θ X a v` $= y^a ψ_v e_X$ with `v` a normal word with
@@ -96,11 +96,9 @@ lemma idemMorph_mul_mem_span_image_of_mem_lowerSpan_of_mem {X Y : KLRWObject P}
     idemMorph θ Y * x ∈ Submodule.span S
       ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X i.1 i.2) ''
-        {i | i ∈ normalIndexSet X Y ∧ (∀ k ∈ i.2, k ∈ K) ∧ i.2.length < c}) := by
-  refine (Submodule.map_span_le (LinearMap.mulLeft S (idemMorph θ Y)) _ _).mpr ?_
-    (Submodule.mem_map_of_mem (lowerSpan_le_span_normalMorph_of_mem θ X K c hx))
-  rintro _ ⟨a, v, hv, hvK, hlen, rfl⟩
-  exact idemMorph_mul_normalMorph_mem_span_image θ a hv fun _ h => ⟨h, hvK, hlen⟩
+        {i | i ∈ normalIndexSet X Y ∧ (∀ k ∈ i.2, k ∈ K) ∧ i.2.length < c}) :=
+  idemMorph_mul_mem_span_image_of_forall θ (p := fun v => (∀ k ∈ v, k ∈ K) ∧ v.length < c)
+    (by simpa only [and_assoc] using lowerSpan_le_span_normalMorph_of_mem θ X K c hx)
 
 /-- `e_Y` times a combination of words started at `X` with fewer than `c` crossings is a
 combination of the basis elements of the morphisms from `X` to `Y` with fewer than `c`
@@ -169,6 +167,19 @@ theorem normalMorph_sub_mem_span_image {X Y : KLRWObject P}
   exact idemMorph_mul_mem_span_image_of_mem_lowerSpan θ
     (normalMorph_sub_mem_lowerSpan θ i.1 hi.1 hw (fun k _ => Set.mem_univ k) hperm)
 
+/-- The elements of `normalBasis` with index in `s` are the normal diagrams with index in `s`. -/
+lemma val_image_normalBasis_image (X Y : KLRWObject P)
+    (s : Set ((Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)))) :
+    Subtype.val '' (normalBasis θ X Y '' {j | j.1 ∈ s}) =
+      (fun j : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ X j.1 j.2) '' {j | j ∈ normalIndexSet X Y ∧ j ∈ s} := by
+  ext y
+  constructor
+  · rintro ⟨_, ⟨j, hj, rfl⟩, rfl⟩
+    exact ⟨j.1, ⟨j.2, hj⟩, (normalBasis_apply θ X Y j).symm⟩
+  · rintro ⟨j, ⟨hjN, hj⟩, rfl⟩
+    exact ⟨_, ⟨⟨j, hjN⟩, hj, rfl⟩, normalBasis_apply θ X Y ⟨j, hjN⟩⟩
+
 /-- A morphism from `X` to `Y` that is a combination of basis elements with fewer than `c`
 crossings is in the span of the elements of `normalBasis` with fewer than `c` crossings. -/
 lemma mem_span_normalBasis_image {X Y : KLRWObject P} {c : ℕ} {x : klrwHom θ X Y}
@@ -176,15 +187,8 @@ lemma mem_span_normalBasis_image {X Y : KLRWObject P} {c : ℕ} {x : klrwHom θ 
       ((fun j : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
         normalMorph θ X j.1 j.2) '' {j | j ∈ normalIndexSet X Y ∧ j.2.length < c})) :
     x ∈ Submodule.span S (normalBasis θ X Y '' {j | j.1.2.length < c}) := by
-  have himg : Subtype.val '' (normalBasis θ X Y '' {j | j.1.2.length < c}) =
-      (fun j : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
-        normalMorph θ X j.1 j.2) '' {j | j ∈ normalIndexSet X Y ∧ j.2.length < c} := by
-    ext y
-    constructor
-    · rintro ⟨_, ⟨j, hj, rfl⟩, rfl⟩
-      exact ⟨j.1, ⟨j.2, hj⟩, (normalBasis_apply θ X Y j).symm⟩
-    · rintro ⟨j, ⟨hjN, hj⟩, rfl⟩
-      exact ⟨_, ⟨⟨j, hjN⟩, hj, rfl⟩, normalBasis_apply θ X Y ⟨j, hjN⟩⟩
+  have himg := val_image_normalBasis_image θ X Y {j | j.2.length < c}
+  simp only [Set.mem_ofPred_eq] at himg
   rw [← himg, ← Submodule.coe_subtype, Submodule.span_image, Submodule.mem_map] at hx
   obtain ⟨y, hy, hyx⟩ := hx
   rwa [Subtype.ext hyx] at hy
@@ -251,8 +255,7 @@ lemma strandGenSeqEnd_normalWord_wordPerm_reverse (X Y : KLRWObject P)
     (he : strandGenSeqEnd X (v.map .cross) = Y) :
     Y.IsCrossable (normalWord (wordPerm v.reverse)) ∧
       strandGenSeqEnd Y ((normalWord (wordPerm v.reverse)).map .cross) = X := by
-  have hc' : Y.IsCrossable v.reverse :=
-    he ▸ isCrossable_reverse_of_isReducedWord hn.isReducedWord hc
+  have hc' : Y.IsCrossable v.reverse := he ▸ hc.reverse
   have hc'' := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord _)
     hn.isReducedWord.reverse (wordPerm_normalWord _)).2 hc'
   refine ⟨hc'', (strandGenSeqEnd_map_cross_congr hc'' hc' (wordPerm_normalWord _)).trans ?_⟩

@@ -45,14 +45,6 @@ variable {α β : Type*} {blk : Fin P.numStrands → α} {blk' : Fin P.numStrand
 
 /-! ## The reflection of the diagrams inside the blocks -/
 
-/-- To bound the reflection of a combination, it suffices to bound the reflections of its
-terms. -/
-lemma unop_flip_mem_of_mem_span {s : Set (KLRWAlg θ P)} {T : Submodule S (KLRWAlg θ P)}
-    (h : ∀ y ∈ s, (KLRWAlg.flip θ y).unop ∈ T) {x : KLRWAlg θ P} (hx : x ∈ Submodule.span S s) :
-    (KLRWAlg.flip θ x).unop ∈ T :=
-  (Submodule.map_span_le ((MulOpposite.opLinearEquiv S).symm.toLinearMap ∘ₗ
-    (KLRWAlg.flip θ).toLinearMap) s T).mpr h (Submodule.mem_map_of_mem hx)
-
 /-- The reflection of a diagram inside the blocks from `Y` to `Z` is a diagram inside the blocks
 from `Z` to `Y`. -/
 lemma unop_flip_mem_blockHom {Y Z : KLRWObject P} {x : KLRWAlg θ P}
@@ -110,14 +102,13 @@ lemma exists_unop_flip_normalMorph_append_eq (hblk' : Monotone blk') {X Y : KLRW
       (KLRWAlg.flip θ (normalMorph θ X i.1 (normalWord (blockFactor hblk' (wordPerm i.2)) ++
         normalWord (shuffleFactor hblk' (wordPerm i.2))))).unop =
           shuffleMorph θ X (shuffleFactor hblk' (wordPerm i.2)) * u := by
-  obtain ⟨ds, hds⟩ := exists_count_eq i.1
+  have hend := strandGenSeqEnd_map_cross_eq_of_wordPerm_eq hi
+    (isCrossable_normalWord_blockFactor_append hblk' hi)
+    (wordPerm_normalWord_blockFactor_append hblk' _)
+  obtain ⟨ds, hds, h⟩ := exists_unop_flip_normalMorph_eq_conormalMorph (θ := θ) i.1 hend
   have hb := mem_blockIndexSet_blockFactor hblk' hi
-  refine ⟨conormalMorph θ Y ds (normalWord (blockFactor hblk' (wordPerm i.2))),
-    conormalMorph_mem_blockHom hblk' (by rwa [hds]), ?_⟩
-  rw [shuffleMorph, ← conormalMorph_append hb.1.2.2.1, ← hds]
-  refine (conormalMorph_eq_unop_flip ds (strandGenSeqEnd_map_cross_eq_of_wordPerm_eq hi ?_ ?_)).symm
-  · exact isCrossable_normalWord_blockFactor_append hblk' hi
-  · exact wordPerm_normalWord_blockFactor_append hblk' _
+  exact ⟨_, conormalMorph_mem_blockHom hblk' (by rwa [hds]),
+    h.trans (conormalMorph_append hb.1.2.2.1 _ ds)⟩
 
 variable (θ) in
 /-- **The relative block decomposition, with the shuffles at the target.** Let the blocks of

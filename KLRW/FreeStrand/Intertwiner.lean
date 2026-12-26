@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Basic
-public import KLRW.Flip
+public import KLRW.FreeStrand.SingleMoves
 
 /-! # Intertwiners in the KLRW algebra
 
@@ -64,11 +64,6 @@ def interMorph (k : Fin (P.numStrands - 1)) : KLRWAlg θ P :=
       else wordMorph θ N [.cross k]
   | _, _ => wordMorph θ N [.cross k]
 
-/-- The product of two moves, one after the other, is a word of length two. -/
-lemma wordMorph_singleton_mul_singleton (op op' : StrandGenOp P) :
-    wordMorph θ (op'.apply N) [op] * wordMorph θ N [op'] = wordMorph θ N [op, op'] :=
-  (wordMorph_cons θ N op [op']).symm
-
 variable {N}
 
 /-- The intertwiner of two black strands with the same label. -/
@@ -118,34 +113,6 @@ lemma interMorph_eq_cross_mul {i : V} (h : N.SameBlack k i) :
   rw [interMorph_of_sameBlack θ h, ← wordMorph_singleton_mul_singleton,
     ← wordMorph_singleton_mul_singleton]
   rfl
-
-/-- For two black strands labeled `i`: `x_L ψ = ψ x_R + r_i` and `x_R ψ = ψ x_L - r_i`, as
-products. -/
-lemma wordMorph_dot_mul_cross_of_sameBlack {i : V} (h : N.SameBlack k i) :
-    wordMorph θ N [.dot (adjLeft k)] * wordMorph θ N [.cross k] =
-        wordMorph θ N [.cross k] * wordMorph θ N [.dot (adjRight k)] + θ.r i • idemMorph θ N ∧
-      wordMorph θ N [.dot (adjRight k)] * wordMorph θ N [.cross k] =
-        wordMorph θ N [.cross k] * wordMorph θ N [.dot (adjLeft k)] - θ.r i • idemMorph θ N := by
-  have hd (p : Fin P.numStrands) := wordMorph_singleton_mul_singleton θ N (.dot p) (.cross k)
-  have hc (p : Fin P.numStrands) := wordMorph_singleton_mul_singleton θ N (.cross k) (.dot p)
-  simp only [StrandGenOp.apply_cross, StrandGenOp.apply_dot, N.afterCross_of_sameBlack h] at hd hc
-  rw [hd, hd, hc, hc]
-  exact ⟨wordMorph_dot_cross_left θ h, wordMorph_dot_cross_right θ h⟩
-
-/-- Two dots at the same state commute, as a product. -/
-lemma wordMorph_dot_mul_dot_comm (p q : Fin P.numStrands) :
-    wordMorph θ N [.dot p] * wordMorph θ N [.dot q] =
-      wordMorph θ N [.dot q] * wordMorph θ N [.dot p] :=
-  (commute_wordMorph_dot θ N p q).eq
-
-/-- A dot commutes with a crossing of two other strands, as a product. -/
-lemma wordMorph_dot_mul_cross_of_ne {p : Fin P.numStrands} (hl : p ≠ adjLeft k)
-    (hr : p ≠ adjRight k) :
-    wordMorph θ (N.afterCross k) [.dot p] * wordMorph θ N [.cross k] =
-      wordMorph θ N [.cross k] * wordMorph θ N [.dot p] :=
-  (wordMorph_singleton_mul_singleton θ N (.dot p) (.cross k)).trans
-    ((wordMorph_cross_dot_far_comm θ hl hr).trans
-      (wordMorph_singleton_mul_singleton θ N (.cross k) (.dot p)).symm)
 
 /-- The case of two black strands with the same label of `KLRW.wordMorph_dot_mul_interMorph`. -/
 lemma wordMorph_dot_mul_interMorph_of_sameBlack {i : V} (h : N.SameBlack k i)
@@ -228,27 +195,22 @@ theorem wordMorph_cross_mul_interMorph_of_far {l : Fin (P.numStrands - 1)}
     (hkl : k.val + 1 < l.val ∨ l.val + 1 < k.val) :
     wordMorph θ (N.afterCross k) [.cross l] * interMorph θ N k =
       interMorph θ (N.afterCross l) k * wordMorph θ N [.cross l] := by
-  have hs (i : V) : (N.afterCross l).SameBlack k i ↔ N.SameBlack k i := by
-    simp only [KLRWObject.SameBlack, KLRWObject.AtCross, KLRWObject.afterCross_strandSeq_apply,
-      adjSwap_adjLeft_of_far hkl, adjSwap_adjRight_of_far hkl, ite_self]
-  have hψ : wordMorph θ (N.afterCross k) [.cross l] * wordMorph θ N [.cross k] =
-      wordMorph θ (N.afterCross l) [.cross k] * wordMorph θ N [.cross l] :=
-    (wordMorph_singleton_mul_singleton θ N (.cross l) (.cross k)).trans
-      ((wordMorph_cross_cross_comm θ hkl).trans
-        (wordMorph_singleton_mul_singleton θ N (.cross k) (.cross l)).symm)
+  have hψ := wordMorph_cross_mul_cross_of_far θ (N := N) hkl
   by_cases h : ∃ i, N.SameBlack k i
   · obtain ⟨i, h⟩ := h
+    have h' := (KLRWObject.sameBlack_afterCross_of_far hkl).mpr h
     obtain ⟨h₁, h₂, h₃, h₄⟩ := adj_positions_ne_of_far hkl
     rw [N.afterCross_of_sameBlack h] at hψ ⊢
     have he : idemMorph θ (N.afterCross l) * wordMorph θ N [.cross l] = wordMorph θ N [.cross l] :=
       idemMorph_mul_wordMorph θ N [.cross l]
-    simp only [interMorph_eq_cross_mul θ h, interMorph_eq_cross_mul θ ((hs i).mpr h), mul_sub,
+    simp only [interMorph_eq_cross_mul θ h, interMorph_eq_cross_mul θ h', mul_sub,
       sub_mul, ← mul_assoc, hψ, mul_smul_comm, smul_mul_assoc, wordMorph_mul_idemMorph, he]
     simp only [mul_assoc, wordMorph_dot_mul_cross_of_ne θ h₁ h₂,
       wordMorph_dot_mul_cross_of_ne θ h₃ h₄]
   · replace h := not_exists.mp h
     rw [interMorph_of_not_sameBlack θ h,
-      interMorph_of_not_sameBlack θ fun i hi => h i ((hs i).mp hi), hψ]
+      interMorph_of_not_sameBlack θ fun i hi =>
+        h i ((KLRWObject.sameBlack_afterCross_of_far hkl).mp hi), hψ]
 
 end Intertwiner
 
@@ -339,6 +301,29 @@ lemma interOp_of_forall_ne {d d' : StrandData V numRed}
   · simp [interOp_apply, crossOp_of_ne, interScalar]
   · simp [interOp_apply]
 
+/-- Divided differences commute with the multiplication by a constant. -/
+private lemma divDiff_const_mul (p q : σ) (c : S) (f : MvPolynomial σ S) :
+    divDiff p q (C c * f) = C c * divDiff p q f := by
+  rw [← smul_eq_C_mul, map_smul, smul_eq_C_mul]
+
+/-- The braid identity for the operators, for two black strands with the label `j`. -/
+lemma crossOp_black_self_interOp_interOp {p q r : σ} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (a : StrandData V numRed) (j : V) (f : MvPolynomial σ S) :
+    crossOp θ P (.black j) (.black j) p q
+        (interOp θ P a (.black j) q r (interOp θ P a (.black j) p q f)) =
+      interOp θ P a (.black j) q r
+        (interOp θ P a (.black j) p q (crossOp θ P (.black j) (.black j) q r f)) := by
+  have hsym : rename (Equiv.swap p q)
+      (crossFactor θ P a (.black j) q r * crossFactor θ P a (.black j) p r) =
+        crossFactor θ P a (.black j) q r * crossFactor θ P a (.black j) p r := by
+    simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpr.symm, hqr.symm, mul_comm]
+  simp only [crossOp_black_self, interOp_apply, map_mul, rename_C, smul_eq_C_mul,
+    rename_crossFactor, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr,
+    not_false_eq_true, divDiff_const_mul, mul_left_comm (crossFactor θ P a (.black j) q r) (C _)]
+  rw [← mul_assoc (crossFactor θ P a (.black j) q r), divDiff_mul_of_rename_swap_eq _ hsym,
+    divDiff_rename_swap_rename_swap_right hpq hpr hqr]
+  ring
+
 /-- **The braid identity for the operators.** The crossing of the strands `x`, `y` commutes with the
 intertwiners of the strand `a` with `x` and `y`. -/
 theorem crossOp_interOp_interOp {p q r : σ} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
@@ -349,19 +334,7 @@ theorem crossOp_interOp_interOp {p q r : σ} (hpq : p ≠ q) (hpr : p ≠ r) (hq
   · subst hxy
     cases x with
     | red m => simp
-    | black j =>
-      have hsym : rename (Equiv.swap p q)
-          (crossFactor θ P a (.black j) q r * crossFactor θ P a (.black j) p r) =
-            crossFactor θ P a (.black j) q r * crossFactor θ P a (.black j) p r := by
-        simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpr.symm, hqr.symm, mul_comm]
-      have hc : ∀ (c : S) g, divDiff p q (C c * g) = C c * divDiff p q g := fun c g => by
-        rw [← smul_eq_C_mul, map_smul, smul_eq_C_mul]
-      simp only [crossOp_black_self, interOp_apply, map_mul, rename_C, smul_eq_C_mul,
-        rename_crossFactor, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr,
-        not_false_eq_true, hc, mul_left_comm (crossFactor θ P a (.black j) q r) (C _)]
-      rw [← mul_assoc (crossFactor θ P a (.black j) q r), divDiff_mul_of_rename_swap_eq _ hsym,
-        divDiff_rename_swap_rename_swap_right hpq hpr hqr]
-      ring
+    | black j => exact crossOp_black_self_interOp_interOp hpq hpr hqr a j f
   · simp only [crossOp_of_ne hxy, interOp_apply, map_mul, rename_C, rename_crossFactor,
       Equiv.swap_apply_left, Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr,
       hpr.symm, hqr.symm, not_false_eq_true]

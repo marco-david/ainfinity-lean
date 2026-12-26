@@ -44,6 +44,23 @@ theorem isBlockIdealFamily_cyclotomicIdeal : IsBlockIdealFamily blk (cyclotomicI
 
 variable [DecidableRel Γ.Adj] {Y : KLRWObject P} {ρ a q p : Fin P.numStrands}
 
+/-- If the strands of `Y` between the red strand at `ρ` and the position `q` are minuscule, the
+strands of `Y.pullLeft ρ q` at the positions `ρ + 2, …, q` are black with pairing `1`. -/
+lemma KLRWObject.IsMinusculeBetween.exists_strandSeq_pullLeft_eq_black
+    (hY : Y.IsMinusculeBetween ρ q) (hq : (Y.strandSeq q).color = .black)
+    {r : Fin P.numStrands} (hr : ρ.val + 1 < r.val) (hrq : r ≤ q) :
+    ∃ i, (Y.pullLeft ρ q).strandSeq r = .black i ∧
+      (Y.pullLeft ρ q).blockPairingBefore r i = 1 := by
+  rw [Fin.le_def] at hrq
+  let s : Fin P.numStrands := ⟨r.val - 1, by omega⟩
+  have hs : r.val = s.val + 1 := by dsimp only [s]; omega
+  have hρs : ρ < s := Fin.lt_def.2 (by omega)
+  have hsq : s < q := Fin.lt_def.2 (by omega)
+  obtain ⟨i, hi, hi1⟩ := hY.2 s hρs hsq
+  refine ⟨i, ?_, ?_⟩
+  · rw [strandSeq_pullLeft_of_mem hq hρs.le hsq hs, hi]
+  · rw [blockPairingBefore_pullLeft_of_mem hY.1 hq hρs.le hsq hs, hi1]
+
 /-- If the strands of `Y` between the red strand at `ρ` and the position `q` are minuscule, then the
 strands of `Y.pullLeft ρ q` between the red strand, now at `ρ + 1`, and a position `p ≤ q` are
 minuscule. -/
@@ -51,14 +68,8 @@ lemma KLRWObject.IsMinusculeBetween.pullLeft (hY : Y.IsMinusculeBetween ρ q)
     (hq : (Y.strandSeq q).color = .black) (hρq : ρ < q) (ha : a.val = ρ.val + 1) (hpq : p ≤ q) :
     (Y.pullLeft ρ q).IsMinusculeBetween a p := by
   refine ⟨color_pullLeft_eq_red hY.1 hq hρq ha, fun r har hrp => ?_⟩
-  simp only [Fin.lt_def, Fin.le_def] at hρq hpq har hrp
-  let s : Fin P.numStrands := ⟨r.val - 1, by omega⟩
-  have hs : r.val = s.val + 1 := by dsimp only [s]; omega
-  have hsq : s < q := Fin.lt_def.2 (by omega)
-  obtain ⟨i, hi, hi1⟩ := hY.2 s (Fin.lt_def.2 (by omega)) hsq
-  refine ⟨i, ?_, ?_⟩
-  · rw [strandSeq_pullLeft_of_mem hq (by omega) hsq hs, hi]
-  · rw [blockPairingBefore_pullLeft_of_mem hY.1 hq (Fin.le_def.2 (by omega)) hsq hs, hi1]
+  rw [Fin.lt_def, ha] at har
+  exact hY.exists_strandSeq_pullLeft_eq_black hq har (hrp.le.trans hpq)
 
 /-- **The dots of the bound strands vanish.** Let `Y` have a red strand at `ρ` and black strands
 with pairing `1` strictly between `ρ` and `q`, and let the positions `ρ + 1, …, q` be in one block.
@@ -75,15 +86,9 @@ theorem wordMorph_dot_mem_cyclotomicIdeal_pullLeft (hr : ∀ i, IsUnit (θ.r i))
   have hap : a < p := hp
   have hρq : ρ < q := (hρa.trans hap).trans_le hpq
   have hM := hY.pullLeft hq hρq (a := a) rfl (le_refl q)
-  let s : Fin P.numStrands := ⟨p.val - 1, by omega⟩
-  have hs : p.val = s.val + 1 := by dsimp only [s]; omega
-  have hsq : s < q := Fin.lt_def.2 (by rw [Fin.le_def] at hpq; omega)
-  obtain ⟨j, hj, hj1⟩ := hY.2 s (Fin.lt_def.2 (by omega)) hsq
-  refine ((isBlockIdealFamily_cyclotomicIdeal θ
-    blk).idemMorph_mem_and_dot_mem_of_isMinusculeBetween hr ht hu hap (fun r har hrp => ?_)
-    (hM.of_le hpq) (j := j) ?_).2 ?_
-  · exact hblk _ _ (hρa.trans_le har) (hrp.trans hpq) hρa (hap.le.trans hpq)
-  · rw [KLRWObject.strandSeq_pullLeft_of_mem hq (by omega) hsq hs, hj]
-  · rw [KLRWObject.blockPairingBefore_pullLeft_of_mem hY.1 hq (Fin.le_def.2 (by omega)) hsq hs, hj1]
+  obtain ⟨j, hj, hj1⟩ := hY.exists_strandSeq_pullLeft_eq_black hq hp hpq
+  exact ((isBlockIdealFamily_cyclotomicIdeal θ
+    blk).idemMorph_mem_and_dot_mem_of_isMinusculeBetween hr ht hu hap (fun r har hrp =>
+      hblk _ _ (hρa.trans_le har) (hrp.trans hpq) hρa (hap.le.trans hpq)) (hM.of_le hpq) hj).2 hj1
 
 end KLRW

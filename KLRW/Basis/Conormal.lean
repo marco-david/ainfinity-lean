@@ -32,6 +32,9 @@ right by a dot on a black strand of the source `Y` gives a basis element.
 * `KLRW.conormalIndexWord`, `KLRW.coe_conormalBasis_eq_wordMorph`: the word of the element of the
   basis with a given index.
 * `KLRW.conormalMorph_mul_wordMorph_map_dot`: multiplying by dots at the source appends them.
+* `KLRW.conormalMorph_append`: the reflected crossings of a concatenation are a product.
+* `KLRW.wordMorph_mem_of_forall_unop_flip_mem`: a submodule that contains the reflected normal
+  diagrams with crossings in a set `K` contains the words with crossings in `K`.
 -/
 
 @[expose] public section
@@ -78,6 +81,16 @@ lemma conormalMorph_eq_unop_flip {X Y : KLRWObject P} (ds : List (Fin P.numStran
     List.map_reverse, List.reverse_reverse, conormalMorph]
   rfl
 
+/-- The reflection of the normal diagram with `a p` dots at each position `p` is a reflected normal
+diagram, for some list of dots with these multiplicities. -/
+lemma exists_unop_flip_normalMorph_eq_conormalMorph {X Y : KLRWObject P}
+    (a : Fin P.numStrands → ℕ) {v : List (Fin (P.numStrands - 1))}
+    (h : strandGenSeqEnd X (v.map .cross) = Y) :
+    ∃ ds : List (Fin P.numStrands), (fun p => ds.count p) = a ∧
+      (KLRWAlg.flip θ (normalMorph θ X a v)).unop = conormalMorph θ Y ds v := by
+  obtain ⟨ds, rfl⟩ := exists_count_eq a
+  exact ⟨ds, rfl, (conormalMorph_eq_unop_flip ds h).symm⟩
+
 /-- Dots at the source in a different order give the same diagram. -/
 lemma conormalMorph_of_count_eq {X Y : KLRWObject P} {ds ds' : List (Fin P.numStrands)}
     {v : List (Fin (P.numStrands - 1))} (h : strandGenSeqEnd X (v.map .cross) = Y)
@@ -92,6 +105,31 @@ lemma conormalMorph_mul_wordMorph_map_dot (Y : KLRWObject P) (ds ds' : List (Fin
     wordMorph_append θ Y _ (ds'.map .dot)]
   congr 2
   simpa using (strandGenSeqEnd_map_dot_append Y ds' []).symm
+
+/-- The reflected crossings of a word from `Z` to `Y`, after dots at `Y`, go from `Y` to `Z`. -/
+lemma strandGenSeqEnd_reverse_map_cross_append {Y Z : KLRWObject P}
+    {v : List (Fin (P.numStrands - 1))} (h : strandGenSeqEnd Z (v.map .cross) = Y)
+    (ds : List (Fin P.numStrands)) :
+    strandGenSeqEnd Y ((v.map .cross).reverse ++ ds.map .dot) = Z := by
+  rw [strandGenSeqEnd_append, strandGenSeqEnd_map_dot, ← h, strandGenSeqEnd_reverse]
+
+variable (θ) in
+/-- The reflection of a diagram from `Z` to `Y` with crossing word `v` is a morphism from `Y` to
+`Z`. -/
+lemma conormalMorph_mem_klrwHom {Y Z : KLRWObject P} {v : List (Fin (P.numStrands - 1))}
+    (h : strandGenSeqEnd Z (v.map .cross) = Y) (ds : List (Fin P.numStrands)) :
+    conormalMorph θ Y ds v ∈ klrwHom θ Y Z := by
+  have hmem := wordMorph_mem_klrwHom θ Y ((v.map .cross).reverse ++ ds.map .dot)
+  rwa [strandGenSeqEnd_reverse_map_cross_append h ds] at hmem
+
+/-- The reflected crossings of `b ++ s` are those of `b` followed by those of `s`. -/
+lemma conormalMorph_append {Y Z : KLRWObject P} {b : List (Fin (P.numStrands - 1))}
+    (h : strandGenSeqEnd Z (b.map .cross) = Y) (s : List (Fin (P.numStrands - 1)))
+    (ds : List (Fin P.numStrands)) :
+    conormalMorph θ Y ds (b ++ s) = conormalMorph θ Z [] s * conormalMorph θ Y ds b := by
+  rw [conormalMorph, conormalMorph, conormalMorph,
+    wordMorph_mul_wordMorph θ Y Z (strandGenSeqEnd_reverse_map_cross_append h ds)]
+  simp
 
 section Crossings
 
@@ -111,6 +149,49 @@ lemma conormalMorph_append_mem_span (u v : List (Fin (P.numStrands - 1))) :
   exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
 
 end Crossings
+
+/-! ## Bounds by reflection -/
+
+/-- To bound the reflection of a combination, it suffices to bound the reflections of its
+terms. -/
+lemma unop_flip_mem_of_mem_span {s : Set (KLRWAlg θ P)} {T : Submodule S (KLRWAlg θ P)}
+    (h : ∀ y ∈ s, (KLRWAlg.flip θ y).unop ∈ T) {x : KLRWAlg θ P} (hx : x ∈ Submodule.span S s) :
+    (KLRWAlg.flip θ x).unop ∈ T :=
+  (Submodule.map_span_le ((MulOpposite.opLinearEquiv S).symm.toLinearMap ∘ₗ
+    (KLRWAlg.flip θ).toLinearMap) s T).mpr h (Submodule.mem_map_of_mem hx)
+
+/-- `e_Y` times a word from `Z` with crossings in `K` is a combination of the normal diagrams from
+`Z` to `Y` with crossings in `K`. -/
+lemma idemMorph_mul_wordMorph_mem_span_of_crossingsIn {K : Set (Fin (P.numStrands - 1))}
+    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) :
+    idemMorph θ Y * wordMorph θ Z ops ∈ Submodule.span S
+      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ Z i.1 i.2) '' {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, k ∈ K}) :=
+  idemMorph_mul_mem_span_image_of_forall θ (p := fun v => ∀ k ∈ v, k ∈ K)
+    (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z h)
+
+/-- **Spanning by reflected normal diagrams, relative to a set of crossings.** If a submodule `T`
+contains the reflections of the normal diagrams from `Z` to `Y` with crossings in `K`, then it
+contains the words from `Y` to `Z` with crossings in `K`: the reflection of such a word, cut by the
+idempotent `e_Y`, is a combination of these normal diagrams. -/
+lemma wordMorph_mem_of_forall_unop_flip_mem {K : Set (Fin (P.numStrands - 1))}
+    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops)
+    (hZ : strandGenSeqEnd Y ops = Z) {T : Submodule S (KLRWAlg θ P)}
+    (hT : ∀ i ∈ normalIndexSet Z Y, (∀ k ∈ i.2, k ∈ K) →
+      (KLRWAlg.flip θ (normalMorph θ Z i.1 i.2)).unop ∈ T) : wordMorph θ Y ops ∈ T := by
+  have hY : strandGenSeqEnd Z ops.reverse = Y := by rw [← hZ, strandGenSeqEnd_reverse]
+  have hmem : wordMorph θ Z ops.reverse ∈ klrwHom θ Z Y := hY ▸ wordMorph_mem_klrwHom θ Z _
+  have hF : (KLRWAlg.flip θ (idemMorph θ Y * wordMorph θ Z ops.reverse)).unop =
+      wordMorph θ Y ops := by
+    rw [idemMorph_mul_of_mem _ hmem, KLRWAlg.flip_wordMorph, MulOpposite.unop_op, hY,
+      List.reverse_reverse]
+  rw [← hF]
+  refine unop_flip_mem_of_mem_span ?_
+    (idemMorph_mul_wordMorph_mem_span_of_crossingsIn (Y := Y) ((crossingsIn_reverse ops).2 h))
+  rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩
+  exact hT i hi hK
+
+/-! ## The reflected basis -/
 
 variable (θ) in
 /-- **The reflected basis.** The basis of the morphisms from `Y` to `X` that consists of the

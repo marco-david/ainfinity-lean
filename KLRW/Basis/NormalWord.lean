@@ -56,6 +56,20 @@ lemma mem_cycleWord {n : ℕ} {j m : ℕ} {k : Fin (n - 1)} :
     k ∈ cycleWord j m ↔ j ≤ k.val ∧ k.val < m := by
   simp [cycleWord]
 
+/-- The letters of a cycle word are letters of every cycle word that contains its range. -/
+lemma mem_cycleWord_of_le {n a b j m : ℕ} {l : Fin (n - 1)} (hl : l ∈ cycleWord a b)
+    (hj : j ≤ a) (hm : b ≤ m) : l ∈ cycleWord j m := by
+  rw [mem_cycleWord] at hl ⊢
+  omega
+
+/-- If the letters of `cycleWord j m ++ w` are in `K`, then so are those of `cycleWord a b ++ w`
+for a smaller range. -/
+lemma forall_mem_cycleWord_append_of_le {n a b j m : ℕ} {w : List (Fin (n - 1))}
+    {K : Set (Fin (n - 1))} (hK : ∀ l ∈ cycleWord j m ++ w, l ∈ K) (hj : j ≤ a) (hm : b ≤ m) :
+    ∀ l ∈ cycleWord a b ++ w, l ∈ K := fun l hl =>
+  hK l ((List.mem_append.mp hl).elim
+    (fun h => List.mem_append_left _ (mem_cycleWord_of_le h hj hm)) (List.mem_append_right _))
+
 lemma cycleWord_eq_nil_of_le {n : ℕ} {j m : ℕ} (h : m ≤ j) :
     (cycleWord j m : List (Fin (n - 1))) = [] :=
   List.filter_eq_nil_iff.mpr fun k _ => by
@@ -91,6 +105,11 @@ lemma cycleWord_eq_cons {n m : ℕ} {k : Fin (n - 1)} (hk : k.val < m) :
   · simp only [List.mem_cons, mem_cycleWord, Fin.ext_iff]
     omega
 
+/-- A crossing just left of a cycle word extends it. -/
+lemma cons_cycleWord {n j m : ℕ} {k : Fin (n - 1)} (hkj : k.val + 1 = j) (hj : j ≤ m) :
+    k :: cycleWord j m = cycleWord k.val m := by
+  rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
+
 /-- The reversed cycle word up to `k + 1` applies the crossing `k` last. -/
 lemma reverse_cycleWord_succ {n j : ℕ} {k : Fin (n - 1)} (hjk : j ≤ k.val) :
     (cycleWord j (k.val + 1)).reverse = k :: (cycleWord j k.val).reverse := by
@@ -103,6 +122,11 @@ lemma cycleWord_eq_append_cons_cons {n m j : ℕ} {k' k : Fin (n - 1)} (hk : k'.
     cycleWord j m = cycleWord j k'.val ++ k' :: k :: cycleWord (k.val + 1) m := by
   rw [← cycleWord_append hj (by omega), cycleWord_eq_cons (by omega : k'.val < m), hk,
     cycleWord_eq_cons hkm]
+
+/-- Two adjacent positions of crossings are the two crossings of a braid. -/
+lemma exists_braidCrossLeft_eq_and_braidCrossRight_eq {n : ℕ} {k' k : Fin (n - 1)}
+    (hk : k'.val + 1 = k.val) : ∃ b : Fin (n - 2), braidCrossLeft b = k' ∧ braidCrossRight b = k :=
+  ⟨⟨k'.val, by have := k.isLt; omega⟩, Fin.ext rfl, Fin.ext (by simp [hk])⟩
 
 /-- Splitting a cycle word around the two crossings of a braid. -/
 lemma cycleWord_eq_append_braidCross {n a q : ℕ} (b : Fin (n - 2)) (hab : a ≤ b.val)
@@ -149,6 +173,12 @@ lemma nil (hm : m ≤ n) : IsNormalWord m ([] : List (Fin (n - 1))) := by
   induction m with
   | zero => exact zero
   | succ m ih => simpa using succ m le_rfl hm (ih (Nat.le_of_succ_le hm))
+
+/-- A normal word on the first `m` strands is a normal word on more strands. -/
+lemma mono {m' : ℕ} (h : IsNormalWord m v) (hm : m ≤ m') (hm' : m' ≤ n) : IsNormalWord m' v := by
+  induction m', hm using Nat.le_induction with
+  | base => exact h
+  | succ m' _ ih => simpa using (ih (by omega)).succ m' le_rfl hm'
 
 lemma eq_nil_of_zero (h : IsNormalWord 0 v) : v = [] := by
   cases h

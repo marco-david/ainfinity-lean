@@ -123,8 +123,8 @@ theorem idemMorph_afterCross_mem_cyclotomicIdeal (hW : W.IsBlockMinuscule)
   refine idemMorph_mem_cyclotomicIdeal_redBlock_of_blockPairingBefore hr ht hu
     (fun p hp => (color_afterCross_of_color_eq hcol p).trans (hW.1 p hp)) (p := adjLeft k) (j := j)
     ?_ (fun q a hq ha => ?_) ?_
-  · rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft, hk.2]
-  · have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  · exact hk.afterCross.1
+  · have hlt := adjLeft_lt_adjRight k
     have hqr : q ≠ adjRight k := (hq.trans hlt).ne
     rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_apply_of_ne k hq.ne hqr] at ha
     rw [blockPairingBefore_afterCross_of_ne hl hc hqr, hW.2 q a ha]
@@ -148,7 +148,7 @@ theorem idemMorph_afterCross_mem_cyclotomicIdeal_of_not_isFarCross (hW : W.IsBlo
         (not_not.1 fun hadj => hfar ⟨i, j, ⟨hi, hj⟩, hij, hadj⟩)
     · refine idemMorph_mem_cyclotomicIdeal
         ⟨k, (W.redBlock_adjLeft_eq_adjRight_iff k).2 hc, ?_⟩
-      rw [W.afterCross_strandSeq (by simp [BothRed, hc]), Function.comp_apply, adjSwap_adjRight, hi]
+      rw [(AtCross.afterCross ⟨hi, hj⟩).2]
       rfl
   · simp [hj] at hc
 

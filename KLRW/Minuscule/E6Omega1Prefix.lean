@@ -67,8 +67,7 @@ theorem isHomogeneousClass_prefixObject : IsHomogeneousClass {Y | prefixObject.I
 
 /-- The far class of `prefixObject` has `12` states. -/
 theorem card_isFarReachable_prefixObject :
-    Nat.card {Y // prefixObject.IsFarReachable Y} = 12 := by
-  rw [KLRWObject.card_isFarReachable, prefixObject, KLRWObject.toList_ofList]
-  decide +kernel
+    Nat.card {Y // prefixObject.IsFarReachable Y} = 12 :=
+  KLRWObject.card_isFarReachable_ofList _ (by decide +kernel)
 
 end KLRW.Certificate.E6Omega1Prefix

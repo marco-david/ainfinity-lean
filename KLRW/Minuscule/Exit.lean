@@ -32,6 +32,8 @@ generate the same right ideal.
 
 * `KLRW.farPerm_eq_wordPerm`: `farPerm X Y` is the permutation of every word of far crossings from
   `Y` to `X`.
+* `KLRW.KLRWObject.IsFarReachable.strandSeq_farPerm`: the strand at `p` of `Y` is the strand at
+  `farPerm X Y p` of `X`.
 * `KLRW.KLRWObject.IsFarReachable.isFarCross_of_lt`: adjacent strands of `Y` that are in the
   opposite order in another state of the far class form a far crossing of `Y`.
 * `KLRW.KLRWObject.Exit.exists_slide_of_far`, `KLRW.KLRWObject.Exit.exists_slide_of_adjacent`: far
@@ -126,123 +128,11 @@ lemma farPerm_afterCross {X Y : KLRWObject P} (h : X.IsFarReachable Y)
   rw [farPerm_eq_wordPerm hw rfl, farPerm_eq_wordPerm (hw.append_singleton hl) (by simp)]
   simp
 
-/-! ## Permutations and adjacent positions -/
-
-section Perm
-
-variable {n : ℕ} {σ : Equiv.Perm (Fin n)} {k l : Fin (n - 1)}
-
-/-- A permutation other than `1` reverses the order of two adjacent positions. -/
-lemma exists_apply_adjRight_lt_of_ne_one (hσ : σ ≠ 1) :
-    ∃ l : Fin (n - 1), σ (adjRight l) < σ (adjLeft l) := by
-  by_contra! h
-  have hlt (l : Fin (n - 1)) : σ (adjLeft l) < σ (adjRight l) :=
-    (h l).lt_of_ne (σ.injective.ne (adjLeft_ne_adjRight l))
-  refine hσ (perm_eq_one_of_strictMono_fibres (s := fun _ => ()) (fun _ => rfl)
-    fun p q hpq _ => ?_)
-  cases n with
-  | zero => exact p.elim0
-  | succ n => exact Fin.strictMono_iff_lt_succ.2 hlt hpq
-
-/-- If `σ` reverses the order of the positions `l` and `l + 1`, then `σ * adjSwap l` has fewer
-inversions. -/
-lemma card_inversions_mul_adjSwap_lt (h : σ (adjRight l) < σ (adjLeft l)) :
-    (inversions (σ * adjSwap l)).card < (inversions σ).card := by
-  have hasc : ¬ IsLeftAscent σ⁻¹ l := by simpa [IsLeftAscent] using h.le
-  have := card_inversions_adjSwap_mul_of_not hasc
-  rw [← card_inversions_inv, ← card_inversions_inv σ, mul_inv_rev, adjSwap_inv]
-  omega
-
-/-- Two adjacent crossings are the two crossings of a braid. -/
-lemma exists_braidCross_eq (h : l.val + 1 = k.val) :
-    ∃ b : Fin (n - 2), braidCrossLeft b = l ∧ braidCrossRight b = k :=
-  ⟨⟨l.val, by omega⟩, rfl, Fin.ext h⟩
-
-/-- The swaps at two adjacent crossings `l` and `k` move the left position of `l` to the left
-position of `k`. -/
-lemma adjSwap_adjSwap_adjLeft (h : l.val + 1 = k.val ∨ k.val + 1 = l.val) :
-    adjSwap l (adjSwap k (adjLeft l)) = adjLeft k := by
-  rcases h with h | h <;> obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq h <;>
-    simp [adjSwap_braid_apply]
-
-/-- The swaps at two adjacent crossings `l` and `k` move the right position of `l` to the right
-position of `k`. -/
-lemma adjSwap_adjSwap_adjRight (h : l.val + 1 = k.val ∨ k.val + 1 = l.val) :
-    adjSwap l (adjSwap k (adjRight l)) = adjRight k := by
-  rcases h with h | h <;> obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq h <;>
-    simp [adjSwap_braid_apply]
-
-/-- Let `σ` move the positions `k` and `k + 1` to adjacent positions, in this order, and let it
-reverse the order of the positions of an adjacent crossing `l`. Then `σ * adjSwap l` reverses the
-order of `k` and `k + 1`. -/
-lemma mul_adjSwap_adjRight_lt (h : l.val + 1 = k.val ∨ k.val + 1 = l.val)
-    (hk : (σ (adjRight k)).val = (σ (adjLeft k)).val + 1)
-    (hl : σ (adjRight l) < σ (adjLeft l)) :
-    (σ * adjSwap l) (adjRight k) < (σ * adjSwap l) (adjLeft k) := by
-  rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-  rcases h with h | h
-  · have hr : adjRight l = adjLeft k := Fin.ext h
-    have hne : σ (adjRight k) ≠ σ (adjLeft l) :=
-      σ.injective.ne (Fin.ne_of_val_ne (by simp only [val_adjRight, val_adjLeft]; omega))
-    rw [adjSwap_apply_of_ne l (Fin.ne_of_val_ne (by simp only [val_adjRight, val_adjLeft]; omega))
-      (Fin.ne_of_val_ne (by simp only [val_adjRight]; omega)), ← hr, adjSwap_adjRight]
-    rw [hr] at hl
-    omega
-  · have hr : adjRight k = adjLeft l := Fin.ext h
-    have hne : σ (adjRight l) ≠ σ (adjLeft k) :=
-      σ.injective.ne (Fin.ne_of_val_ne (by simp only [val_adjRight, val_adjLeft]; omega))
-    rw [adjSwap_apply_of_ne l (p := adjLeft k)
-      (Fin.ne_of_val_ne (by simp only [val_adjLeft]; omega))
-      (Fin.ne_of_val_ne (by simp only [val_adjRight, val_adjLeft]; omega)), hr, adjSwap_adjLeft]
-    rw [← hr] at hl
-    omega
-
-end Perm
-
 /-! ## The strands that a far word crosses -/
 
 namespace KLRWObject
 
 variable {M : KLRWObject P} {k l : Fin (P.numStrands - 1)}
-
-/-- Whether a crossing is far depends only on the two strands that it crosses. -/
-lemma isFarCross_congr {M' : KLRWObject P}
-    (hl : M.strandSeq (adjLeft k) = M'.strandSeq (adjLeft l))
-    (hr : M.strandSeq (adjRight k) = M'.strandSeq (adjRight l)) :
-    M.IsFarCross k ↔ M'.IsFarCross l := by
-  simp only [IsFarCross, AtCross, hl, hr]
-
-/-- Whether a crossing crosses two red strands depends only on the two strands. -/
-lemma bothRed_congr {M' : KLRWObject P}
-    (hl : M.strandSeq (adjLeft k) = M'.strandSeq (adjLeft l))
-    (hr : M.strandSeq (adjRight k) = M'.strandSeq (adjRight l)) :
-    M.BothRed k ↔ M'.BothRed l := by
-  simp only [BothRed, hl, hr]
-
-/-- The strands after a far crossing, position by position. -/
-lemma IsFarCross.strandSeq_afterCross (h : M.IsFarCross k) (p : Fin P.numStrands) :
-    (M.afterCross k).strandSeq p = M.strandSeq (adjSwap k p) :=
-  congrFun (M.afterCross_strandSeq h.not_bothRed) p
-
-/-- Two strands whose order is reversed by a word of far crossings are black, with distinct
-labels that are not adjacent. -/
-lemma IsFarWord.exists_black_of_wordPerm_lt {w : List (Fin (P.numStrands - 1))}
-    (hw : M.IsFarWord w) {p q : Fin P.numStrands} (hpq : p < q)
-    (h : wordPerm w q < wordPerm w p) :
-    ∃ i j, (M.strandSeq p = .black i ∧ M.strandSeq q = .black j) ∧ i ≠ j ∧ ¬ Γ.Adj i j := by
-  induction w with
-  | nil => exact absurd h hpq.asymm
-  | cons k w ih =>
-    rcases lt_or_gt_of_ne ((wordPerm w).injective.ne hpq.ne) with hlt | hgt
-    · have hk : wordPerm w p = adjLeft k ∧ wordPerm w q = adjRight k := by
-        by_contra hne
-        exact (adjSwap_lt_adjSwap k hlt hne).asymm h
-      have hfar := hw.2
-      simp only [IsFarCross, AtCross] at hfar
-      rw [strandSeq_strandGenSeqEnd_map_cross hw.1.isCrossable, ← hk.1,
-        ← hk.2] at hfar
-      simpa using hfar
-    · exact ih hw.1 hgt
 
 /-- For two states `Y` and `Y'` of the far class of `X`, a word of far crossings leads from `Y`
 to `Y'`, and its permutation is the composite of the permutations to and from `X`. -/
@@ -259,6 +149,12 @@ lemma IsFarReachable.exists_wordPerm_eq {X Y Y' : KLRWObject P} (h : X.IsFarReac
   · rw [farPerm_eq_wordPerm hu hX, farPerm_eq_wordPerm hu' rfl, wordPerm_append,
       wordPerm_reverse]
 
+/-- The strand at the position `p` of `Y` is the strand at the position `farPerm X Y p` of `X`. -/
+lemma IsFarReachable.strandSeq_farPerm {X Y : KLRWObject P} (h : X.IsFarReachable Y)
+    (p : Fin P.numStrands) : X.strandSeq (farPerm X Y p) = Y.strandSeq p := by
+  obtain ⟨w, hw, rfl⟩ := h
+  rw [farPerm_eq_wordPerm hw rfl, hw.strandSeq_wordPerm]
+
 /-- If the strands at `l` and `l + 1` of `Y` are in the opposite order in another state `Y'` of
 the far class, then the crossing `l` of `Y` is far. -/
 lemma IsFarReachable.isFarCross_of_lt {X Y Y' : KLRWObject P} (h : X.IsFarReachable Y)
@@ -268,6 +164,17 @@ lemma IsFarReachable.isFarCross_of_lt {X Y Y' : KLRWObject P} (h : X.IsFarReacha
   obtain ⟨w, hw, -, hσ⟩ := h.exists_wordPerm_eq h'
   exact hw.exists_black_of_wordPerm_lt (Fin.lt_def.2 (by simp)) (hσ ▸ hl)
 
+/-- A far crossing of two strands of `Y` that are in the opposite order in `Y'` brings `Y` closer to
+`Y'`. -/
+lemma IsFarReachable.card_inversions_afterCross_lt {X Y Y' : KLRWObject P}
+    (h : X.IsFarReachable Y) (h' : X.IsFarReachable Y')
+    (hl : ((farPerm X Y')⁻¹ * farPerm X Y) (adjRight l) <
+      ((farPerm X Y')⁻¹ * farPerm X Y) (adjLeft l)) :
+    (inversions ((farPerm X Y')⁻¹ * farPerm X (Y.afterCross l))).card <
+      (inversions ((farPerm X Y')⁻¹ * farPerm X Y)).card := by
+  rw [farPerm_afterCross h (h.isFarCross_of_lt h' hl), ← mul_assoc]
+  exact card_inversions_mul_adjSwap_lt hl
+
 /-- A state of the far class of `X` is determined by its permutation to `X`. -/
 lemma IsFarReachable.eq_of_farPerm_eq {X Y Y' : KLRWObject P} (h : X.IsFarReachable Y)
     (h' : X.IsFarReachable Y') (hσ : farPerm X Y = farPerm X Y') : Y = Y' := by
@@ -276,44 +183,7 @@ lemma IsFarReachable.eq_of_farPerm_eq {X Y Y' : KLRWObject P} (h : X.IsFarReacha
   rw [strandSeq_strandGenSeqEnd_map_cross hw.isCrossable, hw', hσ]
   simp
 
-/-! ## A red strand and a far crossing -/
-
-section RedStrand
-
-variable {W : KLRWObject P} {a q : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
-
-/-- The strands of a far crossing are not red. -/
-lemma IsFarCross.ne_of_color_eq_red (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red) :
-    a ≠ adjLeft k ∧ a ≠ adjRight k := by
-  obtain ⟨j, j', ⟨hj, hj'⟩, -⟩ := hk
-  constructor <;> rintro rfl
-  · simp [hj] at ha
-  · simp [hj'] at ha
-
-/-- A far crossing keeps the strands to the right of a red strand on this side. -/
-lemma IsFarCross.lt_adjSwap (hk : W.IsFarCross k) (ha : (W.strandSeq a).color = .red)
-    (haq : a < q) : a < adjSwap k q := by
-  obtain ⟨hl, hr⟩ := hk.ne_of_color_eq_red ha
-  simpa only [adjSwap_apply_of_ne k hl hr] using adjSwap_lt_adjSwap k haq fun h => hl h.1
-
-end RedStrand
-
 /-! ## The braid relation at a far crossing -/
-
-/-- A braid whose outer strands are different has no correction term. -/
-lemma not_braidHasCorrection_of_ne {b : Fin (P.numStrands - 2)}
-    (h : M.strandSeq (braidLeft b) ≠ M.strandSeq (braidRight b)) : ¬ M.BraidHasCorrection b := by
-  rintro (⟨i, j, -, h₁, -, h₂⟩ | ⟨m, i, h₁, -, h₂⟩) <;> exact h (h₁.trans h₂.symm)
-
-/-- The object after the three crossings of a braid, for two adjacent crossings `k` and `l` in
-either order. -/
-lemma afterCross_braid_of_adjacent (M : KLRWObject P)
-    (h : l.val + 1 = k.val ∨ k.val + 1 = l.val) :
-    ((M.afterCross l).afterCross k).afterCross l =
-      ((M.afterCross k).afterCross l).afterCross k := by
-  rcases h with h | h <;> obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq h
-  · exact M.afterCross_braid b
-  · exact (M.afterCross_braid b).symm
 
 end KLRWObject
 
@@ -435,9 +305,8 @@ lemma exists_slide_card_inversions_lt (θ : KLRWParams S Γ) {e e' : X.Exit}
         (inversions ((farPerm X e'.state)⁻¹ * farPerm X e.state)).card := by
   obtain ⟨l, hl⟩ := exists_apply_adjRight_lt_of_ne_one hσ
   have hfar := e.isFarReachable.isFarCross_of_lt e'.isFarReachable hl
-  have hcard := card_inversions_mul_adjSwap_lt hl
+  have hcard := e.isFarReachable.card_inversions_afterCross_lt e'.isFarReachable hl
   have hne : l ≠ e.crossing := fun hlk => e.not_isFarCross (hlk ▸ hfar)
-  rw [mul_assoc, ← farPerm_afterCross e.isFarReachable hfar] at hcard
   by_cases hd : e.crossing.val + 1 < l.val ∨ l.val + 1 < e.crossing.val
   · obtain ⟨e₁, hs, hp, hz⟩ := e.exists_slide_of_far θ hd hfar
     exact ⟨e₁, hp, hz, hs ▸ hcard⟩
@@ -447,8 +316,7 @@ lemma exists_slide_card_inversions_lt (θ : KLRWParams S Γ) {e e' : X.Exit}
     rw [mul_assoc, ← farPerm_afterCross e.isFarReachable hfar] at hlt
     have hY := e.isFarReachable.afterCross hfar
     have hfar' := hY.isFarCross_of_lt e'.isFarReachable hlt
-    have hcard' := card_inversions_mul_adjSwap_lt hlt
-    rw [mul_assoc, ← farPerm_afterCross hY hfar'] at hcard'
+    have hcard' := hY.card_inversions_afterCross_lt e'.isFarReachable hlt
     obtain ⟨e₂, hs, hp, hz⟩ := e.exists_slide_of_adjacent θ hadj hfar hfar'
     exact ⟨e₂, hp, hz, hs ▸ hcard'.trans hcard⟩
 

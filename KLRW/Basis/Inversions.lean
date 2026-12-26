@@ -72,19 +72,21 @@ lemma card_inversions_inv (π : Equiv.Perm (Fin n)) :
 @[simp] lemma adjSwap_mul_self (k : Fin (n - 1)) : adjSwap k * adjSwap k = 1 :=
   Equiv.swap_mul_self _ _
 
+/-- The strands that `π` brings to the positions of a left ascent are in their original order. -/
+lemma IsLeftAscent.lt_of_val_eq {π : Equiv.Perm (Fin n)} {k : Fin (n - 1)}
+    (hasc : IsLeftAscent π k) {p q : Fin n} (hp : (π p).val = k.val)
+    (hq : (π q).val = k.val + 1) : p.val < q.val := by
+  rw [Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext hp : π p = adjLeft k),
+    Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext hq : π q = adjRight k)]
+  exact hasc
+
 /-- A crossing that is a left ascent of `π` adds the inversion of the two strands it crosses. -/
 lemma inversions_adjSwap_mul {π : Equiv.Perm (Fin n)} {k : Fin (n - 1)}
     (hasc : IsLeftAscent π k) :
     inversions (adjSwap k * π) = insert (π⁻¹ (adjLeft k), π⁻¹ (adjRight k)) (inversions π) := by
   ext ⟨p, q⟩
-  have h₁ : (π p).val = k.val → (π q).val = k.val + 1 → p.val < q.val := fun h h' => by
-    rw [Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext h : π p = adjLeft k),
-      Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext h' : π q = adjRight k)]
-    exact hasc
-  have h₂ : (π p).val = k.val + 1 → (π q).val = k.val → q.val < p.val := fun h h' => by
-    rw [Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext h : π p = adjRight k),
-      Equiv.Perm.eq_inv_iff_eq.mpr (Fin.ext h' : π q = adjLeft k)]
-    exact hasc
+  have h₁ := hasc.lt_of_val_eq (p := p) (q := q)
+  have h₂ := hasc.lt_of_val_eq (p := q) (q := p)
   have h₃ : p.val = q.val ↔ (π p).val = (π q).val := by
     rw [Fin.val_inj, Fin.val_inj, π.injective.eq_iff]
   simp only [mem_inversions, Finset.mem_insert, Prod.mk.injEq, Equiv.Perm.mul_apply,
@@ -195,37 +197,39 @@ theorem isReducedWord_append_iff {u u' : List (Fin (n - 1))} :
   · rw [isReducedWord_iff_card_inversions, wordPerm_append, h, List.length_append,
       isReducedWord_iff_card_inversions.mp hu, isReducedWord_iff_card_inversions.mp hu']
 
-/-! ## Crossable reduced words -/
+/-! ## The reversed cycle word -/
 
 section ReverseCycle
+
+/-- The permutation of the reversed cycle word is the inverse of the cycle. -/
+lemma wordPerm_reverse_cycleWord (s m : ℕ) :
+    wordPerm (cycleWord s m : List (Fin (n - 1))).reverse = (cyclePerm s m)⁻¹ := by
+  rw [wordPerm_reverse, wordPerm_cycleWord]
 
 variable {s m p : Fin n}
 
 /-- The reversed cycle word moves the position `s` to the position `m`. -/
 lemma wordPerm_reverse_cycleWord_left (hsm : s ≤ m) :
     wordPerm (cycleWord s m).reverse s = m := by
-  rw [wordPerm_reverse, Equiv.Perm.inv_eq_iff_eq, wordPerm_cycleWord]
-  exact Fin.ext (val_cyclePerm_apply hsm m.isLt).symm
+  rw [wordPerm_reverse_cycleWord, cyclePerm_inv_apply_of_eq hsm m.isLt rfl]
 
 /-- The reversed cycle word moves the positions `s + 1, …, m` one step to the left. -/
 lemma val_wordPerm_reverse_cycleWord (hsp : s < p) (hpm : p ≤ m) :
     (wordPerm (cycleWord s m).reverse p).val + 1 = p.val := by
   rw [Fin.lt_def] at hsp
   rw [Fin.le_def] at hpm
-  obtain ⟨q, hq⟩ : ∃ q : Fin n, q.val + 1 = p.val := ⟨⟨p.val - 1, by omega⟩, by simp only; omega⟩
-  have h : wordPerm (cycleWord s m).reverse p = q := by
-    rw [wordPerm_reverse, Equiv.Perm.inv_eq_iff_eq, wordPerm_cycleWord]
-    exact Fin.ext ((val_cyclePerm_apply_of_lt m.isLt (by omega) (by omega)).trans hq).symm
-  rw [h, hq]
+  rw [wordPerm_reverse_cycleWord, val_cyclePerm_inv_apply_of_ne m.isLt (by omega) hpm,
+    ite_eq_right (by omega)]
+  omega
 
 /-- The reversed cycle word fixes the positions to the right of `m`. -/
 lemma wordPerm_reverse_cycleWord_of_lt (hmp : m < p) :
-    wordPerm (cycleWord s m).reverse p = p :=
-  wordPerm_apply_of_forall fun l hl => .inr <| by
-    have := (mem_cycleWord.1 (List.mem_reverse.1 hl)).2
-    omega
+    wordPerm (cycleWord s m).reverse p = p := by
+  rw [wordPerm_reverse_cycleWord, cyclePerm_inv_apply_of_gt hmp]
 
 end ReverseCycle
+
+/-! ## Crossable reduced words -/
 
 section Crossable
 
@@ -267,6 +271,16 @@ lemma isCrossable_reverse_of_isReducedWord {X : KLRWObject P} {u : List (Fin (P.
     ⟨hred.2, hred.1⟩
   rw [mem_inversions]
   simpa using ⟨hx.2, hx.1⟩
+
+/-- If `u` never crosses two red strands of `X`, its reverse never crosses two red strands of the
+object where `u` ends. -/
+lemma KLRWObject.IsCrossable.reverse {X : KLRWObject P} {u : List (Fin (P.numStrands - 1))}
+    (hc : X.IsCrossable u) : (strandGenSeqEnd X (u.map .cross)).IsCrossable u.reverse := by
+  induction u with
+  | nil => trivial
+  | cons k u ih =>
+    rw [List.reverse_cons, isCrossable_append]
+    exact ⟨⟨trivial, by simpa [bothRed_afterCross_iff] using hc.2⟩, by simpa using ih hc.1⟩
 
 end Crossable
 

@@ -27,7 +27,13 @@ valid row could be refused, if the results were not in normal form.
 ## Implementation notes
 
 `checkRowByInsertion` reads the operations of the ring from `CommRing S` once and passes them to
-`checkRowByInsertionWith`; see the implementation notes of `KLRW/Straightening/Insertion.lean`.
+`checkRowByInsertionWith`; see the implementation notes of `KLRW/Straightening/Insertion.lean`. That
+function is not inlined (`noinline`): inlining would put the expressions that build the operations
+from `CommRing S` back into its body, where the loops would evaluate them again and again.
+
+`TermTree` is used instead of a list, because the search for a word in a list of thousands of terms
+took most of the time. It is used instead of `Std.HashMap`, because its value is defined by
+recursion, which keeps the proof of soundness short. It is not balanced; the hashes keep it shallow.
 -/
 
 @[expose] public section

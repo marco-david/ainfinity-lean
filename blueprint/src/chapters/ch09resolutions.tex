@@ -3486,9 +3486,11 @@ coefficients vanish, the sum of the composites is zero in the algebra, and the z
 the straightening is complete.
 \end{proof}
 
-The test by insertion is sound but is not shown to accept every valid row, and the depth of its
-recursion is bounded by a constant; at the bound the word is returned unchanged, so soundness
-does not depend on it.
+The test by insertion is sound but is not shown to accept every valid row. Its recursion
+terminates: no result has more crossings than the word that it straightens, and with this bound
+every recursive call decreases a measure in the lexicographic order (the number of crossings;
+then a crossing is smaller than a dot; then the position of the crossing, or the length of the
+word for a dot).
 
 \begin{proposition}[A certificate in chunks]
 \lean{KLRW.Certificate.RawCertificate.ofChunks, KLRW.Certificate.checkChunkKeys,

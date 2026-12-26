@@ -181,6 +181,32 @@ lemma KLRWAlg.toTensor_normalMorph (M : KLRWObject P) (a : Fin P.numStrands → 
 
 end Tensor
 
+/-! ## Base change of diagrams and of combinations -/
+
+namespace KLRWAlg
+
+variable {S T : Type*} [CommRing S] [CommRing T] (f : S →+* T) (θ : KLRWParams S Γ)
+
+/-- Base change carries normal diagrams to normal diagrams. -/
+@[simp] lemma baseChange_normalMorph (X : KLRWObject P) (a : Fin P.numStrands → ℕ)
+    (v : List (Fin (P.numStrands - 1))) :
+    baseChange f θ (normalMorph θ X a v) = normalMorph (θ.map f) X a v :=
+  baseChange_wordMorph f θ X _
+
+variable {f θ} in
+/-- To bound the base change of a combination, it suffices to bound the base changes of its
+terms. -/
+lemma baseChange_mem_of_mem_span {s : Set (KLRWAlg θ P)} {N : Submodule T (KLRWAlg (θ.map f) P)}
+    (h : ∀ y ∈ s, baseChange f θ y ∈ N) {x : KLRWAlg θ P} (hx : x ∈ Submodule.span S s) :
+    baseChange f θ x ∈ N := by
+  induction hx using Submodule.span_induction with
+  | mem y hy => exact h y hy
+  | zero => rw [map_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul c x _ hx => rw [baseChange_smul]; exact Submodule.smul_mem _ _ hx
+
+end KLRWAlg
+
 /-! ## Coordinates in the normal diagrams -/
 
 section Coordinates
@@ -206,13 +232,23 @@ lemma homProj_idemMorph_mul (y : KLRWAlg θ P) :
   change idemMorph θ Y * (idemMorph θ Y * y * idemMorph θ X) = idemMorph θ Y * (y * idemMorph θ X)
   rw [mul_assoc, ← mul_assoc, (isIdempotentElem_idemMorph Y).eq]
 
+/-- Two linear maps on the morphisms from `X` to `Y` that agree on a set of morphisms agree on the
+morphisms in its span. -/
+lemma linearMap_apply_eq_of_mem_span {M : Type*} [AddCommGroup M] [Module T M]
+    {F G : klrwHom θ X Y →ₗ[T] M} {s : Set (KLRWAlg θ P)}
+    (h : ∀ a ∈ s, ∃ ha : a ∈ klrwHom θ X Y, F ⟨a, ha⟩ = G ⟨a, ha⟩) (u : klrwHom θ X Y)
+    (hu : (u : KLRWAlg θ P) ∈ Submodule.span T s) : F u = G u := by
+  suffices Set.EqOn (F ∘ₗ homProj θ X Y) (G ∘ₗ homProj θ X Y) s by
+    simpa only [LinearMap.comp_apply, homProj_of_mem u.2] using LinearMap.eqOn_span this hu
+  intro a ha
+  obtain ⟨ha', he⟩ := h a ha
+  simpa only [LinearMap.comp_apply, homProj_of_mem ha'] using he
+
 variable (θ X Y) in
 /-- The `T`-linear projection `a ↦ e_Y a e_X` onto the span of the normal diagrams. -/
 def projNormalSpan : KLRWAlg θ P →ₗ[T]
     Submodule.span T (Set.range fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) :=
-  LinearMap.codRestrict _
-    ((LinearMap.mulLeft T (idemMorph θ Y)).comp (LinearMap.mulRight T (idemMorph θ X)))
-    fun a => span_range_normalMorph θ X Y ▸ LinearMap.mem_range_self _ a
+  (LinearEquiv.ofEq _ _ (span_range_normalMorph θ X Y).symm).toLinearMap ∘ₗ homProj θ X Y
 
 /-- Given that the normal diagrams are linearly independent, the coordinates of `e_Y a e_X` in
 the normal diagrams, as a `T`-linear map in `a`. -/
@@ -227,7 +263,7 @@ lemma normalCoord_normalMorph
     (j : normalIndexSet X Y) :
     normalCoord h (normalMorph θ X j.1.1 j.1.2) = Finsupp.single j 1 :=
   h.repr_eq_single j _ <| by
-    simpa [projNormalSpan, mul_assoc] using (mem_klrwHom_iff _).1 (normalMorph_mem_klrwHom θ j.2)
+    simp [projNormalSpan, homProj_of_mem (normalMorph_mem_klrwHom θ j.2)]
 
 end Coordinates
 

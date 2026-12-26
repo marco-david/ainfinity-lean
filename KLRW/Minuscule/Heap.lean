@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Minuscule.Exit
+public import KLRW.Minuscule.FarCycle
 
 /-! # The heap of a state and its covering pairs
 
@@ -23,8 +24,6 @@ pairs of the exits of the far class (`KLRW/Minuscule/Exit.lean`).
 
 ## Main definitions
 
-* `KLRW.StrandData.IsFar Γ s t`: the strands `s` and `t` are black with distinct labels that are
-  not adjacent.
 * `KLRW.KLRWObject.HeapRel X p q`: `p` is to the left of `q` and the two strands are not far.
 * `KLRW.KLRWObject.HeapLT X`: the order of the heap, the transitive closure of `HeapRel`.
 * `KLRW.KLRWObject.IsCoveringPair X p q`: `(p, q)` is a covering pair of the heap, not of two
@@ -38,8 +37,6 @@ pairs of the exits of the far class (`KLRW/Minuscule/Exit.lean`).
   covering pairs.
 * `KLRW.KLRWObject.IsCoveringPair.exists_isFarWord`: a word of far crossings moves the two
   strands of a covering pair to neighbouring positions.
-* `KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff`: the cycle that moves a strand to the right is
-  a far word if and only if the strand is far from the strands that it crosses.
 
 ## Proof
 
@@ -60,31 +57,10 @@ which the two strands are neighbours.
 
 namespace KLRW
 
+section Definitions
+
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
-
-omit [DecidableEq V] [Fintype V] in
-/-- Two strands are *far* if they are black with distinct labels that are not adjacent. Two such
-strands that are neighbours cross by a far crossing. -/
-def StrandData.IsFar (Γ : SimpleGraph V) (s t : StrandData V numRed) : Prop :=
-  ∃ i j, (s = .black i ∧ t = .black j) ∧ i ≠ j ∧ ¬ Γ.Adj i j
-
-omit [DecidableEq V] [Fintype V] in
-/-- Being far is a symmetric relation. -/
-lemma StrandData.IsFar.symm {s t : StrandData V numRed} (h : StrandData.IsFar Γ s t) :
-    StrandData.IsFar Γ t s := by
-  obtain ⟨i, j, ⟨hs, ht⟩, hne, hadj⟩ := h
-  exact ⟨j, i, ⟨ht, hs⟩, hne.symm, fun h => hadj h.symm⟩
-
-variable [DecidableRel Γ.Adj] in
-omit [DecidableEq V] [Fintype V] in
-/-- A strand that is far from a black strand with label `i` has pairing `0` with the simple coroot
-of `i`. -/
-lemma StrandData.IsFar.pairing_eq_zero [DecidableEq V] {i : V}
-    {d : StrandData V numRed} (h : StrandData.IsFar Γ (.black i) d) : d.pairing P i = 0 := by
-  obtain ⟨i', j, ⟨hi, rfl⟩, hne, hadj⟩ := h
-  obtain rfl := StrandData.black.inj hi
-  exact StrandData.pairing_black_of_far hne.symm fun h => hadj h.symm
 
 namespace KLRWObject
 
@@ -105,8 +81,7 @@ def IsCoveringPair (p q : Fin P.numStrands) : Prop :=
   X.HeapRel p q ∧ ¬ ((X.strandSeq p).color = .red ∧ (X.strandSeq q).color = .red) ∧
     ∀ r, X.HeapLT p r → ¬ X.HeapLT r q
 
-variable {X} {p q r : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
-  {w : List (Fin (P.numStrands - 1))}
+variable {X} {p q : Fin P.numStrands}
 
 /-- The order of the heap is contained in the order of the positions. -/
 lemma HeapLT.lt (h : X.HeapLT p q) : p < q := by
@@ -114,12 +89,42 @@ lemma HeapLT.lt (h : X.HeapLT p q) : p < q := by
   | single h => exact h.1
   | tail _ h ih => exact ih.trans h.1
 
-/-! ## Words of far crossings preserve the heap -/
+end KLRWObject
 
-/-- A word of far crossings moves the strand at `p` to the position `wordPerm w p`. -/
-lemma IsFarWord.strandSeq_wordPerm (hw : X.IsFarWord w) (p : Fin P.numStrands) :
-    (strandGenSeqEnd X (w.map .cross)).strandSeq (wordPerm w p) = X.strandSeq p := by
-  simp [strandSeq_strandGenSeqEnd_map_cross hw.isCrossable]
+end Definitions
+
+namespace KLRWObject
+
+/-! ## Chains in the heap -/
+
+section Chains
+
+variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ} [Fintype V]
+variable {P : KLRWStructure Γ numRed} (X : KLRWObject P)
+
+/-- The last step of a chain in the heap. -/
+lemma heapLT_iff_exists_heapRel {p q : Fin P.numStrands} :
+    X.HeapLT p q ↔ ∃ a, (a = p ∨ X.HeapLT p a) ∧ X.HeapRel a q := by
+  rw [HeapLT, Relation.TransGen.tail'_iff]
+  simp only [Relation.reflTransGen_iff_eq_or_transGen]
+
+/-- A position between `p` and `q` in the heap can be chosen such that its strand and the strand
+at `q` are not far. -/
+lemma exists_heapLT_heapLT_iff {p q : Fin P.numStrands} :
+    (∃ r, X.HeapLT p r ∧ X.HeapLT r q) ↔ ∃ r, X.HeapLT p r ∧ X.HeapRel r q := by
+  refine ⟨fun ⟨r, hpr, hrq⟩ => ?_, fun ⟨r, hpr, hrq⟩ => ⟨r, hpr, .single hrq⟩⟩
+  obtain ⟨a, rfl | hra, haq⟩ := X.heapLT_iff_exists_heapRel.1 hrq
+  · exact ⟨a, hpr, haq⟩
+  · exact ⟨a, hpr.trans hra, haq⟩
+
+end Chains
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable {X : KLRWObject P} {p q r : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
+  {w : List (Fin (P.numStrands - 1))}
+
+/-! ## Words of far crossings preserve the heap -/
 
 /-- A word of far crossings keeps the order of two strands that are not far. -/
 lemma IsFarWord.wordPerm_lt_wordPerm_iff (hw : X.IsFarWord w)
@@ -161,7 +166,8 @@ theorem IsFarWord.isCoveringPair_iff (hw : X.IsFarWord w) :
 and does not cross two red strands. -/
 lemma isCoveringPair_adjLeft_adjRight_iff :
     X.IsCoveringPair (adjLeft k) (adjRight k) ↔ ¬ X.IsFarCross k ∧ ¬ X.BothRed k := by
-  refine ⟨fun h => ⟨h.1.2, h.2.1⟩, fun h => ⟨⟨Fin.lt_def.2 (by simp), h.1⟩, h.2, ?_⟩⟩
+  refine ⟨fun h => ⟨isFarCross_iff_isFar.not.2 h.1.2, h.2.1⟩,
+    fun h => ⟨⟨Fin.lt_def.2 (by simp), isFarCross_iff_isFar.not.1 h.1⟩, h.2, ?_⟩⟩
   intro r hl hr
   have hl := Fin.lt_def.1 hl.lt
   have hr := Fin.lt_def.1 hr.lt
@@ -176,26 +182,12 @@ the right, and the strands to the right of `r` do not move. -/
 lemma exists_isFarWord_wordPerm_eq_add_one (hpr : p < r)
     (h : ∀ s, p ≤ s → s < r → StrandData.IsFar Γ (X.strandSeq s) (X.strandSeq r)) :
     ∃ u, X.IsFarWord u ∧ (wordPerm u p).val = p.val + 1 ∧ ∀ t, r < t → wordPerm u t = t := by
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.1 hpr)
-  induction n generalizing X r with
-  | zero =>
-    obtain ⟨l, rfl, rfl⟩ : ∃ l, p = adjLeft l ∧ r = adjRight l :=
-      ⟨⟨p, by omega⟩, rfl, Fin.ext hn⟩
-    refine ⟨[l], ⟨trivial, h _ le_rfl hpr⟩, by simp, fun t ht => ?_⟩
-    simpa using adjSwap_apply_of_ne l (hpr.trans ht).ne' ht.ne'
-  | succ n ih =>
-    obtain ⟨l, hl, rfl⟩ : ∃ l : Fin (P.numStrands - 1), l.val = p.val + n + 1 ∧ r = adjRight l :=
-      ⟨⟨p.val + n + 1, by omega⟩, rfl, Fin.ext hn⟩
-    have hlt : adjLeft l < adjRight l := Fin.lt_def.2 (by simp)
-    have hpl : p < adjLeft l := Fin.lt_def.2 (by rw [val_adjLeft]; omega)
-    have hfar : X.IsFarCross l := h _ hpl.le hlt
-    obtain ⟨u, hu, hp, ht⟩ := ih (X := X.afterCross l) hpl (fun s hps hs => by
-      rw [hfar.strandSeq_afterCross, hfar.strandSeq_afterCross, adjSwap_adjLeft,
-        adjSwap_apply_of_ne l hs.ne (hs.trans hlt).ne]
-      exact h s hps (hs.trans hlt)) hl
-    refine ⟨u ++ [l], (isFarWord_append _ _ _).2 ⟨⟨trivial, hfar⟩, hu⟩, ?_, fun t hrt => ?_⟩
-    · simpa [adjSwap_apply_of_ne l hpl.ne hpr.ne] using hp
-    · simpa [adjSwap_apply_of_ne l (hlt.trans hrt).ne' hrt.ne'] using ht t (hlt.trans hrt)
+  refine ⟨cycleWord p r, (isFarWord_cycleWord_iff hpr.le).2 h, ?_, fun t ht => ?_⟩
+  · rw [wordPerm_cycleWord, val_cyclePerm_apply_of_lt r.isLt le_rfl hpr]
+  · refine wordPerm_apply_of_forall fun l hl => .inr ?_
+    have := (mem_cycleWord.1 hl).2
+    rw [Fin.lt_def] at ht
+    omega
 
 /-- If some position between `p` and `q` is not above `p` in the heap, then a word of far
 crossings moves the strand at `p` one position to the right and does not move the strand at
@@ -229,7 +221,7 @@ lemma IsCoveringPair.exists_isFarWord_closer (h : X.IsCoveringPair p q)
   by_cases hl : X.HeapLT p (adjLeft l)
   · have hfar : X.IsFarCross l := by
       by_contra hfar
-      exact h.2.2 _ hl (.single ⟨hlt, hfar⟩)
+      exact h.2.2 _ hl (.single ⟨hlt, isFarCross_iff_isFar.not.1 hfar⟩)
     refine ⟨[l], ⟨trivial, hfar⟩, ?_⟩
     simp [adjSwap_apply_of_ne l hpl.ne (hpl.trans hlt).ne, add_right_comm]
   · obtain ⟨u, hu, hp, hq⟩ := exists_isFarWord_of_not_heapLT hpl hlt hl
@@ -273,68 +265,6 @@ theorem Exit.mem_range_pair_iff {x : Fin P.numStrands × Fin P.numStrands} :
   refine ⟨?_, fun h => h.exists_pair_eq⟩
   rintro ⟨e, rfl⟩
   exact e.isCoveringPair_pair
-
-/-! ## The cycle that moves a strand to the right -/
-
-section ReverseCycle
-
-variable {W : KLRWObject P} {s m : Fin P.numStrands}
-
-/-- After the far cycle, the strand from the position `s` is at the position `m`. -/
-lemma strandSeq_reverse_cycleWord_right (hsm : s ≤ m)
-    (hw : W.IsFarWord (cycleWord s m).reverse) :
-    (strandGenSeqEnd W ((cycleWord s m).reverse.map .cross)).strandSeq m = W.strandSeq s := by
-  simpa only [wordPerm_reverse_cycleWord_left hsm] using hw.strandSeq_wordPerm s
-
-/-- After the far cycle, a position `p` with `s ≤ p < m` holds the strand from the position
-`q = p + 1`. -/
-lemma strandSeq_reverse_cycleWord_of_lt (hsp : s ≤ p) (hq : p.val + 1 = q.val) (hqm : q ≤ m)
-    (hw : W.IsFarWord (cycleWord s m).reverse) :
-    (strandGenSeqEnd W ((cycleWord s m).reverse.map .cross)).strandSeq p = W.strandSeq q := by
-  have hsq : s < q := Fin.lt_def.2 (by omega)
-  have hp : wordPerm (cycleWord s m).reverse q = p :=
-    Fin.ext (by have := val_wordPerm_reverse_cycleWord hsq hqm; omega)
-  simpa only [hp] using hw.strandSeq_wordPerm q
-
-/-- The far cycle does not change the strands to the right of the position `m`. -/
-lemma strandSeq_reverse_cycleWord_of_gt (hmp : m < p)
-    (hw : W.IsFarWord (cycleWord s m).reverse) :
-    (strandGenSeqEnd W ((cycleWord s m).reverse.map .cross)).strandSeq p = W.strandSeq p := by
-  simpa only [wordPerm_reverse_cycleWord_of_lt hmp] using hw.strandSeq_wordPerm p
-
-/-- The word that moves the strand at `s` one position further, to the right of the crossing `k`,
-is far if and only if the word up to the left strand of `k` is far and the strand at `s` is far
-from the right strand of `k`. -/
-lemma isFarWord_reverse_cycleWord_succ_iff {k : Fin (P.numStrands - 1)} (hsk : s ≤ adjLeft k) :
-    W.IsFarWord (cycleWord s (k.val + 1)).reverse ↔ W.IsFarWord (cycleWord s k.val).reverse ∧
-      StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq (adjRight k)) := by
-  rw [reverse_cycleWord_succ hsk, isFarWord_cons]
-  refine and_congr_right fun hw => ?_
-  rw [← strandSeq_reverse_cycleWord_right hsk hw,
-    ← strandSeq_reverse_cycleWord_of_gt (Fin.lt_def.2 (by simp) : adjLeft k < adjRight k) hw]
-  rfl
-
-/-- **When the cycle to the right is a far word.** The word that moves the strand at the position
-`s` to the right to the position `m` is a word of far crossings if and only if this strand is far
-from the strands at the positions `s + 1, …, m`. -/
-theorem isFarWord_reverse_cycleWord_iff (hsm : s ≤ m) :
-    W.IsFarWord (cycleWord s m).reverse ↔
-      ∀ r, s < r → r ≤ m → StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq r) := by
-  obtain ⟨m, hm⟩ := m
-  have hsm' : s.val ≤ m := hsm
-  induction m, hsm' using Nat.le_induction with
-  | base => simpa using fun r hr hr' => absurd hr hr'.not_gt
-  | succ m hsm' ih =>
-    refine (isFarWord_reverse_cycleWord_succ_iff (k := ⟨m, by omega⟩) hsm').trans
-      ((and_congr_left' (ih (Nat.lt_of_succ_lt hm) hsm')).trans ?_)
-    refine ⟨fun ⟨h, h'⟩ r hsr hr => ?_, fun h => ⟨fun r hsr hr => h r hsr ?_, h _ ?_ le_rfl⟩⟩
-    · rcases (Fin.le_def.1 hr).eq_or_lt with hr | hr
-      · exact Fin.ext hr ▸ h'
-      · exact h r hsr (Nat.le_of_lt_succ hr)
-    · exact hr.trans (Nat.le_succ m)
-    · exact Nat.lt_succ_of_le hsm'
-
-end ReverseCycle
 
 end KLRWObject
 

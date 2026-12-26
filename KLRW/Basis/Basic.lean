@@ -88,15 +88,21 @@ lemma polyRepHom_normalMorph {X Y : KLRWObject P}
       wordAction θ X (dotsWord i.1 ++ i.2.map .cross) :=
   polyRepHom_wordMorph θ (by rw [strandGenSeqEnd_dotsWord_append]; exact hi.2.2.1)
 
+/-- Over a domain with nondegenerate parameters, the operators of the normal diagrams from `X` to
+`Y` are linearly independent. -/
+lemma linearIndependent_polyRepHom_normalMorph [IsDomain S] (hθ : θ.IsNondegenerate)
+    (X Y : KLRWObject P) :
+    LinearIndependent S fun i : normalIndexSet X Y =>
+      polyRepHom θ X Y (normalMorph θ X i.1.1 i.1.2) := by
+  convert linearIndependent_wordAction_normalIndexSet θ hθ X Y using 1
+  exact funext fun i => polyRepHom_normalMorph θ i.2
+
 /-- With a linear order on the labels: over a domain with nondegenerate parameters, the normal
 diagrams are linearly independent, because their operators are. -/
 lemma linearIndependent_normalMorph_of_linearOrder [IsDomain S] (hθ : θ.IsNondegenerate)
     (X Y : KLRWObject P) :
-    LinearIndependent S (fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) := by
-  refine LinearIndependent.of_comp (polyRepHom θ X Y) ?_
-  convert linearIndependent_wordAction_normalIndexSet θ hθ X Y using 1
-  funext i
-  exact polyRepHom_normalMorph θ i.2
+    LinearIndependent S (fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2) :=
+  .of_comp (polyRepHom θ X Y) (linearIndependent_polyRepHom_normalMorph θ hθ X Y)
 
 variable {θ} in
 /-- With a linear order on the labels: over a domain with nondegenerate parameters, the
@@ -105,9 +111,8 @@ the normal diagrams, which span the morphisms, are linearly independent. -/
 theorem polyRepHom_injOn_klrwHom [IsDomain S] (hθ : θ.IsNondegenerate) (X Y : KLRWObject P) :
     Set.InjOn (polyRepHom θ X Y) (klrwHom θ X Y) := by
   rw [← span_range_normalMorph]
-  refine LinearMap.injOn_of_disjoint_ker subset_rfl (Submodule.range_ker_disjoint ?_)
-  convert linearIndependent_wordAction_normalIndexSet θ hθ X Y using 1
-  exact funext fun i => polyRepHom_normalMorph θ i.2
+  exact LinearMap.injOn_of_disjoint_ker subset_rfl
+    (Submodule.range_ker_disjoint (linearIndependent_polyRepHom_normalMorph θ hθ X Y))
 
 end PolyRepHom
 
