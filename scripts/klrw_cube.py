@@ -56,6 +56,11 @@ With `--parts PREFIX` the case is written for the cubes of the two blocks in the
 `PREFIX_last.json` and `PREFIX_first.json`, which `klrw_gen cube` (`scripts/klrw_gen`) writes in
 the format of `--blocks`.  The blocks of 14 and more strands of `E6` are out of reach of this
 script.  Only the numbers of summands and the first and last states of the files are checked here.
+
+By default the case module also checks the cube of each block on its own (`klrw_certificate`).
+The theorems of the case do not use these two checks, and for a block of 15 strands of `E6` they
+cost more than all the checks of the product.  With `--no-block-checks` the two cubes are
+declared as data only.
 """
 import argparse
 import itertools
@@ -255,6 +260,9 @@ def parse_args():
                          'and PREFIX_first.json (another generator wrote them; only the '
                          'numbers of summands and the first and last states are checked '
                          'here) in place of computing them')
+    ap.add_argument('--no-block-checks', action='store_true',
+                    help='with --case: declare the cubes of the two blocks as data, without '
+                         'their own checks, which the theorems of the case do not use')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
     ap.add_argument('--params', help='with --case: the Lean term of the parameters, which must '
                                      'all be 1: "KLRWParams.one ℤ GRAPH"')

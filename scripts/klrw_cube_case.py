@@ -26,10 +26,7 @@ The modules `Rows00`, ... of the folder of this case check `d ∘ d = 0` for `ce
 rows, and the module `Resolution` concludes: the complex of `cert` is a projective resolution of
 the standard module of `base`.
 
-The certificates of the blocks are checked here by the command `klrw_certificate`, in compiled
-code (`native_decide`). So `cert_summands_length`, `check_cert` and `complex` in the namespaces
-`Last` and `First` depend on the axioms that `native_decide` adds. The definition `cert`, and so
-the modules `Rows00`, ... and `Resolution`, use only the data of the blocks, not these checks.
+{blocks_note}
 
 The files of the case are written by
 
@@ -52,15 +49,13 @@ open CategoryTheory {opens}
 
 namespace Last
 
-klrw_certificate "{name}/last.json" for {structure}
-  with {params}
+{block_last}
 
 end Last
 
 namespace First
 
-klrw_certificate "{name}/first.json" for {structure}
-  with {params}
+{block_first}
 
 end First
 
@@ -80,6 +75,29 @@ def cert : RawCertificate ℤ (Fin {rank}) 2 :=
 
 end KLRW.Certificate.{name}
 """
+
+# The two ways to declare the certificate of a block in the case module, each with its note in
+# the module docstring: with its own check (the default), or as data only.
+CHECKED_NOTE = """\
+The certificates of the blocks are checked here by the command `klrw_certificate`, in compiled
+code (`native_decide`). So `cert_summands_length`, `check_cert` and `complex` in the namespaces
+`Last` and `First` depend on the axioms that `native_decide` adds. The definition `cert`, and so
+the modules `Rows00`, ... and `Resolution`, use only the data of the blocks, not these checks."""
+
+CHECKED_BLOCK = """\
+klrw_certificate "{name}/{part}.json" for {structure}
+  with {params}"""
+
+UNCHECKED_NOTE = """\
+The certificates of the blocks are data only: they are not checked on their own. The checks of
+the modules `Rows00`, ... and `Resolution` are about the product `cert`, and they are all that
+the theorems of the case use."""
+
+UNCHECKED_BLOCK = """\
+/-- The cube of this block: the complex of the export `{part}.json`. It is not checked on its
+own: the checks of the case are about the product. -/
+def cert : RawCertificate ℤ (Fin {rank}) 2 :=
+  certificateOfExport (finOfNat? {rank}) (include_str "{name}/{part}.json")"""
 
 ROWS = """/-! # The cube of `{name}`: rows {lo} to {hi} of `d ∘ d = 0`
 
@@ -219,11 +237,17 @@ def write_case(args, wt, base, reds, parts):
         [('--weight', args.weight), ('--case', name),
          ('--parts', args.parts and os.path.basename(args.parts)),
          ('--structure', args.structure), ('--params', args.params), ('--imports', args.imports),
+         ('--no-block-checks', args.no_block_checks),
          ('--row-modules', args.row_modules if args.row_modules != 16 else None),
          ('--jobs', args.jobs if args.jobs != 3 else None)])
     fields = dict(name=name, state=kc.state_str(reds, base), last=last, first=first,
                   total=total, comps=comps, opens=opens, structure=args.structure,
                   params=args.params, strands=strands, rank=wt.rank, command=command)
+    block = UNCHECKED_BLOCK if args.no_block_checks else CHECKED_BLOCK
+    fields.update(
+        blocks_note=UNCHECKED_NOTE if args.no_block_checks else CHECKED_NOTE,
+        block_last=block.format(part='last', **fields),
+        block_first=block.format(part='first', **fields))
     count = -(-total // args.row_modules)
     ranges = [(lo, min(count, total - lo)) for lo in range(0, total, count)]
     modules = ['%s.Rows%02d' % (case, i) for i in range(len(ranges))]
