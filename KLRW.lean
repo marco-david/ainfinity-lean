@@ -126,6 +126,7 @@ import KLRW.Certificate.Violated
 import KLRW.Deformation.Exact
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.Polynomial
+import KLRW.Deformation.RigidOfExact
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.ChangeOfObjects
 import KLRW.Exactness.ConeExtension
@@ -282,3 +283,11 @@ import KLRW.Straightening.StepTable
 import KLRW.Straightening.Termination
 import KLRW.Straightening.WordRelations
 import KLRW.ViolatedIdempotents
+import KLRW.ZeroParams.Cube
+import KLRW.ZeroParams.CubeRigid
+import KLRW.ZeroParams.DiagonalCube
+import KLRW.ZeroParams.DualCube
+import KLRW.ZeroParams.MovePerm
+import KLRW.ZeroParams.PermBasis
+import KLRW.ZeroParams.PermMorph
+import KLRW.ZeroParams.Relations
