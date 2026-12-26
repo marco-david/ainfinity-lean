@@ -214,9 +214,7 @@ lemma wordMorph_dot_mul_interPushMorph_of_far {q : ℕ} {p : Fin P.numStrands}
     (hp : p.val < a ∨ q < p.val) :
     wordMorph θ W [.dot p] * interPushMorph θ W a q =
       interPushMorph θ W a q * wordMorph θ (W.pullLeft a q) [.dot p] := by
-  have h : cyclePerm a q p = p := wordPerm_apply_of_forall fun l hl => by
-    have := mem_cycleWord.mp hl
-    omega
+  have h : cyclePerm a q p = p := hp.elim cyclePerm_apply_of_lt cyclePerm_apply_of_gt
   rw [wordMorph_dot_mul_interPushMorph, h]
 
 /-! ## Crossings above the moving strand -/

@@ -5,11 +5,11 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Minuscule.Basic
-public import KLRW.Basis.Basic
-public import KLRW.Basis.ReducedWord
-public import KLRW.Minuscule.Permutation
 public import KLRW.BaseChange
+public import KLRW.Basis.Basic
+public import KLRW.Basis.Permutation
+public import KLRW.Basis.ReducedWord
+public import KLRW.Minuscule.Basic
 
 /-! # Words of far crossings
 
@@ -115,11 +115,8 @@ lemma IsFarWord.exists_black_of_wordPerm_lt {w : List (Fin (P.numStrands - 1))}
     · have hk : wordPerm w p = adjLeft k ∧ wordPerm w q = adjRight k := by
         by_contra hne
         exact (adjSwap_lt_adjSwap k hlt hne).asymm h
-      have hfar := hw.2
-      simp only [IsFarCross, AtCross] at hfar
-      rw [strandSeq_strandGenSeqEnd_map_cross hw.1.isCrossable, ← hk.1,
-        ← hk.2] at hfar
-      simpa using hfar
+      rw [← hw.1.strandSeq_wordPerm p, ← hw.1.strandSeq_wordPerm q, hk.1, hk.2]
+      exact hw.2
     · exact ih hw.1 hgt
 
 /-- A word of far crossings keeps the order of any two equal strands. -/

@@ -7,8 +7,7 @@ module
 
 public import KLRW.Basis.RelativeBlock
 public import KLRW.FreeStrand.CyclotomicIdeal
-public import KLRW.FreeStrand.CycleShuffle
-public import KLRW.FreeStrand.SingleMoves
+public import KLRW.Standard.CycleShuffle
 
 /-! # The diagram that binds one strand
 

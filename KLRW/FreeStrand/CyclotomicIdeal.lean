@@ -5,10 +5,10 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.BlockHom
 public import KLRW.Basis.FreeDot
-public import KLRW.FreeStrand.BlockHom
-public import KLRW.FreeStrand.SingleMoves
 public import KLRW.ForMathlib.Ideal
+public import KLRW.Straightening.SingleMoves
 
 /-! # The cyclotomic ideal of a block function
 

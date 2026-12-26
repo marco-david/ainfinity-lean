@@ -128,11 +128,11 @@ lemma farPerm_afterCross {X Y : KLRWObject P} (h : X.IsFarReachable Y)
   rw [farPerm_eq_wordPerm hw rfl, farPerm_eq_wordPerm (hw.append_singleton hl) (by simp)]
   simp
 
-/-! ## The strands that a far word crosses -/
+/-! ## The permutation between two states of the class -/
 
 namespace KLRWObject
 
-variable {M : KLRWObject P} {k l : Fin (P.numStrands - 1)}
+variable {l : Fin (P.numStrands - 1)}
 
 /-- For two states `Y` and `Y'` of the far class of `X`, a word of far crossings leads from `Y`
 to `Y'`, and its permutation is the composite of the permutations to and from `X`. -/
@@ -183,9 +183,9 @@ lemma IsFarReachable.eq_of_farPerm_eq {X Y Y' : KLRWObject P} (h : X.IsFarReacha
   rw [strandSeq_strandGenSeqEnd_map_cross hw.isCrossable, hw', hσ]
   simp
 
-/-! ## The braid relation at a far crossing -/
-
 end KLRWObject
+
+/-! ## The braid relation at a far crossing -/
 
 /-- The braid relation without correction, for a braid that crosses a far pair of strands of `M`
 at `k` and then another strand at an adjacent crossing `l`. -/

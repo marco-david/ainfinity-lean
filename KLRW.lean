@@ -4,6 +4,7 @@ import KLRW.Basis.BaseChange
 import KLRW.Basis.Basic
 import KLRW.Basis.BlockBasis
 import KLRW.Basis.BlockFactor
+import KLRW.Basis.BlockHom
 import KLRW.Basis.BlockIndex
 import KLRW.Basis.BlockSpan
 import KLRW.Basis.Conormal
@@ -12,6 +13,7 @@ import KLRW.Basis.DotPolynomial
 import KLRW.Basis.DotSupport
 import KLRW.Basis.Enumeration
 import KLRW.Basis.FreeDot
+import KLRW.Basis.IdemQuotient
 import KLRW.Basis.Independence
 import KLRW.Basis.Inversions
 import KLRW.Basis.LehmerCode
@@ -20,6 +22,7 @@ import KLRW.Basis.NormalWord
 import KLRW.Basis.NormalWordCross
 import KLRW.Basis.ObjectIdempotents
 import KLRW.Basis.PermDiagram
+import KLRW.Basis.Permutation
 import KLRW.Basis.ReducedBasis
 import KLRW.Basis.ReducedWord
 import KLRW.Basis.RelativeBlock
@@ -175,11 +178,11 @@ import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.ForMathlib.TriangularKernel
 import KLRW.ForMathlib.Tuple
+import KLRW.ForMathlib.UnitriangularBasis
 import KLRW.ForMathlib.WeightedHomogeneous
 import KLRW.FreeStrand.BindStrand
 import KLRW.FreeStrand.BindStrandExact
 import KLRW.FreeStrand.BindStrandInjective
-import KLRW.FreeStrand.BlockHom
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
@@ -187,15 +190,12 @@ import KLRW.FreeStrand.Cube
 import KLRW.FreeStrand.CubeExistence
 import KLRW.FreeStrand.CubeResolution
 import KLRW.FreeStrand.CupResolution
-import KLRW.FreeStrand.CycleShuffle
 import KLRW.FreeStrand.CyclotomicIdeal
 import KLRW.FreeStrand.GluedBlock
-import KLRW.FreeStrand.IdemQuotient
 import KLRW.FreeStrand.Intertwiner
 import KLRW.FreeStrand.IntertwinerPush
 import KLRW.FreeStrand.NamedCone
 import KLRW.FreeStrand.ProjectiveDimension
-import KLRW.FreeStrand.SingleMoves
 import KLRW.FreeStrand.StandardCone
 import KLRW.FreeStrand.StandardIdeal
 import KLRW.Grading.BaseChange
@@ -232,9 +232,7 @@ import KLRW.Minuscule.HeapCheck
 import KLRW.Minuscule.HomogeneousRep
 import KLRW.Minuscule.Minimal
 import KLRW.Minuscule.PairingCross
-import KLRW.Minuscule.Permutation
 import KLRW.Minuscule.Presentation
-import KLRW.Minuscule.QuotientSpan
 import KLRW.Minuscule.Rank
 import KLRW.Minuscule.Transfer
 import KLRW.Minuscule.TypeE
@@ -274,6 +272,7 @@ import KLRW.Standard.BlockWeight
 import KLRW.Standard.Cases
 import KLRW.Standard.Complex
 import KLRW.Standard.CutTypes
+import KLRW.Standard.CycleShuffle
 import KLRW.Standard.CycleSlide
 import KLRW.Standard.CycleSlideCorrection
 import KLRW.Standard.Exact
@@ -301,6 +300,7 @@ import KLRW.Straightening.AllStates
 import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords
 import KLRW.Straightening.Completeness
+import KLRW.Straightening.GeneratorValue
 import KLRW.Straightening.Grading
 import KLRW.Straightening.InsertResult
 import KLRW.Straightening.Insertion
@@ -314,6 +314,7 @@ import KLRW.Straightening.Normalize
 import KLRW.Straightening.Planner
 import KLRW.Straightening.Progress
 import KLRW.Straightening.RawWord
+import KLRW.Straightening.SingleMoves
 import KLRW.Straightening.Soundness
 import KLRW.Straightening.StepTable
 import KLRW.Straightening.Termination

@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.Spanning
+public import KLRW.Basis.WordSpan
 public import KLRW.Exactness.DegreeZero
 
 /-! # A presentation of `A e_X / A f A e_X` from morphisms that span modulo boundaries

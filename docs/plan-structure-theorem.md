@@ -1784,9 +1784,9 @@ changes) went through the code written on 2026-12-18 with the same three questio
 * *Basis.* `IsBlockWord` is `CrossingsIn` (an `abbrev`); `shuffleMorph_mem_klrwHom` had a
   hypothesis that it did not use; two lemmas about permutations that fix the positions from
   `m` on replace four copies (`Equiv.Perm.val_apply_lt_of_forall_le`,
-  `Equiv.Perm.inv_apply_eq_self_of_forall_le`); the braid step of `WordChange.lean` is shared;
-  that a reduced word is crossable follows from its inversions in `ReducedBasis.lean`; long
-  proofs in `BlockFactor.lean`, `BlockIndex.lean` and `LehmerCode.lean` are split.
+  `Equiv.Perm.inv_apply_eq_self_of_forall_le`); the braid step of `CrossNormalWord.lean` is
+  shared; that a reduced word is crossable follows from its inversions in `ReducedBasis.lean`;
+  long proofs in `BlockFactor.lean`, `BlockIndex.lean` and `LehmerCode.lean` are split.
 * *Certificates.* Six lemmas about lists that are not about KLRW algebras are in the namespace
   `List` (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, ...); the long
   proofs of `FamilySoundness.lean` are split into named steps (`interp_shuffleWord`,
@@ -1815,9 +1815,6 @@ changes) went through the code written on 2026-12-18 with the same three questio
 * *A predicate for the shuffles.* The hypothesis "`σ⁻¹` is increasing on each block" is written
   out in about ten statements of `KLRW/Basis/`. A named predicate would shorten them; it
   changes the statements that `FamilySoundness.lean` uses, so it is left for a quiet moment.
-* *One case analysis written twice.* `Spanning.lean` and `WordChange.lean` treat the same cases
-  of a crossing next to a normal word, about 100 lines each;
-  `exists_isNormalWord_cross_sub_mem_lowerSpan` is still 35 lines.
 * *Data structures of the check.* `RawFamilyWitness.entry?` is a linear search in the list of
   entries (a hash map would do, the soundness proof needs only `entry?_spec`);
   `RawFamilyEntry` has two type parameters that it does not use; `checkFamilyTerm` accepts a
@@ -1832,9 +1829,7 @@ changes) went through the code written on 2026-12-18 with the same three questio
 * *Smaller ones.* `familyHomotopy_homPrecomp_term` (20 lines) and `blocksPerm_swapAdj` could
   be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines
   (the docstring of `BlockSpan.lean` that said "in exactly one way" for a statement that is
-  two theorems was corrected in the review of 2026-12-26); one lemma "two linear maps
-  on a submodule agree if they agree on a spanning set" would serve both
-  `linearMap_ext_of_shuffles` and `linearMap_apply_eq_of_mem_blockHom`.
+  two theorems was corrected in the review of 2026-12-26).
 
 ## 12. Review of the Lean code of 2026-12-19
 
@@ -1946,6 +1941,6 @@ some public names do not follow Mathlib's conventions. Changing them breaks the 
 
 The uniqueness of corrections with exact conjugation, the cubes at parameters zero, and the
 row test by insertion were reviewed in the same way (sections XA to XD, 16 + 5 files): no bug.
-One long proof is gone: the induction over a normal word in `KLRW/Basis/WordChange.lean`
+One long proof is gone: the induction over a normal word in `KLRW/Basis/CrossNormalWord.lean`
 repeated the one that `IsNormalWord.exists_rel_cross` states for an abstract relation; it is
 now an instance of that lemma for the congruence `CrossCongr` (`918c22b`).

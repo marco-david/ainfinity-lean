@@ -225,6 +225,19 @@ lemma IsLastRed.eq (ha : Y.IsLastRed a) (ha' : Y.IsLastRed a') : a = a' := by
   · simpa [ha.color_eq_black _ h] using ha'.color_eq_red
   · simpa [ha'.color_eq_black _ h] using ha.color_eq_red
 
+/-- If there is a red strand at or before `p`, there is a last one: a red strand at a position
+`a ≤ p` such that the strands after `a`, up to `p`, are black. -/
+lemma exists_le_color_eq_red_and_forall_black (Y : KLRWObject P) {p q : Fin P.numStrands}
+    (hqp : q ≤ p) (hq : (Y.strandSeq q).color = .red) :
+    ∃ a ≤ p, (Y.strandSeq a).color = .red ∧
+      ∀ r, a < r → r ≤ p → (Y.strandSeq r).color = .black := by
+  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image
+    ((Finset.Iic p).filter fun r => (Y.strandSeq r).color = .red) id ⟨q, by simp [hq, hqp]⟩
+  obtain ⟨hap, hred⟩ := Finset.mem_filter.1 ha
+  refine ⟨a, Finset.mem_Iic.1 hap, hred, fun r har hrp => ?_⟩
+  refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => har.not_ge ?_
+  exact hmax r (Finset.mem_filter.2 ⟨Finset.mem_Iic.2 hrp, hr⟩)
+
 /-- If there are red strands, there is a last one. -/
 lemma exists_isLastRed (Y : KLRWObject P) (h : 0 < numRed) : ∃ a, Y.IsLastRed a := by
   obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image

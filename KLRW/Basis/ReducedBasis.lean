@@ -8,8 +8,8 @@ module
 public import KLRW.Basis.Conormal
 public import KLRW.Basis.Inversions
 public import KLRW.Basis.LehmerCode
-public import KLRW.Basis.Unitriangular
 public import KLRW.Basis.WordChange
+public import KLRW.ForMathlib.UnitriangularBasis
 
 /-! # The basis theorem for any choice of reduced words
 

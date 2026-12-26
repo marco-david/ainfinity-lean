@@ -123,10 +123,10 @@ lemma cycleWord_eq_append_cons_cons {n m j : ℕ} {k' k : Fin (n - 1)} (hk : k'.
   rw [← cycleWord_append hj (by omega), cycleWord_eq_cons (by omega : k'.val < m), hk,
     cycleWord_eq_cons hkm]
 
-/-- Two adjacent positions of crossings are the two crossings of a braid. -/
-lemma exists_braidCrossLeft_eq_and_braidCrossRight_eq {n : ℕ} {k' k : Fin (n - 1)}
-    (hk : k'.val + 1 = k.val) : ∃ b : Fin (n - 2), braidCrossLeft b = k' ∧ braidCrossRight b = k :=
-  ⟨⟨k'.val, by have := k.isLt; omega⟩, Fin.ext rfl, Fin.ext (by simp [hk])⟩
+/-- Two adjacent crossings are the two crossings of a braid. -/
+lemma exists_braidCross_eq {n : ℕ} {k l : Fin (n - 1)} (h : l.val + 1 = k.val) :
+    ∃ b : Fin (n - 2), braidCrossLeft b = l ∧ braidCrossRight b = k :=
+  ⟨⟨l.val, by omega⟩, rfl, Fin.ext h⟩
 
 /-- Splitting a cycle word around the two crossings of a braid. -/
 lemma cycleWord_eq_append_braidCross {n a q : ℕ} (b : Fin (n - 2)) (hab : a ≤ b.val)

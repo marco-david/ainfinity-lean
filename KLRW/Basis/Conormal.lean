@@ -150,7 +150,7 @@ lemma conormalMorph_append_mem_span (u v : List (Fin (P.numStrands - 1))) :
 
 end Crossings
 
-/-! ## Bounds by reflection -/
+/-! ## Spanning by reflected normal diagrams -/
 
 /-- To bound the reflection of a combination, it suffices to bound the reflections of its
 terms. -/
@@ -159,16 +159,6 @@ lemma unop_flip_mem_of_mem_span {s : Set (KLRWAlg θ P)} {T : Submodule S (KLRWA
     (KLRWAlg.flip θ x).unop ∈ T :=
   (Submodule.map_span_le ((MulOpposite.opLinearEquiv S).symm.toLinearMap ∘ₗ
     (KLRWAlg.flip θ).toLinearMap) s T).mpr h (Submodule.mem_map_of_mem hx)
-
-/-- `e_Y` times a word from `Z` with crossings in `K` is a combination of the normal diagrams from
-`Z` to `Y` with crossings in `K`. -/
-lemma idemMorph_mul_wordMorph_mem_span_of_crossingsIn {K : Set (Fin (P.numStrands - 1))}
-    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) :
-    idemMorph θ Y * wordMorph θ Z ops ∈ Submodule.span S
-      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
-        normalMorph θ Z i.1 i.2) '' {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, k ∈ K}) :=
-  idemMorph_mul_mem_span_image_of_forall θ (p := fun v => ∀ k ∈ v, k ∈ K)
-    (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z h)
 
 /-- **Spanning by reflected normal diagrams, relative to a set of crossings.** If a submodule `T`
 contains the reflections of the normal diagrams from `Z` to `Y` with crossings in `K`, then it
@@ -181,15 +171,10 @@ lemma wordMorph_mem_of_forall_unop_flip_mem {K : Set (Fin (P.numStrands - 1))}
       (KLRWAlg.flip θ (normalMorph θ Z i.1 i.2)).unop ∈ T) : wordMorph θ Y ops ∈ T := by
   have hY : strandGenSeqEnd Z ops.reverse = Y := by rw [← hZ, strandGenSeqEnd_reverse]
   have hmem : wordMorph θ Z ops.reverse ∈ klrwHom θ Z Y := hY ▸ wordMorph_mem_klrwHom θ Z _
-  have hF : (KLRWAlg.flip θ (idemMorph θ Y * wordMorph θ Z ops.reverse)).unop =
-      wordMorph θ Y ops := by
-    rw [idemMorph_mul_of_mem _ hmem, KLRWAlg.flip_wordMorph, MulOpposite.unop_op, hY,
-      List.reverse_reverse]
-  rw [← hF]
-  refine unop_flip_mem_of_mem_span ?_
+  have h' := unop_flip_mem_of_mem_span (T := T) (by rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩; exact hT i hi hK)
     (idemMorph_mul_wordMorph_mem_span_of_crossingsIn (Y := Y) ((crossingsIn_reverse ops).2 h))
-  rintro _ ⟨i, ⟨hi, hK⟩, rfl⟩
-  exact hT i hi hK
+  rwa [idemMorph_mul_of_mem _ hmem, KLRWAlg.flip_wordMorph, MulOpposite.unop_op, hY,
+    List.reverse_reverse] at h'
 
 /-! ## The reflected basis -/
 

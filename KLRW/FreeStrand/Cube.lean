@@ -160,17 +160,8 @@ theorem lastBlock (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) {ρ q : Fin P.num
       (∀ p, ρ < p → p ≤ q → (Y.strandSeq p).color = .black) ∧
       Y.IsMinusculeBetween ρ q := by
   subst hρ hq
-  have hk := lastBlockFirst_le_max' hB
-  have hB' := fun k => mem_iff_le_max' hB (k := k)
-  have hred := h.color_adjLeft_lastBlockFirst hB
-  have h₁ := h.adjRight_ne_of_color_eq_red hred
-  have hblack {p} := h.exists_black_of_mem_last (p := p) hB'
-  refine ⟨Nat.lt_succ_of_le hk, gluedBlock_eq_adjRight_iff hk hB' h₁,
-    gluedBlock_erase_last_eq_iff hk hB' h₁, gluedBlock_erase_first_eq_iff hk hB' h₁, hred,
-    fun p hp hp' => ?_, hred, fun p hp hp' => hblack hp hp'.le⟩
-  obtain ⟨i, hi, -⟩ := hblack hp hp'
-  rw [hi]
-  rfl
+  exact h.lastBlock_of_forall_mem_iff (lastBlockFirst_le_max' hB) (fun _ => mem_iff_le_max' hB)
+    (h.color_adjLeft_lastBlockFirst hB)
 
 end IsGluedMinuscule
 

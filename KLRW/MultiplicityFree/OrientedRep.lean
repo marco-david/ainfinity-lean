@@ -5,7 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.Spanning
+public import KLRW.Basis.NormalWord
+public import KLRW.Basis.WordSpan
 public import KLRW.PolynomialRep.Operator
 
 /-! # Oriented polynomial representations of a KLRW algebra without repeated strands

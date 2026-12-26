@@ -7,82 +7,24 @@ module
 
 public import KLRW.Flip
 
-/-! # Crossings, strands and products of single moves
+/-! # Products of single moves
 
-General facts on the positions and the strands at a crossing, on the state where a word of moves
-ends, and on the defining relations of the KLRW algebra. The relations are written for products of
-single moves, `wordMorph θ N' [op] * wordMorph θ N [op']`, and not for words of length two.
+The defining relations of the KLRW algebra, written for products of single moves,
+`wordMorph θ N' [op] * wordMorph θ N [op']`, and not for words of length two.
 
 ## Main statements
 
-* `KLRW.KLRWObject.AtCross.afterCross`: the strands after a crossing whose right strand is black.
-* `KLRW.KLRWObject.strandSeq_strandGenSeqEnd_of_forall`: a word whose crossings are away from a
-  position keeps the strand at this position.
 * `KLRW.wordMorph_singleton_mul_singleton`: the product of two moves is a word of length two.
 * `KLRW.wordMorph_dot_mul_cross_of_sameBlack`, `KLRW.wordMorph_dot_mul_cross_of_ne`,
   `KLRW.wordMorph_dot_mul_dot_comm`, `KLRW.wordMorph_cross_mul_cross_of_far`: the relations.
+* `KLRW.wordMorph_replicate_dot_succ'`: a power of a dot, with the first dot split off.
 -/
 
 @[expose] public section
 
 namespace KLRW
 
-/-! ## Positions and labels -/
-
-/-- The left strand of a crossing is to the left of its right strand. -/
-lemma adjLeft_lt_adjRight {n : ℕ} (k : Fin (n - 1)) : adjLeft k < adjRight k :=
-  Nat.lt_succ_self k.val
-
-/-- Different crossings have different right strands. -/
-lemma adjRight_injective {n : ℕ} : Function.Injective (adjRight : Fin (n - 1) → Fin n) :=
-  fun k k' h => Fin.ext (by simpa [Fin.ext_iff] using h)
-
-/-- A black strand has a label. -/
-lemma StrandData.exists_eq_black {V : Type*} {n : ℕ} {d : StrandData V n} (h : d.color = .black) :
-    ∃ i, d = .black i := by
-  cases d with
-  | black i => exact ⟨i, rfl⟩
-  | red m => cases h
-
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-
-/-! ## States -/
-
-namespace KLRWObject
-
-variable {P : KLRWStructure Γ numRed} {M W : KLRWObject P} {k l : Fin (P.numStrands - 1)}
-
-/-- A crossing whose right strand is black exchanges its two strands. -/
-lemma AtCross.afterCross {d : StrandData V numRed} {j : V} (h : M.AtCross k d (.black j)) :
-    (M.afterCross k).AtCross k (.black j) d := by
-  have hred : ¬ M.BothRed k := by simp [BothRed, h.2]
-  simp [AtCross, M.afterCross_strandSeq hred, h.1, h.2]
-
-/-- A crossing at `l` does not change whether the strands at a distant crossing `k` are black with
-the label `i`. -/
-lemma sameBlack_afterCross_of_far {i : V} (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    (M.afterCross l).SameBlack k i ↔ M.SameBlack k i := by
-  simp only [SameBlack, AtCross, afterCross_strandSeq_apply, adjSwap_adjLeft_of_far h,
-    adjSwap_adjRight_of_far h, ite_self]
-
-/-- A word none of whose crossings involves the position `q` keeps the strand at `q`. -/
-lemma strandSeq_strandGenSeqEnd_of_forall {q : Fin P.numStrands}
-    {ops : List (StrandGenOp P)} (h : ∀ k, .cross k ∈ ops → k.val + 1 < q.val ∨ q.val < k.val) :
-    (strandGenSeqEnd W ops).strandSeq q = W.strandSeq q := by
-  induction ops with
-  | nil => rfl
-  | cons op ops ih =>
-    have ih' := ih fun k hk => h k (List.mem_cons_of_mem _ hk)
-    cases op with
-    | dot p => exact ih'
-    | idem => exact ih'
-    | cross k =>
-      have hk := h k List.mem_cons_self
-      rw [strandGenSeqEnd_cons, StrandGenOp.apply_cross, afterCross_strandSeq_apply,
-        adjSwap_apply_of_ne k, ite_self, ih'] <;>
-        simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight] <;> omega
-
-end KLRWObject
 
 /-! ## Products of single moves -/
 

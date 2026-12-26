@@ -106,6 +106,29 @@ lemma blockPairingBefore_afterCross_adjRight (hl : (Y.strandSeq (adjLeft k)).col
     blockPairingBefore_afterCross_of_ne hl hr (adjLeft_ne_adjRight k),
     Y.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft]
 
+/-- A far crossing does not change the pairing of the strands with the weight of their block: the
+pairing of the strand at `q` after the crossing is its pairing before the crossing, at its previous
+position. -/
+lemma IsFarCross.blockPairingBefore_afterCross {Γ : SimpleGraph V} {numRed : ℕ}
+    {P : KLRWStructure Γ numRed} [DecidableRel Γ.Adj] {M : KLRWObject P}
+    {k : Fin (P.numStrands - 1)} (hk : M.IsFarCross k) {q : Fin P.numStrands} {i : V}
+    (hq : M.strandSeq (adjSwap k q) = .black i) :
+    (M.afterCross k).blockPairingBefore q i = M.blockPairingBefore (adjSwap k q) i := by
+  obtain ⟨b, c, ⟨hL, hR⟩, hne, hadj⟩ := hk
+  have hl : (M.strandSeq (adjLeft k)).color = .black := by rw [hL]; rfl
+  have hr : (M.strandSeq (adjRight k)).color = .black := by rw [hR]; rfl
+  rcases eq_or_ne q (adjRight k) with rfl | hqR
+  · rw [adjSwap_adjRight, hL] at hq
+    rw [blockPairingBefore_afterCross_adjRight hl hr, adjSwap_adjRight, hR,
+      ← StrandData.black.inj hq, StrandData.pairing_black_of_far hne.symm (fun h => hadj h.symm),
+      add_zero]
+  rw [blockPairingBefore_afterCross_of_ne hl hr hqR]
+  rcases eq_or_ne q (adjLeft k) with rfl | hqL
+  · rw [adjSwap_adjLeft, hR] at hq
+    rw [adjSwap_adjLeft, KLRWObject.blockPairingBefore_adjRight hr, hL, ← StrandData.black.inj hq,
+      StrandData.pairing_black_of_far hne hadj, add_zero]
+  · rw [adjSwap_apply_of_ne k hqL hqR]
+
 /-! ## States whose blocks are minuscule words -/
 
 /-- A far crossing preserves the condition that every black strand has pairing `1` with the weight
@@ -114,25 +137,8 @@ lemma IsFarCross.blockPairingBefore_afterCross_eq_one (hk : Y.IsFarCross k)
     (h1 : ∀ p i, Y.strandSeq p = .black i → Y.blockPairingBefore p i = 1)
     (p : Fin P.numStrands) (i : V) (hp : (Y.afterCross k).strandSeq p = .black i) :
     (Y.afterCross k).blockPairingBefore p i = 1 := by
-  rw [Y.afterCross_strandSeq hk.not_bothRed, Function.comp_apply] at hp
-  obtain ⟨a, b, ⟨ha, hb⟩, hne, hadj⟩ := hk
-  have hl : (Y.strandSeq (adjLeft k)).color = .black := by rw [ha]; rfl
-  have hr : (Y.strandSeq (adjRight k)).color = .black := by rw [hb]; rfl
-  by_cases hpr : p = adjRight k
-  · subst hpr
-    rw [adjSwap_adjRight] at hp
-    obtain rfl := StrandData.black.inj (ha.symm.trans hp)
-    rw [blockPairingBefore_afterCross_adjRight hl hr, h1 _ _ ha, hb,
-      StrandData.pairing_black_of_far hne.symm fun h => hadj h.symm, add_zero]
-  rw [blockPairingBefore_afterCross_of_ne hl hr hpr]
-  by_cases hpl : p = adjLeft k
-  · subst hpl
-    rw [adjSwap_adjLeft] at hp
-    obtain rfl := StrandData.black.inj (hb.symm.trans hp)
-    have h := h1 _ _ hb
-    rwa [KLRWObject.blockPairingBefore_adjRight hr, ha, StrandData.pairing_black_of_far hne hadj,
-      add_zero] at h
-  · exact h1 p i (by rwa [adjSwap_apply_of_ne k hpl hpr] at hp)
+  rw [hk.strandSeq_afterCross] at hp
+  exact (hk.blockPairingBefore_afterCross hp).trans (h1 _ i hp)
 
 /-- If every black strand of `Y` has pairing `1` with the weight of its block to its left, then
 this holds for every state of the far class of `Y`. -/

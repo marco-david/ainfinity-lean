@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.IdemQuotient
 public import KLRW.ForMathlib.ProjectiveDimension
-public import KLRW.FreeStrand.IdemQuotient
 
 /-! # A short exact sequence of quotients of the modules `A e_Y`
 
@@ -22,7 +22,7 @@ for `Y`, such that
 * (c) an element `x` with `x * e_Ȳ = x` and `x * m ∈ I₂` is in `I₁`.
 
 Then `0 → A e_Ȳ / I₁ → A e_Y / I₂ → A e_Y / I₃ → 0` is exact, where the first map is the right
-multiplication by `m`; see `KLRW/FreeStrand/IdemQuotient.lean`. This file proves bounds for the
+multiplication by `m`; see `KLRW/Basis/IdemQuotient.lean`. This file proves bounds for the
 projective dimensions. It uses no relations of the KLRW algebra.
 
 ## Main statements

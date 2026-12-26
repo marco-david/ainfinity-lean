@@ -10,8 +10,8 @@ public import KLRW.Minuscule.FarWord
 /-! # Cycles of far crossings
 
 The word `cycleWord s m` moves the strand at the position `m` to the left to the position `s`, and
-its reverse moves the strand at `s` to the right to `m`. This file describes the strands after such
-a cycle and shows when it is a word of far crossings.
+its reverse moves the strand at `s` to the right to `m`. This file shows when such a cycle is a word
+of far crossings, and describes the strands after a far cycle to the right.
 
 ## Main statements
 

@@ -19,7 +19,7 @@ and dots commute with each other.
   apart commute.
 * `KLRW.wordMorph_dot_map_cross_comm`: a dot commutes with a word of crossings of other strands.
 * `KLRW.exists_count_eq`: every function on the positions counts the occurrences in some list.
-* `KLRW.wordMorph_map_dot_append_eq_normalMorph`: dots commute, so a word of dots followed by a
+* `KLRW.wordMorph_map_dot_append_eq_normalMorph`: dots commute, so a word of dots on top of a
   word of crossings is a `normalMorph`.
 -/
 

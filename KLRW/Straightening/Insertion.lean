@@ -39,7 +39,8 @@ look for them. The caller removes them first (`hasRedPattern`), and the moves cr
 * `insertMeasure`: the measure for the termination of `insertGen`.
 
 `KLRW/Straightening/InsertionSoundness.lean` proves that inserting generators does not change the
-value in the KLRW algebra, whatever the word `w`.
+value in the KLRW algebra, whatever the word `w`. It is not proved that the results are in normal
+form.
 
 ## Implementation notes
 

@@ -119,8 +119,8 @@ lemma idemMorph_mem_of_adj_of_far_between (hr : ∀ i, IsUnit (θ.r i)) (ht : �
     obtain ⟨l, rfl⟩ : ∃ l : Fin (P.numStrands - 1), adjLeft l = q := ⟨⟨q.val, by omega⟩, rfl⟩
     rw [val_adjLeft] at hd hq0
     have hlL : adjRight l < adjLeft k := by rw [Fin.lt_def, val_adjRight, val_adjLeft]; omega
-    have hlR : adjRight l < adjRight k := hlL.trans (Nat.lt_succ_self k.val)
-    obtain ⟨a, ha, haj, hadj⟩ := hfar (adjRight l) (Nat.lt_succ_self l.val) hlL
+    have hlR : adjRight l < adjRight k := hlL.trans (adjLeft_lt_adjRight k)
+    obtain ⟨a, ha, haj, hadj⟩ := hfar (adjRight l) (adjLeft_lt_adjRight l) hlL
     have hl : M.IsFarCross l := ⟨j, a, ⟨hq, ha⟩, haj.symm, fun h => hadj h.symm⟩
     refine idemMorph_mem_of_isFarCross hl (ihd (q := adjRight l) (by rw [val_adjRight]; omega)
       (Nat.succ_pos l.val) (hM.afterCross_of_isFarCross hl hq0 hlR) ⟨?_, ?_⟩ ?_ ?_
@@ -130,7 +130,7 @@ lemma idemMorph_mem_of_adj_of_far_between (hr : ∀ i, IsUnit (θ.r i)) (ht : �
     · rw [hl.strandSeq_afterCross, adjSwap_adjRight, hq]
     · rwa [M.pairingBefore_afterCross_of_ne hlL.ne']
     · rw [KLRWObject.afterCross_strandSeq_of_lt h₁]
-      exact hfar s ((Nat.lt_succ_self l.val).trans h₁) h₂
+      exact hfar s ((adjLeft_lt_adjRight l).trans h₁) h₂
 
 /-- The case of the induction in which the left neighbour of the strand is the first strand, which
 is red. If the pairing of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot
@@ -161,7 +161,7 @@ lemma mem_of_adj (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i 
     (hi1 : M.pairingBefore (adjLeft k) i = 1) :
     (M.pairingBefore (adjRight k) j ≤ 0 → idemMorph θ M ∈ I) ∧
       (M.pairingBefore (adjRight k) j = 1 → wordMorph θ M [.dot (adjRight k)] ∈ I) := by
-  have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  have hlt := adjLeft_lt_adjRight k
   have hML := hM.of_le hlt.le
   rw [M.pairingBefore_adjRight, hk.1, StrandData.pairing_black_of_adj hij]
   refine ⟨fun h => ?_, fun h => ?_⟩
@@ -188,7 +188,7 @@ lemma mem_of_black (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {
     (hi1 : M.pairingBefore (adjLeft k) i = 1) :
     (M.pairingBefore (adjRight k) j ≤ 0 → idemMorph θ M ∈ I) ∧
       (M.pairingBefore (adjRight k) j = 1 → wordMorph θ M [.dot (adjRight k)] ∈ I) := by
-  have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+  have hlt := adjLeft_lt_adjRight k
   have hML := hM.of_le hlt.le
   by_cases hadj : Γ.Adj i j
   · exact mem_of_adj hr ht hadj ih h0 hM hk hi1
@@ -223,7 +223,7 @@ theorem idemMorph_mem_and_dot_mem_of_isMinusculeBefore (hr : ∀ i, IsUnit (θ.r
       simpa [hp] using h0 p h)
     rcases Nat.eq_zero_or_pos k.val with hk | hk
     · exact mem_of_red_of_val_eq_zero hu hI hk (h0 (adjLeft k) hk) hp
-    · obtain ⟨i, hi, hi1⟩ := hM (adjLeft k) (Nat.lt_succ_self k.val) hk
+    · obtain ⟨i, hi, hi1⟩ := hM (adjLeft k) (adjLeft_lt_adjRight k) hk
       exact mem_of_black hr ht ih h0 hM ⟨hi, hp⟩ hi1
 
 end Induction

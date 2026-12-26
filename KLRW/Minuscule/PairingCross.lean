@@ -17,8 +17,9 @@ that a minuscule state does not have.
 
 * `KLRW.KLRWObject.IsFarCross.pairingBefore_afterCross`: a far crossing does not change the pairing
   of the strands.
-* `KLRW.KLRWObject.IsMinusculeBefore.neg_one_le_pairingBefore`: to the right of minuscule strands
-  every pairing is at least `-1`, and it is `-1` only after a strand with the same label.
+* `KLRW.KLRWObject.IsMinusculeBefore.neg_one_le_pairingBefore`: if the first strand is red, then to
+  the right of minuscule strands every pairing is at least `-1`. It is `-1` only if there is an
+  earlier strand with the same label, followed by strands far from it.
 * `KLRW.KLRWObject.IsMinuscule.afterCross`: far crossings preserve minuscule states.
 * `KLRW.KLRWObject.IsMinuscule.not_sameBlack`, `KLRW.KLRWObject.IsMinuscule.not_braidAdjacent`,
   `KLRW.KLRWObject.IsMinuscule.not_braidRed`: excluded configurations of neighbours.
@@ -135,7 +136,7 @@ lemma neg_one_le_pairingBefore (hM : M.IsMinusculeBefore p)
     · rw [M.pairingBefore_of_val_eq_zero hp]
       exact ⟨by decide, fun h => absurd h (by decide)⟩
     obtain ⟨k, rfl⟩ := exists_adjRight_eq hp
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hlt := adjLeft_lt_adjRight k
     rcases Nat.eq_zero_or_pos k.val with hk | hk
     · have := StrandData.pairing_nonneg_of_color_eq_red (P := P) (h0 (adjLeft k) hk) j
       rw [M.pairingBefore_adjRight_of_val_eq_zero hk]

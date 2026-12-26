@@ -6,7 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Basic
-public import KLRW.FreeStrand.SingleMoves
+public import KLRW.Minuscule.Crossing
+public import KLRW.Straightening.SingleMoves
 
 /-! # Intertwiners in the KLRW algebra
 
@@ -214,38 +215,6 @@ theorem wordMorph_cross_mul_interMorph_of_far {l : Fin (P.numStrands - 1)}
 
 end Intertwiner
 
-/-! ## The states at a braid whose left strand is black -/
-
-section AtBraid
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {P : KLRWStructure Γ numRed} {N : KLRWObject P} {b : Fin (P.numStrands - 2)}
-
-/-- The black strand at the left position of a braid crosses the middle strand. -/
-lemma KLRWObject.atBraid_afterCross_left_of_black
-    (hb : (N.strandSeq (braidLeft b)).color = .black) :
-    (N.afterCross (braidCrossLeft b)).AtBraid b (N.strandSeq (braidMid b))
-      (N.strandSeq (braidLeft b)) (N.strandSeq (braidRight b)) := by
-  simp [AtBraid, afterCross_strandSeq_apply, BothRed, hb, adjSwap_braid_apply]
-
-/-- The black strand at the middle position of a braid crosses the right strand. -/
-lemma KLRWObject.atBraid_afterCross_right_of_black
-    (hb : (N.strandSeq (braidMid b)).color = .black) :
-    (N.afterCross (braidCrossRight b)).AtBraid b (N.strandSeq (braidLeft b))
-      (N.strandSeq (braidRight b)) (N.strandSeq (braidMid b)) := by
-  simp [AtBraid, afterCross_strandSeq_apply, BothRed, hb, adjSwap_braid_apply]
-
-/-- The black strand at the left position of a braid crosses the middle and the right strand. -/
-lemma KLRWObject.atBraid_afterCross_afterCross_of_black
-    (hb : (N.strandSeq (braidLeft b)).color = .black) :
-    ((N.afterCross (braidCrossLeft b)).afterCross (braidCrossRight b)).AtBraid b
-      (N.strandSeq (braidMid b)) (N.strandSeq (braidRight b)) (N.strandSeq (braidLeft b)) := by
-  obtain ⟨h₁, h₂, h₃⟩ := atBraid_afterCross_left_of_black hb
-  simpa only [h₁, h₂, h₃] using atBraid_afterCross_right_of_black
-    (N := N.afterCross (braidCrossLeft b)) (b := b) (by rw [h₂, hb])
-
-end AtBraid
-
 /-! ## The operator of an intertwiner -/
 
 section Operator
@@ -301,11 +270,6 @@ lemma interOp_of_forall_ne {d d' : StrandData V numRed}
   · simp [interOp_apply, crossOp_of_ne, interScalar]
   · simp [interOp_apply]
 
-/-- Divided differences commute with the multiplication by a constant. -/
-private lemma divDiff_const_mul (p q : σ) (c : S) (f : MvPolynomial σ S) :
-    divDiff p q (C c * f) = C c * divDiff p q f := by
-  rw [← smul_eq_C_mul, map_smul, smul_eq_C_mul]
-
 /-- The braid identity for the operators, for two black strands with the label `j`. -/
 lemma crossOp_black_self_interOp_interOp {p q r : σ} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
     (a : StrandData V numRed) (j : V) (f : MvPolynomial σ S) :
@@ -319,7 +283,7 @@ lemma crossOp_black_self_interOp_interOp {p q r : σ} (hpq : p ≠ q) (hpr : p �
     simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpr.symm, hqr.symm, mul_comm]
   simp only [crossOp_black_self, interOp_apply, map_mul, rename_C, smul_eq_C_mul,
     rename_crossFactor, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr,
-    not_false_eq_true, divDiff_const_mul, mul_left_comm (crossFactor θ P a (.black j) q r) (C _)]
+    not_false_eq_true, divDiff_C_mul, mul_left_comm (crossFactor θ P a (.black j) q r) (C _)]
   rw [← mul_assoc (crossFactor θ P a (.black j) q r), divDiff_mul_of_rename_swap_eq _ hsym,
     divDiff_rename_swap_rename_swap_right hpq hpr hqr]
   ring

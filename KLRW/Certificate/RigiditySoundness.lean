@@ -11,7 +11,6 @@ public import KLRW.Certificate.Rigidity
 public import KLRW.Deformation.GradedEnd
 public import KLRW.Grading.Hom
 public import KLRW.Straightening.Completeness
-public import KLRW.Straightening.InsertionSoundness
 
 /-! # Soundness of the check of rigidity
 

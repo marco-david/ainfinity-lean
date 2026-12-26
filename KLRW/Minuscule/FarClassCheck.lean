@@ -268,12 +268,6 @@ namespace KLRWObject
 variable [Fintype V] {P : KLRWStructure Γ numRed} (X : KLRWObject P)
 
 omit [DecidableRel Γ.Adj] in
-/-- A crossing that is not of two red strands exchanges two entries of the list of strands. -/
-lemma toList_afterCross {k : Fin (P.numStrands - 1)} (h : ¬ X.BothRed k) :
-    (X.afterCross k).toList = swapAdj k X.toList := by
-  rw [toList, toList, X.afterCross_strandSeq h, swapAdj_ofFn]
-
-omit [DecidableRel Γ.Adj] in
 /-- The exchanges of neighbours that are far in the list of strands of an object are its far
 crossings. -/
 lemma farSwap_toList_iff {l : List (StrandData V numRed)} :

@@ -5,9 +5,9 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.Ideal
 public import KLRW.Minuscule.HomogeneousRep
 public import KLRW.Minuscule.Presentation
-public import KLRW.Minuscule.QuotientSpan
 public import KLRW.Minuscule.Weight
 
 /-! # The rank of the cup module of a minuscule state

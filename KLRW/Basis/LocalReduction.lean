@@ -340,7 +340,7 @@ lemma exists_wordRule_braid_of_succ_eq {k' k : Fin (P.numStrands - 1)}
     ∃ rest : List (S × List (StrandGenOp P)),
       WordRule θ N [.cross k, .cross k', .cross k] ((1, [.cross k', .cross k, .cross k']) :: rest) ∧
       ∀ t ∈ rest, crossCount t.2 = 0 := by
-  obtain ⟨b, rfl, rfl⟩ := exists_braidCrossLeft_eq_and_braidCrossRight_eq hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk
   exact exists_wordRule_braid θ N b
 
 /-- A dot on the left strand of a crossing, applied before it, is applied on the right strand
@@ -387,7 +387,7 @@ lemma exists_wordRule_cross_dot (k : Fin (P.numStrands - 1)) (p : Fin P.numStran
 
 end LocalRules
 
-/-! ## Moving crossings and dots -/
+/-! ## Moving dots through crossings -/
 
 section Moves
 

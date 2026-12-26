@@ -32,7 +32,7 @@ function is not inlined (`noinline`): inlining would put the expressions that bu
 from `CommRing S` back into its body, where the loops would evaluate them again and again.
 
 `TermTree` is used instead of a list, because the search for a word in a list of thousands of terms
-took most of the time. It is used instead of `Std.HashMap`, because its value is defined by
+would take most of the time. It is used instead of `Std.HashMap`, because its value is defined by
 recursion, which keeps the proof of soundness short. It is not balanced; the hashes keep it shallow.
 -/
 

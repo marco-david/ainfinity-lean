@@ -140,9 +140,7 @@ lemma strandSeq_pullLeft_of_mem (hq : (W.strandSeq q).color = .black) {p p' : Fi
 /-- The strands away from the path are at the same positions in `W.pullLeft a q`. -/
 lemma strandSeq_pullLeft_of_far (hq : (W.strandSeq q).color = .black) {p : Fin P.numStrands}
     (hp : p.val < a ∨ q.val < p.val) : (W.pullLeft a q.val).strandSeq p = W.strandSeq p := by
-  have hfix : cyclePerm a q.val p = p := wordPerm_apply_of_forall fun l hl => by
-    have := mem_cycleWord.mp hl
-    omega
+  have hfix : cyclePerm a q.val p = p := hp.elim cyclePerm_apply_of_lt cyclePerm_apply_of_gt
   rw [strandSeq_pullLeft hq, Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr hfix.symm]
 
 variable {k : Fin (P.numStrands - 1)} in
@@ -289,6 +287,15 @@ lemma pullLeftMorph_mem_klrwHom (a q : ℕ) :
 @[simp] lemma pullLeftMorph_self (a : ℕ) : pullLeftMorph θ W a a = idemMorph θ W := by
   rw [pullLeftMorph, cycleWord_self]
   exact wordMorph_nil θ W
+
+variable {θ W} in
+/-- **The first step of the strand that moves left** from `k + 1` to `a` is the crossing `k`. -/
+lemma pullLeftMorph_succ {a : ℕ} {k : Fin (P.numStrands - 1)} (hak : a ≤ k.val) :
+    pullLeftMorph θ W a (k.val + 1) =
+      pullLeftMorph θ (W.afterCross k) a k.val * wordMorph θ W [.cross k] := by
+  rw [pullLeftMorph, pullLeftMorph, ← cycleWord_append hak (Nat.le_succ _),
+    cycleWord_eq_cons (Nat.lt_succ_self _), cycleWord_self, List.map_append, wordMorph_append]
+  rfl
 
 /-- The reflection of the strand that moves right from `a` to `q` is the strand that moves left from
 `q` to `a`. -/

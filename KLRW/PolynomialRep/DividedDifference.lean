@@ -209,6 +209,10 @@ theorem divDiff_divDiff_self : divDiff p q (divDiff p q f) = 0 :=
 theorem divDiff_C (a : R) : divDiff p q (C a : MvPolynomial σ R) = 0 :=
   divDiff_of_rename_swap_eq (rename_C _ a)
 
+/-- Divided differences commute with the multiplication by a constant. -/
+theorem divDiff_C_mul (a : R) : divDiff p q (C a * f) = C a * divDiff p q f :=
+  divDiff_mul_of_rename_swap_eq _ (rename_C _ a)
+
 @[simp]
 theorem divDiff_one : divDiff p q (1 : MvPolynomial σ R) = 0 :=
   divDiff_of_rename_swap_eq (map_one _)

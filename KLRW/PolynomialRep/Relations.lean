@@ -163,8 +163,8 @@ lemma strandSeq_afterCross_adjRight (h : ¬ M.BothRed k) :
 
 /-- A crossing does not move the other strands. -/
 lemma strandSeq_afterCross_of_ne {p : Fin P.numStrands} (hl : p ≠ adjLeft k)
-    (hr : p ≠ adjRight k) : (M.afterCross k).strandSeq p = M.strandSeq p := by
-  rw [KLRWObject.afterCross_strandSeq_apply, adjSwap_apply_of_ne k hl hr, ite_self]
+    (hr : p ≠ adjRight k) : (M.afterCross k).strandSeq p = M.strandSeq p :=
+  KLRWObject.afterCross_strandSeq_of_ne hl hr
 
 /-- Two strands crossing at `k` that are not both red, nor black with the same label, are
 distinct. -/
@@ -204,17 +204,13 @@ lemma bothRed_braidCrossRight_iff (h : M.AtBraid k a b c) :
 
 /-- Crossing the left two strands of a braid. -/
 lemma atBraid_afterCross_left (h : M.AtBraid k a b c) (hab : ¬ M.BothRed (braidCrossLeft k)) :
-    (M.afterCross (braidCrossLeft k)).AtBraid k b a c := by
-  simp only [KLRWObject.AtBraid, KLRWObject.afterCross_strandSeq_apply, ite_eq_right hab,
-    adjSwap_braid_apply]
-  exact ⟨h.2.1, h.1, h.2.2⟩
+    (M.afterCross (braidCrossLeft k)).AtBraid k b a c :=
+  h.afterCross_left_of_not_bothRed hab
 
 /-- Crossing the right two strands of a braid. -/
 lemma atBraid_afterCross_right (h : M.AtBraid k a b c) (hbc : ¬ M.BothRed (braidCrossRight k)) :
-    (M.afterCross (braidCrossRight k)).AtBraid k a c b := by
-  simp only [KLRWObject.AtBraid, KLRWObject.afterCross_strandSeq_apply, ite_eq_right hbc,
-    adjSwap_braid_apply]
-  exact ⟨h.1, h.2.2, h.2.1⟩
+    (M.afterCross (braidCrossRight k)).AtBraid k a c b :=
+  h.afterCross_right_of_not_bothRed hbc
 
 /-- The operator of the braid word `[L, R, L]` of the strands `a`, `b`, `c`. If a crossing in
 it is red–red, both sides are zero. -/

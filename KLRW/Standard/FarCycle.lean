@@ -18,8 +18,9 @@ second statement and applies it to the cycles that move one strand to the right.
 The word `(cycleWord s m).reverse`, applied from right to left, moves the strand at the position
 `s` to the right to the position `m`. It is a far word if and only if this strand is far from all
 the strands that it crosses (`KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff` in
-`KLRW/Minuscule/Heap.lean`). This gives elements of `N_Y`, and it shows that in the far class of a
-standard state two strands with the same label are separated by a strand that is not far from them.
+`KLRW/Minuscule/FarCycle.lean`). This gives elements of `N_Y`, and it shows that in the far class
+of a standard state two strands with the same label are separated by a strand that is not far from
+them.
 
 ## Main statements
 

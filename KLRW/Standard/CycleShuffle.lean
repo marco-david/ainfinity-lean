@@ -11,8 +11,8 @@ public import KLRW.Standard.CycleSlide
 /-! # The shuffle of a strand that moves left
 
 The strand that moves left from the position `q` to the position `a` is the reflection of the
-shuffle of the cycle `KLRW.cyclePerm a q`. This file proves this, and general facts on the diagram
-`KLRW.pullLeftMorph` of this strand.
+shuffle of the cycle `KLRW.cyclePerm a q`. This file proves this, and that the diagram is inside
+the blocks if the strand stays in its block.
 
 ## Main statements
 
@@ -21,7 +21,6 @@ shuffle of the cycle `KLRW.cyclePerm a q`. This file proves this, and general fa
   reflection of the shuffle of a cycle.
 * `KLRW.pullLeftMorph_mem_blockHom`: a strand that moves left inside its block gives a diagram
   inside the blocks.
-* `KLRW.pullLeftMorph_succ`: the first step of a strand that moves left.
 -/
 
 @[expose] public section
@@ -63,16 +62,5 @@ lemma pullLeftMorph_mem_blockHom (hblk : Monotone blk) (Y : KLRWObject P) {a t :
     (h : blk a = blk t) : pullLeftMorph θ Y a t ∈ blockHom θ blk Y (Y.pullLeft a t) :=
   wordMorph_mem_blockHom ((crossingsIn_map_cross _).2 fun _ =>
     blk_adjLeft_eq_of_mem_cycleWord hblk rfl rfl h) rfl
-
-/-! ## The first step -/
-
-variable {W : KLRWObject P} {a : ℕ} {k : Fin (P.numStrands - 1)}
-
-/-- **The first step of the strand that moves left** from `k + 1` to `a` is the crossing `k`. -/
-lemma pullLeftMorph_succ (hak : a ≤ k.val) : pullLeftMorph θ W a (k.val + 1) =
-    pullLeftMorph θ (W.afterCross k) a k.val * wordMorph θ W [.cross k] := by
-  rw [pullLeftMorph, pullLeftMorph, ← cycleWord_append hak (Nat.le_succ _),
-    cycleWord_eq_cons (Nat.lt_succ_self _), cycleWord_self, List.map_append, wordMorph_append]
-  rfl
 
 end KLRW

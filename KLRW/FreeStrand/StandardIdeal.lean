@@ -74,14 +74,9 @@ strand at a position `a ≤ p` such that the strands after `a`, up to `p`, are b
 lemma KLRWObject.exists_color_eq_red_and_forall_black
     (h0 : ∀ p : Fin P.numStrands, p.val = 0 → (M.strandSeq p).color = .red)
     (p : Fin P.numStrands) : ∃ a ≤ p, (M.strandSeq a).color = .red ∧
-      ∀ q, a < q → q ≤ p → (M.strandSeq q).color = .black := by
-  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image
-    ((Finset.Iic p).filter fun q => (M.strandSeq q).color = .red) id
-    ⟨⟨0, p.pos⟩, by simp [h0 ⟨0, p.pos⟩ rfl, Fin.le_def]⟩
-  obtain ⟨hap, hred⟩ := Finset.mem_filter.1 ha
-  refine ⟨a, Finset.mem_Iic.1 hap, hred, fun q haq hqp => ?_⟩
-  refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => haq.not_ge ?_
-  exact hmax q (Finset.mem_filter.2 ⟨Finset.mem_Iic.2 hqp, hr⟩)
+      ∀ q, a < q → q ≤ p → (M.strandSeq q).color = .black :=
+  M.exists_le_color_eq_red_and_forall_black (q := ⟨0, p.pos⟩) (Fin.le_def.2 (Nat.zero_le _))
+    (h0 _ rfl)
 
 variable [DecidableRel Γ.Adj]
 
@@ -117,7 +112,6 @@ theorem idemMorph_afterCross_mem_cyclotomicIdeal (hW : W.IsBlockMinuscule)
     idemMorph θ (W.afterCross k) ∈ cyclotomicIdeal θ W.redBlock (W.afterCross k) := by
   have hl : (W.strandSeq (adjLeft k)).color = .black := by rw [hk.1]; rfl
   have hc : (W.strandSeq (adjRight k)).color = .black := by rw [hk.2]; rfl
-  have hred : ¬ W.BothRed k := by simp [BothRed, hl]
   have hcol := hl.trans hc.symm
   rw [← redBlock_afterCross_of_color_eq hcol]
   refine idemMorph_mem_cyclotomicIdeal_redBlock_of_blockPairingBefore hr ht hu
@@ -126,7 +120,7 @@ theorem idemMorph_afterCross_mem_cyclotomicIdeal (hW : W.IsBlockMinuscule)
   · exact hk.afterCross.1
   · have hlt := adjLeft_lt_adjRight k
     have hqr : q ≠ adjRight k := (hq.trans hlt).ne
-    rw [W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_apply_of_ne k hq.ne hqr] at ha
+    rw [afterCross_strandSeq_of_ne hq.ne hqr] at ha
     rw [blockPairingBefore_afterCross_of_ne hl hc hqr, hW.2 q a ha]
   · have h := hW.2 _ j hk.2
     rw [KLRWObject.blockPairingBefore_adjRight hc, hk.1, StrandData.pairing_black_of_adj hij] at h

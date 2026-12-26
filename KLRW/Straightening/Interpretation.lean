@@ -202,6 +202,26 @@ lemma toOps?_append_of_eq {l₁ l₂ : List RawGen} {o₁ o₂ : List (StrandGen
     toOps? P (l₁ ++ l₂) = some (o₁ ++ o₂) := by
   simp [toOps?_append, h₁, h₂]
 
+/-- A word of crossings, written with raw generators, is read back by `toOps?`. -/
+lemma _root_.KLRW.toOps?_map_cross {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+    {P : KLRWStructure Γ numRed} (v : List (Fin (P.numStrands - 1))) :
+    toOps? P ((v.map (·.val)).map RawGen.cross) = some (v.map .cross) := by
+  induction v with
+  | nil => rfl
+  | cons k v ih =>
+    simp only [List.map_cons, toOps?_cons, RawGen.toOp?_cross_val, ih]
+    rfl
+
+/-- A word of dots, written with raw generators, is read back by `toOps?`. -/
+lemma _root_.KLRW.toOps?_map_dot {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+    {P : KLRWStructure Γ numRed} (ds : List (Fin P.numStrands)) :
+    toOps? P ((ds.map (·.val)).map RawGen.dot) = some (ds.map .dot) := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih =>
+    simp only [List.map_cons, toOps?_cons, RawGen.toOp?_dot_val, ih]
+    rfl
+
 lemma toOps?_append_eq_some_iff {l₁ l₂ : List RawGen} {ops : List (StrandGenOp P)} :
     toOps? P (l₁ ++ l₂) = some ops ↔
       ∃ o₁ o₂, toOps? P l₁ = some o₁ ∧ toOps? P l₂ = some o₂ ∧ ops = o₁ ++ o₂ := by
@@ -277,6 +297,11 @@ lemma toList_injective : Function.Injective (toList : KLRWObject P → List (Str
 
 @[simp] lemma toList_inj {M N : KLRWObject P} : M.toList = N.toList ↔ M = N :=
   toList_injective.eq_iff
+
+/-- A crossing that is not of two red strands exchanges two entries of the list of strands. -/
+lemma toList_afterCross {k : Fin (P.numStrands - 1)} (h : ¬ M.BothRed k) :
+    (M.afterCross k).toList = swapAdj k M.toList := by
+  rw [toList, toList, M.afterCross_strandSeq h, swapAdj_ofFn]
 
 /-- The object of a valid raw state: its strand at position `p` is the `p`-th entry of the
 state. -/
@@ -453,8 +478,7 @@ lemma apply_toList {g : RawGen} {op : StrandGenOp P} (h : g.toOp? P = some op) :
     simp only [RawGen.apply, StrandGenOp.apply_cross]
     by_cases hb : M.BothRed l
     · rw [ite_eq_left ((bothRed_iff_isRedAt M l).1 hb), M.afterCross_of_bothRed hb]
-    · rw [ite_eq_right (mt (bothRed_iff_isRedAt M l).2 hb), toList, toList,
-        M.afterCross_strandSeq hb, swapAdj_ofFn]
+    · rw [ite_eq_right (mt (bothRed_iff_isRedAt M l).2 hb), M.toList_afterCross hb]
 
 /-- Running raw generators from an object: they run exactly when they name moves of `P`, and then
 end at the object reached by these moves. -/
@@ -482,6 +506,14 @@ they name. -/
 lemma endState_toList {gens : List RawGen} {ops : List (StrandGenOp P)}
     (h : toOps? P gens = some ops) : endState M.toList gens = (strandGenSeqEnd M ops).toList :=
   (endState_eq_of_runGens_eq_some ((runGens_toList_eq_some_iff M gens _).2 ⟨ops, h, rfl⟩)).1
+
+/-- The end state of a word of crossings, run from an object. -/
+lemma _root_.KLRW.endState_map_cross_toList {V : Type*} [DecidableEq V] [Fintype V]
+    {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} (X : KLRWObject P)
+    (v : List (Fin (P.numStrands - 1))) :
+    endState X.toList ((v.map (·.val)).map RawGen.cross) =
+      (strandGenSeqEnd X (v.map .cross)).toList :=
+  endState_toList X (toOps?_map_cross v)
 
 end Local
 

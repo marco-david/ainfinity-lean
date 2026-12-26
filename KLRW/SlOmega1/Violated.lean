@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Minuscule.Vanishing
+public import KLRW.Minuscule.Transfer
 public import KLRW.SlOmega1.Structure
 
 /-! # Objects with one reversed edge factor through violated objects

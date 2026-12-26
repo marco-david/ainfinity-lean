@@ -175,8 +175,8 @@ lemma IsMinuscule.isFar_of_forall_lt (hX : X.IsMinuscule) (hY : Y.IsMinuscule)
 
 omit [DecidableRel Γ.Adj] in
 /-- One step to the left, for states that agree to the right of `p`. It suffices that a red strand
-of `X` at `p` is at `p` in `Y`, and that a strand of `Y` up to `p` with the label of `X` at `p` is
-far from the strands between it and `p`. -/
+of `X` at `p` is at `p` in `Y`, and that, if `X` has the label `i` at `p`, some strand of `Y` with
+the label `i` at a position `q ≤ p` is far from the strands at the positions `q + 1, …, p`. -/
 lemma exists_isFarReachable_forall_le_of_isFar (h : ∀ r, p < r → Y.strandSeq r = X.strandSeq r)
     (hred : ∀ m, X.strandSeq p = .red m → Y.strandSeq p = .red m)
     (hblack : ∀ i, X.strandSeq p = .black i → ∃ q ≤ p, Y.strandSeq q = .black i ∧

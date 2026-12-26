@@ -240,15 +240,11 @@ theorem linearMap_ext_of_shuffles (hblk : Monotone blk) {X Y : KLRWObject P} {M 
       ((fun p => ds.count p), b) ∈ blockIndexSet blk (shuffleSource X σ) Y →
       ∀ x : klrwHom θ Y X, (x : KLRWAlg θ P) = shuffleMorph θ X σ * conormalMorph θ Y ds b →
         F x = G x) : F = G := by
-  refine LinearMap.ext fun x => ?_
-  have hx : x.1 ∈ (LinearMap.eqLocus F G).map (klrwHom θ Y X).subtype := by
-    refine Submodule.span_le.2 ?_ (klrwHom_le_span_shuffleMorph_mul θ hblk X Y x.2)
-    rintro _ ⟨σ, hσ, ds, b, hj, rfl⟩
-    exact ⟨⟨_, mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _
-      (conormalMorph_mem_blockHom hblk hj)) (shuffleMorph_mem_klrwHom θ _ σ)⟩,
-      h σ hσ ds b hj _ rfl, rfl⟩
-  obtain ⟨y, hy, hyx⟩ := hx
-  exact Subtype.ext hyx ▸ hy
+  refine LinearMap.ext fun x => linearMap_apply_eq_of_mem_span ?_ x
+    (klrwHom_le_span_shuffleMorph_mul θ hblk X Y x.2)
+  rintro _ ⟨σ, hσ, ds, b, hj, rfl⟩
+  exact ⟨mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _ (conormalMorph_mem_blockHom hblk hj))
+    (shuffleMorph_mem_klrwHom θ _ σ), h σ hσ ds b hj _ rfl⟩
 
 end Ext
 

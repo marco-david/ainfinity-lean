@@ -6,7 +6,6 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Inversions
-public import KLRW.Minuscule.Crossing
 
 /-! # Permutations and adjacent positions
 
@@ -26,7 +25,7 @@ Facts about permutations of `Fin n` that the files on far crossings use. No KLRW
 
 namespace KLRW
 
-/-! ## Permutations that keep the order of equal strands -/
+/-! ## Permutations that are increasing on the fibres of a sequence -/
 
 /-- A permutation of a finite linear order that preserves the fibres of `s` and is increasing on
 each of them is the identity. -/

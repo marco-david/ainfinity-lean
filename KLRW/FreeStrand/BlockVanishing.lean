@@ -5,7 +5,6 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.FreeStrand.SingleMoves
 public import KLRW.Minuscule.Vanishing
 public import KLRW.Standard.BlockMinuscule
 
@@ -81,13 +80,12 @@ variable {I : Ideal (KLRWAlg θ P)} {M : KLRWObject P}
 /-- A unit scalar does not affect membership in a left ideal. -/
 lemma mem_ideal_of_isUnit_smul_mem {c : S} (hc : IsUnit c) {x : KLRWAlg θ P} (h : c • x ∈ I) :
     x ∈ I :=
-  ((I.restrictScalars S).smul_mem_iff_of_isUnit hc).1 h
+  mem_leftIdeal_of_isUnit_smul_mem hc h
 
 /-- A word lies in a left ideal if its part next to the source does. -/
 lemma wordMorph_append_mem_ideal (pre mid : List (StrandGenOp P)) (h : wordMorph θ M mid ∈ I) :
-    wordMorph θ M (pre ++ mid) ∈ I := by
-  rw [wordMorph_append]
-  exact I.mul_mem_left _ h
+    wordMorph θ M (pre ++ mid) ∈ I :=
+  wordMorph_append_mem_leftIdeal pre mid h
 
 end LeftIdeal
 
@@ -108,26 +106,22 @@ directly after this crossing, does. -/
 lemma wordMorph_append_append_cross_mem (hJ : IsBlockIdealFamily blk J)
     (hk : blk (adjLeft k) = blk (adjRight k)) (pre mid : List (StrandGenOp P))
     (h : wordMorph θ (M.afterCross k) mid ∈ J (M.afterCross k)) :
-    wordMorph θ M (pre ++ mid ++ [.cross k]) ∈ J M := by
-  rw [wordMorph_append]
-  exact hJ.mul_cross_mem M k hk _ (wordMorph_append_mem_ideal pre mid h)
+    wordMorph θ M (pre ++ mid ++ [.cross k]) ∈ J M :=
+  wordMorph_append_append_cross_mem_leftIdeal (hJ.mul_cross_mem M k hk) pre mid h
 
 /-- A far crossing inside a block is invertible, so `e_M` lies in the family if the idempotent of
 the crossed object does. -/
 lemma idemMorph_mem_of_isFarCross (hJ : IsBlockIdealFamily blk J)
     (hb : blk (adjLeft k) = blk (adjRight k)) (hk : M.IsFarCross k)
-    (h : idemMorph θ (M.afterCross k) ∈ J (M.afterCross k)) : idemMorph θ M ∈ J M := by
-  obtain ⟨i, j, hij, hne, hadj⟩ := hk
-  rw [← wordMorph_nil, ← wordMorph_bigon_far θ hij hne hadj]
-  exact hJ.wordMorph_append_append_cross_mem hb [.cross k] [] h
+    (h : idemMorph θ (M.afterCross k) ∈ J (M.afterCross k)) : idemMorph θ M ∈ J M :=
+  idemMorph_mem_leftIdeal_of_isFarCross (hJ.mul_cross_mem M k hb) hk h
 
 /-- Dots slide through a far crossing inside a block. -/
 lemma wordMorph_dot_mem_of_isFarCross (hJ : IsBlockIdealFamily blk J)
     (hb : blk (adjLeft k) = blk (adjRight k)) (hk : M.IsFarCross k)
     (h : wordMorph θ (M.afterCross k) [.dot (adjLeft k)] ∈ J (M.afterCross k)) :
-    wordMorph θ M [.dot (adjRight k)] ∈ J M := by
-  rw [wordMorph_dot_adjRight_eq_of_isFarCross hk]
-  exact hJ.wordMorph_append_append_cross_mem hb [.cross k] [.dot (adjLeft k)] h
+    wordMorph θ M [.dot (adjRight k)] ∈ J M :=
+  wordMorph_dot_mem_leftIdeal_of_isFarCross (hJ.mul_cross_mem M k hb) hk h
 
 /-- At a crossing of black strands with adjacent labels, the bigon relation expresses the dot on
 the right strand by the dot on the left strand and a word through the crossed object. -/
@@ -136,51 +130,34 @@ lemma wordMorph_dot_mem_of_adj (hJ : IsBlockIdealFamily blk J) (ht : ∀ d, IsUn
     (hk : M.AtCross k (.black i) (.black j))
     (h : idemMorph θ (M.afterCross k) ∈ J (M.afterCross k))
     (hdot : wordMorph θ M [.dot (adjLeft k)] ∈ J M) :
-    wordMorph θ M [.dot (adjRight k)] ∈ J M := by
-  refine mem_ideal_of_isUnit_smul_mem (ht ⟨(j, i), hij.symm⟩) ?_
-  rw [eq_sub_of_add_eq' (wordMorph_bigon_adjacent θ hij hk).symm]
-  exact sub_mem (hJ.wordMorph_append_append_cross_mem hb [.cross k] [] h)
-    (Submodule.smul_of_tower_mem _ _ hdot)
+    wordMorph θ M [.dot (adjRight k)] ∈ J M :=
+  wordMorph_dot_mem_leftIdeal_of_adj (hJ.mul_cross_mem M k hb) ht hij hk h hdot
 
 /-- At a crossing of a red strand and a black strand inside a block, the power of the dot in the
 bigon relation lies in the family, because the crossed object has a red strand inside a block. -/
 lemma wordMorph_replicate_dot_mem_of_red (hJ : IsBlockIdealFamily blk J)
     (hu : ∀ i, IsUnit (θ.u i)) (hb : blk (adjLeft k) = blk (adjRight k)) {m : Fin numRed} {j : V}
     (hk : M.AtCross k (.red m) (.black j)) :
-    wordMorph θ M (List.replicate (P.redStrands m j) (.dot (adjRight k))) ∈ J M := by
-  refine mem_ideal_of_isUnit_smul_mem ((hu j).pow (P.redStrands m j)) ?_
-  rw [← wordMorph_bigon_red_left θ hk]
-  refine hJ.wordMorph_append_append_cross_mem hb [.cross k] [] (hJ.idemMorph_mem _ k hb ?_)
-  rw [hk.afterCross.2]
-  rfl
+    wordMorph θ M (List.replicate (P.redStrands m j) (.dot (adjRight k))) ∈ J M :=
+  wordMorph_replicate_dot_mem_leftIdeal_of_red (hJ.mul_cross_mem M k hb) hu hk
+    (hJ.idemMorph_mem _ k hb (by rw [hk.afterCross.2]; rfl))
 
 /-- If the dot on the left one of two black strands with the same label lies in the family, then
 so does their crossing. -/
 lemma wordMorph_cross_mem_of_sameBlack (hJ : IsBlockIdealFamily blk J)
     (hr : ∀ i, IsUnit (θ.r i)) (hb : blk (adjLeft k) = blk (adjRight k)) {j : V}
     (hk : M.SameBlack k j) (h : wordMorph θ M [.dot (adjLeft k)] ∈ J M) :
-    wordMorph θ M [.cross k] ∈ J M := by
-  have hend : strandGenSeqEnd M [.cross k] = M := M.afterCross_of_sameBlack hk
-  have hrel := congrArg (· * wordMorph θ M [.cross k]) (wordMorph_dot_cross_right θ hk)
-  simp only [sub_mul, smul_mul_assoc, wordMorph_mul_wordMorph θ M M hend, List.cons_append,
-    List.nil_append] at hrel
-  rw [wordMorph_cons, wordMorph_bigon_same θ hk, mul_zero] at hrel
-  refine mem_ideal_of_isUnit_smul_mem (hr j) ?_
-  rw [← sub_eq_zero.1 hrel.symm]
-  exact hJ.wordMorph_append_append_cross_mem hb [.cross k] [.dot (adjLeft k)]
-    ((M.afterCross_of_sameBlack hk).symm ▸ h)
+    wordMorph θ M [.cross k] ∈ J M :=
+  wordMorph_cross_mem_leftIdeal_of_sameBlack
+    (fun x hx => hJ.mul_cross_mem M k hb x ((M.afterCross_of_sameBlack hk).symm ▸ hx)) hr hk h
 
 /-- The nilHecke relations: if the dot on the left one of two black strands with the same label
 lies in the family, then so does `e_M`. -/
 lemma idemMorph_mem_of_sameBlack (hJ : IsBlockIdealFamily blk J) (hr : ∀ i, IsUnit (θ.r i))
     (hb : blk (adjLeft k) = blk (adjRight k)) {j : V} (hk : M.SameBlack k j)
-    (h : wordMorph θ M [.dot (adjLeft k)] ∈ J M) : idemMorph θ M ∈ J M := by
-  have hcross := hJ.wordMorph_cross_mem_of_sameBlack hr hb hk h
-  refine mem_ideal_of_isUnit_smul_mem (hr j) ?_
-  rw [← wordMorph_nil, ← sub_eq_of_eq_add' (sub_eq_iff_eq_add.1
-    (wordMorph_dot_cross_right θ hk).symm)]
-  exact sub_mem (wordMorph_append_mem_ideal [.cross k] [.dot (adjLeft k)] h)
-    (wordMorph_append_mem_ideal [.dot (adjRight k)] [.cross k] hcross)
+    (h : wordMorph θ M [.dot (adjLeft k)] ∈ J M) : idemMorph θ M ∈ J M :=
+  idemMorph_mem_leftIdeal_of_sameBlack
+    (fun x hx => hJ.mul_cross_mem M k hb x ((M.afterCross_of_sameBlack hk).symm ▸ hx)) hr hk h
 
 /-- The braid relation of black strands `j`, `i`, `j` with adjacent labels expresses `e_M` by two
 words, through the two objects reached by one crossing of the braid. -/
@@ -189,14 +166,9 @@ lemma idemMorph_mem_of_braidAdjacent (hJ : IsBlockIdealFamily blk J) (hr : ∀ i
     (hbL : blk (braidLeft b) = blk (braidMid b)) (hbR : blk (braidMid b) = blk (braidRight b))
     (hleft : idemMorph θ (M.afterCross (braidCrossLeft b)) ∈ J (M.afterCross (braidCrossLeft b)))
     (hright : idemMorph θ (M.afterCross (braidCrossRight b)) ∈
-      J (M.afterCross (braidCrossRight b))) : idemMorph θ M ∈ J M := by
-  refine mem_ideal_of_isUnit_smul_mem ((hr j).mul (ht ⟨(j, i), hb.1⟩)) ?_
-  rw [← wordMorph_nil, ← sub_eq_of_eq_add' (wordMorph_braid_adjacent' θ hb)]
-  exact sub_mem
-    (hJ.wordMorph_append_append_cross_mem (k := braidCrossLeft b) hbL [.cross _, .cross _] []
-      hleft)
-    (hJ.wordMorph_append_append_cross_mem (k := braidCrossRight b) hbR [.cross _, .cross _] []
-      hright)
+      J (M.afterCross (braidCrossRight b))) : idemMorph θ M ∈ J M :=
+  idemMorph_mem_leftIdeal_of_braidAdjacent (hJ.mul_cross_mem M (braidCrossLeft b) hbL)
+    (hJ.mul_cross_mem M (braidCrossRight b) hbR) hr ht hb hleft hright
 
 end Transfer
 
@@ -208,27 +180,6 @@ namespace KLRWObject
 
 variable [DecidableRel Γ.Adj] {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
 variable {a p : Fin P.numStrands}
-
-/-- A far crossing does not change the pairing of the strands with the weight of their block: the
-pairing of the strand at `q` after the crossing is its pairing before the crossing, at its previous
-position. -/
-lemma IsFarCross.blockPairingBefore_afterCross (hk : M.IsFarCross k) {q : Fin P.numStrands} {i : V}
-    (hq : M.strandSeq (adjSwap k q) = .black i) :
-    (M.afterCross k).blockPairingBefore q i = M.blockPairingBefore (adjSwap k q) i := by
-  obtain ⟨b, c, ⟨hL, hR⟩, hne, hadj⟩ := hk
-  have hl : (M.strandSeq (adjLeft k)).color = .black := by rw [hL]; rfl
-  have hr : (M.strandSeq (adjRight k)).color = .black := by rw [hR]; rfl
-  rcases eq_or_ne q (adjRight k) with rfl | hqR
-  · rw [adjSwap_adjRight, hL] at hq
-    rw [blockPairingBefore_afterCross_adjRight hl hr, adjSwap_adjRight, hR,
-      ← StrandData.black.inj hq, StrandData.pairing_black_of_far hne.symm (fun h => hadj h.symm),
-      add_zero]
-  rw [blockPairingBefore_afterCross_of_ne hl hr hqR]
-  rcases eq_or_ne q (adjLeft k) with rfl | hqL
-  · rw [adjSwap_adjLeft, hR] at hq
-    rw [adjSwap_adjLeft, KLRWObject.blockPairingBefore_adjRight hr, hL, ← StrandData.black.inj hq,
-      StrandData.pairing_black_of_far hne hadj, add_zero]
-  · rw [adjSwap_apply_of_ne k hqL hqR]
 
 /-- The strand of `M` at the position `a` is red, and the strands strictly between the positions `a`
 and `p` are black, and each of them subtracts a simple root that has pairing `1` with the weight of
@@ -271,7 +222,7 @@ lemma afterCross_of_isFarCross (hM : M.IsMinusculeBetween a p) (hk : M.IsFarCros
   obtain ⟨i, hi, hi1⟩ := hM.2 (adjSwap k q) (by rw [Fin.lt_def]; split_ifs at hval <;> omega)
     (by rw [Fin.lt_def]; split_ifs at hval <;> omega)
   refine ⟨i, ?_, (hk.blockPairingBefore_afterCross hi).trans hi1⟩
-  rw [M.afterCross_strandSeq hk.not_bothRed, Function.comp_apply, hi]
+  rw [hk.strandSeq_afterCross, hi]
 
 /-- One step of `neg_one_le_blockPairingBefore`, past a black strand. -/
 lemma neg_one_le_blockPairingBefore_adjRight {i j : V} (hi : M.strandSeq (adjLeft k) = .black i)
@@ -283,21 +234,8 @@ lemma neg_one_le_blockPairingBefore_adjRight {i j : V} (hi : M.strandSeq (adjLef
     -1 ≤ M.blockPairingBefore (adjRight k) j ∧ (M.blockPairingBefore (adjRight k) j = -1 →
       ∃ q < adjRight k, a < q ∧ M.strandSeq q = .black j ∧ ∀ s, q < s → s < adjRight k →
         ∃ c, M.strandSeq s = .black c ∧ c ≠ j ∧ ¬ Γ.Adj c j) := by
-  have hlt (s : Fin P.numStrands) : s < adjRight k ↔ s < adjLeft k ∨ s = adjLeft k := by
-    simp only [Fin.lt_def, Fin.ext_iff, val_adjLeft, val_adjRight]; omega
   rw [KLRWObject.blockPairingBefore_adjRight hr, hi]
-  rcases eq_or_ne i j with rfl | hij
-  · rw [hi1, StrandData.pairing_black_self]
-    exact ⟨by decide, fun _ => ⟨adjLeft k, (hlt _).2 (.inr rfl), hak, hi, fun s h₁ h₂ =>
-      (((hlt s).1 h₂).elim h₁.not_gt h₁.ne').elim⟩⟩
-  by_cases hadj : Γ.Adj i j
-  · rw [StrandData.pairing_black_of_adj hadj]
-    exact ⟨by omega, fun h' => by omega⟩
-  rw [StrandData.pairing_black_of_far hij hadj, add_zero]
-  refine ⟨h.1, fun h' => ?_⟩
-  obtain ⟨q, hq, hq0, hqj, hfar⟩ := h.2 h'
-  exact ⟨q, (hlt q).2 (.inl hq), hq0, hqj, fun s h₁ h₂ => ((hlt s).1 h₂).elim (hfar s h₁)
-    fun e => ⟨i, e ▸ hi, hij, hadj⟩⟩
+  exact neg_one_le_add_pairing (C := (a < ·)) hi (fun e => e ▸ hi1) hak h
 
 /-- Let the strand at `a` be red, let the strands strictly between `a` and `p` be minuscule, and let
 the strand at `p` be black. Then every simple coroot has pairing at least `-1` with the weight of
@@ -404,7 +342,7 @@ lemma idemMorph_mem_of_adj_of_far_between (hJ : IsBlockIdealFamily blk J)
         (hM.afterCross_of_isFarCross hl haq hlR) ⟨?_, ?_⟩ ?_ ?_ fun s h₁ h₂ => ?_)
     · rw [KLRWObject.afterCross_strandSeq_of_lt hlL, hk.1]
     · rw [KLRWObject.afterCross_strandSeq_of_lt hlR, hk.2]
-    · rw [M.afterCross_strandSeq hl.not_bothRed, Function.comp_apply, adjSwap_adjRight, hq]
+    · rw [hl.strandSeq_afterCross, adjSwap_adjRight, hq]
     · rwa [M.blockPairingBefore_afterCross_of_ne (by rw [hq]; rfl) (by rw [hc]; rfl) hlL.ne']
     · rw [KLRWObject.afterCross_strandSeq_of_lt h₁]
       exact hfar s (hl0.trans h₁) h₂

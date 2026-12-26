@@ -5,8 +5,9 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.PolynomialRep.Expansion
 public import KLRW.Basis.WordPerm
+public import KLRW.ForMathlib.Finset
+public import KLRW.PolynomialRep.Expansion
 
 /-! # Linear independence of the normal words
 
@@ -54,34 +55,6 @@ lemma sum_rename_inv_mul_eq_zero {ι : Type*} {s : Finset ι} (γ : Equiv.Perm �
   simpa [map_sum, mul_assoc, rename_leftInverse γ.left_inv _] using congrArg (rename ⇑γ⁻¹) h
 
 end MvPolynomial
-
-namespace Finset
-
-/-- In a vanishing sum `∑ A i * x i`, if the terms with `j i < j₀` have zero coefficient and those
-with `j i > j₀` vanish, then the terms with `j i = j₀` sum to zero. -/
-lemma sum_filter_eq_zero_of_sum_eq_zero {ι R : Type*} [CommRing R] {s : Finset ι} (j : ι → ℕ)
-    (j₀ : ℕ) {A x y : ι → R} (hsum : ∑ i ∈ s, A i * x i = 0)
-    (hlt : ∀ i ∈ s, j i < j₀ → A i = 0) (hgt : ∀ i ∈ s, x i ≠ 0 → j i ≤ j₀)
-    (heq : ∀ i ∈ s, j i = j₀ → x i = y i) :
-    ∑ i ∈ s with j i = j₀, A i * y i = 0 := by
-  rw [Finset.sum_filter]
-  refine (Finset.sum_congr rfl fun i hi => ?_).trans hsum
-  split_ifs with h
-  · rw [heq i hi h]
-  · rcases lt_or_gt_of_ne h with h | h
-    · simp [hlt i hi h]
-    · have hx : x i = 0 := by_contra fun hx => absurd (hgt i hi hx) (by omega)
-      simp [hx]
-
-/-- Two words `w (j i) ++ v i` with the same `j i` and the same `v i` are equal; so if the words
-`u i = w (j i) ++ v i` are distinct, so are the `v i` with a given `j i`. -/
-lemma injOn_filter_of_eq_append {ι α : Type*} {F : Finset ι} {u v : ι → List α}
-    {w : ℕ → List α} {j : ι → ℕ} (hu : Set.InjOn u F) (hw : ∀ i ∈ F, u i = w (j i) ++ v i)
-    (j₀ : ℕ) : Set.InjOn v (F.filter fun i => j i = j₀) := fun i₁ hi₁ i₂ hi₂ h => by
-  rw [Finset.coe_filter] at hi₁ hi₂
-  exact hu hi₁.1 hi₂.1 (by rw [hw i₁ hi₁.1, hw i₂ hi₂.1, hi₁.2, hi₂.2, h])
-
-end Finset
 
 namespace KLRW
 

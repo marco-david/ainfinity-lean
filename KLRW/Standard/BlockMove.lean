@@ -172,7 +172,7 @@ lemma blockPairingBefore_pullLeft_of_gt (ha : (Y.strandSeq a).color = .red)
     (Y.pullLeft a q).blockPairingBefore p j =
       Y.blockPairingBefore p j - (Y.strandSeq q).pairing P j := by
   have h := blockPairingBefore_pullLeft_cyclePerm ha (hblack q haq) haq hqp.ne' j
-  rwa [← Equiv.Perm.inv_eq_iff_eq.1 (cyclePerm_inv_apply_of_gt (j := a.val) hqp),
+  rwa [cyclePerm_apply_of_gt hqp,
     ite_eq_left ⟨hqp, by rw [redBlock_eq_of_le hblack haq.le,
       redBlock_eq_of_le hblack (haq.trans hqp).le]⟩] at h
 

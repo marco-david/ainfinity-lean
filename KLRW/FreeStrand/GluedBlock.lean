@@ -34,6 +34,8 @@ and shows that both smaller sets of glued crossings satisfy the hypothesis of th
 * `KLRW.cyclotomicIdeal_gluedBlock_empty`: without glued crossings, the cyclotomic ideal is zero.
 * `KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock`: the last block of a nonempty set of glued
   crossings, with all hypotheses of a step of the induction.
+* `KLRW.KLRWObject.IsGluedMinuscule.lastBlock_of_forall_mem_iff`: the last block for given first and
+  last crossings.
 * `KLRW.KLRWObject.IsBlockMinuscule.isGluedMinuscule`,
   `KLRW.KLRWObject.gluedBlock_blackCrossings_eq_iff`: the blocks `KLRW.KLRWObject.redBlock` of a
   state are those of the crossings with a black right strand.
@@ -310,9 +312,8 @@ theorem IsBlockMinuscule.isGluedMinuscule (hY : Y.IsBlockMinuscule) :
     Y.IsGluedMinuscule Y.blackCrossings where
   exists_black k hk := by
     rw [mem_blackCrossings] at hk
-    cases h : Y.strandSeq (adjRight k) with
-    | black i => exact ⟨i, rfl, hY.2 _ i h⟩
-    | red m => simp [h] at hk
+    obtain ⟨i, hi⟩ := StrandData.exists_eq_black hk
+    exact ⟨i, hi, hY.2 _ i hi⟩
   color_eq_red_or_exists k _ := by
     refine (Y.strandSeq (adjLeft k)).color.eq_black_or_eq_red.symm.imp_right fun h => ?_
     obtain ⟨k', hk'⟩ := exists_adjRight_eq (p := adjLeft k)

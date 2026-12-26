@@ -6,8 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.ForMathlib.List
+public import KLRW.Straightening.GeneratorValue
 public import KLRW.Straightening.Insertion
-public import KLRW.Straightening.StepTable
 
 /-! # The values of the data of the insertion algorithm
 

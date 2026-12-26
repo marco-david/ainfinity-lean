@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Straightening.InsertionValue
+public import KLRW.Straightening.Soundness
 
 /-! # The relations of the KLRW algebra at the end of a word
 
@@ -284,7 +285,8 @@ lemma gensValue_append_eq_add_of_rule {w sub sub' : List RawGen} {ts : GenComb S
   obtain ⟨hs', rfl⟩ := h0 N hN hs
   rwa [List.mem_singleton.1 ht]
 
-/-- A word followed by a dot on a red strand or a crossing of two red strands is zero. -/
+/-- If a local rule replaces the generator `g` after the word `w` by zero, then `g :: w` has the
+value zero. This applies to a dot on a red strand and to a crossing of two red strands. -/
 lemma gensValue_eq_zero_of_rule {w : List RawGen} {g : RawGen} {rule : LocalRule}
     (h : rule.rhs θ P (endState src w) [g] = some []) : gensValue θ P src (g :: w) = 0 := by
   have := gensValue_append_eq_of_rule θ (P := P) (src := src) (w := w) (sub := [g]) (rhs := [])

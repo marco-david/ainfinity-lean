@@ -18,10 +18,10 @@ with all the correction terms its rules produce. So the normalization loop of
 ## The order
 
 Generators are ordered by `RawGen.KeyLT`: dots before crossings, dots by position, crossings by
-position. Generator lists are ordered by `StraightenLT`: first by the number of crossings, then,
-in *time order* (the reverse of the list order, so the first generator applied comes first), by
-the shortlex order (`List.Shortlex`) for `RawGen.KeyLT`. It is well-founded
-(`wellFounded_straightenLT`). The rules decrease it as follows (in time order):
+position. Generator lists are ordered by `StraightenLT`: first by the number of crossings
+(`numCrossings`), then, in *time order* (the reverse of the list order, so the first generator
+applied comes first), by the shortlex order (`List.Shortlex`) for `RawGen.KeyLT`. It is
+well-founded (`wellFounded_straightenLT`). The rules decrease it as follows (in time order):
 
 * `dotOnRed`, `crossTwoRed`: no term is left;
 * the rules that move a dot to before a crossing: the first changed letter goes from a crossing
@@ -59,6 +59,20 @@ variable {V : Type*} {numRed : ℕ}
 def RawGen.isCross : RawGen → Bool
   | .dot _ => false
   | .cross _ => true
+
+/-- The number of crossings of a word. -/
+def numCrossings (w : List RawGen) : ℕ :=
+  w.countP RawGen.isCross
+
+@[simp, grind =] lemma numCrossings_nil : numCrossings [] = 0 := rfl
+
+@[simp, grind =] lemma numCrossings_dot_cons (p : ℕ) (w : List RawGen) :
+    numCrossings (.dot p :: w) = numCrossings w :=
+  List.countP_cons_of_neg Bool.false_ne_true
+
+@[simp, grind =] lemma numCrossings_cross_cons (k : ℕ) (w : List RawGen) :
+    numCrossings (.cross k :: w) = numCrossings w + 1 :=
+  List.countP_cons_of_pos rfl
 
 /-- The key that orders raw generators: `(0, p)` for a dot on the strand `p` and `(1, k)` for the
 crossing at `k`. -/

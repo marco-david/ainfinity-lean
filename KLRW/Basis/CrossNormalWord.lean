@@ -34,10 +34,11 @@ with fewer crossings.
 ## Proof
 
 The commutations are exact, and the braid relation and the bigon only add words with fewer
-crossings. The bigon case is the one where the two strands have crossed already
-(`not_isLeftAscent_cyclePerm_mul_self`). The induction over the normal word is
+crossings. If the two strands have not crossed yet, the induction over the normal word is
 `IsNormalWord.exists_rel_cross` (`NormalWordCross.lean`), applied to the congruence `CrossCongr` of
-words modulo fewer crossings, if they have not.
+words modulo fewer crossings. If they have crossed already, the induction is done directly in
+`wordMorph_cross_mem_lowerSpan_of_not_isLeftAscent_of_mem` and ends in the bigon case
+(`not_isLeftAscent_cyclePerm_mul_self`).
 -/
 
 @[expose] public section
@@ -95,11 +96,11 @@ lemma wordMorph_cross_cycleWord_sub_mem_lowerSpan {m j : ℕ} {w : List (Fin (P.
   have h3 := wordMorph_cross_cycleWord_comm (θ := θ) X
     ((cycleWord j k'.val).map .cross ++ [.cross k', .cross k]) (w.map .cross) k' (k.val + 1) m
     (.inl (by omega))
+  have hpre : ∀ l ∈ (cycleWord j k'.val : List (Fin (P.numStrands - 1))), l ∈ K := fun l hl =>
+    hK l (List.mem_append_left _ (mem_cycleWord_of_le hl le_rfl (by omega)))
+  have hpost := forall_mem_cycleWord_append_of_le (a := k.val + 1) hK (by omega) le_rfl
   have h2 := wordMorph_sub_mem_lowerSpan_of_wordRule X (pre := (cycleWord j k'.val).map .cross)
-    ((crossingsIn_map_cross _).2 fun l hl => hK l
-      (List.mem_append_left _ (mem_cycleWord_of_le hl le_rfl (by omega))))
-    ((crossingsIn_map_cross _).2 (forall_mem_cycleWord_append_of_le hK (by omega) le_rfl))
-    hrule hrest
+    ((crossingsIn_map_cross _).2 hpre) ((crossingsIn_map_cross _).2 hpost) hrule hrest
   rw [cycleWord_eq_append_cons_cons hk hjk hkm]
   simp only [List.map_cons, List.map_append, List.nil_append, List.cons_append,
     List.append_assoc, List.length_append, List.length_cons, crossCount_append,

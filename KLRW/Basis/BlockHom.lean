@@ -9,13 +9,11 @@ public import KLRW.Basis.BlockSpan
 
 /-! # Diagrams inside blocks
 
-Three general facts on the modules `KLRW.blockHom` of the diagrams inside the blocks of a block
+Two general facts on the modules `KLRW.blockHom` of the diagrams inside the blocks of a block
 function `blk`, for the study of the left ideals that they generate.
 
 ## Main statements
 
-* `KLRW.mem_of_mem_span_of_subset`: a left ideal that contains a set contains its span over the ring
-  of coefficients.
 * `KLRW.blockHom_mono`: the diagrams inside some blocks are inside all coarser blocks.
 * `KLRW.exists_perm_strandSeq_eq_of_mem_blockHom`: if there is a nonzero diagram inside the blocks
   between two states, they have the same strands in each block.
@@ -24,11 +22,6 @@ function `blk`, for the study of the left ideals that they generate.
 @[expose] public section
 
 namespace KLRW
-
-/-- A left ideal of an `S`-algebra that contains a set `T` contains the `S`-span of `T`. -/
-lemma mem_of_mem_span_of_subset {S A : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
-    {T : Set A} {J : Ideal A} {x : A} (hx : x ∈ Submodule.span S T) (h : ∀ t ∈ T, t ∈ J) : x ∈ J :=
-  (Submodule.span_le (p := J.restrictScalars S)).2 h hx
 
 section Mono
 

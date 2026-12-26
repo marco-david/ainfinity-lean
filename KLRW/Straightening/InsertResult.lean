@@ -17,6 +17,7 @@ of their words from which the termination of the algorithm follows.
 
 * `GenComb`: a linear combination of lists of generators, applied at one source state.
 * `InsertResult`: a single word or a linear combination.
+* `GenComb.Forall`, `InsertResult.Forall`: all words have a given property.
 * `InsertResult.bind`: replace every word of a result by a result.
 * `BoundedResult S m`, `BoundedComb S m`: results and combinations whose words have at most `m`
   crossings, with the operations that the algorithm uses.
@@ -128,7 +129,8 @@ def addTo (c : S) (acc : GenComb S) : InsertResult S → GenComb S
   | .word w => GenComb.addTerm c w acc
   | .comb x => GenComb.addSMul c x acc
 
-/-- The words of `r` get replaced by `f`: the loop of `InsertResult.bind` over the terms. -/
+/-- Add `c • f w` to the last argument for every term `c • w` of `x`: the loop of
+`InsertResult.bind`. -/
 @[specialize] def bindTerms [Zero S] [DecidableEq S] {p : List RawGen → Prop}
     (f : ∀ w, p w → InsertResult S) : (x : GenComb S) → x.Forall p → GenComb S → GenComb S
   | [], _, acc => acc
@@ -168,20 +170,6 @@ lemma Forall.bind {p q : List RawGen → Prop} {f : ∀ w, p w → InsertResult 
 end InsertResult
 
 /-! ## Bounds for the number of crossings -/
-
-/-- The number of crossings of a word. -/
-def numCrossings (w : List RawGen) : ℕ :=
-  w.countP RawGen.isCross
-
-@[simp, grind =] lemma numCrossings_nil : numCrossings [] = 0 := rfl
-
-@[simp, grind =] lemma numCrossings_dot_cons (p : ℕ) (w : List RawGen) :
-    numCrossings (.dot p :: w) = numCrossings w :=
-  List.countP_cons_of_neg Bool.false_ne_true
-
-@[simp, grind =] lemma numCrossings_cross_cons (k : ℕ) (w : List RawGen) :
-    numCrossings (.cross k :: w) = numCrossings w + 1 :=
-  List.countP_cons_of_pos rfl
 
 /-- A linear combination of words with at most `m` crossings. -/
 abbrev BoundedComb (S : Type*) (m : ℕ) : Type _ :=

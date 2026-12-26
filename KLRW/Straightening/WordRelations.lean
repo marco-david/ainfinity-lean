@@ -122,6 +122,29 @@ lemma afterCross_strandSeq_apply (k : Fin (P.numStrands - 1)) (p : Fin P.numStra
   · rw [M.afterCross_of_bothRed h]
   · rw [M.afterCross_strandSeq h, Function.comp_apply]
 
+variable {M} in
+/-- A crossing does not move the other strands. -/
+lemma afterCross_strandSeq_of_ne {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
+    (h₁ : p ≠ adjLeft k) (h₂ : p ≠ adjRight k) :
+    (M.afterCross k).strandSeq p = M.strandSeq p := by
+  rw [afterCross_strandSeq_apply, adjSwap_apply_of_ne k h₁ h₂, ite_self]
+
+variable {M} in
+/-- Crossing the left two strands of a braid, if they are not both red. -/
+lemma AtBraid.afterCross_left_of_not_bothRed {k : Fin (P.numStrands - 2)}
+    {a b c : StrandData V numRed} (h : M.AtBraid k a b c)
+    (hk : ¬ M.BothRed (braidCrossLeft k)) :
+    (M.afterCross (braidCrossLeft k)).AtBraid k b a c := by
+  simpa [AtBraid, M.afterCross_strandSeq hk, adjSwap_braid_apply] using ⟨h.2.1, h.1, h.2.2⟩
+
+variable {M} in
+/-- Crossing the right two strands of a braid, if they are not both red. -/
+lemma AtBraid.afterCross_right_of_not_bothRed {k : Fin (P.numStrands - 2)}
+    {a b c : StrandData V numRed} (h : M.AtBraid k a b c)
+    (hk : ¬ M.BothRed (braidCrossRight k)) :
+    (M.afterCross (braidCrossRight k)).AtBraid k a c b := by
+  simpa [AtBraid, M.afterCross_strandSeq hk, adjSwap_braid_apply] using ⟨h.1, h.2.2, h.2.1⟩
+
 /-- Crossing at `k` does not change whether the strands at `k` are both red. -/
 lemma bothRed_afterCross_iff (k : Fin (P.numStrands - 1)) :
     (M.afterCross k).BothRed k ↔ M.BothRed k := by

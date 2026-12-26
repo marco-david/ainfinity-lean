@@ -204,43 +204,6 @@ section Certificate
 
 variable {θ} {cert : RawCertificate S V numRed}
 
-omit [Fintype V] in
-/-- The composites of two components go from the state of `a` to the state of `c`. -/
-lemma isFromTo_twoStep (hc : checkComponents θ P cert = true) {a c : ℕ}
-    {sa sc : RawSummand S V numRed} (ha : cert.summands[a]? = some sa)
-    (hsc : cert.summands[c]? = some sc) :
-    RawElt.isFromTo sa.state sc.state (cert.twoStep a c) = true := by
-  rw [RawCertificate.twoStep_eq_flatMap]
-  simp only [RawElt.isFromTo, List.all_flatMap, List.all_eq_true]
-  intro x hx y hy
-  obtain ⟨hxc, hxa⟩ := List.mem_filter.1 hx
-  obtain ⟨hyc, hyx, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hy
-  obtain rfl := of_decide_eq_true hxa
-  have cx := checkComponent_of_mem hc hxc
-  have hb := List.getElem?_eq_getElem (tgt_lt_of_checkComponent cx)
-  have cy := checkComponent_spec (checkComponent_of_mem hc hyc) (by rw [hyx]; exact hb) hsc
-  exact List.all_eq_true.1 (RawElt.isFromTo_comp (checkComponent_spec cx ha hb).2.1 cy.2.1)
-
-omit [Fintype V] in
-/-- A target that is reached in two steps from `a` is a summand, and so is `a`. -/
-lemma exists_getElem?_of_mem_twoStepTargets (hc : checkComponents θ P cert = true) {a c : ℕ}
-    (h : c ∈ cert.twoStepTargets a) :
-    ∃ sa sc, cert.summands[a]? = some sa ∧ cert.summands[c]? = some sc := by
-  simp only [RawCertificate.twoStepTargets, List.mem_dedup, List.mem_map,
-    RawCertificate.twoStepPaths, List.mem_flatMap] at h
-  obtain ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩ := h
-  obtain ⟨hxc, hxa⟩ := List.mem_filter.1 hx
-  obtain rfl := of_decide_eq_true hxa
-  exact ⟨_, _, List.getElem?_eq_getElem (src_lt_of_checkComponent (checkComponent_of_mem hc hxc)),
-    List.getElem?_eq_getElem (tgt_lt_of_mem_outgoing hc hy)⟩
-
-/-- The state of a checked summand is an object. -/
-lemma exists_toList_eq_of_checkSummands (hs : checkSummands θ P cert = true) {a : ℕ}
-    {sa : RawSummand S V numRed} (ha : cert.summands[a]? = some sa) :
-    ∃ X : KLRWObject P, X.toList = sa.state := by
-  have h := List.all_eq_true.1 hs sa (List.mem_of_getElem? ha)
-  exact (isValid_iff_exists_toList_eq _).1 (isValid_of_checkSummand h)
-
 /-- **A row that passes `checkRowByInsertion` passes `checkRow`**, if the summands and the
 components of the certificate pass their tests. The state `src` need not be known to be that of the
 summand `a`: with a wrong state the test fails, unless the row has no terms. -/

@@ -229,7 +229,7 @@ lemma wordPerm_reverse_cycleWord_of_lt (hmp : m < p) :
 
 end ReverseCycle
 
-/-! ## Crossable reduced words -/
+/-! ## Crossable words -/
 
 section Crossable
 

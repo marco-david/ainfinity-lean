@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Algebra
+public import KLRW.ForMathlib.Ideal
 public import KLRW.Standard.Independence
 public import KLRW.Standard.Spanning
 
@@ -55,10 +56,8 @@ variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {Y : KLRWObject P}
 lemma mk_standardMorph_mem_span_mk_idemMorph
     (c : KLRWObject P × Equiv.Perm (Fin P.numStrands)) :
     (Submodule.Quotient.mk (standardMorph θ Y c) : KLRWAlg θ P ⧸ standardIdeal θ Y) ∈
-      Submodule.span (KLRWAlg θ P) {Submodule.Quotient.mk (idemMorph θ Y)} := by
-  refine Submodule.mem_span_singleton.2 ⟨standardMorph θ Y c, ?_⟩
-  rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
-    mul_idemMorph_of_mem _ (standardMorph_mem_klrwHom θ Y c)]
+      Submodule.span (KLRWAlg θ P) {Submodule.Quotient.mk (idemMorph θ Y)} :=
+  mk_mem_span_mk_of_mul_eq _ (mul_idemMorph_of_mem _ (standardMorph_mem_klrwHom θ Y c))
 
 /-- Modulo the ideal of the standard module of `Y`, a morphism from `Y` to `Z` is a combination of
 the morphisms `standardMorph θ Y (Z, σ)`, for the pairs `(Z, σ)` in the index set of `Y`. -/
@@ -98,18 +97,10 @@ theorem span_mk_standardMorph (hY : Y.IsStandard) (ht : ∀ d, IsUnit (θ.t d))
     Submodule.span S (Set.range fun c : Y.standardIndexSet =>
         (Submodule.Quotient.mk (standardMorph θ Y c.1) : KLRWAlg θ P ⧸ standardIdeal θ Y)) =
       (Submodule.span (KLRWAlg θ P) {(Submodule.Quotient.mk (idemMorph θ Y) :
-        KLRWAlg θ P ⧸ standardIdeal θ Y)}).restrictScalars S := by
-  refine le_antisymm (Submodule.span_le.2 ?_) fun x hx => ?_
-  · rintro _ ⟨c, rfl⟩
-    exact mk_standardMorph_mem_span_mk_idemMorph c.1
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
-  obtain ⟨v, hv, z, hz, h⟩ := Submodule.mem_sup.1
-    (hY.mul_idemMorph_mem_span_standardMorph_sup ht hu a)
-  rw [← Submodule.Quotient.mk_smul, smul_eq_mul, ← h, Submodule.Quotient.mk_add,
-    (Submodule.Quotient.mk_eq_zero (standardIdeal θ Y)).2 hz, add_zero]
-  have hmap := Submodule.mem_map_of_mem
-    (f := (Submodule.mkQ (standardIdeal θ Y)).restrictScalars S) hv
-  rwa [Submodule.map_span, ← Set.range_comp] at hmap
+        KLRWAlg θ P ⧸ standardIdeal θ Y)}).restrictScalars S :=
+  span_range_mk_eq_restrictScalars_span_mk _
+    (fun c => mul_idemMorph_of_mem _ (standardMorph_mem_klrwHom θ Y c.1))
+    (hY.mul_idemMorph_mem_span_standardMorph_sup ht hu)
 
 /-- **The basis theorem for standard modules.** Let `Y` be a standard state and let the
 parameters `t` and `u` be units. The standard module `A e_Y / N_Y` is free over the ring of

@@ -20,9 +20,9 @@ algebra.
 
 ## Proof
 
-By the recursion of `boundedInsertGen` (`insertMeasure`). Every branch applies one relation at the
-end of a word (`KLRW/Straightening/InsertionRelations.lean`) and then inserts generators into words
-with a smaller measure, which keeps the value by induction.
+By the recursion of `boundedInsertGen` (`value_boundedInsertGen`). A branch leaves the word as it
+is, or applies one relation at the end of a word (`KLRW/Straightening/InsertionRelations.lean`) and
+then inserts generators with a smaller `insertMeasure`, which keeps the value by induction.
 -/
 
 public section
@@ -30,20 +30,6 @@ public section
 namespace KLRW.Straightening
 
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ} {S : Type*} [CommRing S]
-
-/-- The composite of raw elements from `X` to `Y` and from `Y` to `Z` goes from `X` to `Z`. -/
-lemma RawElt.isFromTo_comp {X Y Z : List (StrandData V numRed)} {x y : RawElt S V numRed}
-    (hx : RawElt.isFromTo X Y x = true) (hy : RawElt.isFromTo Y Z y = true) :
-    RawElt.isFromTo X Z (x.comp y) = true := by
-  simp only [RawElt.isFromTo, RawElt.comp, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    List.mem_flatMap, List.mem_filterMap] at hx hy ⊢
-  rintro _ ⟨t, ht, u, hu, h⟩
-  split_ifs at h
-  cases h
-  refine ⟨(hx t ht).1, ?_⟩
-  have h₁ : runGens t.2.src t.2.gens = some Y := (hx t ht).2
-  have h₂ : runGens u.2.src u.2.gens = some Z := (hy u hu).2
-  rw [RawWord.target?, runGens_append, h₁, Option.bind_some, ← (hy u hu).1, h₂]
 
 /-! ## Soundness -/
 

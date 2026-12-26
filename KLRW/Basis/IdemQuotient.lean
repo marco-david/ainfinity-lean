@@ -16,8 +16,8 @@ the conditions for a short exact sequence of the two. It uses no relations of th
 
 ## Main definitions
 
-* `KLRW.idemQuotientMap hm hI`: the linear map `A e_Ȳ / I → A e_Y / J` given by the right
-  multiplication by `m`.
+* `KLRW.idemQuotientMap hm hI`: for a morphism `m` from `Y` to `Ȳ`, the linear map
+  `A e_Ȳ / I → A e_Y / J` given by the right multiplication by `m`, if it maps `I` into `J`.
 * `KLRW.idemQuotientFactor Y h`: the surjection `A e_Y / I → A e_Y / J` for `I ≤ J`.
 
 ## Main statements

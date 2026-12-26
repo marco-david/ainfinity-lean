@@ -59,8 +59,7 @@ theorem IsNormalWord.exists_rel_cross (hrefl : ∀ u, R u u)
         (adjSwap_mul_cyclePerm_of_lt hkj) (hfar v hkj)
         (ih k (by omega) ((isLeftAscent_cyclePerm_mul_iff_of_lt hkj).mp hasc))
     rcases hkj.eq_or_lt with hkj | hkj
-    · have hcyc : k :: cycleWord j m = cycleWord k.val m := by
-        rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
+    · have hcyc := cons_cycleWord hkj.symm hj
       refine ⟨k :: (cycleWord j m ++ v), ?_, wordPerm_cons _ _, hrefl _⟩
       exact List.cons_append ▸ hcyc ▸ .succ k.val (by omega) hm hv
     rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj

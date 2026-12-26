@@ -562,6 +562,21 @@ lemma RawElt.isFromTo_singleton [DecidableEq V] {a b : List (StrandData V numRed
     RawElt.isFromTo a b [(c, w)] = true ↔ w.src = a ∧ w.target? = some b := by
   simp [RawElt.isFromTo]
 
+/-- The composite of raw elements from `X` to `Y` and from `Y` to `Z` goes from `X` to `Z`. -/
+lemma RawElt.isFromTo_comp {V : Type*} [DecidableEq V] {numRed : ℕ} {S : Type*} [CommRing S]
+    {X Y Z : List (StrandData V numRed)} {x y : RawElt S V numRed}
+    (hx : RawElt.isFromTo X Y x = true) (hy : RawElt.isFromTo Y Z y = true) :
+    RawElt.isFromTo X Z (x.comp y) = true := by
+  simp only [RawElt.isFromTo, RawElt.comp, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    List.mem_flatMap, List.mem_filterMap] at hx hy ⊢
+  rintro _ ⟨t, ht, u, hu, h⟩
+  split_ifs at h
+  cases h
+  refine ⟨(hx t ht).1, ?_⟩
+  have h₁ : runGens t.2.src t.2.gens = some Y := (hx t ht).2
+  have h₂ : runGens u.2.src u.2.gens = some Z := (hy u hu).2
+  rw [RawWord.target?, runGens_append, h₁, Option.bind_some, ← (hy u hu).1, h₂]
+
 end Elt
 
 /-! ## Degrees -/

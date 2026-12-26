@@ -462,4 +462,20 @@ lemma span_range_normalMorph (X Y : KLRWObject P) :
 
 end Span
 
+section Crossings
+
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- `e_Y` times a word from `Z` with crossings in `K` is a combination of the normal diagrams from
+`Z` to `Y` with crossings in `K`. -/
+lemma idemMorph_mul_wordMorph_mem_span_of_crossingsIn {K : Set (Fin (P.numStrands - 1))}
+    {Y Z : KLRWObject P} {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) :
+    idemMorph θ Y * wordMorph θ Z ops ∈ Submodule.span S
+      ((fun i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1)) =>
+        normalMorph θ Z i.1 i.2) '' {i | i ∈ normalIndexSet Z Y ∧ ∀ k ∈ i.2, k ∈ K}) :=
+  idemMorph_mul_mem_span_image_of_forall θ (p := fun v => ∀ k ∈ v, k ∈ K)
+    (wordMorph_mem_span_normalMorph_of_crossingsIn θ Z h)
+
+end Crossings
+
 end KLRW

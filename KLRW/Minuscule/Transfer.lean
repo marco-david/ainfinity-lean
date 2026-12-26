@@ -325,7 +325,7 @@ theorem idemMorph_mem_span_violatedIdem_of_forall_lt {M : KLRWObject P} {p : Fin
     · refine idemMorph_mem_span_violatedIdem_of_isViolated (.inr (by_contra fun hv => ?_))
       simpa [hp] using KLRWObject.not_isLeftViolated_iff.1 hv p h0
     obtain ⟨k, rfl⟩ := exists_adjRight_eq h0
-    have hlt : adjLeft k < adjRight k := Nat.lt_succ_self k.val
+    have hlt := adjLeft_lt_adjRight k
     have hcross := ih _ hlt (KLRWObject.afterCross_strandSeq_adjLeft hp) fun q hq => by
       rw [KLRWObject.afterCross_strandSeq_of_ne hq.ne (hq.trans hlt).ne]
       exact h q (hq.trans hlt)

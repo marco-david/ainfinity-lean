@@ -127,6 +127,11 @@ lemma wordPerm_apply_of_forall {v : List (Fin (n - 1))} {p : Fin n}
     exact adjSwap_apply_of_ne l (by rw [ne_eq, Fin.ext_iff, val_adjLeft]; omega)
       (by rw [ne_eq, Fin.ext_iff, val_adjRight]; omega)
 
+/-- A normal word on the first `m` strands fixes the positions `≥ m`. -/
+lemma IsNormalWord.wordPerm_apply_of_le {m : ℕ} {v : List (Fin (n - 1))} (hv : IsNormalWord m v)
+    {p : Fin n} (hp : m ≤ p.val) : wordPerm v p = p :=
+  wordPerm_apply_of_forall fun _ hl => .inr (by have := hv.val_add_one_lt hl; omega)
+
 /-- A swap commutes with a crossing word all of whose crossings are far from it. -/
 lemma adjSwap_mul_wordPerm_comm {k : Fin (n - 1)} {v : List (Fin (n - 1))}
     (h : ∀ l ∈ v, k.val + 1 < l.val ∨ l.val + 1 < k.val) :
@@ -142,7 +147,7 @@ lemma adjSwap_mul_wordPerm_comm {k : Fin (n - 1)} {v : List (Fin (n - 1))}
 /-- The braid relation for the swaps at two adjacent positions `k'` and `k = k' + 1`. -/
 lemma adjSwap_mul_adjSwap_mul_adjSwap {k' k : Fin (n - 1)} (hk : k'.val + 1 = k.val) :
     adjSwap k * adjSwap k' * adjSwap k = adjSwap k' * adjSwap k * adjSwap k' := by
-  obtain ⟨b, rfl, rfl⟩ := exists_braidCrossLeft_eq_and_braidCrossRight_eq hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk
   exact Equiv.ext fun p => (adjSwap_braid b p).symm
 
 /-- A swap to the left of a cycle word commutes with it. -/
@@ -295,11 +300,6 @@ lemma eq_and_eq_of_cyclePerm_mul_eq {ℓ a a₁ : Fin n} {σ σ₁ : Equiv.Perm 
     simpa [hσ, hσ₁, cyclePerm_apply_right, haℓ, haℓ₁] using Equiv.congr_fun h ℓ
   subst haa
   exact ⟨rfl, mul_left_cancel h⟩
-
-/-- A normal word on the first `m` strands fixes the positions `≥ m`. -/
-lemma IsNormalWord.wordPerm_apply_of_le {v : List (Fin (n - 1))} (hv : IsNormalWord m v)
-    {p : Fin n} (hp : m ≤ p.val) : wordPerm v p = p :=
-  wordPerm_apply_of_forall fun _ hl => .inr (by have := hv.val_add_one_lt hl; omega)
 
 end WordPerm
 
