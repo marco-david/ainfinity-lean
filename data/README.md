@@ -925,23 +925,28 @@ python3 scripts/klrw_cube.py E 6 6 "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4
     --imports KLRW.Certificate.E6Omega1Presentation,KLRW.Certificate.TypeE
 ```
 
+For the weight 0 the script was called with `--no-block-checks` in addition: the case
+then declares the cubes of the two blocks as data, without the checks of each block on its
+own, which the theorems of a case do not use (`docs/plan-type-e.md`, §11.17).
+
 Neither program is trusted. None of these is the resolution of the cup module.
 
 | weight | state (18 strands) | summands of the two cubes | components of the product | `--jobs` | CPU-minutes | bytes | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 V6 W6` | 1 × 65536 | 1 257 622 | 2 | 229 | 12 677 256 | `160e508154b58d2a0d5bb3745c5a4c0d27aec98e86cc672d163c91ab91db4d99` |
 | 1 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 W6 V6` | 2 × 32768 | 1 191 744 | 2 | 281 | 5 804 552 | `8664989f770879c50ffee2034c0a1049b62c393ce718348dcc212fa6ae5ed3c5` |
 | 2 | `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 W6 V6 V5` | 4 × 16384 | 1 003 604 | 3 | 92 | 2 260 540 | `6161aa716135ee8af917a4d9ec653c33e6c423b07d8ffe42bde171c3d8d1b99e` |
 | 24 | `W1 V1 V3 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4` | 16384 × 4 | 1 007 632 | 3 | 104 | 2 257 424 | `3d51bf76d7b35114dd08391896c55de59f968ed4dd19aa3f2b15f23a6fc1fbc9` |
 | 25 | `W1 V1 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3` | 32768 × 2 | 1 186 140 | 2 | 283 | 5 680 324 | `8d4d3c72b852c5694fbc577787d0178c2bae41f13bc072e7839a54df3ccb2887` |
 
-**Status of the checks.** Built on 2026-12-25 with `lakefile.compiled.toml` in a separate
+**Status of the checks.** Built on 2026-12-25 and 2026-12-26 with `lakefile.compiled.toml` in a separate
 checkout at the commit `e0c91e0` with `KLRW/Certificate/Basic.lean`, `Soundness.lean` and
 `Cube.lean` replaced by the versions with tables (`docs/plan-type-e.md`, §11.16), one case
 after the other, with no `sorry`; each archive was then packed and accepted by
 `scripts/klrw_check_archive.py` from the finished build (2 theorems, 20 checks by
 `native_decide`). The CPU time of a row is that of the generator, the script, the build and
-this check together; the sum of the rows is 12.6 CPU-hours. A Lean process of the weight 2 used
-about 3.6 GB. These checks are **not** part of the build, and not in the list of the workflow on
+this check together; the sum of the rows is 16.5 CPU-hours. A Lean process of the weight 2 used
+about 3.6 GB, one of the weight 0 6.8 GB. These checks are **not** part of the build, and not in the list of the workflow on
 GitHub.
 
 ## Compiled checks

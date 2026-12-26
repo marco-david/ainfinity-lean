@@ -3316,8 +3316,10 @@ it has its table since §11.17.
 * The cubes of the weights 2 and 24 of `E₆ ω₁`, the two with a block of 14 strands, are
   accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. The cube of the weight
   1 and that of the weight 25, each with a block of 15 strands, are accepted too: 4.69 and
-  4.72 CPU-hours. With them 25 of the 27 cubes are accepted; the two that remain have a
-  block of 16 strands (weights 0 and 26).
+  4.72 CPU-hours. The cube of the weight 0, one block of 16 strands, is accepted in 3.8
+  CPU-hours, without the checks of the single blocks, which no theorem uses (below). With
+  them 26 of the 27 cubes are accepted; the one that remains is the weight 26, the mirror
+  case of the weight 0.
 * The first two cubes of `E₆ ω₁` were written as a cone in 768 chunks, and single parts of it
   were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
   parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
@@ -3649,6 +3651,27 @@ other builds: the module of the two blocks and the product 10 697 s, the 16 row 
 to 2036 s (sum 8997 s), whole build 16 823 s of CPU in 16 296 s. With generation and archive
 check this is 4.72 CPU-hours, the same as the weight 1. The archive
 `data/e6_omega1_cube25.tar.xz` (5.7 MB) was accepted by `scripts/klrw_check_archive.py`
+(2 theorems, 20 checks by `native_decide`).
+
+*The checks of the single blocks are not used.* A case of `scripts/klrw_cube.py` checked
+the cube of each block on its own (`klrw_certificate`) in its first module, before the
+product. The two theorems of a case rest on the 20 checks of the product only, so these
+checks of the blocks prove nothing that is used. For the four cubes above the first module
+took 1902, 2013, 9571 and 10 697 s; that is where the block of 15 strands cost most. With
+the option `--no-block-checks` the script declares the two cubes as data only.
+
+*The cube of the weight 0* (2026-12-26) has one block: the state is
+`W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 V6 W6`, all 16 black strands between the
+two red ones, and the last block is empty. The generator writes the cube of the block of
+16 strands in 134 s (65 536 summands, 1 257 622 components; 2599 of its vertices come from
+the triangular lifting); the product with the cube of the empty block, one summand, has the
+same summands and components. The case was written with `--no-block-checks`. The build ran
+with two jobs beside other builds: the first module 17 s, the 16 row modules 366 to 3153 s
+(sum 18 526 s of wall time on a machine with more runnable processes than cores), the
+module of the theorems 318 s, whole build 13 525 s of CPU in 11 734 s; one Lean process
+used 6.8 GB. With generation and archive check this is 3.8 CPU-hours, less than the cubes
+with a block of 15 strands, because of the option. The archive
+`data/e6_omega1_cube00.tar.xz` (12.7 MB) was accepted by `scripts/klrw_check_archive.py`
 (2 theorems, 20 checks by `native_decide`).
 
 ## Appendix: the scripts of this study
