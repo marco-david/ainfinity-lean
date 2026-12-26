@@ -17,6 +17,8 @@ pub const USAGE: &str = "\
 klrw_gen blocks TYPE RANK K [--max M] [--left WORD] [--right WORD] [--all] [--dump FILE]
                 [--check] [METHOD]
   the blocks with the given colours; without a word all blocks, as with --all
+  --dump: the tables as JSON; if the time limit stops the run, FILE is replaced all the same, by
+          the tables finished so far (exit code 2)
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR [--chunk-bits T]]
                 [--max-level L] [--no-check] [--jobs N] [--progress N]
                 [--time-limit SECONDS] [--lift]
@@ -164,6 +166,8 @@ fn colour_word(text: &str, rank: usize) -> Result<Vec<u8>, String> {
 
 /// The blocks that `klrw_gen blocks` computes, as in [`all_blocks`]: those of `--left` and
 /// `--right`, then with `--all` or without a word the other ones, all with at most `--max` strands.
+/// Python sorts them all if `--all` is given, so with `--all` and a word the tables can differ from
+/// Python, see [`Tables`].
 fn block_list(args: &Args, wt: &MinusculeWeight) -> Result<Vec<[Vec<u8>; 2]>, String> {
     let (typ, rank) = (wt.diagram.typ, wt.diagram.rank);
     let word = |name: &str| -> Result<Option<Vec<u8>>, String> {
@@ -187,22 +191,21 @@ fn block_list(args: &Args, wt: &MinusculeWeight) -> Result<Vec<[Vec<u8>; 2]>, St
     Ok(list)
 }
 
-/// What is printed for a block, given by its left and its right word.
-fn block_line(
-    [left, right]: &[Vec<u8>; 2],
-    cube: &BlockCube,
-    stat: &BlockStat,
-    seconds: f64,
-) -> String {
+/// The name of a block, given by its left and its right word: `21 | -`.
+fn block_name([left, right]: &[Vec<u8>; 2]) -> String {
     let name = |w: &[u8]| match w {
         [] => "-".to_string(),
         _ => w.iter().map(|c| c.to_string()).collect(),
     };
+    format!("{} | {}", name(left), name(right))
+}
+
+/// What is printed for a block.
+fn block_line(words: &[Vec<u8>; 2], cube: &BlockCube, stat: &BlockStat, seconds: f64) -> String {
     let (all, other) = cube.count();
     format!(
-        "{} | {}: {} vertices, {all} components, {other} not edges, {} terms; {} ({seconds:.2} s)",
-        name(left),
-        name(right),
+        "{}: {} vertices, {all} components, {other} not edges, {} terms; {} ({seconds:.2} s)",
+        block_name(words),
         cube.vertices(),
         cube.terms(),
         stage_text(stat)
@@ -328,7 +331,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
                 Ok(x) => x,
                 Err(e) => {
                     let BlockError::Deadline(stat) = &e else { return Err(e.to_string()) };
-                    println!("{}", stage_text(stat));
+                    println!("stopped in the block {}: {}", block_name(words), stage_text(stat));
                     sum.add(stat);
                     stopped = Some(e.to_string());
                     break;
@@ -358,7 +361,8 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
     }
     if let Some(path) = args.get("--dump") {
         write_file(path, |out| tables.dump(out))?;
-        stopped = stopped.map(|e| format!("{e}; {path} has only the tables finished before"));
+        let note = format!("{path} was written with only the tables finished before");
+        stopped = stopped.map(|e| format!("{e}; {note}"));
     }
     stopped.map_or(Ok(()), Err)
 }

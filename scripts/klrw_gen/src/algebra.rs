@@ -1,8 +1,9 @@
 //! The KLRW algebra at the parameters `r = t = u = 1`: normal forms and products of elements.
 //!
-//! An element is a sum of normal words, the dots at the source times a reduced crossing word for
-//! each permutation.  The module `normal_form` describes these words and how the letters of a word
-//! are applied to them one after the other; here are the interface [`Algebra`] and the products.
+//! An element is an integer combination of normal words: a monomial in the dots at the source
+//! times the chosen reduced word of a permutation.  The module `normal_form` describes these words
+//! and how the letters of a word are applied to them one after the other; here are the interface
+//! [`Algebra`] and the products.
 
 use crate::dynkin::Diagram;
 use crate::normal_form::{merge, Pool, Rel, Rules, Source, Term, N};

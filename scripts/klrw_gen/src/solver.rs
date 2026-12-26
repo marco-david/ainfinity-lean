@@ -135,8 +135,8 @@ fn size_after<T: Int>(x: &[T], k: &[(u32, T)], t: T) -> Result<(T, usize), Overf
     Ok((T::default().sub(minus)?, len))
 }
 
-/// The multiples of `k` that [`shorten`] tries: `1`, `-1` and the quotients of the entries of `x`
-/// by those of `k`, rounded down and up; sorted by the absolute value.
+/// The multiples `t` of `k` that [`shorten`] tries, as sorted pairs `(|t|, t)`: `1`, `-1` and the
+/// quotients of the entries of `x` by those of `k`, rounded down and up (0 can be among them).
 fn multiples<T: Int>(x: &[T], k: &[(u32, T)]) -> Result<Vec<(T, T)>, Overflow> {
     let (zero, one) = (T::default(), T::from_i64(1)?);
     let mut out = vec![(one, one), (one, zero.sub(one)?)];

@@ -30,7 +30,7 @@ use crate::algebra::Algebra;
 use crate::basis::reduced_word;
 use crate::dynkin::MinusculeWeight;
 use crate::grading::{Deg, Multigrading};
-use crate::types::{Elt, Row, RowElt, State, Strand, Word};
+use crate::types::{Elt, Op, Row, RowElt, State, Strand, Word};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
@@ -38,7 +38,6 @@ use std::io::Write;
 use std::sync::Arc;
 use std::time::Instant;
 
-use frontier::word_text;
 use stats::Clock;
 
 /// The largest number of strands of a block.
@@ -160,6 +159,11 @@ fn digits(word: &[u8]) -> String {
 /// A number as `m` binary digits.
 fn binary(v: u32, m: usize) -> String {
     (0..m).rev().map(|i| if v >> i & 1 == 1 { '1' } else { '0' }).collect()
+}
+
+/// A word as text, `c3 d0 ...`.
+fn word_text(word: &[Op]) -> String {
+    word.iter().map(|o| format!("{o:?}")).collect::<Vec<_>>().join(" ")
 }
 
 impl<'a> BlockCube<'a> {

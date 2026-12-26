@@ -92,14 +92,19 @@ impl BlockCube<'_> {
         words
     }
 
-    /// Adds the unknown `word` from the vertex `v` to `b` to a leaf: its column is the product with
-    /// the component from `b` to `leaf.c`.
-    fn push_word(&self, alg: &mut Algebra, v: &Vertex, leaf: &mut Leaf, b: u32, word: Word) {
+    /// Adds the unknowns `words` from the vertex `v` to `b` to a leaf: the column of a word is its
+    /// product with the component from `b` to `leaf.c`.
+    fn push_words(&self, alg: &mut Algebra, v: &Vertex, leaf: &mut Leaf, b: u32, words: Vec<Word>) {
+        if words.is_empty() {
+            return;
+        }
         let mut edges = self.outgoing_from(b, v.j + 1).filter(|e| e.0 == leaf.c);
         let (_, edge, by) = edges.next().expect("a component to the target of the leaf");
-        let first = alg.first_factor(&v.src, [(word.as_slice(), 1)], 0);
-        leaf.system.push([(0, alg.times(&first, edge.iter(), by))]);
-        leaf.cands.push((b, word));
+        for word in words {
+            let first = alg.first_factor(&v.src, [(word.as_slice(), 1)], 0);
+            leaf.system.push([(0, alg.times(&first, edge.iter(), by))]);
+            leaf.cands.push((b, word));
+        }
     }
 
     /// Solves a leaf with the basis words from the vertex `v`, taken in [`LEAF_STAGES`] steps;
@@ -122,9 +127,7 @@ impl BlockCube<'_> {
                 let mut words = self.leaf_words(space, deg, step, v.j);
                 words.retain(|w| leaf.skip != Some((*b, w)));
                 clock.lap(|t| &mut t.candidates);
-                for w in words {
-                    self.push_word(alg, v, leaf, *b, w);
-                }
+                self.push_words(alg, v, leaf, *b, words);
                 clock.lap(|t| &mut t.products);
             }
             if leaf.system.len() == before {
@@ -183,7 +186,7 @@ impl BlockCube<'_> {
             stat.largest = stat.largest.max((leaf.system.len(), leaf.system.rows()));
             let Some((step, sol)) = found else {
                 if !use_lead && targets.contains(&v.low) {
-                    self.push_word(alg, v, &mut leaf, v.low, v.ops.clone());
+                    self.push_words(alg, v, &mut leaf, v.low, vec![v.ops.clone()]);
                     if leaf.system.solve(&leaf.rhs, false).is_some() {
                         return Err(failure(c, "only solvable with the leading word"));
                     }

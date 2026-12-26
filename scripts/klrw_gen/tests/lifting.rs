@@ -1,6 +1,6 @@
-//! The triangular lifting of `blockcube.rs` on small blocks, forced for every vertex with a
-//! linear system: the differential squares to zero.  And the triangular lifting of `cone.rs`
-//! for the components between the cubes: the cone squares to zero.
+//! The triangular lifting of `blockcube/lifting.rs` on small blocks, forced for every vertex
+//! with a linear system: the differential squares to zero.  And the triangular lifting of
+//! `cone/lift.rs` for the components between the cubes: the cone squares to zero.
 
 use klrw_gen::blockcube::{BlockCube, Method, Run, Side, Tables, LIFTED, TRIVIAL};
 use klrw_gen::cone::Cone;

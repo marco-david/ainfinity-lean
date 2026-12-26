@@ -80,9 +80,9 @@ fn mirror_element(
     alg.element(mirrored, y.iter().map(|(w, c)| (w.as_slice(), *c)))
 }
 
-/// The sign of the summand `r` for which its leading component `row` gets the coefficient 1, when
-/// the signs `eps` of the summands before are known; an error if this component is not a diagram
-/// with the coefficient 1 or -1.
+/// The sign of the summand `r` with the components `row` for which its leading component gets the
+/// coefficient 1, when the signs `eps` of the summands before are known; an error if this
+/// component is not a diagram with the coefficient 1 or -1.
 fn leading_sign(r: u32, row: &[(u32, Elt)], eps: &[i64]) -> Result<i64, String> {
     if r == 0 {
         return Ok(1);

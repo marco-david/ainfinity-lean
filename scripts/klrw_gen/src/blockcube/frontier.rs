@@ -2,11 +2,11 @@
 //! set of targets, with candidates that are taken in stages.
 
 use super::stats::Clock;
-use super::{binary, digits, BlockCube, Entry, Method, Run, Vertex};
+use super::{binary, digits, word_text, BlockCube, Entry, Method, Run, Vertex};
 use crate::algebra::Algebra;
 use crate::basis::{permutations, reduced_word, HomSpace};
 use crate::system::System;
-use crate::types::{Elt, Op, Word};
+use crate::types::{Elt, Word};
 use rustc_hash::FxHashSet;
 
 /// The components of a vertex that the frontier method found.
@@ -28,11 +28,6 @@ struct Search {
     cands: Vec<(u32, Elt)>,
     system: System,
     words: FxHashSet<(u32, Word)>,
-}
-
-/// A word as text, `c3 d0 ...`.
-pub(super) fn word_text(word: &[Op]) -> String {
-    word.iter().map(|o| format!("{o:?}")).collect::<Vec<_>>().join(" ")
 }
 
 impl BlockCube<'_> {
