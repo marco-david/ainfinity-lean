@@ -340,8 +340,8 @@ status:
     `KLRW/Certificate/Sl4Omega2ConeChunks.lean`). The rows of a part are tested by
     inserting generators into straightened words (`KLRW/Straightening/Insertion.lean`,
     `KLRW/Certificate/RowInsertion.lean`), a test that is proved sound
-    (`KLRW.Certificate.checkRow_of_checkRowByInsertion`) but not complete. It is not the minimal
-    resolution. The minimal complex is certified as a retract of it, with two matrices that
+    (`KLRW.Certificate.checkRow_of_checkRowByInsertion`); that it accepts every valid row is
+    not proved. The cone is not the minimal resolution. The minimal complex is certified as a retract of it, with two matrices that
     pass a Boolean check (`KLRW.Certificate.retractCertificateResolution`), and its
     minimality follows from the far class of the cup state
     (`KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule`); for sl₄ with ω₂ (100
