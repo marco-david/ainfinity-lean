@@ -1435,8 +1435,8 @@ to chain homotopy?).** Three statements have to be kept apart.
     weights (`KLRW.univParams_isHomogeneous`). If all of `S` has degree 0, the total grading
     for the `q`-weights is the `q`-grading (`KLRW.KLRWAlg.mem_totalGrading_qWeights_iff`,
     `KLRW/Grading/QWeights.lean`). The degree of a word for the `q`-weights is the old
-    `strandGenSeqDegree` only for words of crossings: a dot on a red strand has degree 2
-    there and 0 here (it is zero in the algebra).
+    `strandGenSeqDegree` if the word has no dot on a red strand (proved for words of
+    crossings): such a dot has degree 2 there and 0 here (it is zero in the algebra).
   * `KLRW/Grading/TotalGradingBasis.lean`: only finitely many normal diagrams have a given
     `q`-degree, so an element that is homogeneous for both gradings and lies in `I^N A` for
     a large `N` is zero (`KLRW.exists_forall_eq_zero_of_mem_pow`; the variables must have

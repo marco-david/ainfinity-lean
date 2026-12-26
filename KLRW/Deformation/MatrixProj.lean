@@ -37,8 +37,6 @@ graded endomorphism for both.
 
 namespace KLRW
 
-/-! ## Homogeneous components of matrices -/
-
 variable {ι A τ τ' : Type*} [Ring A] [SetLike τ A] [AddSubgroupClass τ A] [SetLike τ' A]
   [AddSubgroupClass τ' A] {𝒜 : ℤ → τ} {ℬ : ℤ → τ'} {g : ι → A} {deg : ι → ℕ} {s s₀ : ι → ℤ} {l : ℕ}
 

@@ -32,8 +32,9 @@ is homogeneous for the total degree, the correction `c` with `x + D * c - c * D 
 be replaced by its homogeneous component of the right degree: as `D` is homogeneous, taking
 components commutes with the products with `D`, and it preserves `I ^ (n + 1)`. So for every `N`
 there is a homogeneous `H` whose error lies in `I ^ N`. The error is homogeneous for both gradings,
-hence zero if `N` is large (`KLRW.exists_forall_eq_zero_of_mem_pow`). In the same way the power
-`H ^ N ∈ I ^ N` is zero for a large `N`, so `1 + H` is invertible.
+hence zero if `N` is large: finitely many normal diagrams have a given `q`-degree, and the
+variables have positive degrees (`KLRW.exists_forall_eq_zero_of_mem_pow`). In the same way the
+power `H ^ N ∈ I ^ N` is zero for a large `N`, so `1 + H` is invertible.
 
 ## Main statements
 

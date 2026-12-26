@@ -21,7 +21,8 @@ additive map `A → A[M]` with this property: the coefficient at `n` is the comp
 
 ## Main statements
 
-* `DirectSum.isInternal_of_coaction`: a coaction shows that additive submonoids are independent.
+* `DirectSum.isInternal_of_coaction`: additive submonoids that span `A` and have a coaction are its
+  internal direct sum.
 -/
 
 @[expose] public section

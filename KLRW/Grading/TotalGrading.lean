@@ -25,7 +25,7 @@ gradings of LePage–Shende (arXiv:2505.00327v1, Section 2, "Gradings") with int
 `u`-grading has half-integral degrees, and here it appears after doubling.
 
 The case analysis over the relations repeats the one of `KLRW/Grading/Relations.lean`. The
-`q`-grading, defined there first, has coefficients of degree `0` and components that are
+`q`-grading, defined there, has coefficients of degree `0` and components that are
 submodules, and it is stated with other degrees on the free algebra. The `q`-grading of the KLRW
 algebra is the total grading for the weights `GeneratorWeights.qWeights`
 (`KLRW/Grading/QWeights.lean`).
@@ -115,18 +115,14 @@ lemma strandGenSeq_mem_totalHomogeneousFree_of_eq {M : KLRWObject P} {ops : List
 
 /-- A multiple of a word by a homogeneous coefficient has the sum of the degrees. -/
 lemma smul_strandGenSeq_mem_totalHomogeneousFree {M : KLRWObject P} {ops : List (StrandGenOp P)}
-    {m n : ℤ} {c : S} (hc : c ∈ ℛ m)
-    (h : m + w.wordDegree M ops = n) :
+    {m n : ℤ} {c : S} (hc : c ∈ ℛ m) (h : m + w.wordDegree M ops = n) :
     c • strandGenSeq S M ops ∈ totalHomogeneousFree P ℛ w n :=
-  h ▸ smul_mem_totalHomogeneous hc
-    (strandGenSeq_mem_totalHomogeneousFree M ops)
+  h ▸ smul_mem_totalHomogeneous hc (strandGenSeq_mem_totalHomogeneousFree M ops)
 
 variable (ℛ w) in
 /-- The pair `(x, y)` is a homogeneous relation of the KLRW algebra for the total degree. -/
-abbrev IsTotalRelPair (θ : KLRWParams S Γ)
-    (x y : KLRWFreeAlg S P) : Prop :=
-  IsTotalHomogeneousRelPair ℛ w.generatorDegree
-    (klrwRel θ P) x y
+abbrev IsTotalRelPair (θ : KLRWParams S Γ) (x y : KLRWFreeAlg S P) : Prop :=
+  IsTotalHomogeneousRelPair ℛ w.generatorDegree (klrwRel θ P) x y
 
 variable (θ : KLRWParams S Γ) (M : KLRWObject P)
 
@@ -348,8 +344,7 @@ theorem smul_mem_totalGrading {m n : ℤ} {c : S} {a : KLRWAlg θ P}
     (hc : c ∈ ℛ m) (ha : a ∈ totalGrading ℛ w θ P n) :
     c • a ∈ totalGrading ℛ w θ P (m + n) := by
   obtain ⟨x, hx, rfl⟩ := ha
-  exact mk'_mem_totalGrading
-    (smul_mem_totalHomogeneous hc hx)
+  exact mk'_mem_totalGrading (smul_mem_totalHomogeneous hc hx)
 
 end KLRWAlg
 

@@ -35,9 +35,9 @@ non-zero parameters that occur; this is not formalized. Gradings in which `w.red
 half-integral are covered after doubling all degrees.
 
 The lemmas on the degrees of the two sides of the relations repeat those of
-`KLRW/Grading/Relations.lean` for the `q`-degrees, which came first and are the case of the weights
-`qWeights`, except that a dot on a red strand, which is zero in the algebra, has `q`-degree `2` and
-here degree `0` (`KLRW/Grading/QWeights.lean`).
+`KLRW/Grading/Relations.lean` for the `q`-degrees. Those are the case of the weights `qWeights`,
+except that a dot on a red strand, which is zero in the algebra, has `q`-degree `2` and here
+degree `0` (`KLRW/Grading/QWeights.lean`).
 
 ## Main definitions
 
