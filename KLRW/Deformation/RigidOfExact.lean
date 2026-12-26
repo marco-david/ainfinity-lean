@@ -9,16 +9,17 @@ public import KLRW.Deformation.Polynomial
 
 /-! # Rigidity from exactness
 
-Let `D` be a differential on the graded projective module `P = ⊕ₐ A g_a`, as in
-`KLRW/Deformation/GradedEnd.lean`. For a summand `a`, the maps from `A g_a` to `P` are the columns
-`ξ : ι → A` with `ξ b ∈ g_b A g_a`, and `D` acts on them by the product of matrices. The column is
-*exact below `a`* if every such `ξ` in the homological degree `deg a - 1` with `D ξ = 0` is of the
-form `D η`. This is the vanishing of `H_{deg a - 1} (g_a P)`.
+Let `D` be a differential on the graded projective right module `P = ⊕ₐ g_a A`, as in
+`KLRW/Deformation/GradedEnd.lean`. The maps of right modules from `g_a A` to `P` are the columns
+`ξ : ι → A` with `ξ b ∈ g_b A g_a`. They form `P g_a`, and `D` acts on them by the product of
+matrices. The complex `P` is *exact below `a`* (`KLRW.IsExactBelow`) if every such `ξ` in the
+homological degree `deg a - 1` with `D ξ = 0` is of the form `D η`, that is, if
+`H_{deg a - 1} (P g_a) = 0`.
 
-If this holds for every summand `a` of degree at least `1`, then the summands are rigid for `D`
-(`KLRW.isRigid_of_isExactBelow`). No resolution is needed: `P` may have homology in the entries
-`g_b P` with `deg b = 0`. The homotopy is constructed one homological degree at a time, as in the
-comparison theorem for projective resolutions.
+If this holds for every summand `a` of positive degree, then the summands are rigid for `D`
+(`KLRW.isRigid_of_isExactBelow`). `P` need not be a resolution: nothing is assumed about the
+homology of `P g_a` in the other degrees. The homotopy is constructed one homological degree at a
+time, as in the comparison theorem for projective resolutions.
 -/
 
 @[expose] public section
@@ -30,9 +31,16 @@ variable {ι S A : Type*} [Fintype ι] [CommRing S] [Ring A] [Algebra S A] {𝒜
 
 /-- The projection onto the graded endomorphisms commutes with the product with a graded
 endomorphism on the left. -/
-lemma mul_gradedEndProj (hD : D ∈ gradedEnd 𝒜 g deg s 1) (k : Matrix ι ι A) {b a : ι}
-    (ha : deg a = deg b + 1) :
-    (D * gradedEndProj 𝒜 g deg s 0 k) b a = gradedEndProj 𝒜 g deg s 1 (D * k) b a := by
+lemma mul_gradedEndProj (hD : D ∈ gradedEnd 𝒜 g deg s 1) (k : Matrix ι ι A) :
+    D * gradedEndProj 𝒜 g deg s 0 k = gradedEndProj 𝒜 g deg s 1 (D * k) := by
+  ext b a
+  by_cases ha : deg a = deg b + 1
+  swap
+  · rw [gradedEndProj_apply, ite_eq_right ha, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun c _ => ?_
+    by_cases h : deg c = deg b + 1
+    · rw [gradedEndProj_apply, ite_eq_right (by omega), mul_zero]
+    · rw [(hD b c).1 h, zero_mul]
   rw [gradedEndProj_apply, ite_eq_left ha, Matrix.mul_apply, Matrix.mul_apply, map_sum,
     Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun c _ => ?_
@@ -45,7 +53,8 @@ lemma mul_gradedEndProj (hD : D ∈ gradedEnd 𝒜 g deg s 1) (k : Matrix ι ι 
   · rw [h0 h, zero_mul, zero_mul, map_zero, mul_zero, zero_mul]
 
 /-- The column complex of the summand `a` is exact below `a`: a family `ξ b ∈ g_b A g_a` in the
-homological degree `deg a - 1` with `D ξ = 0` is of the form `D η`. -/
+homological degree `deg a - 1` with `D ξ = 0` is of the form `D η`. The entries of `ξ` and `η` need
+not be homogeneous. The condition is empty if `deg a = 0`. -/
 def IsExactBelow (g : ι → A) (deg : ι → ℕ) (D : Matrix ι ι A) (a : ι) : Prop :=
   ∀ ξ : ι → A, (∀ b, g b * ξ b = ξ b ∧ ξ b * g a = ξ b) → (∀ b, deg a ≠ deg b + 1 → ξ b = 0) →
     D.mulVec ξ = 0 → ∃ η : ι → A, D.mulVec η = ξ
@@ -73,16 +82,13 @@ lemma exists_mulVec_eq_of_isExactBelow {a : ι} (hex : deg a ≠ 0 → IsExactBe
 
 /-- If `D * k` agrees with `y` on the summand `a`, and `k` vanishes on the summands of degree
 `deg a - 1`, then the graded part of `k` has the commutator `y` with `D` on the summand `a`. -/
-lemma eq_commutator_gradedEndProj (hgi : ∀ a, IsIdempotentElem (g a)) (hg0 : ∀ a, g a ∈ 𝒜 0)
-    (hD : D ∈ gradedEnd 𝒜 g deg s 1) {y k : Matrix ι ι A} (hy : y ∈ gradedEnd 𝒜 g deg s 1) {a : ι}
+lemma eq_commutator_gradedEndProj (hD : D ∈ gradedEnd 𝒜 g deg s 1) {y k : Matrix ι ι A}
+    (hy : y ∈ gradedEnd 𝒜 g deg s 1) {a : ι}
     (hk : ∀ c, deg a = deg c + 1 → ∀ b, k b c = 0) (hDk : ∀ b, (D * k) b a = y b a) (b : ι) :
     y b a = (D * gradedEndProj 𝒜 g deg s 0 k - gradedEndProj 𝒜 g deg s 0 k * D) b a := by
   rw [Matrix.sub_apply, mul_apply_eq_zero_of_mem_gradedEnd hD fun c hc => by
-    simp [gradedEndProj_apply, hk c hc], sub_zero]
-  by_cases hab : deg a = deg b + 1
-  · rw [mul_gradedEndProj hD _ hab, gradedEndProj_apply, hDk, ← gradedEndProj_apply,
-      gradedEndProj_eq_self hy]
-  · rw [(hy b a).1 hab, (mul_mem_gradedEnd hD (gradedEndProj_mem hgi hg0 k) b a).1 hab]
+    simp [gradedEndProj_apply, hk c hc], sub_zero, mul_gradedEndProj hD, gradedEndProj_apply, hDk,
+    ← gradedEndProj_apply, gradedEndProj_eq_self hy]
 
 /-- **Correction in one homological degree.** Let `y` be a graded endomorphism of homological
 degree `-1` that anticommutes with `D` and vanishes on the summands of degree less than `n`. If the
@@ -98,7 +104,7 @@ lemma exists_gradedEnd_eq_of_isExactBelow (hgi : ∀ a, IsIdempotentElem (g a))
     fun b => by rw [hDy, Matrix.neg_apply, neg_eq_zero, mul_apply_eq_zero_of_mem_gradedEnd hD
       fun c hc => hn c (by omega) b]
   refine ⟨_, gradedEndProj_mem hgi hg0 (.of fun b a => if deg a = n then η a b else 0),
-    fun a ha => eq_commutator_gradedEndProj hgi hg0 hD hy
+    fun a ha => eq_commutator_gradedEndProj hD hy
       (fun c hc b => ite_eq_right (by omega)) fun b => ?_⟩
   by_cases h : deg a = n
   · simpa [Matrix.mul_apply, h, Matrix.mulVec, dotProduct] using congrFun (hη a h) b
@@ -141,8 +147,8 @@ lemma exists_gradedEnd_of_isExactBelow (hgi : ∀ a, IsIdempotentElem (g a))
     exact exists_gradedEnd_succ_of_isExactBelow hgi hg0 hD hDD hex hx hDx hh hxh
 
 /-- **Rigidity from exactness.** If, for every summand `a` of positive homological degree, the
-complex of the maps from `A g_a` to `⊕_b A g_b` is exact in the degree `deg a - 1`, then the
-summands are rigid for the differential `D`. -/
+complex of the maps of right modules from `g_a A` to `⊕_b g_b A` is exact in the degree `deg a - 1`,
+then the summands are rigid for the differential `D`. -/
 theorem isRigid_of_isExactBelow (hgi : ∀ a, IsIdempotentElem (g a)) (hg0 : ∀ a, g a ∈ 𝒜 0)
     (hD : D ∈ gradedEnd 𝒜 g deg s 1) (hDD : D * D = 0)
     (hex : ∀ a, deg a ≠ 0 → IsExactBelow g deg D a) : IsRigid 𝒜 g deg s D := by

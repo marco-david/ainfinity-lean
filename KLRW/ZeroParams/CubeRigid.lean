@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Grading.PermDiagram
 public import KLRW.ZeroParams.Cube
 
 /-! # The cube of a state is rigid at parameters zero
@@ -12,13 +13,15 @@ public import KLRW.ZeroParams.Cube
 The cube of a state `Y` (`KLRW/ZeroParams/Cube.lean`) is graded: the edge that returns the
 strand `b` to its place has the degree of the crossings of `b` with the strands of its block to its
 left. At parameters zero, the summands of the cube are rigid for its differential, over every
-commutative ring and for every state `Y` (`KLRW.isRigid_cubeMatrix`). The proof is structural: the
-morphisms from a vertex `Y_U` with `U ≠ ∅` to the cube form an exact complex, so homotopies can be
+commutative ring and for every state `Y` (`KLRW.isRigid_cubeMatrix`). For `U ≠ ∅` the maps
+of right modules from `e_{Y_U} A` to the cube form an exact complex, so homotopies can be
 constructed degree by degree (`KLRW.isRigid_of_isExactBelow`).
 
 Hence corrections of the cube over a polynomial ring of parameters are unique up to gauge
-equivalence, to every order (`KLRW.exists_gauge_of_map_eq_cubeMatrix`). This replaces the
-verification of rigidity for each state. The existence of corrections is not addressed.
+equivalence, modulo every power of the ideal of the variables
+(`KLRW.exists_gauge_of_map_eq_cubeMatrix`). The existence of corrections is not addressed. The
+envelope certificates of `KLRW/Certificate/` are not covered: no theorem identifies them with this
+cube or with its reflection.
 -/
 
 @[expose] public section
@@ -27,32 +30,7 @@ namespace KLRW
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {X Y : KLRWObject P}
-
-/-! ## The degree of a permutation diagram -/
-
-/-- The degree of a reduced word of crossings is the sum of the degrees of the crossings of the
-pairs of strands that its permutation inverts. -/
-lemma strandGenSeqDegree_map_cross_eq_sum {w : List (Fin (P.numStrands - 1))} (hw : IsReducedWord w)
-    (hc : X.IsCrossable w) : strandGenSeqDegree X (w.map .cross) =
-      ∑ x ∈ inversions (wordPerm w), crossDegree P (X.strandSeq x.1) (X.strandSeq x.2) := by
-  induction w with
-  | nil => simp
-  | cons k w ih =>
-    rw [List.map_cons, strandGenSeqDegree_cons, ih hw.1 hc.1, wordPerm_cons,
-      inversions_adjSwap_mul hw.2, Finset.sum_insert (pair_notMem_inversions _ k),
-      StrandGenOp.degree_cross, strandSeq_strandGenSeqEnd_map_cross hc.1]
-    rfl
-
-/-- A permutation diagram is homogeneous. -/
-lemma permMorph_mem_grading {π : Equiv.Perm (Fin P.numStrands)} (h : X.KeepsRed π) :
-    permMorph θ X π ∈ KLRWAlg.grading θ P
-      (∑ x ∈ inversions π, crossDegree P (X.strandSeq x.1) (X.strandSeq x.2)) := by
-  have hc := (isCrossable_iff_of_isReducedWord (X := X) (isReducedWord_normalWord π)).2
-    (by rwa [wordPerm_normalWord])
-  have h := strandGenSeqDegree_map_cross_eq_sum (isReducedWord_normalWord π) hc
-  rw [wordPerm_normalWord] at h
-  exact h ▸ KLRWAlg.wordMorph_mem_grading θ X _
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {Y : KLRWObject P}
 
 /-! ## The grading shifts of the cube -/
 
@@ -65,30 +43,11 @@ all strands of `T` to their places in `Y`. -/
 def KLRWObject.cubeShift (Y : KLRWObject P) (T : Finset Y.BlackPos) : ℤ :=
   ∑ b ∈ T, Y.returnDegree b.1
 
-omit [DecidableRel Γ.Adj] in
-/-- The strands that cross when `b` returns to its place. -/
-lemma KLRWObject.inversions_movePerm_mul_inv {T : Finset (Fin P.numStrands)} {b : Fin P.numStrands}
-    (hb : b ∉ T) : inversions (Y.movePerm T * (Y.movePerm (insert b T))⁻¹) =
-      ({v | v < b ∧ Y.redBlock v = Y.redBlock b} : Finset _).image fun v =>
-        (Y.movePerm (insert b T) b, Y.movePerm (insert b T) v) := by
-  ext ⟨p, q⟩
-  obtain ⟨u, rfl⟩ := (Y.movePerm (insert b T)).surjective p
-  obtain ⟨v, rfl⟩ := (Y.movePerm (insert b T)).surjective q
-  have h := movePerm_insert_lt_iff (Y := Y) (u := u) (v := v) hb
-  simp only [mem_inversions, Finset.mem_image, Finset.mem_filter_univ, Prod.mk.injEq,
-    EmbeddingLike.apply_eq_iff_eq]
-  refine Iff.trans (by simp) (h.trans ⟨?_, ?_⟩)
-  · rintro ⟨rfl, hv⟩
-    exact ⟨v, hv, rfl, rfl⟩
-  · rintro ⟨_, hv, rfl, rfl⟩
-    exact ⟨rfl, hv⟩
-
 /-- The edge that returns the strand `b` has the degree `KLRW.KLRWObject.returnDegree Y b`. -/
 lemma cubeEdge_mem_grading {b : Y.BlackPos} {T : Finset Y.BlackPos} (hb : b ∉ T) :
     cubeEdge θ b T ∈ KLRWAlg.grading θ P (Y.returnDegree b.1) := by
-  have h := permMorph_mem_grading (θ := θ) (KLRWObject.keepsRed_of_comp_eq
-    ((KLRWObject.cubeObj_comp_cubePerm_mul T (Y.cubePerm (insert b T))⁻¹).trans
-      (KLRWObject.strandSeq_cubeObj _).symm))
+  have h := permMorph_mem_grading (θ := θ) (X := Y.cubeObj (insert b T))
+    (Y.cubePerm T * (Y.cubePerm (insert b T))⁻¹)
   rw [cubeEdge]
   convert h using 2
   rw [KLRWObject.cubePerm, KLRWObject.cubePerm, KLRWObject.blackSet_insert,
@@ -114,7 +73,8 @@ lemma cubeMatrix_mem_gradedEnd : cubeMatrix θ Y ∈ gradedEnd (KLRWAlg.grading 
     cubeMatrix_apply_mem fun b hb hU => hU ▸ cubeEdge_mem_grading_cubeShift hb⟩
 
 /-- **The cube of a state is rigid at parameters zero.** For every state `Y`, over every commutative
-ring, the first cohomology group of the graded endomorphisms of the cube of `Y` vanishes. -/
+ring, the first cohomology group of the graded endomorphisms of the right module `⊕_T e_{Y_T} A`,
+with the differential of the cube of `Y`, vanishes. -/
 theorem isRigid_cubeMatrix (hθ : θ.IsZero) : IsRigid (KLRWAlg.grading θ P)
     (fun T => idemMorph θ (Y.cubeObj T)) Finset.card Y.cubeShift (cubeMatrix θ Y) :=
   isRigid_of_isExactBelow (fun _ => isIdempotentElem_idemMorph _)
@@ -123,11 +83,11 @@ theorem isRigid_cubeMatrix (hθ : θ.IsZero) : IsRigid (KLRWAlg.grading θ P)
       isExactBelow_cubeMatrix hθ (Finset.card_ne_zero.1 hU)
 
 open MvPolynomial in
-/-- **The corrections of the cube are unique up to gauge equivalence**, to every order. Let the
-parameters `θ` be polynomials without constant terms. If two graded differentials `D` and `D'` on
-the summands of the cube of `Y` agree with the matrix of the cube at the origin, then for every `N`
-there is a gauge transformation `1 + H` that carries `D` to `D'` modulo the `N`-th power of the
-ideal of the variables, with `H = 0` at the origin. -/
+/-- **The corrections of the cube are unique up to gauge equivalence**, modulo every power of the
+ideal of the variables. Let the parameters `θ` be polynomials without constant terms. If two graded
+differentials `D` and `D'` on the summands of the cube of `Y` agree with the matrix of the cube at
+the origin, then for every `N` there is a gauge transformation `1 + H` that carries `D` to `D'`
+modulo the `N`-th power of the ideal of the variables, with `H = 0` at the origin. -/
 theorem exists_gauge_of_map_eq_cubeMatrix {k σ : Type*} [CommRing k]
     {θ : KLRWParams (MvPolynomial σ k) Γ} (hθ : (θ.map constantCoeff).IsZero)
     {D D' : Matrix (Finset Y.BlackPos) (Finset Y.BlackPos) (KLRWAlg θ P)}

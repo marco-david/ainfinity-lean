@@ -1459,20 +1459,24 @@ to chain homotopy?).** Three statements have to be kept apart.
   witness of rigidity is not needed: rigidity is a theorem, for every graph and every state.
 
   * `KLRW/Deformation/RigidOfExact.lean`: `KLRW.isRigid_of_isExactBelow`. If for every summand
-    `a` of positive homological degree the complex of the maps from `A g_a` to `⊕_b A g_b` is
-    exact one degree below `a` (`KLRW.IsExactBelow`), the summands are rigid. The homotopy is
-    built one homological degree at a time. The complex need not be a resolution.
+    `a` of positive homological degree the complex of the maps of right modules from `g_a A`
+    to `⊕_b g_b A` (the columns with entries in `g_b A g_a`) is exact one degree below `a`
+    (`KLRW.IsExactBelow`), the summands are rigid. The homotopy is built one homological
+    degree at a time. The complex need not be a resolution.
   * `KLRW/ZeroParams/Relations.lean`, `PermMorph.lean`: at parameters zero
     (`KLRW.KLRWParams.IsZero`) a bigon is the identity or zero and the braid relation has no
     correction, so the product of two permutation diagrams is the diagram of the composite
-    or zero (`KLRW.permMorph_mul_permMorph`). `PermBasis.lean`: the basis of the morphisms
-    by permutations with dots at the source (`KLRW.permBasis`; this one holds for all
-    parameters).
+    or zero (`KLRW.permMorph_mul_permMorph`, for all pairs of permutations). What needs no
+    condition on the parameters is outside this folder: `KLRW/Basis/PermDiagram.lean` (the
+    diagrams `KLRW.permMorph` and the basis of the morphisms by permutations with dots at
+    the source, `KLRW.permBasis`), `KLRW/Basis/NormalWordCross.lean`,
+    `KLRW/Grading/PermDiagram.lean`, `KLRW/Standard/MovePerm.lean` and
+    `KLRW/Exactness/DiagonalCube.lean`.
   * `KLRW/ZeroParams/Cube.lean`: the cube of a state `Y` (`KLRW.cubeMatrix`): a vertex for
     every set `T` of black strands, the state in which the strands of `T` have moved to the
-    left of the red strand of their block; edges are the diagrams that return one strand,
-    with Koszul signs. At parameters zero it squares to zero
-    (`KLRW.cubeMatrix_mul_cubeMatrix`) and is exact below every vertex `T ≠ ∅`
+    left end of their block; edges are the diagrams that return one strand, with Koszul
+    signs. At parameters zero it is a differential on the right module `⊕_T e_{Y_T} A`: it
+    squares to zero (`KLRW.cubeMatrix_mul_cubeMatrix`) and is exact below every vertex `T ≠ ∅`
     (`KLRW.isExactBelow_cubeMatrix`): in the bases of permutation diagrams the edges are
     diagonal with entries 0 and 1, and a counting argument finds an entry 1.
   * `KLRW/ZeroParams/CubeRigid.lean`, `DualCube.lean`: `KLRW.isRigid_cubeMatrix`, the same
@@ -1481,7 +1485,7 @@ to chain homotopy?).** Three statements have to be kept apart.
     differentials over polynomial parameters without constant terms that are the cube at
     the origin are gauge equivalent modulo every power of the ideal of the variables.
   * Not proved: that the stable envelopes of the certificates are these reflected cubes. A
-    comparison outside Lean of the eleven envelopes of the build found equal states and
+    comparison outside Lean of the sixteen envelopes of the build found equal states and
     edges that are the reflections up to sign and the choice of a reduced word; a second
     one found the same for the six cube certificates of `sl₄ ω₂` (two of them have four
     further terms, at parameters 1). So the cases of the build still use their witnesses.

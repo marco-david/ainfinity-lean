@@ -11,17 +11,21 @@ public import KLRW.Grading.Flip
 /-! # The reflected cube of a state
 
 The reflection of diagrams at a horizontal line (`KLRW.KLRWAlg.flip`) reverses the arrows of a
-complex. On matrices over the KLRW algebra it is the reflection of the entries of the transposed
+complex. On matrices over the KLRW algebra `A` it is the reflection of the entries of the transposed
 matrix (`KLRW.flipMatrix`), which reverses products, the homological degree and the grading shifts.
-It preserves rigidity (`KLRW.IsRigid.flipMatrix`).
+Both a matrix and its reflection describe maps of right modules `⊕ₐ e_{X a} A`
+(`KLRW/Deformation/GradedEnd.lean`), so this is not the passage to left modules, which keeps the
+arrows. A matrix is rigid if and only if its reflection is (`KLRW.isRigid_flipMatrix_iff`).
 
-The reflection of the cube of a state `Y` (`KLRW/ZeroParams/Cube.lean`) starts at the state
-in which all black strands have moved, so that every block has its red strand on the right, and its
-edges move one strand each to the left. For the three cases with envelope certificates
-(`KLRW/Certificate/*Envelopes.lean`) these are the *stable envelopes* of `scripts/klrw_brane.py`, up
-to signs. This is computed, not proved. The reflected cubes are rigid at parameters zero as well
-(`KLRW.isRigid_flipMatrix_cubeMatrix`), and their corrections are unique up to gauge equivalence
+The reflection of the cube of a state `Y` (`KLRW/ZeroParams/Cube.lean`) starts at `Y`, in the
+highest homological degree. Its edges move one strand each to the left end of its block, and in
+degree `0` all black strands have moved. It is rigid at parameters zero
+(`KLRW.isRigid_flipMatrix_cubeMatrix`), and its corrections are unique up to gauge equivalence
 (`KLRW.exists_gauge_of_map_eq_flipMatrix_cubeMatrix`).
+
+The envelope certificates of `KLRW/Certificate/` for `sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂` and `sl₅ ω₁` agree
+with reflected cubes up to signs and the choice of reduced words (computed outside Lean, not
+proved).
 -/
 
 @[expose] public section
@@ -98,6 +102,14 @@ theorem IsRigid.flipMatrix [Fintype ι] (hdeg : ∀ a, deg a + deg' a = n)
   rw [← flipMatrix_flipMatrix x, hxc, flipMatrix_sub, flipMatrix_mul, flipMatrix_mul,
     Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add, neg_add_eq_sub]
 
+/-- A matrix is rigid if and only if its reflection is. -/
+theorem isRigid_flipMatrix_iff [Fintype ι] (hdeg : ∀ a, deg a + deg' a = n)
+    {D : Matrix ι ι (KLRWAlg θ P)} :
+    IsRigid (KLRWAlg.grading θ P) (fun a => idemMorph θ (X a)) deg' (-s) (flipMatrix D) ↔
+      IsRigid (KLRWAlg.grading θ P) (fun a => idemMorph θ (X a)) deg s D :=
+  ⟨fun h => by simpa using h.flipMatrix fun a => (add_comm _ _).trans (hdeg a),
+    fun h => h.flipMatrix hdeg⟩
+
 /-! ## The reflected cube -/
 
 variable {Y : KLRWObject P}
@@ -109,7 +121,7 @@ theorem isRigid_flipMatrix_cubeMatrix (hθ : θ.IsZero) : IsRigid (KLRWAlg.gradi
   (isRigid_cubeMatrix hθ).flipMatrix fun T => T.card_add_card_compl
 
 open MvPolynomial in
-/-- **The corrections of the reflected cube are unique up to gauge equivalence**, to every order:
+/-- **The corrections of the reflected cube are unique up to gauge equivalence**:
 the statement of `KLRW.exists_gauge_of_map_eq_cubeMatrix` for the reflected cube. -/
 theorem exists_gauge_of_map_eq_flipMatrix_cubeMatrix {k σ : Type*} [CommRing k]
     {θ : KLRWParams (MvPolynomial σ k) Γ} (hθ : (θ.map constantCoeff).IsZero)

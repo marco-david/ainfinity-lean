@@ -9,11 +9,12 @@ public import KLRW.Basis.LocalReduction
 
 /-! # The local relations at parameters zero
 
-If all parameters `r`, `t` and `u` of the KLRW algebra are zero (`KLRW.KLRWParams.IsZero`), the
-braid relation holds for all strands without a correction term (`KLRW.wordMorph_braid_of_isZero`),
-and two strands that cross twice are either the identity or zero. They are the identity if the
-strands are *orthogonal* (`KLRW.StrandData.IsOrthogonal`): black strands with distinct labels that
-are not adjacent, or a red strand `m` and a black strand `i` with `⟨αᵢ^∨, λₘ⟩ = 0`.
+If the parameters `r` of the KLRW algebra are zero, the braid relation holds for all strands without
+a correction term (`KLRW.wordMorph_braid_of_r_eq_zero`), whatever `t` and `u` are. If all parameters
+`r`, `t` and `u` are zero (`KLRW.KLRWParams.IsZero`), two strands that cross twice are either the
+identity or zero. They are the identity if the strands are *orthogonal*
+(`KLRW.StrandData.IsOrthogonal`): black strands with distinct labels that are not adjacent, or a red
+strand `m` and a black strand `i` with `⟨αᵢ^∨, λₘ⟩ = 0`.
 
 ## Main statements
 
@@ -43,7 +44,8 @@ variable [DecidableEq V] [Fintype V] {P : KLRWStructure Γ numRed}
 variable (P) in
 /-- Two strands are orthogonal if their roots and weights are: black strands with distinct labels
 that are not adjacent (`KLRW.StrandData.IsFar`), or a red strand `m` and a black strand `i` with
-`⟨αᵢ^∨, λₘ⟩ = 0`. The crossing of orthogonal strands is invertible. -/
+`⟨αᵢ^∨, λₘ⟩ = 0`. The crossing of orthogonal strands is invertible. Two red strands are never
+orthogonal: their crossing is zero. -/
 def StrandData.IsOrthogonal : StrandData V numRed → StrandData V numRed → Prop
   | .black i, .black j => i ≠ j ∧ ¬ Γ.Adj i j
   | .black i, .red m => P.redStrands m i = 0
@@ -55,6 +57,12 @@ omit [DecidableEq V] [Fintype V] in
 lemma StrandData.isOrthogonal_comm {a b : StrandData V numRed} :
     a.IsOrthogonal P b ↔ b.IsOrthogonal P a := by
   cases a <;> cases b <;> simp only [StrandData.IsOrthogonal, ne_comm, Γ.adj_comm]
+
+omit [DecidableEq V] [Fintype V] in
+lemma StrandData.not_isOrthogonal_of_red {a b : StrandData V numRed} (ha : a.color = .red)
+    (hb : b.color = .red) : ¬ a.IsOrthogonal P b := by
+  rw [a.eq_red_redIndex ha, b.eq_red_redIndex hb]
+  exact id
 
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {N : KLRWObject P}
 
@@ -87,16 +95,16 @@ lemma wordMorph_bigon_of_not_isOrthogonal (hθ : θ.IsZero) {k : Fin (P.numStran
   · rw [wordMorph_cons]
     simp [wordMorph_cross_two_red θ (N := N) (k := k) ⟨by simp [hl], by simp [hr]⟩]
 
-/-- **The braid relation at parameters zero** has no correction term. -/
-lemma wordMorph_braid_of_isZero (hθ : θ.IsZero) (k : Fin (P.numStrands - 2)) :
+/-- **The braid relation for `r = 0`** has no correction term. -/
+lemma wordMorph_braid_of_r_eq_zero (hr : ∀ i, θ.r i = 0) (k : Fin (P.numStrands - 2)) :
     wordMorph θ N [.cross (braidCrossRight k), .cross (braidCrossLeft k),
       .cross (braidCrossRight k)] =
       wordMorph θ N [.cross (braidCrossLeft k), .cross (braidCrossRight k),
         .cross (braidCrossLeft k)] := by
   by_cases hno : N.BraidHasCorrection k
   · rcases hno with ⟨i, j, h⟩ | ⟨m, i, h⟩
-    · rw [wordMorph_braid_adjacent θ h, hθ.r_eq_zero, zero_mul, zero_smul S, sub_zero]
-    · rw [wordMorph_braid_red θ h, hθ.r_eq_zero, zero_mul, zero_smul S, sub_zero]
+    · rw [wordMorph_braid_adjacent θ h, hr, zero_mul, zero_smul S, sub_zero]
+    · rw [wordMorph_braid_red θ h, hr, zero_mul, zero_smul S, sub_zero]
   · exact wordMorph_braid θ hno
 
 end KLRW

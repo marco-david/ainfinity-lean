@@ -6,39 +6,39 @@ Authors: Marco David
 module
 
 public import KLRW.Deformation.RigidOfExact
-public import KLRW.ZeroParams.DiagonalCube
-public import KLRW.ZeroParams.MovePerm
+public import KLRW.Exactness.DiagonalCube
+public import KLRW.ZeroParams.CanReturn
 
 /-! # The cube of a state at parameters zero
 
 The *cube* of a state `Y` has a vertex for every set `T` of black strands of `Y`: the state `Y_T` in
-which the strands of `T` have moved to the left of the red strand of their block, in reversed order
-(`KLRW.KLRWObject.cubeObj`). The edge from `T ∪ {b}` to `T` is the diagram without dots that returns
-the strand `b` to its place (`KLRW.cubeEdge`). With the Koszul signs, the edges form a matrix
-(`KLRW.cubeMatrix`) with entries in the KLRW algebra `A`.
+which the strands of `T` have moved to the left end of their blocks, in reversed order (so to the
+left of the red strand of the block, if it has one; `KLRW.KLRWObject.cubeObj`). The edge from
+`T ∪ {b}` to `T` is the diagram without dots that returns the strand `b` to its place
+(`KLRW.cubeEdge`). With the Koszul signs, the edges form a matrix (`KLRW.cubeMatrix`) with entries
+in the KLRW algebra `A`.
 
-At parameters zero this is a differential on `⊕_T A e_{Y_T}`. It is not a resolution, but the
-morphisms from a vertex `Y_U` with `U ≠ ∅` form an exact complex. Indeed, by the product formula for
-permutation diagrams, the edges are diagonal in the bases of permutation diagrams, with entries zero
-and one that depend on the strand `b` but not on `T` (`KLRW.cubeEdge_mul_permMorph`), and by the
-counting argument `KLRW.KLRWObject.exists_canReturn` some entry is one. No assumption on the labels
-of `Y` is needed.
+At parameters zero this is a differential on the right module `⊕_T e_{Y_T} A`, with the convention
+of `KLRW/Deformation/GradedEnd.lean`: the component from `T ∪ {b}` to `T` is the multiplication by
+an element of `e_{Y_T} A e_{Y_{T ∪ {b}}}` on the left. The differential of the left modules
+`A e_{Y_T}` has the reflected entries (`KLRW.KLRWAlg.flip`), which multiply on the right.
 
-## Relation to the other cubes
+The cube is not claimed to be a resolution. What holds is that for `U ≠ ∅` the maps of right modules
+from `e_{Y_U} A` to it, that is, the elements of `e_{Y_T} A e_{Y_U}` for all `T`, form an exact
+complex. Indeed, by the product formula for permutation diagrams, the edges are diagonal in the
+bases of permutation diagrams, with entries zero and one that depend on the strand `b` but not on
+`T` (`KLRW.cubeEdge_mul_permMorph`), and by the counting argument `KLRW.KLRWObject.exists_canReturn`
+some entry is one. No assumption on the labels of `Y` is needed.
 
-The complexes of `KLRW/FreeStrand/Cube.lean` have their vertices listed by
-`KLRW.KLRWObject.cubeStates`, and `KLRW.IsCubeShape` and `KLRW.HasCubeMaps` fix only the vertices
-and the leading maps. The six certificates of `KLRW/Certificate/Sl4Omega2Cubes.lean`, which are
-checked by `KLRW/Certificate/Cube.lean`, were compared with the cube of this file: the states and
-degrees agree, every edge agrees up to sign, and two of the six have further components that are not
-edges. This is computed, not proved. No theorem connects `KLRW.cubeMatrix` to `cubeStates`,
-`IsCubeShape` or `HasCubeMaps`, to these certificates, or to the envelope certificates.
+The cube of `KLRW/FreeStrand/Cube.lean` (`KLRW.KLRWObject.cubeStates`, `KLRW.HasCubeMaps`) is
+described by its vertices and leading maps only. No theorem connects it, or the certificates, to
+`KLRW.cubeMatrix`.
 
 ## Main statements
 
 * `KLRW.cubeMatrix_mul_cubeMatrix`: the matrix of the cube squares to zero.
-* `KLRW.isExactBelow_cubeMatrix`: the morphisms from a vertex `Y_U` with `U ≠ ∅` form an exact
-  complex.
+* `KLRW.isExactBelow_cubeMatrix`: the maps of right modules from `e_{Y_U} A` with `U ≠ ∅` to the
+  cube form an exact complex.
 -/
 
 @[expose] public section
@@ -92,8 +92,8 @@ lemma blackSet_insert (b : Y.BlackPos) (T : Finset Y.BlackPos) :
     blackSet (insert b T) = insert b.1 (blackSet T) :=
   Finset.map_insert BlackPos.toFin b T
 
-/-- The permutation from `Y` to the vertex `T` of its cube: the strands of `T` move to the left of
-the red strands of their blocks, in reversed order. -/
+/-- The permutation from `Y` to the vertex `T` of its cube: the strands of `T` move to the left end
+of their blocks, in reversed order. -/
 noncomputable def cubePerm (T : Finset Y.BlackPos) : Equiv.Perm (Fin P.numStrands) :=
   Y.movePerm (blackSet T)
 
@@ -145,11 +145,8 @@ theorem cubeEdge_mul_permMorph (hθ : θ.IsZero) {ρ : Equiv.Perm (Fin P.numStra
       if Y.CanReturn ρ⁻¹ b.1 then permMorph θ Z (Y.cubePerm T * ρ) else 0 := by
   have hend : permEnd Z (Y.cubePerm (insert b T) * ρ) = Y.cubeObj (insert b T) :=
     permEnd_eq_of_comp_eq ((KLRWObject.cubeObj_comp_cubePerm_mul _ _).trans hρ)
-  have hred := KLRWObject.keepsRed_of_comp_eq
-    ((KLRWObject.cubeObj_comp_cubePerm_mul (insert b T) _).trans hρ)
-  have hred' := KLRWObject.keepsRed_of_comp_eq ((KLRWObject.cubeObj_comp_cubePerm_mul T
-    (Y.cubePerm (insert b T))⁻¹).trans (KLRWObject.strandSeq_cubeObj _).symm)
-  have h := permMorph_mul_permMorph hθ hred (hend ▸ hred')
+  have h := permMorph_mul_permMorph (X := Z) hθ (Y.cubePerm T * (Y.cubePerm (insert b T))⁻¹)
+    (Y.cubePerm (insert b T) * ρ)
   rw [hend, mul_assoc, inv_mul_cancel_left] at h
   refine h.trans (if_congr ?_ rfl rfl)
   rw [KLRWObject.cubePerm, KLRWObject.cubePerm, KLRWObject.blackSet_insert]
@@ -232,7 +229,8 @@ lemma exists_canReturn_of_permIndexSet {U : Finset Y.BlackPos} (hU : U.Nonempty)
     (funext (strandSeq_inv_apply_of_comp_eq i.2.1))
   exact ⟨⟨b, hb⟩, hr⟩
 
-/-- **The columns of the cube are exact** at parameters zero, at every vertex `U ≠ ∅`. -/
+/-- **The columns of the cube are exact** at parameters zero: the elements of `e_{Y_T} A e_{Y_U}`,
+for all `T`, form an exact complex if `U ≠ ∅`. -/
 theorem exists_cubeDifferential_cubeEdgeHom_eq (hθ : θ.IsZero) {U : Finset Y.BlackPos}
     (hU : U.Nonempty) {ξ : ∀ T, klrwHom θ (Y.cubeObj U) (Y.cubeObj T)}
     (hξ : cubeDifferential (cubeEdgeHom θ Y (Y.cubeObj U)) ξ = 0) :
@@ -250,6 +248,13 @@ variable (θ Y) in
 the vertex `T` is the edge `KLRW.cubeEdge θ b T` with the Koszul sign. -/
 noncomputable def cubeMatrix : Matrix (Finset Y.BlackPos) (Finset Y.BlackPos) (KLRWAlg θ P) :=
   .of fun T U => ∑ b ∈ Tᶜ, if insert b T = U then koszulSign b T • cubeEdge θ b T else 0
+
+/-- The entry of the matrix of the cube at an edge. -/
+lemma cubeMatrix_apply_insert {b : Y.BlackPos} {T : Finset Y.BlackPos} (hb : b ∉ T) :
+    cubeMatrix θ Y T (insert b T) = koszulSign b T • cubeEdge θ b T := by
+  refine (Finset.sum_eq_single_of_mem b (Finset.mem_compl.2 hb) fun c hc hcb => ?_).trans
+    (ite_eq_left rfl)
+  exact ite_eq_right fun h => hcb ((Finset.insert_inj (Finset.mem_compl.1 hc)).1 h)
 
 /-- An entry of the matrix of the cube lies in every submodule that contains the edge. -/
 lemma cubeMatrix_apply_mem {N : Submodule S (KLRWAlg θ P)} {T U : Finset Y.BlackPos}
@@ -293,12 +298,13 @@ theorem cubeMatrix_mul_cubeMatrix (hθ : θ.IsZero) : cubeMatrix θ Y * cubeMatr
       MvPolynomial.koszulSign_mul_koszulSign hb hc hbc, neg_smul]
   · simp
 
-/-- **The column complexes of the cube are exact below every vertex `U ≠ ∅`**, at parameters
-zero. -/
+/-- **The column complexes of the cube are exact below every vertex `U ≠ ∅`**, at parameters zero:
+the maps of right modules from `e_{Y_U} A` to the cube form a complex that is exact one degree below
+`U`. -/
 theorem isExactBelow_cubeMatrix (hθ : θ.IsZero) {U : Finset Y.BlackPos} (hU : U.Nonempty) :
     IsExactBelow (fun T => idemMorph θ (Y.cubeObj T)) Finset.card (cubeMatrix θ Y) U := by
   intro ξ hξ _ hD
-  let ξ' (T) : klrwHom θ (Y.cubeObj U) (Y.cubeObj T) := 
+  let ξ' (T) : klrwHom θ (Y.cubeObj U) (Y.cubeObj T) :=
     ⟨ξ T, (mem_klrwHom_iff _).2 (by rw [(hξ T).1, (hξ T).2])⟩
   obtain ⟨η, hη⟩ := exists_cubeDifferential_cubeEdgeHom_eq hθ hU (ξ := ξ') <| funext fun T =>
     Subtype.ext ((coe_cubeDifferential_cubeEdgeHom ξ' T).trans (congrFun hD T))

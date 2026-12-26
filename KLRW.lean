@@ -16,6 +16,8 @@ import KLRW.Basis.Inversions
 import KLRW.Basis.LehmerCode
 import KLRW.Basis.LocalReduction
 import KLRW.Basis.NormalWord
+import KLRW.Basis.NormalWordCross
+import KLRW.Basis.PermDiagram
 import KLRW.Basis.ReducedBasis
 import KLRW.Basis.ReducedWord
 import KLRW.Basis.RelativeBlock
@@ -132,6 +134,7 @@ import KLRW.Exactness.ChangeOfObjects
 import KLRW.Exactness.ConeExtension
 import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
+import KLRW.Exactness.DiagonalCube
 import KLRW.Exactness.DirectSumResolution
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.HomLeftModule
@@ -185,6 +188,7 @@ import KLRW.Grading.GradedCoefficients
 import KLRW.Grading.Hom
 import KLRW.Grading.LeftModule
 import KLRW.Grading.ParameterDegree
+import KLRW.Grading.PermDiagram
 import KLRW.Grading.Quotient
 import KLRW.Grading.Relations
 import KLRW.Grading.TotalGrading
@@ -254,6 +258,7 @@ import KLRW.Standard.GradedExact
 import KLRW.Standard.HomogeneousFunctional
 import KLRW.Standard.Independence
 import KLRW.Standard.MoveBasis
+import KLRW.Standard.MovePerm
 import KLRW.Standard.MoveSquare
 import KLRW.Standard.MoveStrand
 import KLRW.Standard.MoveStrandIdeal
@@ -283,11 +288,9 @@ import KLRW.Straightening.StepTable
 import KLRW.Straightening.Termination
 import KLRW.Straightening.WordRelations
 import KLRW.ViolatedIdempotents
+import KLRW.ZeroParams.CanReturn
 import KLRW.ZeroParams.Cube
 import KLRW.ZeroParams.CubeRigid
-import KLRW.ZeroParams.DiagonalCube
 import KLRW.ZeroParams.DualCube
-import KLRW.ZeroParams.MovePerm
-import KLRW.ZeroParams.PermBasis
 import KLRW.ZeroParams.PermMorph
 import KLRW.ZeroParams.Relations

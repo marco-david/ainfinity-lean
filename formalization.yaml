@@ -238,7 +238,8 @@ status:
     `1 + H` with `D' (1 + H) = (1 + H) D` (`KLRW.exists_gauge_eq_of_isRigid`,
     `KLRW/Deformation/Exact.lean`, `KLRW/Certificate/DeformationExact.lean`). For the cube of
     a state at parameters zero, rigidity is proved for every graph and every state, without
-    a witness (`KLRW.isRigid_cubeMatrix`, `KLRW/ZeroParams/`, from the criterion
+    a witness (`KLRW.isRigid_cubeMatrix`, `KLRW/ZeroParams/`, with the permutation diagrams
+    of `KLRW/Basis/PermDiagram.lean`, from the criterion
     `KLRW.isRigid_of_isExactBelow` of `KLRW/Deformation/RigidOfExact.lean`). Not formalized
     there: that a corrected differential exists, a test that a concrete corrected
     differential is homogeneous for the second grading, the identification of the stable

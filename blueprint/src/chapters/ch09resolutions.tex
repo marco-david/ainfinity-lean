@@ -1325,14 +1325,15 @@ other strands is the identity, and the braid relation has no correction.
 \leanok
 \uses{KLRW.isRigid_of_isExactBelow, KLRW.permMorph_mul_permMorph,
   KLRW.exists_gauge_of_isRigid}
-Let $Y$ be a state, for any graph. The \emph{cube} of $Y$ has a summand $A e_{Y_T}$ for every
-set $T$ of black strands of $Y$, where $Y_T$ is the state in which the strands of $T$ have
-moved to the left of the red strand of their block, in reversed order; its matrix has the
-entry $\pm$ the permutation diagram that returns the strand $b$, from $T \cup \{b\}$ to $T$,
-with Koszul signs. If all parameters are zero, the matrix squares to zero, every summand with
-$T \ne \emptyset$ is exact below, and the summands of the cube are rigid; the same holds for
-the reflection of the cube. So two graded differentials over polynomial parameters without
-constant terms that are the cube at the origin are gauge equivalent to every order.
+Let $Y$ be a state, for any graph. The \emph{cube} of $Y$ has a summand $e_{Y_T} A$, a right
+module as in Definition~\ref{KLRW.IsRigid}, for every set $T$ of black strands of $Y$, where
+$Y_T$ is the state in which the strands of $T$ have moved to the left end of their block, in
+reversed order; its matrix has the entry $\pm$ the permutation diagram that returns the strand
+$b$, from $T \cup \{b\}$ to $T$, with Koszul signs. If all parameters are zero, the matrix
+squares to zero, every summand with $T \ne \emptyset$ is exact below, and the summands of the
+cube are rigid; the same holds for the reflection of the cube, which starts at $Y$. So two
+graded differentials over polynomial parameters without constant terms that are the cube at
+the origin are gauge equivalent to every order.
 \end{theorem}
 
 \begin{proof}

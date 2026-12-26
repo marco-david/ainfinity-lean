@@ -28,8 +28,8 @@ open MvPolynomial (koszulSign koszulSign_mul_add koszulSign_mul_self)
 
 variable {β : Type*} [LinearOrder β] [Fintype β]
 
-/-- **Contraction of a Koszul complex of zeros and ones.** If the coefficient at `c` is one, a
-cycle `f` in degree `T` is the boundary of the insertion of `c`. -/
+/-- **Contraction of a Koszul complex of zeros and ones.** If the coefficient at `c` is one, every
+cycle `f` is the boundary of the family `T ↦ ± f (T ∖ {c})` for `c ∈ T`, and `0` for `c ∉ T`. -/
 lemma sum_koszulSign_smul_insert_eq {R : Type*} [AddCommGroup R] {ε : β → Prop} [DecidablePred ε]
     {c : β} (hc : ε c) {f : Finset β → R}
     (hf : ∀ T, ∑ b ∈ Tᶜ, koszulSign b T • (if ε b then f (insert b T) else 0) = 0)
@@ -63,7 +63,8 @@ lemma sum_koszulSign_smul_insert_eq {R : Type*} [AddCommGroup R] {ε : β → Pr
 variable {S J : Type*} [CommRing S] {M : Finset β → Type*} [∀ T, AddCommGroup (M T)]
   [∀ T, Module S (M T)]
 
-/-- The total differential of a cube of modules. -/
+/-- The total differential of a cube of modules: `(D ξ) T = ∑_{b ∉ T} ± d b T (ξ (T ∪ {b}))`, with
+the Koszul signs. The maps `d b T` with `b ∈ T` are not used. -/
 def cubeDifferential (d : ∀ b T, M (insert b T) →ₗ[S] M T) (ξ : ∀ T, M T) (T : Finset β) : M T :=
   ∑ b ∈ Tᶜ, koszulSign b T • d b T (ξ (insert b T))
 
