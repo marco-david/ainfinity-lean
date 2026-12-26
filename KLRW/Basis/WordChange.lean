@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.NormalWordCross
 public import KLRW.Basis.ReducedWord
 public import KLRW.Basis.Spanning
 
@@ -37,7 +38,9 @@ A normal word on the first `m + 1` strands is `cycleWord j m ++ w` with `w` norm
 relation and becomes `ψ_{k-1}` (`j < k`), as in the spanning proof (`Spanning.lean`). The
 commutations are exact, and the braid relation and the bigon only add words with fewer crossings;
 so the coefficient of the resulting normal word is `1`. The bigon case is the one where the two
-strands have crossed already (`not_isLeftAscent_cyclePerm_mul_self`).
+strands have crossed already (`not_isLeftAscent_cyclePerm_mul_self`). The induction over the
+normal word is `IsNormalWord.exists_rel_cross` (`NormalWordCross.lean`), applied to the congruence
+`CrossCongr` of words modulo fewer crossings.
 -/
 
 @[expose] public section
@@ -99,6 +102,64 @@ lemma exists_isNormalWord_cross_cycleWord_append_sub_mem {K : Set (Fin (P.numStr
       ← List.length_append] at h
     simpa using add_mem hpass h
 
+variable (θ X) in
+/-- Two words of crossings are congruent relative to a set `K` of crossings: if the letters of `u`
+are in `K`, then so are those of `v`, the words have the same length, and their diagrams differ by
+words in `K` with fewer crossings. -/
+def CrossCongr (K : Set (Fin (P.numStrands - 1))) (u v : List (Fin (P.numStrands - 1))) : Prop :=
+  (∀ l ∈ u, l ∈ K) → (∀ l ∈ v, l ∈ K) ∧ v.length = u.length ∧
+    wordMorph θ X (u.map .cross) - wordMorph θ X (v.map .cross) ∈ lowerSpan θ X K u.length
+
+namespace CrossCongr
+
+variable {K : Set (Fin (P.numStrands - 1))} {u v w : List (Fin (P.numStrands - 1))}
+
+lemma refl (u : List (Fin (P.numStrands - 1))) : CrossCongr θ X K u u :=
+  fun h => ⟨h, rfl, by rw [sub_self]; exact zero_mem _⟩
+
+lemma trans (huv : CrossCongr θ X K u v) (hvw : CrossCongr θ X K v w) :
+    CrossCongr θ X K u w := by
+  intro hu
+  obtain ⟨hv, hlen, h⟩ := huv hu
+  obtain ⟨hw, hlen', h'⟩ := hvw hv
+  rw [hlen] at h'
+  exact ⟨hw, hlen'.trans hlen, by simpa using add_mem h h'⟩
+
+/-- A cycle word on top keeps a congruence. -/
+lemma cycleWord_append (j m : ℕ) (h : CrossCongr θ X K u v) :
+    CrossCongr θ X K (cycleWord j m ++ u) (cycleWord j m ++ v) := by
+  intro hK
+  obtain ⟨hcK, huK⟩ := List.forall_mem_append.mp hK
+  obtain ⟨hv, hlen, hsub⟩ := h huK
+  refine ⟨List.forall_mem_append.mpr ⟨hcK, hv⟩, by simp [hlen], ?_⟩
+  have h := wordMorph_append_sub_mem_lowerSpan ((cycleWord j m).map .cross)
+    ((crossingsIn_map_cross _).2 hcK) hsub
+  rwa [← List.map_append, ← List.map_append, crossCount_map_cross, ← List.length_append] at h
+
+/-- A crossing to the left of a cycle word passes it unchanged. -/
+lemma cross_cycleWord_of_lt {j m : ℕ} {k : Fin (P.numStrands - 1)}
+    (v : List (Fin (P.numStrands - 1))) (hkj : k.val + 1 < j) :
+    CrossCongr θ X K (k :: (cycleWord j m ++ v)) (cycleWord j m ++ k :: v) := by
+  intro hK
+  obtain ⟨hkK, hcK, hvK⟩ := List.forall_mem_cons.mp hK |>.imp_right List.forall_mem_append.mp
+  refine ⟨List.forall_mem_append.mpr ⟨hcK, List.forall_mem_cons.mpr ⟨hkK, hvK⟩⟩,
+    by simp +arith, ?_⟩
+  rw [wordMorph_cross_cycleWord_append_eq hkj, List.map_append, sub_self]
+  exact zero_mem _
+
+/-- A crossing inside a cycle word passes it and becomes the crossing one position to the left. -/
+lemma cross_cycleWord_of_gt {j m : ℕ} {k' k : Fin (P.numStrands - 1)}
+    (v : List (Fin (P.numStrands - 1))) (hk : k'.val + 1 = k.val) (hjk : j ≤ k'.val)
+    (hkm : k.val < m) :
+    CrossCongr θ X K (k :: (cycleWord j m ++ v)) (cycleWord j m ++ k' :: v) := by
+  intro hK
+  obtain ⟨hcK, hvK⟩ := List.forall_mem_append.mp (List.forall_mem_cons.mp hK).2
+  exact ⟨List.forall_mem_append.mpr ⟨hcK, List.forall_mem_cons.mpr
+    ⟨hcK k' (mem_cycleWord.mpr (by omega)), hvK⟩⟩, by simp +arith,
+    wordMorph_cross_cycleWord_sub_mem_lowerSpan hk hjk hkm (List.forall_mem_cons.mp hK).2⟩
+
+end CrossCongr
+
 /-- **A crossing on top of a normal word, when the two strands have not crossed yet, relative to
 a set of crossings.** If `w` is a normal word on the first `m` strands, `k + 1 < m`, and the
 strands at the positions `k` and `k + 1` on top of `w` have not crossed in `w`, then
@@ -112,38 +173,11 @@ theorem exists_isNormalWord_cross_sub_mem_lowerSpan_of_mem {K : Set (Fin (P.numS
     ∃ w', IsNormalWord m w' ∧ w'.length = w.length + 1 ∧ wordPerm w' = adjSwap k * wordPerm w ∧
       (∀ l ∈ w', l ∈ K) ∧ wordMorph θ X ((k :: w).map .cross) - wordMorph θ X (w'.map .cross) ∈
         lowerSpan θ X K (w.length + 1) := by
-  induction hw generalizing k with
-  | zero => omega
-  | @succ m v j hj hm hv ih =>
-    obtain ⟨hcK, hvK⟩ := List.forall_mem_append.mp hwK
-    rw [wordPerm_append, wordPerm_cycleWord] at hasc
-    rcases lt_or_ge (k.val + 1) j with hkj | hkj
-    · refine exists_isNormalWord_cross_cycleWord_append_sub_mem hj hm hcK
-        (by rw [wordPerm_cycleWord, adjSwap_mul_cyclePerm_of_lt hkj]) ?_
-        (ih hvK k hkK (by omega) ((isLeftAscent_cyclePerm_mul_iff_of_lt hkj).mp hasc))
-      rw [wordMorph_cross_cycleWord_append_eq hkj, List.map_append, sub_self]
-      exact zero_mem _
-    rcases hkj.eq_or_lt with hkj | hkj
-    · have hcyc : k :: cycleWord j m = cycleWord k.val m := by
-        rw [cycleWord_eq_cons (by omega : k.val < m), hkj]
-      refine ⟨_, .succ k.val (by omega) hm hv, ?_, ?_, ?_, ?_⟩ <;>
-        rw [← hcyc, List.cons_append]
-      · simp
-      · rw [wordPerm_cons]
-      · exact List.forall_mem_cons.mpr ⟨hkK, hwK⟩
-      · rw [sub_self]
-        exact zero_mem _
-    rcases (Nat.lt_succ_iff.mp hkj).eq_or_lt with hkj | hkj
-    · subst hkj
-      exact absurd hasc (not_isLeftAscent_cyclePerm_mul_self
-        (fun _ hp => hv.wordPerm_apply_of_le hp) hm (by omega))
-    obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val + 1 = k.val :=
-      ⟨⟨k.val - 1, by omega⟩, by dsimp only; omega⟩
-    exact exists_isNormalWord_cross_cycleWord_append_sub_mem hj hm hcK
-      (by rw [wordPerm_cycleWord, adjSwap_mul_cyclePerm_of_gt hk' (by omega) (by omega)])
-      (wordMorph_cross_cycleWord_sub_mem_lowerSpan hk' (by omega) (by omega) hwK)
-      (ih hvK k' (hcK k' (mem_cycleWord.mpr (by omega))) (by omega)
-        ((isLeftAscent_cyclePerm_mul_iff_of_gt hm hk' (by omega) (by omega)).mp hasc))
+  obtain ⟨w', hw', hperm, hR⟩ := hw.exists_rel_cross (R := CrossCongr θ X K) CrossCongr.refl
+    CrossCongr.trans (fun j m {_ _} h => h.cycleWord_append j m) CrossCongr.cross_cycleWord_of_lt
+    CrossCongr.cross_cycleWord_of_gt k hk hasc
+  obtain ⟨hK', hlen, h⟩ := hR (List.forall_mem_cons.mpr ⟨hkK, hwK⟩)
+  exact ⟨w', hw', hlen, hperm, hK', h⟩
 
 /-- **A crossing on top of a normal word, when the two strands have not crossed yet.** If `w` is
 a normal word on the first `m` strands, `k + 1 < m`, and the strands at the positions `k` and
