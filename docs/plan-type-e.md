@@ -3295,8 +3295,11 @@ it has its table since §11.17.
 * The cubes of the weights 2 and 24 of `E₆ ω₁`, the two with a block of 14 strands, are
   accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. With them 23 of the 27
   cubes are accepted; the four that remain have a block of 15 or 16 strands.
-* Open for `E₆ ω₁`: the generator still holds the whole cone in memory, and the division into
-  chunks by cube and degree is too coarse at that size (below).
+* The first two cubes of `E₆ ω₁` were written as a cone in 768 chunks, and single parts of it
+  were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
+  parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
+  the counts, the rows of the second cube alone would take tens of CPU-hours with this row
+  test. This is a measurement of cost; it proves nothing.
 
 *The chunks* (`KLRW/Certificate/Chunks.lean`). The components of a certificate are a function
 `comps : κ → List (RawComponent S V numRed)` on a type of keys, and the certificate is
@@ -3408,26 +3411,88 @@ need. `klrw_gen cone --out` is unchanged, byte for byte, on `D₄`, `sl₅ ω₂
   as labels with the chunks of the index ranges. All are rejected, and the honest part is
   accepted in the same file.
 
-*What this does not yet give for `E₆ ω₁`.* Three things, in the order in which they matter.
+*The first two cubes of `E₆ ω₁` in chunks (2026-12-26).* A measurement of what a part costs.
+It is not a certificate of anything: two cubes of 27 are not a cone for the cup module
+(`checkConeSummands` fails for them), and only single parts were given to Lean.
 
-1. *The generator.* `klrw_gen cone` attaches the cubes one after the other and keeps everything
-   in memory, and it writes one file. The second cube took 18 minutes (§11.15); the whole cone
-   has 27 cubes and of the order of 10⁸ components. Neither the run nor its output fits this
-   machine.
-2. *The size of a part.* A part that tests rows of the cube `k` with the label `h` needs the
-   components that start at their targets, so it loads `(l, none)` and `(l, some (h - 1))` for
-   every cube `l` that the rows reach. For `sl₄` and `D₄` that is at most 2054 components. For
-   `E₆ ω₁` a chunk `(l, none)` is a whole cube, 10⁶ components and about 3.6 GB in a Lean
-   process (the measurement below), and a row reaches many cubes. The components inside a cube
-   must be divided by labels as well, and the labels must be finer than the degree: the label
-   is any function of the summand, so this needs a change of the keys in
-   `KLRW/Certificate/ConeChunks.lean` but not of `KLRW/Certificate/Chunks.lean`. How fine, and
-   along which coordinates of the cubes, should be decided on data: the targets of a range of
-   rows of the second cube of `E₆ ω₁`, which this machine can generate.
-3. *The time.* Between the first two cubes a summand has 37 components with 284 terms to the
-   earlier cube, against 19 components with 20 terms inside its cube (§11.15), so a row of the
-   cone has far more paths than a row of a cube. I have no measurement of a row of the cone of
-   `E₆ ω₁` in Lean yet.
+*The data.* `klrw_gen cone E 6 6 "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 W1"
+--max-level 1 --lift --no-check --jobs 1 --chunks DIR --chunk-bits 8` attaches the second cube
+in 21 minutes on one thread, with less than 1 GB of memory, and writes 131 072 summands and
+4 902 181 components (2 452 815 of them between the cubes) in 768 chunks of 256 summands each:
+3.8 GB of JSON, and 31 MB for the summands.
+
+*Where the targets of a row lie.* A summand of a cube is a number of 16 binary digits. The
+components between the two cubes change this number in 0 to 16 digits (4 or 6 for two thirds
+of them: 65 536 components change none, 261 672 two, 790 887 four, 832 132 six, 402 444 eight,
+90 496 ten, 9285 twelve, 361 fourteen, 2 all sixteen), and the components inside the second
+cube in 1 to 13 digits. So no division of a cube into ranges of summands keeps the targets of
+a range of rows together, and a part must load many chunks. With the chunks that the index of
+the generator names, a part of 256 rows of the second cube loads 3 to 343 chunks (median 41):
+144 000 terms in the median, 830 000 on average, 2.6 million at the ninth decile and
+12.8 million at most (2.4 GB of JSON). The rows need less than that. A summand of the second
+cube has on average 19 components inside the cube and 37 to the first cube (284 terms), and
+its row needs the components that start at these 56 targets, about 6000 terms; the heavy
+parts are heavy because a whole chunk is loaded for a few of its summands.
+
+*What the row test multiplies* (a count over all chunk files): for the rows of the first
+cube 19.1 million two-step paths and 20.5 million products of two terms, for the rows of the
+second cube 87.7 million paths and 475.5 million products of two terms. For a part of the
+second cube the number of products is 6952 at least, 326 000 in the median, 1.86 million on
+average, 6.5 million at the ninth decile and 19.2 million at most.
+
+*Lean.* The case was written from the folder by `scripts/klrw_cone_chunks.py` (768 data
+modules, 514 parts) and single parts were built with `lakefile.compiled.toml`. The first six
+parts below are accepted; the seventh was stopped. The time is that of the module of the
+part, on one core, next to two other jobs.
+
+| part (cube, label) | components | terms | paths | products of terms | module |
+|---|---|---|---|---|---|
+| 1, 256 | 1 424 | 1 424 | 6 952 | 6 952 | 5.4 s |
+| 1, 329 | 2 704 | 2 704 | 24 696 | 24 696 | 8.2 s |
+| 0, 100 | 2 848 | 2 848 | 25 216 | 25 216 | 11 s |
+| 1, 279 | 4 164 | 4 164 | 52 390 | 52 390 | 13 s |
+| 1, 377 | 8 881 | 9 456 | 164 454 | 177 775 | 69 s |
+| 1, 388 | 7 410 | 17 944 | 88 456 | 216 706 | 68 s |
+| 1, 422 | 23 850 | 453 274 | 425 312 | 7 008 648 | stopped at 56 min of CPU |
+
+* A module with the same imports that loads its chunks and tests no rows takes 7.5 s, so the
+  time is the row test: 0.1 to 0.35 ms for a product of two terms in the first six parts. The
+  seventh, with 7.0 million products, had no result after 3374 s of CPU, which is more than
+  0.48 ms for a product; I stopped it.
+  The test reads the components from a table (`checkPartRowsImpl`), so this is the arithmetic:
+  the elements between the cubes are long words. A row of a cube with a block of 14 strands
+  costs about as much for each path (the cubes of the weights 2 and 24 below), a row of a cube
+  with small blocks about 0.05 ms.
+* Memory: the process of a part has 3.5 to 5.3 GB resident at its peak, of which 0.8 GB
+  (2.4 GB in the seventh part) are its own; the rest are the mapped files of the libraries,
+  which processes share.
+* Around the parts: the module `Setup` (the keys and the 514 parts, 410 KB) takes 64 to 72 s,
+  once; a data module takes 4 s; and Lake leaves a file of 5 MB for every module in the build
+  folder. For the whole cone, with 27 × 512 chunks, a data module should hold the chunks of
+  many labels: a chunk is a function and is read only when a part calls it.
+* *The limit of the elaborator.* The part of the label 377 failed at first, after its
+  evaluation, with "maximum number of heartbeats (200000) has been reached" at `isDefEq`. Lean
+  counts a compiled evaluation against this limit (the profiler shows 73.5 s of evaluation
+  and 15 ms of elaboration), and the next unification of a long term then stops. The statement
+  had the table of 75 chunks and the part inline. The script now writes them as definitions
+  (`chunksNNN` in the module of the part, `partNNN` in `Setup`), and the same part passes with
+  the default limit. The cube cases have short statements and never met this.
+
+*What this says about the cone of `E₆ ω₁`, as an estimate.* At 0.1 to 0.35 ms for a product
+of two terms the rows of the second cube take 13 to 46 CPU-hours, against 0.3 to 1.7
+CPU-hours for a cube alone. The cone has 27 cubes, and a later cube has components
+to several earlier ones, so the whole check is at least several hundred CPU-hours and may be
+thousands. I cannot narrow this here: it needs the components of the later cubes.
+
+*Open for `E₆ ω₁`.*
+
+1. *The generator* writes the chunks itself but still attaches the cubes one after the other
+   and keeps the cone in memory (under 1 GB for two cubes; the whole cone has of the order of
+   10⁸ components). §11.15 has the estimate for its run.
+2. *What a part loads.* The script should name for a part the chunks that its rows need, from
+   the chunk files, and not all that its two chunks reach; and the labels may have to be finer
+   than 256 summands. Both make more and smaller modules.
+3. *The arithmetic* of long words is where the time goes. I have not profiled it.
 
 *The cube of the weight 2.* The state is `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 W6 V6 V5`,
 with blocks of 14 and 2 strands. `klrw_gen cube` writes the cubes of the two blocks in 9 s (the
