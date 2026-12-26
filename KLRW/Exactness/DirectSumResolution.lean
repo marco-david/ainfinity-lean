@@ -5,18 +5,18 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.ConeResolution
+public import KLRW.Exactness.IntervalResolution
 
-/-!
-# Direct sums of finite families of resolutions
+/-! # Direct sums of finite families of resolutions
 
 Let `T` be an `IdempotentSumComplex` in the KLRW category with a rank function. Suppose that the
 summands with rank in an interval `[lo, hi)` are covered by a finite family of disjoint intervals
 `[los i, his i)`, and that there are no components between different intervals of the family. Then
 the complex on `[lo, hi)` is the direct sum of the complexes on the intervals of the family. If each
 of them is a resolution in the degrees `≥ k` (`KLRW.IsResolutionOn`), so is the complex on
-`[lo, hi)`. This is the version of `KLRW.IsResolutionOn.directSum` for a finite family. The members
-of the family need no order, and the differential need not be triangular.
+`[lo, hi)`. The members of the family need no order, and the differential need not be triangular.
+The case of two adjacent intervals is `KLRW.IsResolutionOn.directSum`
+(`KLRW/Exactness/ConeResolution.lean`).
 
 ## Main statements
 

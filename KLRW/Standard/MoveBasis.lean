@@ -70,8 +70,7 @@ theorem apply_last_eq_or_exists_color_eq_red (hℓ : ℓ.val + 1 = P.numStrands)
   have hlt : (σ ℓ).val < P.numStrands - 1 := by rw [Fin.ext_iff] at hne; omega
   refine ⟨adjRight ⟨_, hlt⟩, val_adjRight _, ?_⟩
   by_contra hr
-  have hr' : (Y.strandSeq (adjRight ⟨_, hlt⟩)).color = .black := by
-    cases hc : Y.strandSeq (adjRight ⟨_, hlt⟩) <;> simp_all
+  have hr' := (StrandColor.eq_black_or_eq_red _).resolve_right hr
   exact redBlock_ne_of_mem_standardIndexSet hℓ h _ (Fin.lt_def.2 (by simp))
     ((Y.redBlock_adjLeft_eq_adjRight_iff ⟨_, hlt⟩).2 hr').symm
 
@@ -307,6 +306,17 @@ theorem color_shuffleSource_cyclePerm_inv_mul_eq_black (hℓ : ℓ.val + 1 = P.n
   rw [color_shuffleSource_cyclePerm_inv_mul hℓ h hZ hp.le (r := ⟨p.val + 1, hlt⟩) rfl]
   exact hblack _ (Fin.lt_def.2 (by rw [Fin.lt_def] at hp; dsimp only; omega))
 
+/-- The strands other than the last strand are in the same blocks in the source of
+`(cyclePerm (π ℓ) ℓ)⁻¹ * π` as in `Y`, for a cut `(Z, π)` for `Y`. -/
+lemma redBlock_shuffleSource_cyclePerm_inv_mul (hℓ : ℓ.val + 1 = P.numStrands)
+    (h : (Z, π) ∈ Y.standardIndexSet) (hZ : (Z.strandSeq ℓ).color = .black)
+    {r : Fin P.numStrands} (hr : r ≠ ℓ) :
+    (shuffleSource Z ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π)).redBlock r =
+      Y.redBlock (cyclePerm (π ℓ).val ℓ.val r) := by
+  rw [← strandSeq_shuffleSource_cyclePerm_inv_mul_last hℓ h.1.2] at hZ
+  rw [← h.2.redBlock_eq, ← pullLeft_shuffleSource_cyclePerm_inv_mul hℓ Z π,
+    redBlock_pullLeft_cyclePerm hZ (by omega) hr]
+
 /-- **Moving the last strand back gives a cut.** If `(Z, π)` is a cut for `Y` and the last strand
 of `Z` is black, then `σ = (cyclePerm (π ℓ) ℓ)⁻¹ * π` is a shuffle into `Z` for the blocks of its
 source. -/
@@ -315,21 +325,15 @@ theorem cyclePerm_inv_mul_mem_shuffleSet (hℓ : ℓ.val + 1 = P.numStrands)
     (cyclePerm (π ℓ).val ℓ.val)⁻¹ * π ∈
       shuffleSet (shuffleSource Z ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π)).redBlock Z := by
   have hσ := cyclePerm_inv_mul_apply_last hℓ π
-  have hle : (π ℓ).val ≤ ℓ.val := by omega
   refine ⟨fun p q hpq hb => ?_, isCrossable_normalWord_cyclePerm_inv_mul hℓ h.1.2⟩
-  have hne : ∀ r, r ≠ ℓ → (cyclePerm (π ℓ).val ℓ.val r).val ≠ (π ℓ).val := fun r hr hr' =>
-    hr (by simpa using cyclePerm_inv_apply_of_eq hle ℓ.isLt hr')
   have hp : p ≠ ℓ := fun hp => by rw [hp, Fin.lt_def] at hpq; omega
   by_cases hq : q = ℓ
   · rw [hq, Equiv.Perm.inv_eq_iff_eq.2 hσ.symm]
     exact inv_apply_lt_last hℓ hσ hp
-  have hblk := fun r hr => redBlock_pullLeft_of_ne hℓ
-    ((congrArg _ (strandSeq_shuffleSource_cyclePerm_inv_mul_last hℓ h.1.2)).trans hZ) hle (hne r hr)
-  simp only [pullLeft_shuffleSource_cyclePerm_inv_mul hℓ, h.2.redBlock_eq,
-    ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply] at hblk
+  rw [redBlock_shuffleSource_cyclePerm_inv_mul hℓ h hZ hp,
+    redBlock_shuffleSource_cyclePerm_inv_mul hℓ h hZ hq] at hb
   rw [mul_inv_rev, inv_inv, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-  exact h.1.1 _ _ ((cyclePerm_inv_lt_iff hℓ (hne p hp) (hne q hq)).1 (by simpa using hpq))
-    ((hblk p hp).trans (hb.trans (hblk q hq).symm))
+  exact h.1.1 _ _ ((cyclePerm_lt_iff (by omega) hp hq).2 hpq) hb
 
 /-- If `(Z, π)` is a cut and the last strand of `Z` is black, then
 `(Z, (cyclePerm (π ℓ) ℓ)⁻¹ * π)` is a cut for the source of this shuffle. -/

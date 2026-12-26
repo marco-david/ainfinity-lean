@@ -37,6 +37,8 @@ module of `Y` to the standard module of `Y₂` of the differential of the comple
 * `KLRW.KLRWObject.IsFarReachable.moveSign_eq`: the sign is the same for all states of a far class.
 * `KLRW.KLRWObject.IsLastRed.moveSign_pullLeft`, `KLRW.KLRWObject.IsLastRed.moveSign_mul_moveSign`:
   the sign after a move, and the opposite signs of two moves in the two orders.
+* `KLRW.KLRWObject.IsLastRed.exists_isLastRed_of_moveElt_ne_zero`: the differential lowers the
+  number of black strands of the last block by one.
 -/
 
 @[expose] public section
@@ -80,6 +82,11 @@ theorem moveTerm_eq_zero (h : ∀ a q, Y.IsLastRed a → a < q → ¬ Y.IsRightF
   Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun q _ =>
     ite_eq_right fun h' => h a q h'.1 h'.2.1 h'.2.2
 
+/-- The term is zero if there is no free position with the label `i` in the last block. -/
+lemma moveTerm_eq_zero_of_not_exists (h : ¬ ∃ a q, Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree i q)
+    (Y₂ : KLRWObject P) : moveTerm θ Y i Y₂ = 0 :=
+  moveTerm_eq_zero θ (fun a q ha haq hq => h ⟨a, q, ha, haq, hq⟩) Y₂
+
 /-- The term is zero if the state after the move is not in the far class of `Y₂`. -/
 theorem moveTerm_eq_zero_of_not_isFarReachable (ha : Y.IsLastRed a) (haq : a < q)
     (hq : Y.IsRightFree i q) (h : ¬ (Y.pullLeft a q).IsFarReachable Y₂) :
@@ -104,7 +111,7 @@ theorem farMorph_mul_moveTerm (h : W.IsFarReachable Y) (i : V) (Y₂ : KLRWObjec
     obtain ⟨hr, hmul⟩ := farMorph_mul_pushRightMorph θ h ha.1 haq hq hq'
     rw [moveTerm_eq θ ha haq hq, moveTerm_eq θ (h.isLastRed ha) haq' hq', ← mul_assoc, hmul,
       mul_assoc, farMorph_mul_farMorph_of_left θ hr]
-  · rw [moveTerm_eq_zero θ fun a q ha haq hq => hY ⟨a, q, ha, haq, hq⟩, mul_zero,
+  · rw [moveTerm_eq_zero_of_not_exists θ hY, mul_zero,
       moveTerm_eq_zero θ fun a q ha haq hq => ?_]
     obtain ⟨q', haq', hq'⟩ := h.symm.exists_isRightFree ha.1 haq hq
     exact hY ⟨a, q', h.symm.isLastRed ha, haq', hq'⟩
@@ -142,11 +149,9 @@ lemma IsFarCross.moveSign_afterCross {k : Fin (P.numStrands - 1)} (hk : Y.IsFarC
     redBlock_adjSwap (Y := Y) (congrArg StrandData.color hj')]
 
 /-- **The sign is the same for all states of a far class.** -/
-theorem IsFarReachable.moveSign_eq (h : W.IsFarReachable Y) : W.moveSign = Y.moveSign := by
-  obtain ⟨w, hw, rfl⟩ := h
-  induction w with
-  | nil => rfl
-  | cons k w ih => exact (funext hw.2.moveSign_afterCross).trans (ih hw.1)
+theorem IsFarReachable.moveSign_eq (h : W.IsFarReachable Y) : W.moveSign = Y.moveSign :=
+  h.of_forall_afterCross (C := fun Z => Z.moveSign = Y.moveSign)
+    (fun _ _ hk hZ => (funext hk.moveSign_afterCross).trans hZ) rfl
 
 /-- The sign of a label acts on a module over the ring of coefficients as a unit. -/
 lemma exists_units_smul_eq_moveSign_smul (S : Type*) [CommRing S] (M : Type*)
@@ -166,15 +171,11 @@ lemma IsLastRed.card_filter_pullLeft (ha : Y.IsLastRed a) (haq : a < q)
       (if i < j then 1 else 0) + (Finset.univ.filter fun p => (Y.pullLeft a q).redBlock p = numRed ∧
         ∃ l, l < j ∧ (Y.pullLeft a q).strandSeq p = .black l).card := by
   have hb := ha.2 q haq
-  have hne : (Y.pullLeft a q).redBlock a ≠ numRed := by
-    have := redBlock_pullLeft_self_add_one ha.1 hb haq
-    have := redBlock_eq_numRed ha.2
-    omega
   rw [Finset.card_filter, Finset.card_filter,
     ← Equiv.sum_comp (cyclePerm a.val q.val) fun p => ite ((Y.pullLeft a q).redBlock p = _ ∧ _) _ _,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ q),
     ← Finset.add_sum_erase _ _ (Finset.mem_univ q), cyclePerm_apply_right haq.le,
-    ite_eq_right (mt And.left hne), zero_add]
+    ite_eq_right (mt And.left (ha.redBlock_pullLeft_self_ne haq)), zero_add]
   congr 1
   · simp [redBlock_eq_of_le ha.2 haq.le, redBlock_eq_numRed ha.2, hq]
   · refine Finset.sum_congr rfl fun r hr => ?_
@@ -286,5 +287,48 @@ theorem standardIdeal_le_comap_moveElt (hY : Y.IsBlockMinuscule) (hw : P.weight 
   fun _ hx => mul_moveElt_mem_standardIdeal hY hw ht hu Y₂ hx
 
 end Ideal
+
+end KLRW
+
+namespace KLRW
+
+open KLRWObject
+
+/-! ## The last red strand after a move -/
+
+-- The namespace is opened again, because `S` comes before `numRed` and `P` here.
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {S : Type*} [CommRing S]
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed} (θ : KLRWParams S Γ)
+variable {Y Y₂ : KLRWObject P} {a : Fin P.numStrands}
+
+/-- If the element of the differential from `Y` to `Y₂` is not zero, `Y` has a last red strand. -/
+lemma exists_isLastRed_of_moveElt_ne_zero [LinearOrder V] (h : moveElt θ Y Y₂ ≠ 0) :
+    ∃ a, Y.IsLastRed a := by
+  by_contra! h0
+  exact h (Finset.sum_eq_zero fun i _ => by
+    rw [moveTerm_eq_zero θ (fun a _ ha => absurd ha (h0 a)), smul_zero])
+
+namespace KLRWObject.IsLastRed
+
+/-- If the term of a label from `Y` to `Y₂` is not zero, the last red strand of `Y₂` is one step
+further to the right than the one of `Y`. -/
+theorem exists_isLastRed_of_moveTerm_ne_zero (ha : Y.IsLastRed a) {i : V}
+    (h : moveTerm θ Y i Y₂ ≠ 0) : ∃ a', a'.val = a.val + 1 ∧ Y₂.IsLastRed a' := by
+  by_cases hq : ∃ q, a < q ∧ Y.IsRightFree i q
+  · obtain ⟨q, haq, hq⟩ := hq
+    have hfar := not_not.1 (mt (moveTerm_eq_zero_of_not_isFarReachable θ ha haq hq) h)
+    exact ⟨_, rfl, hfar.symm.isLastRed (ha.pullLeft_add_one haq)⟩
+  · refine absurd (moveTerm_eq_zero θ (fun a' q ha' haq hf => hq ⟨q, ?_, hf⟩) Y₂) h
+    rwa [ha.eq ha']
+
+/-- **The degree of the differential.** If the component of the differential from `Y` to `Y₂` is not
+zero, the last red strand of `Y₂` is one step further to the right than the one of `Y`: the last
+block of `Y₂` has one black strand less. -/
+theorem exists_isLastRed_of_moveElt_ne_zero [LinearOrder V] (ha : Y.IsLastRed a)
+    (h : moveElt θ Y Y₂ ≠ 0) : ∃ a', a'.val = a.val + 1 ∧ Y₂.IsLastRed a' := by
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ha.exists_isLastRed_of_moveTerm_ne_zero θ (right_ne_zero_of_smul hi)
+
+end KLRWObject.IsLastRed
 
 end KLRW

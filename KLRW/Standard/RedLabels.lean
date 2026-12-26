@@ -218,6 +218,17 @@ theorem wordAction_withRedStrands
       exact congrArg (· ∘ₗ _) (crossOp_withRedStrands R θ _ (color_ne_red_of_blk_eq
         (eq_of_blk_eq_of_color_strandGenSeqEnd_eq_red hred h) hk).2 _ _)
 
+/-- The operator of a word from `Y` to `W` inside the blocks is the same for all red labels, in
+terms of the polynomial representation of the morphisms from `Y` to `W`. -/
+lemma polyRepHom_wordMorph_withRedStrands {Y W : KLRWObject P}
+    (hred : ∀ p q, (Y.strandSeq p).color = .red → blk p = blk q → p = q)
+    {ops : List (StrandGenOp P)} (h : IsBlockWord blk ops) (hW : strandGenSeqEnd Y ops = W) :
+    polyRepHom θ (Y.withRedStrands R) (W.withRedStrands R)
+        (wordMorph θ (Y.withRedStrands R) (ops.map (.withRedStrands R))) =
+      polyRepHom θ Y W (wordMorph θ Y ops) := by
+  rw [polyRepHom_wordMorph θ (hW ▸ strandGenSeqEnd_withRedStrands Y R ops),
+    polyRepHom_wordMorph θ hW, wordAction_withRedStrands θ R hred h]
+
 end Action
 
 /-! ## The comparison map -/
@@ -249,11 +260,6 @@ lemma apply_wordMorph_eq_of_mem_span_of_linearOrder {V : Type*} [LinearOrder V] 
     (hspan : wordMorph θ Y ops ∈ Submodule.span S (wordMorph θ Y '' Q)) :
     T (wordMorph θ Y ops) = wordMorph θ (Y.withRedStrands R) (ops.map (.withRedStrands R)) := by
   let Φ := polyRepHom θ (Y.withRedStrands R) (W.withRedStrands R)
-  have hΦ (ops) (h : IsBlockWord blk ops) (hW : strandGenSeqEnd Y ops = W) :
-      Φ (wordMorph θ (Y.withRedStrands R) (ops.map (.withRedStrands R))) =
-        polyRepHom θ Y W (wordMorph θ Y ops) := by
-    rw [polyRepHom_wordMorph θ (hW ▸ strandGenSeqEnd_withRedStrands Y R ops),
-      polyRepHom_wordMorph θ hW, wordAction_withRedStrands θ R hred h]
   have hle : Submodule.span S (wordMorph θ Y '' Q) ≤
       (klrwHom θ (Y.withRedStrands R) (W.withRedStrands R)).comap T ⊓
         LinearMap.eqLocus (Φ ∘ₗ T) (polyRepHom θ Y W) := by
@@ -261,9 +267,9 @@ lemma apply_wordMorph_eq_of_mem_span_of_linearOrder {V : Type*} [LinearOrder V] 
     rintro _ ⟨ops, hops, rfl⟩
     obtain ⟨h, hW, hT⟩ := hQ ops hops
     exact ⟨Submodule.mem_comap.2 (hT ▸ wordMorph_withRedStrands_mem_klrwHom R hW),
-      (congrArg Φ hT).trans (hΦ ops h hW)⟩
+      (congrArg Φ hT).trans (polyRepHom_wordMorph_withRedStrands θ R hred h hW)⟩
   exact polyRepHom_injOn_klrwHom hθ _ _ (hle hspan).1 (wordMorph_withRedStrands_mem_klrwHom R hW)
-    ((hle hspan).2.trans (hΦ ops h hW).symm)
+    ((hle hspan).2.trans (polyRepHom_wordMorph_withRedStrands θ R hred h hW).symm)
 
 variable {α : Type*} [PartialOrder α] {blk : Fin P.numStrands → α}
 
@@ -280,8 +286,8 @@ theorem exists_linearMap_wordMorph_withRedStrands [IsDomain S] (hθ : θ.IsNonde
   let T : KLRWAlg θ P →ₗ[S] KLRWAlg θ (P.withRedStrands R) :=
     (conormalBasis θ Y W).constr S (fun i => wordMorph θ (Y.withRedStrands R)
       ((conormalIndexWord i.1).map (.withRedStrands R))) ∘ₗ homProj θ Y W
-  refine ⟨T, fun ops h hW => @apply_wordMorph_eq_of_mem_span_of_linearOrder _ S _ V
-    (linearOrderOfFintype V) _ Γ P _ θ hθ α blk R Y W hred T _ ?_ ops h hW
+  let := linearOrderOfFintype V
+  refine ⟨T, fun ops h hW => apply_wordMorph_eq_of_mem_span_of_linearOrder hθ hred ?_ h hW
     (wordMorph_mem_span_conormalIndexWord h hW)⟩
   rintro _ ⟨i, hi, rfl⟩
   have hb := coe_conormalBasis_eq_wordMorph (θ := θ) ⟨i, hi.1⟩

@@ -31,6 +31,7 @@ the length of the last block of `Y`.
 * `coneStates Ys`: the list of the states and the degrees of the summands.
 * `coneOffset Ys k`: the index of the first summand of the block `k`.
 * `coneBlock Ys i`: the block that contains the summand `i`.
+* `coneSizes`, `blockOfSizes`: the sizes of the blocks, and the block of a summand from them.
 * `checkConeShape`: the summands are those of `coneStates Ys`, and all idempotents are identities.
 * `checkConeMaps`: every block has the leading maps of its cube.
 * `checkConeOrder`: the blocks are ordered by the degrees of the named states, and there are no
@@ -50,6 +51,11 @@ Compiled code runs `checkCone` in the form `checkConeImpl` (`checkCone_eq_checkC
 `csimp` lemma), which reads the entries of the differential that `checkConeMaps` and
 `checkConeMoves` test from the table `RawCertificate.outgoingTable`, not by a pass over all
 components for every entry.
+
+The number of the block of a summand (`coneBlock`) is needed for every component several times, and
+computing the sizes of the blocks from the states takes most of this time. So compiled code runs
+`checkConeOrder` in the form `checkConeOrderImpl` (`checkConeOrder_eq_checkConeOrderImpl`, a
+`csimp` lemma), which computes the sizes once (`coneSizes`) and finds blocks with `blockOfSizes`.
 -/
 
 @[expose] public section
@@ -162,6 +168,29 @@ theorem coneBlock_eq (hk : k < Ys.length) (h₁ : coneOffset Ys k ≤ i)
       rw [List.getElem_cons_succ] at h₂
       rw [coneBlock, ite_eq_right (by omega), ih (Nat.lt_of_succ_lt_succ hk) (by omega) (by omega)]
 
+/-- The numbers of summands of the blocks of the named states. -/
+def coneSizes (Ys : List (KLRWObject P)) : List ℕ :=
+  Ys.map fun Y => 2 ^ Y.blackCrossings.card
+
+/-- The number of the block that contains the index `i`, for consecutive blocks of the given sizes.
+For the sizes `coneSizes Ys` this is `coneBlock Ys i` (`blockOfSizes_coneSizes`). -/
+def blockOfSizes : List ℕ → ℕ → ℕ
+  | [], _ => 0
+  | m :: ms, i => if i < m then 0 else blockOfSizes ms (i - m) + 1
+
+/-- The block of a summand, from the sizes of the blocks. -/
+lemma blockOfSizes_coneSizes (Ys : List (KLRWObject P)) :
+    blockOfSizes (coneSizes Ys) = coneBlock Ys := by
+  funext i
+  induction Ys generalizing i with
+  | nil => rfl
+  | cons Y Ys ih => exact ite_congr rfl (fun _ => rfl) fun _ => congrArg (· + 1) (ih _)
+
+/-- The first summand of a block lies in this block. -/
+lemma coneBlock_coneOffset {Ys : List (KLRWObject P)} {k : ℕ} (hk : k < Ys.length) :
+    coneBlock Ys (coneOffset Ys k) = k :=
+  coneBlock_eq hk le_rfl (Nat.lt_add_of_pos_right (Nat.two_pow_pos _))
+
 end Layout
 
 /-! ## The tests -/
@@ -176,6 +205,25 @@ def checkConeOrder {P : KLRWStructure Γ 2} (cert : RawCertificate S V 2)
     cert.components.all fun x => coneBlock Ys x.src = coneBlock Ys x.tgt ||
       Ys[coneBlock Ys x.src]?.map (·.lastBlockLength) ≠
         Ys[coneBlock Ys x.tgt]?.map (·.lastBlockLength)
+
+/-- The check of `checkConeOrder`, as compiled code runs it
+(`checkConeOrder_eq_checkConeOrderImpl`): the sizes of the blocks and the degrees of the named
+states are computed once, not for every component. -/
+@[nospecialize]
+def checkConeOrderImpl {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {S : Type*}
+    {P : KLRWStructure Γ 2} (cert : RawCertificate S V 2) (Ys : List (KLRWObject P)) : Bool :=
+  let degrees := Ys.map (·.lastBlockLength)
+  let sizes := coneSizes Ys
+  decide (degrees.Pairwise (· ≤ ·)) &&
+    cert.components.all fun x => blockOfSizes sizes x.src = blockOfSizes sizes x.tgt ||
+      degrees[blockOfSizes sizes x.src]? ≠ degrees[blockOfSizes sizes x.tgt]?
+
+/-- In compiled code, `checkConeOrder` computes the sizes and the degrees of the blocks once. -/
+@[csimp]
+theorem checkConeOrder_eq_checkConeOrderImpl : @checkConeOrder = @checkConeOrderImpl := by
+  funext V _ _ Γ S P cert Ys
+  simp only [checkConeOrderImpl, blockOfSizes_coneSizes, List.getElem?_map]
+  rfl
 
 variable [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ 2) (cert : RawCertificate S V 2)

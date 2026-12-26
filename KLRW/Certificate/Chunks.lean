@@ -93,7 +93,8 @@ def chunkOf {α : Type*} (table : List (κ × (Unit → List α))) (k : κ) : Li
 def loadChunks {α : Type*} (ks : List κ) (comps : κ → List α) : List (κ × List α) :=
   ks.map fun k => (k, comps k)
 
-/-- The chunk of the key `k` in a list of stored chunks, and the empty list if there is none. -/
+/-- The chunk of the key `k` in a list of stored chunks, and the empty list if there is none. This
+is `chunkOf` for chunks that are already computed. -/
 def chunkFrom {α : Type*} (loaded : List (κ × List α)) (k : κ) : List α :=
   match loaded.find? fun c => c.1 = k with
   | some c => c.2
@@ -134,22 +135,6 @@ def checkClosedAt (keys : List κ) (p : κ → Bool) (a : ℕ) : Bool :=
 
 variable {srcKeys pairKeys} {s : List (RawSummand S V numRed)} {keys : List κ}
 variable {comps : κ → List (RawComponent S V numRed)} {p : κ → Bool} {a b : ℕ}
-
-omit [DecidableEq κ] in
-/-- If only the chunks `p` have elements with the property `q`, the other chunks can be left out
-before a filter by `q`. -/
-lemma filter_flatMap_filter {α : Type*} {f : κ → List α} {q : α → Bool}
-    (h : ∀ k ∈ keys, ∀ x ∈ f k, q x = true → p k = true) :
-    ((keys.filter p).flatMap f).filter q = (keys.flatMap f).filter q := by
-  induction keys with
-  | nil => rfl
-  | cons k keys ih =>
-    have ih := ih fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
-    rw [List.flatMap_cons, List.filter_append, ← ih, List.filter_cons]
-    split_ifs with hk
-    · rw [List.flatMap_cons, List.filter_append]
-    · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
-        List.nil_append]
 
 lemma checkClosedAt_iff :
     checkClosedAt srcKeys keys p a = true ↔ ∀ k ∈ srcKeys a, k ∈ keys → p k = true := by

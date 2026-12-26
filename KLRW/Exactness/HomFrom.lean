@@ -5,12 +5,11 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.IdempotentSumComplex
+public import KLRW.Exactness.IdempotentSumComplex
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
 
-/-!
-# Morphisms from an object into a complex of formal direct summands
+/-! # Morphisms from an object into a complex of formal direct summands
 
 Let `C` be an `R`-linear category, `T` an `IdempotentSumComplex C` and `Y` an object of `C`. The
 morphisms from `Y` into the terms of the chain complex of `T` form a complex of `R`-modules. This
@@ -53,6 +52,10 @@ is.
 @[expose] public noncomputable section
 
 namespace CategoryTheory.IdempotentSumComplex
+
+/-! ### The differential and the idempotent -/
+
+section Differential
 
 open Limits
 
@@ -197,11 +200,11 @@ theorem exists_homD_eq_of_degree {n : ℕ} (h : T.HomFrom Y →ₗ[R] T.HomFrom 
   rw [hD, map_zero, add_zero, hz] at key
   exact exists_homD_eq_of_homD_eq hn key
 
-end CategoryTheory.IdempotentSumComplex
-
-namespace CategoryTheory.IdempotentSumComplex
+end Differential
 
 /-! ### Precomposition -/
+
+section Precomposition
 
 variable {C : Type*} [Category C] [Preadditive C] (R : Type*) [Semiring R] [Linear R C]
 variable {T : IdempotentSumComplex C} {X Y Z : C}
@@ -338,11 +341,11 @@ theorem IsExactInDegree.of_sum_comp_eq_id {ι : Type*} {s : Finset ι} {n : ℕ}
   isExactInDegree_iff_id_mem.2 (h ▸ Submodule.sum_mem _ fun i hi =>
     Submodule.smul_mem _ _ (comp_mem_homologyAnnihilator (hZ i hi) _ _))
 
-end CategoryTheory.IdempotentSumComplex
-
-namespace CategoryTheory.IdempotentSumComplex
+end Precomposition
 
 /-! ### Contracting homotopies -/
+
+section ContractingHomotopy
 
 variable {C : Type*} [Category C] [Preadditive C] (R : Type*) [Semiring R] [Linear R C]
 variable (T : IdempotentSumComplex C) (Y : C)
@@ -360,5 +363,7 @@ theorem HasContractingHomotopy.isExactInDegree (h : T.HasContractingHomotopy R Y
     T.IsExactInDegree R Y n := by
   obtain ⟨h, hh⟩ := h
   exact fun z hn hz hD => exists_homD_eq_of_degree h (fun z _ => hh z) hn hz hD
+
+end ContractingHomotopy
 
 end CategoryTheory.IdempotentSumComplex

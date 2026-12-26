@@ -90,11 +90,8 @@ theorem RawWord.interp_mem_grading (w : RawWord V numRed) :
 is homogeneous of degree `d` in the KLRW algebra. -/
 theorem RawElt.interp_mem_grading {x : RawElt S V numRed} {d : ℤ}
     (h : RawElt.isHomogeneous P d x = true) : RawElt.interp θ P x ∈ grading θ P d := by
-  induction x with
-  | nil => exact zero_mem _
-  | cons t x ih =>
-    simp only [RawElt.isHomogeneous, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
-    rw [RawElt.interp_cons]
-    exact add_mem (Submodule.smul_mem _ _ (h.1 ▸ RawWord.interp_mem_grading θ t.2)) (ih h.2)
+  refine RawElt.interp_mem θ fun t ht => ?_
+  have ht' : t.2.degree P = d := of_decide_eq_true (List.all_eq_true.1 h t ht)
+  exact ht' ▸ RawWord.interp_mem_grading θ t.2
 
 end KLRW.Straightening

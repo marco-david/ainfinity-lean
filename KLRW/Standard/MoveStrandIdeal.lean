@@ -87,39 +87,36 @@ lemma conormalMorph_pullLeft_mul_farMorph_mem {s r : Fin P.numStrands}
 
 /-! ## A crossing away from the moving strand, or of two passed strands -/
 
-/-- A crossing away from the path of the moving strand. -/
+/-- A crossing away from the path of the moving strand that is not far and whose right strand is
+black, above this strand and a far morphism, lies in the ideal. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_far (h : (W.pullLeft a q).IsFarReachable Z)
     (hq : (W.strandSeq q).color = .black) (hb : (W.strandSeq (adjRight k)).color = .black)
     (hfar : ¬ W.IsFarCross k) (hk : k.val + 1 < a ∨ q.val < k.val) :
     wordMorph θ W [.cross k] * pushRightMorph θ W a q * farMorph θ (W.pullLeft a q) Z ∈
       standardIdeal θ Z := by
-  have hl := strandSeq_pullLeft_of_far hq (p := adjLeft k) (a := a) (by rw [val_adjLeft]; omega)
   have hr := strandSeq_pullLeft_of_far hq (p := adjRight k) (a := a) (by rw [val_adjRight]; omega)
   rw [wordMorph_cross_mul_pushRightMorph_of_far θ W hk, mul_assoc]
-  refine Ideal.mul_mem_left _ _ (wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black h
-    (hr ▸ hb) fun hc => hfar ?_)
-  change StrandData.IsFar Γ ((W.pullLeft a q).strandSeq _) ((W.pullLeft a q).strandSeq _) at hc
-  rwa [hl, hr] at hc
+  exact Ideal.mul_mem_left _ _ (wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black h
+    (hr ▸ hb) (mt (isFarCross_pullLeft_iff_of_far hq hk).1 hfar))
 
 variable {k' : Fin (P.numStrands - 1)}
 
-/-- The main term for a crossing of two strands that the moving strand has passed: the crossing is
-at the bottom, one step further to the right. -/
+/-- The main term for a crossing of two strands that the moving strand has passed: left multiples of
+the crossing at the bottom, one step further to the right, lie in the ideal after a far morphism. -/
 lemma mul_cross_mul_farMorph_mem_of_mem (h : (W.pullLeft a q).IsFarReachable Z)
     (hq : (W.strandSeq q).color = .black) (hb : (W.strandSeq (adjRight k)).color = .black)
     (hfar : ¬ W.IsFarCross k) (hk : k'.val = k.val + 1) (hak : a ≤ k.val) (hkq : k.val + 1 < q.val)
     (x : KLRWAlg θ P) :
     x * wordMorph θ (W.pullLeft a q) [.cross k'] * farMorph θ (W.pullLeft a q) Z ∈
       standardIdeal θ Z := by
-  obtain ⟨hl, hr⟩ := strandSeq_pullLeft_adj hq hk hak hkq
+  have hr := (strandSeq_pullLeft_adj hq hk hak hkq).2
   rw [mul_assoc]
-  refine Ideal.mul_mem_left _ _ (wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black h
-    (hr ▸ hb) fun hc => hfar ?_)
-  change StrandData.IsFar Γ ((W.pullLeft a q).strandSeq _) ((W.pullLeft a q).strandSeq _) at hc
-  rwa [hl, hr] at hc
+  exact Ideal.mul_mem_left _ _ (wordMorph_cross_mul_farMorph_mem_standardIdeal_of_black h
+    (hr ▸ hb) (mt (isFarCross_pullLeft_iff_of_mem hq hk hak hkq).1 hfar))
 
-/-- A crossing of two strands that the moving strand has passed, if the braid relation has a
-correction term. -/
+/-- A crossing of two strands that the moving strand has passed, if it is not far and the braid
+relation has a correction term: above the moving strand and a far morphism, it lies in the
+ideal. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_correction (hW : W.IsStandard)
     (h : (W.pullLeft a q).IsFarReachable Z) (hq : W.strandSeq q = .black i)
     (hkR : W.strandSeq (adjRight k) = .black i)
@@ -140,7 +137,8 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_correction (hW : W.IsStandard
   exact conormalMorph_pullLeft_mul_farMorph_mem (s := adjRight k) h hqb
     (fun p hp _ => hblack p (hlt.trans hp)) (hak.trans (Nat.le_succ _)) hr hrq (hkR ▸ hfr)
 
-/-- A crossing of two strands that the moving strand has passed. -/
+/-- A crossing of two strands that the moving strand has passed, if it is not far, lies in the ideal
+above the moving strand and a far morphism. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_mem (hW : W.IsStandard)
     (h : (W.pullLeft a q).IsFarReachable Z) (hq : (W.strandSeq q).color = .black)
     (hblack : ∀ p, adjLeft k < p → (W.strandSeq p).color = .black) (hfar : ¬ W.IsFarCross k)
@@ -164,9 +162,9 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_mem (hW : W.IsStandard)
 
 /-! ## A dot above the moving strand -/
 
-/-- A dot on the moving strand, above its path. The hypothesis `hsep` says that every strand with
-the same label that the moving strand has passed is separated from it by a strand that is not far
-from them. -/
+/-- A dot on the moving strand, above its path and a far morphism, lies in the ideal. The
+hypothesis `hsep` says that every strand with the same label that the moving strand has passed is
+separated from it by a strand that is not far from them. -/
 lemma dot_mul_pushRightMorph_mul_farMorph_mem (hZ : Z.IsStandard) (ht : ∀ d, IsUnit (θ.t d))
     (hu : ∀ i, IsUnit (θ.u i)) (h : (W.pullLeft a q).IsFarReachable Z)
     (hq : (W.strandSeq q).color = .black) (haq : a ≤ q.val)
@@ -184,7 +182,8 @@ lemma dot_mul_pushRightMorph_mul_farMorph_mem (hZ : Z.IsStandard) (ht : ∀ d, I
   · rw [mul_assoc]
     exact Ideal.mul_mem_left _ _ (wordMorph_dot_mul_farMorph_mem_standardIdeal hZ ht hu h _)
 
-/-- A dot to the right of the moving strand. -/
+/-- A dot to the right of the moving strand, above this strand and a far morphism, lies in the
+ideal. -/
 lemma dot_mul_pushRightMorph_mul_farMorph_mem_of_lt (hZ : Z.IsStandard)
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) {p : Fin P.numStrands}
     (h : (W.pullLeft a q).IsFarReachable Z) (hqp : q < p) :
@@ -195,9 +194,9 @@ lemma dot_mul_pushRightMorph_mul_farMorph_mem_of_lt (hZ : Z.IsStandard)
 
 end PullLeft
 
-/-! ## A crossing of the moving strand with its left neighbour -/
+section Generators
 
-section LeftNeighbour
+/-! ## A crossing of the moving strand with its left neighbour -/
 
 /-- The crossing of the moving strand with its left neighbour, with the double crossing at the
 state `W.afterCross k`. -/
@@ -216,17 +215,14 @@ lemma KLRWObject.strandSeq_afterCross_of_black (hb : (W.strandSeq (adjRight k)).
     (W.afterCross k).AtCross k (W.strandSeq (adjRight k)) (W.strandSeq (adjLeft k)) ∧
       ∀ p, p < adjLeft k → (W.afterCross k).strandSeq p = W.strandSeq p := by
   have hred : ¬ W.BothRed k := fun h => absurd (hb.symm.trans h.2) (by decide)
-  simp only [AtCross, W.afterCross_strandSeq hred, Function.comp_apply, adjSwap_adjLeft,
-    adjSwap_adjRight, and_self, true_and]
-  intro p hp
-  have hlt : adjLeft k < adjRight k := Fin.lt_def.2 (by simp)
-  rw [adjSwap_apply_of_ne k hp.ne (hp.trans hlt).ne]
+  exact ⟨by simp [AtCross, W.afterCross_strandSeq hred], fun p hp =>
+    afterCross_strandSeq_of_ne hp.ne (hp.trans (adjLeft_lt_adjRight k)).ne⟩
 
 variable (hZ : Z.IsStandard) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 include hZ ht hu
 
-/-- The crossing of the moving strand with its left neighbour, if this is a black strand with an
-adjacent label. -/
+/-- The crossing of the moving strand with its left neighbour, above a far morphism, lies in the
+ideal if the neighbour is a black strand with an adjacent label. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_adj (hW : W.IsStandard)
     {a : Fin P.numStrands} {j : V} (hij : Γ.Adj i j)
     (h : (W.pullLeft a (adjRight k)).IsFarReachable Z)
@@ -249,7 +245,8 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_adj (hW : W.IsStandard)
   obtain ⟨r, hsr, hrk, hr⟩ := hW.exists_not_isFar_between_of_adj (.refl W) hij hs rfl hsk hL hR
   exact ⟨r, hsr, hrk, by rwa [hTp s hs, hTp r hrk, hsk]⟩
 
-/-- The crossing of the moving strand with its left neighbour, if this is the red strand. -/
+/-- The crossing of the moving strand with its left neighbour, above a far morphism, lies in the
+ideal if the neighbour is the red strand. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_red (hW : W.IsStandard) {m : Fin numRed}
     (h : (W.pullLeft (adjLeft k) (adjRight k)).IsFarReachable Z)
     (hL : W.strandSeq (adjLeft k) = .red m) (hR : W.strandSeq (adjRight k) = .black i) :
@@ -266,7 +263,8 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_red (hW : W.IsStandard) {m : 
     (by rw [hT.1, StrandData.color_black]) le_rfl (fun p hp hp' => absurd hp hp'.asymm)
     fun s hs hs' => absurd hs hs'.not_ge)
 
-/-- The crossing of the moving strand with its left neighbour. -/
+/-- The crossing of the moving strand with its left neighbour, if it is not far, lies in the ideal
+above a far morphism. -/
 lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_adjRight (hW : W.IsStandard)
     {a : Fin P.numStrands} (h : (W.pullLeft a (adjRight k)).IsFarReachable Z)
     (ha : (W.strandSeq a).color = .red) (hblack : ∀ p, a < p → (W.strandSeq p).color = .black)
@@ -316,7 +314,7 @@ theorem wordMorph_cross_mul_pushRightMorph_mul_farMorph_mem (hW : W.IsStandard)
   exact cross_mul_pushRightMorph_mul_farMorph_mem_of_mem hW h hq.color_eq
     (fun p hp => hblack p (hak.trans_lt hp)) hfar hak (by omega)
 
-end LeftNeighbour
+end Generators
 
 /-! ## The ideals -/
 

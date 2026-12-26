@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.ForMathlib.ProjectiveDimension
-public import KLRW.Standard.Exact
+public import KLRW.Standard.GradedExact
 
 /-! # The projective dimension of the cup modules
 
@@ -27,8 +27,7 @@ dimension of the standard modules.
 
 ## Implementation notes
 
-The degree of the summand of `Y` is the number of strands to the right of the last red strand of
-`Y`. All these strands are black. The degrees are less than the number of strands of `P`.
+The degree of the summand of `Y` is `KLRW.KLRWObject.lastBlockLength Y`.
 -/
 
 public section
@@ -52,26 +51,19 @@ lemma standardDifferential_single_eq_zero [LinearOrder V] [DecidableEq (BlockRep
     (hw : P.weight = 0) {i j : BlockRep P} {a b : Fin P.numStrands} (ha : i.1.IsLastRed a)
     (hb : j.1.IsLastRed b) (hab : b.val ≠ a.val + 1) (v : standardModule θ i.1) :
     standardDifferential θ hw ht hu (Pi.single i v) j = 0 := by
-  refine (totalMap_single _ _ i v j).trans ?_
-  rw [standardMap_eq_zero, LinearMap.zero_apply]
-  by_contra h
-  obtain ⟨b', hb', hj⟩ := ha.exists_isLastRed_of_moveElt_ne_zero θ fun h0 => h (h0 ▸ zero_mem _)
-  exact hab (hb.eq hj ▸ hb')
+  refine standardDifferential_apply_eq_zero hw ht hu fun i' hi' =>
+    single_mem_standardDegreePart rfl v i' (hi'.trans_ne ?_)
+  rw [ha.lastBlockLength_eq, hb.lastBlockLength_eq]
+  have := b.isLt
+  omega
 
 /-- The augmentation is zero on the standard module of a state with a black last strand. -/
 lemma totalAugmentation_single_eq_zero [DecidableEq (BlockRep P)] {i : BlockRep P}
     {ℓ : Fin P.numStrands} (hℓ : ℓ.val + 1 = P.numStrands)
     (hi : (i.1.strandSeq ℓ).color = .black) (v : standardModule θ i.1) :
-    totalAugmentation hr ht hu (Pi.single i v) = 0 := by
-  refine funext fun j => Subtype.ext ?_
-  obtain rfl | hj := eq_or_ne j i
-  · obtain ⟨x, hx, hv⟩ := exists_coe_eq_mk v
-    refine (coe_totalAugmentation hr ht hu (by rw [Pi.single_eq_same, hv])).trans
-      ((Submodule.Quotient.mk_eq_zero _).2 (hx ▸ Ideal.mul_mem_left _ x ?_))
-    exact TwoSidedIdeal.mem_asIdeal.2
-      (idemMorph_mem_span_violatedIdem_of_color_last_eq_black hℓ hi)
-  · refine (coe_totalAugmentation hr ht hu (a := 0) ?_).trans (Submodule.Quotient.mk_zero _)
-    rw [Pi.single_eq_of_ne hj, Submodule.coe_zero, Submodule.Quotient.mk_zero]
+    totalAugmentation hr ht hu (Pi.single i v) = 0 :=
+  totalAugmentation_eq_zero_of_mem_standardDegreePart hr ht hu
+    (single_mem_standardDegreePart (Nat.succ_pred ((lastBlockLength_pos_iff hℓ).2 hi).ne').symm v)
 
 /-! ## The bound -/
 
@@ -93,18 +85,17 @@ theorem hasProjectiveDimensionLT_pi_span_mk_idemMorph {n : ℕ}
           KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)}))
       (n + P.numStrands + 1) := by
   classical
-  choose a ha using fun i : BlockRep P => i.1.exists_isLastRed two_pos
   obtain ⟨-, -, hsurj, hex⟩ := standardComplex_exact (P := P) hw hr ht hu
   refine ModuleCat.hasProjectiveDimensionLT_of_exact_pi.{u, max u v}
-    (fun i => P.numStrands - (a i + 1)) (fun i => by have := (a i).isLt; omega)
+    (fun i => i.1.lastBlockLength)
+    (fun i => i.1.lastBlockLength_le.trans_lt (Nat.lt_add_of_pos_right two_pos))
     (standardDifferential θ hw ht hu) (totalAugmentation hr ht hu)
-    (fun i v j => ?_) (fun i v => ?_) hsurj hex h
-  · refine not_imp_comm.1 fun hij => standardDifferential_single_eq_zero ht hu hw (ha i) (ha j) ?_ v
-    have := (a j).isLt
-    omega
-  · refine not_imp_comm.1 fun hi => ?_
-    obtain ⟨ℓ, hℓ⟩ := i.1.exists_val_add_one_eq two_pos
-    exact totalAugmentation_single_eq_zero hr ht hu hℓ ((ha i).color_eq_black ℓ (by omega)) v
+    (fun i v j => not_imp_comm.1 fun hij => ?_) (fun i v => not_imp_comm.1 fun hi => ?_)
+    hsurj hex h
+  · exact standardDifferential_apply_eq_zero hw ht hu fun i' hi' =>
+      single_mem_standardDegreePart rfl v i' (hi'.trans_ne (Ne.symm hij))
+  · exact totalAugmentation_eq_zero_of_mem_standardDegreePart hr ht hu
+      (single_mem_standardDegreePart (Nat.succ_pred hi).symm v)
 
 /-- **From the standard modules to one cup module.** Let `P` have two red strands and weight zero,
 and let the parameters be units. If the standard modules of the complex have projective dimension
@@ -117,9 +108,8 @@ theorem hasProjectiveDimensionLT_span_mk_idemMorph {n : ℕ}
       (Submodule.span (KLRWAlg θ P)
         {(Submodule.Quotient.mk (idemMorph θ i.1) :
           KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)}))
-      (n + P.numStrands + 1) := by
-  classical
-  have := hasProjectiveDimensionLT_pi_span_mk_idemMorph hr ht hu hw h
-  exact ModuleCat.hasProjectiveDimensionLT_of_pi this i
+      (n + P.numStrands + 1) :=
+  ModuleCat.hasProjectiveDimensionLT_of_pi
+    (hasProjectiveDimensionLT_pi_span_mk_idemMorph hr ht hu hw h) i
 
 end KLRW

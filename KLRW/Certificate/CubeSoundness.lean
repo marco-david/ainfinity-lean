@@ -7,7 +7,7 @@ module
 
 public import KLRW.Basis.Enumeration
 public import KLRW.Certificate.Cube
-public import KLRW.Certificate.RigiditySoundness
+public import KLRW.Certificate.RawMatrixSoundness
 public import KLRW.FreeStrand.CubeResolution
 
 /-! # A certificate that is a cube is a projective resolution
@@ -83,6 +83,11 @@ theorem isTriangular_of_checkTriangular (h : checkTriangular cert = true) :
   rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, hnil, RawElt.interp_nil, map_zero,
     MulOpposite.unop_zero]
 
+/-- If all idempotents of the certificate pass `checkIdemEqOne`, they are identities. -/
+lemma idem_eq_of_all_checkIdemEqOne (h : cert.summands.all (checkIdemEqOne θ P) = true)
+    (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ :=
+  KLRWCat.hom_ext ((cert.idem_val_eq_idemMorph hcert h a).trans (KLRWCat.id_val _).symm)
+
 section Shape
 
 variable (h : checkCubeShape θ P cert Y B = true)
@@ -103,9 +108,8 @@ lemma getElem_summands_of_checkCubeShape {j : ℕ} (hj : j < cert.summands.lengt
   rwa [List.getElem_map, List.getElem_map] at this
 
 /-- The idempotents of the summands are identities. -/
-lemma idem_eq_of_checkCubeShape (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ := by
-  simp only [checkCubeShape, Bool.and_eq_true] at h
-  exact KLRWCat.hom_ext ((cert.idem_val_eq_idemMorph hcert h.2 a).trans (KLRWCat.id_val _).symm)
+lemma idem_eq_of_checkCubeShape (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ :=
+  idem_eq_of_all_checkIdemEqOne hcert (Bool.and_eq_true_iff.1 h).2 a
 
 /-- **Soundness of the test of the shape.** The summands of the certificate are those of the
 cube. -/

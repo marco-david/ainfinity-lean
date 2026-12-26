@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Standard.Exact
+public import KLRW.Standard.LastBlockLength
 
 /-! # The complex of standard modules, degree by degree
 
@@ -13,12 +14,10 @@ Let `P` have two red strands and weight zero, and let the parameters be units. T
 standard modules is one module with an endomorphism (`KLRW.standardDifferential`), and its exactness
 is `KLRW.standardComplex_exact`. This file makes the degrees of the complex explicit and deduces the
 exactness in every degree. The degree of the summand of a state is the number of black strands to
-the right of the last red strand of the state.
+the right of the last red strand of the state (`KLRW.KLRWObject.lastBlockLength`).
 
 ## Main definitions
 
-* `KLRW.KLRWObject.lastBlockLength Y`: the number of black strands of `Y` to the right of its last
-  red strand.
 * `KLRW.standardDegreePart θ P n`: the part of degree `n` of the complex of standard modules.
 
 ## Main statements
@@ -26,7 +25,8 @@ the right of the last red strand of the state.
 * `KLRW.KLRWObject.lastBlockLength_of_moveElt_ne_zero`: the differential lowers the degree by one.
 * `KLRW.mk_idemMorph_eq_zero_of_lastBlockLength_pos`: the cup module of a state of positive degree
   is zero.
-* `KLRW.map_standardDifferential_standardDegreePart_add_two`: exactness in positive degrees.
+* `KLRW.mem_range_standardDifferential_of_mem_standardDegreePart_succ`,
+  `KLRW.map_standardDifferential_standardDegreePart_add_two`: exactness in positive degrees.
 * `KLRW.map_standardDifferential_standardDegreePart_one`: exactness in degree zero.
 * `KLRW.map_totalAugmentation_standardDegreePart_zero`: the augmentation maps the part of degree
   zero onto the cup modules.
@@ -41,64 +41,19 @@ open KLRWObject
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {S : Type*} [CommRing S]
 
-/-! ## The degree of a state -/
+/-! ## The differential lowers the degree -/
 
 namespace KLRWObject
 
 section LastBlockLength
 
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {W Y Y₂ : KLRWObject P}
-variable {a ℓ : Fin P.numStrands}
-
-/-- The number of black strands of `Y` to the right of its last red strand: the number of black
-strands of the last block. It is the degree of the summand of `Y` in the complex of standard
-modules. -/
-def lastBlockLength (Y : KLRWObject P) : ℕ :=
-  (Finset.univ.filter fun p => (Y.strandSeq p).color = .black ∧ Y.redBlock p = numRed).card
-
-/-- If the last red strand is at the position `a`, all strands to the right of `a` are counted. -/
-theorem IsLastRed.lastBlockLength_eq (ha : Y.IsLastRed a) :
-    Y.lastBlockLength = P.numStrands - 1 - a := by
-  rw [← Fin.card_Ioi, lastBlockLength]
-  refine congrArg Finset.card (Finset.ext fun p => ?_)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ioi]
-  refine ⟨fun ⟨hp, hb⟩ => ?_, fun h => ⟨ha.2 p h, ?_⟩⟩
-  · by_contra! h
-    obtain rfl | h := h.eq_or_lt
-    · simp [ha.1] at hp
-    · exact ((redBlock_lt_of_color_eq_red h ha.1).trans_le (Y.redBlock_le a)).ne hb
-  · rw [redBlock_eq_of_le ha.2 h.le, redBlock_eq_numRed ha.2]
-
-/-- **The states of a far class have the same degree.** -/
-theorem IsFarReachable.lastBlockLength_eq (h : W.IsFarReachable Y) :
-    W.lastBlockLength = Y.lastBlockLength := by
-  simp only [lastBlockLength, h.color_eq, h.redBlock_eq]
-
-/-- The degree is at most the number of black strands. -/
-lemma lastBlockLength_le (Y : KLRWObject P) :
-    Y.lastBlockLength ≤ BasisSpan.height P.blackStrands := by
-  rw [← Y.content_eq, height_content]
-  exact Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ h => h.1)
-
-/-- The degree is positive if and only if the last strand is black. -/
-theorem lastBlockLength_pos_iff (hℓ : ℓ.val + 1 = P.numStrands) :
-    0 < Y.lastBlockLength ↔ (Y.strandSeq ℓ).color = .black := by
-  refine Finset.card_pos.trans ⟨fun ⟨p, hp⟩ => ?_, fun h => ⟨ℓ, ?_⟩⟩
-  · obtain ⟨hp, hb⟩ := (Finset.mem_filter.1 hp).2
-    refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => ?_
-    obtain rfl | h := (Fin.le_def.2 (by omega) : p ≤ ℓ).eq_or_lt
-    · simp [hr] at hp
-    · exact ((redBlock_lt_of_color_eq_red h hr).trans_le (Y.redBlock_le ℓ)).ne hb
-  · exact Finset.mem_filter.2 ⟨Finset.mem_univ ℓ, h, Y.redBlock_last hℓ⟩
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {Y Y₂ : KLRWObject P}
 
 /-- **The differential lowers the degree by one**: if the component of the differential from `Y` to
 `Y₂` is not zero, the last block of `Y` has one black strand more than the last block of `Y₂`. -/
 theorem lastBlockLength_of_moveElt_ne_zero [LinearOrder V] (θ : KLRWParams S Γ)
     (h : moveElt θ Y Y₂ ≠ 0) : Y.lastBlockLength = Y₂.lastBlockLength + 1 := by
-  obtain ⟨a, ha⟩ : ∃ a, Y.IsLastRed a := by
-    by_contra! h0
-    exact h (Finset.sum_eq_zero fun i _ => by
-      rw [moveTerm_eq_zero θ (fun a _ ha => absurd ha (h0 a)), smul_zero])
+  obtain ⟨a, ha⟩ := exists_isLastRed_of_moveElt_ne_zero θ h
   obtain ⟨b, hb, hY₂⟩ := ha.exists_isLastRed_of_moveElt_ne_zero θ h
   rw [ha.lastBlockLength_eq, hY₂.lastBlockLength_eq]
   omega
@@ -141,6 +96,13 @@ lemma standardDegreePart_eq_bot (hn : BasisSpan.height P.blackStrands < n) :
     standardDegreePart θ P n = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun _ hy =>
     funext fun i => hy i (i.1.lastBlockLength_le.trans_lt hn).ne
+
+/-- Every element agrees in degree `n` with an element of the part of degree `n`. -/
+lemma exists_mem_standardDegreePart_forall_eq (n : ℕ)
+    (x : (i : BlockRep P) → standardModule θ i.1) :
+    ∃ x' ∈ standardDegreePart θ P n, ∀ i : BlockRep P, i.1.lastBlockLength = n → x' i = x i :=
+  ⟨fun i => if i.1.lastBlockLength = n then x i else 0,
+    mem_standardDegreePart.2 fun _ hi => ite_eq_right hi, fun _ hi => ite_eq_left hi⟩
 
 end DegreePart
 
@@ -190,12 +152,11 @@ theorem exists_mem_standardDegreePart_standardDifferential_eq (hy : y ∈ standa
     (h : y ∈ LinearMap.range (standardDifferential θ hw ht hu)) :
     ∃ y' ∈ standardDegreePart θ P (n + 1), standardDifferential θ hw ht hu y' = y := by
   obtain ⟨x, rfl⟩ := h
-  have hx : (fun i => if i.1.lastBlockLength = n + 1 then x i else 0) ∈
-      standardDegreePart θ P (n + 1) := mem_standardDegreePart.2 fun i hi => ite_eq_right hi
-  refine ⟨_, hx, funext fun j => ?_⟩
+  obtain ⟨x', hx', hxx'⟩ := exists_mem_standardDegreePart_forall_eq (n + 1) x
+  refine ⟨x', hx', funext fun j => ?_⟩
   by_cases hj : j.1.lastBlockLength = n
-  · exact standardDifferential_apply_congr hw ht hu fun i hi => ite_eq_left (hj ▸ hi)
-  · exact (standardDifferential_mem_standardDegreePart hw ht hu hx j hj).trans (hy j hj).symm
+  · exact standardDifferential_apply_congr hw ht hu fun i hi => hxx' i (hj ▸ hi)
+  · exact (standardDifferential_mem_standardDegreePart hw ht hu hx' j hj).trans (hy j hj).symm
 
 end Differential
 
@@ -241,9 +202,8 @@ theorem map_totalAugmentation_standardDegreePart_zero :
     (standardDegreePart θ P 0).map (totalAugmentation hr ht hu) = ⊤ := by
   refine Submodule.eq_top_iff'.2 fun z => ?_
   obtain ⟨x, rfl⟩ := totalAugmentation_surjective hr ht hu z
-  exact ⟨fun i => if i.1.lastBlockLength = 0 then x i else 0,
-    mem_standardDegreePart.2 fun i hi => ite_eq_right hi,
-    totalAugmentation_congr hr ht hu fun i hi => ite_eq_left hi⟩
+  obtain ⟨x', hx', hxx'⟩ := exists_mem_standardDegreePart_forall_eq 0 x
+  exact ⟨x', hx', totalAugmentation_congr hr ht hu hxx'⟩
 
 end Augmentation
 
@@ -255,9 +215,41 @@ variable [LinearOrder V] (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 variable {y : (i : BlockRep P) → standardModule θ i.1}
 
+omit [LinearOrder V] in
+/-- An element of positive degree has no component on the basis elements at a state with a red last
+strand: a state with such a cut has degree zero. -/
+lemma eq_zero_of_mem_standardDegreePart_succ_of_color_last_eq_red {Z : KLRWObject P}
+    {ℓ : Fin P.numStrands} (hℓ : ℓ.val + 1 = P.numStrands) (hZ : (Z.strandSeq ℓ).color = .red)
+    (hy : y ∈ standardDegreePart θ P (n + 1)) (hyZ : y ∈ Submodule.span S
+      (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu '' {k | k.2.1.1 = Z})) :
+    y = 0 := by
+  have h := mem_span_totalBasis_of_apply_ne_zero ht hu hyZ (p := fun j => 0 < j.1.lastBlockLength)
+    fun j hj => (not_imp_comm.1 (hy j) hj).symm ▸ n.succ_pos
+  refine (Submodule.mem_bot S).1 (Submodule.span_le.2 (Set.image_subset_iff.2 ?_) h)
+  rintro ⟨i, ⟨_, σ⟩, hσ⟩ ⟨rfl, hpos⟩
+  have hred := color_last_eq_red_of_mem_standardIndexSet hℓ hZ hσ
+  simp [(lastBlockLength_pos_iff hℓ).1 hpos] at hred
+
+/-- **Exactness in positive degrees.** An element of positive degree that the differential kills is
+in the image of the differential. The parameters `r` can be arbitrary. -/
+theorem mem_range_standardDifferential_of_mem_standardDegreePart_succ
+    (hy : y ∈ standardDegreePart θ P (n + 1)) (h : standardDifferential θ hw ht hu y = 0) :
+    y ∈ LinearMap.range (standardDifferential θ hw ht hu) := by
+  refine le_of_forall_mem_span_totalBasis
+    (K := standardDegreePart θ P (n + 1) ⊓ LinearMap.ker (standardDifferential θ hw ht hu))
+    (fun i : BlockRep P => i.2.2.isStandard) ht hu (fun Z x hx hxZ => ?_) ⟨hy, h⟩
+  obtain ⟨ℓ, hℓ⟩ := Z.exists_val_add_one_eq two_pos
+  cases hs : Z.strandSeq ℓ with
+  | black c => exact exists_standardDifferential_eq hw ht hu hℓ hs hxZ hx.2
+  | red m =>
+    rw [eq_zero_of_mem_standardDegreePart_succ_of_color_last_eq_red ht hu hℓ
+      (by rw [hs, StrandData.color_red]) hx.1 hxZ]
+    exact zero_mem _
+
 include hr in
 /-- **Exactness in positive degrees.** An element of degree `n + 1` that the differential kills is
-the image of an element of degree `n + 2`. -/
+the image of an element of degree `n + 2`. The hypothesis on `r` is not needed, see
+`KLRW.mem_range_standardDifferential_of_mem_standardDegreePart_succ`. -/
 theorem exists_standardDifferential_eq_of_mem_standardDegreePart_succ
     (hy : y ∈ standardDegreePart θ P (n + 1)) (h : standardDifferential θ hw ht hu y = 0) :
     ∃ y' ∈ standardDegreePart θ P (n + 2), standardDifferential θ hw ht hu y' = y :=
@@ -276,7 +268,8 @@ theorem exists_standardDifferential_eq_of_mem_standardDegreePart_zero
 
 include hr in
 /-- **Exactness in positive degrees**, for submodules: the image of the part of degree `n + 2` is
-the kernel of the differential on the part of degree `n + 1`. -/
+the kernel of the differential on the part of degree `n + 1`. The hypothesis on `r` is not
+needed. -/
 theorem map_standardDifferential_standardDegreePart_add_two (n : ℕ) :
     (standardDegreePart θ P (n + 2)).map (standardDifferential θ hw ht hu) =
       standardDegreePart θ P (n + 1) ⊓ LinearMap.ker (standardDifferential θ hw ht hu) := by

@@ -6,7 +6,9 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Algebra
+public import KLRW.Certificate.DegreeWordsCompleteness
 public import KLRW.Certificate.GradedResolution
+public import KLRW.Certificate.RawMatrixSoundness
 public import KLRW.Certificate.Rigidity
 public import KLRW.Deformation.GradedEnd
 public import KLRW.Grading.Hom
@@ -19,21 +21,12 @@ A raw certificate with a witness that passes `KLRW.Certificate.checkRigidity` is
 
 ## Main definitions
 
-* `RawMatrix.interp θ P n x`: the matrix over the KLRW algebra of a raw matrix `x`.
 * `tableMap θ X tbl`: the linear map of matrices with the table `tbl`, where `X` gives the objects
   of the summands.
 
 ## Main statements
 
-* `mem_span_of_mem_graded`: an element of degree `d` of the span of homogeneous elements is in the
-  span of those of degree `d`.
-* `normalFormGens_mem_degreeWords`: **the enumeration is complete**. Every element of degree `d` of
-  `KLRW.Straightening.normalFormBasis` is a word of `degreeWords`.
-* `mem_span_degreeWords`: so the morphisms of degree `d` are spanned by the words of
-  `degreeWords`.
 * `interp_applyTable`: the raw computation `applyTable` is the linear map `tableMap`.
-* `RawCertificate.idem_val_eq_idemMorph`: an idempotent that passes `checkIdemEqOne` is the
-  identity.
 * `RawCertificate.isRigid_of_checkRigidity`: **soundness**.
 
 ## Proof
@@ -54,271 +47,24 @@ namespace KLRW.Certificate
 
 open KLRW.Straightening KLRWAlg
 
-/-- An entry of the differential of a certificate is an entry of the list of its components. -/
-lemma RawCertificate.dElt_eq_entry {S V : Type*} {numRed : ℕ} (cert : RawCertificate S V numRed)
-    (a b : ℕ) : cert.dElt a b = RawMatrix.entry cert.components a b := by
-  simp only [dElt, outgoing, List.filter_filter, RawMatrix.entry, Bool.and_comm, Bool.decide_and]
+/-! ## Trivial idempotents -/
 
-/-! ## Homogeneous elements of a span -/
+section Idem
 
-/-- An element of degree `d` that is a combination of homogeneous elements `v i` of degrees `e i`
-is a combination of those of degree `d`. -/
-theorem mem_span_of_mem_graded {ι κ R M : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid M]
-    [Module R M] (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ] {v : κ → M} {e : κ → ι}
-    (hv : ∀ i, v i ∈ ℳ (e i)) {x : M} {d : ι} (hx : x ∈ ℳ d)
-    (h : x ∈ Submodule.span R (Set.range v)) : x ∈ Submodule.span R (v '' {i | e i = d}) := by
-  rw [← DirectSum.decompose_of_mem_same ℳ hx]
-  clear hx
-  induction h using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    by_cases hi : e i = d
-    · rw [DirectSum.decompose_of_mem_same ℳ (hi ▸ hv i)]
-      exact Submodule.subset_span ⟨i, hi, rfl⟩
-    · rw [DirectSum.decompose_of_mem_ne ℳ (hv i) hi]
-      exact zero_mem _
-  | zero => simp
-  | add y z _ _ hy hz => simpa using add_mem hy hz
-  | smul c y _ hy => simpa [DirectSum.decompose_smul, DirectSum.smul_apply] using
-      Submodule.smul_mem _ c hy
+variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ}
+  {P : KLRWStructure Γ numRed} {k : Type*} [CommRing k] {cert : RawCertificate k V numRed}
 
-/-- An element of a submodule is in the span of the elements of a basis of the submodule. -/
-lemma _root_.Module.Basis.coe_mem_span_range {κ R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {N : Submodule R M} (b : Module.Basis κ R N) (x : N) :
-    (x : M) ∈ Submodule.span R (Set.range fun i => (b i : M)) := by
-  have h := Submodule.mem_map_of_mem (f := N.subtype) (b.mem_span x)
-  rwa [Submodule.map_span, ← Set.range_comp] at h
+/-- A certificate that passes the check of rigidity has trivial idempotents. -/
+lemma all_checkIdemEqOne_of_checkRigidity [DecidableRel Γ.Adj] [DecidableEq k]
+    {θ₀ : KLRWParams k Γ} {w : RawRigidityWitness k V numRed}
+    (hw : checkRigidity θ₀ P cert w = true) :
+    cert.summands.all (checkIdemEqOne θ₀ P) = true :=
+  (checkRigidity_eq_true_iff.1 hw).2.1
 
-/-! ## The enumeration of the words of a given degree -/
-
-/-- The list that repeats each entry `p` of `ps` exactly `f p` times is one of the lists of
-`dotLists`. -/
-lemma flatMap_replicate_mem_dotLists (f : ℕ → ℕ) : ∀ ps : List ℕ,
-    (ps.flatMap fun p => List.replicate (f p) p) ∈
-      dotLists ps (ps.flatMap fun p => List.replicate (f p) p).length
-  | [] => List.mem_singleton_self _
-  | p :: ps => by
-    simp only [dotLists, List.flatMap_cons, List.length_append, List.length_replicate,
-      List.mem_flatMap, List.mem_range, List.mem_map]
-    refine ⟨f p, by omega, _, ?_, rfl⟩
-    rw [Nat.add_sub_cancel_left]
-    exact flatMap_replicate_mem_dotLists f ps
-
-/-- Entries that are repeated `0` times can be left out. -/
-lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},
-    (∀ p ∈ l, q p = false → f p = 0) →
-      ((l.filter q).flatMap fun p => List.replicate (f p) p) =
-        l.flatMap fun p => List.replicate (f p) p
-  | [], _ => rfl
-  | p :: l, h => by
-    have ih := flatMap_replicate_filter fun p' hp' => h p' (List.mem_cons_of_mem p hp')
-    cases hq : q p
-    · rw [List.filter_cons_of_neg (by simp [hq]), ih, List.flatMap_cons,
-        h p List.mem_cons_self hq, List.replicate_zero, List.nil_append]
-    · rw [List.filter_cons_of_pos hq, List.flatMap_cons, List.flatMap_cons, ih]
-
-section Words
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {P : KLRWStructure Γ numRed}
-
-omit [Fintype V] in
-/-- The degree of a word of crossings after dots. -/
-lemma gensDegree_map_cross_append_map_dot [DecidableRel Γ.Adj] (st : List (StrandData V numRed))
-    (u ds : List ℕ) : gensDegree P st (u.map .cross ++ ds.map .dot) =
-      gensDegree P st (u.map .cross) + 2 * ds.length := by
-  induction u with
-  | nil =>
-    induction ds with
-    | nil => rfl
-    | cons p ds ih =>
-      simp only [List.map_nil, List.nil_append, gensDegree, List.map_cons, RawGen.degree,
-        List.length_cons] at ih ⊢
-      rw [ih]
-      push_cast
-      ring
-  | cons k u ih =>
-    simp only [List.map_cons, List.cons_append, gensDegree, ih, endState_append,
-      endState_map_dot]
-    ring
-
-variable (X Y : KLRWObject P)
-
-/-- The word of an element of `normalFormBasis θ X Y` goes from `X` to `Y`. -/
-lemma isFromTo_normalFormGens {S : Type*} [CommRing S] (X Y : KLRWObject P)
-    (i : normalIndexSet Y X) : RawElt.isFromTo X.toList Y.toList
-      [((1 : S), ⟨X.toList, normalFormGens i.1⟩)] = true := by
-  have h := strandGenSeqEnd_normalWord_wordPerm_reverse Y X i.2.1 i.2.2.1 i.2.2.2.1
-  rw [wordPerm_reverse] at h
-  refine RawElt.isFromTo_singleton.2 ⟨rfl, (runGens_toList_eq_some_iff _ _ _).2 ⟨_,
-    toOps?_append_of_eq (toOps?_map_cross _) (toOps?_map_dot _), ?_⟩⟩
-  rw [strandGenSeqEnd_append, strandGenSeqEnd_map_dot, h.2]
-
-/-- The crossings of an element of `normalFormBasis` are a word of `basisWords`. -/
-lemma map_val_normalWord_inv_mem_basisWords
-    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet Y X) :
-    (normalWord (wordPerm i.2)⁻¹).map (·.val) ∈ basisWords X.toList Y.toList := by
-  have h := strandGenSeqEnd_normalWord_wordPerm_reverse Y X hi.1 hi.2.1 hi.2.2.1
-  rw [wordPerm_reverse] at h
-  exact (mem_basisWords_toList_iff X Y _).2 ⟨_, rfl, isNormalWord_normalWord _, h⟩
-
-/-- An index of the basis has no dots at the red positions. -/
-lemma dots_eq_zero_of_isRedAt {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
-    (hi : i ∈ normalIndexSet Y X) {p : ℕ} (hp : p ∈ (List.range P.numStrands).reverse)
-    (hr : (!isRedAt X.toList p) = false) :
-    (if h : p < P.numStrands then i.1 ⟨p, h⟩ else 0) = 0 := by
-  have hlt : p < P.numStrands := by simpa using hp
-  simp only [Bool.not_eq_false', isRedAt_toList _ _ hlt, decide_eq_true_eq] at hr
-  simpa [hlt] using hi.2.2.2 ⟨p, hlt⟩ hr
-
-/-- The dots of an element of `normalFormBasis` are one of the lists of `dotLists`. -/
-lemma map_val_dots_mem_dotLists {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
-    (hi : i ∈ normalIndexSet Y X) {ds : List ℕ}
-    (hds : ds = (((List.finRange P.numStrands).flatMap fun p =>
-      List.replicate (i.1 p) p).reverse).map (·.val)) :
-    ds ∈ dotLists (blackPositions X.toList).reverse ds.length := by
-  let f : ℕ → ℕ := fun p => if h : p < P.numStrands then i.1 ⟨p, h⟩ else 0
-  suffices he : ds = (blackPositions X.toList).reverse.flatMap fun p => List.replicate (f p) p by
-    rw [he]
-    exact flatMap_replicate_mem_dotLists f _
-  rw [blackPositions, ← List.filter_reverse, KLRWObject.length_toList,
-    flatMap_replicate_filter (f := f) fun p hp hr => dots_eq_zero_of_isRedAt X Y hi hp hr, hds,
-    ← List.map_coe_finRange_eq_range, List.reverse_flatMap, List.map_flatMap,
-    ← List.map_reverse, List.flatMap_map]
-  simp [f]
-
-/-- **The enumeration of the words of a given degree is complete.** Every element of
-`normalFormBasis` is one of the words of its degree in `degreeWords`. -/
-theorem normalFormGens_mem_degreeWords [DecidableRel Γ.Adj]
-    {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet Y X) :
-    normalFormGens i ∈
-      degreeWords P X.toList Y.toList (gensDegree P X.toList (normalFormGens i)) := by
-  refine List.mem_flatMap.2 ⟨_, map_val_normalWord_inv_mem_basisWords X Y hi, ?_⟩
-  rw [normalFormGens, gensDegree_map_cross_append_map_dot, add_sub_cancel_left]
-  dsimp only
-  rw [ite_eq_left ⟨by positivity, by omega⟩, Int.mul_ediv_cancel_left _ two_ne_zero,
-    Int.toNat_natCast]
-  exact List.mem_map_of_mem (map_val_dots_mem_dotLists X Y hi rfl)
-
-/-- An element of `normalFormBasis` is homogeneous, of the degree of its word. -/
-lemma coe_normalFormBasis_mem_grading [DecidableRel Γ.Adj] {S : Type*} [CommRing S]
-    (θ : KLRWParams S Γ) (i : normalIndexSet Y X) :
-    (normalFormBasis θ X Y i : KLRWAlg θ P) ∈
-      grading θ P (gensDegree P X.toList (normalFormGens i.1)) := by
-  rw [← interp_normalFormGens]
-  exact RawWord.interp_mem_grading θ ⟨X.toList, normalFormGens i.1⟩
-
-/-- **The morphisms of degree `d` are spanned by the words of `degreeWords`.** -/
-theorem mem_span_degreeWords [DecidableRel Γ.Adj] {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
-    {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ X Y) {d : ℤ} (hd : x ∈ grading θ P d) :
-    x ∈ Submodule.span S ((fun i : normalIndexSet Y X => (normalFormBasis θ X Y i : KLRWAlg θ P)) ''
-      {i | normalFormGens i.1 ∈ degreeWords P X.toList Y.toList d}) := by
-  refine Submodule.span_mono (Set.image_mono fun i hi => ?_)
-    (mem_span_of_mem_graded (grading θ P) (coe_normalFormBasis_mem_grading X Y θ) hd
-      ((normalFormBasis θ X Y).coe_mem_span_range ⟨x, hx⟩))
-  rw [Set.mem_ofPred_eq] at hi ⊢
-  rw [← hi]
-  exact normalFormGens_mem_degreeWords X Y i.2
-
-end Words
-
-/-! ## The matrix of a raw matrix -/
+end Idem
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable [CommRing S]
-
-section Interp
-
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (n : ℕ)
-
-/-- The matrix over the KLRW algebra of a raw matrix, with indices below `n`. Components with
-other indices are ignored. -/
-def RawMatrix.interp (x : RawMatrix S V numRed) : Matrix (Fin n) (Fin n) (KLRWAlg θ P) :=
-  Matrix.of fun b a => RawElt.interp θ P (x.entry a b)
-
-variable {n}
-
-@[simp] lemma RawMatrix.interp_nil : RawMatrix.interp θ P n [] = 0 := rfl
-
-lemma RawMatrix.interp_append (x y : RawMatrix S V numRed) :
-    RawMatrix.interp θ P n (x ++ y) = RawMatrix.interp θ P n x + RawMatrix.interp θ P n y := by
-  ext b a
-  simp [RawMatrix.interp, RawMatrix.entry]
-
-lemma RawMatrix.interp_cons (u : RawComponent S V numRed) (x : RawMatrix S V numRed) :
-    RawMatrix.interp θ P n (u :: x) = RawMatrix.interp θ P n [u] + RawMatrix.interp θ P n x :=
-  RawMatrix.interp_append θ P [u] x
-
-lemma RawMatrix.interp_flatMap {α : Type*} (g : α → RawMatrix S V numRed) (l : List α) :
-    RawMatrix.interp θ P n (l.flatMap g) = (l.map fun t => RawMatrix.interp θ P n (g t)).sum := by
-  induction l with
-  | nil => rfl
-  | cons t l ih => rw [List.flatMap_cons, interp_append, ih, List.map_cons, List.sum_cons]
-
-lemma RawMatrix.interp_singleton_apply (u : RawComponent S V numRed) (b a : Fin n) :
-    RawMatrix.interp θ P n [u] b a =
-      if u.src = a ∧ u.tgt = b then RawElt.interp θ P u.elt else 0 := by
-  by_cases h : u.src = a ∧ u.tgt = b <;> simp [RawMatrix.interp, RawMatrix.entry, h]
-
-/-- The matrix of a single component. -/
-lemma RawMatrix.interp_singleton (a b : Fin n) (y : RawElt S V numRed) :
-    RawMatrix.interp θ P n [⟨a, b, y⟩] = Matrix.single b a (RawElt.interp θ P y) := by
-  ext b' a'
-  simp only [interp_singleton_apply, Matrix.single_apply, Fin.ext_iff, and_comm]
-
-lemma RawMatrix.interp_smul (c : S) (x : RawMatrix S V numRed) :
-    RawMatrix.interp θ P n (x.smul c) = c • RawMatrix.interp θ P n x := by
-  induction x with
-  | nil => simp [RawMatrix.smul]
-  | cons u x ih =>
-    rw [RawMatrix.interp_cons, smul_add, ← ih, RawMatrix.smul, List.map_cons, interp_cons]
-    congr 1
-    ext b a
-    simp [interp_singleton_apply]
-
-/-- The product of two components. -/
-lemma RawMatrix.interp_singleton_mul_interp_singleton (v u : RawComponent S V numRed)
-    (hu : u.tgt < n) :
-    RawMatrix.interp θ P n [v] * RawMatrix.interp θ P n [u] =
-      if v.src = u.tgt then RawMatrix.interp θ P n [⟨u.src, v.tgt, u.elt.comp v.elt⟩] else 0 := by
-  ext c a
-  rw [Matrix.mul_apply, Finset.sum_eq_single ⟨u.tgt, hu⟩ (fun b _ hb => ?_) (by simp)]
-  · split_ifs with h <;> simp [interp_singleton_apply, h, RawElt.interp_comp, ite_and]
-  · have : u.tgt ≠ b := fun h => hb (Fin.ext h.symm)
-    simp [interp_singleton_apply, this]
-
-/-- The product of raw matrices is the product of matrices. -/
-theorem RawMatrix.interp_mul (x : RawMatrix S V numRed) {y : RawMatrix S V numRed}
-    (hy : ∀ u ∈ y, u.tgt < n) :
-    RawMatrix.interp θ P n (x.mul y) = RawMatrix.interp θ P n x * RawMatrix.interp θ P n y := by
-  induction y with
-  | nil => simp [RawMatrix.mul]
-  | cons u y ih =>
-    rw [interp_cons, mul_add, ← ih fun v hv => hy v (List.mem_cons_of_mem u hv), RawMatrix.mul,
-      List.flatMap_cons, interp_append]
-    congr 1
-    clear ih
-    induction x with
-    | nil => simp
-    | cons v x ih =>
-      rw [interp_cons, add_mul, ← ih, interp_singleton_mul_interp_singleton θ P v u
-        (hy u List.mem_cons_self), List.filter_cons]
-      by_cases h : v.src = u.tgt
-      · rw [ite_eq_left h, ite_eq_left (by simpa using h), List.map_cons, interp_cons]
-      · rw [ite_eq_right h, ite_eq_right (by simpa using h), zero_add]
-
-/-- **Soundness of the zero test.** -/
-lemma RawMatrix.interp_eq_zero_of_isZero [DecidableEq S] [DecidableRel Γ.Adj]
-    {x : RawMatrix S V numRed} (h : x.isZero θ P = true) : RawMatrix.interp θ P n x = 0 := by
-  ext b a
-  change RawElt.interp θ P (x.entry a b) = 0
-  by_cases hab : (a.1, b.1) ∈ (x.map fun u => (u.src, u.tgt)).dedup
-  · exact interp_eq_zero_of_isZero_normalize θ (List.all_eq_true.1 h _ hab)
-  · have hn : x.filter (fun u => u.src = a.1 ∧ u.tgt = b.1) = [] :=
-      List.filter_eq_nil_iff.2 fun u hu => by simp_all
-    rw [RawMatrix.entry, hn, List.flatMap_nil, RawElt.interp_nil]
-
-end Interp
 
 /-! ## The linear map of a table -/
 
@@ -461,7 +207,7 @@ variable {X : Fin cert.summands.length → KLRWObject P}
 
 /-- The graded endomorphisms of homological degree `-k` of the summands of the certificate, with
 the identities of the objects `X a` as idempotents. -/
-local notation "ℂ(" k ")" => gradedEnd (grading θ P) (fun a => idemMorph θ (X a))
+local notation "𝒞(" k ")" => gradedEnd (grading θ P) (fun a => idemMorph θ (X a))
   (fun a : Fin cert.summands.length => RawSummand.hdeg cert.summands[Fin.val a])
   (RawCertificate.shift cert) k
 
@@ -474,7 +220,7 @@ omit [DecidableEq S] in
 homological degree `0`. -/
 lemma interp_mem_gradedEnd_zero {x : RawMatrix S V numRed}
     (hx : x.all (checkDegreeZeroComponent P cert) = true) :
-    RawMatrix.interp θ P cert.summands.length x ∈ ℂ(0) := by
+    RawMatrix.interp θ P cert.summands.length x ∈ 𝒞(0) := by
   induction x with
   | nil => exact zero_mem _
   | cons u x ih =>
@@ -541,8 +287,7 @@ lemma interp_defect (hc : checkComponents θ P cert = true) {w : RawRigidityWitn
         (w.defect θ P cert a b (X a).toList (normalFormGens i.1)) =
       w.defectMap θ X 𝔻 (Matrix.single b a (normalFormBasis θ (X a) (X b) i : KLRWAlg θ P)) := by
   have hE := interp_singleton_normalFormGens (θ := θ) (X := X) a b i
-  have hD : ∀ u ∈ cert.components, u.tgt < cert.summands.length := fun u hu =>
-    tgt_lt_of_checkComponent (checkComponent_of_mem hc hu)
+  have hD := fun u => tgt_lt_of_checkComponents hc (x := u)
   have hτ := interp_applyTable θ X w.tau fun u hu =>
     exists_isFromTo_of_mem_mul_append_mul hX hc (isFromTo_normalFormGens (S := S) (X a) (X b) i) hu
   rw [RawRigidityWitness.defect, RawMatrix.interp_append, RawMatrix.interp_append,
@@ -564,7 +309,7 @@ lemma map_eq_zero_of_mem_gradedEnd {M : Type*} [AddCommGroup M] [Module S M]
           degreeWords P (X a).toList (X b).toList (cert.shift a - cert.shift b) →
         F (Matrix.single b a (normalFormBasis θ (X a) (X b) i : KLRWAlg θ P)) = 0)
     {x : Matrix (Fin cert.summands.length) (Fin cert.summands.length) (KLRWAlg θ P)}
-    (hx : x ∈ ℂ(1)) : F x = 0 := by
+    (hx : x ∈ 𝒞(1)) : F x = 0 := by
   rw [Matrix.matrix_eq_sum_single x, map_sum]
   refine Finset.sum_eq_zero fun b _ => (map_sum F _ _).trans (Finset.sum_eq_zero fun a _ => ?_)
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hx b a
@@ -580,14 +325,13 @@ lemma map_eq_zero_of_mem_gradedEnd {M : Type*} [AddCommGroup M] [Module S M]
 theorem defectMap_eq_zero_of_mem_gradedEnd (hc : checkComponents θ P cert = true)
     {w : RawRigidityWitness S V numRed} (hw : checkRigidity θ P cert w = true)
     {x : Matrix (Fin cert.summands.length) (Fin cert.summands.length) (KLRWAlg θ P)}
-    (hx : x ∈ ℂ(1)) : w.defectMap θ X 𝔻 x = 0 := by
-  simp only [checkRigidity, Bool.and_eq_true] at hw
+    (hx : x ∈ 𝒞(1)) : w.defectMap θ X 𝔻 x = 0 := by
+  obtain ⟨-, -, hσ, hdef⟩ := checkRigidity_eq_true_iff.1 hw
   refine map_eq_zero_of_mem_gradedEnd (fun a b hab i hi => ?_) hx
-  have h := List.all_eq_true.1 (List.all_eq_true.1 hw.2 a (List.mem_range.2 a.2)) b
-    (List.mem_range.2 b.2)
+  have h := hdef a a.2 b b.2
   simp only [checkDefects, List.getElem?_eq_getElem a.2, List.getElem?_eq_getElem b.2, hab, ne_eq,
     not_true_eq_false, decide_false, Bool.false_or, List.all_eq_true] at h
-  rw [← interp_defect hX hc hw.1.2, hX]
+  rw [← interp_defect hX hc hσ, hX]
   refine RawMatrix.interp_eq_zero_of_isZero θ P (h _ ?_)
   rwa [RawCertificate.shift_apply, RawCertificate.shift_apply, hX, hX, hab] at hi
 
@@ -598,28 +342,15 @@ theorem isRigid_interp_of_checkRigidity [IsDomain S] (hc : checkComponents θ P 
     IsRigid (grading θ P) (fun a => idemMorph θ (X a))
       (fun a : Fin cert.summands.length => cert.summands[a.1].hdeg) cert.shift 𝔻 := by
   intro x hx hd
+  obtain ⟨hs, -, hw', -⟩ := checkRigidity_eq_true_iff.1 hw
   have h := defectMap_eq_zero_of_mem_gradedEnd hX hc hw hx
   rw [w.defectMap_apply, hd, map_zero, sub_zero] at h
-  simp only [checkRigidity, Bool.and_eq_true, decide_eq_true_eq] at hw
-  have hσ : tableMap θ X w.sigma x ∈ ℂ(0) := tableMap_mem θ X w.sigma
+  have hσ : tableMap θ X w.sigma x ∈ 𝒞(0) := tableMap_mem θ X w.sigma
     (fun c _ hy => smul_mem_gradedEnd c hy)
-    (fun e he => interp_mem_gradedEnd_zero hX (List.all_eq_true.1 hw.1.2 e he)) x
+    (fun e he => interp_mem_gradedEnd_zero hX (List.all_eq_true.1 hw' e he)) x
   have := (algBasis θ (P := P)).isTorsionFree
   refine ⟨_, hσ, sub_eq_zero.1 (Matrix.ext fun b a => ?_)⟩
-  exact (smul_eq_zero.1 (congrFun (congrFun h b) a)).resolve_left hw.1.1.1
-
-omit hX in
-/-- **Trivial idempotents.** If the idempotents of a checked certificate pass `checkIdemEqOne`,
-the idempotent of every summand of its complex is the identity of its object. -/
-theorem RawCertificate.idem_val_eq_idemMorph (hc : cert.check θ P = true)
-    (h : cert.summands.all (checkIdemEqOne θ P) = true)
-    (a : (cert.toIdempotentSumComplexOfCheck θ P hc).ι) :
-    ((cert.toIdempotentSumComplexOfCheck θ P hc).idem a).val =
-      idemMorph θ ((cert.toIdempotentSumComplexOfCheck θ P hc).obj a).toKLRWObject := by
-  have h0 := interp_eq_zero_of_isZero_normalize θ
-    (List.all_eq_true.1 h _ (List.getElem_mem (Fin.isLt (n := cert.summands.length) a)))
-  rwa [RawElt.interp_sub, sub_eq_zero,
-    ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hc a, RawElt.interp_one_nil] at h0
+  exact (smul_eq_zero.1 (congrFun (congrFun h b) a)).resolve_left hs
 
 omit hX in
 /-- The matrix of the differential of the complex of a checked certificate is the matrix of the
@@ -639,10 +370,8 @@ theorem RawCertificate.isRigid_of_checkRigidity [IsDomain S] (hc : cert.check θ
       (fun a => ((cert.toIdempotentSumComplexOfCheck θ P hc).idem a).val)
       (cert.toIdempotentSumComplexOfCheck θ P hc).deg cert.shift
       (dMatrix (cert.toIdempotentSumComplexOfCheck θ P hc)) := by
-  have hid : cert.summands.all (checkIdemEqOne θ P) = true := by
-    simp only [checkRigidity, Bool.and_eq_true] at hw
-    exact hw.1.1.2
-  rw [cert.dMatrix_eq_interp hc, funext (cert.idem_val_eq_idemMorph hc hid)]
+  rw [cert.dMatrix_eq_interp hc,
+    funext (cert.idem_val_eq_idemMorph hc (all_checkIdemEqOne_of_checkRigidity hw))]
   exact isRigid_interp_of_checkRigidity
     (cert.toIdempotentSumComplexOfCheck_obj_toList θ P hc) (check_eq_true_iff.1 hc).2.1 hw
 

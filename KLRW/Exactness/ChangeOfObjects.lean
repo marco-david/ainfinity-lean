@@ -7,8 +7,7 @@ module
 
 public import KLRW.Exactness.ConeResolution
 
-/-!
-# Replacing the objects of a complex by isomorphic objects
+/-! # Replacing the objects of a complex by isomorphic objects
 
 Let `T` be an `IdempotentSumComplex` in the KLRW category, with algebra `A = KLRWAlg θ P`. Write
 `O_a` for the object of the summand `a`, `ĝ_a` for its left idempotent (`leftIdem`) and `d̂_ab` for
@@ -285,15 +284,8 @@ theorem IsResolutionOn.comap {T' : IdempotentSumComplex (KLRWCat θ P)} {rank' :
     (hfg : ∀ n, ∀ x ∈ leftModuleOn T' rank' lo hi n, f (g x) = x)
     (hfd : ∀ x, leftDOn T' rank' lo hi (f x) = f (leftDOn T rank lo hi x))
     (hgd : ∀ x, leftDOn T rank lo hi (g x) = g (leftDOn T' rank' lo hi x)) :
-    IsResolutionOn T' rank' lo hi k (N.comap g) where
-  le_deg := hdeg
-  exact n hn x hx hd := by
-    obtain ⟨w, hw, hwx⟩ := H.exact n hn _ (hg n x hx) (by rw [hgd, hd, map_zero])
-    exact ⟨f w, hf _ w hw, by rw [hfd, hwx, hfg n x hx]⟩
-  boundary x hx := by
-    rw [Submodule.mem_comap, ← H.boundary _ (hg k x hx)]
-    exact ⟨fun ⟨w, hw, hwx⟩ => ⟨g w, hg _ w hw, by rw [hgd, hwx]⟩,
-      fun ⟨w, hw, hwx⟩ => ⟨f w, hf _ w hw, by rw [hfd, hwx, hfg k x hx]⟩⟩
+    IsResolutionOn T' rank' lo hi k (N.comap g) :=
+  H.comap_of_forall_mem hdeg hf hg hfg (fun _ x _ => hfd x) fun _ x _ => hgd x
 
 /-- **Transfer to the new complex.** If an interval of `T` is a resolution with boundaries `N`, then
 the interval of the new complex is a resolution, whose boundaries are the tuples that right

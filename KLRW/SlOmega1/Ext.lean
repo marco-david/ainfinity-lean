@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.HomExt
 public import KLRW.Exactness.HomLeftModule
 public import KLRW.SlOmega1.Minimal
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
@@ -62,25 +63,6 @@ local notation "𝕃" => Submodule.span (KLRWAlg θ (structureA n))
 The matrix entry at `(X, X)` of the representation `sourceRep` for the order of the cup object
 `X`, followed by the constant coefficient, is a character of the algebra: the entries at `(X, Z)`
 for `Z ≠ X` are multiples of an edge polynomial. It is zero on `A f A` and `1` at `e_X`. -/
-
-/-- The edge polynomials have no constant term. -/
-lemma constantCoeff_edgePoly (e : Fin (n + 2)) : constantCoeff (edgePoly θ e) = 0 := by
-  cases e using Fin.cases with
-  | zero => simp [edgePoly_zero_eq]
-  | succ e =>
-    cases e using Fin.lastCases with
-    | last => simp [edgePoly_last_eq, Fin.succ_last]
-    | cast i => rw [Fin.succ_castSucc, edgePoly_succ_castSucc_eq]; simp
-
-/-- The transition polynomial from the cup object to itself through another object has no
-constant term: it is the product of the polynomials of the reversed edges. -/
-lemma constantCoeff_transitionPoly_cupObject {Z : KLRWObject (structureA n)}
-    (hZ : Z ≠ cupObject n) :
-    constantCoeff (transitionPoly θ (cupObject n) Z (cupObject n)) = 0 := by
-  obtain ⟨e, -, he, -⟩ := exists_mem_reversedEdges_and_notMem hZ
-  rw [transitionPoly_eq_prod, map_prod]
-  exact Finset.prod_eq_zero (i := e) (by simp [Finset.mem_symmDiff, he])
-    (constantCoeff_edgePoly θ e)
 
 /-- The representation of the algebra for the order of the strands of the cup object. -/
 local notation "ρ" => sourceRep θ (blackStrands_structureA_le_one n) (cupObject n)
@@ -233,23 +215,12 @@ lemma cupClass_mul_idemMorph (a : KLRWAlg θ (structureA n)) :
   rw [cupClass_eq_iff, sub_mul, mul_assoc, (isIdempotentElem_idemMorph _).eq, sub_self]
   exact zero_mem _
 
-/-- Every morphism from an object other than the cup object to the cup object lies in
-`A f A`. -/
-lemma idemMorph_mul_mul_idemMorph_mem_of_ne (ht : ∀ d, IsUnit (θ.t d))
-    (hu : ∀ i, IsUnit (θ.u i)) {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n)
-    (a : KLRWAlg θ (structureA n)) :
-    idemMorph θ M * a * idemMorph θ (repState (∅ : Finset (Fin (n + 2)))) ∈ 𝕀 :=
-  idemMorph_mul_mul_idemMorph_mem_of_isExactInDegree_zero
-    (T := cupComplex θ (edgeCoeff θ) (sum_edgeCoeff_mul_edgePoly θ)) (a₀ := ⟨(∅, 0), Nat.zero_le _⟩)
-    (fun a b ha _ => cupDiff_val_mem_span_violatedIdem θ _ a b ha)
-    (isExactInDegree_zero_cupComplex_of_ne θ _ _ (isUnit_edgeCoeff ht hu) hM) rfl rfl a
-
 /-- **The idempotents of the objects other than the cup object act by zero on the cup
 module.** -/
 theorem idemMorph_smul_eq_zero (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n) (l : 𝕃) : idemMorph θ M • l = 0 :=
   smul_eq_zero_of_mul_mul_idemMorph_mem
-    (fun a => repState_empty (n := n) ▸ idemMorph_mul_mul_idemMorph_mem_of_ne ht hu hM a) l
+    (idemMorph_mul_mul_idemMorph_cupObject_mem ht hu hM) l
 
 variable (θ) in
 /-- The additive map from `S` to the cup module that takes `s` to `s` times the class of
@@ -346,10 +317,8 @@ noncomputable def leftModuleHomEquivExt (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ 
       Abelian.Ext.{u} (ModuleCat.of (KLRWAlg θ (structureA n)) 𝕃)
         (ModuleCat.of (KLRWAlg θ (structureA n)) 𝕃) k :=
   ModuleCat.homAddEquiv.symm.trans
-    (AddEquiv.ofBijective (AddMonoidHom.mk' (fun f => (projectiveResolution θ ht hu).extMk f
-        (k + 1) rfl (projectiveResolution_d_comp_eq_zero θ ht hu _ _ f)) fun _ _ =>
-          (ProjectiveResolution.add_extMk _ _ _ _ rfl _ _).symm)
-      (projectiveResolution_extMk_bijective θ ht hu k))
+    ((projectiveResolution θ ht hu).homAddEquivExt
+      (projectiveResolution_d_comp_eq_zero θ ht hu) k)
 
 /-- **`Ext^{2j}_A(L, L)` is isomorphic to `S` as an abelian group**, for `j ≤ n + 1` and the cup
 module `L` of `sl_{n+2}` and `ω₁`. -/

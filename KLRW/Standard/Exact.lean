@@ -51,6 +51,11 @@ open KLRWObject
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
 
+/-- The basis of the complex of standard modules: `blockBasis ht hu k` is the basis element of the
+index `k`. -/
+local notation:max "blockBasis" =>
+  totalBasis fun i : BlockRep _ => IsBlockMinuscule.isStandard (And.right (Subtype.property i))
+
 /-! ## The indices of the basis -/
 
 section Index
@@ -79,8 +84,7 @@ variable (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
 /-- The components of the elements of the basis of the complex. -/
 lemma coe_totalBasis_blockRep (k : Σ i : BlockRep P, i.1.standardIndexSet) (j : BlockRep P) :
-    (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k j :
-        KLRWAlg θ P ⧸ standardIdeal θ j.1) =
+    (blockBasis ht hu k j : KLRWAlg θ P ⧸ standardIdeal θ j.1) =
       if k.1 = j then Submodule.Quotient.mk (standardMorph θ j.1 k.2.1) else 0 :=
   coe_totalBasis_apply _ ht hu k j
 
@@ -88,11 +92,9 @@ lemma coe_totalBasis_blockRep (k : Σ i : BlockRep P, i.1.standardIndexSet) (j :
 in the summands where it has a component that is not zero. -/
 lemma mem_span_totalBasis_of_apply_ne_zero {Z : KLRWObject P} {p : BlockRep P → Prop}
     {x : (i : BlockRep P) → standardModule θ i.1}
-    (hx : x ∈ Submodule.span S
-      (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu '' {k | k.2.1.1 = Z}))
+    (hx : x ∈ Submodule.span S (blockBasis ht hu '' {k | k.2.1.1 = Z}))
     (hp : ∀ j, x j ≠ 0 → p j) :
-    x ∈ Submodule.span S (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu ''
-      {k | k.2.1.1 = Z ∧ p k.1}) :=
+    x ∈ Submodule.span S (blockBasis ht hu '' {k | k.2.1.1 = Z ∧ p k.1}) :=
   mem_span_totalBasis_and_of_apply_ne_zero _ ht hu hx hp
 
 end Index
@@ -110,8 +112,7 @@ and it is not a torsion element. -/
 lemma eq_zero_of_totalAugmentation_smul_totalBasis_eq_zero (hw : P.weight = 0)
     (hℓ : ℓ.val + 1 = P.numStrands) {k : Σ i : BlockRep P, i.1.standardIndexSet}
     (hk : (k.2.1.1.strandSeq ℓ).color = .red) {s : S}
-    (h : totalAugmentation hr ht hu
-      (s • totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) = 0) : s = 0 := by
+    (h : totalAugmentation hr ht hu (s • blockBasis ht hu k) = 0) : s = 0 := by
   obtain ⟨i, ⟨Z, σ⟩, hc⟩ := k
   have hfar := isFarReachable_of_mem_standardIndexSet_of_color_eq_red hℓ i.2.2.1 hk hc
   obtain rfl := eq_one_of_mem_standardIndexSet_of_color_eq_red hℓ i.2.2.1 hk hc
@@ -129,8 +130,7 @@ lemma eq_zero_of_totalAugmentation_smul_totalBasis_eq_zero (hw : P.weight = 0)
 combinations of the basis elements at `Z`. -/
 theorem eq_zero_of_totalAugmentation_eq_zero (hw : P.weight = 0) (hℓ : ℓ.val + 1 = P.numStrands)
     (hZ : (Z.strandSeq ℓ).color = .red) {y : (i : BlockRep P) → standardModule θ i.1}
-    (hy : y ∈ Submodule.span S
-      (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu '' {k | k.2.1.1 = Z}))
+    (hy : y ∈ Submodule.span S (blockBasis ht hu '' {k | k.2.1.1 = Z}))
     (h : totalAugmentation hr ht hu y = 0) : y = 0 := by
   have hsub : {k : Σ i : BlockRep P, i.1.standardIndexSet | k.2.1.1 = Z}.Subsingleton := by
     rintro ⟨i, ⟨_, σ⟩, hc⟩ rfl ⟨i', ⟨_, σ'⟩, hc'⟩ rfl
@@ -167,8 +167,7 @@ variable {k k' : Σ i : BlockRep P, i.1.standardIndexSet} {a q : Fin P.numStrand
 /-- The components of the part of a label on the basis. -/
 lemma coe_labelDifferential_totalBasis (k : Σ i : BlockRep P, i.1.standardIndexSet)
     (j : BlockRep P) :
-    (labelDifferential θ hw ht hu l
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) j :
+    (labelDifferential θ hw ht hu l (blockBasis ht hu k) j :
         KLRWAlg θ P ⧸ standardIdeal θ j.1) =
       Submodule.Quotient.mk (standardMorph θ k.1.1 k.2.1 * moveTerm θ k.1.1 l j.1) :=
   coe_totalMap_totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu _ _ k.1 k.2 j
@@ -176,10 +175,8 @@ lemma coe_labelDifferential_totalBasis (k : Σ i : BlockRep P, i.1.standardIndex
 /-- On a basis element, the differential is the signed sum of its parts. -/
 lemma standardDifferential_totalBasis [LinearOrder V]
     (k : Σ i : BlockRep P, i.1.standardIndexSet) :
-    standardDifferential θ hw ht hu
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) =
-      ∑ l, k.1.1.moveSign l • labelDifferential θ hw ht hu l
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) := by
+    standardDifferential θ hw ht hu (blockBasis ht hu k) =
+      ∑ l, k.1.1.moveSign l • labelDifferential θ hw ht hu l (blockBasis ht hu k) := by
   refine funext fun j => Subtype.ext ?_
   rw [coe_standardDifferential_totalBasis, Finset.sum_apply, Submodule.coe_sum, moveElt,
     Finset.mul_sum]
@@ -189,10 +186,8 @@ lemma standardDifferential_totalBasis [LinearOrder V]
 
 /-- The parts of the differential preserve the span of the basis elements at `Z`. -/
 lemma labelDifferential_totalBasis_mem_span (k : Σ i : BlockRep P, i.1.standardIndexSet) :
-    labelDifferential θ hw ht hu l
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) ∈
-      Submodule.span S (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu ''
-        {k' | k'.2.1.1 = k.2.1.1}) := by
+    labelDifferential θ hw ht hu l (blockBasis ht hu k) ∈
+      Submodule.span S (blockBasis ht hu '' {k' | k'.2.1.1 = k.2.1.1}) := by
   rw [mem_span_totalBasis_iff, ← map_smul, idemMorph_smul_totalBasis, ite_eq_left rfl]
 
 /-- **The part of a label on the basis.** Let `q` be the free position with the
@@ -203,9 +198,8 @@ theorem labelDifferential_totalBasis_eq (ha : k.1.1.IsLastRed a) (haq : a < q)
     (hq : k.1.1.IsRightFree l q) (hk' : (k.1.1.pullLeft a q).IsFarReachable k'.1.1)
     (h : standardMorph θ k.1.1 k.2.1 * pushRightMorph θ k.1.1 a q =
       standardMorph θ (k.1.1.pullLeft a q) k'.2.1) :
-    labelDifferential θ hw ht hu l
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) =
-      totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k' := by
+    labelDifferential θ hw ht hu l (blockBasis ht hu k) =
+      blockBasis ht hu k' := by
   refine funext fun j => Subtype.ext ?_
   rw [coe_labelDifferential_totalBasis, coe_totalBasis_blockRep, moveTerm_eq θ ha haq hq,
     ← mul_assoc, h]
@@ -218,8 +212,7 @@ theorem labelDifferential_totalBasis_eq (ha : k.1.1.IsLastRed a) (haq : a < q)
 
 /-- A component of the part of a label on a basis element that is not zero comes from a move. -/
 lemma exists_isFarReachable_of_labelDifferential_apply_ne_zero {j : BlockRep P}
-    (h : labelDifferential θ hw ht hu l
-      (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) j ≠ 0) :
+    (h : labelDifferential θ hw ht hu l (blockBasis ht hu k) j ≠ 0) :
     ∃ a q, k.1.1.IsLastRed a ∧ a < q ∧ k.1.1.IsRightFree l q ∧
       (k.1.1.pullLeft a q).IsFarReachable j.1 := by
   have h0 : moveTerm θ k.1.1 l j.1 ≠ 0 := fun h0 => h <| Subtype.ext <| by
@@ -235,9 +228,8 @@ basis elements at `Z` of pairing `-1`. -/
 theorem labelDifferential_totalBasis_mem_span_of_ne (hℓ : ℓ.val + 1 = P.numStrands)
     (hc : Z.strandSeq ℓ = .black c) (hlc : l ≠ c) (hk : k.2.1.1 = Z)
     (h2 : k.1.1.blockPairing 2 c = -1) :
-    labelDifferential θ hw ht hu l
-        (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) ∈
-      Submodule.span S (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu ''
+    labelDifferential θ hw ht hu l (blockBasis ht hu k) ∈
+      Submodule.span S (blockBasis ht hu ''
         {k' | k'.2.1.1 = Z ∧ k'.1.1.blockPairing 2 c = -1}) := by
   have h := labelDifferential_totalBasis_mem_span (l := l) hw ht hu k
   rw [hk] at h
@@ -268,10 +260,8 @@ theorem exists_standardDifferential_totalBasis_sub_mem_span (hℓ : ℓ.val + 1 
     ∃ (k' : Σ i : BlockRep P, i.1.standardIndexSet) (u : Sˣ),
       (k'.2.1.1 = Z ∧ k'.1.1.blockPairing 2 c = 1) ∧
       (∃ a, k.1.1.IsLastRed a ∧ k'.2.1 = (Z, cyclePerm a.val ℓ.val * k.2.1.2)) ∧
-      standardDifferential θ hw ht hu
-          (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k) -
-        u • totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu k' ∈
-      Submodule.span S (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu ''
+      standardDifferential θ hw ht hu (blockBasis ht hu k) - u • blockBasis ht hu k' ∈
+      Submodule.span S (blockBasis ht hu ''
         {k | k.2.1.1 = Z ∧ k.1.1.blockPairing 2 c = -1}) := by
   obtain ⟨rfl, h2⟩ := hk
   obtain ⟨a, ha⟩ := k.1.1.exists_isLastRed two_pos
@@ -286,6 +276,28 @@ theorem exists_standardDifferential_totalBasis_sub_mem_span (hℓ : ℓ.val + 1 
     add_sub_cancel_left]
   exact sum_mem fun l hl => zsmul_mem (labelDifferential_totalBasis_mem_span_of_ne hw ht hu hℓ hc
     (Finset.ne_of_mem_erase hl) rfl h2) _
+
+omit [LinearOrder V] in
+/-- Let the last strand of `Z` be black with the label `c`. A basis element at `Z` of pairing `1`
+has the cut `(Z, cyclePerm a ℓ * σ)`, where `(Z, σ)` is the cut of a basis element at `Z` of pairing
+`-1` and `a` is the position of the last red strand of its index. -/
+lemma exists_eq_cyclePerm_mul_of_blockPairing_two_eq_one (hw : P.weight = 0)
+    (hℓ : ℓ.val + 1 = P.numStrands) (hc : Z.strandSeq ℓ = .black c)
+    {k' : Σ i : BlockRep P, i.1.standardIndexSet}
+    (hk' : k'.2.1.1 = Z ∧ k'.1.1.blockPairing 2 c = 1) :
+    ∃ (k : Σ i : BlockRep P, i.1.standardIndexSet) (a : Fin P.numStrands),
+      (k.2.1.1 = Z ∧ k.1.1.blockPairing 2 c = -1) ∧ k.1.1.IsLastRed a ∧
+      k'.2.1 = (Z, cyclePerm a.val ℓ.val * k.2.1.2) := by
+  obtain ⟨j, ⟨_, π⟩, hπ⟩ := k'
+  obtain ⟨rfl, h2⟩ := hk'
+  obtain ⟨a, ha⟩ := j.1.exists_isLastRed two_pos
+  obtain ⟨U, σ, -, -, hmin, hU2, hred, hblack, -, -, hcut, -, -, -, -, heq⟩ :=
+    j.2.2.exists_cut_of_blockPairing_two_eq_one hℓ hw ha.1 ha.2 hc h2 hπ
+  obtain ⟨k, hk, hkc⟩ := hmin.exists_sigma_blockRep hcut
+  refine ⟨k, π ℓ, ⟨by rw [hkc], hk.blockPairing_eq ▸ hU2⟩,
+    hk.symm.isLastRed ⟨hred, hblack⟩, Prod.ext rfl ?_⟩
+  rw [hkc]
+  exact heq
 
 omit [LinearOrder V] in
 /-- **The bijection of the cuts.** Let the last strand of `Z` be black with the label `c`. A map `e`
@@ -309,17 +321,9 @@ theorem bijOn_of_forall_eq_cyclePerm_mul (hw : P.weight = 0) (hℓ : ℓ.val + 1
     have heq := congrArg Prod.snd (ha.symm.trans ((congrArg (fun k => k.2.1) h).trans ha₁))
     exact BlockRep.sigma_ext (Prod.ext rfl
       (i.2.2.eq_and_isFarReachable_of_cyclePerm_mul_eq i₁.2.2 hℓ hw hc h2 h2₁ hσ hσ₁ heq).2.1)
-  · obtain ⟨j, ⟨_, π⟩, hπ⟩ := k'
-    obtain ⟨rfl, h2⟩ := hk'
-    obtain ⟨a, ha⟩ := j.1.exists_isLastRed two_pos
-    obtain ⟨U, σ, -, -, hmin, hU2, hred, hblack, -, -, hcut, -, -, -, -, heq⟩ :=
-      j.2.2.exists_cut_of_blockPairing_two_eq_one hℓ hw ha.1 ha.2 hc h2 hπ
-    obtain ⟨k, hk, hkc⟩ := hmin.exists_sigma_blockRep hcut
-    have hkL := And.intro (congrArg Prod.fst hkc) (hk.blockPairing_eq ▸ hU2)
-    obtain ⟨-, a', ha', hek⟩ := he k hkL
-    refine ⟨k, hkL, BlockRep.sigma_ext (hek.trans (Prod.ext rfl ?_))⟩
-    rw [ha'.eq (hk.symm.isLastRed ⟨hred, hblack⟩), hkc]
-    exact heq.symm
+  · obtain ⟨k, a, hk, ha, h⟩ := exists_eq_cyclePerm_mul_of_blockPairing_two_eq_one hw hℓ hc hk'
+    obtain ⟨-, a', ha', hek⟩ := he k hk
+    exact ⟨k, hk, BlockRep.sigma_ext (by rw [hek, h, ha'.eq ha])⟩
 
 omit [LinearOrder V] in
 /-- The basis elements at a state `Z` whose last strand is black with the label `c` are of the two
@@ -339,8 +343,7 @@ lemma setOf_eq_union_of_strandSeq_last_eq_black (hw : P.weight = 0)
 the differential kills is in the image of the differential. -/
 theorem exists_standardDifferential_eq (hℓ : ℓ.val + 1 = P.numStrands)
     (hc : Z.strandSeq ℓ = .black c) {y : (i : BlockRep P) → standardModule θ i.1}
-    (hy : y ∈ Submodule.span S
-      (totalBasis (fun i : BlockRep P => i.2.2.isStandard) ht hu '' {k | k.2.1.1 = Z}))
+    (hy : y ∈ Submodule.span S (blockBasis ht hu '' {k | k.2.1.1 = Z}))
     (h : standardDifferential θ hw ht hu y = 0) :
     ∃ y', standardDifferential θ hw ht hu y' = y := by
   classical

@@ -117,6 +117,16 @@ def normalizeCons (g : RawGen) (N : RawElt S V numRed) : RawElt S V numRed :=
   N.foldl (fun acc t => if t.1 = 0 then acc else
     addTerms (RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) []
 
+/-- `normalizeCons` adds up, over the terms `(a, u)` of `N`, the multiples by `a` of the
+straightenings of `u` followed by `g`, where a term with `a = 0` gives nothing. -/
+lemma normalizeCons_eq_foldl {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ}
+    {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
+    [DecidableRel Γ.Adj] [DecidableEq S] (g : RawGen) (N : RawElt S V numRed) :
+    normalizeCons θ P g N = N.foldl (fun acc t => addTerms (if t.1 = 0 then [] else
+      RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) [] := by
+  refine congrArg (fun f => N.foldl f []) (funext fun acc => funext fun t => ?_)
+  split_ifs <;> rfl
+
 /-- The term `t` straightened one generator at a time: the generators of its word are read in
 the order in which they are applied, and the part that has been read is kept straightened. -/
 def normalizeWord (t : S × RawWord V numRed) : RawElt S V numRed :=
@@ -306,23 +316,28 @@ lemma interp_addTerms (x acc : RawElt S V numRed) :
     rw [addTerms, List.foldl_cons, ← addTerms, ih, interp_addTerm, RawElt.interp_cons]
     abel
 
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- The value of a sum of raw elements `f a`, collected with `addTerms`. -/
+lemma interp_foldl_addTerms {α : Type*} (f : α → RawElt S V numRed) (l : List α)
+    (acc : RawElt S V numRed) :
+    RawElt.interp θ P (l.foldl (fun acc a => addTerms (f a) acc) acc) =
+      (l.map fun a => RawElt.interp θ P (f a)).sum + RawElt.interp θ P acc := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.foldl_cons, ih, interp_addTerms, List.map_cons, List.sum_cons]
+    abel
+
 /-- `normalizeCons` multiplies the value by the generator. -/
 theorem interp_normalizeCons (g : RawGen) (N : RawElt S V numRed) :
     RawElt.interp θ P (normalizeCons θ P g N) = interpGen θ P g * RawElt.interp θ P N := by
-  suffices h : ∀ acc : RawElt S V numRed, RawElt.interp θ P (N.foldl (fun acc t =>
-      if t.1 = 0 then acc else addTerms (RawElt.smul t.1
-        (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) acc) =
-      interpGen θ P g * RawElt.interp θ P N + RawElt.interp θ P acc by
-    rw [normalizeCons, h, RawElt.interp_nil, add_zero]
-  induction N with
-  | nil => simp
-  | cons t N ih =>
-    intro acc
-    rw [List.foldl_cons, ih, RawElt.interp_cons, mul_add, mul_smul_comm, interpGen_mul_interp]
-    split_ifs with h0
-    · rw [h0, zero_smul, zero_add]
-    · rw [interp_addTerms, RawElt.interp_smul, interp_normalize, RawElt.interp_singleton, one_smul]
-      abel
+  rw [normalizeCons_eq_foldl, interp_foldl_addTerms, RawElt.interp_nil, add_zero, RawElt.interp,
+    ← List.sum_map_mul_left]
+  refine congrArg List.sum (List.map_congr_left fun t _ => ?_)
+  rw [mul_smul_comm, interpGen_mul_interp]
+  split_ifs with h0
+  · rw [h0, zero_smul, RawElt.interp_nil]
+  · rw [RawElt.interp_smul, interp_normalize, RawElt.interp_singleton, one_smul]
 
 /-- Straightening a term one generator at a time does not change its value. -/
 theorem interp_normalizeWord (t : S × RawWord V numRed) :
@@ -338,16 +353,9 @@ theorem interp_normalizeWord (t : S × RawWord V numRed) :
 element. -/
 theorem interp_normalizeStepwise (x : RawElt S V numRed) :
     RawElt.interp θ P (normalizeStepwise θ P x) = RawElt.interp θ P x := by
-  suffices h : ∀ acc : RawElt S V numRed, RawElt.interp θ P
-      (x.foldl (fun acc t => addTerms (normalizeWord θ P t) acc) acc) =
-      RawElt.interp θ P x + RawElt.interp θ P acc by
-    rw [normalizeStepwise, h, RawElt.interp_nil, add_zero]
-  induction x with
-  | nil => simp
-  | cons t x ih =>
-    intro acc
-    rw [List.foldl_cons, ih, interp_addTerms, interp_normalizeWord, RawElt.interp_cons]
-    abel
+  rw [normalizeStepwise, interp_foldl_addTerms, RawElt.interp_nil, add_zero]
+  simp only [interp_normalizeWord]
+  rfl
 
 /-- If the raw element `x`, straightened one generator at a time, has only vanishing
 coefficients, then `x` is zero in the KLRW algebra. -/

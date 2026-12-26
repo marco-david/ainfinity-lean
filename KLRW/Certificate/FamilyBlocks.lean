@@ -46,6 +46,13 @@ lemma blockOf_add_cons (b : ℕ) (bs : List ℕ) (p : ℕ) :
     blockOf (b :: bs) (b + p) = blockOf bs p + 1 := by
   simp only [blockOf_cons, show ¬b + p < b by omega, ↓reduceIte, Nat.add_sub_cancel_left]
 
+/-- Two neighbouring positions of one block that are not both in the first block are after it. -/
+lemma le_of_blockOf_cons_eq_succ {b k : ℕ} {bs : List ℕ}
+    (hk : blockOf (b :: bs) k = blockOf (b :: bs) (k + 1)) (hkb : ¬k + 1 < b) : b ≤ k := by
+  by_contra h
+  simp only [blockOf_cons, show k < b by omega, hkb, ↓reduceIte] at hk
+  omega
+
 /-- **The blocks are consecutive**: the block of a position is monotone in the position. -/
 theorem blockOf_mono : ∀ blocks : List ℕ, Monotone (blockOf blocks)
   | [], _, _, _ => le_rfl
@@ -98,11 +105,7 @@ theorem blocksPerm_swapAdj : ∀ {blocks : List ℕ} {k : ℕ} (l : List α),
         (R := l.drop b) (length_swapAdj _ _) rfl
       rw [swapAdj_eq_of_lt k b l hkb, h1, h2]
       exact ⟨swapAdj_perm _ _, blocksPerm_refl _ _⟩
-    · have hbk : b ≤ k := by
-        by_contra h
-        simp only [blockOf_cons, show k < b by omega, hkb, ↓reduceIte] at hk
-        omega
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hbk
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (le_of_blockOf_cons_eq_succ hk hkb)
       obtain ⟨h1, h2⟩ := List.take_drop_append_of_length_eq (A := l.take b)
         (R := swapAdj k (l.drop b)) rfl (length_swapAdj _ _)
       rw [swapAdj_add, h1, h2]

@@ -5,16 +5,13 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.KLRWCategory
+public import KLRW.Straightening.Words
 
-/-! # Words in the KLRW algebra and local rewriting
+/-! # Local rewriting of words in the KLRW algebra
 
-A *word* is a list of local moves `ops : List (StrandGenOp P)` with a starting object `M`. It is
-read right to left: the last move of the list is applied first. Its element of the KLRW algebra
-is `wordMorph θ M ops`; a list of pairs `(coefficient, word)` has the value `wordSum θ M x`.
-
-This file proves the defining relations as rewriting rules on words, the steps that the
-straightening engine (`KLRW/Straightening/Normalize.lean`) performs.
+This file proves the defining relations of the KLRW algebra as rewriting rules on words
+(`KLRW/Straightening/Words.lean`), the steps that the straightening engine
+(`KLRW/Straightening/Normalize.lean`) performs.
 
 * `WordRule θ N lhs rhs`: the word `lhs` at `N` equals the combination `rhs`, and every word of
   `rhs` ends where `lhs` ends.
@@ -23,7 +20,6 @@ straightening engine (`KLRW/Straightening/Normalize.lean`) performs.
 * `wordMorph_dot_on_red`, ..., `wordMorph_dot_cross_right`: the defining relations as equalities,
   except those about idempotents (`bad_comp`, `idem_left`, `idem_right`, `id_sum`).
 * `wordRule_dot_on_red`, ..., `wordRule_dot_cross_right`: the same relations as rules.
-* `wordMorph_mul_wordMorph`, `wordMorph_mul_wordMorph_of_ne`: products of words.
 
 ## Orientation
 
@@ -40,311 +36,6 @@ namespace KLRW
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
-
-/-! ## Objects reached by crossings -/
-
-section Objects
-
-/-- A strand is black or red. -/
-lemma StrandColor.eq_black_or_eq_red (c : StrandColor) : c = .black ∨ c = .red := by
-  cases c <;> simp
-
-/-! ### Swaps at distant crossings and at a braid -/
-
-@[simp] lemma adjSwap_adjSwap {n : ℕ} (k : Fin (n - 1)) (p : Fin n) : adjSwap k (adjSwap k p) = p :=
-  Equiv.swap_apply_self _ _ _
-
-lemma adjSwap_adjLeft_of_far {n : ℕ} {k l : Fin (n - 1)}
-    (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) : adjSwap l (adjLeft k) = adjLeft k :=
-  adjSwap_apply_of_ne l (by simp only [ne_eq, Fin.ext_iff, val_adjLeft]; omega)
-    (by simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight]; omega)
-
-lemma adjSwap_adjRight_of_far {n : ℕ} {k l : Fin (n - 1)}
-    (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) : adjSwap l (adjRight k) = adjRight k :=
-  adjSwap_apply_of_ne l (by simp only [ne_eq, Fin.ext_iff, val_adjLeft, val_adjRight]; omega)
-    (by simp only [ne_eq, Fin.ext_iff, val_adjRight]; omega)
-
-/-- Swaps at distant crossings commute. -/
-lemma adjSwap_comm_of_far {n : ℕ} {k l : Fin (n - 1)} (h : k.val + 1 < l.val ∨ l.val + 1 < k.val)
-    (p : Fin n) : adjSwap k (adjSwap l p) = adjSwap l (adjSwap k p) := by
-  ext
-  simp only [adjSwap_val]
-  split_ifs <;> omega
-
-/-- The swaps at a braid, evaluated at the three strands of the braid. -/
-lemma adjSwap_braid_apply {n : ℕ} (k : Fin (n - 2)) :
-    adjSwap (braidCrossLeft k) (braidLeft k) = braidMid k ∧
-    adjSwap (braidCrossLeft k) (braidMid k) = braidLeft k ∧
-    adjSwap (braidCrossLeft k) (braidRight k) = braidRight k ∧
-    adjSwap (braidCrossRight k) (braidLeft k) = braidLeft k ∧
-    adjSwap (braidCrossRight k) (braidMid k) = braidRight k ∧
-    adjSwap (braidCrossRight k) (braidRight k) = braidMid k := by
-  refine ⟨adjSwap_adjLeft (braidCrossLeft k), adjSwap_adjRight (braidCrossLeft k),
-    adjSwap_apply_of_ne _ ?_ ?_, adjSwap_apply_of_ne _ ?_ ?_, adjSwap_adjLeft (braidCrossRight k),
-    adjSwap_adjRight (braidCrossRight k)⟩ <;> simp [Fin.ext_iff]
-
-/-- The swaps at a braid fix every strand outside the braid. -/
-lemma adjSwap_braid_of_ne {n : ℕ} (k : Fin (n - 2)) {p : Fin n}
-    (h : p.val ≠ k ∧ p.val ≠ k + 1 ∧ p.val ≠ k + 2) :
-    adjSwap (braidCrossLeft k) p = p ∧ adjSwap (braidCrossRight k) p = p := by
-  refine ⟨adjSwap_apply_of_ne _ ?_ ?_, adjSwap_apply_of_ne _ ?_ ?_⟩ <;>
-    exact fun e => by
-      simp only [Fin.ext_iff, adjLeft_braidCrossLeft, adjRight_braidCrossLeft, val_braidLeft,
-        adjLeft_braidCrossRight, adjRight_braidCrossRight, val_braidMid, val_braidRight] at e
-      omega
-
-/-- A position of a braid is one of its three strands, or outside the braid. -/
-lemma braid_cases {n : ℕ} (k : Fin (n - 2)) (p : Fin n) :
-    p = braidLeft k ∨ p = braidMid k ∨ p = braidRight k ∨
-      (p.val ≠ k ∧ p.val ≠ k + 1 ∧ p.val ≠ k + 2) := by
-  simp only [Fin.ext_iff, val_braidLeft, val_braidMid, val_braidRight]
-  omega
-
-/-- The braid relation for the swaps at a braid. -/
-lemma adjSwap_braid {n : ℕ} (k : Fin (n - 2)) (p : Fin n) :
-    adjSwap (braidCrossLeft k) (adjSwap (braidCrossRight k) (adjSwap (braidCrossLeft k) p)) =
-      adjSwap (braidCrossRight k) (adjSwap (braidCrossLeft k) (adjSwap (braidCrossRight k) p)) := by
-  rcases braid_cases k p with rfl | rfl | rfl | hp
-  · simp [adjSwap_braid_apply]
-  · simp [adjSwap_braid_apply]
-  · simp [adjSwap_braid_apply]
-  · simp [adjSwap_braid_of_ne k hp]
-
-namespace KLRWObject
-
-variable (M : KLRWObject P)
-
-/-- The strands after a crossing, position by position. -/
-lemma afterCross_strandSeq_apply (k : Fin (P.numStrands - 1)) (p : Fin P.numStrands) :
-    (M.afterCross k).strandSeq p =
-      if M.BothRed k then M.strandSeq p else M.strandSeq (adjSwap k p) := by
-  split_ifs with h
-  · rw [M.afterCross_of_bothRed h]
-  · rw [M.afterCross_strandSeq h, Function.comp_apply]
-
-variable {M} in
-/-- A crossing does not move the other strands. -/
-lemma afterCross_strandSeq_of_ne {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
-    (h₁ : p ≠ adjLeft k) (h₂ : p ≠ adjRight k) :
-    (M.afterCross k).strandSeq p = M.strandSeq p := by
-  rw [afterCross_strandSeq_apply, adjSwap_apply_of_ne k h₁ h₂, ite_self]
-
-variable {M} in
-/-- Crossing the left two strands of a braid, if they are not both red. -/
-lemma AtBraid.afterCross_left_of_not_bothRed {k : Fin (P.numStrands - 2)}
-    {a b c : StrandData V numRed} (h : M.AtBraid k a b c)
-    (hk : ¬ M.BothRed (braidCrossLeft k)) :
-    (M.afterCross (braidCrossLeft k)).AtBraid k b a c := by
-  simpa [AtBraid, M.afterCross_strandSeq hk, adjSwap_braid_apply] using ⟨h.2.1, h.1, h.2.2⟩
-
-variable {M} in
-/-- Crossing the right two strands of a braid, if they are not both red. -/
-lemma AtBraid.afterCross_right_of_not_bothRed {k : Fin (P.numStrands - 2)}
-    {a b c : StrandData V numRed} (h : M.AtBraid k a b c)
-    (hk : ¬ M.BothRed (braidCrossRight k)) :
-    (M.afterCross (braidCrossRight k)).AtBraid k a c b := by
-  simpa [AtBraid, M.afterCross_strandSeq hk, adjSwap_braid_apply] using ⟨h.1, h.2.2, h.2.1⟩
-
-/-- Crossing at `k` does not change whether the strands at `k` are both red. -/
-lemma bothRed_afterCross_iff (k : Fin (P.numStrands - 1)) :
-    (M.afterCross k).BothRed k ↔ M.BothRed k := by
-  simp only [BothRed, afterCross_strandSeq_apply, adjSwap_adjLeft, adjSwap_adjRight]
-  split_ifs <;> tauto
-
-/-- Crossing at `l` does not change whether the strands at a distant crossing `k` are both red. -/
-lemma bothRed_afterCross_of_far {k l : Fin (P.numStrands - 1)}
-    (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) : (M.afterCross l).BothRed k ↔ M.BothRed k := by
-  simp only [BothRed, afterCross_strandSeq_apply, adjSwap_adjLeft_of_far h,
-    adjSwap_adjRight_of_far h, ite_self]
-
-/-- Crossing twice at the same position returns to the starting object. -/
-@[simp] lemma afterCross_afterCross (k : Fin (P.numStrands - 1)) :
-    (M.afterCross k).afterCross k = M := by
-  ext1
-  funext p
-  simp only [afterCross_strandSeq_apply, bothRed_afterCross_iff]
-  split_ifs <;> simp [adjSwap]
-
-/-- Crossing two black strands with the same label does not change the object. -/
-lemma afterCross_of_sameBlack {k : Fin (P.numStrands - 1)} {i : V} (h : M.SameBlack k i) :
-    M.afterCross k = M := by
-  have hnot : ¬ M.BothRed k := by simp [BothRed, h.1]
-  ext1
-  funext p
-  rw [M.afterCross_strandSeq hnot, Function.comp_apply]
-  by_cases hl : p = adjLeft k
-  · rw [hl, adjSwap_adjLeft, h.1, h.2]
-  by_cases hr : p = adjRight k
-  · rw [hr, adjSwap_adjRight, h.1, h.2]
-  rw [adjSwap_apply_of_ne k hl hr]
-
-/-- Crossings at distant positions commute. -/
-lemma afterCross_comm {k l : Fin (P.numStrands - 1)} (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    (M.afterCross k).afterCross l = (M.afterCross l).afterCross k := by
-  ext1
-  funext p
-  simp only [afterCross_strandSeq_apply, bothRed_afterCross_of_far _ h,
-    bothRed_afterCross_of_far _ h.symm, adjSwap_comm_of_far h]
-  split_ifs <;> rfl
-
-/-- Applying the three crossings of a braid in either order reaches the same object. -/
-lemma afterCross_braid (k : Fin (P.numStrands - 2)) :
-    ((M.afterCross (braidCrossLeft k)).afterCross (braidCrossRight k)).afterCross
-        (braidCrossLeft k) =
-      ((M.afterCross (braidCrossRight k)).afterCross (braidCrossLeft k)).afterCross
-        (braidCrossRight k) := by
-  ext1
-  funext p
-  simp only [afterCross_strandSeq_apply, BothRed, adjLeft_braidCrossLeft, adjRight_braidCrossLeft,
-    adjLeft_braidCrossRight, adjRight_braidCrossRight, adjSwap_braid_apply]
-  rcases StrandColor.eq_black_or_eq_red (M.strandSeq (braidLeft k)).color with hA | hA <;>
-  rcases StrandColor.eq_black_or_eq_red (M.strandSeq (braidMid k)).color with hB | hB <;>
-  rcases StrandColor.eq_black_or_eq_red (M.strandSeq (braidRight k)).color with hC | hC <;>
-  simp [hA, hB, hC, adjSwap_braid]
-
-/-- A braid whose outer strands are black with the same label returns, after the three crossings,
-to the starting object. -/
-lemma afterCross_braid_eq_self {k : Fin (P.numStrands - 2)} {i : V} {d : StrandData V numRed}
-    (h : M.AtBraid k (.black i) d (.black i)) :
-    ((M.afterCross (braidCrossLeft k)).afterCross (braidCrossRight k)).afterCross
-      (braidCrossLeft k) = M := by
-  ext1
-  funext p
-  simp only [afterCross_strandSeq_apply, BothRed, adjLeft_braidCrossLeft, adjRight_braidCrossLeft,
-    adjLeft_braidCrossRight, adjRight_braidCrossRight, adjSwap_braid_apply, h.1, h.2.1, h.2.2,
-    StrandData.color_black, reduceCtorEq, false_and, and_false, ite_false]
-  rcases braid_cases k p with rfl | rfl | rfl | hp
-  · simp [adjSwap_braid_apply, h.1, h.2.2]
-  · simp [adjSwap_braid_apply]
-  · simp [adjSwap_braid_apply, h.1, h.2.2]
-  · simp [adjSwap_braid_of_ne k hp]
-
-end KLRWObject
-
-/-- A word of dots on one strand does not move the strands. -/
-@[simp] lemma strandGenSeqEnd_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
-    strandGenSeqEnd M (List.replicate n (.dot p)) = M := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [List.replicate_succ, strandGenSeqEnd_cons, ih, StrandGenOp.apply_dot]
-
-end Objects
-
-/-! ## Words and their values -/
-
-section Words
-
-variable (θ : KLRWParams S Γ) (M N : KLRWObject P)
-
-/-- The element of the KLRW algebra given by the word `ops` started at `M`: the product of the
-generators of the moves of `ops`, the last move applied first. It is a morphism from `M` to
-`strandGenSeqEnd M ops`. -/
-def wordMorph (ops : List (StrandGenOp P)) : KLRWAlg θ P :=
-  (klrwRel θ P).mk' (strandGenSeq S M ops)
-
-/-- Scalars pass through the quotient map onto the KLRW algebra. -/
-lemma klrwRel_mk'_smul (c : S) (x : KLRWFreeAlg S P) :
-    (klrwRel θ P).mk' (c • x) = c • (klrwRel θ P).mk' x :=
-  rfl
-
-/-- The empty word is the idempotent of its object. -/
-lemma wordMorph_nil : wordMorph θ M [] = idemMorph θ M :=
-  rfl
-
-/-- Splitting a word: `ops₂` is applied first, from `M`, then `ops₁`, from where `ops₂` ends. -/
-lemma wordMorph_append (ops₁ ops₂ : List (StrandGenOp P)) :
-    wordMorph θ M (ops₁ ++ ops₂) =
-      wordMorph θ (strandGenSeqEnd M ops₂) ops₁ * wordMorph θ M ops₂ :=
-  strandGenSeq_append M ops₁ ops₂
-
-lemma wordMorph_cons (op : StrandGenOp P) (ops : List (StrandGenOp P)) :
-    wordMorph θ M (op :: ops) = wordMorph θ (strandGenSeqEnd M ops) [op] * wordMorph θ M ops :=
-  wordMorph_append θ M [op] ops
-
-/-- Splitting a word into three parts. -/
-lemma wordMorph_append_append (pre mid post : List (StrandGenOp P)) :
-    wordMorph θ M (pre ++ mid ++ post) =
-      wordMorph θ (strandGenSeqEnd (strandGenSeqEnd M post) mid) pre *
-        wordMorph θ (strandGenSeqEnd M post) mid * wordMorph θ M post := by
-  rw [wordMorph_append, wordMorph_append]
-
-/-- A word is a morphism from its start to its end. -/
-lemma wordMorph_mem_klrwHom (ops : List (StrandGenOp P)) :
-    wordMorph θ M ops ∈ klrwHom θ M (strandGenSeqEnd M ops) :=
-  strandGenSeq_mem_klrwHom M ops
-
-@[simp] lemma idemMorph_mul_wordMorph (ops : List (StrandGenOp P)) :
-    idemMorph θ (strandGenSeqEnd M ops) * wordMorph θ M ops = wordMorph θ M ops :=
-  idemMorph_mul_strandGenSeq M ops
-
-@[simp] lemma wordMorph_mul_idemMorph (ops : List (StrandGenOp P)) :
-    wordMorph θ M ops * idemMorph θ M = wordMorph θ M ops :=
-  strandGenSeq_mul_idemMorph M ops
-
-/-- The product of two words that fit together is their concatenation. -/
-lemma wordMorph_mul_wordMorph {ops₁ ops₂ : List (StrandGenOp P)}
-    (h : strandGenSeqEnd M ops₂ = N) :
-    wordMorph θ N ops₁ * wordMorph θ M ops₂ = wordMorph θ M (ops₁ ++ ops₂) := by
-  rw [wordMorph_append, h]
-
-/-- The product of two words that do not fit together is zero. -/
-lemma wordMorph_mul_wordMorph_of_ne {ops₁ ops₂ : List (StrandGenOp P)}
-    (h : strandGenSeqEnd M ops₂ ≠ N) : wordMorph θ N ops₁ * wordMorph θ M ops₂ = 0 := by
-  rw [← wordMorph_mul_idemMorph θ N ops₁, ← idemMorph_mul_wordMorph θ M ops₂, mul_assoc,
-    ← mul_assoc (idemMorph θ N), completeOrthogonalIdempotents_idemMorph.ortho h.symm, zero_mul,
-    mul_zero]
-
-end Words
-
-/-! ## Linear combinations of words -/
-
-section WordSums
-
-variable (θ : KLRWParams S Γ) (M : KLRWObject P)
-
-/-- The value of a formal linear combination `x` of words started at `M`: the sum of
-`c • wordMorph θ M ops` over the pairs `(c, ops)` of `x`. -/
-def wordSum (x : List (S × List (StrandGenOp P))) : KLRWAlg θ P :=
-  (x.map fun t => t.1 • wordMorph θ M t.2).sum
-
-@[simp] lemma wordSum_nil : wordSum θ M [] = 0 :=
-  rfl
-
-@[simp] lemma wordSum_cons (t : S × List (StrandGenOp P)) (x : List (S × List (StrandGenOp P))) :
-    wordSum θ M (t :: x) = t.1 • wordMorph θ M t.2 + wordSum θ M x := by
-  simp [wordSum]
-
-@[simp] lemma wordSum_append (x y : List (S × List (StrandGenOp P))) :
-    wordSum θ M (x ++ y) = wordSum θ M x + wordSum θ M y := by
-  simp [wordSum]
-
-lemma wordSum_singleton (c : S) (ops : List (StrandGenOp P)) :
-    wordSum θ M [(c, ops)] = c • wordMorph θ M ops := by
-  simp
-
-/-- A combination indexed by `List.range n` is a sum over `Finset.range n`. -/
-lemma wordSum_map_range (n : ℕ) (c : ℕ → S) (f : ℕ → List (StrandGenOp P)) :
-    wordSum θ M ((List.range n).map fun a => (c a, f a)) =
-      ∑ a ∈ Finset.range n, c a • wordMorph θ M (f a) := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.range_succ, ih, Finset.sum_range_succ]
-
-/-- Putting every word of a combination in the context `pre ++ _ ++ post` multiplies the value by
-the words `pre` and `post`, provided all the words end at the same object `N'`. -/
-lemma wordSum_map_append_append (pre post : List (StrandGenOp P)) {N' : KLRWObject P}
-    {x : List (S × List (StrandGenOp P))}
-    (h : ∀ t ∈ x, strandGenSeqEnd (strandGenSeqEnd M post) t.2 = N') :
-    wordSum θ M (x.map fun t => (t.1, pre ++ t.2 ++ post)) =
-      wordMorph θ N' pre * wordSum θ (strandGenSeqEnd M post) x * wordMorph θ M post := by
-  induction x with
-  | nil => simp
-  | cons t x ih =>
-      rw [List.map_cons, wordSum_cons, wordSum_cons, ih fun s hs => h s (List.mem_cons_of_mem _ hs),
-        wordMorph_append_append, h t List.mem_cons_self]
-      simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
-
-end WordSums
 
 /-! ## Rewriting inside a word -/
 
@@ -391,6 +82,12 @@ theorem WordRule.context {M : KLRWObject P} {post lhs : List (StrandGenOp P)}
     wordMorph θ M (pre ++ lhs ++ post) =
       wordSum θ M (rhs.map fun t => (t.1, pre ++ t.2 ++ post)) :=
   wordMorph_append_append_eq_wordSum θ M pre lhs post h.wordMorph_eq h.strandGenSeqEnd_eq
+
+/-- Applying a rule with one term of coefficient `1` inside a word. -/
+lemma WordRule.context_single {M : KLRWObject P} {post lhs rhs : List (StrandGenOp P)}
+    (h : WordRule θ (strandGenSeqEnd M post) lhs [(1, rhs)]) (pre : List (StrandGenOp P)) :
+    wordMorph θ M (pre ++ lhs ++ post) = wordMorph θ M (pre ++ rhs ++ post) := by
+  rw [h.context pre, List.map_singleton, wordSum_singleton, one_smul]
 
 /-- A word equal to zero gives a rule with no terms. -/
 lemma WordRule.of_eq_zero {N : KLRWObject P} {lhs : List (StrandGenOp P)}

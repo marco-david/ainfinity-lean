@@ -79,6 +79,11 @@ lemma reversedEdges_repState_cupIndex (a : CupIndex n) :
     reversedEdges (repState a.1.1) = a.1.1 :=
   reversedEdges_repState_of_card (le_of_add_le_left a.2)
 
+/-- The only summand of degree zero is the pair of the empty set and the number zero. -/
+lemma cupIndex_deg_eq_zero_iff (a : CupIndex n) :
+    a.1.1.card + 2 * a.1.2 = 0 ↔ a = ⟨(∅, 0), Nat.zero_le _⟩ := by
+  simp [Subtype.ext_iff, Prod.ext_iff]
+
 /-! ## The differential -/
 
 /-- The scalar of the component of the differential from the pair `p` to the pair `q`: a Koszul
@@ -89,17 +94,25 @@ noncomputable def cupScalar (c : Fin (n + 2) → S) (p q : Finset (Fin (n + 2)) 
     if e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 then c e * ((koszulSign e p.1 : ℤ) : S)
     else 0)
 
+/-- A component of the differential with a scalar other than `0` removes a reversed edge, or adds
+one and lowers the number by one. -/
+lemma exists_edge_of_cupScalar_ne_zero {c : Fin (n + 2) → S} {p q : Finset (Fin (n + 2)) × ℕ}
+    (h : cupScalar c p q ≠ 0) :
+    ∃ e, e ∈ p.1 ∧ q = (p.1.erase e, p.2) ∨ e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 := by
+  contrapose! h
+  refine Finset.sum_eq_zero fun e _ => ?_
+  rw [ite_eq_right fun h' => (h e).1 h'.1 h'.2,
+    ite_eq_right fun h' => (h e).2 h'.1 h'.2.1 h'.2.2, add_zero]
+
 /-- The scalar of a component vanishes unless the component lowers the degree by one. -/
 lemma cupScalar_eq_zero (c : Fin (n + 2) → S) {p q : Finset (Fin (n + 2)) × ℕ}
     (h : p.1.card + 2 * p.2 ≠ q.1.card + 2 * q.2 + 1) : cupScalar c p q = 0 := by
-  refine Finset.sum_eq_zero fun e _ => ?_
-  rw [ite_eq_right, ite_eq_right, add_zero]
-  · rintro ⟨he, hq, hj⟩
-    rw [hq, Finset.card_insert_of_notMem he] at h
-    omega
-  · rintro ⟨he, rfl⟩
-    have := Finset.card_erase_add_one he
+  by_contra h0
+  obtain ⟨e, ⟨he, rfl⟩ | ⟨he, hq, hj⟩⟩ := exists_edge_of_cupScalar_ne_zero h0
+  · have := Finset.card_erase_add_one he
     dsimp only at h
+    omega
+  · rw [hq, Finset.card_insert_of_notMem he] at h
     omega
 
 /-- The component of the differential from the summand `a` to the summand `b`: its scalar times

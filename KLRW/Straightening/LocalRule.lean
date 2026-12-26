@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.List
 public import KLRW.KLRWAlgebra
 public import KLRW.Straightening.RawWord
 
@@ -20,6 +21,9 @@ the parameters `θ` and the structure `P`, and returns `none` when the side cond
 at the state that `post` reaches from the source. It also checks that every replacement word ends
 where `sub` does; the value of the word does not depend on this check (`applyAt_sound`), only the
 preservation of its target does.
+
+The lemmas on `applyAt` are `exists_of_applyAt_eq_some`, which says what a successful step found,
+its converse `applyAt_append_append_eq_some`, and `src_target?_of_mem_applyAt`.
 
 All words are in the list order of `KLRW.strandGenSeq` (the head is applied last); see
 `KLRW.Straightening.RawWord`.
@@ -205,5 +209,60 @@ def applyAt (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (rule : LocalRu
     | _, _ => none
 
 end Rules
+
+/-! ## Words produced by `applyAt` -/
+
+section ApplyAt
+
+variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
+
+/-- What a successful `applyAt` found: the states at the ends of the sub-word, and the right-hand
+side of the rule, whose words run between them. -/
+lemma exists_of_applyAt_eq_some {rule : LocalRule} {pos len : ℕ} {w : RawWord V numRed}
+    {x : RawElt S V numRed} (h : applyAt θ P rule pos len w = some x) :
+    ∃ st tgt rhs, runGens w.src (w.gens.drop (pos + len)) = some st ∧
+      runGens st ((w.gens.drop pos).take len) = some tgt ∧
+      rule.rhs θ P st ((w.gens.drop pos).take len) = some rhs ∧
+      (∀ e ∈ rhs, runGens st e.2 = some tgt) ∧
+      x = rhs.map fun e => (e.1, ⟨w.src, w.gens.take pos ++ e.2 ++ w.gens.drop (pos + len)⟩) := by
+  simp only [applyAt] at h
+  split at h
+  · simp at h
+  rename_i st hpost
+  split at h
+  · rename_i tgt rhs hsub hrhs
+    split_ifs at h with hall
+    cases h
+    exact ⟨st, tgt, rhs, hpost, hsub, hrhs, by simpa using hall, rfl⟩
+  · simp at h
+
+/-- `applyAt` on a word `pre ++ sub ++ post` at the sub-word `sub`: it succeeds when `post` runs,
+`sub` runs after it, the rule applies, and its replacement words end where `sub` does. -/
+lemma applyAt_append_append_eq_some {rule : LocalRule} {src st tgt : List (StrandData V numRed)}
+    {pre sub post : List RawGen} {rhs : List (S × List RawGen)}
+    (hpost : runGens src post = some st) (hsub : runGens st sub = some tgt)
+    (hrhs : rule.rhs θ P st sub = some rhs) (hrun : ∀ e ∈ rhs, runGens st e.2 = some tgt) :
+    applyAt θ P rule pre.length sub.length ⟨src, pre ++ sub ++ post⟩ =
+      some (rhs.map fun e => (e.1, ⟨src, pre ++ e.2 ++ post⟩)) := by
+  have h₁ : (pre ++ sub ++ post).drop (pre.length + sub.length) = post := by
+    rw [List.append_assoc, ← List.drop_drop, List.drop_left, List.drop_left]
+  simp only [applyAt, List.append_assoc, List.take_left, List.drop_left, List.take_left] at h₁ ⊢
+  simp only [h₁, hpost, hsub, hrhs, List.all_eq_true, decide_eq_true_eq]
+  exact ite_eq_left hrun
+
+/-- **`applyAt` preserves the source and the target.** The words it produces start and end
+where the word it is applied to does: this is its run-time check. -/
+lemma src_target?_of_mem_applyAt {rule : LocalRule} {pos len : ℕ} {w : RawWord V numRed}
+    {x : RawElt S V numRed} (h : applyAt θ P rule pos len w = some x) :
+    ∀ u ∈ x, u.2.src = w.src ∧ u.2.target? = w.target? := by
+  obtain ⟨st, tgt, rhs, hpost, hsub, -, hrun, rfl⟩ := exists_of_applyAt_eq_some θ P h
+  intro u hu
+  obtain ⟨e, he, rfl⟩ := List.mem_map.1 hu
+  refine ⟨rfl, ?_⟩
+  conv_rhs => rw [RawWord.target?, ← List.take_append_take_drop_append_drop w.gens pos len]
+  simp only [RawWord.target?, runGens_append, hpost, Option.bind_some, hrun e he, hsub]
+
+end ApplyAt
 
 end KLRW.Straightening

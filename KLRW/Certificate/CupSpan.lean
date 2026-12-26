@@ -576,6 +576,19 @@ theorem isExactInDegree_zero_of_checkSpanWitness {Z : KLRWObject P}
     (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX hle)
     (hdeg_eq_zero_iff_of_checkDegreeZero hdz) (snd_ne_of_forall_mem_spanning_ne hZ)
 
+include hw in
+/-- A morphism to the object `X` of the first summand from an object `Z` that is not the source of
+a spanning morphism is a boundary, restricted to `Z`. -/
+lemma exists_mem_boundarySpan_mul_idemMorph_eq_of_checkSpanWitness {X Z : KLRWObject P}
+    (hX : cert.summands.head?.map (·.state) = some X.toList)
+    (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Z X) :
+    ∃ b ∈ cert.boundarySpan θ P, b * idemMorph θ Z = x :=
+  exists_mem_mul_idemMorph_eq (interp_spanning_mem_klrwHom hw hX)
+    (fun _ hb => RawCertificate.mul_mem_boundarySpan hb)
+    (idemMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
+    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
+    (snd_ne_of_forall_mem_spanning_ne hZ) hx
+
 include hdz hw in
 /-- A morphism to the object `X` of the first summand from an object `Z` that is not the source of
 a spanning morphism lies in the two-sided ideal `A f A` of the violated idempotent. -/
@@ -583,11 +596,8 @@ theorem mem_span_violatedIdem_of_checkSpanWitness {X Z : KLRWObject P}
     (hX : cert.summands.head?.map (·.state) = some X.toList)
     (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Z X) :
     x ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
-  obtain ⟨b, hb, rfl⟩ := exists_mem_mul_idemMorph_eq (interp_spanning_mem_klrwHom hw hX)
-    (fun _ hb => RawCertificate.mul_mem_boundarySpan hb)
-    (idemMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
-    (interp_mul_wordMorph_mem_span_sup_of_boundarySpan_le hw hX le_rfl)
-    (snd_ne_of_forall_mem_spanning_ne hZ) hx
+  obtain ⟨b, hb, rfl⟩ :=
+    exists_mem_boundarySpan_mul_idemMorph_eq_of_checkSpanWitness hw hX hZ hx
   exact TwoSidedIdeal.mul_mem_right _ _ _
     (RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan hdz hb)
 

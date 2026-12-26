@@ -294,11 +294,6 @@ theorem cupDiff_val_mem_span_violatedIdem (a b : CupIndex n)
 
 /-! ## The resolution -/
 
-/-- The only summand of degree zero is the pair of the empty set and the number zero. -/
-lemma cupIndex_deg_eq_zero_iff (a : CupIndex n) :
-    a.1.1.card + 2 * a.1.2 = 0 ↔ a = ⟨(∅, 0), Nat.zero_le _⟩ := by
-  simp [Subtype.ext_iff, Prod.ext_iff]
-
 /-- **The projective resolution of the cup module for `sl_{n+2}` and `ω₁`**, for all `n`: if
 the parameters `t` and `u` are units and `c` are units with `∑ e, c e * edgePoly θ e = 0`, the
 complex `cupComplex θ c hc` of projective left modules over the KLRW algebra `A` resolves

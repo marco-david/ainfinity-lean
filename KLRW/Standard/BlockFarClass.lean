@@ -7,7 +7,7 @@ module
 
 public import KLRW.Minuscule.FarUnique
 public import KLRW.Standard.BlockMove
-public import KLRW.Standard.GradedExact
+public import KLRW.Standard.LastBlockLength
 
 /-! # The far class of a state whose blocks are minuscule words
 
@@ -37,13 +37,13 @@ strands in the blocks `0, …, m`.
 
 ## Proof
 
-The proof is the one of `KLRW/Minuscule/FarUnique.lean`, with the weight of the block of `p` to the
-left of `p` in the place of the weight of all strands to the left of `p`. Let `Y` agree with `X` to
-the right of `p`, and let `X` have the label `i` at `p`. Since the states have the same strands in
-the block of `p`, they have the same strands of this block up to `p`. So the last position `q ≤ p`
-at which `Y` has the label `i` is in the block of `p`, and the weights of the block after `q` and
-after `p` both have pairing `-1` with the coroot of `i`. Hence the strands of `Y` between them are
-far from the strand at `q`, which moves to `p` by far crossings.
+The induction is the one of `KLRW/Minuscule/FarUnique.lean`, with the weight of the block of `p` to
+the left of `p` in the place of the weight of all strands to the left of `p`. Let `Y` agree with `X`
+to the right of `p`, and let `X` have the label `i` at `p`. Since the states have the same strands
+in the block of `p`, they have the same strands of this block up to `p`. So the last position
+`q ≤ p` at which `Y` has the label `i` is in the block of `p`, and the weights of the block after
+`q` and after `p` both have pairing `-1` with the coroot of `i`. Hence the strands of `Y` between
+them are far from the strand at `q`, which moves to `p` by far crossings.
 -/
 
 @[expose] public section
@@ -77,14 +77,9 @@ lemma blockCount_afterCross {k : Fin (P.numStrands - 1)}
     Y.afterCross_strandSeq (k := k) (by simp [BothRed, hl])]
 
 /-- **The states of a far class have the same content in every block.** -/
-theorem IsFarReachable.blockCount_eq (h : X.IsFarReachable Y) : X.blockCount = Y.blockCount := by
-  obtain ⟨w, hw, rfl⟩ := h
-  induction w with
-  | nil => rfl
-  | cons k w ih =>
-    obtain ⟨i, j, hij, -⟩ := hw.2
-    exact (blockCount_afterCross (congrArg StrandData.color hij.1)
-      (congrArg StrandData.color hij.2)).trans (ih hw.1)
+theorem IsFarReachable.blockCount_eq (h : X.IsFarReachable Y) : X.blockCount = Y.blockCount :=
+  h.of_forall_afterCross (C := fun Z => Z.blockCount = Y.blockCount)
+    (fun _ _ hk hZ => (blockCount_afterCross hk.color_adjLeft hk.color_adjRight).trans hZ) rfl
 
 /-- The number of black strands of a block is the sum over the labels. -/
 lemma card_black_redBlock_eq (Y : KLRWObject P) (b : ℕ) :
@@ -112,6 +107,14 @@ lemma blockCount_of_lt (Y : KLRWObject P) {b : ℕ} (hb : numRed < b) (i : V) :
   Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun p _ h =>
     ((Y.redBlock_le p).trans_lt hb).ne h.1)
 
+/-- If two states have the same content in the blocks up to `numRed`, they have the same content in
+every block. -/
+lemma blockCount_eq_of_forall_le (h : ∀ b ≤ numRed, ∀ i, X.blockCount b i = Y.blockCount b i)
+    (b : ℕ) (i : V) : X.blockCount b i = Y.blockCount b i := by
+  obtain hb | hb := le_or_gt b numRed
+  · exact h b hb i
+  · rw [X.blockCount_of_lt hb, Y.blockCount_of_lt hb]
+
 /-- The number of black strands with label `i` of a state is the one of the structure. -/
 lemma card_strandSeq_eq_black (Y : KLRWObject P) (i : V) :
     (Finset.univ.filter fun p => Y.strandSeq p = .black i).card = P.blackStrands i := by
@@ -128,6 +131,11 @@ lemma sum_blockCount (Y : KLRWObject P) (i : V) :
     (t := Finset.range (numRed + 1))
     fun p _ => Finset.mem_coe.2 (Finset.mem_range_succ_iff.2 (Y.redBlock_le p))]
   simp only [blockCount, Finset.filter_filter, and_comm]
+
+/-- The number of strands of a block with a given label is at most the one of the structure. -/
+lemma blockCount_le (Y : KLRWObject P) (b : ℕ) (i : V) : Y.blockCount b i ≤ P.blackStrands i :=
+  (Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ h => h.2)).trans_eq
+    (Y.card_strandSeq_eq_black i)
 
 /-! ## The positions of the red strands -/
 
@@ -149,6 +157,16 @@ lemma redBlock_of_strandSeq_eq_red {m : Fin numRed} (hp : Y.strandSeq p = .red m
     · exact (Y.red_ordered hq hp hlt).le
   · rintro ⟨m', hm, rfl⟩
     exact ⟨not_lt.1 fun h => (Y.red_ordered hp (hf m') h).not_ge hm, by rw [hf]; rfl⟩
+
+/-- If `p` is a black strand of the block of the red strand `m`, this red strand is to the left of
+`p`. -/
+lemma lt_of_redBlock_eq_add_one {m : Fin numRed} (hq : Y.strandSeq q = .red m)
+    (hp : (Y.strandSeq p).color = .black) (hb : Y.redBlock p = m + 1) : q < p := by
+  by_contra! h
+  obtain rfl | h := h.eq_or_lt
+  · simp [hq] at hp
+  · have := redBlock_lt_of_color_eq_red h (by rw [hq]; rfl)
+    exact this.ne (hb.trans (redBlock_of_strandSeq_eq_red hq).symm)
 
 /-- The strands up to a red strand are the red strands up to it and the black strands of the blocks
 before it. -/
@@ -305,9 +323,7 @@ lemma IsBlockMinuscule.isFar_of_forall_lt (hX : X.IsBlockMinuscule) (hY : Y.IsBl
   | black j =>
     have hr := hne r hqr hrp
     rw [hs] at h0 hr
-    refine ⟨i, j, ⟨rfl, rfl⟩, fun hij => hr (congrArg _ hij.symm), fun hadj => ?_⟩
-    rw [StrandData.pairing_black_of_adj hadj.symm] at h0
-    exact one_ne_zero h0
+    exact StrandData.isFar_of_pairing_eq_zero hr h0
   | red m =>
     have h1 := redBlock_lt_of_color_eq_red hqr (by rw [hs]; rfl)
     exact absurd (Y.redBlock_monotone hrp) (hb ▸ h1).not_ge
@@ -321,37 +337,22 @@ lemma IsBlockMinuscule.exists_isFarReachable_forall_le (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b i, X.blockCount b i = Y.blockCount b i)
     (hlt : ∀ r, p < r → Y.strandSeq r = X.strandSeq r) :
     ∃ W : KLRWObject P, W.IsFarReachable Y ∧ ∀ r, p ≤ r → W.strandSeq r = X.strandSeq r := by
-  cases hp : X.strandSeq p with
-  | red m =>
-    refine ⟨Y, .refl Y, fun r hr => ?_⟩
-    obtain rfl | hr := hr.eq_or_lt
-    · exact (strandSeq_eq_red_of_blockCount_eq h hp).trans hp.symm
-    · exact hlt r hr
-  | black i =>
-    obtain ⟨q, hqp, hq, hb, hne⟩ := exists_last_strandSeq_eq_black_redBlock h hlt hp
-    have hw := (isFarWord_reverse_cycleWord_iff (W := Y) hqp).2 fun r hr hrp =>
-      hq ▸ hX.isFar_of_forall_lt hY h hlt hp hq hb hne hr hrp
-    refine ⟨_, ⟨_, hw, rfl⟩, fun r hr => ?_⟩
-    obtain rfl | hr := hr.eq_or_lt
-    · exact (strandSeq_reverse_cycleWord_right hqp hw).trans (hq.trans hp.symm)
-    · exact (strandSeq_reverse_cycleWord_of_gt hr hw).trans (hlt r hr)
+  refine exists_isFarReachable_forall_le_of_isFar hlt
+    (fun _ => strandSeq_eq_red_of_blockCount_eq h) fun i hp => ?_
+  obtain ⟨q, hqp, hq, hb, hne⟩ := exists_last_strandSeq_eq_black_redBlock h hlt hp
+  exact ⟨q, hqp, hq, fun _ => hX.isFar_of_forall_lt hY h hlt hp hq hb hne⟩
 
 /-- Let the blocks of `X` and `Y` be minuscule words with the same contents. A state of the far
 class of `Y` agrees with `X` at the last `n` positions. -/
 lemma IsBlockMinuscule.exists_isFarReachable_forall_le_add (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b i, X.blockCount b i = Y.blockCount b i) (n : ℕ) :
     ∃ W : KLRWObject P, W.IsFarReachable Y ∧
-      ∀ r : Fin P.numStrands, P.numStrands ≤ r.val + n → W.strandSeq r = X.strandSeq r := by
-  induction n with
-  | zero => exact ⟨Y, .refl Y, fun r hr => by omega⟩
-  | succ n ih =>
-    obtain ⟨W, hW, hlt⟩ := ih
-    by_cases hn : n < P.numStrands
-    · obtain ⟨W', hW', h'⟩ := hX.exists_isFarReachable_forall_le (hW.isBlockMinuscule hY)
-        (p := ⟨P.numStrands - 1 - n, by omega⟩) (by rwa [hW.blockCount_eq])
-        fun r hr => hlt r (by rw [Fin.lt_def] at hr; grind)
-      exact ⟨W', hW'.trans hW, fun r hr => h' r (Fin.le_def.2 (by grind))⟩
-    · exact ⟨W, hW, fun r _ => hlt r (by omega)⟩
+      ∀ r : Fin P.numStrands, P.numStrands ≤ r.val + n → W.strandSeq r = X.strandSeq r :=
+  exists_isFarReachable_forall_le_add_of_forall_exists
+    (C := fun W => W.IsBlockMinuscule ∧ X.blockCount = W.blockCount)
+    (fun _ _ hW hY => ⟨hW.isBlockMinuscule hY.1, hY.2.trans hW.blockCount_eq.symm⟩)
+    (fun _ hY _ => hX.exists_isFarReachable_forall_le hY.1 (congrFun₂ hY.2))
+    ⟨hY, funext₂ h⟩ n
 
 /-- **A state whose blocks are minuscule words is determined, up to far crossings, by the
 contents of its blocks.** The hypothesis is decidable, since only the blocks up to `numRed` are
@@ -359,11 +360,8 @@ compared. -/
 theorem IsBlockMinuscule.isFarReachable_of_blockCount_eq (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b ≤ numRed, ∀ i, X.blockCount b i = Y.blockCount b i) :
     X.IsFarReachable Y := by
-  have h' (b : ℕ) (i : V) : X.blockCount b i = Y.blockCount b i := by
-    obtain hb | hb := le_or_gt b numRed
-    · exact h b hb i
-    · rw [X.blockCount_of_lt hb, Y.blockCount_of_lt hb]
-  obtain ⟨W, hW, hlt⟩ := hX.exists_isFarReachable_forall_le_add hY h' P.numStrands
+  obtain ⟨W, hW, hlt⟩ :=
+    hX.exists_isFarReachable_forall_le_add hY (blockCount_eq_of_forall_le h) P.numStrands
   obtain rfl : W = X := KLRWObject.ext (funext fun r => hlt r (Nat.le_add_left _ _))
   exact hW
 

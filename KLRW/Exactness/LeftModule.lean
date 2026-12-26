@@ -5,12 +5,13 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.ObjectIdempotents
 public import KLRW.Exactness.HomFrom
-public import KLRW.Flip
+public import KLRW.Exactness.LinearCombination
+public import KLRW.Exactness.MorphismValue
 public import Mathlib.Algebra.Module.Projective
 
-/-!
-# The complex of projective left modules of a complex of formal direct summands
+/-! # The complex of projective left modules of a complex of formal direct summands
 
 Let `T` be an `IdempotentSumComplex` in the KLRW category `KLRWCat θ P`, with KLRW algebra
 `A = KLRWAlg θ P`. Write `X_a` for the object of the summand `a`, `g_a ∈ e_{X_a} A e_{X_a}` for
@@ -38,6 +39,8 @@ from every object `Y` are (`exists_leftD_eq_of_forall_homFrom`).
 
 * `KLRW.leftD_leftD`: `∂ ∘ ∂ = 0`.
 * `KLRW.leftD_mem_leftModule`: `∂` maps `P_{n+1}` to `P_n`.
+* `KLRW.exists_leftD_eq_idemMorph_smul_of_isExactInDegree`: a cycle is a boundary at an object if
+  the complex of morphisms from the object is exact.
 * `KLRW.exists_leftD_eq_of_forall_homFrom`: exactness of the complex of left modules from
   exactness of the complexes of morphisms from the objects.
 * `KLRW.exists_leftD_eq_of_homFrom_zero`, `KLRW.exists_leftD_eq_of_forall_homFrom_zero`: the
@@ -52,17 +55,6 @@ open CategoryTheory
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-
-/-- The element `e_Y * x * e_X` is a morphism from `X` to `Y`. -/
-lemma idemMorph_mul_mul_idemMorph_mem_klrwHom (X Y : KLRWObject P) (x : KLRWAlg θ P) :
-    idemMorph θ Y * x * idemMorph θ X ∈ klrwHom θ X Y :=
-  ⟨x, by simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-    mul_assoc]⟩
-
-/-- The reflection reverses products. -/
-lemma unop_flip_mul (x y : KLRWAlg θ P) :
-    (KLRWAlg.flip θ (x * y)).unop = (KLRWAlg.flip θ y).unop * (KLRWAlg.flip θ x).unop := by
-  rw [map_mul, MulOpposite.unop_mul]
 
 variable (T : IdempotentSumComplex (KLRWCat θ P))
 
@@ -103,17 +95,13 @@ lemma leftComponent_mul_leftIdem (a b : T.ι) :
 lemma leftComponent_eq_zero {a b : T.ι} (h : T.deg a ≠ T.deg b + 1) :
     leftComponent T a b = 0 := by
   rw [leftComponent, T.d_eq_zero a b h]
-  exact congrArg MulOpposite.unop (map_zero (KLRWAlg.flip θ))
+  exact unop_flip_zero
 
-/-- The algebra element of a finite sum of morphisms is the sum of their algebra elements. -/
-lemma KLRWCat.sum_val {ι : Type*} {X Y : KLRWCat θ P} (s : Finset ι) (f : ι → (X ⟶ Y)) :
-    (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val :=
-  Submodule.coe_sum _ _ _
-
-/-- The algebra element of the zero morphism is zero. -/
-@[simp]
-lemma KLRWCat.zero_val {X Y : KLRWCat θ P} : (0 : X ⟶ Y).val = 0 :=
-  rfl
+variable {T} in
+/-- A nonzero component lowers the degree by one. -/
+lemma deg_eq_of_leftComponent_ne_zero {a b : T.ι} (h : leftComponent T a b ≠ 0) :
+    T.deg a = T.deg b + 1 :=
+  not_not.1 fun h' => h (leftComponent_eq_zero T h')
 
 lemma sum_leftComponent_mul_leftComponent (a c : T.ι) :
     ∑ b, leftComponent T a b * leftComponent T b c = 0 := by
@@ -179,6 +167,38 @@ lemma mul_idemMorph_of_mul_leftIdem {a : T.ι} {y : KLRWAlg θ P} (h : y * leftI
 lemma leftD_apply_mul_leftIdem (x : T.ι → KLRWAlg θ P) (b : T.ι) :
     leftD T x b * leftIdem T b = leftD T x b := by
   simp only [leftD_apply, Finset.sum_mul, mul_assoc, leftComponent_mul_leftIdem]
+
+/-- The idempotent `ĝ_a` of a summand whose idempotent is the identity is the idempotent of its
+object. -/
+lemma leftIdem_eq_idemMorph {a : T.ι} (hid : T.idem a = 𝟙 (T.obj a)) :
+    leftIdem T a = idemMorph θ (T.obj a).toKLRWObject := by
+  rw [leftIdem, hid, KLRWCat.id_val, KLRWAlg.flip_idemMorph, MulOpposite.unop_op]
+
+open Classical in
+/-- The family with the single component `c ∈ A ĝ_a`, at the summand `a`, is in `P_n` for the
+degree `n` of `a`. -/
+lemma single_mem_leftModule {a : T.ι} {c : KLRWAlg θ P} (hc : c * leftIdem T a = c) :
+    Pi.single a c ∈ leftModule T (T.deg a) := by
+  refine ⟨fun b => ?_, fun b hb => Pi.single_eq_of_ne (fun h => hb (congrArg T.deg h)) _⟩
+  obtain rfl | hb := eq_or_ne b a
+  · rwa [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hb, zero_mul]
+
+/-- The differential of `T` is the product with the matrix of left components. -/
+lemma leftD_eq_linearCombination :
+    leftD T = Fintype.linearCombination (KLRWAlg θ P) (leftComponent T) :=
+  LinearMap.ext fun x => funext fun b => (Fintype.linearCombination_pi_apply _ x b).symm
+
+/-- The row of the summand `a` in the matrix of left components is the differential of the tuple
+with the single entry `ĝ_a` at `a`. -/
+lemma leftD_single_leftIdem [DecidableEq T.ι] (a : T.ι) :
+    leftD T (Pi.single a (leftIdem T a)) = leftComponent T a := by
+  rw [leftD_eq_linearCombination, Fintype.linearCombination_apply_single]
+  exact funext fun b => leftIdem_mul_leftComponent T a b
+
+/-- The rows of the matrix of left components are cycles. -/
+lemma leftD_leftComponent (a : T.ι) : leftD T (leftComponent T a) = 0 :=
+  funext fun b => sum_leftComponent_mul_leftComponent T a b
 
 lemma mul_leftComponent_eq_zero {n : ℕ} {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T n)
     {a b : T.ι} (hab : T.deg a ≠ T.deg b + 1 ∨ T.deg a ≠ n) : x a * leftComponent T a b = 0 := by
@@ -262,6 +282,14 @@ lemma ofHomFrom_toHomFrom (x : T.ι → KLRWAlg θ P) (a : T.ι) :
       idemMorph θ Y * x a * idemMorph θ (T.obj a).toKLRWObject :=
   KLRWAlg.unop_flip_unop_flip θ _
 
+@[simp]
+lemma toHomFrom_ofHomFrom (z : T.HomFrom (KLRWCat.of θ Y)) :
+    toHomFrom T Y (ofHomFrom T Y z) = z := by
+  refine ofHomFrom_injective (funext fun a => ?_)
+  have hz := KLRWAlg.unop_flip_mem_klrwHom θ (z a).property
+  rw [ofHomFrom_toHomFrom, ofHomFrom_apply, mul_assoc, mul_idemMorph_of_mem _ hz,
+    idemMorph_mul_of_mem _ hz]
+
 lemma ofHomFrom_toHomFrom_of_mem {n : ℕ} {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T n) :
     ofHomFrom T Y (toHomFrom T Y x) = idemMorph θ Y • x := by
   ext a
@@ -284,7 +312,7 @@ lemma ofHomFrom_mem_leftModule {n : ℕ} {z : T.HomFrom (KLRWCat.of θ Y)}
     ofHomFrom T Y z ∈ leftModule T n :=
   ⟨fun a => by rw [← ofHomFrom_homIdem (S := S), hz], fun a ha => by
     rw [ofHomFrom_apply, hn a ha]
-    exact congrArg MulOpposite.unop (map_zero (KLRWAlg.flip θ))⟩
+    exact unop_flip_zero⟩
 
 lemma toHomFrom_leftD (x : T.ι → KLRWAlg θ P) :
     toHomFrom T Y (leftD T x) = T.homD S _ (toHomFrom T Y x) := by
@@ -316,8 +344,7 @@ theorem exists_leftD_eq_of_forall_idemMorph_smul {n : ℕ} {x : T.ι → KLRWAlg
     ∃ w ∈ leftModule T (n + 1), leftD T w = x := by
   choose w hw hwx using h
   refine ⟨∑ Y, w Y, Submodule.sum_mem _ fun Y _ => hw Y, ?_⟩
-  rw [map_sum, Finset.sum_congr rfl fun Y _ => hwx Y, ← Finset.sum_smul,
-    completeOrthogonalIdempotents_idemMorph.complete, one_smul]
+  rw [map_sum, Finset.sum_congr rfl fun Y _ => hwx Y, sum_idemMorph_smul]
 
 /-- **Transfer at one object.** Let `x ∈ P_n`. If the family of morphisms from `Y` given by `x`
 is `homD` of a family of degree `n + 1` in the image of `homIdem`, then `e_Y x` is the boundary
@@ -329,28 +356,34 @@ theorem exists_leftD_eq_idemMorph_smul {n : ℕ} {x : T.ι → KLRWAlg θ P} (hx
   ⟨ofHomFrom T Y w, ofHomFrom_mem_leftModule hn hw, by
     rw [← ofHomFrom_homD, hwx, ofHomFrom_toHomFrom_of_mem hx]⟩
 
+/-- **Exactness at one object.** If the complex of morphisms from `Y` is exact in degree `n`,
+then for every cycle `x ∈ P_n` the part `e_Y x` is the boundary of an element of `P_{n+1}`. -/
+theorem exists_leftD_eq_idemMorph_smul_of_isExactInDegree {n : ℕ}
+    (h : T.IsExactInDegree S (KLRWCat.of θ Y) n) {x : T.ι → KLRWAlg θ P}
+    (hx : x ∈ leftModule T n) (hd : leftD T x = 0) :
+    ∃ w ∈ leftModule T (n + 1), leftD T w = idemMorph θ Y • x := by
+  obtain ⟨w, hn, hw, hwx⟩ := h (toHomFrom T Y x)
+    (fun a ha => toHomFrom_apply_eq_zero (hx.2 a ha)) (homIdem_toHomFrom hx.1)
+    (by rw [← toHomFrom_leftD, hd]; exact funext fun a => toHomFrom_apply_eq_zero rfl)
+  exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
+
 /-- **Exactness of the complex of left modules.** If, for every object `Y`, the complex of
 morphisms from `Y` is exact in degree `n` (`IdempotentSumComplex.IsExactInDegree`), then every
 cycle in `P_n` is the boundary of an element of `P_{n+1}`. -/
 theorem exists_leftD_eq_of_forall_homFrom {n : ℕ}
     (h : ∀ Y : KLRWObject P, T.IsExactInDegree S (KLRWCat.of θ Y) n)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T n) (hd : leftD T x = 0) :
-    ∃ w ∈ leftModule T (n + 1), leftD T w = x := by
-  refine exists_leftD_eq_of_forall_idemMorph_smul fun Y => ?_
-  obtain ⟨w, hn, hw, hwx⟩ := h Y (toHomFrom T Y x)
-    (fun a ha => toHomFrom_apply_eq_zero (hx.2 a ha)) (homIdem_toHomFrom hx.1)
-    (by rw [← toHomFrom_leftD, hd]; exact funext fun a => toHomFrom_apply_eq_zero rfl)
-  exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
+    ∃ w ∈ leftModule T (n + 1), leftD T w = x :=
+  exists_leftD_eq_of_forall_idemMorph_smul fun Y =>
+    exists_leftD_eq_idemMorph_smul_of_isExactInDegree (h Y) hx hd
 
 /-- **Degree `0` at one object.** If the complex of morphisms from `Y` is exact in degree `0`,
 then every `x ∈ P_0` with `e_Y x = x` is the boundary of an element of `P_1`. -/
 theorem exists_leftD_eq_of_homFrom_zero (h : T.IsExactInDegree S (KLRWCat.of θ Y) 0)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T 0) (hY : idemMorph θ Y • x = x) :
     ∃ w ∈ leftModule T 1, leftD T w = x := by
-  obtain ⟨w, hn, hw, hwx⟩ := IdempotentSumComplex.isExactInDegree_zero_iff.1 h (toHomFrom T Y x)
-    (fun a ha => toHomFrom_apply_eq_zero (hx.2 a ha)) (homIdem_toHomFrom hx.1)
-  rw [← hY]
-  exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
+  simpa only [hY] using exists_leftD_eq_idemMorph_smul_of_isExactInDegree h hx
+    (leftD_eq_zero_of_mem_leftModule_zero hx)
 
 /-- **Degree `0`.** If, for every object `Y`, the complex of morphisms from `Y` is exact in
 degree `0`, then the differential from `P_1` to `P_0` is onto. -/

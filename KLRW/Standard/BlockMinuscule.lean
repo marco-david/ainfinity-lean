@@ -22,6 +22,8 @@ the left in `KLRW.KLRWObject.IsMinuscule`, which allows a red strand only at the
 
 * `KLRW.KLRWObject.blockPairingBefore Y p j`: the pairing `⟨αⱼ^∨, μ⟩` with the weight `μ` of the
   strands of the block of `p` to the left of `p`.
+* `KLRW.KLRWObject.IsBlockMinuscule Y`: the first strand is red, and every black strand has
+  pairing `1` with the weight of the strands of its block to its left.
 
 ## Main statements
 
@@ -33,9 +35,11 @@ the left in `KLRW.KLRWObject.IsMinuscule`, which allows a red strand only at the
 * `KLRW.KLRWObject.IsFarReachable.blockPairingBefore_eq_one`: if every black strand of a state has
   pairing `1` with the weight of its block, this holds for all states of the far class.
 * `KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`: a state whose blocks are minuscule
-  words is standard.
+  words is standard. `KLRW.KLRWObject.IsBlockMinuscule.isStandard` is the form for the predicate.
+* `KLRW.KLRWObject.IsFarReachable.isBlockMinuscule`: the states of the far class of a state whose
+  blocks are minuscule words have the same property.
 * `KLRW.KLRWObject.IsMinuscule.blockPairingBefore_eq_one`: the blocks of a minuscule state are
-  minuscule words.
+  minuscule words (`KLRW.KLRWObject.IsMinuscule.isBlockMinuscule`).
 -/
 
 @[expose] public section
@@ -114,9 +118,9 @@ lemma IsFarCross.blockPairingBefore_afterCross {Γ : SimpleGraph V} {numRed : �
     {k : Fin (P.numStrands - 1)} (hk : M.IsFarCross k) {q : Fin P.numStrands} {i : V}
     (hq : M.strandSeq (adjSwap k q) = .black i) :
     (M.afterCross k).blockPairingBefore q i = M.blockPairingBefore (adjSwap k q) i := by
+  have hl := hk.color_adjLeft
+  have hr := hk.color_adjRight
   obtain ⟨b, c, ⟨hL, hR⟩, hne, hadj⟩ := hk
-  have hl : (M.strandSeq (adjLeft k)).color = .black := by rw [hL]; rfl
-  have hr : (M.strandSeq (adjRight k)).color = .black := by rw [hR]; rfl
   rcases eq_or_ne q (adjRight k) with rfl | hqR
   · rw [adjSwap_adjRight, hL] at hq
     rw [blockPairingBefore_afterCross_adjRight hl hr, adjSwap_adjRight, hR,
@@ -144,11 +148,10 @@ lemma IsFarCross.blockPairingBefore_afterCross_eq_one (hk : Y.IsFarCross k)
 this holds for every state of the far class of `Y`. -/
 lemma IsFarReachable.blockPairingBefore_eq_one (h : X.IsFarReachable Y)
     (h1 : ∀ p i, Y.strandSeq p = .black i → Y.blockPairingBefore p i = 1) :
-    ∀ p i, X.strandSeq p = .black i → X.blockPairingBefore p i = 1 := by
-  obtain ⟨w, hw, rfl⟩ := h
-  induction w with
-  | nil => exact h1
-  | cons k w ih => exact hw.2.blockPairingBefore_afterCross_eq_one (ih hw.1)
+    ∀ p i, X.strandSeq p = .black i → X.blockPairingBefore p i = 1 :=
+  h.of_forall_afterCross
+    (C := fun Z => ∀ p i, Z.strandSeq p = .black i → Z.blockPairingBefore p i = 1)
+    (fun _ _ hk => hk.blockPairingBefore_afterCross_eq_one) h1
 
 /-- If the blocks of `Y` are minuscule words, two neighbouring black strands have distinct
 labels. -/
@@ -204,12 +207,10 @@ theorem isStandard_of_blockPairingBefore_eq_one
 /-- In a minuscule state, every strand to the left of a black strand is in its block. -/
 lemma IsMinuscule.redBlock_eq_of_le (hY : Y.IsMinuscule) {p q : Fin P.numStrands} (hqp : q ≤ p)
     (hp : (Y.strandSeq p).color = .black) : Y.redBlock q = Y.redBlock p := by
-  refine congrArg Finset.card (Finset.ext fun r => ?_)
-  simp only [Finset.mem_filter, Finset.mem_Iic, and_congr_left_iff]
-  refine fun hr => ⟨fun h => h.trans hqp, fun h => ?_⟩
+  refine redBlock_eq_of_forall_black hqp fun r hqr hrp =>
+    (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => ?_
   have hne : r ≠ p := fun h => by simp [h, hp] at hr
   have := hY.val_eq_zero_or_of_color_eq_red r hr
-  rw [Fin.le_def] at h ⊢
   omega
 
 /-- In a minuscule state, the weight of the block to the left of a black strand is the weight of
@@ -226,6 +227,42 @@ lemma IsMinuscule.blockPairingBefore_eq_one (hY : Y.IsMinuscule) {p : Fin P.numS
     (hp : Y.strandSeq p = .black i) : Y.blockPairingBefore p i = 1 :=
   (hY.blockPairingBefore_eq_pairingBefore (by rw [hp]; rfl) i).trans
     (hY.pairingBefore_eq_one p i hp)
+
+/-! ## The predicate -/
+
+section IsBlockMinuscule
+
+-- The variables are declared again: `[DecidableRel Γ.Adj]` comes after `P`, `X` and `Y` here.
+variable {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} {X Y : KLRWObject P}
+variable [DecidableRel Γ.Adj]
+
+/-- The blocks of `Y` are minuscule words: the first strand is red, and every black strand, with
+label `i`, has pairing `1` with the weight of the strands of its block to its left. -/
+structure IsBlockMinuscule (Y : KLRWObject P) : Prop where
+  /-- The first strand is red. -/
+  color_eq_red_of_val_eq_zero : ∀ p : Fin P.numStrands, p.val = 0 → (Y.strandSeq p).color = .red
+  /-- Every black strand has pairing `1` with the weight of its block to its left. -/
+  blockPairingBefore_eq_one : ∀ p i, Y.strandSeq p = .black i → Y.blockPairingBefore p i = 1
+
+/-- A state whose blocks are minuscule words is standard. -/
+theorem IsBlockMinuscule.isStandard (hY : Y.IsBlockMinuscule) : Y.IsStandard :=
+  isStandard_of_blockPairingBefore_eq_one hY.1 hY.2
+
+/-- If the blocks of `Y` are minuscule words, so are the blocks of all states of its far class. -/
+lemma IsFarReachable.isBlockMinuscule (h : X.IsFarReachable Y) (hY : Y.IsBlockMinuscule) :
+    X.IsBlockMinuscule :=
+  ⟨fun p hp => (h.color_eq p).trans (hY.1 p hp), h.blockPairingBefore_eq_one hY.2⟩
+
+/-- The blocks are minuscule words for all states of a far class or for none. -/
+lemma IsFarReachable.isBlockMinuscule_iff (h : X.IsFarReachable Y) :
+    X.IsBlockMinuscule ↔ Y.IsBlockMinuscule :=
+  ⟨h.symm.isBlockMinuscule, h.isBlockMinuscule⟩
+
+/-- The blocks of a minuscule state are minuscule words. -/
+lemma IsMinuscule.isBlockMinuscule (hY : Y.IsMinuscule) : Y.IsBlockMinuscule :=
+  ⟨hY.1, fun _ _ => hY.blockPairingBefore_eq_one⟩
+
+end IsBlockMinuscule
 
 end KLRWObject
 

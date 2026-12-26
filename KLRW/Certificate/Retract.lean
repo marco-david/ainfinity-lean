@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Rigidity
+public import KLRW.Certificate.RawMatrix
 
 /-! # The check that the complex of a certificate is a retract of another one
 
@@ -25,7 +25,6 @@ component of the differential. All composites are in diagrammatic order, as in
 
 ## Main definitions
 
-* `RawMatrix.rowComp x y a`: the row `a` of the composite "first `x`, then `y`".
 * `checkRowEq`: the test that two raw matrices have the same entries in one row.
 * `checkMapEntries`: the entries of a raw matrix go between summands of the same degree, from state
   to state, and absorb the idempotents of their targets.
@@ -50,11 +49,6 @@ namespace KLRW.Certificate
 open KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [CommRing S]
-
-/-- The row `a` of the composite "first `x`, then `y`" of two raw matrices: the composites of the
-components of `x` with source `a` and the components of `y`. -/
-def RawMatrix.rowComp (x y : RawMatrix S V numRed) (a : ℕ) : RawMatrix S V numRed :=
-  y.mul (x.filter fun u => u.src = a)
 
 variable {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)

@@ -5,8 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.BlockSpan
-public import KLRW.Certificate.FamilyBlocks
+public import KLRW.Certificate.FamilyShuffles
 public import KLRW.Certificate.HomotopySoundness
 
 /-! # Soundness of the check of a family witness
@@ -38,14 +37,10 @@ their sum is `u ; (D H(a, σ) + Σ_j c_j β_j ; H(b_j, σ_j)) = u ; G ψ_{\bar s
 
 ## Main definitions
 
-* `KLRW.Certificate.blockOfFin`: the blocks of a family as a monotone function on the positions.
 * `KLRW.Certificate.familyHomotopy`: the homotopy of a checked family witness at a state.
 
 ## Main statements
 
-* `KLRW.Certificate.exists_shuffle_of_isGeneratorRaw`, `KLRW.Certificate.mem_generators`: a word
-  that passes the test of a generator is the normal word of a shuffle, and the enumeration of the
-  check finds every shuffle whose source is in the family.
 * `KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`: **soundness**.
 -/
 
@@ -59,116 +54,6 @@ variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGr
   [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
 variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
-
-/-! ## Blocks and shuffles -/
-
-section Shuffles
-
-/-- The consecutive blocks of the sizes `blocks`, as the function that sends a position to its
-block. -/
-def blockOfFin {n : ℕ} (blocks : List ℕ) (p : Fin n) : ℕ :=
-  blockOf blocks p.val
-
-lemma monotone_blockOfFin {n : ℕ} (blocks : List ℕ) : Monotone (blockOfFin (n := n) blocks) :=
-  fun _ _ h => blockOf_mono blocks h
-
-/-- The raw test of a shuffle: the inverse of the permutation of the word is increasing on each
-block. -/
-theorem isShuffleWordRaw_map_val_iff {n : ℕ} {blocks : List ℕ} (w : List (Fin (n - 1))) :
-    isShuffleWordRaw blocks n (w.map (·.val)) = true ↔ ∀ p q : Fin n, p < q →
-      blockOfFin blocks p = blockOfFin blocks q → (wordPerm w)⁻¹ p < (wordPerm w)⁻¹ q := by
-  simp only [isShuffleWordRaw, invPermList_map_val, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq]
-  constructor
-  · intro h p q hpq hb
-    refine inv_lt_inv_of_forall_isLeftAscent (monotone_blockOfFin blocks) (fun k hk => ?_) hpq hb
-    rcases h k.val k.2 with h' | h'
-    · exact absurd hk h'
-    · rwa [List.getD_ofFn _ _ (by omega), List.getD_ofFn _ _ (by omega)] at h'
-  · intro h k hk
-    by_cases hb : blockOf blocks k = blockOf blocks (k + 1)
-    · refine .inr ?_
-      rw [List.getD_ofFn _ _ (by omega), List.getD_ofFn _ _ (by omega)]
-      exact h ⟨k, by omega⟩ ⟨k + 1, by omega⟩ (Fin.mk_lt_mk.2 (by omega)) hb
-    · exact .inl hb
-
-variable {blocks : List ℕ}
-
-omit [DecidableRel Γ.Adj] in
-/-- **A raw word that passes `isGeneratorRaw` is the normal word of a shuffle** into `X` with the
-source `Z`. -/
-theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
-    (h : isGeneratorRaw blocks X.toList Z.toList v = true) :
-    ∃ σ ∈ shuffleSet (blockOfFin blocks) X, (normalWord σ).map (·.val) = v ∧
-      shuffleSource X σ = Z := by
-  simp only [isGeneratorRaw, Bool.and_eq_true, KLRWObject.length_toList] at h
-  obtain ⟨w, rfl, hn, hc, he⟩ := (mem_basisWords_toList_iff X Z v).1
-    ((isBasisWord_iff_mem _ _ _).1 h.1)
-  refine ⟨wordPerm w, ⟨(isShuffleWordRaw_map_val_iff w).1 h.2, by rwa [normalWord_wordPerm hn]⟩,
-    by rw [normalWord_wordPerm hn], ?_⟩
-  rw [shuffleSource, normalWord_wordPerm hn, he]
-
-omit [DecidableRel Γ.Adj] in
-/-- The strands of the source of a shuffle `σ` into `X` are those of `X`, read through `σ⁻¹`. -/
-lemma getElem?_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
-    (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) (p : Fin P.numStrands) :
-    (shuffleSource X σ).toList[p.val]? = X.toList[(σ⁻¹ p).val]? := by
-  rw [KLRWObject.getElem?_toList_fin, KLRWObject.getElem?_toList_fin, strandSeq_shuffleSource hσ]
-  rfl
-
-omit [DecidableRel Γ.Adj] in
-/-- The blocks of the source of a shuffle are sublists of its target. -/
-theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
-    (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) :
-    BlocksSublist blocks (shuffleSource X σ).toList X.toList := by
-  let g : ℕ → ℕ := fun p => if h : p < P.numStrands then (σ⁻¹ ⟨p, h⟩).val else 0
-  have hZ : (shuffleSource X σ).toList.map some =
-      (List.range P.numStrands).map ((X.toList[·]?) ∘ g) := by
-    rw [List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
-    exact List.map_congr_left fun p hp => by
-      simpa only [g, Function.comp_apply, List.mem_range.1 hp, ↓reduceDIte] using
-        getElem?_toList_shuffleSource hσ ⟨p, List.mem_range.1 hp⟩
-  refine blocksSublist_of_map (Option.some_injective _) ?_
-  rw [hZ, List.map_some_eq_map_range_getElem?, KLRWObject.length_toList]
-  refine blocksSublist_map_range _ blocks g _ _ (fun p q hpq hq hb => ?_) fun p hp => ?_
-  · simp only [g, hq, show p < P.numStrands by omega, ↓reduceDIte]
-    exact hσ.1 ⟨p, by omega⟩ ⟨q, hq⟩ (Fin.mk_lt_mk.2 hpq) hb
-  · simp only [g, hp, ↓reduceDIte]
-    exact (σ⁻¹ _).2
-
-variable {fam : RawFamilyWitness S V numRed}
-
-omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
-/-- **Completeness of the enumeration.** Every shuffle into the state of a summand whose source
-is in the family is found by `RawFamilyWitness.generators`. -/
-theorem mem_generators (hlen : fam.blocks.sum = P.numStrands) {X : KLRWObject P}
-    {σ : Equiv.Perm (Fin P.numStrands)} (hσ : σ ∈ shuffleSet (blockOfFin fam.blocks) X)
-    (hZ : fam.contains (shuffleSource X σ).toList = true) :
-    (normalWord σ).map (·.val) ∈ fam.generators X.toList := by
-  simp only [RawFamilyWitness.contains, Bool.and_eq_true, beq_iff_eq] at hZ
-  refine List.mem_flatMap.2 ⟨_, List.mem_dedup.2 (mem_blockCandidates _ _ _ _ (by simp [hlen])
-    hZ.2 (blocksSublist_shuffleSource hσ)), List.mem_filter.2 ⟨?_, ?_⟩⟩
-  · exact (mem_basisWords_toList_iff _ _ _).2 ⟨_, rfl, isNormalWord_normalWord σ, hσ.2, rfl⟩
-  · rw [KLRWObject.length_toList, isShuffleWordRaw_map_val_iff, wordPerm_normalWord]
-    exact hσ.1
-
-omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
-/-- **The family is closed under the diagrams inside the blocks.** If there is a basis element
-inside the blocks from `Z` to `Y` and `Y` is in the family, then so is `Z`. -/
-theorem contains_of_mem_blockIndexSet {Y Z : KLRWObject P} (hY : fam.contains Y.toList = true)
-    {j : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))}
-    (hj : j ∈ blockIndexSet (blockOfFin fam.blocks) Z Y) : fam.contains Z.toList = true := by
-  have hb := hj.1.1.blk_adjLeft_eq_blk_adjRight (monotone_blockOfFin fam.blocks) hj.2
-  have hYZ : blocksPerm fam.blocks Y.toList Z.toList = true := by
-    rw [← hj.1.2.2.1, ← endState_map_cross_toList]
-    refine blocksPerm_endState_map_cross _ fun k hk => ?_
-    obtain ⟨k', hk', rfl⟩ := List.mem_map.1 hk
-    exact hb k' hk'
-  simp only [RawFamilyWitness.contains, Bool.and_eq_true, beq_iff_eq,
-    KLRWObject.length_toList] at hY ⊢
-  exact ⟨hY.1, blocksPerm_trans (blocksPerm_symm hYZ) hY.2⟩
-
-end Shuffles
 
 /-! ## Raw families from different states -/
 
@@ -224,30 +109,6 @@ lemma RawVec.toHomFrom_singleton_eq_single {Z : KLRWObject P} (a : (𝕋).ι)
 
 end Interp
 
-/-! ## Linear maps on the morphisms into an object, given on shuffles -/
-
-section Ext
-
-variable {α : Type*} [PartialOrder α] {blk : Fin P.numStrands → α}
-
-omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- Two linear maps on the morphisms from `Y` to `X` agree if they agree on the diagrams inside
-the blocks followed by shuffles. -/
-theorem linearMap_ext_of_shuffles (hblk : Monotone blk) {X Y : KLRWObject P} {M : Type*}
-    [AddCommGroup M] [Module S M] {F G : klrwHom θ Y X →ₗ[S] M}
-    (h : ∀ σ ∈ shuffleSet blk X, ∀ (ds : List (Fin P.numStrands))
-      (b : List (Fin (P.numStrands - 1))),
-      ((fun p => ds.count p), b) ∈ blockIndexSet blk (shuffleSource X σ) Y →
-      ∀ x : klrwHom θ Y X, (x : KLRWAlg θ P) = shuffleMorph θ X σ * conormalMorph θ Y ds b →
-        F x = G x) : F = G := by
-  refine LinearMap.ext fun x => linearMap_apply_eq_of_mem_span ?_ x
-    (klrwHom_le_span_shuffleMorph_mul θ hblk X Y x.2)
-  rintro _ ⟨σ, hσ, ds, b, hj, rfl⟩
-  exact ⟨mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _ (conormalMorph_mem_blockHom hblk hj))
-    (shuffleMorph_mem_klrwHom θ _ σ), h σ hσ ds b hj _ rfl⟩
-
-end Ext
-
 /-! ## Reading off the check -/
 
 section Check
@@ -256,6 +117,14 @@ variable {hcert : cert.check θ P = true}
 
 /-- The complex of the checked certificate. -/
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
+
+/-- The source of the shuffle `σ` into the object of the summand `a`. -/
+local notation "𝕐(" a ", " σ ")" =>
+  shuffleSource (KLRWCat.toKLRWObject (IdempotentSumComplex.obj 𝕋 a)) σ
+
+/-- The family of morphisms from `Y` whose only non-zero component is `x`, at the summand `a`. -/
+local notation "𝕤(" Y ", " a ", " x ")" =>
+  Pi.single (M := fun b => KLRWCat.of θ Y ⟶ IdempotentSumComplex.obj 𝕋 b) a x
 
 variable {blocks : List ℕ}
 
@@ -317,8 +186,8 @@ theorem exists_of_checkFamilyTerm {Z : KLRWObject P} {t : RawFamilyTerm S}
       Fin.val (n := cert.summands.length) b = t.tgt ∧
       σ ∈ shuffleSet (blockOfFin blocks) ((𝕋).obj b).toKLRWObject ∧
       (normalWord σ).map (·.val) = t.shuffle ∧
-      (shuffleSource ((𝕋).obj b).toKLRWObject σ).toList = t.midState Z.toList ∧
-      β ∈ blockHom θ (blockOfFin blocks) Z (shuffleSource ((𝕋).obj b).toKLRWObject σ) ∧
+      (𝕐(b, σ)).toList = t.midState Z.toList ∧
+      β ∈ blockHom θ (blockOfFin blocks) Z 𝕐(b, σ) ∧
       RawWord.interp θ P (t.blockWord Z.toList) = β ∧
       RawWord.interp θ P (conormalWord Z.toList t.dots (t.block ++ t.shuffle)) =
         shuffleMorph θ ((𝕋).obj b).toKLRWObject σ * β := by
@@ -349,6 +218,14 @@ lemma interp_shuffleWord (X : KLRWObject P) (σ : Equiv.Perm (Fin P.numStrands))
   rw [RawElt.interp_singleton, one_smul, h]
   rfl
 
+/-- The word of an entry for the shuffle `σ` runs from the state of the summand `a` back to the
+source of `σ`. -/
+lemma endState_word_eq_toList_shuffleSource {a : (𝕋).ι} {σ : Equiv.Perm (Fin P.numStrands)}
+    {v : List ℕ} (hv : v = (normalWord σ).map (·.val)) :
+    endState cert.summands[Fin.val (n := cert.summands.length) a].state (v.map .cross) =
+      (𝕐(a, σ)).toList := by
+  rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert, hv, endState_map_cross_toList]
+
 /-- **The equations of a checked entry**, for the generator of the shuffle `σ` into the summand
 `a`: the boundary terms are checked, the differential of the generator is its boundary, and
 `D (image) + Σ_j c_j · (β_j ; H(b_j, σ_j))` is the generator composed with the idempotent. -/
@@ -358,22 +235,13 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
     (hword : e.word = (normalWord σ).map (·.val))
     (he : checkFamilyEntry θ P cert fam
       cert.summands[Fin.val (n := cert.summands.length) a].state e = true) :
-    (∀ t ∈ e.boundary, checkFamilyTerm cert fam.blocks
-      (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList t = true) ∧
-    (𝕋).homD S _ (Pi.single (M := fun b => KLRWCat.of θ (shuffleSource _ σ) ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) =
-      RawVec.toHomFrom hcert _ (familyBoundaryVec
-        (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList e.boundary) ∧
-    (𝕋).homD S _ (RawVec.toHomFrom hcert (shuffleSource ((𝕋).obj a).toKLRWObject σ)
-        (boundaryVec (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList e.image)) +
-      RawVec.toHomFrom hcert _ (e.boundary.flatMap
-        (fam.termImage (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList)) =
-    (𝕋).homIdem S _ (Pi.single (M := fun b => KLRWCat.of θ (shuffleSource _ σ) ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
-  have hst : endState cert.summands[Fin.val (n := cert.summands.length) a].state
-      (e.word.map .cross) = (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList := by
-    rw [← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert, hword,
-      endState_map_cross_toList]
+    (∀ t ∈ e.boundary, checkFamilyTerm cert fam.blocks (𝕐(a, σ)).toList t = true) ∧
+    (𝕋).homD S _ 𝕤(𝕐(a, σ), a, ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) =
+      RawVec.toHomFrom hcert _ (familyBoundaryVec (𝕐(a, σ)).toList e.boundary) ∧
+    (𝕋).homD S _ (RawVec.toHomFrom hcert 𝕐(a, σ) (boundaryVec (𝕐(a, σ)).toList e.image)) +
+        RawVec.toHomFrom hcert _ (e.boundary.flatMap (fam.termImage (𝕐(a, σ)).toList)) =
+      (𝕋).homIdem S _ 𝕤(𝕐(a, σ), a, ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
+  have hst := endState_word_eq_toList_shuffleSource (hcert := hcert) (a := a) hword
   have hint := hword ▸ interp_shuffleWord (θ := θ) ((𝕋).obj a).toKLRWObject σ
   have hgen := RawVec.toHomFrom_singleton_eq_single (hcert := hcert) a
     (shuffleMorph_mem_klrwHom θ _ σ) hint
@@ -381,9 +249,9 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
   simp only [checkFamilyEntry, hst, Bool.and_eq_true, List.all_eq_true] at he
   obtain ⟨⟨⟨-, hbd⟩, h1⟩, h2⟩ := he
   have e1 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert)
-    (Y := shuffleSource ((𝕋).obj a).toKLRWObject σ) h1
+    (Y := 𝕐(a, σ)) h1
   have e2 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert)
-    (Y := shuffleSource ((𝕋).obj a).toKLRWObject σ) h2
+    (Y := 𝕐(a, σ)) h2
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyD, hgen, sub_eq_zero] at e1
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_append, RawVec.toHomFrom_applyD,
     RawVec.toHomFrom_applyIdem, hgen, sub_eq_zero] at e2
@@ -430,6 +298,14 @@ variable (hcert : cert.check θ P = true) (fam : RawFamilyWitness S V numRed)
 /-- The complex of the checked certificate. -/
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
+/-- The source of the shuffle `σ` into the object of the summand `a`. -/
+local notation "𝕐(" a ", " σ ")" =>
+  shuffleSource (KLRWCat.toKLRWObject (IdempotentSumComplex.obj 𝕋 a)) σ
+
+/-- The family of morphisms from `Y` whose only non-zero component is `x`, at the summand `a`. -/
+local notation "𝕤(" Y ", " a ", " x ")" =>
+  Pi.single (M := fun b => KLRWCat.of θ Y ⟶ IdempotentSumComplex.obj 𝕋 b) a x
+
 omit [DecidableEq S] in
 variable (θ) in
 /-- Precomposition with the morphisms from `Y` to `Z`, on the families of morphisms from `Z` into
@@ -444,8 +320,8 @@ noncomputable def precompBilin (T : IdempotentSumComplex (KLRWCat θ P)) (Y Z : 
 `a`: the family of morphisms from the source of `σ` of the image of the entry of the generator
 `(a, σ)`. -/
 noncomputable def familyImage (a : (𝕋).ι) (σ : Equiv.Perm (Fin P.numStrands)) :
-    (𝕋).HomFrom (KLRWCat.of θ (shuffleSource ((𝕋).obj a).toKLRWObject σ)) :=
-  RawVec.toHomFrom hcert _ (boundaryVec (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList
+    (𝕋).HomFrom (KLRWCat.of θ 𝕐(a, σ)) :=
+  RawVec.toHomFrom hcert _ (boundaryVec (𝕐(a, σ)).toList
     (fam.imageTerms (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val))))
 
 /-- There is a linear map on the morphisms from `Y` to the summand `a` that sends
@@ -454,13 +330,11 @@ word `s`. -/
 lemma exists_familyHomotopyAt (Y : KLRWObject P) (a : (𝕋).ι) :
     ∃ E : klrwHom θ Y ((𝕋).obj a).toKLRWObject →ₗ[S] (𝕋).HomFrom (KLRWCat.of θ Y),
       ∀ (σ : shuffleSet (blockOfFin fam.blocks) ((𝕋).obj a).toKLRWObject)
-        (u : klrwHom θ Y (shuffleSource ((𝕋).obj a).toKLRWObject σ.1)),
-        (u : KLRWAlg θ P) ∈ blockHom θ (blockOfFin fam.blocks) Y
-          (shuffleSource ((𝕋).obj a).toKLRWObject σ.1) →
+        (u : klrwHom θ Y 𝕐(a, σ.1)),
+        (u : KLRWAlg θ P) ∈ blockHom θ (blockOfFin fam.blocks) Y 𝕐(a, σ.1) →
         ∀ x : klrwHom θ Y ((𝕋).obj a).toKLRWObject,
           (x : KLRWAlg θ P) = shuffleMorph θ ((𝕋).obj a).toKLRWObject σ.1 * u →
-          E x = homPrecomp S (Z := KLRWCat.of θ Y) u
-            (familyImage hcert fam a σ.1) :=
+          E x = homPrecomp S (Z := KLRWCat.of θ Y) u (familyImage hcert fam a σ.1) :=
   exists_linearMap_of_shuffles θ (monotone_blockOfFin fam.blocks) _ Y
     (N := fun Z => (𝕋).HomFrom (KLRWCat.of θ Z)) (precompBilin θ (𝕋) Y)
     fun σ => familyImage hcert fam a σ.1
@@ -474,9 +348,8 @@ noncomputable def familyHomotopyAt (Y : KLRWObject P) (a : (𝕋).ι) :
 
 lemma familyHomotopyAt_apply {Y : KLRWObject P} {a : (𝕋).ι}
     (σ : shuffleSet (blockOfFin fam.blocks) ((𝕋).obj a).toKLRWObject)
-    (u : klrwHom θ Y (shuffleSource ((𝕋).obj a).toKLRWObject σ.1))
-    (hu : (u : KLRWAlg θ P) ∈ blockHom θ (blockOfFin fam.blocks) Y
-      (shuffleSource ((𝕋).obj a).toKLRWObject σ.1))
+    (u : klrwHom θ Y 𝕐(a, σ.1))
+    (hu : (u : KLRWAlg θ P) ∈ blockHom θ (blockOfFin fam.blocks) Y 𝕐(a, σ.1))
     (x : klrwHom θ Y ((𝕋).obj a).toKLRWObject)
     (hx : (x : KLRWAlg θ P) = shuffleMorph θ ((𝕋).obj a).toKLRWObject σ.1 * u) :
     familyHomotopyAt hcert fam Y a x = homPrecomp S
@@ -491,8 +364,7 @@ noncomputable def familyHomotopy (Y : KLRWObject P) :
 
 lemma familyHomotopy_single (Y : KLRWObject P) (a : (𝕋).ι)
     (x : KLRWCat.of θ Y ⟶ (𝕋).obj a) :
-    familyHomotopy hcert fam Y (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x) =
-      familyHomotopyAt hcert fam Y a x := by
+    familyHomotopy hcert fam Y 𝕤(Y, a, x) = familyHomotopyAt hcert fam Y a x := by
   rw [familyHomotopy, LinearMap.sum_apply, Finset.sum_eq_single a]
   · simp
   · intro b _ hb
@@ -500,6 +372,17 @@ lemma familyHomotopy_single (Y : KLRWObject P) (a : (𝕋).ι)
   · simp
 
 variable {hcert fam}
+
+/-- The family of one boundary term is its coefficient times the family of its diagram, at its
+summand. -/
+lemma toHomFrom_familyBoundaryVec_singleton {Z : KLRWObject P} {t : RawFamilyTerm S} {b : (𝕋).ι}
+    (hb : Fin.val (n := cert.summands.length) b = t.tgt) {m : KLRWAlg θ P}
+    (hm : m ∈ klrwHom θ Z ((𝕋).obj b).toKLRWObject)
+    (ht : RawWord.interp θ P (conormalWord Z.toList t.dots (t.block ++ t.shuffle)) = m) :
+    RawVec.toHomFrom hcert Z (familyBoundaryVec Z.toList [t]) = t.coeff • 𝕤(Z, b, ⟨m, hm⟩) := by
+  rw [familyBoundaryVec, List.map_singleton, ← hb, RawVec.toHomFrom_singleton_eq_single b
+    (Submodule.smul_mem _ t.coeff hm) (by rw [RawElt.interp_singleton, ht]), ← Pi.single_smul]
+  rfl
 
 /-- The homotopy on a boundary term `c · (β ; ψ_{\bar s})` at `b`, composed after a diagram `u`
 inside the blocks: `c · ((u ; β) ; H(b, σ))`. -/
@@ -512,17 +395,10 @@ theorem familyHomotopy_homPrecomp_term {Y Z : KLRWObject P} (U : KLRWCat.of θ Y
   obtain ⟨b, σ, β, hb, hσ, hsh, hmid, hβ, hβi, hti⟩ := exists_of_checkFamilyTerm (hcert := hcert) ht
   have hβk := blockHom_le_klrwHom θ _ _ _ hβ
   have hm := mul_mem_klrwHom hβk (shuffleMorph_mem_klrwHom θ _ σ)
-  have e1 : RawVec.toHomFrom hcert Z (familyBoundaryVec Z.toList [t]) =
-      t.coeff • Pi.single (M := fun b => KLRWCat.of θ Z ⟶ (𝕋).obj b) b ⟨_, hm⟩ := by
-    rw [familyBoundaryVec, List.map_singleton, ← hb, RawVec.toHomFrom_singleton_eq_single b
-      (Submodule.smul_mem _ t.coeff hm) (by rw [RawElt.interp_singleton, hti]),
-      ← Pi.single_smul]
-    rfl
-  have hu : β * U.val ∈ klrwHom θ Y (shuffleSource ((𝕋).obj b).toKLRWObject σ) :=
-    mul_mem_klrwHom U.2 hβk
-  rw [e1, map_smul, map_smul, homPrecomp_single, familyHomotopy_single,
-    familyHomotopyAt_apply hcert fam ⟨σ, hσ⟩ ⟨_, hu⟩ (mul_mem_blockHom hU hβ) _
-      (by rw [KLRWCat.comp_val, mul_assoc]),
+  have hu : β * U.val ∈ klrwHom θ Y 𝕐(b, σ) := mul_mem_klrwHom U.2 hβk
+  rw [toHomFrom_familyBoundaryVec_singleton hb hm hti, map_smul, map_smul,
+    homPrecomp_single, familyHomotopy_single, familyHomotopyAt_apply hcert fam ⟨σ, hσ⟩
+      ⟨_, hu⟩ (mul_mem_blockHom hU hβ) _ (by rw [KLRWCat.comp_val, mul_assoc]),
     RawFamilyWitness.termImage, RawVec.toHomFrom_precomp_of_val
       (U := t.coeff • (⟨β, hβk⟩ : KLRWCat.of θ Z ⟶ KLRWCat.of θ _))
       (by rw [RawElt.interp_singleton, hβi]; rfl),
@@ -558,13 +434,21 @@ variable {hcert : cert.check θ P = true} {fam : RawFamilyWitness S V numRed}
 /-- The complex of the checked certificate. -/
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
+/-- The source of the shuffle `σ` into the object of the summand `a`. -/
+local notation "𝕐(" a ", " σ ")" =>
+  shuffleSource (KLRWCat.toKLRWObject (IdempotentSumComplex.obj 𝕋 a)) σ
+
+/-- The family of morphisms from `Y` whose only non-zero component is `x`, at the summand `a`. -/
+local notation "𝕤(" Y ", " a ", " x ")" =>
+  Pi.single (M := fun b => KLRWCat.of θ Y ⟶ IdempotentSumComplex.obj 𝕋 b) a x
+
 /-- The value of the homotopy on a generator with an entry is the image of the entry. -/
 lemma familyImage_eq_of_entry? {a : (𝕋).ι} {σ : Equiv.Perm (Fin P.numStrands)}
     {e : RawFamilyEntry S V numRed}
     (he : fam.entry? (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val)) =
       some e) :
     familyImage hcert fam a σ = RawVec.toHomFrom hcert _
-      (boundaryVec (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList e.image) := by
+      (boundaryVec (𝕐(a, σ)).toList e.image) := by
   rw [familyImage, RawFamilyWitness.imageTerms, he]
   rfl
 
@@ -574,7 +458,7 @@ theorem familyHomotopy_identity_single_of_entry {Y : KLRWObject P} {a : (𝕋).�
     {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin fam.blocks) ((𝕋).obj a).toKLRWObject)
     {u : KLRWAlg θ P}
-    (hu : u ∈ blockHom θ (blockOfFin fam.blocks) Y (shuffleSource ((𝕋).obj a).toKLRWObject σ))
+    (hu : u ∈ blockHom θ (blockOfFin fam.blocks) Y 𝕐(a, σ))
     {e : RawFamilyEntry S V numRed}
     (he : fam.entry? (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val)) =
       some e)
@@ -582,37 +466,29 @@ theorem familyHomotopy_identity_single_of_entry {Y : KLRWObject P} {a : (𝕋).�
       cert.summands[Fin.val (n := cert.summands.length) a].state e = true)
     (x : KLRWCat.of θ Y ⟶ (𝕋).obj a)
     (hx : x.val = shuffleMorph θ ((𝕋).obj a).toKLRWObject σ * u) :
-    (𝕋).homD S _ (familyHomotopy hcert fam Y
-        (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x)) +
-      familyHomotopy hcert fam Y ((𝕋).homD S _
-        (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x)) =
-    (𝕋).homIdem S _ (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x) := by
-  let U : KLRWCat.of θ Y ⟶ KLRWCat.of θ (shuffleSource ((𝕋).obj a).toKLRWObject σ) :=
+    (𝕋).homD S _ (familyHomotopy hcert fam Y 𝕤(Y, a, x)) +
+        familyHomotopy hcert fam Y ((𝕋).homD S _ 𝕤(Y, a, x)) =
+      (𝕋).homIdem S _ 𝕤(Y, a, x) := by
+  let U : KLRWCat.of θ Y ⟶ KLRWCat.of θ 𝕐(a, σ) :=
     ⟨u, blockHom_le_klrwHom θ _ _ _ hu⟩
   obtain ⟨hsrc, hword⟩ := RawFamilyWitness.entry?_spec he
   obtain ⟨hbd, e1, e2⟩ := familyEntry_equations hsrc hword hchk
-  have hx' : Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x = homPrecomp S U
-      (Pi.single (M := fun b => KLRWCat.of θ _ ⟶ (𝕋).obj b) a
-        ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
-    rw [homPrecomp_single]
-    exact congrArg _ (KLRWCat.hom_ext hx)
-  have hh : familyHomotopy hcert fam Y (Pi.single a x) =
-      homPrecomp S U (familyImage hcert fam a σ) := by
-    rw [familyHomotopy_single]
-    exact familyHomotopyAt_apply hcert fam ⟨σ, hσ⟩ ⟨_, U.2⟩ hu x hx
-  rw [hh, hx',
-    homD_homPrecomp, homD_homPrecomp, e1, familyHomotopy_homPrecomp_boundary U hu hbd,
+  have hx' : 𝕤(Y, a, x) =
+      homPrecomp S U 𝕤(_, a, ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) :=
+    (congrArg _ (KLRWCat.hom_ext hx)).trans (homPrecomp_single _ _ _).symm
+  have hh : familyHomotopy hcert fam Y 𝕤(Y, a, x) = homPrecomp S U (familyImage hcert fam a σ) :=
+    (familyHomotopy_single hcert fam Y a x).trans
+      (familyHomotopyAt_apply hcert fam ⟨σ, hσ⟩ ⟨_, U.2⟩ hu x hx)
+  rw [hh, hx', homD_homPrecomp, homD_homPrecomp, e1, familyHomotopy_homPrecomp_boundary U hu hbd,
     homIdem_homPrecomp, ← e2, map_add, familyImage_eq_of_entry? he]
 
 /-- The identity `D h + h D = G` on the morphisms into the summand `a`. -/
 theorem familyHomotopy_identity_single (hfam : checkFamilyWitness θ P cert fam = true)
     {Y : KLRWObject P} (hY : fam.contains Y.toList = true) (a : (𝕋).ι)
     (x : KLRWCat.of θ Y ⟶ (𝕋).obj a) :
-    (𝕋).homD S _ (familyHomotopy hcert fam Y
-        (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x)) +
-      familyHomotopy hcert fam Y ((𝕋).homD S _
-        (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x)) =
-    (𝕋).homIdem S _ (Pi.single (M := fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a x) := by
+    (𝕋).homD S _ (familyHomotopy hcert fam Y 𝕤(Y, a, x)) +
+        familyHomotopy hcert fam Y ((𝕋).homD S _ 𝕤(Y, a, x)) =
+      (𝕋).homIdem S _ 𝕤(Y, a, x) := by
   let L := LinearMap.single S (fun b => KLRWCat.of θ Y ⟶ (𝕋).obj b) a
   suffices key : ((𝕋).homD S _ ∘ₗ familyHomotopy hcert fam Y +
       familyHomotopy hcert fam Y ∘ₗ (𝕋).homD S _) ∘ₗ L = (𝕋).homIdem S _ ∘ₗ L from

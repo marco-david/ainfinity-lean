@@ -61,24 +61,6 @@ namespace KLRW.Straightening
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
 
-/-- A crossing word after dots determines the crossings and the dots. -/
-lemma map_cross_append_map_dot_inj {u u' ds ds' : List ℕ} :
-    u.map RawGen.cross ++ ds.map RawGen.dot = u'.map RawGen.cross ++ ds'.map RawGen.dot ↔
-      u = u' ∧ ds = ds' := by
-  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
-  induction u generalizing u' with
-  | nil =>
-    cases u' with
-    | nil => exact ⟨rfl, List.map_injective_iff.2 (fun _ _ => RawGen.dot.inj) h⟩
-    | cons => cases ds <;> simp at h
-  | cons k u ih =>
-    cases u' with
-    | nil => cases ds' <;> simp at h
-    | cons k' u' =>
-      simp only [List.map_cons, List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h
-      obtain ⟨rfl, h⟩ := h
-      exact (ih h).imp (congrArg _) id
-
 /-! ## The basis of the normal forms -/
 
 section Basis
@@ -243,8 +225,7 @@ theorem exists_normalFormGens_eq_of_mem_normalize {x : RawElt S V numRed}
     (hx : RawElt.isFromTo X.toList Y.toList x = true) {t : S × RawWord V numRed}
     (ht : t ∈ normalize θ P x) :
     t.2.src = X.toList ∧ ∃ i ∈ normalIndexSet Y X, t.2.gens = normalFormGens i := by
-  have h := List.all_eq_true.1 (isFromTo_normalize θ P hx) t ht
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  have h := RawElt.src_target?_of_mem (isFromTo_normalize θ P hx) ht
   exact ⟨h.1, exists_normalFormGens_eq_of_plan_eq_none X Y h.1 h.2
     (plan_eq_none_of_mem_normalize θ P hx ht)⟩
 
@@ -289,15 +270,6 @@ section Stepwise
 variable [DecidableRel Γ.Adj] [DecidableEq S]
 
 omit [Fintype V] in
-/-- `normalizeCons` adds up, over the terms `(a, u)` of `N`, the multiples by `a` of the
-straightenings of `u` followed by `g`, where a term with `a = 0` gives nothing. -/
-lemma normalizeCons_eq_foldl (g : RawGen) (N : RawElt S V numRed) :
-    normalizeCons θ P g N = N.foldl (fun acc t => addTerms (if t.1 = 0 then [] else
-      RawElt.smul t.1 (normalize θ P [(1, ⟨t.2.src, g :: t.2.gens⟩)])) acc) [] := by
-  refine congrArg (fun f => N.foldl f []) (funext fun acc => funext fun t => ?_)
-  split_ifs <;> rfl
-
-omit [Fintype V] in
 /-- A word of `normalizeCons θ P g N` is a word of the normalization of a word of `N` followed
 by `g`. -/
 lemma exists_mem_normalize_of_mem_normalizeCons {g : RawGen} {N : RawElt S V numRed}
@@ -331,8 +303,7 @@ lemma src_target?_plan_of_mem_foldr_normalizeCons :
     have hx : RawElt.isFromTo src Z
         [((1 : S), (⟨t.2.src, g :: t.2.gens⟩ : RawWord V numRed))] = true :=
       RawElt.isFromTo_singleton.2 ⟨hs, hrun⟩
-    have hv' := List.all_eq_true.1 (isFromTo_normalize θ P hx) v hv
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hv'
+    have hv' := RawElt.src_target?_of_mem (isFromTo_normalize θ P hx) hv
     exact huv ▸ ⟨hv'.1, hv'.2, plan_eq_none_of_mem_normalize θ P hx hv⟩
 
 omit [Fintype V] in
@@ -346,8 +317,7 @@ theorem normalizeStepwise_spec {X' Y' : List (StrandData V numRed)} {x : RawElt 
   refine ⟨pairwise_foldl_addTerms _ x List.Pairwise.nil, fun u hu => ?_⟩
   obtain h | ⟨t, ht, v, hv, h⟩ := mem_foldl_addTerms _ x hu
   · simp at h
-  · have hxt := List.all_eq_true.1 hx t ht
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hxt
+  · have hxt := RawElt.src_target?_of_mem hx ht
     rw [h, ← hxt.1]
     exact src_target?_plan_of_mem_foldr_normalizeCons θ t.2.gens t.1 hxt.2 v hv
 

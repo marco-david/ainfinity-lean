@@ -889,7 +889,8 @@ How it is proved (about 600 lines, three new files; the general parts are not ab
 
 * `KLRW/Exactness/BaseChange.lean`. If a semilinear map `φ : M → M'` carries a basis to a
   basis, linear maps extend along it, and identities between the extensions can be tested on
-  the image of `φ` (`Module.Basis.exists_linearMap_apply_eq`, `linearMap_ext_of_apply_eq`). A
+  the image of `φ` (`Module.Basis.exists_linearMap_apply_eq`, `linearMap_ext_of_apply_eq`;
+  since the review these two are in `KLRW/Exactness/BasisExtension.lean`). A
   semilinear functor maps the families of morphisms (`IdempotentSumComplex.homMap`), so a
   contracting homotopy `D h + h D = G` over `S` gives one over `T`
   (`HasContractingHomotopy.map`).

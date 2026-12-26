@@ -86,9 +86,8 @@ lemma getElem_summands_of_checkConeShape (k : Fin Ys.length) {i j : ℕ}
   exact Option.some.inj this
 
 /-- The idempotents of the summands are identities. -/
-lemma idem_eq_of_checkConeShape (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ := by
-  simp only [checkConeShape, Bool.and_eq_true] at h
-  exact KLRWCat.hom_ext ((cert.idem_val_eq_idemMorph hcert h.2 a).trans (KLRWCat.id_val _).symm)
+lemma idem_eq_of_checkConeShape (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ :=
+  idem_eq_of_all_checkIdemEqOne hcert (Bool.and_eq_true_iff.1 h).2 a
 
 /-- **Soundness of the test of the shape.** The block of every named state has the shape of its
 cube, with the degrees raised by the length of the last block. -/

@@ -50,6 +50,18 @@ variable {X Y : KLRWObject P}
 
 /-! ## The weight of a block -/
 
+/-- The positions of a block are its last position `p` and the positions of the block to the left
+of `p`. -/
+lemma filter_redBlock_eq_insert {p : Fin P.numStrands}
+    (hp : ∀ q, p < q → Y.redBlock q ≠ Y.redBlock p) :
+    Finset.univ.filter (fun q => Y.redBlock q = Y.redBlock p) =
+      insert p ((Finset.Iio p).filter fun q => Y.redBlock q = Y.redBlock p) := by
+  ext q
+  rcases lt_trichotomy q p with h | rfl | h
+  · simp [h, h.ne]
+  · simp
+  · simp [hp q h, h.ne']
+
 variable [DecidableRel Γ.Adj]
 
 /-- The pairing `⟨αⱼ^∨, μ⟩` of the simple coroot of `j` with the weight `μ` of the block `b` of
@@ -70,14 +82,9 @@ lemma blockPairing_afterCross {k : Fin (P.numStrands - 1)}
 /-- **The states of a far class have the same block weights**: a far crossing exchanges two black
 strands of one block. -/
 theorem IsFarReachable.blockPairing_eq (h : X.IsFarReachable Y) :
-    X.blockPairing = Y.blockPairing := by
-  obtain ⟨w, hw, rfl⟩ := h
-  induction w with
-  | nil => rfl
-  | cons k w ih =>
-    obtain ⟨i, j, hij, -⟩ := hw.2
-    exact (blockPairing_afterCross (congrArg StrandData.color hij.1)
-      (congrArg StrandData.color hij.2)).trans (ih hw.1)
+    X.blockPairing = Y.blockPairing :=
+  h.of_forall_afterCross (C := fun Z => Z.blockPairing = Y.blockPairing)
+    (fun _ _ hk hZ => (blockPairing_afterCross hk.color_adjLeft hk.color_adjRight).trans hZ) rfl
 
 /-- The weight of a block is the weight of the strands to the left of its last strand plus the
 weight of this strand. -/
@@ -85,14 +92,8 @@ lemma blockPairing_redBlock {p : Fin P.numStrands}
     (hp : ∀ q, p < q → Y.redBlock q ≠ Y.redBlock p) (j : V) :
     Y.blockPairing (Y.redBlock p) j =
       Y.blockPairingBefore p j + (Y.strandSeq p).pairing P j := by
-  have hset : Finset.univ.filter (fun q => Y.redBlock q = Y.redBlock p) =
-      insert p ((Finset.Iio p).filter fun q => Y.redBlock q = Y.redBlock p) := by
-    ext q
-    rcases lt_trichotomy q p with h | rfl | h
-    · simp [h, h.ne]
-    · simp
-    · simp [hp q h, h.ne']
-  rw [blockPairing, hset, Finset.sum_insert (by simp), add_comm, blockPairingBefore]
+  rw [blockPairing, filter_redBlock_eq_insert hp, Finset.sum_insert (by simp), add_comm,
+    blockPairingBefore]
 
 /-- If the last strand of a block is black with label `i` and pairs to `1` with the weight of its
 block to its left, the weight of the block has pairing `-1` with the simple coroot of `i`. -/
@@ -125,13 +126,9 @@ weights of the two blocks are opposite. -/
 theorem blockPairing_one_add_blockPairing_two
     (h0 : ∀ p : Fin P.numStrands, p.val = 0 → (Y.strandSeq p).color = .red) (hw : P.weight = 0)
     (j : V) : Y.blockPairing 1 j + Y.blockPairing 2 j = 0 := by
-  have hs : ∀ p, Y.redBlock p ∈ ({1, 2} : Finset ℕ) := fun p => by
-    have := Y.redBlock_le p
-    have := one_le_redBlock h0 p
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    omega
-  rw [← Finset.sum_pair (f := (Y.blockPairing · j)) (by decide), sum_blockPairing hs, hw,
-    BasisSpan.zero_apply]
+  have h := sum_blockPairing (redBlock_mem_Icc h0) j
+  rwa [show Finset.Icc 1 2 = {1, 2} by decide, Finset.sum_pair (by decide), hw,
+    BasisSpan.zero_apply] at h
 
 /-- **Two blocks do not end with the same black label.** Let `Y` be a state with two red strands
 and weight zero whose blocks are minuscule words. Let `p₁` be the last position of the block `1` of

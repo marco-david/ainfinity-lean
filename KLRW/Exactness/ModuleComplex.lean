@@ -6,12 +6,12 @@ Authors: Marco David
 module
 
 public import KLRW.Exactness.LeftModule
+public import KLRW.Exactness.ProjectiveResolutionIso
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 
-/-!
-# The complex of projective left modules as a projective resolution
+/-! # The complex of projective left modules as a projective resolution
 
 Let `T` be an `IdempotentSumComplex` in the KLRW category `KLRWCat θ P`, with KLRW algebra
 `A = KLRWAlg θ P`. This file packages the projective left modules `P_n = leftModule T n` and the
@@ -53,6 +53,12 @@ noncomputable def leftDRestrict (n : ℕ) :
 lemma coe_leftDRestrict (n : ℕ) (x : leftModule T (n + 1)) :
     (leftDRestrict T n x : T.ι → KLRWAlg θ P) = leftD T x :=
   rfl
+
+variable {T} in
+/-- The image of the differential `∂ : P_{n+1} → P_n`, in terms of tuples. -/
+lemma mem_range_leftDRestrict_iff {n : ℕ} {x : leftModule T n} :
+    x ∈ LinearMap.range (leftDRestrict T n) ↔ ∃ w ∈ leftModule T (n + 1), leftD T w = x :=
+  ⟨fun ⟨w, h⟩ => ⟨w.1, w.2, congrArg Subtype.val h⟩, fun ⟨w, hw, h⟩ => ⟨⟨w, hw⟩, Subtype.ext h⟩⟩
 
 /-- The complex of projective left modules of `T`: the module `P_n = leftModule T n` in degree
 `n`, with the differential `leftDRestrict`. -/
@@ -96,26 +102,6 @@ theorem leftChainComplex_exactAt_succ {n : ℕ}
     (leftChainComplex T).ExactAt (n + 1) :=
   leftChainComplex_exactAt_succ_of_forall_mem T fun _ hx => exists_leftD_eq_of_forall_homFrom h hx
 
-lemma ofHom_leftDRestrict_comp_mkQ :
-    ModuleCat.ofHom (leftDRestrict T 0) ≫
-      ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 :=
-  ModuleCat.hom_ext (LinearMap.exact_map_mkQ_range _).linearMap_comp_eq_zero
-
-/-- The first differential followed by the quotient map onto its cokernel is zero. -/
-lemma leftChainComplex_d_comp_mkQ :
-    (leftChainComplex T).d 1 0 ≫ ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 := by
-  rw [leftChainComplex_d]
-  exact ofHom_leftDRestrict_comp_mkQ T
-
-/-- The sequence `P_1 → P_0 → P_0 ⧸ ∂ P_1 → 0` is exact. -/
-lemma exact_leftDRestrict_and_epi_mkQ :
-    (ShortComplex.mk (ModuleCat.ofHom (leftDRestrict T 0))
-      (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ)
-      (ofHom_leftDRestrict_comp_mkQ T)).Exact ∧
-    Epi (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ) :=
-  ⟨(ShortComplex.moduleCat_exact_iff_range_eq_ker _).2 (Submodule.ker_mkQ _).symm,
-    (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _)⟩
-
 section Augmentation
 
 universe v u
@@ -131,6 +117,14 @@ lemma ofHom_leftDRestrict_comp_ofHom
     (hker : LinearMap.ker π = LinearMap.range (leftDRestrict T 0)) :
     ModuleCat.ofHom (leftDRestrict T 0) ≫ ModuleCat.ofHom π = 0 :=
   ModuleCat.hom_ext (LinearMap.range_le_ker_iff.1 hker.ge)
+
+/-- The first differential of the complex, followed by a linear map whose kernel is its image, is
+zero. -/
+lemma leftChainComplex_d_comp_ofHom
+    (hker : LinearMap.ker π = LinearMap.range (leftDRestrict T 0)) :
+    (leftChainComplex T).d 1 0 ≫ ModuleCat.ofHom π = 0 := by
+  rw [leftChainComplex_d]
+  exact ofHom_leftDRestrict_comp_ofHom T π hker
 
 /-- The sequence `P_1 → P_0 → M → 0` is exact, if `P_0 → M` is surjective and its kernel is the
 image of the first differential. -/
@@ -151,24 +145,13 @@ noncomputable def leftProjectiveResolutionOfSurjective
     (hπ : Function.Surjective π) (hker : LinearMap.ker π = LinearMap.range (leftDRestrict T 0)) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) M) where
   complex := leftChainComplex T
-  π := (ChainComplex.toSingle₀Equiv _ _).symm ⟨ModuleCat.ofHom π, by
-    rw [leftChainComplex_d]
-    exact ofHom_leftDRestrict_comp_ofHom T π hker⟩
-  quasiIso := ⟨fun n => by
-    cases n with
-    | zero =>
-      rw [ChainComplex.quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros']
-      · refine (ShortComplex.exact_and_epi_g_iff_of_iso ?_).2
-          (exact_leftDRestrict_and_epi_ofHom T π hπ hker)
-        refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          ((Category.id_comp _).trans (Category.comp_id _).symm) ?_
-        simp only [Iso.refl_hom, HomologicalComplex.shortComplexFunctor'_map_τ₂]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
-      all_goals rfl
-    | succ n =>
-      rw [quasiIsoAt_iff_exactAt']
-      · exact leftChainComplex_exactAt_succ_of_forall_mem T (h n)
-      · exact ChainComplex.exactAt_succ_single_obj _ _⟩
+  π := (ChainComplex.toSingle₀Equiv _ _).symm
+    ⟨ModuleCat.ofHom π, leftChainComplex_d_comp_ofHom T π hker⟩
+  quasiIso := ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _
+    (by
+      simp only [leftChainComplex_d]
+      exact exact_leftDRestrict_and_epi_ofHom T π hπ hker)
+    fun n => leftChainComplex_exactAt_succ_of_forall_mem T (h n)
 
 /-- The complex of `leftProjectiveResolutionOfSurjective` is the complex of projective left
 modules of `T`. -/
@@ -189,6 +172,25 @@ lemma leftProjectiveResolutionOfSurjective_π_f_zero
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
 
 end Augmentation
+
+lemma ofHom_leftDRestrict_comp_mkQ :
+    ModuleCat.ofHom (leftDRestrict T 0) ≫
+      ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 :=
+  ofHom_leftDRestrict_comp_ofHom T _ (Submodule.ker_mkQ _)
+
+/-- The first differential followed by the quotient map onto its cokernel is zero. -/
+lemma leftChainComplex_d_comp_mkQ :
+    (leftChainComplex T).d 1 0 ≫ ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 := by
+  rw [leftChainComplex_d]
+  exact ofHom_leftDRestrict_comp_mkQ T
+
+/-- The sequence `P_1 → P_0 → P_0 ⧸ ∂ P_1 → 0` is exact. -/
+lemma exact_leftDRestrict_and_epi_mkQ :
+    (ShortComplex.mk (ModuleCat.ofHom (leftDRestrict T 0))
+      (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ)
+      (ofHom_leftDRestrict_comp_mkQ T)).Exact ∧
+    Epi (ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ) :=
+  exact_leftDRestrict_and_epi_ofHom T _ (Submodule.mkQ_surjective _) (Submodule.ker_mkQ _)
 
 /-- **The projective resolution.** If, for every object `Y`, the complex of morphisms from `Y`
 into `T` is exact in all positive degrees (`IdempotentSumComplex.IsExactInDegree`), then the

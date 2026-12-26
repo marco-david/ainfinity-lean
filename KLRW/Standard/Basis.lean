@@ -84,10 +84,10 @@ lemma mul_idemMorph_mem_span_standardMorph_sup (hY : Y.IsStandard) (ht : ∀ d, 
   rw [← one_mul (a * _), ← completeOrthogonalIdempotents_idemMorph.complete, Finset.sum_mul]
   refine Submodule.sum_mem _ fun Z _ => ?_
   rw [← mul_assoc]
-  refine (klrwHom_le_span_shuffleMorph_mul_farMorph_sup hY ht hu Z).trans
+  refine (klrwHom_le_span_standardMorph_sup hY ht hu Z).trans
     (sup_le_sup_right (Submodule.span_mono ?_) _) (idemMorph_mul_mul_idemMorph_mem_klrwHom Y Z a)
-  rintro _ ⟨σ, hσ, h, rfl⟩
-  exact ⟨⟨(Z, σ), hσ, h⟩, rfl⟩
+  rintro _ ⟨σ, hσ, rfl⟩
+  exact ⟨⟨(Z, σ), hσ⟩, rfl⟩
 
 /-- **The morphisms span.** Let `Y` be a standard state and let the parameters `t` and `u` be
 units. The far morphisms from `Y` to the states of its far class, followed by the shuffles of the

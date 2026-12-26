@@ -5,10 +5,10 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.ChangeOfDifferential
 public import KLRW.Exactness.ConeResolution
 
-/-!
-# Filling in the components of a cone
+/-! # Filling in the components of a cone
 
 Let `T` be an `IdempotentSumComplex` in the KLRW category with a rank function. Suppose that two
 adjacent intervals `s = [lo, mid)` and `t = [mid, hi)` are resolutions (`IsResolutionOn`) that start
@@ -20,22 +20,18 @@ The complex with this chain map as additional components is the cone. By the con
 a resolution, if `m` is injective on the homology of the lowest degree.
 
 The summands, their objects, degrees and idempotents stay fixed and only the differential changes.
-Differentials are described by their matrices of left components (`IsLeftDifferential`). The product
-of a tuple `x` with a matrix `m`, with the entries `∑ a, x a * m a b`, is the linear combination of
-the rows of `m` with coefficients `x`, `Fintype.linearCombination A m x`.
+Differentials are described by their matrices of left components (`IsLeftDifferential`,
+`KLRW/Exactness/ChangeOfDifferential.lean`). The product of a tuple `x` with a matrix `m`, with the
+entries `∑ a, x a * m a b`, is the linear combination of the rows of `m` with coefficients `x`,
+`Fintype.linearCombination A m x`.
 
 ## Main definitions
 
-* `KLRW.IsLeftDifferential`: a matrix of elements of `A` is the matrix of left components of a
-  differential on the summands of `T`.
-* `KLRW.withLeftComponents`: the complex with the summands of `T` and the given left components.
 * `KLRW.IsLowestComponentMatrix`: the matrices of components of the lowest degree.
 * `KLRW.IsConeLift`: the matrices that extend `m` to a chain map up to a given degree.
 
 ## Main statements
 
-* `KLRW.isResolutionOn_withLeftComponents_iff`: `IsResolutionOn` only depends on the components
-  inside the interval.
 * `KLRW.exists_isConeLift`: the lift.
 * `KLRW.exists_isLeftDifferential`: the complex with the lifted components.
 * `KLRW.exists_isResolutionOn_cone`: the cone exists and is a resolution.
@@ -49,175 +45,36 @@ open CategoryTheory
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable (T : IdempotentSumComplex (KLRWCat θ P))
-
-/-! ### Changing the differential -/
-
-/-- The matrix `c` of elements of `A` is the matrix of left components of a differential on the
-summands of `T`: its entries are morphisms between the objects of the summands that lower the degree
-by one and are compatible with the idempotents, and its square is zero. -/
-structure IsLeftDifferential (c : T.ι → T.ι → KLRWAlg θ P) : Prop where
-  /-- The entry at `(a, b)` is a morphism from the object of `b` to the object of `a`. -/
-  mem : ∀ a b, c a b ∈ klrwHom θ (T.obj b).toKLRWObject (T.obj a).toKLRWObject
-  /-- The differential lowers the degree by one. -/
-  eq_zero : ∀ a b, T.deg a ≠ T.deg b + 1 → c a b = 0
-  /-- The entries are compatible with the idempotents of the rows. -/
-  idem_mul : ∀ a b, leftIdem T a * c a b = c a b
-  /-- The entries are compatible with the idempotents of the columns. -/
-  mul_idem : ∀ a b, c a b * leftIdem T b = c a b
-  /-- The square of the matrix is zero. -/
-  sum_mul : ∀ a b, ∑ i, c a i * c i b = 0
-
-/-- The left components of `T` are the left components of a differential. -/
-lemma isLeftDifferential_leftComponent : IsLeftDifferential T (leftComponent T) where
-  mem := leftComponent_mem_klrwHom T
-  eq_zero _ _ h := leftComponent_eq_zero T h
-  idem_mul := leftIdem_mul_leftComponent T
-  mul_idem := leftComponent_mul_leftIdem T
-  sum_mul := sum_leftComponent_mul_leftComponent T
-
-/-- The complex with the summands of `T` (the same objects, degrees and idempotents) and the
-differential with left components `c`. The component from `a` to `b` is the reflection of
-`c a b`. -/
-@[reducible]
-noncomputable def withLeftComponents (c : T.ι → T.ι → KLRWAlg θ P) (hc : IsLeftDifferential T c) :
-    IdempotentSumComplex (KLRWCat θ P) where
-  ι := T.ι
-  deg := T.deg
-  obj := T.obj
-  idem := T.idem
-  idem_idem := T.idem_idem
-  d a b := ⟨(KLRWAlg.flip θ (c a b)).unop, KLRWAlg.unop_flip_mem_klrwHom θ (hc.mem a b)⟩
-  d_eq_zero a b h := KLRWCat.hom_ext <| by
-    simp only [hc.eq_zero a b h, map_zero, MulOpposite.unop_zero, KLRWCat.zero_val]
-  idem_comp_d a b := KLRWCat.hom_ext <| by
-    have h := congrArg (fun x => (KLRWAlg.flip θ x).unop) (hc.idem_mul a b)
-    simp only [unop_flip_mul, leftIdem, KLRWAlg.unop_flip_unop_flip] at h
-    exact h
-  d_comp_idem a b := KLRWCat.hom_ext <| by
-    have h := congrArg (fun x => (KLRWAlg.flip θ x).unop) (hc.mul_idem a b)
-    simp only [unop_flip_mul, leftIdem, KLRWAlg.unop_flip_unop_flip] at h
-    exact h
-  sum_d_comp_d a b := KLRWCat.hom_ext <| by
-    simp only [KLRWCat.sum_val, KLRWCat.comp_val, ← unop_flip_mul, ← Finset.unop_sum, ← map_sum,
-      hc.sum_mul, map_zero, MulOpposite.unop_zero, KLRWCat.zero_val]
-
-variable {T} {c : T.ι → T.ι → KLRWAlg θ P} (hc : IsLeftDifferential T c)
-
-@[simp]
-lemma leftComponent_withLeftComponents (a b : T.ι) :
-    leftComponent (withLeftComponents T c hc) a b = c a b :=
-  KLRWAlg.unop_flip_unop_flip θ (c a b)
-
-@[simp]
-lemma leftIdem_withLeftComponents (a : T.ι) :
-    leftIdem (withLeftComponents T c hc) a = leftIdem T a := rfl
-
+variable {T : IdempotentSumComplex (KLRWCat θ P)} {c : T.ι → T.ι → KLRWAlg θ P}
+variable (hc : IsLeftDifferential T c)
 variable {rank : T.ι → ℕ} {lo mid hi n k : ℕ} {x y : T.ι → KLRWAlg θ P}
 variable {N Ns Nt : Submodule (KLRWAlg θ P) (T.ι → KLRWAlg θ P)}
-
-/-- The terms of the subquotient complexes do not depend on the differential. -/
-lemma leftModuleOn_withLeftComponents :
-    leftModuleOn (withLeftComponents T c hc) rank lo hi n = leftModuleOn T rank lo hi n := rfl
-
-/-- On the tuples of an interval, the differential of the interval only depends on the components
-inside the interval. -/
-lemma leftDOn_withLeftComponents
-    (h : ∀ a b, lo ≤ rank a → rank a < hi → lo ≤ rank b → rank b < hi →
-      c a b = leftComponent T a b)
-    (hx : x ∈ leftModuleOn T rank lo hi n) :
-    leftDOn (withLeftComponents T c hc) rank lo hi x = leftDOn T rank lo hi x := by
-  refine sub_eq_zero.1 (funext fun b => ?_)
-  rw [leftDOn_apply, leftDOn_apply, ← map_sub]
-  refine congrFun (rankProj_eq_zero fun b hb hb' => ?_) b
-  rw [Pi.sub_apply, sub_eq_zero]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  by_cases ha : lo ≤ rank a ∧ rank a < hi
-  · rw [leftComponent_withLeftComponents, h a b ha.1 ha.2 hb hb']
-  · rw [apply_eq_zero_of_mem_leftModuleOn hx ha, zero_mul, zero_mul]
-
-/-- **Dependence on the components.** Whether an interval is a resolution only depends on the
-components inside the interval. -/
-theorem isResolutionOn_withLeftComponents_iff
-    (h : ∀ a b, lo ≤ rank a → rank a < hi → lo ≤ rank b → rank b < hi →
-      c a b = leftComponent T a b) :
-    IsResolutionOn (withLeftComponents T c hc) rank lo hi k N ↔
-      IsResolutionOn T rank lo hi k N := by
-  have hd {n x} (hx : x ∈ leftModuleOn T rank lo hi n) := leftDOn_withLeftComponents hc h hx
-  refine ⟨fun H => ⟨H.le_deg, fun n hn x hx h0 => ?_, fun x hx => ?_⟩,
-    fun H => ⟨H.le_deg, fun n hn x hx h0 => ?_, fun x hx => ?_⟩⟩
-  · obtain ⟨w, hw, hwx⟩ := H.exact n hn x hx ((hd hx).trans h0)
-    exact ⟨w, hw, (hd hw).symm.trans hwx⟩
-  · rw [← H.boundary x hx]
-    exact exists_congr fun w => and_congr_right fun hw => by rw [hd hw]
-  · obtain ⟨w, hw, hwx⟩ := H.exact n hn x hx ((hd hx).symm.trans h0)
-    exact ⟨w, hw, (hd hw).trans hwx⟩
-  · rw [← H.boundary x hx]
-    exact exists_congr fun w => and_congr_right fun hw => by rw [hd hw]
 
 /-! ### Products of tuples with matrices -/
 
 /-- The product of a tuple with a matrix `m`, the linear combination of the rows of `m` with the
 entries of the tuple as coefficients. -/
 lemma linearCombination_apply_apply (m : T.ι → T.ι → KLRWAlg θ P) (x : T.ι → KLRWAlg θ P)
-    (b : T.ι) : Fintype.linearCombination (KLRWAlg θ P) m x b = ∑ a, x a * m a b := by
-  simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-
-/-- The differential of `T` is the product with the matrix of left components. -/
-lemma leftD_eq_linearCombination :
-    leftD T = Fintype.linearCombination (KLRWAlg θ P) (leftComponent T) :=
-  LinearMap.ext fun x => funext fun b => (linearCombination_apply_apply _ x b).symm
+    (b : T.ι) : Fintype.linearCombination (KLRWAlg θ P) m x b = ∑ a, x a * m a b :=
+  Fintype.linearCombination_pi_apply m x b
 
 variable {m F G : T.ι → T.ι → KLRWAlg θ P}
 
 /-- The product with a matrix only depends on the rows at the nonzero entries of the tuple. -/
 lemma linearCombination_congr (h : ∀ a, x a ≠ 0 → F a = G a) :
-    Fintype.linearCombination (KLRWAlg θ P) F x = Fintype.linearCombination (KLRWAlg θ P) G x := by
-  rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  by_cases ha : x a = 0
-  · rw [ha, zero_smul, zero_smul]
-  · rw [h a ha]
+    Fintype.linearCombination (KLRWAlg θ P) F x = Fintype.linearCombination (KLRWAlg θ P) G x :=
+  Fintype.linearCombination_congr_of_ne_zero h
 
 /-- The product with a matrix is zero, if the rows at the nonzero entries of the tuple are. -/
 lemma linearCombination_eq_zero (h : ∀ a, x a ≠ 0 → F a = 0) :
-    Fintype.linearCombination (KLRWAlg θ P) F x = 0 := by
-  rw [linearCombination_congr (G := 0) h, Fintype.linearCombination_apply]
-  exact Finset.sum_eq_zero fun a _ => smul_zero _
+    Fintype.linearCombination (KLRWAlg θ P) F x = 0 :=
+  Fintype.linearCombination_eq_zero_of_ne_zero h
 
 /-- The product with a matrix is in a submodule, if the rows at the nonzero entries of the tuple
 are. -/
 lemma linearCombination_mem (h : ∀ a, x a ≠ 0 → F a ∈ N) :
-    Fintype.linearCombination (KLRWAlg θ P) F x ∈ N := by
-  rw [Fintype.linearCombination_apply]
-  refine sum_mem fun a _ => ?_
-  by_cases ha : x a = 0
-  · rw [ha, zero_smul]
-    exact zero_mem _
-  · exact Submodule.smul_mem _ _ (h a ha)
-
-/-- The row of the summand `a` in the matrix of left components is the differential of the tuple
-with the single entry `ĝ_a` at `a`. -/
-lemma leftD_single_leftIdem [DecidableEq T.ι] (a : T.ι) :
-    leftD T (Pi.single a (leftIdem T a)) = leftComponent T a := by
-  rw [leftD_eq_linearCombination, Fintype.linearCombination_apply_single]
-  exact funext fun b => leftIdem_mul_leftComponent T a b
-
-/-- The rows of the matrix of left components are cycles. -/
-lemma leftD_leftComponent (a : T.ι) : leftD T (leftComponent T a) = 0 :=
-  funext fun b => sum_leftComponent_mul_leftComponent T a b
-
-/-- A tuple of degree `n` on the interval `[lo, hi)` vanishes at the summands that are not of degree
-`n` in the interval. -/
-lemma apply_eq_zero_of_mem_leftModuleOn_of_not_and (hx : x ∈ leftModuleOn T rank lo hi n) {a : T.ι}
-    (ha : ¬((lo ≤ rank a ∧ rank a < hi) ∧ T.deg a = n)) : x a = 0 := by
-  by_cases h : T.deg a = n
-  · exact apply_eq_zero_of_mem_leftModuleOn hx fun h' => ha ⟨h', h⟩
-  · exact eq_zero_of_mem_leftModule hx.1 h
-
-lemma deg_eq_of_leftComponent_ne_zero {a b : T.ι} (h : leftComponent T a b ≠ 0) :
-    T.deg a = T.deg b + 1 :=
-  not_not.1 fun h' => h (leftComponent_eq_zero T h')
+    Fintype.linearCombination (KLRWAlg θ P) F x ∈ N :=
+  Fintype.linearCombination_mem_of_ne_zero h
 
 /-! ### Lifting the lowest components -/
 
@@ -352,7 +209,6 @@ lemma exists_leftDOn_eq (hn : k + 1 ≤ n)
     exact hm _ h₁ h₂
   · exact hs.exact j hj _ hr (by rw [map_neg, hF.leftDOn_linearCombination_eq_zero hdeg, neg_zero])
 
-open Classical in
 /-- Replacing the rows `a` of degree `n + 1` by `ĝ_a • w a`, where the `w a` solve the equation
 of a chain map, extends the lift by one degree. -/
 lemma succ (hn : k + 1 ≤ n) {w : T.ι → T.ι → KLRWAlg θ P}
@@ -415,16 +271,6 @@ theorem exists_isConeLift (hs : IsResolutionOn T rank lo mid k Ns)
 
 /-! ### The complex with the lifted components -/
 
-/-- The differential of a tuple of the interval `[lo, hi)` is its differential in the interval, if
-there are no components from the interval to its complement. -/
-lemma leftDOn_eq_leftD_of_forall_eq_zero
-    (h : ∀ a b, lo ≤ rank a ∧ rank a < hi → ¬(lo ≤ rank b ∧ rank b < hi) → leftComponent T a b = 0)
-    (hx : ∀ a, ¬(lo ≤ rank a ∧ rank a < hi) → x a = 0) : leftDOn T rank lo hi x = leftD T x :=
-  rankProj_eq_self fun b hb => Finset.sum_eq_zero fun a _ => by
-    by_cases ha : lo ≤ rank a ∧ rank a < hi
-    · rw [h a b ha hb, mul_zero]
-    · rw [hx a ha, zero_mul]
-
 /-- A chain map in all degrees, added to the components of `T`, gives a differential. -/
 theorem IsConeLift.isLeftDifferential (hF : IsConeLift T rank lo mid hi k m F n)
     (hn : ∀ a, T.deg a ≤ n)
@@ -458,8 +304,9 @@ lemma IsTriangular.leftComponent_eq_zero_of_cone (hT : IsTriangular T rank)
       leftComponent T a b = 0)
     {a b : T.ι} (h : (mid ≤ rank a ∧ rank a < hi ∧ lo ≤ rank b ∧ rank b < mid) ∨
       rank a ≤ rank b ∨ ¬((lo ≤ rank a ∧ rank a < hi) ↔ (lo ≤ rank b ∧ rank b < hi))) :
-    leftComponent T a b = 0 :=
-  h.elim (fun h => hts a b h.1 h.2.1 h.2.2.1 h.2.2.2) (Or.rec (hT a b) (hiso a b))
+    leftComponent T a b = 0 := by
+  obtain ⟨h₁, h₂, h₃, h₄⟩ | h | h := h
+  exacts [hts a b h₁ h₂ h₃ h₄, hT a b h, hiso a b h]
 
 /-- **Filling in the components.** Let the differential of `T` be triangular and `lo ≤ mid ≤ hi`.
 Suppose that there are no components between `[lo, hi)` and its complement (`hiso`), and none from
@@ -485,10 +332,11 @@ theorem exists_isLeftDifferential (hT : IsTriangular T rank) (h₁ : lo ≤ mid)
       IsTriangular (withLeftComponents T c hc) rank := by
   obtain ⟨F, hF⟩ := exists_isConeLift (n := max (k + 1) (Finset.univ.sup T.deg)) hs ht
     (fun _ _ h => hT.leftComponent_eq_zero_of_cone hiso hts (by omega)) hm hmN (le_max_left _ _)
-  refine ⟨_, hF.isLeftDifferential (fun a => (Finset.le_sup (Finset.mem_univ a)).trans
-    (le_max_right _ _)) fun _ _ _ _ => hT.leftComponent_eq_zero_of_cone hiso hts (by omega),
-    fun a b h => ?_,
-    fun a b ha ha' hdeg hb hb' => ?_, fun a b h => ?_⟩
+  have hn a : T.deg a ≤ max (k + 1) (Finset.univ.sup T.deg) :=
+    (Finset.le_sup (Finset.mem_univ a)).trans (le_max_right _ _)
+  have hc := hF.isLeftDifferential hn fun _ _ _ _ =>
+    hT.leftComponent_eq_zero_of_cone hiso hts (by omega)
+  refine ⟨_, hc, fun a b h => ?_, fun a b ha ha' hdeg hb hb' => ?_, fun a b h => ?_⟩
   · rw [Pi.add_apply, Pi.add_apply, hF.apply_eq_zero a b (by tauto), add_zero]
   · rw [Pi.add_apply, Pi.add_apply, hts a b ha ha' hb hb', zero_add, hF.eq_lowest a hdeg.le]
   · rw [leftComponent_withLeftComponents, Pi.add_apply, Pi.add_apply, hT a b h, zero_add,

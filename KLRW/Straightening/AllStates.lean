@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Straightening.Interpretation
+public import KLRW.Straightening.RawObject
 public import Std.Data.HashSet
 
 /-! # The list of all states of a KLRW structure
@@ -21,7 +21,8 @@ strands of `st`.
 
 ## Main statements
 
-* `KLRW.Straightening.mem_allStates`: every valid raw state is in the list.
+* `KLRW.Straightening.mem_allStates_iff`, `KLRW.Straightening.nodup_allStates`: the list contains
+  exactly the valid raw states, without repetitions.
 * `KLRW.KLRWObject.toList_mem_allStates`: the strands of every object are in the list.
 * `KLRW.KLRWObject.toList_mem_of_coversAllStates`: the strands of every object are in a list
   that passes `coversAllStates`.
@@ -68,6 +69,16 @@ theorem mem_allStates {P : KLRWStructure Γ numRed} {st st' : List (StrandData V
     st' ∈ allStates P st := by
   rw [allStates, List.mem_dedup, List.mem_filter, List.mem_permutations]
   exact ⟨perm_of_isValid h h', h'⟩
+
+/-- If `st` is valid, `allStates P st` lists exactly the valid raw states. -/
+lemma mem_allStates_iff {P : KLRWStructure Γ numRed} {st st' : List (StrandData V numRed)}
+    (h : RawState.isValid P st = true) : st' ∈ allStates P st ↔ RawState.isValid P st' = true :=
+  ⟨fun h' => (List.mem_filter.1 (List.mem_dedup.1 h')).2, mem_allStates h⟩
+
+/-- The list of all states has no repetitions. -/
+lemma nodup_allStates (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed)) :
+    (allStates P st).Nodup :=
+  List.nodup_dedup _
 
 /-- A hash of a strand, for tables of raw states (`Std.HashSet`). -/
 instance [Hashable V] : Hashable (StrandData V numRed) where

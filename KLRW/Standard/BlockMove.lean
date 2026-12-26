@@ -16,17 +16,12 @@ a black strand. In the state `Y.pullLeft a q` this strand is at the position `a`
 is at `a + 1`: the strand has moved from the last block to the end of the block before. This file
 computes the blocks, their weights and the pairings `KLRW.KLRWObject.blockPairingBefore` of
 `Y.pullLeft a q`. It then studies the move for the states whose blocks are minuscule words, in a
-structure with two red strands and weight zero.
+structure with two red strands and weight zero (`KLRW.KLRWObject.IsBlockMinuscule`).
 
 All statements about `Y.pullLeft a q` come from two statements about the strand of `Y` at the
 position `r`, which is at the position `cyclePerm a q r` of `Y.pullLeft a q`: the strands other than
 the moved strand stay in their blocks (`KLRW.KLRWObject.redBlock_pullLeft_cyclePerm`), and the moved
 strand goes to the block before (`KLRW.KLRWObject.redBlock_pullLeft_self_add_one`).
-
-## Main definitions
-
-* `KLRW.KLRWObject.IsBlockMinuscule Y`: the first strand is red, and every black strand has
-  pairing `1` with the weight of the strands of its block to its left.
 
 ## Main statements
 
@@ -80,6 +75,18 @@ lemma IsLastRed.pullLeft (ha : Y.IsLastRed a) (haq : a < q) (ha' : a'.val = a.va
     (Y.pullLeft a q).IsLastRed a' :=
   ⟨color_pullLeft_eq_red ha.1 (ha.2 q haq) haq ha',
     fun _ hp => color_pullLeft_eq_black ha.2 haq (ha' ▸ hp)⟩
+
+/-- After the move the last red strand is at the position `a + 1`. -/
+lemma IsLastRed.pullLeft_add_one (ha : Y.IsLastRed a) (haq : a < q) :
+    (Y.pullLeft a q).IsLastRed ⟨a.val + 1, (Nat.succ_le_of_lt haq).trans_lt q.isLt⟩ :=
+  ha.pullLeft haq rfl
+
+/-- The moved strand is not in the last block. -/
+lemma IsLastRed.redBlock_pullLeft_self_ne (ha : Y.IsLastRed a) (haq : a < q) :
+    (Y.pullLeft a q).redBlock a ≠ numRed := by
+  have := redBlock_pullLeft_self_add_one ha.1 (ha.2 q haq) haq
+  have := redBlock_eq_numRed ha.2
+  omega
 
 variable [DecidableRel Γ.Adj]
 
@@ -190,32 +197,6 @@ theorem blockPairingBefore_pullLeft_self (ha : (Y.strandSeq a).color = .red)
 
 /-! ## States whose blocks are minuscule words -/
 
-/-- The blocks of `Y` are minuscule words: the first strand is red, and every black strand, with
-label `i`, has pairing `1` with the weight of the strands of its block to its left. -/
-structure IsBlockMinuscule (Y : KLRWObject P) : Prop where
-  /-- The first strand is red. -/
-  color_eq_red_of_val_eq_zero : ∀ p : Fin P.numStrands, p.val = 0 → (Y.strandSeq p).color = .red
-  /-- Every black strand has pairing `1` with the weight of its block to its left. -/
-  blockPairingBefore_eq_one : ∀ p i, Y.strandSeq p = .black i → Y.blockPairingBefore p i = 1
-
-/-- A state whose blocks are minuscule words is standard. -/
-theorem IsBlockMinuscule.isStandard (hY : Y.IsBlockMinuscule) : Y.IsStandard :=
-  isStandard_of_blockPairingBefore_eq_one hY.1 hY.2
-
-/-- If the blocks of `Y` are minuscule words, so are the blocks of all states of its far class. -/
-lemma IsFarReachable.isBlockMinuscule (h : X.IsFarReachable Y) (hY : Y.IsBlockMinuscule) :
-    X.IsBlockMinuscule :=
-  ⟨fun p hp => (h.color_eq p).trans (hY.1 p hp), h.blockPairingBefore_eq_one hY.2⟩
-
-/-- The blocks are minuscule words for all states of a far class or for none. -/
-lemma IsFarReachable.isBlockMinuscule_iff (h : X.IsFarReachable Y) :
-    X.IsBlockMinuscule ↔ Y.IsBlockMinuscule :=
-  ⟨h.symm.isBlockMinuscule, h.isBlockMinuscule⟩
-
-/-- The blocks of a minuscule state are minuscule words. -/
-lemma IsMinuscule.isBlockMinuscule (hY : Y.IsMinuscule) : Y.IsBlockMinuscule :=
-  ⟨hY.1, fun _ _ => hY.blockPairingBefore_eq_one⟩
-
 /-- If there are at most two red strands and all black strands are in the first block, a state
 whose blocks are minuscule words is minuscule. -/
 theorem IsBlockMinuscule.isMinuscule (hY : Y.IsBlockMinuscule) (hn : numRed ≤ 2)
@@ -266,19 +247,25 @@ theorem IsBlockMinuscule.isMinuscule_of_color_last_eq_red (hX : X.IsBlockMinuscu
 
 variable {i j : V}
 
+/-- The weight of a block is the weight of the strands to the left of `p`, of the strand at `p`, and
+of the strands to the right of `p`, for a position `p` of the block. -/
+lemma blockPairing_redBlock_eq_add_sum (Y : KLRWObject P) (p : Fin P.numStrands) (j : V) :
+    Y.blockPairing (Y.redBlock p) j = Y.blockPairingBefore p j + (Y.strandSeq p).pairing P j +
+      ∑ q ∈ (Finset.Ioi p).filter (fun q => Y.redBlock q = Y.redBlock p),
+        (Y.strandSeq q).pairing P j := by
+  have hc : (Finset.Iic p)ᶜ = Finset.Ioi p := by ext; simp
+  simp only [blockPairing, blockPairingBefore, Finset.sum_filter]
+  rw [← Finset.sum_add_sum_compl (Finset.Iic p), hc, ← Finset.Iio_insert,
+    Finset.sum_insert (by simp), ite_eq_left rfl, add_comm ((Y.strandSeq p).pairing P j)]
+
 /-- If the black strand at `q` with label `i` is far from all strands to its right, the pairing of
 its block with the simple coroot of `i` is the pairing to the left of `q` minus `2`. -/
 lemma IsRightFree.blockPairing_redBlock (hq : Y.IsRightFree i q) :
     Y.blockPairing (Y.redBlock q) i = Y.blockPairingBefore q i - 2 := by
-  have hsub : insert q ((Finset.Iio q).filter fun p => Y.redBlock p = Y.redBlock q) ⊆
-      Finset.univ.filter fun p => Y.redBlock p = Y.redBlock q := by
-    simp [Finset.insert_subset_iff, Finset.filter_subset_filter]
-  rw [blockPairing, ← Finset.sum_subset hsub fun p hp hp' => ?_, Finset.sum_insert (by simp),
-    hq.1, StrandData.pairing_black_self, blockPairingBefore]
-  · ring
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_Iio,
-      not_or, not_and] at hp hp'
-    exact (hq.2 p (by have := hp'.1; have := mt hp'.2 (not_not.2 hp); omega)).pairing_eq_zero
+  rw [blockPairing_redBlock_eq_add_sum, Finset.sum_eq_zero fun r hr =>
+    (hq.2 r (Finset.mem_Ioi.1 (Finset.mem_of_mem_filter r hr))).pairing_eq_zero, hq.1,
+    StrandData.pairing_black_self]
+  ring
 
 /-- **The last block pairs to `-1` with the label of a strand that can leave it.** If the blocks of
 `Y` are minuscule words and the black strand at `q` in the last block, with label `i`, is far from

@@ -78,11 +78,6 @@ lemma blockCountBefore_le_blockCount (Y : KLRWObject P) (b n : ℕ) (i : V) :
     Y.blockCountBefore b n i ≤ Y.blockCount b i :=
   Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ h => h.2)
 
-/-- The number of strands of a block with a given label is at most the one of the structure. -/
-lemma blockCount_le (Y : KLRWObject P) (b : ℕ) (i : V) : Y.blockCount b i ≤ P.blackStrands i :=
-  (Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ h => h.2)).trans_eq
-    (Y.card_strandSeq_eq_black i)
-
 /-- There are no black strands of a block up to its red strand. -/
 lemma blockCountBefore_redBlock_of_color_eq_red (hp : (Y.strandSeq p).color = .red) :
     Y.blockCountBefore (Y.redBlock p) (p.val + 1) = 0 := by
@@ -105,16 +100,6 @@ lemma blockCountBefore_redBlock_add_one {i : V} (hp : Y.strandSeq p = .black i) 
   obtain rfl | hqp := eq_or_ne q p
   · simp [hp, eq_comm]
   · simp [hqp, hqp.le_iff_lt]
-
-/-- If `p` is a black strand of the block of the red strand `m`, this red strand is to the left of
-`p`. -/
-lemma lt_of_redBlock_eq_add_one (hq : Y.strandSeq q = .red m)
-    (hp : (Y.strandSeq p).color = .black) (hb : Y.redBlock p = m + 1) : q < p := by
-  by_contra! h
-  obtain rfl | h := h.eq_or_lt
-  · simp [hq] at hp
-  · have := redBlock_lt_of_color_eq_red h (by rw [hq]; rfl)
-    exact this.ne (hb.trans (redBlock_of_strandSeq_eq_red hq).symm)
 
 /-! ## The pairing as a function of the content -/
 

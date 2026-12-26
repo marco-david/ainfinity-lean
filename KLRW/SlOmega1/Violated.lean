@@ -26,19 +26,6 @@ variable {n : ℕ} {S : Type*} [CommRing S] {θ : KLRWParams S (SimpleGraph.path
 
 /-! ## The order of the strands along edges that are not reversed -/
 
-/-- If no edge between the vertices `a < b` of the path is reversed, then `a` is left of `b`. -/
-lemma before_pathStrand_of_forall_notMem {M : KLRWObject (structureA n)} {a b : Fin (n + 3)}
-    (hab : a < b) (h : ∀ e : Fin (n + 2), a ≤ e.castSucc → e.succ ≤ b → e ∉ reversedEdges M) :
-    M.Before (pathStrand n a) (pathStrand n b) := by
-  induction b using Fin.induction with
-  | zero => exact absurd hab (Fin.not_lt_zero a)
-  | succ c ih =>
-    have hc := notMem_reversedEdges.1 (h c (Fin.le_castSucc_iff.2 hab) le_rfl)
-    rcases (Fin.le_castSucc_iff.2 hab).eq_or_lt with rfl | hac
-    · exact hc
-    · exact (ih hac fun e h₁ h₂ => h e h₁ (h₂.trans c.castSucc_lt_succ.le)).trans
-        (blackStrands_structureA_le_one n) hc
-
 /-- If `e` is the only reversed edge, then only vertices before `e` are left of the vertex
 `e + 1`. -/
 lemma lt_castSucc_of_before_succ {M : KLRWObject (structureA n)} {e : Fin (n + 2)}
@@ -50,10 +37,8 @@ lemma lt_castSucc_of_before_succ {M : KLRWObject (structureA n)} {e : Fin (n + 2
   · exact ha.asymm (blackStrands_structureA_le_one n) (mem_reversedEdges.1 he)
   rcases (Fin.castSucc_lt_iff_succ_le.1 hea).eq_or_lt with rfl | hea
   · exact M.not_before_self (blackStrands_structureA_le_one n) _ ha
-  refine ha.asymm (blackStrands_structureA_le_one n) (before_pathStrand_of_forall_notMem hea ?_)
-  rintro f hf - hfe
-  obtain rfl := Finset.mem_singleton.1 (hM ▸ hfe)
-  exact hf.not_gt f.castSucc_lt_succ
+  exact ha.asymm (blackStrands_structureA_le_one n)
+    (before_of_reversedEdges_eq_singleton hM hea (.inr le_rfl))
 
 /-- If `e` is the only reversed edge, then only vertices after `e + 1` are right of the vertex
 `e`. -/
@@ -66,10 +51,8 @@ lemma succ_lt_of_castSucc_before {M : KLRWObject (structureA n)} {e : Fin (n + 2
   · exact ha.asymm (blackStrands_structureA_le_one n) (mem_reversedEdges.1 he)
   rcases (Fin.le_castSucc_iff.2 hea).eq_or_lt with rfl | hea
   · exact M.not_before_self (blackStrands_structureA_le_one n) _ ha
-  refine ha.asymm (blackStrands_structureA_le_one n) (before_pathStrand_of_forall_notMem hea ?_)
-  rintro f - hf hfe
-  obtain rfl := Finset.mem_singleton.1 (hM ▸ hfe)
-  exact hf.not_gt f.castSucc_lt_succ
+  exact ha.asymm (blackStrands_structureA_le_one n)
+    (before_of_reversedEdges_eq_singleton hM hea (.inl le_rfl))
 
 /-! ## Objects with one reversed edge -/
 

@@ -24,7 +24,6 @@ components of the differential (`leftComponent_eq_leftInterp`).
 
 ## Main definitions
 
-* `RawMatrix.leftInterp`: the matrix of the reflected entries of a raw matrix.
 * `retractCertificateResolution`: the projective resolution that a certificate describes, if its
   complex is a retract of a projective resolution.
 
@@ -49,62 +48,11 @@ open CategoryTheory KLRW.Straightening
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
 variable [CommRing S]
 
-/-! ## The entries of raw matrices -/
+/-! ## The comparison of rows -/
 
 section Entries
 
-variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-/-- The value of an entry is the sum of the values of its components. -/
-lemma RawMatrix.interp_entry (x : RawMatrix S V numRed) (a b : ℕ) :
-    RawElt.interp θ P (x.entry a b) =
-      (((x.filter fun u => u.src = a).filter fun u => u.tgt = b).map
-        fun u => RawElt.interp θ P u.elt).sum := by
-  rw [entry, RawElt.interp_flatMap, List.filter_filter]
-  simp only [Bool.and_comm, Bool.decide_and]
-
-/-- The entry from `a` to `c` of "first `x`, then `y`" as a sum over the components of `x`, if all
-of them have the source `a`. -/
-lemma RawMatrix.interp_entry_mul (y : RawMatrix S V numRed) {x : RawMatrix S V numRed} {a : ℕ}
-    (hx : ∀ u ∈ x, u.src = a) (c : ℕ) : RawElt.interp θ P ((y.mul x).entry a c) =
-      (x.map fun u => RawElt.interp θ P (y.entry u.tgt c) * RawElt.interp θ P u.elt).sum := by
-  induction x with
-  | nil => rfl
-  | cons u x ih =>
-    rw [List.map_cons, List.sum_cons, ← ih fun v hv => hx v (List.mem_cons_of_mem u hv),
-      interp_entry θ P y, ← List.sum_map_mul_right, mul, List.flatMap_cons, entry,
-      List.filter_append, List.flatMap_append, RawElt.interp_append]
-    simp [RawElt.interp_flatMap, RawElt.interp_comp, List.filter_map, List.flatMap_map,
-      Function.comp_def, entry, mul, hx u List.mem_cons_self]
-
-/-- **The row of a composite.** The entry from `a` to `c` of "first `x`, then `y`" is the sum of the
-products of the entries, if the targets of `x` are below `n`. -/
-lemma RawMatrix.interp_entry_rowComp {x : RawMatrix S V numRed} {n : ℕ} (hx : ∀ u ∈ x, u.tgt < n)
-    (y : RawMatrix S V numRed) (a c : ℕ) : RawElt.interp θ P ((x.rowComp y a).entry a c) =
-      ∑ b : Fin n, RawElt.interp θ P (y.entry b c) * RawElt.interp θ P (x.entry a b) := by
-  rw [rowComp, interp_entry_mul θ P y fun u hu => of_decide_eq_true (List.mem_filter.1 hu).2,
-    ← sum_fin_sum_map_filter (·.tgt) _ fun u hu => hx u (List.mem_filter.1 hu).1]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [interp_entry θ P x, ← List.sum_map_mul_left]
-  exact congrArg List.sum (List.map_congr_left fun u hu =>
-    by rw [of_decide_eq_true (List.mem_filter.1 hu).2])
-
-/-- The matrix of a raw matrix that acts on the complexes of left modules, for `m` rows and `n`
-columns: the entry from `a` to `b` is the reflection of the raw entry, as for the components of the
-differential (`KLRW.leftComponent`). -/
-noncomputable def RawMatrix.leftInterp (m n : ℕ) (x : RawMatrix S V numRed) (a : Fin m)
-    (b : Fin n) : KLRWAlg θ P :=
-  (KLRWAlg.flip θ (RawElt.interp θ P (x.entry a b))).unop
-
-/-- The product of the matrices of `x` and `y` is given by the rows of the composite "first `x`,
-then `y`". -/
-lemma RawMatrix.sum_leftInterp_mul_leftInterp {x : RawMatrix S V numRed} {l m n : ℕ}
-    (hx : ∀ u ∈ x, u.tgt < m) (y : RawMatrix S V numRed) (a : Fin l) (c : Fin n) :
-    ∑ b, x.leftInterp θ P l m a b * y.leftInterp θ P m n b c =
-      (KLRWAlg.flip θ (RawElt.interp θ P ((x.rowComp y a).entry a c))).unop := by
-  simp only [interp_entry_rowComp θ P hx, map_sum, Finset.unop_sum, unop_flip_mul, leftInterp]
-
-variable [DecidableRel Γ.Adj] [DecidableEq S] {θ P}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed} [DecidableRel Γ.Adj] [DecidableEq S]
 
 /-- **Soundness of the comparison of two rows.** -/
 lemma interp_entry_eq_of_checkRowEq {st : List (StrandData V numRed)} {a : ℕ}
@@ -134,11 +82,6 @@ lemma leftComponent_eq_leftInterp {cert : RawCertificate S V numRed} (hcert : ce
       RawMatrix.leftInterp θ P _ _ cert.components a b := by
   rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, cert.dElt_eq_entry]
   rfl
-
-/-- The targets of the components of a checked certificate are summands. -/
-lemma tgt_lt_of_mem_components {cert : RawCertificate S V numRed} (hcert : cert.check θ P = true)
-    {x : RawComponent S V numRed} (hx : x ∈ cert.components) : x.tgt < cert.summands.length :=
-  tgt_lt_of_checkComponent (checkComponent_of_mem (RawCertificate.check_eq_true_iff.1 hcert).2.1 hx)
 
 section ChainMap
 

@@ -94,21 +94,17 @@ theorem pushRightMorph_mul_pushRightMorph_comm {p : Fin P.numStrands} (hap : a �
       mul_idemMorph_of_mem _ (pushRightMorph_mem_klrwHom θ _ _ _)]
   | succ n han ih =>
     obtain ⟨k, rfl⟩ : ∃ k : Fin (P.numStrands - 1), k.val = n := ⟨⟨n, by omega⟩, rfl⟩
-    have hs (r) : (W.afterCross k).strandSeq r = W.strandSeq (adjSwap k r) :=
-      congrFun (W.afterCross_strandSeq fun hb => absurd ((congrArg _ hp).symm.trans hb.2)
-        (by simp)) r
-    have hfar (r : Fin P.numStrands) (hr : r.val < k.val ∨ k.val + 1 < r.val) : adjSwap k r = r :=
-      adjSwap_apply_of_ne k (Fin.ne_of_val_ne (by rw [val_adjLeft]; omega))
-        (Fin.ne_of_val_ne (by rw [val_adjRight]; omega))
-    have hi : (W.afterCross k).strandSeq (adjLeft k) = .black i := by
-      rw [hs, adjSwap_adjLeft]; exact hp
-    have hq' : (W.afterCross k).strandSeq q = .black j := by rw [hs, hfar q (.inr hpq), hq]
-    have h := pushRightMorph_mul_pushRightMorph_comm_afterCross θ han hpq hq' hi ?_
-      (ih hq' (by omega) (Nat.lt_of_succ_lt hpq) hi fun r har hr hrj => ?_)
+    have hk : (W.afterCross k).AtCross k (.black i) (W.strandSeq (adjLeft k)) :=
+      AtCross.afterCross ⟨rfl, hp⟩
+    have hq' : (W.afterCross k).strandSeq q = .black j :=
+      (afterCross_strandSeq_of_lt (Fin.lt_def.2 hpq)).trans hq
+    have h := pushRightMorph_mul_pushRightMorph_comm_afterCross θ han hpq hq' hk.1 ?_
+      (ih hq' (by omega) (Nat.lt_of_succ_lt hpq) hk.1 fun r har hr hrj => ?_)
     · rwa [afterCross_afterCross] at h
-    · rw [hs, adjSwap_adjRight]
+    · rw [hk.2]
       exact hij _ han (Fin.lt_def.2 (Nat.lt_succ_self k.val))
-    · rw [hs, hfar r (.inl hr)] at hrj
+    · have hrk : r < adjLeft k := hr
+      rw [afterCross_strandSeq_of_ne hrk.ne (hrk.trans (adjLeft_lt_adjRight k)).ne] at hrj
       exact hij r har (Fin.lt_def.2 (Nat.lt_succ_of_lt hr)) hrj
 
 end TwoStrands
@@ -144,8 +140,7 @@ theorem IsRightFree.exists_isFarCross_pullLeft (hp : Y.IsRightFree i p) (hq : Y.
   have hq' := hp.pullLeft_of_lt (a := a) hq hpq
   have haq : a < q.val := hap.trans_lt hpq
   refine ⟨⟨a, by omega⟩, rfl, ?_, ?_⟩
-  · change StrandData.IsFar Γ (strandSeq _ _) (strandSeq _ _)
-    rw [strandSeq_pullLeft_of_far hq'.color_eq (.inl (Nat.lt_succ_self a)),
+  · rw [isFarCross_iff_isFar, strandSeq_pullLeft_of_far hq'.color_eq (.inl (Nat.lt_succ_self a)),
       strandSeq_pullLeft_of_eq hp.color_eq hap rfl, strandSeq_pullLeft_of_eq hq'.color_eq haq rfl,
       hp.1, hq'.1]
     exact hp.isFar hq hpq

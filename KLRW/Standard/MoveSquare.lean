@@ -63,9 +63,7 @@ theorem mem_standardIdeal_of_isRightFree (hY₂ : Y₂.IsBlockMinuscule) (hw : P
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (hq : Y.IsRightFree i q)
     (h1 : Y₂.blockPairing 2 i ≠ 1) (h2 : Y₂.blockPairing 2 i ≠ -1) {x : KLRWAlg θ P}
     (hx : x ∈ klrwHom θ Y₂ Y) : x ∈ standardIdeal θ Y₂ := by
-  have hpos := q.pos
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : Fin P.numStrands, ℓ.val + 1 = P.numStrands :=
-    ⟨⟨P.numStrands - 1, by omega⟩, by dsimp only; omega⟩
+  obtain ⟨ℓ, hℓ⟩ := Y.exists_val_add_one_eq two_pos
   obtain ⟨W, hWY, hW⟩ := hq.exists_isFarReachable_last hℓ
   rw [← idemMorph_mul_of_mem x hx, ← farMorph_mul_farMorph_symm θ hWY.symm, mul_assoc]
   exact Ideal.mul_mem_left _ _ (klrwHom_le_standardIdeal_of_blockPairing_two_ne hY₂ hw ht hu hℓ hW
@@ -103,12 +101,12 @@ theorem pushRightMorph_mul_moveTerm_mem_standardIdeal (hY : Y.IsBlockMinuscule)
     pushRightMorph θ Y a q * moveTerm θ (Y.pullLeft a q) j Y₂ ∈ standardIdeal θ Y₂ := by
   by_cases h : ∃ q', a.val + 1 < q'.val ∧ (Y.pullLeft a q).IsRightFree j q'
   · obtain ⟨q', haq', hq'⟩ := h
-    rw [moveTerm_eq θ (ha.pullLeft (a' := ⟨a.val + 1, by omega⟩) haq rfl) haq' hq']
+    rw [moveTerm_eq θ (ha.pullLeft_add_one haq) haq' hq']
     exact pushRightMorph_mul_pushRightMorph_mul_farMorph_mem_standardIdeal hY hw ht hu ha haq hq
       rfl haq' hq' hij Y₂
   · rw [moveTerm_eq_zero θ fun a' q' ha' haq' hq' => h ⟨q', ?_, hq'⟩, mul_zero]
     · exact zero_mem _
-    · rwa [ha'.eq (ha.pullLeft (a' := ⟨a.val + 1, by omega⟩) haq rfl)] at haq'
+    · rwa [ha'.eq (ha.pullLeft_add_one haq)] at haq'
 
 end NotFar
 
@@ -123,10 +121,9 @@ lemma pushRightMorph_mul_moveTerm_comm_of_lt (ha : Y.IsLastRed a) (hap : a < p)
     (hp : Y.IsRightFree i p) (hq : Y.IsRightFree j q) (hpq : p < q) (Y₂ : KLRWObject P) :
     pushRightMorph θ Y a p * moveTerm θ (Y.pullLeft a p) j Y₂ =
       pushRightMorph θ Y a q * moveTerm θ (Y.pullLeft a q) i Y₂ := by
-  rw [moveTerm_eq θ (ha.pullLeft (a' := ⟨a.val + 1, by omega⟩) hap rfl)
+  rw [moveTerm_eq θ (ha.pullLeft_add_one hap)
       (Fin.lt_def.2 (by dsimp only; omega)) (hp.pullLeft_of_lt hq hpq),
-    moveTerm_eq θ (q := ⟨p.val + 1, by omega⟩)
-      (ha.pullLeft (a' := ⟨a.val + 1, by omega⟩) (hap.trans hpq) rfl)
+    moveTerm_eq θ (q := ⟨p.val + 1, by omega⟩) (ha.pullLeft_add_one (hap.trans hpq))
       (Fin.lt_def.2 (Nat.succ_lt_succ hap)) (hp.pullLeft_succ hap.le hpq rfl),
     ← mul_assoc, ← mul_assoc]
   exact pushRightMorph_mul_pushRightMorph_mul_farMorph_comm θ hp hq hap.le hpq Y₂
@@ -150,7 +147,7 @@ lemma moveTerm_pullLeft_eq_zero (ha : Y.IsLastRed a) (haq : a < q) (hq : Y.IsRig
     (hj : ∀ a q, Y.IsLastRed a → a < q → ¬ Y.IsRightFree j q) (Y₂ : KLRWObject P) :
     moveTerm θ (Y.pullLeft a q) j Y₂ = 0 := by
   refine moveTerm_eq_zero θ (fun a' q' ha' haq' hq' => ?_) Y₂
-  have h := congrArg Fin.val (ha'.eq (ha.pullLeft (a' := ⟨a.val + 1, by omega⟩) haq rfl))
+  have h := congrArg Fin.val (ha'.eq (ha.pullLeft_add_one haq))
   obtain ⟨p, hap, hp⟩ := hq.exists_isRightFree_of_pullLeft haq h haq' hq' hij hadj
   exact hj a p ha hap hp
 
@@ -163,11 +160,10 @@ section Square
 variable (θ : KLRWParams S Γ) {Y : KLRWObject P} {i j : V} {a q : Fin P.numStrands}
 variable {s : Finset (KLRWObject P)}
 
-/-- **The sum over the far classes.** Let `s` contain exactly one state of the far class of the
-state `Y.pullLeft a q`, where `q` is the free position with the label `i`. For a family `f` of
-elements that is natural for the far morphisms, the sum over `s` of the products of the terms of the
-label `i` with the elements of the family has one term, and it does not depend on the choice of the
-state of the class. -/
+/-- **The sum over the far classes.** Let `s` contain exactly one state of the far class of
+`Y.pullLeft a q`, where `q` is the free position with the label `i`, and let the family `f` be
+natural for the far morphisms. Then the sum over `s` of the products `moveTerm θ Y i Y₁ * f Y₁` is
+the diagram of the move times `f (Y.pullLeft a q)`. -/
 lemma sum_moveTerm_mul (ha : Y.IsLastRed a) (haq : a < q) (hq : Y.IsRightFree i q)
     (hs : ∃! Y₁, Y₁ ∈ s ∧ Y₁.IsFarReachable (Y.pullLeft a q)) {f : KLRWObject P → KLRWAlg θ P}
     (hf : ∀ {W Z : KLRWObject P}, W.IsFarReachable Z → farMorph θ W Z * f Z = f W) :
@@ -203,7 +199,21 @@ lemma sum_moveTerm_mul_moveTerm_eq_zero
     rw [sum_moveTerm_mul_moveTerm θ ha haq hq (hs a q ha haq hq),
       moveTerm_pullLeft_eq_zero θ ha haq hq hij hadj hj, mul_zero, smul_zero]
   · refine Finset.sum_eq_zero fun Y₁ _ => ?_
-    rw [moveTerm_eq_zero θ fun a q ha haq hq => hi ⟨a, q, ha, haq, hq⟩, smul_zero, zero_mul]
+    rw [moveTerm_eq_zero_of_not_exists θ hi, smul_zero, zero_mul]
+
+/-- The parts of two far labels cancel if the last block of `Y` has no free position with the
+second label: both are zero. -/
+lemma sum_moveTerm_mul_moveTerm_add_eq_zero_of_not_exists
+    (hs : ∀ a q, Y.IsLastRed a → a < q → Y.IsRightFree i q →
+      ∃! Y₁, Y₁ ∈ s ∧ Y₁.IsFarReachable (Y.pullLeft a q))
+    (hij : i ≠ j) (hadj : ¬ Γ.Adj i j)
+    (hj : ¬ ∃ a q, Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree j q) (Y₂ : KLRWObject P) :
+    (∑ Y₁ ∈ s, (Y.moveSign i • moveTerm θ Y i Y₁) * (Y₁.moveSign j • moveTerm θ Y₁ j Y₂)) +
+      ∑ Y₁ ∈ s, (Y.moveSign j • moveTerm θ Y j Y₁) * (Y₁.moveSign i • moveTerm θ Y₁ i Y₂) = 0 := by
+  rw [sum_moveTerm_mul_moveTerm_eq_zero θ hs hij hadj
+    fun a q ha haq hq => hj ⟨a, q, ha, haq, hq⟩, zero_add]
+  exact Finset.sum_eq_zero fun Y₁ _ => by
+    rw [moveTerm_eq_zero_of_not_exists θ hj, smul_zero, zero_mul]
 
 /-- **The parts of two far labels cancel**: the pairs `(i, j)` and `(j, i)` give the same diagram
 with opposite signs. -/
@@ -213,19 +223,14 @@ theorem sum_moveTerm_mul_moveTerm_add_eq_zero
     (hij : i ≠ j) (hadj : ¬ Γ.Adj i j) (Y₂ : KLRWObject P) :
     (∑ Y₁ ∈ s, (Y.moveSign i • moveTerm θ Y i Y₁) * (Y₁.moveSign j • moveTerm θ Y₁ j Y₂)) +
       ∑ Y₁ ∈ s, (Y.moveSign j • moveTerm θ Y j Y₁) * (Y₁.moveSign i • moveTerm θ Y₁ i Y₂) = 0 := by
-  have hzero (l : V) (hl : ¬ ∃ a q, Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree l q) (Y₁) :
-      moveTerm θ Y l Y₁ = 0 :=
-    moveTerm_eq_zero θ (fun a q ha haq hq => hl ⟨a, q, ha, haq, hq⟩) Y₁
   by_cases hi : ∃ a q, Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree i q
   swap
-  · rw [sum_moveTerm_mul_moveTerm_eq_zero θ (hs j) hij.symm (fun h => hadj h.symm)
-      fun a q ha haq hq => hi ⟨a, q, ha, haq, hq⟩]
-    simp [hzero i hi]
+  · rw [add_comm]
+    exact sum_moveTerm_mul_moveTerm_add_eq_zero_of_not_exists θ (hs j) hij.symm
+      (fun h => hadj h.symm) hi Y₂
   by_cases hj : ∃ a q, Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree j q
   swap
-  · rw [sum_moveTerm_mul_moveTerm_eq_zero θ (hs i) hij hadj
-      fun a q ha haq hq => hj ⟨a, q, ha, haq, hq⟩]
-    simp [hzero j hj]
+  · exact sum_moveTerm_mul_moveTerm_add_eq_zero_of_not_exists θ (hs i) hij hadj hj Y₂
   obtain ⟨a, p, ha, hap, hp⟩ := hi
   obtain ⟨a', q, ha', haq, hq⟩ := hj
   obtain rfl := ha.eq ha'
@@ -255,7 +260,7 @@ theorem sum_moveTerm_mul_moveTerm_mem_standardIdeal (hY : Y.IsBlockMinuscule)
     exact zsmul_mem
       (pushRightMorph_mul_moveTerm_mem_standardIdeal hY hw ht hu ha haq hq hij Y₂) _
   · refine sum_mem fun Y₁ _ => ?_
-    rw [moveTerm_eq_zero θ fun a q ha haq hq => hi ⟨a, q, ha, haq, hq⟩, smul_zero, zero_mul]
+    rw [moveTerm_eq_zero_of_not_exists θ hi, smul_zero, zero_mul]
     exact zero_mem _
 
 /-- **The square of the differential is zero.** Let the blocks of `Y` be minuscule words, in a
@@ -284,6 +289,16 @@ theorem sum_moveElt_mul_moveElt_mem_standardIdeal (hY : Y.IsBlockMinuscule) (hw 
     rw [sum_moveTerm_mul_moveTerm_add_eq_zero θ hs' (Ne.symm hij.1) hij.2]
     exact zero_mem _
 
+omit [LinearOrder V] in
+/-- The far class of a state whose blocks are minuscule words contains exactly one chosen state, and
+the blocks of the chosen state are minuscule words as well. -/
+lemma KLRWObject.IsBlockMinuscule.existsUnique_farRep {numRed : ℕ} {P : KLRWStructure Γ numRed}
+    {Z : KLRWObject P} (hZ : Z.IsBlockMinuscule) :
+    ∃! Y : KLRWObject P, (Y.farRep = Y ∧ Y.IsBlockMinuscule) ∧ Y.IsFarReachable Z :=
+  have h := Z.isFarReachable_farRep
+  ⟨Z.farRep, ⟨⟨Z.farRep_farRep, h.isBlockMinuscule hZ⟩, h⟩,
+    fun _ hY => hY.1.1.symm.trans hY.2.farRep_eq⟩
+
 open Classical in
 /-- **The square of the differential is zero**, for the sum over the chosen states of the far
 classes of the states whose blocks are minuscule words. -/
@@ -292,10 +307,8 @@ theorem sum_farRep_moveElt_mul_moveElt_mem_standardIdeal (hY : Y.IsBlockMinuscul
     (Y₂ : KLRWObject P) :
     ∑ Y₁ : KLRWObject P with Y₁.farRep = Y₁ ∧ Y₁.IsBlockMinuscule,
       moveElt θ Y Y₁ * moveElt θ Y₁ Y₂ ∈ standardIdeal θ Y₂ := by
-  refine sum_moveElt_mul_moveElt_mem_standardIdeal hY hw ht hu (fun Z hZ => ?_) Y₂
-  have h := Z.isFarReachable_farRep
-  refine ⟨Z.farRep, ⟨by simp [h.isBlockMinuscule hZ], h⟩, fun Y₁ ⟨hY₁, h₁⟩ => ?_⟩
-  exact (Finset.mem_filter.1 hY₁).2.1.symm.trans h₁.farRep_eq
+  exact sum_moveElt_mul_moveElt_mem_standardIdeal hY hw ht hu
+    (fun Z hZ => by simpa using hZ.existsUnique_farRep) Y₂
 
 end SquareIdeal
 

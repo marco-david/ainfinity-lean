@@ -34,14 +34,13 @@ and proves that they form a complex. Its exactness is proved in `KLRW/Standard/E
 * `KLRW.totalAugmentation_comp_standardDifferential`: the augmentation kills the image of the
   differential.
 * `KLRW.totalAugmentation_surjective`: the augmentation is surjective.
-* `KLRW.KLRWObject.IsLastRed.exists_isLastRed_of_moveElt_ne_zero`: the differential lowers the
-  number of black strands of the last block by one.
 
 ## Implementation notes
 
 The complex is one module with an endomorphism. The degree of the summand of `Y`, the number of
 black strands of its last block, is not part of the data; see `KLRW.KLRWObject.lastBlockLength`
-(`KLRW/Standard/GradedExact.lean`).
+(`KLRW/Standard/LastBlockLength.lean`). The differential lowers it by one
+(`KLRW.KLRWObject.IsLastRed.exists_isLastRed_of_moveElt_ne_zero`).
 -/
 
 @[expose] public section
@@ -79,9 +78,8 @@ lemma BlockRep.eq_of_isFarReachable {i j : BlockRep P} (h : i.1.IsFarReachable j
 exactly one index. -/
 theorem KLRWObject.IsBlockMinuscule.existsUnique_blockRep {Z : KLRWObject P}
     (hZ : Z.IsBlockMinuscule) : ∃! i : BlockRep P, i.1.IsFarReachable Z :=
-  ⟨⟨Z.farRep, Z.farRep_farRep, Z.isFarReachable_farRep.isBlockMinuscule hZ⟩,
-    Z.isFarReachable_farRep, fun _ h => BlockRep.eq_of_isFarReachable
-      (h.trans Z.isFarReachable_farRep.symm)⟩
+  let ⟨Y, ⟨hY, h⟩, huniq⟩ := hZ.existsUnique_farRep
+  ⟨⟨Y, hY⟩, h, fun i hi => Subtype.ext (huniq i.1 ⟨i.2, hi⟩)⟩
 
 end BlockRep
 
@@ -202,33 +200,5 @@ theorem totalAugmentation_comp_standardDifferential [LinearOrder V] (hw : P.weig
   exact TwoSidedIdeal.mem_asIdeal.2 (moveElt_mem_span_violatedIdem i.1 j.1)
 
 end Augmentation
-
-/-! ## The degree -/
-
-namespace KLRWObject.IsLastRed
-
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed} (θ : KLRWParams S Γ)
-variable {Y Y₂ : KLRWObject P} {a : Fin P.numStrands}
-
-/-- If the term of a label from `Y` to `Y₂` is not zero, the last red strand of `Y₂` is one step
-further to the right than the one of `Y`. -/
-theorem exists_isLastRed_of_moveTerm_ne_zero (ha : Y.IsLastRed a) {i : V}
-    (h : moveTerm θ Y i Y₂ ≠ 0) : ∃ a', a'.val = a.val + 1 ∧ Y₂.IsLastRed a' := by
-  by_cases hq : ∃ q, a < q ∧ Y.IsRightFree i q
-  · obtain ⟨q, haq, hq⟩ := hq
-    have hfar := not_not.1 (mt (moveTerm_eq_zero_of_not_isFarReachable θ ha haq hq) h)
-    exact ⟨⟨a.val + 1, by omega⟩, rfl, hfar.symm.isLastRed (ha.pullLeft haq rfl)⟩
-  · refine absurd (moveTerm_eq_zero θ (fun a' q ha' haq hf => hq ⟨q, ?_, hf⟩) Y₂) h
-    rwa [ha.eq ha']
-
-/-- **The degree of the differential.** If the component of the differential from `Y` to `Y₂` is not
-zero, the last red strand of `Y₂` is one step further to the right than the one of `Y`: the last
-block of `Y₂` has one black strand less. -/
-theorem exists_isLastRed_of_moveElt_ne_zero [LinearOrder V] (ha : Y.IsLastRed a)
-    (h : moveElt θ Y Y₂ ≠ 0) : ∃ a', a'.val = a.val + 1 ∧ Y₂.IsLastRed a' := by
-  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  exact ha.exists_isLastRed_of_moveTerm_ne_zero θ (right_ne_zero_of_smul hi)
-
-end KLRWObject.IsLastRed
 
 end KLRW

@@ -45,7 +45,6 @@ variable {S : Type*} [CommRing S]
 section Corrections
 
 variable (θ : KLRWParams S Γ) {W : KLRWObject P} {a : ℕ} {k k' : Fin (P.numStrands - 1)}
-variable {q : Fin P.numStrands}
 
 /-- If the braid relation at the state `N`, in which the moving strand is at the position `b`, has
 the correction term `c • e_N`, then the crossing `b` above the moving strand has the correction term
@@ -71,6 +70,8 @@ lemma wordMorph_cross_mul_pushRightMorph_sub_of_braid {q : ℕ} {b : Fin (P.numS
     mul_smul_comm, smul_mul_assoc, wordMorph_nil, wordMorph_mul_idemMorph,
     wordMorph_mul_wordMorph θ _ _ (W.strandGenSeqEnd_pullLeft_of_le hab (by omega)), ← hcomm,
     conormalMorph_nil_eq_wordMorph, List.reverse_append, List.map_append]
+
+variable {q : Fin P.numStrands}
 
 /-- **The correction term for a black strand with an adjacent label.** The moving strand and the
 strand at the position `k + 1` of `W` have the label `i`, and the strand at `k` has a label `j`

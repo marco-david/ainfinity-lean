@@ -43,40 +43,6 @@ namespace KLRW.Straightening
 
 variable {V : Type*} {numRed : ℕ}
 
-/-! ## Crossings -/
-
-section Cross
-
-/-- **The braid move on states.** A braid that crosses no two red strands ends where the other
-side of the braid relation ends; if its outer strands are equal, it ends where it starts. -/
-lemma runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
-    (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt)
-    (hc : isCrossableRaw st [k + 1, k, k + 1] = true) :
-    runGens st [.cross k, .cross (k + 1), .cross k] = some tgt ∧
-      (st[k]? = st[k + 2]? → tgt = st) := by
-  have hlen := add_two_lt_length_of_runGens_braid h
-  obtain ⟨L, x, y, z, R, rfl, rfl⟩ := List.exists_eq_append_cons_cons_cons hlen
-  simp only [List.length_append, List.length_cons] at hlen
-  have h₁ : L.length + 1 < L.length + (R.length + 1 + 1 + 1) := by omega
-  have h₂ : L.length + 1 + 1 < L.length + (R.length + 1 + 1 + 1) := by omega
-  have h₀ := swapAdj_add (α := StrandData V numRed) 0 L.length
-  rw [Nat.add_zero] at h₀
-  cases x <;> cases y <;> cases z <;>
-    simp only [runGens, RawGen.inRange, Nat.add_assoc, Nat.reduceAdd, List.length_append,
-      List.length_cons, h₂, decide_true, ↓reduceIte, RawGen.apply, isRedAt_append_length_add,
-      isRedAt_cons_succ, isRedAt_black_cons_zero, Bool.and_self, Bool.false_eq_true,
-      swapAdj_add _ L.length, List.take_left', List.drop_left', swapAdj, h₁,
-      isRedAt_append_length, h₀, Option.some.injEq, isCrossableRaw, endState, List.map_nil,
-      List.foldr_nil, Bool.not_false, List.map_cons, List.foldr_cons, lt_add_iff_pos_right,
-      add_pos_iff, Nat.ofNat_pos, or_true, getElem?_pos, Std.le_refl,
-      List.getElem_append_right, tsub_self, List.getElem_cons_zero, le_add_iff_nonneg_right,
-      zero_le, add_tsub_cancel_left, List.getElem_cons_succ, StrandData.black.injEq,
-      isRedAt_red_cons_zero, Bool.and_true, reduceCtorEq, IsEmpty.forall_iff, and_true,
-      Bool.and_false, Bool.not_true] at h hc ⊢
-  all_goals subst h; first | rfl | exact ⟨rfl, by rintro rfl; rfl⟩
-
-end Cross
-
 /-! ## Rules applied to words that run -/
 
 section Rules
@@ -95,6 +61,37 @@ lemma eq_of_runGens_braid_of_atBraid {st tgt : List (StrandData V numRed)} {k : 
   obtain ⟨he, hl⟩ := getElem?_eq_of_atBraid hb hca
   exact ⟨(runGens_braid h hc).2 he, hl⟩
 
+omit [CommRing S] in
+/-- The replacement of a dot after a crossing of two equal black strands, with its correction. -/
+lemma runGens_dot_cross_correction {st tgt : List (StrandData V numRed)} {k p q : ℕ} {i : V}
+    {c d : S} (hi : sameBlackAt st k = some i) (hq : q = k ∨ q = k + 1)
+    (hr : runGens st [.dot p, .cross k] = some tgt) :
+    ∀ e ∈ [(c, [RawGen.cross k, .dot q]), (d, [])], runGens st e.2 = some tgt :=
+  List.forall_mem_cons.2 ⟨runGens_cross_dot (.inr hq) hr, List.forall_mem_singleton.2
+    (congrArg some (eq_of_runGens_dot_cross_of_sameBlackAt hi hr).symm)⟩
+
+omit [DecidableEq V] [CommRing S] in
+/-- The replacement of a bigon by a dot on each of its strands. -/
+lemma runGens_bigon_dots {st tgt : List (StrandData V numRed)} {k : ℕ} {c d : S}
+    (hr : runGens st [.cross k, .cross k] = some tgt) :
+    ∀ e ∈ [(c, [RawGen.dot k]), (d, [.dot (k + 1)])], runGens st e.2 = some tgt := by
+  obtain ⟨rfl, hk⟩ := eq_of_runGens_bigon hr
+  exact List.forall_mem_cons.2 ⟨runGens_replicate_dot (Nat.lt_of_succ_lt hk) 1,
+    List.forall_mem_singleton.2 (runGens_replicate_dot hk 1)⟩
+
+omit [DecidableEq V] [CommRing S] in
+/-- The replacement of a braid whose outer strands are equal, with corrections `ws` that do not
+change the state. -/
+lemma runGens_braid_correction {st tgt : List (StrandData V numRed)} {k : ℕ}
+    {a b : StrandData V numRed} {c : S} {ws : List (S × List RawGen)}
+    (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt)
+    (hc : isCrossableRaw st [k + 1, k, k + 1] = true) (hb : atBraid st k = some (a, b, a))
+    (hw : k + 2 < st.length → ∀ e ∈ ws, runGens st e.2 = some st) :
+    ∀ e ∈ (c, [RawGen.cross k, .cross (k + 1), .cross k]) :: ws, runGens st e.2 = some tgt := by
+  refine List.forall_mem_cons.2 ⟨(runGens_braid h hc).1, ?_⟩
+  obtain ⟨rfl, hl⟩ := eq_of_runGens_braid_of_atBraid h hc hb rfl
+  exact hw hl
+
 /-- **The run-time check of a rule.** The replacement words of a rule end where its sub-word
 ends, provided the sub-word runs and, for a braid, crosses no two red strands. -/
 theorem LocalRule.runGens_of_rhs {rule : LocalRule} {st tgt : List (StrandData V numRed)}
@@ -102,48 +99,38 @@ theorem LocalRule.runGens_of_rhs {rule : LocalRule} {st tgt : List (StrandData V
     (hsub : runGens st sub = some tgt)
     (hc : ∀ a k b, sub = [.cross a, .cross k, .cross b] → isCrossableRaw st [a, k, b] = true) :
     ∀ e ∈ rhs, runGens st e.2 = some tgt := by
-  cases rule <;> unfold LocalRule.rhs at h <;> split at h
-  all_goals repeat' split at h
-  all_goals try contradiction
-  all_goals try simp only [Option.some.injEq] at h
-  all_goals
-    subst h
-    intro e he
-    simp only [List.mem_cons, List.not_mem_nil, or_false, List.mem_map,
-      List.mem_range] at he
-  all_goals rcases he with rfl | ⟨a, -, rfl⟩
-  all_goals first
-    | obtain ⟨rfl, rfl, hi⟩ : _ = _ + 1 ∧ _ = _ + 1 ∧ _ := by assumption
-      obtain ⟨hb₁, hb₂⟩ := runGens_braid hsub (hc _ _ _ rfl)
-      first
-      | exact hb₁
-      | obtain ⟨rfl, hl⟩ := eq_of_runGens_braid_of_atBraid hsub (hc _ _ _ rfl) ‹_›
-          (by first | rw [hi.1] | rw [hi])
-        simp [runGens_append, runGens_replicate_dot hl,
-          runGens_replicate_dot (Nat.lt_of_le_of_lt (Nat.le_add_right _ 2) hl)]
-    | simp_all [runGens_cons_eq_some_iff, RawGen.inRange, RawGen.apply_cross_apply_cross,
-        RawGen.length_apply, RawGen.apply_cross_of_sameBlackAt]
-  all_goals first
-    | exact (RawGen.apply_cross_comm_of_or ‹_› _).symm.trans hsub.2.2
-    | (casesm* _ ∧ _
-       subst_vars
-       try simp_all [RawGen.length_apply, runGens_replicate_dot]
-       try omega
-       try exact runGens_replicate_dot (by omega) _)
-
-/-- `applyAt` on a word `pre ++ sub ++ post` at the sub-word `sub`: it succeeds when `post` runs,
-`sub` runs after it, the rule applies, and its replacement words end where `sub` does. -/
-lemma applyAt_append_append_eq_some {rule : LocalRule} {src st tgt : List (StrandData V numRed)}
-    {pre sub post : List RawGen} {rhs : List (S × List RawGen)}
-    (hpost : runGens src post = some st) (hsub : runGens st sub = some tgt)
-    (hrhs : rule.rhs θ P st sub = some rhs) (hrun : ∀ e ∈ rhs, runGens st e.2 = some tgt) :
-    applyAt θ P rule pre.length sub.length ⟨src, pre ++ sub ++ post⟩ =
-      some (rhs.map fun e => (e.1, ⟨src, pre ++ e.2 ++ post⟩)) := by
-  have h₁ : (pre ++ sub ++ post).drop (pre.length + sub.length) = post := by
-    rw [List.append_assoc, ← List.drop_drop, List.drop_left, List.drop_left]
-  simp only [applyAt, List.append_assoc, List.take_left, List.drop_left, List.take_left] at h₁ ⊢
-  simp only [h₁, hpost, hsub, hrhs, List.all_eq_true, decide_eq_true_eq]
-  exact ite_eq_left hrun
+  revert h hsub hc
+  fun_cases LocalRule.rhs θ P rule st sub <;> intro h hsub hc <;>
+    simp only [reduceCtorEq, Option.some.injEq] at h <;> subst h
+  -- the rules without corrections for dots and distant crossings, in the order of `LocalRule`
+  · exact List.forall_mem_nil _
+  · exact List.forall_mem_nil _
+  · exact List.forall_mem_singleton.2 (runGens_dot_comm hsub)
+  · exact List.forall_mem_singleton.2 (runGens_cross_comm ‹_› hsub)
+  · exact List.forall_mem_singleton.2 (runGens_cross_dot (.inl rfl) hsub)
+  · exact List.forall_mem_singleton.2 (runGens_cross_dot (.inr (.inr rfl)) hsub)
+  · exact List.forall_mem_singleton.2 (runGens_cross_dot (.inr (.inl rfl)) hsub)
+  -- `dotCrossLeft` and `dotCrossRight`
+  · exact runGens_dot_cross_correction ‹_› (.inr rfl) hsub
+  · exact runGens_dot_cross_correction ‹_› (.inl rfl) hsub
+  -- the bigons
+  · obtain ⟨rfl, -⟩ : _ = _ ∧ _ := by assumption
+    exact List.forall_mem_singleton.2 (congrArg some (eq_of_runGens_bigon hsub).1.symm)
+  · exact List.forall_mem_nil _
+  · obtain ⟨rfl, -⟩ : _ = _ ∧ _ := by assumption
+    exact runGens_bigon_dots hsub
+  · obtain ⟨rfl, hk⟩ := eq_of_runGens_bigon hsub
+    exact List.forall_mem_singleton.2 (runGens_replicate_dot hk _)
+  · obtain ⟨rfl, hk⟩ := eq_of_runGens_bigon hsub
+    exact List.forall_mem_singleton.2 (runGens_replicate_dot (Nat.lt_of_succ_lt hk) _)
+  -- the braids
+  · obtain ⟨rfl, rfl, -⟩ : _ = _ + 1 ∧ _ = _ + 1 ∧ _ := by assumption
+    exact List.forall_mem_singleton.2 (runGens_braid hsub (hc _ _ _ rfl)).1
+  · obtain ⟨rfl, rfl, rfl, -⟩ : _ = _ + 1 ∧ _ = _ + 1 ∧ _ = _ ∧ _ := by assumption
+    exact runGens_braid_correction hsub (hc _ _ _ rfl) ‹_› fun _ => List.forall_mem_singleton.2 rfl
+  · obtain ⟨rfl, rfl, rfl⟩ : _ = _ + 1 ∧ _ = _ + 1 ∧ _ = _ := by assumption
+    exact runGens_braid_correction hsub (hc _ _ _ rfl) ‹_› fun hl =>
+      List.forall_mem_map.2 fun _ _ => runGens_replicate_dot_append hl _ _
 
 /-- **A rule applied at a time index.** In a word given in time order as `A ++ B ++ C` (`A`
 applied first), the rule applied to `B` at the state reached by `A` succeeds if its replacement
@@ -163,11 +150,39 @@ lemma applyAt_time_eq_some {rule : LocalRule} {src Y : List (StrandData V numRed
     ← List.append_assoc]
   exact applyAt_append_append_eq_some θ P hA hB hrhs (hrun tgt hB)
 
+/-- A step at a time index succeeds if its rule applies (and, for a braid, the braid crosses no
+two red strands). -/
+lemma applyAt_time_ne_none {rule : LocalRule} {src Y : List (StrandData V numRed)}
+    {A B C : List RawGen} {pos : ℕ} (hY : runGens src (A ++ B ++ C).reverse = some Y)
+    (hpos : pos = (A ++ B ++ C).length - A.length - B.length)
+    (hrhs : ∃ rhs : List (S × List RawGen),
+      rule.rhs θ P (A.foldl (fun s g => g.apply s) src) B.reverse = some rhs)
+    (hc : ∀ a k b, B.reverse = [.cross a, .cross k, .cross b] →
+      isCrossableRaw (A.foldl (fun s g => g.apply s) src) [a, k, b] = true) :
+    applyAt θ P rule pos B.length ⟨src, (A ++ B ++ C).reverse⟩ ≠ none := by
+  obtain ⟨rhs, h⟩ := hrhs
+  subst hpos
+  rw [applyAt_time_eq_some θ P hY h fun tgt ht => LocalRule.runGens_of_rhs θ P h ht hc]
+  simp
+
 /-- A plan with one step succeeds if its step does. -/
 lemma applySteps_singleton_ne_none {s : ℕ × ℕ × LocalRule} {t : S × RawWord V numRed}
     (h : applyAt θ P s.2.2 s.1 s.2.1 t.2 ≠ none) : applySteps θ P [s] t ≠ none := by
   simp only [applySteps]
   split <;> simp_all
+
+/-- A plan with one step, given by a split of the word in time order, applies if its rule does (and,
+for a braid, if the braid crosses no two red strands). -/
+lemma applySteps_singleton_time_ne_none {rule : LocalRule} {src Y : List (StrandData V numRed)}
+    {ops A B C : List RawGen} {pos : ℕ} (c : S) (hops : ops = A ++ B ++ C)
+    (hY : runGens src ops.reverse = some Y) (hpos : pos = ops.length - A.length - B.length)
+    (hrhs : ∃ rhs : List (S × List RawGen),
+      rule.rhs θ P (A.foldl (fun s g => g.apply s) src) B.reverse = some rhs)
+    (hc : ∀ a k b, B.reverse = [.cross a, .cross k, .cross b] →
+      isCrossableRaw (A.foldl (fun s g => g.apply s) src) [a, k, b] = true) :
+    applySteps θ P [(pos, B.length, rule)] (c, ⟨src, ops.reverse⟩) ≠ none := by
+  subst hops
+  exact applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY hpos hrhs hc)
 
 end Rules
 
@@ -177,23 +192,6 @@ section Planner
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-omit [DecidableEq V] in
-/-- **No red patterns.** In a list without the patterns of `findRed`, no crossing meets two red
-strands at the state where it is applied. -/
-lemma isRedAt_and_eq_false_of_findRed_eq_none : ∀ (pre : List RawGen)
-    {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ} {rest : List RawGen},
-    (∀ p, p ∈ reds ↔ isRedAt s p = true) →
-    findRed s.length reds j (pre ++ .cross k :: rest) = none →
-    (isRedAt (pre.foldl (fun s g => g.apply s) s) k &&
-      isRedAt (pre.foldl (fun s g => g.apply s) s) (k + 1)) = false
-  | [], _, _, _, _, _, hr, h => (findRed_cross_eq_none hr h).1
-  | .dot p :: pre, s, reds, j, k, rest, hr, h =>
-    isRedAt_and_eq_false_of_findRed_eq_none pre hr (findRed_dot_eq_none h).2
-  | .cross l :: pre, s, reds, j, k, rest, hr, h => by
-    obtain ⟨-, reds', hr', h'⟩ := findRed_cross_eq_none hr h
-    rw [← RawGen.length_apply (.cross l) s] at h'
-    exact isRedAt_and_eq_false_of_findRed_eq_none pre hr' h'
 
 /-- The rule chosen for a dot after a crossing applies. -/
 lemma exists_rhs_dotBack (st : List (StrandData V numRed)) (k p : ℕ) :
@@ -228,17 +226,6 @@ lemma exists_rhs_braidRule (st : List (StrandData V numRed)) (k : ℕ) :
     simp only [braidRule, LocalRule.rhs, braidHasCorrection, hb] <;> (try split_ifs) <;>
     simp_all <;> grind
 
-/-- The pattern found by `findDotDot`, as a split of the word in time order. -/
-lemma exists_eq_append_of_findDotDot_eq_some {ops : List RawGen} {i : ℕ}
-    (h : findDotDot 0 ops = some i) :
-    ∃ pre a b rest, ops = pre ++ [.dot a, .dot b] ++ rest ∧ pre.length = i := by
-  obtain ⟨-, a, b, rest, hd, -⟩ := findDotDot_eq_some h
-  rw [Nat.sub_zero] at hd
-  have hi : i ≤ ops.length := Nat.le_of_not_lt fun hlt => by
-    simp [List.drop_of_length_le hlt.le] at hd
-  exact ⟨ops.take i, a, b, rest, by simpa [hd] using (List.take_append_drop i ops).symm,
-    by simpa using hi⟩
-
 end Planner
 
 /-! ## Steps -/
@@ -247,27 +234,6 @@ section Steps
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-/-- **`applyAt` preserves the source and the target.** The words it produces start and end
-where the word it is applied to does: this is its run-time check. -/
-lemma src_target?_of_mem_applyAt {rule : LocalRule} {pos len : ℕ} {w : RawWord V numRed}
-    {x : RawElt S V numRed} (h : applyAt θ P rule pos len w = some x) :
-    ∀ u ∈ x, u.2.src = w.src ∧ u.2.target? = w.target? := by
-  simp only [applyAt] at h
-  split at h
-  · simp at h
-  rename_i st hpost
-  split at h
-  · rename_i tgt rhs hsub hrhs
-    split_ifs at h with hall
-    cases h
-    intro u hu
-    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hu
-    refine ⟨rfl, ?_⟩
-    have he' : runGens st e.2 = some tgt := by simpa using List.all_eq_true.1 hall e he
-    conv_rhs => rw [RawWord.target?, ← List.take_append_take_drop_append_drop w.gens pos len]
-    simp only [RawWord.target?, runGens_append, hpost, Option.bind_some, he', hsub]
-  · simp at h
 
 /-- **`applySteps` preserves the source and the target.** -/
 lemma src_target?_of_mem_applySteps : ∀ {steps : List (ℕ × ℕ × LocalRule)}
@@ -291,21 +257,6 @@ lemma src_target?_of_mem_applySteps : ∀ {steps : List (ℕ × ℕ × LocalRule
         exact src_target?_of_mem_applySteps hy v hv
       · obtain ⟨v', hv', rfl⟩ := List.mem_map.1 hv
         exact hu v' (List.mem_cons_of_mem _ hv')
-
-/-- A step at a time index succeeds if its rule applies (and, for a braid, the braid crosses no
-two red strands). -/
-lemma applyAt_time_ne_none {rule : LocalRule} {src Y : List (StrandData V numRed)}
-    {A B C : List RawGen} {pos : ℕ} (hY : runGens src (A ++ B ++ C).reverse = some Y)
-    (hpos : pos = (A ++ B ++ C).length - A.length - B.length)
-    (hrhs : ∃ rhs : List (S × List RawGen),
-      rule.rhs θ P (A.foldl (fun s g => g.apply s) src) B.reverse = some rhs)
-    (hc : ∀ a k b, B.reverse = [.cross a, .cross k, .cross b] →
-      isCrossableRaw (A.foldl (fun s g => g.apply s) src) [a, k, b] = true) :
-    applyAt θ P rule pos B.length ⟨src, (A ++ B ++ C).reverse⟩ ≠ none := by
-  obtain ⟨rhs, h⟩ := hrhs
-  subst hpos
-  rw [applyAt_time_eq_some θ P hY h fun tgt ht => LocalRule.runGens_of_rhs θ P h ht hc]
-  simp
 
 /-- A commutation of distant crossings at a time index. -/
 lemma applyAt_crossCrossComm_time {src Y : List (StrandData V numRed)} {F C : List RawGen}
@@ -431,16 +382,13 @@ lemma applySteps_braid_ne_none {src Y : List (StrandData V numRed)} {pre rest : 
   obtain ⟨h₁, h₂⟩ := applySteps_comms θ P c _ (pre ++ [RawGen.cross (b + 1), .cross b]) D rest
     (fun d hd => by have := hD d hd; omega) hY
   rw [h₁]
-  rw [show pre ++ [RawGen.cross (b + 1), .cross b] ++ .cross (b + 1) :: D.map RawGen.cross ++
-    rest = pre ++ [.cross (b + 1), .cross b, .cross (b + 1)] ++ (D.map RawGen.cross ++ rest) by
-      simp] at h₂ ⊢
-  refine applySteps_singleton_ne_none θ P
-    (applyAt_time_ne_none θ P h₂ ?_ (exists_rhs_braidRule θ P _ b) fun a k b' h => ?_)
-  · simp
-  · simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-      List.cons.injEq, RawGen.cross.injEq, and_true] at h
-    obtain ⟨rfl, rfl, rfl⟩ := h
-    exact isCrossableRaw_braid_of_findRed_eq_none hD hfr
+  refine applySteps_singleton_time_ne_none θ P (A := pre) (C := D.map RawGen.cross ++ rest)
+    (B := [.cross (b + 1), .cross b, .cross (b + 1)]) c (by simp) h₂ (by simp)
+    (exists_rhs_braidRule θ P _ b) fun a k b' h => ?_
+  simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
+    List.cons.injEq, RawGen.cross.injEq, and_true] at h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  exact isCrossableRaw_braid_of_findRed_eq_none hD hfr
 
 /-- **The plans of `findCross` apply**, to a word with a target in which `findRed` finds no
 pattern. -/
@@ -454,20 +402,13 @@ lemma applySteps_findCross_ne_none {src Y : List (StrandData V numRed)} {ops : L
   obtain ⟨pre, ⟨a, rest, rfl, rfl⟩ | ⟨a, b, rest, hab, rfl, rfl⟩ | ⟨b, D, rest, hD, rfl, rfl⟩⟩ :=
     findCross_eq_some_spec hcs
   · have hr := isRedAt_and_eq_false_of_findRed_eq_none pre (mem_redPositions_iff src) hfr
-    rw [show pre ++ RawGen.cross a :: .cross a :: rest = pre ++ [.cross a, .cross a] ++ rest by
-      simp] at hY ⊢
-    obtain ⟨tgt, -, ht, -⟩ := runGens_reverse_append_append hY
-    have hk : a + 1 < (pre.foldl (fun s g => g.apply s) src).length := by
-      by_contra hk
-      simp [runGens, RawGen.inRange, hk] at ht
-    refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-    · simp
-    · simpa using exists_rhs_bigonRule θ P hk hr
-  · rw [show pre ++ RawGen.cross a :: .cross b :: rest = pre ++ [.cross a, .cross b] ++ rest by
-      simp] at hY ⊢
-    refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-    · simp
-    · simp [LocalRule.rhs, hab]
+    have hops : pre ++ RawGen.cross a :: .cross a :: rest =
+        pre ++ [.cross a, .cross a] ++ rest := by simp
+    obtain ⟨tgt, -, ht, -⟩ := runGens_reverse_append_append (hops ▸ hY)
+    exact applySteps_singleton_time_ne_none θ P (B := [.cross a, .cross a]) c hops hY (by simp)
+      (by simpa using exists_rhs_bigonRule θ P (eq_of_runGens_bigon ht).2 hr) (by simp)
+  · exact applySteps_singleton_time_ne_none θ P (A := pre) (B := [.cross a, .cross b]) (C := rest) c
+      (by simp) hY (by simp) (by simp [LocalRule.rhs, hab]) (by simp)
   rw [show pre ++ RawGen.cross (b + 1) :: .cross b :: (D.map RawGen.cross ++ .cross (b + 1) ::
     rest) = pre ++ [RawGen.cross (b + 1), .cross b] ++ D.map RawGen.cross ++
       .cross (b + 1) :: rest by simp] at hY hfr ⊢
@@ -487,9 +428,8 @@ lemma applySteps_findRed_ne_none {src Y : List (StrandData V numRed)} {ops : Lis
     (hf : findRed src.length (redPositions 0 src) 0 ops = some (j, r)) :
     applySteps θ P [(ops.length - j - 1, 1, r)] (c, ⟨src, ops.reverse⟩) ≠ none := by
   obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec θ P ops (mem_redPositions_iff src) hf
-  rw [show pre ++ g :: rest = pre ++ [g] ++ rest by simp] at hY ⊢
-  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ⟨_, hg⟩ (by simp))
-  simp
+  exact applySteps_singleton_time_ne_none θ P (A := pre) (B := [g]) (C := rest) c (by simp) hY
+    (by simp) ⟨_, hg⟩ (by simp)
 
 /-- The step for a dot after a crossing found by `findDotBack` applies. -/
 lemma applySteps_findDotBack_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
@@ -498,20 +438,16 @@ lemma applySteps_findDotBack_ne_none {src Y : List (StrandData V numRed)} {ops :
       some (j, r)) :
     applySteps θ P [(ops.length - j - 2, 2, r)] (c, ⟨src, ops.reverse⟩) ≠ none := by
   obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec hf
-  rw [show pre ++ RawGen.cross k :: .dot p :: rest = pre ++ [.cross k, .dot p] ++ rest by
-    simp] at hY ⊢
-  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-  · simp
-  · simpa using exists_rhs_dotBack θ P (pre.foldl (fun s g => g.apply s) src) k p
+  exact applySteps_singleton_time_ne_none θ P (A := pre) (B := [.cross k, .dot p]) (C := rest) c
+    (by simp) hY (by simp) (by simpa using exists_rhs_dotBack θ P _ k p) (by simp)
 
 /-- The commutation of two dots found by `findDotDot` applies. -/
 lemma applySteps_findDotDot_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
     (c : S) (hY : runGens src ops.reverse = some Y) {i : ℕ} (hf : findDotDot 0 ops = some i) :
     applySteps θ P [(ops.length - i - 2, 2, .dotDotComm)] (c, ⟨src, ops.reverse⟩) ≠ none := by
   obtain ⟨pre, a, b, rest, rfl, rfl⟩ := exists_eq_append_of_findDotDot_eq_some hf
-  refine applySteps_singleton_ne_none θ P (applyAt_time_ne_none θ P hY ?_ ?_ (by simp))
-  · simp
-  · simp [LocalRule.rhs]
+  exact applySteps_singleton_time_ne_none θ P (B := [.dot a, .dot b]) c rfl hY rfl
+    (by simp [LocalRule.rhs]) (by simp)
 
 /-- **The steps of a plan apply.** The steps that `plan` finds for a word with a target all
 succeed. -/
@@ -582,9 +518,7 @@ theorem plan_eq_none_of_mem_normalize {X Y : List (StrandData V numRed)} {x : Ra
     (ht : t ∈ normalize θ P x) : plan (Γ := Γ) t.2 = none := by
   rcases (normalize_spec θ P x).2 t ht with h | ⟨c, steps, hp, hf⟩
   · exact h
-  · have hY : t.2.target? = some Y := by
-      have := List.all_eq_true.1 (isFromTo_normalize θ P hx) t ht
-      simp_all
+  · have hY := (RawElt.src_target?_of_mem (isFromTo_normalize θ P hx) ht).2
     exact absurd hf (applySteps_plan_ne_none θ P (t := (c, t.2)) hY hp)
 
 end Output

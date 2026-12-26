@@ -43,12 +43,12 @@ variable {P : KLRWStructure Γ numRed}
 open Classical in
 /-- For a state `Y` of a homogeneous set, there is a linear functional on the KLRW algebra with
 the value `1` on the homogeneous words that start at `Y` and `0` on all other words that start at
-`Y`: the sum of the coordinates of the image of the basis vector of `Y` in the homogeneous
-representation. -/
+`Y`. -/
 theorem exists_linearMap_wordMorph_eq_ite {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
     {C : Set (KLRWObject P)} (hC : IsHomogeneousClass C) {Y : KLRWObject P} (hY : Y ∈ C) :
     ∃ χ : KLRWAlg θ P →ₗ[S] S, ∀ ops : List (StrandGenOp P),
       χ (wordMorph θ Y ops) = if Y.IsHomogeneousWord ops then 1 else 0 := by
+  -- the sum of the coordinates of the image of the basis vector of `Y`
   refine ⟨(∑ Z : C, LinearMap.proj Z) ∘ₗ LinearMap.applyₗ (Pi.single ⟨Y, hY⟩ 1) ∘ₗ
     (homogeneousRep θ hC).toLinearMap, fun ops => ?_⟩
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.applyₗ_apply_apply,

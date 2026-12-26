@@ -5,6 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.AntisymmetricSum
+public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.MvPolynomial.Basic
 
 /-! # The Koszul complex of the variables of a polynomial ring
@@ -29,6 +31,8 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
   `e_J`.
 * `MvPolynomial.koszulD`: the Koszul differential.
 * `MvPolynomial.koszulContraction`: the contracting homotopy.
+* `MvPolynomial.koszulMap`: the semilinear map of Koszul complexes induced by a ring
+  homomorphism of the coefficients.
 
 ## Main statements
 
@@ -37,45 +41,10 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
   `ε` is the projection onto the constants in exterior degree `0`.
 * `MvPolynomial.exists_koszulD_eq`, `MvPolynomial.exists_koszulD_eq_of_card`: a cycle of the
   Koszul complex without component in exterior degree `0` is a boundary.
+* `MvPolynomial.koszulD_koszulMap`: the map of the coefficients commutes with the differentials.
 -/
 
 @[expose] public section
-
-namespace Finset
-
-/-- A double sum over the pairs of distinct elements of `s` of an antisymmetric function vanishes.
-This holds over any additive group, including those of characteristic `2`. -/
-theorem sum_sum_erase_eq_zero_of_antisymm {α M : Type*} [DecidableEq α] [AddCommGroup M]
-    (s : Finset α) (f : α → α → M) (hf : ∀ i ∈ s, ∀ k ∈ s, i ≠ k → f k i = -f i k) :
-    ∑ i ∈ s, ∑ k ∈ s.erase i, f i k = 0 := by
-  simp_rw [← filter_ne, sum_filter]
-  rw [← sum_product']
-  refine sum_involution (fun p _ => p.swap) ?_ ?_ ?_ ?_
-  · rintro ⟨i, k⟩ hp
-    rw [mem_product] at hp
-    by_cases h : i = k
-    · simp [h]
-    · simp [h, Ne.symm h, hf i hp.1 k hp.2 h]
-  · rintro ⟨i, k⟩ _ hne heq
-    simp_all
-  · rintro ⟨i, k⟩ hp
-    simpa [and_comm] using hp
-  · intros
-    rfl
-
-end Finset
-
-/-- The square of a linear combination of anticommuting operators of square zero is zero. -/
-theorem LinearMap.sum_smul_sum_smul_eq_zero {ι R M : Type*} [Fintype ι] [DecidableEq ι]
-    [CommSemiring R] [AddCommGroup M] [Module R M] (T : ι → M →ₗ[R] M)
-    (hT : ∀ i x, T i (T i x) = 0) (hTT : ∀ i k x, T i (T k x) + T k (T i x) = 0) (a : ι → R)
-    (x : M) : ∑ i, a i • T i (∑ k, a k • T k x) = 0 := by
-  simp only [map_sum, map_smul, Finset.smul_sum]
-  refine (Finset.sum_congr rfl fun i _ => (Finset.sum_erase _ ?_).symm).trans
-    (Finset.sum_sum_erase_eq_zero_of_antisymm _ (fun i k => a i • a k • T i (T k x))
-      fun i _ k _ _ => ?_)
-  · rw [hT, smul_zero, smul_zero]
-  · rw [eq_neg_iff_add_eq_zero, smul_comm, ← smul_add, ← smul_add, hTT, smul_zero, smul_zero]
 
 namespace MvPolynomial
 
@@ -416,5 +385,41 @@ theorem exists_koszulD_eq_of_card {k : ℕ} (x : Finset σ → MvPolynomial σ S
   ⟨koszulContraction x, koszulD_koszulContraction_of_koszulD_eq_zero hx
     (hk ∅ (by rw [Finset.card_empty]; omega)),
     fun _ hJ => koszulContraction_apply_eq_zero_of_card hk hJ⟩
+
+/-! ### Change of the coefficients -/
+
+section ChangeOfCoefficients
+
+variable {σ : Type*} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+
+/-- The map of the Koszul complexes of the variables `σ` induced by a ring homomorphism `f` of
+the coefficients: `MvPolynomial.map f` in each component. It is semilinear over `f`. -/
+noncomputable def koszulMap :
+    (Finset σ → MvPolynomial σ R) →ₛₗ[f] (Finset σ → MvPolynomial σ S) where
+  toFun x J := map f (x J)
+  map_add' _ _ := funext fun _ => map_add _ _ _
+  map_smul' c x := funext fun J => by
+    simp only [Pi.smul_apply, smul_eq_C_mul, map_mul, map_C]
+
+lemma koszulMap_apply (x : Finset σ → MvPolynomial σ R) (J : Finset σ) :
+    koszulMap f x J = map f (x J) := rfl
+
+/-- The map of the coefficients carries the monomials to the monomials. -/
+lemma koszulMap_basis [DecidableEq σ] [Fintype σ] (i : Σ _ : Finset σ, σ →₀ ℕ) :
+    koszulMap f (Pi.basis (fun _ : Finset σ => basisMonomials σ R) i) =
+      Pi.basis (fun _ : Finset σ => basisMonomials σ S) i := by
+  funext J
+  rw [koszulMap_apply, Pi.basis_apply, Pi.basis_apply, Pi.single_apply, Pi.single_apply]
+  split_ifs
+  · rw [coe_basisMonomials, coe_basisMonomials, map_monomial, map_one]
+  · rw [map_zero]
+
+/-- The map of the coefficients commutes with the Koszul differentials. -/
+lemma koszulD_koszulMap [LinearOrder σ] [Fintype σ] (x : Finset σ → MvPolynomial σ R) :
+    koszulD (koszulMap f x) = koszulMap f (koszulD x) := by
+  funext J
+  simp only [koszulD_apply, koszulMap_apply, map_sum, map_zsmul, map_mul, map_X]
+
+end ChangeOfCoefficients
 
 end MvPolynomial

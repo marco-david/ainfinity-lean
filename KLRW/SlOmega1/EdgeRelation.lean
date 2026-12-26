@@ -93,6 +93,12 @@ lemma isUnit_edgeHead (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)
   | zero => exact edgeHead_zero θ ▸ hu 0
   | succ i => exact edgeHead_succ θ i ▸ ht _
 
+/-- The coefficient `edgeHead` is invertible in the polynomial ring if the parameters are units. -/
+lemma C_inverse_edgeHead_mul_C (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    (k : Fin (n + 1)) : C (Ring.inverse (edgeHead θ k)) * C (edgeHead θ k) =
+      (1 : MvPolynomial (Fin (n + 1)) S) := by
+  rw [← C_mul, Ring.inverse_mul_cancel _ (isUnit_edgeHead ht hu k), C_1]
+
 lemma isUnit_edgeTail (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (i : Fin (n + 1)) :
     IsUnit (edgeTail θ i) := by
   cases i using Fin.lastCases with
@@ -100,6 +106,27 @@ lemma isUnit_edgeTail (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)
   | cast i => exact edgeTail_castSucc θ i ▸ ht _
 
 variable (θ)
+
+/-! ## The constant terms -/
+
+/-- The edge polynomials have no constant term. -/
+lemma constantCoeff_edgePoly (e : Fin (n + 2)) : constantCoeff (edgePoly θ e) = 0 := by
+  cases e using Fin.cases with
+  | zero => simp [edgePoly_zero_eq]
+  | succ e =>
+    cases e using Fin.lastCases with
+    | last => simp [edgePoly_last_eq, Fin.succ_last]
+    | cast i => rw [Fin.succ_castSucc, edgePoly_succ_castSucc_eq]; simp
+
+/-- The transition polynomial from the cup object to itself through another object has no
+constant term: it is the product of the polynomials of the reversed edges. -/
+lemma constantCoeff_transitionPoly_cupObject {Z : KLRWObject (structureA n)}
+    (hZ : Z ≠ cupObject n) :
+    constantCoeff (transitionPoly θ (cupObject n) Z (cupObject n)) = 0 := by
+  obtain ⟨e, -, he, -⟩ := exists_mem_reversedEdges_and_notMem hZ
+  rw [transitionPoly_eq_prod, map_prod]
+  exact Finset.prod_eq_zero (i := e) (by simp [Finset.mem_symmDiff, he])
+    (constantCoeff_edgePoly θ e)
 
 /-! ## The linear relation -/
 
@@ -174,9 +201,7 @@ variable {θ} in
 /-- Substituting `edgeInv` in the edge polynomials gives the variables. -/
 lemma aeval_edgeInv_edgePoly (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (k : Fin (n + 1)) : aeval (edgeInv θ) (edgePoly θ k.castSucc) = X k := by
-  have h : C (edgeHead θ k) * C (Ring.inverse (edgeHead θ k)) =
-      (1 : MvPolynomial (Fin (n + 1)) S) := by
-    rw [← C_mul, Ring.mul_inverse_cancel _ (isUnit_edgeHead ht hu k), C_1]
+  have h := (mul_comm _ _).trans (C_inverse_edgeHead_mul_C ht hu k)
   cases k using Fin.cases with
   | zero => simp [edgePoly_zero_eq, edgeInv_zero, algebraMap_eq, ← mul_assoc, h]
   | succ i =>
@@ -188,9 +213,7 @@ variable {θ} in
 lemma aeval_edgePoly_edgeInv (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (k : Fin (n + 1)) : aeval (fun j : Fin (n + 1) => edgePoly θ j.castSucc) (edgeInv θ k) =
       X k := by
-  have h (k) : C (Ring.inverse (edgeHead θ k)) * C (edgeHead θ k) =
-      (1 : MvPolynomial (Fin (n + 1)) S) := by
-    rw [← C_mul, Ring.inverse_mul_cancel _ (isUnit_edgeHead ht hu k), C_1]
+  have h := C_inverse_edgeHead_mul_C ht hu
   induction k using Fin.induction with
   | zero => simp [edgePoly_zero_eq, edgeInv_zero, algebraMap_eq, ← mul_assoc, h]
   | succ i ih =>

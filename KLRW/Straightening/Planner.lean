@@ -37,8 +37,12 @@ their positions, and the state at a pattern is computed when a rule depends on i
 
 ## Main statements
 
-* `findRed_eq_some_spec`, `findDotBack_eq_some_spec`, `findCross_eq_some_spec`: the patterns
-  that the planner finds, as splits of the word in time order.
+* `mem_redPositions_iff`: `redPositions 0 s` lists the positions of the red strands of `s`.
+* `findRed_eq_some_spec`, `findDotBack_eq_some_spec`, `findDotDot_eq_some_spec`,
+  `findCross_eq_some_spec`: the patterns that the planner finds, as splits of the word in time
+  order.
+* `isRedAt_and_eq_false_of_findRed_eq_none`: without a pattern of `findRed`, no crossing meets two
+  red strands.
 -/
 
 @[expose] public section
@@ -194,6 +198,27 @@ The patterns that the planner finds, as splits of the word in time order. They a
 termination of straightening (`KLRW.Straightening.Termination`) and to show that the steps of a
 plan apply (`KLRW.Straightening.Progress`). -/
 
+/-- The positions in `redPositions j s` are those of the red strands of `s`, counted from `j`. -/
+lemma mem_redPositions {j p : ℕ} {s : List (StrandData V numRed)} :
+    p ∈ redPositions j s ↔ ∃ q, p = j + q ∧ isRedAt s q = true := by
+  induction s generalizing j with
+  | nil => simp [redPositions, isRedAt]
+  | cons d s ih =>
+    rw [← Nat.or_exists_add_one]
+    cases d <;> simp [redPositions, ih, isRedAt_cons_succ, Nat.add_assoc, Nat.add_comm 1]
+
+lemma contains_redPositions (p : ℕ) (j : ℕ) (s : List (StrandData V numRed)) :
+    (redPositions j s).contains p = (decide (j ≤ p) && isRedAt s (p - j)) := by
+  rw [Bool.eq_iff_iff]
+  simp only [List.contains_iff_mem, mem_redPositions, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨by rintro ⟨q, rfl, h⟩; simpa using h, fun ⟨h, hr⟩ => ⟨p - j, by omega, hr⟩⟩
+
+/-- The positions of the red strands, as found by `redPositions`: the list that `plan` starts with
+satisfies the hypothesis on `reds` of the lemmas on `findRed`. -/
+lemma mem_redPositions_iff (s : List (StrandData V numRed)) (p : ℕ) :
+    p ∈ redPositions 0 s ↔ isRedAt s p = true := by
+  simp [mem_redPositions]
+
 /-- The red strands after a crossing at `k` of two strands that are not both red. -/
 lemma isRedAt_apply_cross_iff {s : List (StrandData V numRed)} {reds : List ℕ} {k : ℕ}
     (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true) (hk : ¬(k ∈ reds ∧ k + 1 ∈ reds))
@@ -230,6 +255,45 @@ lemma findRed_cross_eq {s : List (StrandData V numRed)} {reds : List ℕ} {j k :
     · rw [isRedAt_apply_cross_iff hr (by simp [hck]) hn]
       grind
     · rw [RawGen.apply_cross_of_length_le (by omega), hr]
+
+/-- A dot on a strand that is not red, in a list without red patterns. -/
+lemma findRed_dot_eq_none {n : ℕ} {reds : List ℕ} {j p : ℕ} {ops : List RawGen}
+    (h : findRed n reds j (.dot p :: ops) = none) :
+    p ∉ reds ∧ findRed n reds (j + 1) ops = none := by
+  simp only [findRed] at h
+  split_ifs at h with hp
+  exact ⟨by simpa using hp, h⟩
+
+/-- `findRed` follows the red strands through a crossing: the list `reds'` it continues with is
+the list of the red strands after the crossing. -/
+lemma findRed_cross_eq_none {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
+    {ops : List RawGen} (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true)
+    (h : findRed s.length reds j (.cross k :: ops) = none) :
+    (isRedAt s k && isRedAt s (k + 1)) = false ∧ ∃ reds' : List ℕ,
+      (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
+        findRed s.length reds' (j + 1) ops = none := by
+  have hk : ¬(k ∈ reds ∧ k + 1 ∈ reds) := fun h' => by
+    simp [findRed, h'.1, h'.2] at h
+  obtain ⟨reds', hr', he⟩ := findRed_cross_eq (j := j) (ops := ops) hr hk
+  refine ⟨Bool.eq_false_iff.2 fun hb => hk ?_, reds', hr', he ▸ h⟩
+  simp only [Bool.and_eq_true] at hb
+  exact ⟨(hr k).2 hb.1, (hr (k + 1)).2 hb.2⟩
+
+/-- **No red patterns.** In a list without the patterns of `findRed`, no crossing meets two red
+strands at the state where it is applied. -/
+lemma isRedAt_and_eq_false_of_findRed_eq_none : ∀ (pre : List RawGen)
+    {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ} {rest : List RawGen},
+    (∀ p, p ∈ reds ↔ isRedAt s p = true) →
+    findRed s.length reds j (pre ++ .cross k :: rest) = none →
+    (isRedAt (pre.foldl (fun s g => g.apply s) s) k &&
+      isRedAt (pre.foldl (fun s g => g.apply s) s) (k + 1)) = false
+  | [], _, _, _, _, _, hr, h => (findRed_cross_eq_none hr h).1
+  | .dot p :: pre, s, reds, j, k, rest, hr, h =>
+    isRedAt_and_eq_false_of_findRed_eq_none pre hr (findRed_dot_eq_none h).2
+  | .cross l :: pre, s, reds, j, k, rest, hr, h => by
+    obtain ⟨-, reds', hr', h'⟩ := findRed_cross_eq_none hr h
+    rw [← RawGen.length_apply (.cross l) s] at h'
+    exact isRedAt_and_eq_false_of_findRed_eq_none pre hr' h'
 
 /-- A descending run, as found by `descRunLength`. -/
 lemma eq_append_of_descRunLength : ∀ (c : ℕ) (l : List RawGen),
@@ -343,6 +407,13 @@ lemma findCross_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ}
     simpa using hp
   | case6 => simp at h
 
+/-- `findDotBack` does not compute the state for a dot that is not on a strand of the crossing, but
+the rule it chooses is always `dotBackRule`. -/
+lemma ite_dotBackRule (st : List (StrandData V numRed)) (k p : ℕ) :
+    (if p ≠ k ∧ p ≠ k + 1 then .crossDotFarComm else dotBackRule st k p) = dotBackRule st k p := by
+  unfold dotBackRule
+  split_ifs <;> rfl
+
 /-- **The patterns of `findDotBack`**: a crossing followed (in time order) by a dot, with the
 rule that `findDotBack` chooses for them. -/
 lemma findDotBack_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ}
@@ -358,6 +429,25 @@ lemma findDotBack_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : �
     refine ⟨g :: pre, k, p, rest, rfl, by simp only [List.length_cons]; omega, ?_⟩
     simp only [Nat.add_right_comm j 1]
   | case3 => simp at h
+
+/-- **The pattern of `findDotDot`**: two consecutive dots that are not sorted by position. -/
+lemma findDotDot_eq_some_spec {j : ℕ} {ops : List RawGen} {i : ℕ}
+    (h : findDotDot j ops = some i) :
+    ∃ pre a b rest, ops = pre ++ .dot a :: .dot b :: rest ∧ i = j + pre.length ∧ b < a := by
+  fun_induction findDotDot j ops with
+  | case1 j a b ops hab => exact ⟨[], a, b, ops, rfl, (Option.some.inj h).symm, hab⟩
+  | case2 j a b ops _ ih =>
+    obtain ⟨pre, a', b', rest, he, rfl, hab⟩ := ih h
+    exact ⟨.dot a :: pre, a', b', rest, congrArg _ he,
+      by simp only [List.length_cons]; omega, hab⟩
+  | case3 => simp at h
+
+/-- The pattern found by `findDotDot`, as a split of the word in time order. -/
+lemma exists_eq_append_of_findDotDot_eq_some {ops : List RawGen} {i : ℕ}
+    (h : findDotDot 0 ops = some i) :
+    ∃ pre a b rest, ops = pre ++ [.dot a, .dot b] ++ rest ∧ pre.length = i := by
+  obtain ⟨pre, a, b, rest, rfl, rfl, -⟩ := findDotDot_eq_some_spec h
+  exact ⟨pre, a, b, rest, by simp, by simp⟩
 
 end Patterns
 

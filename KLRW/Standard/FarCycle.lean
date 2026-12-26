@@ -26,6 +26,8 @@ them.
 
 * `KLRW.wordMorph_mul_farMorph_mem_standardIdeal_of_not_isFarWord`: a word of crossings inside the
   blocks that is not far, after a far morphism from `Y`, lies in `N_Y`.
+* `KLRW.KLRWObject.exists_isFarReachable_strandSeq_eq`: a strand moves to the right by far crossings
+  across strands that are far from it.
 * `KLRW.KLRWObject.IsStandard.exists_not_isFar_between`,
   `KLRW.KLRWObject.IsStandard.exists_not_isFar_between_of_adj`: two strands with the same label are
   separated by a strand that is not far from them. If the strand directly to the left of the
@@ -71,6 +73,16 @@ variable {p q : Fin P.numStrands}
 
 /-! ## Two strands with the same label -/
 
+/-- A strand that is far from the strands at the positions `s + 1, …, m` can move to the position
+`m` by far crossings. The strands to the right of `m` do not change. -/
+lemma exists_isFarReachable_strandSeq_eq {s m : Fin P.numStrands} (hsm : s ≤ m)
+    (h : ∀ r, s < r → r ≤ m → StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq r)) :
+    ∃ W' : KLRWObject P, W'.IsFarReachable W ∧ W'.strandSeq m = W.strandSeq s ∧
+      ∀ r, m < r → W'.strandSeq r = W.strandSeq r :=
+  have hw := (isFarWord_reverse_cycleWord_iff hsm).2 h
+  ⟨_, ⟨_, hw, rfl⟩, strandSeq_reverse_cycleWord_right hsm hw,
+    fun _ hr => strandSeq_reverse_cycleWord_of_gt hr hw⟩
+
 /-- **Two strands with the same label are separated.** In a state of the far class of a standard
 state, there is a strand between two black strands with the label `i` that is not far from
 them. -/
@@ -82,11 +94,9 @@ theorem IsStandard.exists_not_isFar_between (hY : Y.IsStandard) (h : W.IsFarReac
     ⟨⟨q.val - 1, by omega⟩, Fin.ext (by simp only [val_adjRight]; omega)⟩
   have hlt : adjLeft k < adjRight k := Fin.lt_def.2 (by simp)
   have hpk : p ≤ adjLeft k := Fin.le_def.2 (Nat.le_of_lt_succ hpq)
-  have hw := (isFarWord_reverse_cycleWord_iff (W := W) hpk).2 fun r hpr hr =>
+  obtain ⟨W', hW', hm, hgt⟩ := exists_isFarReachable_strandSeq_eq (W := W) hpk fun r hpr hr =>
     hp ▸ hfar r hpr (hr.trans_lt hlt)
-  exact hY.not_sameBlack (IsFarReachable.trans ⟨_, hw, rfl⟩ h) k i
-    ⟨(strandSeq_reverse_cycleWord_right hpk hw).trans hp,
-      (strandSeq_reverse_cycleWord_of_gt hlt hw).trans hq⟩
+  exact hY.not_sameBlack (hW'.trans h) k i ⟨hm.trans hp, (hgt _ hlt).trans hq⟩
 
 /-- **Two strands with the same label are separated twice.** In a state of the far class of a
 standard state, let `p < q` be the positions of two black strands with the label `i`, and let the
@@ -104,12 +114,10 @@ theorem IsStandard.exists_not_isFar_between_of_adj (hY : Y.IsStandard) (h : W.Is
   have hlt : braidLeft k < braidMid k := Fin.lt_def.2 (by simp)
   have hlt' : braidLeft k < braidRight k := Fin.lt_def.2 (by simp)
   have hpk : p ≤ braidLeft k := Fin.le_def.2 (Nat.le_of_lt_succ hpq)
-  have hw := (isFarWord_reverse_cycleWord_iff (W := W) hpk).2 fun r hpr hr =>
+  obtain ⟨W', hW', hm, hgt⟩ := exists_isFarReachable_strandSeq_eq (W := W) hpk fun r hpr hr =>
     hp ▸ hfar r hpr (hr.trans_lt hlt)
-  exact hY.not_braidAdjacent (IsFarReachable.trans ⟨_, hw, rfl⟩ h) k i j
-    ⟨hij, (strandSeq_reverse_cycleWord_right hpk hw).trans hp,
-      (strandSeq_reverse_cycleWord_of_gt hlt hw).trans hj,
-      (strandSeq_reverse_cycleWord_of_gt hlt' hw).trans hq⟩
+  exact hY.not_braidAdjacent (hW'.trans h) k i j
+    ⟨hij, hm.trans hp, (hgt _ hlt).trans hj, (hgt _ hlt').trans hq⟩
 
 end KLRWObject
 

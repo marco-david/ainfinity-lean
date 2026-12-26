@@ -54,6 +54,11 @@ lemma exists_mul_add_mul_eq_of_sub {h₁ ε : A} (hh : D * h₁ + h₁ * D = G -
   rw [mul_assoc, ← mul_assoc, hs, ← mul_assoc, ← add_mul, hh,
     sub_mul_geom_sum_of_pow_eq_zero hGε hN]
 
+/-- If `D * D = 0`, then `D * k + k * D` commutes with `D`. -/
+lemma commute_mul_add_mul (hDD : D * D = 0) (k : A) : Commute (D * k + k * D) D := by
+  rw [Commute, SemiconjBy, add_mul, mul_add, mul_assoc k, hDD, ← mul_assoc D D, hDD, mul_zero,
+    zero_mul, add_zero, zero_add, mul_assoc]
+
 variable (hDD : D * D = 0) (hGG : G * G = G) (hDG : D * G = D) (hGD : G * D = D)
 include hDD hGG hDG hGD
 
@@ -69,11 +74,9 @@ lemma mul_add_mul_eq_sub (k : A) :
 
 /-- The error `G * E * G` commutes with `D`. -/
 lemma commute_mul_sub_mul (k : A) : Commute (G * (G - (D * k + k * D)) * G) D := by
-  have hDG' (x : A) : D * (G * x) = D * x := by rw [← mul_assoc, hDG]
-  have hGD' (x : A) : G * (D * x) = D * x := by rw [← mul_assoc, hGD]
-  have hDD' (x : A) : D * (D * x) = 0 := by rw [← mul_assoc, hDD, zero_mul]
-  simp only [Commute, SemiconjBy, mul_sub, sub_mul, mul_add, add_mul, mul_assoc, hDG, hGD, hGG,
-    hDD, hDG', hGD', hDD', mul_zero, add_zero, zero_add]
+  have h : Commute G D := hGD.trans hDG.symm
+  rw [← sub_sub_cancel G (G * (G - (D * k + k * D)) * G), ← mul_add_mul_eq_sub hGG hDG hGD k]
+  exact h.sub_left (commute_mul_add_mul hDD _)
 
 /-- **Lifting an approximate contracting homotopy.** Let `D * D = 0`, `G * G = G` and
 `D * G = G * D = D`. If the error `G * (G - (D * k + k * D)) * G` of an element `k` is nilpotent,

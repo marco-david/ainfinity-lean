@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.BlockSpan
-public import KLRW.Minuscule.Basic
+public import KLRW.Standard.PullLeft
 
 /-! # Sliding dots and crossings through a strand that moves to the right
 
@@ -17,15 +17,12 @@ top of this diagram moves to its bottom. All statements are identities in the KL
 
 ## Main definitions
 
-* `KLRW.KLRWObject.pullLeft W a q`: the state `W` with the strand at `q` moved left to `a`.
-* `KLRW.pushRightMorph θ W a q`: the diagram from `W.pullLeft a q` to `W` in which this strand
-  moves right, from `a` to `q`.
+* `KLRW.pushRightMorph θ W a q`: the diagram in which the strand moves right, from `a` to `q`. It
+  goes from the state `W.pullLeft a q` (`KLRW.KLRWObject.pullLeft`) to `W`.
 * `KLRW.pullLeftMorph θ W a q`: its reflection, the diagram from `W` to `W.pullLeft a q`.
 
 ## Main statements
 
-* `KLRW.KLRWObject.pullLeft_pullLeft_comm`: moving two strands to the left, in the two orders, gives
-  the same state.
 * `KLRW.wordMorph_cross_mul_pushRightMorph_of_eq`,
   `KLRW.wordMorph_cross_mul_pushRightMorph_of_succ_eq`: a crossing of the moving strand, at the end
   of its path, extends the path or gives a double crossing.
@@ -40,8 +37,8 @@ The cases with correction terms are in `KLRW/Standard/CycleSlideCorrection.lean`
 ## Implementation notes
 
 The state `W.pullLeft a q` is defined for all `a` and `q`, and most identities do not need the
-moving strand to be black. This is only needed to describe the strands of `W.pullLeft a q`: a
-crossing of two red strands does not move them.
+moving strand to be black. This is only needed to describe the strands of `W.pullLeft a q`; see
+`KLRW/Standard/PullLeft.lean`.
 -/
 
 @[expose] public section
@@ -51,179 +48,6 @@ namespace KLRW
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
-
-/-! ## The crossings of a braid -/
-
-/-- The three crossings of a braid lead to the same state in both orders. -/
-lemma strandGenSeqEnd_braid (M : KLRWObject P) (b : Fin (P.numStrands - 2)) :
-    strandGenSeqEnd M [.cross (braidCrossRight b), .cross (braidCrossLeft b),
-        .cross (braidCrossRight b)] =
-      strandGenSeqEnd M [.cross (braidCrossLeft b), .cross (braidCrossRight b),
-        .cross (braidCrossLeft b)] :=
-  (M.afterCross_braid b).symm
-
-/-- Two crossings at consecutive positions are the two crossings of a braid. -/
-lemma exists_eq_braidCross {n : ℕ} {k k' : Fin (n - 1)} (hk : k'.val = k.val + 1) :
-    ∃ b : Fin (n - 2), k = braidCrossLeft b ∧ k' = braidCrossRight b :=
-  ⟨⟨k.val, by omega⟩, rfl, Fin.ext hk⟩
-
-/-! ## Moving a strand to the left -/
-
-namespace KLRWObject
-
-variable (W : KLRWObject P)
-
-/-- The state `W` with the strand at the position `q` moved left to the position `a ≤ q`; the
-strands at the positions `a, …, q - 1` move one step to the right. (The description holds if the
-strand at `q` is black. Red strands do not cross.) -/
-def pullLeft (a q : ℕ) : KLRWObject P :=
-  strandGenSeqEnd W ((cycleWord a q).map .cross)
-
-/-- A strand that moves left by no step stays in place. -/
-lemma pullLeft_of_le {a q : ℕ} (h : q ≤ a) : W.pullLeft a q = W := by
-  rw [pullLeft, cycleWord_eq_nil_of_le h]
-  rfl
-
-@[simp] lemma pullLeft_self (a : ℕ) : W.pullLeft a a = W :=
-  W.pullLeft_of_le le_rfl
-
-/-- Moving a strand from `q` to `b` and then to `a` moves it from `q` to `a`. -/
-lemma pullLeft_pullLeft {a b q : ℕ} (hab : a ≤ b) (hbq : b ≤ q) :
-    (W.pullLeft b q).pullLeft a b = W.pullLeft a q := by
-  rw [pullLeft, pullLeft, pullLeft, ← strandGenSeqEnd_append, ← List.map_append,
-    cycleWord_append hab hbq]
-
-/-- The last step of the strand that moves left to the position `k`. -/
-lemma afterCross_pullLeft {k : Fin (P.numStrands - 1)} {q : ℕ} (h : k.val < q) :
-    (W.pullLeft (k.val + 1) q).afterCross k = W.pullLeft k.val q := by
-  rw [pullLeft, pullLeft, cycleWord_eq_cons h]
-  rfl
-
-/-- The first step of the strand that moves right from the position `k`. -/
-lemma pullLeft_afterCross {k : Fin (P.numStrands - 1)} {q : ℕ} (h : k.val < q) :
-    (W.pullLeft k.val q).afterCross k = W.pullLeft (k.val + 1) q := by
-  rw [← W.afterCross_pullLeft h, afterCross_afterCross]
-
-/-- Running the reversed crossings leads back from `W.pullLeft a q` to `W`. -/
-lemma strandGenSeqEnd_pullLeft (a q : ℕ) :
-    strandGenSeqEnd (W.pullLeft a q) ((cycleWord a q).reverse.map .cross) = W := by
-  rw [List.map_reverse, pullLeft, strandGenSeqEnd_reverse]
-
-/-- The first part of the path from `a` to `q` leads to the state in which the moving strand is at
-the position `b`. -/
-lemma strandGenSeqEnd_pullLeft_of_le {a b q : ℕ} (hab : a ≤ b) (hbq : b ≤ q) :
-    strandGenSeqEnd (W.pullLeft a q) ((cycleWord a b).reverse.map .cross) = W.pullLeft b q := by
-  rw [← W.pullLeft_pullLeft hab hbq, strandGenSeqEnd_pullLeft]
-
-/-! ### The strands -/
-
-variable {W} {a : ℕ} {q : Fin P.numStrands}
-
-/-- The strands of `W.pullLeft a q`, by the permutation of the crossings. -/
-lemma strandSeq_pullLeft (hq : (W.strandSeq q).color = .black) (a : ℕ) :
-    (W.pullLeft a q.val).strandSeq = W.strandSeq ∘ ⇑(cyclePerm a q.val)⁻¹ :=
-  strandSeq_strandGenSeqEnd_map_cross (isCrossable_cycleWord hq a)
-
-/-- The strand at the position `a` of `W.pullLeft a q` is the moving strand. -/
-lemma strandSeq_pullLeft_of_eq (hq : (W.strandSeq q).color = .black) (haq : a ≤ q.val)
-    {p : Fin P.numStrands} (hp : p.val = a) :
-    (W.pullLeft a q.val).strandSeq p = W.strandSeq q := by
-  rw [strandSeq_pullLeft hq, Function.comp_apply, cyclePerm_inv_apply_of_eq haq q.isLt hp]
-
-/-- The strands that the moving strand crosses are one step further to the right in
-`W.pullLeft a q`. -/
-lemma strandSeq_pullLeft_of_mem (hq : (W.strandSeq q).color = .black) {p p' : Fin P.numStrands}
-    (hap : a ≤ p.val) (hpq : p.val < q.val) (hp' : p'.val = p.val + 1) :
-    (W.pullLeft a q.val).strandSeq p' = W.strandSeq p := by
-  rw [strandSeq_pullLeft hq, Function.comp_apply, cyclePerm_inv_apply_of_lt q.isLt hap hpq hp']
-
-/-- The strands away from the path are at the same positions in `W.pullLeft a q`. -/
-lemma strandSeq_pullLeft_of_far (hq : (W.strandSeq q).color = .black) {p : Fin P.numStrands}
-    (hp : p.val < a ∨ q.val < p.val) : (W.pullLeft a q.val).strandSeq p = W.strandSeq p := by
-  have hfix : cyclePerm a q.val p = p := hp.elim cyclePerm_apply_of_lt cyclePerm_apply_of_gt
-  rw [strandSeq_pullLeft hq, Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr hfix.symm]
-
-variable {k : Fin (P.numStrands - 1)} in
-/-- The strands at the crossing `k + 1` of `W.pullLeft a q` are the strands at the crossing `k`
-of `W`, if the moving strand passes them. -/
-lemma strandSeq_pullLeft_adj {k' : Fin (P.numStrands - 1)}
-    (hq : (W.strandSeq q).color = .black) (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
-    (hkq : k.val + 1 < q.val) :
-    (W.pullLeft a q).strandSeq (adjLeft k') = W.strandSeq (adjLeft k) ∧
-      (W.pullLeft a q).strandSeq (adjRight k') = W.strandSeq (adjRight k) :=
-  ⟨strandSeq_pullLeft_of_mem hq hak (by rw [val_adjLeft]; omega) hk,
-    strandSeq_pullLeft_of_mem hq (by rw [val_adjRight]; omega) hkq
-      (by rw [val_adjRight, val_adjRight, hk])⟩
-
-variable {Y : KLRWObject P} {a q : Fin P.numStrands} in
-/-- The strand of `Y` at the position `r` is at the position `cyclePerm a q r` of
-`Y.pullLeft a q`. -/
-lemma strandSeq_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (r : Fin P.numStrands) :
-    (Y.pullLeft a q).strandSeq (cyclePerm a.val q.val r) = Y.strandSeq r := by
-  simp [strandSeq_pullLeft hq]
-
-/-! ### The states after a crossing -/
-
-variable (W) {k k' : Fin (P.numStrands - 1)} {q : ℕ}
-
-/-- After the crossing of the positions `q` and `q + 1`, the strand at `q` is at `q + 1`. -/
-lemma pullLeft_afterCross_of_eq (hak : a ≤ k.val) :
-    (W.afterCross k).pullLeft a (k.val + 1) = W.pullLeft a k.val := by
-  rw [← pullLeft_pullLeft _ hak (Nat.le_succ _),
-    ← (W.afterCross k).afterCross_pullLeft (Nat.lt_succ_self _), pullLeft_self,
-    afterCross_afterCross]
-
-/-- A crossing away from the path from `q` to `a` commutes with it. -/
-lemma pullLeft_afterCross_of_far (h : k.val + 1 < a ∨ q < k.val) :
-    (W.afterCross k).pullLeft a q = (W.pullLeft a q).afterCross k :=
-  strandGenSeqEnd_map_cross_afterCross W fun l hl => by
-    have := mem_cycleWord.mp hl
-    omega
-
-/-- A crossing of two strands that the moving strand passes is one step further to the right
-after the strand has moved to the left. -/
-lemma pullLeft_afterCross_of_mem (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
-    (hkq : k.val + 1 < q) :
-    (W.afterCross k).pullLeft a q = (W.pullLeft a q).afterCross k' := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
-  rw [← pullLeft_pullLeft _ hak (by omega), ← pullLeft_pullLeft W hak (by omega),
-    ← pullLeft_afterCross_of_far _ (.inr (by omega))]
-  congr 1
-  rw [val_braidCrossLeft, pullLeft, pullLeft, cycleWord_eq_append_braidCross b le_rfl hkq,
-    cycleWord_self]
-  simp only [List.nil_append, List.map_cons, strandGenSeqEnd_cons, StrandGenOp.apply_cross]
-  have hfar : ∀ l ∈ (cycleWord (b.val + 2) q : List (Fin (P.numStrands - 1))),
-      (braidCrossLeft b).val + 1 < l.val ∨ l.val + 1 < (braidCrossLeft b).val :=
-    fun l hl => .inl (mem_cycleWord.mp hl).1
-  rw [strandGenSeqEnd_map_cross_afterCross W hfar, afterCross_braid]
-
-variable {W} in
-/-- Moving the strand at the position `k + 1` of `W` left to `a` gives the same state if this
-strand first crosses its left neighbour. -/
-lemma pullLeft_afterCross_adjLeft (hak : a ≤ k.val) :
-    (W.afterCross k).pullLeft a (adjLeft k) = W.pullLeft a (adjRight k) := by
-  have h := (W.afterCross k).pullLeft_afterCross_of_eq hak
-  rwa [afterCross_afterCross, eq_comm] at h
-
-/-- **The sources agree.** Moving the strand at `p` to `a` and then the strand at `q` to `a` gives
-the same state as moving the strand at `q` to `a` and then the strand of `p`, which is now at
-`p + 1`, to `a + 1`. -/
-theorem pullLeft_pullLeft_comm (W : KLRWObject P) {a p : ℕ} {q : Fin P.numStrands}
-    (hap : a ≤ p) (hpq : p < q.val) :
-    (W.pullLeft a p).pullLeft a q = (W.pullLeft a q).pullLeft (a + 1) (p + 1) := by
-  induction p, hap using Nat.le_induction generalizing W with
-  | base => rw [pullLeft_self, pullLeft_self]
-  | succ n han ih =>
-    obtain ⟨k, rfl⟩ : ∃ k : Fin (P.numStrands - 1), k.val = n := ⟨⟨n, by omega⟩, rfl⟩
-    let k' : Fin (P.numStrands - 1) := ⟨k.val + 1, by omega⟩
-    have h₁ := (W.afterCross k).pullLeft_afterCross_of_eq han
-    have h₂ := ((W.pullLeft a q).afterCross k').pullLeft_afterCross_of_eq (k := k')
-      (Nat.succ_le_succ han)
-    rw [afterCross_afterCross] at h₁ h₂
-    rw [h₁, ih _ (by omega), W.pullLeft_afterCross_of_mem (k' := k') rfl han hpq]
-    exact h₂.symm
-
-end KLRWObject
 
 /-! ## The strand that moves to the right -/
 
@@ -429,13 +253,7 @@ theorem wordMorph_cross_mul_pushRightMorph_of_mem {q : Fin P.numStrands}
       pushRightMorph θ (W.afterCross k) a q.val *
         wordMorph θ (W.pullLeft a q.val) [.cross k'] := by
   obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
-  obtain ⟨h₁, h₂, h₃⟩ := KLRWObject.atBraid_pullLeft hq hkq
-  have hno : ¬ (W.pullLeft b.val q.val).BraidHasCorrection b := by
-    rintro (⟨i, j, hij, h₁', h₂', h₃'⟩ | ⟨m, i, h₁', h₂', h₃'⟩)
-    · obtain ⟨j', hj', hn⟩ := h i (h₃.symm.trans h₃') (h₁.symm.trans h₁')
-      exact hn (StrandData.black.inj (hj'.symm.trans (h₂.symm.trans h₂')) ▸ hij)
-    · obtain ⟨j', hj', -⟩ := h i (h₃.symm.trans h₃') (h₁.symm.trans h₁')
-      exact absurd (hj'.symm.trans (h₂.symm.trans h₂')) (by simp)
+  have hno := (KLRWObject.atBraid_pullLeft hq hkq).not_braidHasCorrection h
   rw [← sub_eq_zero, wordMorph_cross_mul_pushRightMorph_sub θ W hak hkq, wordMorph_braid θ hno,
     sub_self, mul_zero, zero_mul]
 

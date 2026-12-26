@@ -42,8 +42,8 @@ order, the last run is the first cycle word `[e, …, t]` of a normal word on `t
 proof goes through the word from its first letter (`exists_eq_append_run`).
 
 For the red strands: `findRed` follows the positions of the red strands through the crossings
-(`findRed_cross_eq_none`), so it sees every dot on a red strand and every crossing of two red
-strands.
+(`findRed_cross_eq_none` in `KLRW/Straightening/Planner.lean`), so it sees every dot on a red
+strand and every crossing of two red strands.
 -/
 
 @[expose] public section
@@ -51,36 +51,6 @@ strands.
 namespace KLRW.Straightening
 
 variable {V : Type*} {numRed : ℕ}
-
-/-! ## Normal words -/
-
-lemma isNormalWordNat_nil : ∀ m : ℕ, isNormalWordNat m [] = true
-  | 0 => rfl
-  | m + 1 => by
-    simp only [isNormalWordNat, List.any_eq_true, List.mem_range, Bool.and_eq_true]
-    exact ⟨m, by omega, by simp, by simpa using isNormalWordNat_nil m⟩
-
-lemma isNormalWordNat_succ {m : ℕ} {w : List ℕ}
-    (h : isNormalWordNat m w = true) : isNormalWordNat (m + 1) w = true := by
-  rw [isNormalWordNat]
-  simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true]
-  exact ⟨m, by omega, by simp, by simpa using h⟩
-
-lemma isNormalWordNat_mono {m n : ℕ} {w : List ℕ} (hmn : m ≤ n)
-    (h : isNormalWordNat m w = true) : isNormalWordNat n w = true := by
-  induction hmn with
-  | refl => exact h
-  | step _ ih => exact isNormalWordNat_succ ih
-
-/-- A cycle word `[e, …, t]` followed by a normal word on `t + 1` strands is a normal word on
-`t + 2` strands. -/
-lemma isNormalWordNat_range'_append {e t : ℕ} {w : List ℕ} (het : e ≤ t)
-    (h : isNormalWordNat (t + 1) w = true) :
-    isNormalWordNat (t + 2) (List.range' e (t + 1 - e) ++ w) = true := by
-  rw [isNormalWordNat]
-  simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true]
-  refine ⟨e, by omega, by simp, ?_⟩
-  rwa [List.drop_left' (by simp)]
 
 /-! ## Crossing words without patterns -/
 
@@ -256,52 +226,6 @@ end Dots
 /-! ## Red strands -/
 
 section Red
-
-lemma contains_redPositions (p : ℕ) :
-    ∀ (j : ℕ) (s : List (StrandData V numRed)),
-      (redPositions j s).contains p = (decide (j ≤ p) && isRedAt s (p - j))
-  | j, [] => by simp [redPositions, isRedAt]
-  | j, d :: s => by
-    have ih := contains_redPositions p (j + 1) s
-    have hp : j + 1 ≤ p ↔ j < p := Nat.succ_le_iff
-    rcases Nat.lt_trichotomy p j with h | rfl | h
-    · have h' : ¬ j < p := by omega
-      rcases d with i | m <;> simp_all [redPositions, Nat.ne_of_lt h]
-    · rcases d with i | m <;> simp_all [redPositions, isRedAt]
-    · obtain ⟨q, rfl⟩ : ∃ q, p = j + 1 + q := ⟨p - (j + 1), by omega⟩
-      have hq : j + 1 + q - j = q + 1 := by omega
-      have hq' : j + 1 + q - (j + 1) = q := by omega
-      have h1 : j ≤ j + 1 + q := by omega
-      have h2 : j + 1 + q ≠ j := by omega
-      rcases d with i | m <;> simp_all [redPositions, isRedAt]
-
-/-- The positions of the red strands, as found by `redPositions`. -/
-lemma mem_redPositions_iff (s : List (StrandData V numRed)) (p : ℕ) :
-    p ∈ redPositions 0 s ↔ isRedAt s p = true := by
-  simpa using congrArg (· = true) (contains_redPositions p 0 s)
-
-/-- A dot on a strand that is not red, in a list without red patterns. -/
-lemma findRed_dot_eq_none {n : ℕ} {reds : List ℕ} {j p : ℕ} {ops : List RawGen}
-    (h : findRed n reds j (.dot p :: ops) = none) :
-    p ∉ reds ∧ findRed n reds (j + 1) ops = none := by
-  simp only [findRed] at h
-  split_ifs at h with hp
-  exact ⟨by simpa using hp, h⟩
-
-/-- `findRed` follows the red strands through a crossing: the list `reds'` it continues with is
-the list of the red strands after the crossing. -/
-lemma findRed_cross_eq_none {s : List (StrandData V numRed)} {reds : List ℕ} {j k : ℕ}
-    {ops : List RawGen} (hr : ∀ p, p ∈ reds ↔ isRedAt s p = true)
-    (h : findRed s.length reds j (.cross k :: ops) = none) :
-    (isRedAt s k && isRedAt s (k + 1)) = false ∧ ∃ reds' : List ℕ,
-      (∀ p, p ∈ reds' ↔ isRedAt ((RawGen.cross k).apply s) p = true) ∧
-        findRed s.length reds' (j + 1) ops = none := by
-  have hk : ¬(k ∈ reds ∧ k + 1 ∈ reds) := fun h' => by
-    simp [findRed, h'.1, h'.2] at h
-  obtain ⟨reds', hr', he⟩ := findRed_cross_eq (j := j) (ops := ops) hr hk
-  refine ⟨Bool.eq_false_iff.2 fun hb => hk ?_, reds', hr', he ▸ h⟩
-  simp only [Bool.and_eq_true] at hb
-  exact ⟨(hr k).2 hb.1, (hr (k + 1)).2 hb.2⟩
 
 /-- A crossing word (in time order) without red patterns never crosses two red strands. -/
 theorem isCrossableRaw_reverse_of_findRed_eq_none :

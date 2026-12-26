@@ -101,15 +101,21 @@ lemma leftModuleHom_leftGenerator_eq_zero (φ : leftModule T n →ₗ[KLRWAlg θ
     (h : ∀ m : M, leftIdem T a • m = 0) : φ (leftGenerator T n a) = 0 := by
   rw [← leftIdem_smul_leftGenerator, map_smul, h]
 
+/-- The term of the summand `a` in `leftModuleHom_apply_eq_sum` is zero, if `a` does not have
+degree `n` or its idempotent acts by zero on the target. -/
+lemma smul_leftModuleHom_leftGenerator_eq_zero (φ : leftModule T n →ₗ[KLRWAlg θ P] M) {a : T.ι}
+    (h : T.deg a = n → ∀ m : M, leftIdem T a • m = 0) (x : leftModule T n) :
+    x.1 a • φ (leftGenerator T n a) = 0 := by
+  by_cases ha : T.deg a = n
+  · rw [leftModuleHom_leftGenerator_eq_zero φ (h ha), smul_zero]
+  · rw [eq_zero_of_mem_leftModule x.2 ha, zero_smul]
+
 /-- **There is no nonzero linear map from `P_n` to `M`** if the idempotents of all summands of
 degree `n` act by zero on `M`. -/
 theorem leftModuleHom_eq_zero (h : ∀ a, T.deg a = n → ∀ m : M, leftIdem T a • m = 0)
     (φ : leftModule T n →ₗ[KLRWAlg θ P] M) : φ = 0 := by
   refine LinearMap.ext fun x => (leftModuleHom_apply_eq_sum φ x).trans ?_
-  refine Finset.sum_eq_zero fun a _ => ?_
-  by_cases ha : T.deg a = n
-  · rw [leftModuleHom_leftGenerator_eq_zero φ (h a ha), smul_zero]
-  · rw [eq_zero_of_mem_leftModule x.2 ha, zero_smul]
+  exact Finset.sum_eq_zero fun a _ => smul_leftModuleHom_leftGenerator_eq_zero φ (h a) x
 
 /-- If only the summand `a₀` of degree `n` contributes, then a linear map `φ` from `P_n` to `M` is
 `x ↦ x a₀ • φ ĝ_{a₀}`. -/
@@ -118,10 +124,8 @@ lemma leftModuleHom_eq_leftModuleHomOf {a₀ : T.ι}
     (φ : leftModule T n →ₗ[KLRWAlg θ P] M) :
     φ = leftModuleHomOf T n a₀ (φ (leftGenerator T n a₀)) := by
   refine LinearMap.ext fun x => (leftModuleHom_apply_eq_sum φ x).trans ?_
-  refine Fintype.sum_eq_single a₀ fun a hne => ?_
-  by_cases ha : T.deg a = n
-  · rw [leftModuleHom_leftGenerator_eq_zero φ (h a ha hne), smul_zero]
-  · rw [eq_zero_of_mem_leftModule x.2 ha, zero_smul]
+  exact Fintype.sum_eq_single a₀ fun a hne =>
+    smul_leftModuleHom_leftGenerator_eq_zero φ (fun ha => h a ha hne) x
 
 /-- **The linear maps from `P_n` to `M`, if one summand contributes.** Let `a₀` be a summand of
 degree `n` such that the idempotents of the other summands of degree `n` act by zero on `M`. If

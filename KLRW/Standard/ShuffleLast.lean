@@ -7,6 +7,7 @@ module
 
 public import KLRW.Standard.Basic
 public import KLRW.Standard.CycleSlide
+public import KLRW.Standard.PullLeftBlock
 
 /-! # Shuffles and the last strand
 
@@ -24,8 +25,6 @@ at the position `a` to the right end, and then applies the diagram of `σ`.
   compatible blocks.
 * `KLRW.cyclePerm_mul_mem_shuffleSet_redBlock`: the case of the blocks of the states, where the last
   strand moves to the end of the block before.
-* `KLRW.KLRWObject.redBlock_pullLeft_cyclePerm`, `KLRW.KLRWObject.redBlock_pullLeft_self_add_one`:
-  the blocks of the strands after a strand has moved to the left.
 * `KLRW.KLRWObject.pullLeft_shuffleSource_cyclePerm_inv_mul`: conversely, the source of `π` in terms
   of the source of `(cyclePerm (π ℓ) ℓ)⁻¹ * π`.
 -/
@@ -112,58 +111,6 @@ theorem cyclePerm_mul_mem_shuffleSet {α : Type*} [PartialOrder α] {blk blk' : 
   · rw [normalWord_cyclePerm_mul hℓ hσ ha, X.isCrossable_append]
     refine ⟨hmem.2, KLRWObject.isCrossable_cycleWord ?_ a⟩
     exact (congrArg _ (strandSeq_shuffleSource_of_apply_eq hmem.2 hσ)).trans hX
-
-namespace KLRWObject
-
-variable {U : KLRWObject P}
-
-/-- If the last strand of `U` is black and moves left to the position `a`, the other strands stay in
-their blocks. -/
-lemma redBlock_pullLeft_of_ne (hℓ : ℓ.val + 1 = P.numStrands)
-    (hU : (U.strandSeq ℓ).color = .black) (ha : a ≤ ℓ.val) {p : Fin P.numStrands}
-    (hp : p.val ≠ a) :
-    (U.pullLeft a ℓ.val).redBlock p = U.redBlock ((cyclePerm a ℓ.val)⁻¹ p) := by
-  refine Finset.card_equiv (cyclePerm a ℓ.val)⁻¹ fun q => ?_
-  simp only [Finset.mem_filter, Finset.mem_Iic, strandSeq_pullLeft hU, Function.comp_apply]
-  refine and_congr_left fun hq => ?_
-  have hqa : q.val ≠ a := fun h => by
-    simp [cyclePerm_inv_apply_of_eq ha ℓ.isLt h, hU] at hq
-  rw [← not_lt, ← not_lt, cyclePerm_inv_lt_iff hℓ hp hqa]
-
-/-- If the strand of `U` at the position `a` is red, a black strand that moves left to the position
-`a` is the last strand of its block. -/
-lemma redBlock_pullLeft_lt (hU : (U.strandSeq ℓ).color = .black) (ha : a < ℓ.val)
-    {p q : Fin P.numStrands} (hp : p.val = a) (hred : (U.strandSeq p).color = .red)
-    (hpq : p < q) : (U.pullLeft a ℓ.val).redBlock p < (U.pullLeft a ℓ.val).redBlock q := by
-  have hr : ((U.pullLeft a ℓ.val).strandSeq ⟨p.val + 1, by omega⟩).color = .red := by
-    rwa [strandSeq_pullLeft_of_mem hU hp.ge (hp ▸ ha) rfl]
-  exact (redBlock_lt_of_color_eq_red (Fin.lt_def.2 (Nat.lt_succ_self _)) hr).trans_le
-    (redBlock_monotone _ (Fin.le_def.2 hpq))
-
-variable {Y : KLRWObject P} {a q : Fin P.numStrands}
-
-/-- The strands other than the moved strand stay in their blocks. -/
-lemma redBlock_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (haq : a ≤ q)
-    {r : Fin P.numStrands} (hr : r ≠ q) :
-    (Y.pullLeft a q).redBlock (cyclePerm a.val q.val r) = Y.redBlock r := by
-  refine (Finset.card_equiv (cyclePerm a.val q.val) fun t => ?_).symm
-  simp only [Finset.mem_filter, Finset.mem_Iic, strandSeq_pullLeft_cyclePerm hq]
-  refine and_congr_left fun ht => ?_
-  have htq : t ≠ q := fun h => by simp [h, hq] at ht
-  rw [← not_lt, ← not_lt, cyclePerm_lt_iff haq hr htq]
-
-/-- If the strand at `a` is red, the strand that moves to the position `a` goes to the block before
-the block of `a`. -/
-lemma redBlock_pullLeft_self_add_one (ha : (Y.strandSeq a).color = .red)
-    (hq : (Y.strandSeq q).color = .black) (haq : a < q) :
-    (Y.pullLeft a q).redBlock a + 1 = Y.redBlock a := by
-  have hc : adjRight (⟨a.val, by omega⟩ : Fin (P.numStrands - 1)) = cyclePerm a.val q.val a :=
-    Fin.ext (by rw [val_cyclePerm_apply_eq_ite haq.le]; simp [haq, haq.ne])
-  have h := (Y.pullLeft a q).redBlock_adjRight ⟨a.val, by omega⟩
-  rwa [hc, redBlock_pullLeft_cyclePerm hq haq.le haq.ne, strandSeq_pullLeft_cyclePerm hq, ha,
-    ite_eq_left rfl, eq_comm] at h
-
-end KLRWObject
 
 /-- **Shuffles that move the last strand to the block before.** Let `σ` be a shuffle into `X` for
 the blocks of its source `U = shuffleSource X σ` that fixes the last position `ℓ`. Let the last

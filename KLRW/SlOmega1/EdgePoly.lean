@@ -147,14 +147,22 @@ theorem transitionPoly_eq_prod (Y M N : KLRWObject (structureA n)) :
   simp only [transitionFactor_mul_transitionFactor, ← Finset.prod_filter]
   exact Finset.prod_congr (by ext; simp) fun _ _ => rfl
 
+/-- The transition polynomial of two objects whose sets of reversed edges differ in the edge `e`
+only. -/
+lemma transitionPoly_of_symmDiff_eq_singleton (Y : KLRWObject (structureA n))
+    {M N : KLRWObject (structureA n)} {e : Fin (n + 2)}
+    (h : symmDiff (reversedEdges M) (reversedEdges N) = {e}) :
+    transitionPoly θ Y M N =
+      if e ∈ reversedEdges Y ↔ e ∈ reversedEdges N then edgePoly θ e else 1 := by
+  rw [transitionPoly_eq_prod, h, Finset.prod_filter, Finset.prod_singleton]
+
 /-- The transition polynomial from `M` to an object `N` with one reversed edge less. -/
 theorem transitionPoly_of_erase (Y : KLRWObject (structureA n)) {M N : KLRWObject (structureA n)}
     {e : Fin (n + 2)} (he : e ∈ reversedEdges M)
     (hN : reversedEdges N = (reversedEdges M).erase e) :
     transitionPoly θ Y M N = if e ∈ reversedEdges Y then 1 else edgePoly θ e := by
-  have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    rw [hN, Finset.symmDiff_erase_self he]
-  rw [transitionPoly_eq_prod, h, Finset.prod_filter, Finset.prod_singleton]
+  rw [transitionPoly_of_symmDiff_eq_singleton θ Y (e := e)
+    (by rw [hN, Finset.symmDiff_erase_self he])]
   by_cases hY : e ∈ reversedEdges Y <;> simp [hN, hY]
 
 /-- The transition polynomial from `M` to an object `N` with one reversed edge more. -/
@@ -162,9 +170,8 @@ theorem transitionPoly_of_insert (Y : KLRWObject (structureA n))
     {M N : KLRWObject (structureA n)} {e : Fin (n + 2)} (he : e ∉ reversedEdges M)
     (hN : reversedEdges N = insert e (reversedEdges M)) :
     transitionPoly θ Y M N = if e ∈ reversedEdges Y then edgePoly θ e else 1 := by
-  have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    rw [hN, Finset.symmDiff_insert_self he]
-  rw [transitionPoly_eq_prod, h, Finset.prod_filter, Finset.prod_singleton]
+  rw [transitionPoly_of_symmDiff_eq_singleton θ Y (e := e)
+    (by rw [hN, Finset.symmDiff_insert_self he])]
   simp [hN]
 
 end KLRW.SlOmega1

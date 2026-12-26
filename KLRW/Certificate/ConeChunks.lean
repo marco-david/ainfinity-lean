@@ -58,9 +58,7 @@ work. How the work is divided does not matter for the theorems.
 
 The number of the block of a summand (`coneBlock`) is needed for every component several times, and
 computing the sizes of the blocks from the states takes most of this time. So the tests of parts
-compute the sizes once (`coneSizes`) and find blocks with `blockOfSizes`. Compiled code also runs
-`checkCubeMaps` and `checkConeOrder` with tables (`checkCubeMaps_eq_checkCubeMapsImpl` and
-`checkConeOrder_eq_checkConeOrderImpl`, `csimp` lemmas).
+compute the sizes once (`coneSizes`) and find blocks with `blockOfSizes`.
 -/
 
 @[expose] public section
@@ -70,37 +68,6 @@ namespace KLRW.Certificate
 open KLRWObject KLRW.Straightening
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-
-/-! ## The blocks from their sizes -/
-
-section Blocks
-
-variable {P : KLRWStructure Γ 2}
-
-/-- The numbers of summands of the blocks of the named states. -/
-def coneSizes (Ys : List (KLRWObject P)) : List ℕ :=
-  Ys.map fun Y => 2 ^ Y.blackCrossings.card
-
-/-- The number of the block that contains the index `i`, for consecutive blocks of the given sizes.
-For the sizes `coneSizes Ys` this is `coneBlock Ys i` (`blockOfSizes_coneSizes`). -/
-def blockOfSizes : List ℕ → ℕ → ℕ
-  | [], _ => 0
-  | m :: ms, i => if i < m then 0 else blockOfSizes ms (i - m) + 1
-
-/-- The block of a summand, from the sizes of the blocks. -/
-lemma blockOfSizes_coneSizes (Ys : List (KLRWObject P)) :
-    blockOfSizes (coneSizes Ys) = coneBlock Ys := by
-  funext i
-  induction Ys generalizing i with
-  | nil => rfl
-  | cons Y Ys ih => exact ite_congr rfl (fun _ => rfl) fun _ => congrArg (· + 1) (ih _)
-
-/-- The first summand of a block lies in this block. -/
-lemma coneBlock_coneOffset {Ys : List (KLRWObject P)} {k : ℕ} (hk : k < Ys.length) :
-    coneBlock Ys (coneOffset Ys k) = k :=
-  coneBlock_eq hk le_rfl (Nat.lt_add_of_pos_right (Nat.two_pow_pos _))
-
-end Blocks
 
 /-! ## The places of the components -/
 
@@ -115,76 +82,27 @@ same block. -/
 def conePairKeys (block deg : ℕ → ℕ) (a b : ℕ) : List (ℕ × (ℕ ⊕ ℕ)) :=
   if block a = block b then [(block a, .inl (deg a))] else [(block a, .inr (deg a))]
 
+/-- The homological degrees of the summands: a choice of the labels `deg` of the summands, as
+`degreeFrom (summandDegrees s)`. -/
+def summandDegrees (s : List (RawSummand S V 2)) : Array ℕ :=
+  (s.map (·.hdeg)).toArray
+
+/-- The label of the summand `a` in an array of labels, and `0` for an index after its end. -/
+def degreeFrom (degrees : Array ℕ) (a : ℕ) : ℕ :=
+  degrees.getD a 0
+
+omit [DecidableEq V] [Fintype V] in
+/-- The label of a summand is its homological degree. -/
+lemma degreeFrom_summandDegrees (s : List (RawSummand S V 2)) (a : ℕ) :
+    degreeFrom (summandDegrees s) a = (s[a]?.map (·.hdeg)).getD 0 := by
+  simp [degreeFrom, summandDegrees, Array.getD_eq_getD_getElem?]
+
 /-- The chunks of a cone from tables of functions (`chunkOf`), one table for every block. The keys
 of the table with the number `k` should be pairs `(k, _)`: the chunk of a key is looked up in the
 table of its block only, so that a proof by `rfl` finds it in a few steps. -/
 def coneChunks {α : Type*} (tables : List (List ((ℕ × (ℕ ⊕ ℕ)) × (Unit → List α))))
     (key : ℕ × (ℕ ⊕ ℕ)) : List α :=
   chunkOf (tables.getD key.1 []) key
-
-/-! ## Faster forms of two tests -/
-
-section Impl
-
-/-- The check of `checkCubeMaps`, as compiled code runs it (`checkCubeMaps_eq_checkCubeMapsImpl`):
-the entries of the differential are read from the table `RawCertificate.outgoingTable`. -/
-@[nospecialize]
-def checkCubeMapsImpl {S V : Type*} [DecidableEq V] {numRed : ℕ} [Fintype V] {Γ : SimpleGraph V}
-    [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] (θ : KLRWParams S Γ)
-    (P : KLRWStructure Γ numRed) (cert : RawCertificate S V numRed) (lo : ℕ) (Y : KLRWObject P)
-    (B : Finset (Fin (P.numStrands - 1))) : Bool :=
-  let table := cert.outgoingTable
-  checkCubeMapsWith θ P
-    (fun a b => ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)) lo Y B
-
-/-- In compiled code, `checkCubeMaps` reads the entries of the differential from a table. -/
-@[csimp]
-theorem checkCubeMaps_eq_checkCubeMapsImpl : @checkCubeMaps = @checkCubeMapsImpl := by
-  funext S V _ numRed _ Γ _ _ _ θ P cert lo Y B
-  simp only [checkCubeMapsImpl, RawCertificate.outgoingFrom_outgoingTable]
-  exact (checkCubeMapsWith_dElt θ P cert lo Y B).symm
-
-/-- The check of `checkConeOrder`, as compiled code runs it
-(`checkConeOrder_eq_checkConeOrderImpl`): the sizes of the blocks and the degrees of the named
-states are computed once, not for every component. -/
-@[nospecialize]
-def checkConeOrderImpl {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {S : Type*}
-    {P : KLRWStructure Γ 2} (cert : RawCertificate S V 2) (Ys : List (KLRWObject P)) : Bool :=
-  let degrees := Ys.map (·.lastBlockLength)
-  let sizes := coneSizes Ys
-  decide (degrees.Pairwise (· ≤ ·)) &&
-    cert.components.all fun x => blockOfSizes sizes x.src = blockOfSizes sizes x.tgt ||
-      degrees[blockOfSizes sizes x.src]? ≠ degrees[blockOfSizes sizes x.tgt]?
-
-/-- In compiled code, `checkConeOrder` computes the sizes and the degrees of the blocks once. -/
-@[csimp]
-theorem checkConeOrder_eq_checkConeOrderImpl : @checkConeOrder = @checkConeOrderImpl := by
-  funext V _ _ Γ S P cert Ys
-  simp only [checkConeOrderImpl, blockOfSizes_coneSizes, List.getElem?_map]
-  rfl
-
-variable [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] {numRed : ℕ}
-
-/-- `checkCubeMaps` depends only on the entries of the differential inside the cube that go to a
-summand with a smaller index. -/
-lemma checkCubeMaps_congr (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
-    {cert cert' : RawCertificate S V numRed} {lo : ℕ} {Y : KLRWObject P}
-    {B : Finset (Fin (P.numStrands - 1))}
-    (h : ∀ a b, lo ≤ b → b < a → a < lo + 2 ^ B.card → cert.dElt a b = cert'.dElt a b) :
-    checkCubeMaps θ P cert lo Y B = checkCubeMaps θ P cert' lo Y B := by
-  fun_induction checkCubeMaps θ P cert lo Y B with
-  | case1 lo Y B hB ih₁ ih₂ =>
-    have hc := two_pow_card_eq hB
-    have hpos := Nat.two_pow_pos (B.card - 1)
-    rw [card_erase_max'] at ih₁
-    rw [card_erase_lastBlockFirst] at ih₂
-    rw [checkCubeMaps.eq_1 θ P cert', dite_eq_left hB,
-      ih₁ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
-      ih₂ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
-      h _ _ le_rfl (by omega) (by omega)]
-  | case2 lo Y B hB => rw [checkCubeMaps, dite_eq_right hB]
-
-end Impl
 
 /-! ## The tests of one block -/
 
@@ -335,15 +253,6 @@ lemma checkCover_iff {parts : List ConePart} {keys : List (ℕ × (ℕ ⊕ ℕ))
     List.mem_range, ChunkPart.rows, toChunkPart, List.mem_filter, List.mem_range'_1, and_assoc]
 
 end ConePart
-
-/-- The homological degrees of the summands: a choice of the labels `deg` of the summands, as
-`degreeFrom (summandDegrees s)`. -/
-def summandDegrees (s : List (RawSummand S V 2)) : Array ℕ :=
-  (s.map (·.hdeg)).toArray
-
-/-- The label of the summand `a` in an array of labels, and `0` for an index after its end. -/
-def degreeFrom (degrees : Array ℕ) (a : ℕ) : ℕ :=
-  degrees.getD a 0
 
 section Parts
 

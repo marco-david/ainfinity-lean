@@ -22,6 +22,8 @@ differential has no component between two summands at the cup object.
 
 ## Main statements
 
+* `KLRW.SlOmega1.idemMorph_mul_mul_idemMorph_cupObject_mem`: every morphism from an object other
+  than the cup object to the cup object lies in `A f A`.
 * `KLRW.SlOmega1.cupResolution_d_comp_eq_zero`, `KLRW.SlOmega1.projectiveResolution_d_comp_eq_zero`:
   the differential of the resolution followed by any morphism to `L` is zero.
 * `KLRW.SlOmega1.cupResolution_extMk_bijective`,
@@ -56,6 +58,28 @@ lemma cupDiff_eq_zero_of_eq_empty {a b : CupIndex n} (ha : a.1.1 = ∅) (hb : b.
   rw [cupDiff, cupScalar_eq_zero c, zero_smul]
   rw [ha, hb]
   omega
+
+variable {θ} in
+/-- Every morphism from an object other than the cup object to the cup object, in the form
+`repState ∅`, lies in `A f A`. -/
+lemma idemMorph_mul_mul_idemMorph_mem_of_ne (ht : ∀ d, IsUnit (θ.t d))
+    (hu : ∀ i, IsUnit (θ.u i)) {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n)
+    (a : KLRWAlg θ (structureA n)) :
+    idemMorph θ M * a * idemMorph θ (repState (∅ : Finset (Fin (n + 2)))) ∈ 𝕀 :=
+  idemMorph_mul_mul_idemMorph_mem_of_isExactInDegree_zero
+    (T := cupComplex θ (edgeCoeff θ) (sum_edgeCoeff_mul_edgePoly θ)) (a₀ := ⟨(∅, 0), Nat.zero_le _⟩)
+    (fun a b ha _ => cupDiff_val_mem_span_violatedIdem θ _ a b ha)
+    (isExactInDegree_zero_cupComplex_of_ne θ _ _ (isUnit_edgeCoeff ht hu) hM) rfl rfl a
+
+variable {θ} in
+/-- Every morphism from an object other than the cup object to the cup object lies in
+`A f A`. -/
+lemma idemMorph_mul_mul_idemMorph_cupObject_mem (ht : ∀ d, IsUnit (θ.t d))
+    (hu : ∀ i, IsUnit (θ.u i)) {M : KLRWObject (structureA n)} (hM : M ≠ cupObject n)
+    (a : KLRWAlg θ (structureA n)) :
+    idemMorph θ M * a * idemMorph θ (cupObject n) ∈ 𝕀 := by
+  rw [← repState_empty]
+  exact idemMorph_mul_mul_idemMorph_mem_of_ne ht hu hM a
 
 /-- The reflected components `d̂_ab` of the differential satisfy `d̂_ab y e_X ∈ A f A` for all
 `y ∈ A`, for the cup object `X`. -/
@@ -114,7 +138,6 @@ theorem projectiveResolution_extMk_bijective (ht : ∀ d, IsUnit (θ.t d))
         ModuleCat.of (KLRWAlg θ (structureA n)) 𝕃 =>
       (projectiveResolution θ ht hu).extMk f (k + 1) rfl
         (projectiveResolution_d_comp_eq_zero θ ht hu _ _ f) :=
-  ProjectiveResolution.extMk_bijective_of_d_comp_eq_zero _
-    (projectiveResolution_d_comp_eq_zero θ ht hu) k
+  cupResolution_extMk_bijective θ _ _ _ ht hu k
 
 end KLRW.SlOmega1

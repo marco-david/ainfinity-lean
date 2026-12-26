@@ -1686,9 +1686,10 @@ there `e_Z ∇_X → e_Z L` sends the far morphism to the far morphism, the basi
 `blockPairing`, `IsFarReachable.blockPairing_eq`, `not_black_black_of_weight_eq_zero`) and
 the factorization of a shuffle through the last strand (`KLRW/Standard/ShuffleLast.lean`:
 `shuffleMorph_cyclePerm_mul`, `cyclePerm_mul_mem_shuffleSet_redBlock`); the states whose
-blocks are minuscule words under a move, with the pairings of the last block after one and
-two moves (`KLRW/Standard/BlockMove.lean`: `IsBlockMinuscule`,
-`IsRightFree.isBlockMinuscule_pullLeft_iff`); the position of the last strand of a cut, the
+blocks are minuscule words (`KLRW/Standard/BlockMinuscule.lean`: `IsBlockMinuscule`) under
+a move, with the pairings of the last block after one and two moves
+(`KLRW/Standard/BlockMove.lean`: `IsRightFree.isBlockMinuscule_pullLeft_iff`,
+`IsBlockMinuscule.pullLeft`); the position of the last strand of a cut, the
 moving strand on a basis element and the converse (`KLRW/Standard/MoveBasis.lean`:
 `standardMorph_mul_pushRightMorph`, `cyclePerm_inv_mul_mem_standardIndexSet`); two moving
 strands (`KLRW/Standard/TwoStrands.lean`:
@@ -2695,7 +2696,8 @@ results as separate hypotheses, so that a large case can evaluate them in separa
    the elements `moveElt` and the standard ideals are natural for far morphisms. Hence
    `IsNamedCone.projectiveResolution`, with the augmentation "class of the component at the
    first summand of the block of `k₀`" (`coe_namedAugmentation`).
-5. *The leading maps as raw elements* (`KLRW/Certificate/MoveElt.lean`): `moveRawElt S Y Y₂`
+5. *The leading maps as raw elements* (`KLRW/Certificate/MoveElt.lean`, with the search for
+   far words in `FarWord.lean` and the reflection in `ReflectElt.lean`): `moveRawElt S Y Y₂`
    computes `moveElt θ Y Y₂` as a signed sum of raw words, a strand moving over the last red
    strand followed by a word of far crossings (`interp_moveRawElt`). The word of far
    crossings is found by a search (`farWordTo`) and then tested (`checkFarWord`); that the

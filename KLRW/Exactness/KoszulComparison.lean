@@ -25,12 +25,10 @@ complex of morphisms is exact in positive degrees.
 As for contracting homotopies (`KLRW/Exactness/BaseChange.lean`), a comparison over `R` gives a
 comparison over every `S` with a semilinear functor that carries a basis of the families of
 morphisms to a basis: the Koszul complex over `R` has the basis of the monomials, which the map
-of the coefficients carries to the monomials over `S`.
+of the coefficients (`MvPolynomial.koszulMap`) carries to the monomials over `S`.
 
 ## Main definitions
 
-* `MvPolynomial.koszulMap`: the semilinear map of Koszul complexes induced by a ring
-  homomorphism of the coefficients.
 * `CategoryTheory.IdempotentSumComplex.HasKoszulComparison`: the complex of morphisms from `Y`
   into `T` has a comparison with the Koszul complex of the variables `σ`.
 
@@ -42,40 +40,6 @@ of the coefficients carries to the monomials over `S`.
 -/
 
 @[expose] public section
-
-namespace MvPolynomial
-
-variable {σ : Type*} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-
-/-- The map of the Koszul complexes of the variables `σ` induced by a ring homomorphism `f` of
-the coefficients: `MvPolynomial.map f` in each component. It is semilinear over `f`. -/
-noncomputable def koszulMap :
-    (Finset σ → MvPolynomial σ R) →ₛₗ[f] (Finset σ → MvPolynomial σ S) where
-  toFun x J := map f (x J)
-  map_add' _ _ := funext fun _ => map_add _ _ _
-  map_smul' c x := funext fun J => by
-    simp only [Pi.smul_apply, smul_eq_C_mul, map_mul, map_C]
-
-lemma koszulMap_apply (x : Finset σ → MvPolynomial σ R) (J : Finset σ) :
-    koszulMap f x J = map f (x J) := rfl
-
-/-- The map of the coefficients carries the monomials to the monomials. -/
-lemma koszulMap_basis [DecidableEq σ] [Fintype σ] (i : Σ _ : Finset σ, σ →₀ ℕ) :
-    koszulMap f (Pi.basis (fun _ : Finset σ => basisMonomials σ R) i) =
-      Pi.basis (fun _ : Finset σ => basisMonomials σ S) i := by
-  funext J
-  rw [koszulMap_apply, Pi.basis_apply, Pi.basis_apply, Pi.single_apply, Pi.single_apply]
-  split_ifs
-  · rw [coe_basisMonomials, coe_basisMonomials, map_monomial, map_one]
-  · rw [map_zero]
-
-/-- The map of the coefficients commutes with the Koszul differentials. -/
-lemma koszulD_koszulMap [LinearOrder σ] [Fintype σ] (x : Finset σ → MvPolynomial σ R) :
-    koszulD (koszulMap f x) = koszulMap f (koszulD x) := by
-  funext J
-  simp only [koszulD_apply, koszulMap_apply, map_sum, map_zsmul, map_mul, map_X]
-
-end MvPolynomial
 
 namespace CategoryTheory.IdempotentSumComplex
 
@@ -130,25 +94,23 @@ theorem HasKoszulComparison.map {ι : Type*} (b : Module.Basis ι R (T.HomFrom Y
   obtain ⟨p', hp'⟩ := b.exists_linearMap_apply_eq b' hb p (koszulMap f)
   obtain ⟨g', hg'⟩ := (Pi.basis fun _ : Finset σ => basisMonomials σ R).exists_linearMap_apply_eq
     (Pi.basis fun _ : Finset σ => basisMonomials σ S) (koszulMap_basis f) g (homMap f F hF T Y)
-  have hK' : (T.map F).homD S _ ∘ₗ h' + h' ∘ₗ (T.map F).homD S _ + g' ∘ₗ p' =
-      (T.map F).homIdem S _ := b.linearMap_ext_of_apply_eq b' hb fun x => by
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, hh', hp', hg', homD_homMap,
+  have hbK := koszulMap_basis (σ := σ) f
+  refine ⟨h', g', p',
+    b.linearMap_apply_eq_of_apply_eq b' hb ((T.map F).homD S _ ∘ₗ h' +
+      h' ∘ₗ (T.map F).homD S _ + g' ∘ₗ p') ((T.map F).homIdem S _) fun x => ?_,
+    b.linearMap_apply_eq_of_apply_eq b' hb (p' ∘ₗ (T.map F).homD S _)
+      (koszulD.restrictScalars S ∘ₗ p') fun x => ?_,
+    Module.Basis.linearMap_apply_eq_of_apply_eq _ _ hbK ((T.map F).homD S _ ∘ₗ g')
+      (g' ∘ₗ koszulD.restrictScalars S) fun x => ?_,
+    fun n J hJ => b.linearMap_apply_eq_of_apply_eq b' hb
+      (LinearMap.proj J ∘ₗ p' ∘ₗ (T.map F).homRestrict S _ n) 0 fun x => ?_⟩
+  · simp only [LinearMap.add_apply, LinearMap.comp_apply, hh', hp', hg', homD_homMap,
       homIdem_homMap, ← map_add, hK]
-  have hp'' : p' ∘ₗ (T.map F).homD S _ = koszulD.restrictScalars S ∘ₗ p' :=
-    b.linearMap_ext_of_apply_eq b' hb fun x => by
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, homD_homMap, hp', hp,
-        koszulD_koszulMap]
-  have hg'' : (T.map F).homD S _ ∘ₗ g' = g' ∘ₗ koszulD.restrictScalars S :=
-    (Pi.basis fun _ : Finset σ => basisMonomials σ R).linearMap_ext_of_apply_eq _
-      (koszulMap_basis f) fun x => by
-        simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hg', homD_homMap, hg,
-          koszulD_koszulMap]
-  refine ⟨h', g', p', fun z => LinearMap.congr_fun hK' z, fun z => LinearMap.congr_fun hp'' z,
-    fun x => LinearMap.congr_fun hg'' x, fun n J hJ z => ?_⟩
-  have key : LinearMap.proj J ∘ₗ p' ∘ₗ (T.map F).homRestrict S _ n = 0 :=
-    b.linearMap_ext_of_apply_eq b' hb fun x => by
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.zero_apply,
-        homRestrict_homMap, hp', koszulMap_apply, hdeg n J hJ x, map_zero]
-  exact LinearMap.congr_fun key z
+  · simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, homD_homMap, hp', hp,
+      koszulD_koszulMap]
+  · simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hg', homD_homMap, hg,
+      koszulD_koszulMap]
+  · simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.zero_apply,
+      homRestrict_homMap, hp', koszulMap_apply, hdeg n J hJ x, map_zero]
 
 end CategoryTheory.IdempotentSumComplex

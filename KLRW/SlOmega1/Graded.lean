@@ -107,15 +107,16 @@ lemma inversionDegree_eq_crossDegree {M N : KLRWObject (structureA n)} {e : Fin 
   rcases hkl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hf' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   exacts [hne rfl, hasymm hM', hasymm hM', hne rfl]
 
-/-- The diagram without double crossings from an object to an object with one reversed edge
-less has degree `1`. -/
-lemma inversionDegree_of_erase {M N : KLRWObject (structureA n)} {e : Fin (n + 2)}
-    (he : e ∈ reversedEdges M) (hN : reversedEdges N = (reversedEdges M).erase e) :
-    inversionDegree M N = 1 := by
-  have h : symmDiff (reversedEdges M) (reversedEdges N) = {e} := by
-    rw [hN, Finset.symmDiff_erase_self he]
-  rw [inversionDegree_eq_crossDegree h (.inr ⟨rfl, rfl⟩) (mem_reversedEdges.1 he)
-    (notMem_reversedEdges.1 (by simp [hN])), crossDegree_comm, crossDegree_pathStrand_castSucc_succ]
+/-- The diagram without double crossings between two objects has the same degree in both
+directions. -/
+lemma inversionDegree_comm {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+    [DecidableRel Γ.Adj] {numRed : ℕ} {P : KLRWStructure Γ numRed} (Y M : KLRWObject P) :
+    inversionDegree Y M = inversionDegree M Y := by
+  classical
+  refine Finset.sum_equiv (Equiv.prodComm _ _) (fun x => ?_) fun x _ => crossDegree_comm P _ _
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.prodComm_apply, Prod.fst_swap,
+    Prod.snd_swap]
+  exact and_comm
 
 /-- The diagram without double crossings from an object to an object with one reversed edge
 more has degree `1`. -/
@@ -127,15 +128,13 @@ lemma inversionDegree_of_insert {M N : KLRWObject (structureA n)} {e : Fin (n + 
   rw [inversionDegree_eq_crossDegree h (.inl ⟨rfl, rfl⟩) (notMem_reversedEdges.1 he)
     (mem_reversedEdges.1 (by simp [hN])), crossDegree_pathStrand_castSucc_succ]
 
-/-- A component of the differential with a scalar other than `0` removes a reversed edge, or adds
-one and lowers the number by one. -/
-lemma exists_edge_of_cupScalar_ne_zero {c : Fin (n + 2) → S} {p q : Finset (Fin (n + 2)) × ℕ}
-    (h : cupScalar c p q ≠ 0) :
-    ∃ e, e ∈ p.1 ∧ q = (p.1.erase e, p.2) ∨ e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 := by
-  contrapose! h
-  refine Finset.sum_eq_zero fun e _ => ?_
-  rw [ite_eq_right fun h' => (h e).1 h'.1 h'.2,
-    ite_eq_right fun h' => (h e).2 h'.1 h'.2.1 h'.2.2, add_zero]
+/-- The diagram without double crossings from an object to an object with one reversed edge
+less has degree `1`. -/
+lemma inversionDegree_of_erase {M N : KLRWObject (structureA n)} {e : Fin (n + 2)}
+    (he : e ∈ reversedEdges M) (hN : reversedEdges N = (reversedEdges M).erase e) :
+    inversionDegree M N = 1 := by
+  rw [inversionDegree_comm]
+  exact inversionDegree_of_insert (e := e) (by simp [hN]) (by rw [hN, Finset.insert_erase he])
 
 /-- The diagram without double crossings between the objects of two summands that are joined by
 a component of the differential has degree `1`. -/

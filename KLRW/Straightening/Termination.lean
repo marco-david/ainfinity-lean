@@ -221,14 +221,8 @@ lemma applyAt_eq_some {rule : LocalRule} {pos len : ℕ} {w : RawWord V numRed}
     {x : RawElt S V numRed} (h : applyAt θ P rule pos len w = some x) :
     ∃ st rhs, rule.rhs θ P st ((w.gens.drop pos).take len) = some rhs ∧
       x = rhs.map fun e => (e.1, ⟨w.src, w.gens.take pos ++ e.2 ++ w.gens.drop (pos + len)⟩) := by
-  simp only [applyAt] at h
-  split at h
-  · simp at h
-  · split at h
-    · split_ifs at h
-      cases h
-      exact ⟨_, _, by assumption, rfl⟩
-    · simp at h
+  obtain ⟨st, -, rhs, -, -, hrhs, -, rfl⟩ := exists_of_applyAt_eq_some θ P h
+  exact ⟨st, rhs, hrhs, rfl⟩
 
 lemma LocalRule.rhs_crossCrossComm {st : List (StrandData V numRed)} {sub : List RawGen}
     {rhs : List (S × List RawGen)} (h : LocalRule.crossCrossComm.rhs θ P st sub = some rhs) :
@@ -373,22 +367,13 @@ lemma findDotBack_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {o
     (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧ i + 2 ≤ j + ops.length := by
   obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec h
   refine ⟨?_, by omega, by simp only [List.length_append, List.length_cons]; omega⟩
-  split_ifs
-  · simp
-  · exact dotBackRule_ne _ _ _
+  rw [ite_dotBackRule]
+  exact dotBackRule_ne _ _ _
 
 lemma findDotDot_eq_some {j : ℕ} {ops : List RawGen} {i : ℕ} (h : findDotDot j ops = some i) :
     j ≤ i ∧ ∃ a b rest, ops.drop (i - j) = .dot a :: .dot b :: rest ∧ b < a := by
-  fun_induction findDotDot j ops with
-  | case1 j a b ops hab =>
-    obtain rfl := Option.some.inj h
-    exact ⟨le_rfl, a, b, ops, by simp, hab⟩
-  | case2 j a b ops _ ih =>
-    obtain ⟨h₁, a', b', rest, hd, hab⟩ := ih h
-    refine ⟨by omega, a', b', rest, ?_, hab⟩
-    rw [show i - j = i - (j + 1) + 1 by omega, List.drop_succ_cons]
-    exact hd
-  | case3 => simp at h
+  obtain ⟨pre, a, b, rest, rfl, rfl, hab⟩ := findDotDot_eq_some_spec h
+  exact ⟨by omega, a, b, rest, by simp, hab⟩
 
 lemma bigonRule_ne (st : List (StrandData V numRed)) (k : ℕ) :
     bigonRule (Γ := Γ) st k ≠ .crossCrossComm ∧ bigonRule (Γ := Γ) st k ≠ .dotDotComm := by

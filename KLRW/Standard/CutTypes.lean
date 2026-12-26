@@ -9,6 +9,7 @@ public import KLRW.Standard.Basis
 public import KLRW.Standard.BlockMove
 public import KLRW.Standard.FarTransport
 public import KLRW.Standard.MoveBasis
+public import KLRW.Standard.ViolatedIdeal
 
 /-! # The cuts of a state and the last block
 
@@ -36,10 +37,6 @@ not lead to a state with pairing `1`. If the last strand of `Z` is red, the only
   is injective.
 * `KLRW.KLRWObject.eq_one_of_mem_standardIndexSet_of_color_eq_red`: the cut of a state with a red
   last strand. Its basis element is a far morphism (`KLRW.standardMorph_mk_one`).
-* `KLRW.KLRWObject.IsBlockMinuscule.standardIdeal_le_span_violatedIdem`: if the last strand of `X`
-  is red, the ideal of the standard module of `X` lies in the ideal of the violated idempotent.
-  `KLRW.KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem` is the statement
-  for two red strands without a condition on the last strand.
 -/
 
 @[expose] public section
@@ -260,56 +257,5 @@ theorem KLRWObject.IsBlockMinuscule.eq_and_isFarReachable_of_cyclePerm_mul_eq
   exact ⟨rfl, rfl, isFarReachable_of_mem_standardIndexSet h h₁⟩
 
 end TwoBlocks
-
-/-! ## The ideal of the violated idempotent -/
-
-section Violated
-
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {θ : KLRWParams S Γ}
-variable {X : KLRWObject P} {ℓ : Fin P.numStrands} [DecidableRel Γ.Adj]
-
-/-- For a minuscule state `X` and unit parameters, the ideal of the standard module of `X` lies
-in the ideal of the violated idempotent. -/
-theorem KLRWObject.IsMinuscule.standardIdeal_le_span_violatedIdem (hX : X.IsMinuscule)
-    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
-    standardIdeal θ X ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨e, -, rfl⟩
-  rw [SetLike.mem_coe, TwoSidedIdeal.mem_asIdeal,
-    ← idemMorph_mul_of_mem _ (e.comorph_mem_klrwHom θ)]
-  exact TwoSidedIdeal.mul_mem_right _ _ _ ((e.isFarReachable.isMinuscule
-    hX).idemMorph_afterCross_mem_span_violatedIdem hr ht hu e.not_isFarCross e.not_bothRed)
-
-/-- **The standard ideal of a state with a red last strand.** If the blocks of `X` are minuscule
-words, there are at most two red strands and the last strand is red, then the ideal of the standard
-module of `X` lies in the ideal of the violated idempotent. -/
-theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_span_violatedIdem (hX : X.IsBlockMinuscule)
-    (hn : numRed ≤ 2) (hℓ : ℓ.val + 1 = P.numStrands) (hred : (X.strandSeq ℓ).color = .red)
-    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
-    standardIdeal θ X ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal :=
-  (hX.isMinuscule_of_color_last_eq_red hn hℓ hred).standardIdeal_le_span_violatedIdem hr ht hu
-
-end Violated
-
-section ViolatedTwoBlocks
-
-variable {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ} {Y : KLRWObject P}
-
-/-- **The ideals of the standard modules lie in the ideal of the violated idempotent.** Let `Y`
-be a state with two red strands whose blocks are minuscule words. If the parameters are units,
-the ideal of the standard module of `Y` lies in the ideal of the violated idempotent. -/
-theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem
-    [DecidableRel Γ.Adj] (hY : Y.IsBlockMinuscule) (hr : ∀ i, IsUnit (θ.r i))
-    (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
-    standardIdeal θ Y ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := by
-  obtain ⟨ℓ, hℓ⟩ := Y.exists_val_add_one_eq two_pos
-  obtain hb | hr' := StrandColor.eq_black_or_eq_red (Y.strandSeq ℓ).color
-  · intro x hx
-    rw [← mul_idemMorph_of_mem_standardIdeal hx]
-    exact Ideal.mul_mem_left _ x (TwoSidedIdeal.mem_asIdeal.2
-      (idemMorph_mem_span_violatedIdem_of_color_last_eq_black hℓ hb))
-  · exact hY.standardIdeal_le_span_violatedIdem le_rfl hℓ hr' hr ht hu
-
-end ViolatedTwoBlocks
 
 end KLRW

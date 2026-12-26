@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.BasisExtension
 public import KLRW.Exactness.HomFrom
-public import Mathlib.LinearAlgebra.Basis.Defs
 
 /-! # Base change of the complexes of morphisms
 
@@ -19,9 +19,9 @@ idempotents.
 
 If this map carries a basis to a basis, as for the KLRW categories over `R` and over `S`, then
 linear maps on the families over `R` extend to the families over `S`, and identities between
-them extend too. So a contracting homotopy of the complex of morphisms over `R` gives one over
-`S`: exactness that is shown by a contracting homotopy survives every base change. (Exactness
-alone does not.)
+them extend too (`KLRW/Exactness/BasisExtension.lean`). So a contracting homotopy of the complex
+of morphisms over `R` gives one over `S`: exactness that is shown by a contracting homotopy
+survives every base change. (Exactness alone does not.)
 
 ## Main definitions
 
@@ -30,40 +30,11 @@ alone does not.)
 
 ## Main statements
 
-* `Module.Basis.exists_linearMap_apply_eq`, `Module.Basis.linearMap_ext_of_apply_eq`: linear
-  maps extend, uniquely, along a semilinear map that carries a basis to a basis.
 * `CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.map`: base change of a
   contracting homotopy.
 -/
 
 @[expose] public section
-
-namespace Module.Basis
-
-variable {ι R S M M' N N' : Type*} [Semiring R] [Semiring S] {f : R →+* S}
-variable [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
-variable [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module S N']
-
-/-- **Extension of scalars of a linear map, on bases.** Let `φ : M → M'` be semilinear over
-`f : R →+* S` and carry a basis of `M` to a basis of `M'`. For an `R`-linear map `u : M → N` and
-a semilinear map `ψ : N → N'` there is an `S`-linear map `u' : M' → N'` with
-`u' ∘ φ = ψ ∘ u`. -/
-theorem exists_linearMap_apply_eq (b : Basis ι R M) (b' : Basis ι S M') {φ : M →ₛₗ[f] M'}
-    (hφ : ∀ i, φ (b i) = b' i) (u : M →ₗ[R] N) (ψ : N →ₛₗ[f] N') :
-    ∃ u' : M' →ₗ[S] N', ∀ x, u' (φ x) = ψ (u x) := by
-  refine ⟨b'.constr ℕ fun i => ψ (u (b i)), fun x => ?_⟩
-  have key : ((b'.constr ℕ fun i => ψ (u (b i))).comp φ : M →ₛₗ[f] N') = ψ.comp u :=
-    b.ext fun i => by simp [hφ]
-  exact LinearMap.congr_fun key x
-
-/-- Two linear maps on `M'` that agree on the image of a semilinear map `φ : M → M'` which
-carries a basis of `M` to a basis of `M'` are equal. -/
-theorem linearMap_ext_of_apply_eq (b : Basis ι R M) (b' : Basis ι S M') {φ : M →ₛₗ[f] M'}
-    (hφ : ∀ i, φ (b i) = b' i) {u' v' : M' →ₗ[S] N'} (h : ∀ x, u' (φ x) = v' (φ x)) :
-    u' = v' :=
-  b'.ext fun i => by rw [← hφ]; exact h (b i)
-
-end Module.Basis
 
 namespace CategoryTheory.IdempotentSumComplex
 
@@ -117,10 +88,9 @@ theorem HasContractingHomotopy.map {ι : Type*} (b : Module.Basis ι R (T.HomFro
     (T.map F).HasContractingHomotopy S (F.obj Y) := by
   obtain ⟨h, hh⟩ := h
   obtain ⟨h', hh'⟩ := b.exists_linearMap_apply_eq b' hb h (homMap f F hF T Y)
-  have key : (T.map F).homD S _ ∘ₗ h' + h' ∘ₗ (T.map F).homD S _ = (T.map F).homIdem S _ :=
-    b.linearMap_ext_of_apply_eq b' hb fun x => by
+  exact ⟨h', b.linearMap_apply_eq_of_apply_eq b' hb
+    ((T.map F).homD S _ ∘ₗ h' + h' ∘ₗ (T.map F).homD S _) ((T.map F).homIdem S _) fun x => by
       simp only [LinearMap.add_apply, LinearMap.comp_apply, hh', homD_homMap, homIdem_homMap,
-        ← map_add, hh]
-  exact ⟨h', fun z => LinearMap.congr_fun key z⟩
+        ← map_add, hh]⟩
 
 end CategoryTheory.IdempotentSumComplex

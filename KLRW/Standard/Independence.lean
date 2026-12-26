@@ -38,14 +38,10 @@ commutative ring and all parameters.
 ## Proof
 
 Inside the fine blocks no red strand is crossed, so the red labels can be replaced by large ones.
-Then the far class of `Y` is homogeneous, and the homogeneous representation gives a functional
-that recognizes the words of far crossings
-(`KLRW.exists_linearMap_blockWord_eq_ite`). It vanishes on an exit with a black right strand,
-followed by a diagram inside the blocks. If the left strand of the exit is black, this is a
-combination of words inside the fine blocks with a crossing that is not far. If the left
-strand is red, the diagram first crosses the two strands back, and the double crossing is a multiple
-of a dot. The block form of the basis theorem extends the functional to all morphisms from `Y`
-(`KLRW.exists_linearMap_shuffleMorph_mul`).
+Then the far class of `Y` is homogeneous, and the homogeneous representation gives a functional that
+recognizes the words of far crossings (`KLRW.exists_linearMap_blockWord_eq_ite`). It vanishes on the
+exits with a black right strand, followed by diagrams inside the blocks, and
+`KLRW.exists_linearMap_shuffleMorph_mul` extends it to all morphisms from `Y`.
 -/
 
 @[expose] public section
@@ -115,6 +111,18 @@ theorem KLRWObject.IsStandard.isHomogeneousClass_image_withRedStrands (hY : Y.Is
 
 /-! ## The functional inside the blocks -/
 
+/-- Crossing back after an exit of a red strand and a black strand with pairing `1` gives a dot. -/
+lemma KLRWObject.Exit.wordMorph_cross_mul_comorph (e : Y.Exit) {m : Fin numRed} {i : V}
+    (h : e.state.AtCross e.crossing (.red m) (.black i)) (h1 : P.redStrands m i = 1)
+    {w : List (Fin (P.numStrands - 1))} (hw : Y.IsFarWord w)
+    (hwV : strandGenSeqEnd Y (w.map .cross) = e.state) :
+    wordMorph θ (e.state.afterCross e.crossing) [.cross e.crossing] * e.comorph θ =
+      θ.u i • wordMorph θ Y (.dot (adjRight e.crossing) :: w.map .cross) := by
+  rw [comorph, ← mul_assoc, wordMorph_mul_wordMorph θ _ (e.state.afterCross _) rfl,
+    List.singleton_append, wordMorph_bigon_red_left θ h, h1, pow_one, smul_mul_assoc,
+    farMorph_eq_wordMorph θ hw hwV, wordMorph_mul_wordMorph θ _ _ hwV]
+  rfl
+
 section Functional
 
 variable {ψ : KLRWAlg θ P →ₗ[S] S}
@@ -126,15 +134,11 @@ lemma apply_mul_wordMorph_eq_zero {α : Type*} {blk : Fin P.numStrands → α}
       ψ (wordMorph θ Y ops) = 0) {ops : List (StrandGenOp P)} (hops : IsBlockWord blk ops)
     (hh : ¬ Y.IsHomogeneousWord ops) {x : KLRWAlg θ P}
     (hx : x ∈ blockHom θ blk (strandGenSeqEnd Y ops) W) : ψ (x * wordMorph θ Y ops) = 0 := by
-  have hle : blockHom θ blk (strandGenSeqEnd Y ops) W ≤
-      (ψ ∘ₗ LinearMap.mulRight S (wordMorph θ Y ops)).ker := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨ops', hops', hW, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mulRight_apply,
-      ← wordMorph_append]
-    exact hψ _ ((crossingsIn_append _ _).2 ⟨hops', hops⟩)
-      ((strandGenSeqEnd_append _ _ _).trans hW) fun h => hh h.of_append
-  exact hle hx
+  refine LinearMap.eqOn_span (f := ψ ∘ₗ LinearMap.mulRight S (wordMorph θ Y ops)) (g := 0) ?_ hx
+  rintro _ ⟨ops', hops', hW, rfl⟩
+  rw [LinearMap.comp_apply, LinearMap.mulRight_apply, ← wordMorph_append]
+  exact hψ _ ((crossingsIn_append _ _).2 ⟨hops', hops⟩)
+    ((strandGenSeqEnd_append _ _ _).trans hW) fun h => hh h.of_append
 
 variable (hψ : ∀ ops, IsBlockWord Y.fineBlock ops → strandGenSeqEnd Y ops = W →
   ¬ Y.IsHomogeneousWord ops → ψ (wordMorph θ Y ops) = 0)
@@ -169,13 +173,8 @@ lemma KLRWObject.Exit.apply_mul_comorph_eq_zero_of_red (hW : W.IsFarReachable Y)
   obtain ⟨z, hz, rfl⟩ := exists_eq_mul_wordMorph_cross_of_mem_blockHom_redBlock hV.color_eq
     hW.color_eq (by rw [h.1]; rfl) (by rw [h.2]; rfl) hu
   obtain ⟨w, hw, hwV⟩ := id hV
-  have hdot : wordMorph θ (e.state.afterCross e.crossing) [.cross e.crossing] * e.comorph θ =
-      θ.u i • wordMorph θ Y (.dot (adjRight e.crossing) :: w.map .cross) := by
-    rw [comorph, ← mul_assoc, wordMorph_mul_wordMorph θ _ (e.state.afterCross _) rfl,
-      List.singleton_append, wordMorph_bigon_red_left θ h, h1, pow_one, smul_mul_assoc,
-      farMorph_eq_wordMorph θ hw hwV, wordMorph_mul_wordMorph θ _ _ hwV]
-    rfl
-  rw [mul_assoc, hdot, mul_smul_comm, map_smul, apply_mul_wordMorph_eq_zero hψ
+  rw [mul_assoc, e.wordMorph_cross_mul_comorph h h1 hw hwV, mul_smul_comm, map_smul,
+    apply_mul_wordMorph_eq_zero hψ
     ((crossingsIn_cons_dot _ _).2 hw.isBlockWord_fineBlock) (fun h => h.2)
     (show z ∈ blockHom θ Y.fineBlock (strandGenSeqEnd Y (w.map .cross)) W from hwV ▸ hz),
     smul_zero]
@@ -234,15 +233,14 @@ lemma KLRWObject.Exit.apply_mul_comorph_eq_zero {X : KLRWObject P} {φ : KLRWAlg
       ∀ u ∈ blockHom θ Y.redBlock e.target (shuffleSource X σ),
         φ (shuffleMorph θ X σ * (u * e.comorph θ)) = 0) (a : KLRWAlg θ P) :
     φ (a * e.comorph θ) = 0 := by
-  have hle : klrwHom θ e.target X ≤ (φ ∘ₗ LinearMap.mulRight S (e.comorph θ)).ker := by
-    refine (klrwHom_le_span_shuffleMorph_mul θ Y.redBlock_monotone X _).trans
-      (Submodule.span_le.2 ?_)
-    rintro _ ⟨σ, hσ, ds, b, hb, rfl⟩
-    exact (congrArg φ (mul_assoc _ _ _)).trans
-      (h σ hσ _ (conormalMorph_mem_blockHom Y.redBlock_monotone hb))
-  have ha := hle (idemMorph_mul_mul_idemMorph_mem_klrwHom e.target X a)
-  rw [← idemMorph_mul_of_mem _ (e.comorph_mem_klrwHom θ), ← mul_assoc, ← hφ]
-  simpa [mul_assoc] using ha
+  rw [← idemMorph_mul_of_mem _ (e.comorph_mem_klrwHom θ), ← mul_assoc, ← hφ, ← mul_assoc,
+    ← mul_assoc]
+  refine LinearMap.eqOn_span (f := φ ∘ₗ LinearMap.mulRight S (e.comorph θ)) (g := 0) ?_
+    (klrwHom_le_span_shuffleMorph_mul θ Y.redBlock_monotone X _
+      (idemMorph_mul_mul_idemMorph_mem_klrwHom e.target X a))
+  rintro _ ⟨σ, hσ, ds, b, hb, rfl⟩
+  exact (congrArg φ (mul_assoc _ _ _)).trans
+    (h σ hσ _ (conormalMorph_mem_blockHom Y.redBlock_monotone hb))
 
 open Classical in
 /-- **The dual family.** Let `Y` be a standard state. For every element `c₀` of the index set there
@@ -274,6 +272,14 @@ theorem KLRWObject.IsStandard.exists_linearMap_standardMorph (hY : Y.IsStandard)
       completeOrthogonalIdempotents_idemMorph.ortho (Ne.symm hZ), zero_mul, map_zero]
     simp [hZ]
 
+/-- A linear map over `R` that vanishes on an `A`-submodule factors through the quotient. -/
+lemma exists_linearMap_quotient_mk_eq {R A M X : Type*} [Ring R] [Ring A] [SMul R A]
+    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommGroup X] [Module R X]
+    (N : Submodule A M) (φ : M →ₗ[R] X) (h : ∀ x ∈ N, φ x = 0) :
+    ∃ f : (M ⧸ N) →ₗ[R] X, ∀ x, f (Submodule.Quotient.mk x) = φ x :=
+  ⟨(N.restrictScalars R).liftQ φ h ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv R N).symm.toLinearMap, fun _ => rfl⟩
+
 /-- **Linear independence.** Let `Y` be a standard state. The far morphisms from `Y` to the states
 of its far class, followed by the shuffles of the blocks of `Y`, are linearly independent in the
 standard module of `Y`. This holds for every commutative ring and all parameters. -/
@@ -282,10 +288,10 @@ theorem KLRWObject.IsStandard.linearIndependent_mk_standardMorph (hY : Y.IsStand
     LinearIndependent S fun c : Y.standardIndexSet =>
       (Submodule.Quotient.mk (standardMorph θ Y c.1) : KLRWAlg θ P ⧸ standardIdeal θ Y) := by
   choose φ hφ0 hφ using fun c : Y.standardIndexSet => hY.exists_linearMap_standardMorph θ c.2
-  refine .of_pairwise_dual_eq_zero_one _ (fun c =>
-    (((standardIdeal θ Y).restrictScalars S).liftQ (φ c) (hφ0 c)) ∘ₗ
-      (Submodule.Quotient.restrictScalarsEquiv S _).symm.toLinearMap)
-    (fun c d hcd => (hφ c d.1 d.2).trans (ite_eq_right fun h => hcd (Subtype.ext h.symm)))
-    fun c => (hφ c c.1 c.2).trans (ite_eq_left rfl)
+  choose f hf using fun c => exists_linearMap_quotient_mk_eq (standardIdeal θ Y) (φ c) (hφ0 c)
+  exact .of_pairwise_dual_eq_zero_one _ f
+    (fun c d hcd => (hf c _).trans ((hφ c d.1 d.2).trans
+      (ite_eq_right fun h => hcd (Subtype.ext h.symm))))
+    fun c => (hf c _).trans ((hφ c c.1 c.2).trans (ite_eq_left rfl))
 
 end KLRW

@@ -104,15 +104,6 @@ section Gauge
 variable [DecidableEq k] {θ : KLRWParams (MvPolynomial σ k) Γ}
   (hc : cert.check (θ.map constantCoeff) P = true)
 
-omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq k] in
-/-- A certificate that passes the check of rigidity has trivial idempotents. -/
-lemma all_checkIdemEqOne_of_checkRigidity [DecidableRel Γ.Adj] [DecidableEq k]
-    {θ₀ : KLRWParams k Γ} {w : RawRigidityWitness k V numRed}
-    (hw : checkRigidity θ₀ P cert w = true) :
-    cert.summands.all (checkIdemEqOne θ₀ P) = true := by
-  simp only [checkRigidity, Bool.and_eq_true] at hw
-  exact hw.1.1.2
-
 include hc in
 /-- At the origin, the idempotents of the states are the idempotents of the complex of a
 certificate with trivial idempotents. -/

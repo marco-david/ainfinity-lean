@@ -1108,8 +1108,8 @@ alignment:
         components of the complex of `KLRW.standardComplex_exact` (next entry). Its ingredients:
         `KLRW/Standard/BlockWeight.lean` (weights of the blocks),
         `KLRW/Standard/ShuffleLast.lean` (`KLRW.shuffleMorph_cyclePerm_mul`),
-        `KLRW/Standard/BlockMove.lean` (`KLRW.KLRWObject.IsBlockMinuscule`: a move keeps
-        the blocks minuscule), `KLRW/Standard/MoveBasis.lean`
+        `KLRW/Standard/BlockMove.lean` (`KLRW.KLRWObject.IsBlockMinuscule.pullLeft`: a move
+        keeps the blocks minuscule), `KLRW/Standard/MoveBasis.lean`
         (`KLRW.standardMorph_mul_pushRightMorph`: the map sends basis elements to basis
         elements), `KLRW/Standard/TwoStrands.lean` (two moves of far strands commute),
         `KLRW/Standard/FarTransport.lean` (transport along a far morphism),

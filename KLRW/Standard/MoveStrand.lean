@@ -5,9 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Minuscule.Heap
 public import KLRW.Standard.CycleSlide
-public import KLRW.Standard.Spanning
+public import KLRW.Standard.FarCycle
 
 /-! # Far morphisms and a strand that moves to the right
 
@@ -125,9 +124,9 @@ lemma IsRightFree.isFar (hp : Y.IsRightFree i p) (hq : Y.IsRightFree j q) (hpq :
 lemma IsRightFree.exists_isFarReachable_last (hq : Y.IsRightFree i q)
     (hℓ : ℓ.val + 1 = P.numStrands) :
     ∃ W : KLRWObject P, W.IsFarReachable Y ∧ W.strandSeq ℓ = .black i := by
-  have hqℓ : q ≤ ℓ := Fin.le_def.2 (by omega)
-  have hw := (isFarWord_reverse_cycleWord_iff (W := Y) hqℓ).2 fun r hr _ => hq.1 ▸ hq.2 r hr
-  exact ⟨_, ⟨_, hw, rfl⟩, (strandSeq_reverse_cycleWord_right hqℓ hw).trans hq.1⟩
+  obtain ⟨W, hW, h, -⟩ := exists_isFarReachable_strandSeq_eq (W := Y) (s := q) (m := ℓ)
+    (Fin.le_def.2 (by omega)) fun r hr _ => hq.1 ▸ hq.2 r hr
+  exact ⟨W, hW, h.trans hq.1⟩
 
 variable {Y : KLRWObject P} {ℓ q : Fin P.numStrands} {i : V} in
 /-- If the last strand is red, no position is free. -/
@@ -186,20 +185,19 @@ section FarCross
 
 variable {W : KLRWObject P} {a : ℕ} {q : Fin P.numStrands} {k : Fin (P.numStrands - 1)}
 
-/-- A far crossing away from the path of the moving strand. -/
+/-- A far crossing away from the path of the moving strand moves to the bottom, as a word of far
+crossings. -/
 lemma exists_isFarWord_pullLeft_of_far (hq : (W.strandSeq q).color = .black)
     (hk : W.IsFarCross k) (h : k.val + 1 < a ∨ q.val < k.val) :
     ∃ w, (W.pullLeft a q).IsFarWord w ∧
       strandGenSeqEnd (W.pullLeft a q) (w.map .cross) = (W.afterCross k).pullLeft a q ∧
       wordMorph θ W [.cross k] * pushRightMorph θ W a q =
-        pushRightMorph θ (W.afterCross k) a q * wordMorph θ (W.pullLeft a q) (w.map .cross) := by
-  refine ⟨[k], ⟨trivial, ?_⟩, (W.pullLeft_afterCross_of_far h).symm,
-    wordMorph_cross_mul_pushRightMorph_of_far θ W h⟩
-  change StrandData.IsFar Γ ((W.pullLeft a q).strandSeq _) ((W.pullLeft a q).strandSeq _)
-  rwa [strandSeq_pullLeft_of_far hq (by rw [val_adjLeft]; omega),
-    strandSeq_pullLeft_of_far hq (by rw [val_adjRight]; omega)]
+        pushRightMorph θ (W.afterCross k) a q * wordMorph θ (W.pullLeft a q) (w.map .cross) :=
+  ⟨[k], ⟨trivial, (isFarCross_pullLeft_iff_of_far hq h).2 hk⟩,
+    (W.pullLeft_afterCross_of_far h).symm, wordMorph_cross_mul_pushRightMorph_of_far θ W h⟩
 
-/-- A far crossing of two strands that the moving strand has passed. -/
+/-- A far crossing of two strands that the moving strand has passed moves to the bottom, as a word
+of far crossings. -/
 lemma exists_isFarWord_pullLeft_of_mem (hq : (W.strandSeq q).color = .black)
     (hk : W.IsFarCross k) (hak : a ≤ k.val) (hkq : k.val + 1 < q.val) :
     ∃ w, (W.pullLeft a q).IsFarWord w ∧
@@ -208,11 +206,9 @@ lemma exists_isFarWord_pullLeft_of_mem (hq : (W.strandSeq q).color = .black)
         pushRightMorph θ (W.afterCross k) a q * wordMorph θ (W.pullLeft a q) (w.map .cross) := by
   obtain ⟨k', hk'⟩ : ∃ k' : Fin (P.numStrands - 1), k'.val = k.val + 1 :=
     ⟨⟨k.val + 1, by omega⟩, rfl⟩
-  refine ⟨[k'], ⟨trivial, ?_⟩, (W.pullLeft_afterCross_of_mem hk' hak hkq).symm,
+  exact ⟨[k'], ⟨trivial, (isFarCross_pullLeft_iff_of_mem hq hk' hak hkq).2 hk⟩,
+    (W.pullLeft_afterCross_of_mem hk' hak hkq).symm,
     wordMorph_cross_mul_pushRightMorph_of_isFarCross θ hq hk' hak hkq hk⟩
-  obtain ⟨hl, hr⟩ := strandSeq_pullLeft_adj hq hk' hak hkq
-  change StrandData.IsFar Γ ((W.pullLeft a q).strandSeq _) ((W.pullLeft a q).strandSeq _)
-  rwa [hl, hr]
 
 /-- A far crossing of the moving strand with its left neighbour makes the path shorter: the double
 crossing is the identity. -/

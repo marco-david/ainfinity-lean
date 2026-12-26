@@ -5,7 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Koszul
+public import KLRW.Certificate.DegreeWords
+public import KLRW.Certificate.RawMatrix
 
 /-! # A check of rigidity of a certificate complex
 
@@ -49,9 +50,6 @@ basis element are added.
 
 ## Main definitions
 
-* `RawMatrix`: matrices over the KLRW algebra as lists of components, with the operations
-  `RawMatrix.mul`, `RawMatrix.smul`, and the zero test `RawMatrix.isZero`.
-* `degreeWords P X Y d`: the words of degree `d` of the basis of the morphisms from `X` to `Y`.
 * `RawRigidityWitness`: a witness.
 * `RawRigidityWitness.defect`: the difference of the two sides of the equation for a basis
   element `E`.
@@ -59,7 +57,8 @@ basis element are added.
   certificate are identities, that the values of `σ` are in `C^0` (`checkDegreeZeroComponent`), and
   that the defect of every basis element of `C^1` straightens to zero.
 
-Nothing is required of the values of `τ`.
+Nothing is required of the values of `τ`. The matrices are lists of components (`RawMatrix`), and
+the basis elements are the words `degreeWords`.
 -/
 
 @[expose] public section
@@ -69,64 +68,6 @@ namespace KLRW.Certificate
 open KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ}
-
-/-! ## Raw matrices -/
-
-/-- A raw matrix over the KLRW algebra, with rows and columns indexed by the summands of a
-certificate: a list of components. The entry in the row `b` and the column `a`, which is the
-component from the summand `a` to the summand `b`, is the sum of the listed components with
-source `a` and target `b`. -/
-abbrev RawMatrix (S V : Type*) (numRed : ℕ) := List (RawComponent S V numRed)
-
-namespace RawMatrix
-
-/-- The entry of a raw matrix from the summand `a` to the summand `b`. -/
-def entry (x : RawMatrix S V numRed) (a b : ℕ) : RawElt S V numRed :=
-  (x.filter fun u => u.src = a ∧ u.tgt = b).flatMap (·.elt)
-
-variable [CommRing S]
-
-/-- The multiple `c • x` of a raw matrix. -/
-def smul (c : S) (x : RawMatrix S V numRed) : RawMatrix S V numRed :=
-  x.map fun u => ⟨u.src, u.tgt, u.elt.smul c⟩
-
-variable [DecidableEq V]
-
-/-- The product `x * y` of raw matrices: the components of `y` followed by those of `x`. -/
-def mul (x y : RawMatrix S V numRed) : RawMatrix S V numRed :=
-  y.flatMap fun u => (x.filter fun v => v.src = u.tgt).map fun v =>
-    ⟨u.src, v.tgt, u.elt.comp v.elt⟩
-
-variable [DecidableEq S] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
-
-/-- Whether every entry of a raw matrix straightens to zero. -/
-def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (x : RawMatrix S V numRed) : Bool :=
-  ((x.map fun u => (u.src, u.tgt)).dedup).all fun k => (normalize θ P (x.entry k.1 k.2)).isZero
-
-end RawMatrix
-
-/-! ## The words of the basis of a given degree -/
-
-/-- The lists that repeat each entry of `ps` some number of times, in the order of `ps`, and have
-length `k`. For the black positions of a state, in decreasing order, these are the monomials of
-degree `k` in the dots. -/
-def dotLists : List ℕ → ℕ → List (List ℕ)
-  | [], 0 => [[]]
-  | [], _ + 1 => []
-  | p :: ps, k => (List.range (k + 1)).flatMap fun j =>
-      (dotLists ps (k - j)).map (List.replicate j p ++ ·)
-
-/-- The words of degree `d` of the basis `KLRW.Straightening.normalFormBasis` of the morphisms
-from the state `X` to the state `Y`: the crossings of a word of `basisWords X Y`, after dots on
-the black strands of `X`. A dot has degree `2`, so the degree fixes the number of dots. -/
-def degreeWords [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
-    (P : KLRWStructure Γ numRed) (X Y : List (StrandData V numRed)) (d : ℤ) :
-    List (List RawGen) :=
-  (basisWords X Y).flatMap fun u =>
-    let r := d - gensDegree P X (u.map .cross)
-    if 0 ≤ r ∧ r % 2 = 0 then
-      (dotLists (blackPositions X).reverse (r / 2).toNat).map fun ds => u.map .cross ++ ds.map .dot
-    else []
 
 /-! ## The witness -/
 
@@ -186,10 +127,6 @@ def RawRigidityWitness.defect (w : RawRigidityWitness S V numRed)
   E.smul w.scalar ++ (D.mul h).smul (-w.scalar) ++ (h.mul D).smul w.scalar ++
     (applyTable θ P w.tau (D.mul E ++ E.mul D)).smul (-1)
 
-/-- Whether the idempotent of a summand is the identity of its state. -/
-def checkIdemEqOne (s : RawSummand S V numRed) : Bool :=
-  (normalize θ P (s.idem.sub [(1, ⟨s.state, []⟩)])).isZero
-
 omit [CommRing S] [DecidableEq S] in
 /-- The check of a component of a value of `σ`: its summands exist and have the same homological
 degree, and its element goes from the state of the source to the state of the target and is
@@ -223,6 +160,18 @@ def checkRigidity (cert : RawCertificate S V numRed) (w : RawRigidityWitness S V
     (w.sigma.all fun e => e.value.all (checkDegreeZeroComponent P cert)) &&
     (List.range cert.summands.length).all fun a => (List.range cert.summands.length).all fun b =>
       checkDefects θ P cert w a b
+
+variable {θ P}
+
+/-- The four conditions of `checkRigidity`. -/
+lemma checkRigidity_eq_true_iff {cert : RawCertificate S V numRed}
+    {w : RawRigidityWitness S V numRed} : checkRigidity θ P cert w = true ↔ w.scalar ≠ 0 ∧
+      cert.summands.all (checkIdemEqOne θ P) = true ∧
+      (w.sigma.all fun e => e.value.all (checkDegreeZeroComponent P cert)) = true ∧
+      ∀ a < cert.summands.length, ∀ b < cert.summands.length,
+        checkDefects θ P cert w a b = true := by
+  simp only [checkRigidity, Bool.and_eq_true, decide_eq_true_eq, and_assoc,
+    List.all_eq_true (l := List.range _), List.mem_range]
 
 end Check
 

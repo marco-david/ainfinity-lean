@@ -26,6 +26,7 @@ projective resolution of a module, so is the complex of `M` (`leftRetractResolut
 
 * `KLRW.IsLeftChainMap`: the matrix `f` defines a chain map.
 * `KLRW.leftChainMap`: the chain map.
+* `KLRW.leftRetract`: the complex of `M` as a retract of that of `T`.
 * `KLRW.leftRetractResolution`: the projective resolution given by a retract.
 
 ## Main statements
@@ -66,16 +67,15 @@ variable {x : M.ι → KLRWAlg θ P}
 
 /-- The entries of the image of a tuple under the right multiplication by a rectangular matrix. -/
 lemma linearCombination_matrix_apply (f : M.ι → T.ι → KLRWAlg θ P) (x : M.ι → KLRWAlg θ P)
-    (b : T.ι) : Fintype.linearCombination (KLRWAlg θ P) f x b = ∑ a, x a * f a b := by
-  simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    (b : T.ι) : Fintype.linearCombination (KLRWAlg θ P) f x b = ∑ a, x a * f a b :=
+  Fintype.linearCombination_pi_apply f x b
 
 /-- The right multiplication by two matrices in turn is that by their product. -/
 lemma linearCombination_linearCombination_apply (f : M.ι → T.ι → KLRWAlg θ P)
     (g : T.ι → M.ι → KLRWAlg θ P) (x : M.ι → KLRWAlg θ P) (c : M.ι) :
     Fintype.linearCombination (KLRWAlg θ P) g (Fintype.linearCombination (KLRWAlg θ P) f x) c =
-      ∑ a, x a * ∑ b, f a b * g b c := by
-  simp only [linearCombination_matrix_apply, Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
+      ∑ a, x a * ∑ b, f a b * g b c :=
+  Fintype.linearCombination_linearCombination_apply f g x c
 
 namespace IsLeftChainMap
 
@@ -206,6 +206,17 @@ lemma leftRetractResolution_complex [DecidableEq M.ι] [DecidableEq T.ι]
     (h₀ : ∀ a c, T.deg a = 0 → T.deg c = 0 →
       ∑ b, g a b * f b c = if a = c then leftIdem T a else 0) :
     (leftRetractResolution R hR hf hg h h₀).complex = leftChainComplex M :=
+  rfl
+
+/-- The augmentation of `leftRetractResolution` is the chain map of `f` followed by the
+augmentation of `R`. -/
+lemma leftRetractResolution_π [DecidableEq M.ι] [DecidableEq T.ι]
+    {Z : ModuleCat (KLRWAlg θ P)} (R : ProjectiveResolution Z)
+    (hR : R.complex = leftChainComplex T) (hf : IsLeftChainMap M T f) (hg : IsLeftChainMap T M g)
+    (h : ∀ a c, ∑ b, f a b * g b c = if a = c then leftIdem M a else 0)
+    (h₀ : ∀ a c, T.deg a = 0 → T.deg c = 0 →
+      ∑ b, g a b * f b c = if a = c then leftIdem T a else 0) :
+    (leftRetractResolution R hR hf hg h h₀).π = (leftChainMap hf ≫ eqToHom hR.symm) ≫ R.π :=
   rfl
 
 end KLRW

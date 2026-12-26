@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Rigidity
+public import KLRW.Certificate.RawMatrix
 public import KLRW.Certificate.Soundness
 public import KLRW.FreeStrand.Cube
 
@@ -36,7 +36,8 @@ compares the components with the raw word `pushRightWord`.
 
 Compiled code runs `checkCube` in the form `checkCubeImpl` (`checkCube_eq_checkCubeImpl`, a
 `csimp` lemma), which reads the entries of the differential from the table
-`RawCertificate.outgoingTable`, not by a pass over all components for every entry.
+`RawCertificate.outgoingTable`, not by a pass over all components for every entry. In the same way
+it runs `checkCubeMaps` in the form `checkCubeMapsImpl` (`checkCubeMaps_eq_checkCubeMapsImpl`).
 -/
 
 @[expose] public section
@@ -113,6 +114,44 @@ lemma checkCubeMapsWith_dElt (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.n
   fun_induction checkCubeMaps θ P cert lo Y B with
   | case1 lo Y B hB ih₁ ih₂ => rw [checkCubeMapsWith, dite_eq_left hB, ih₁, ih₂]
   | case2 lo Y B hB => rw [checkCubeMapsWith, dite_eq_right hB]
+
+/-- The check of `checkCubeMaps`, as compiled code runs it (`checkCubeMaps_eq_checkCubeMapsImpl`):
+the entries of the differential are read from the table `RawCertificate.outgoingTable`. -/
+@[nospecialize]
+def checkCubeMapsImpl {S V : Type*} [DecidableEq V] {numRed : ℕ} [Fintype V] {Γ : SimpleGraph V}
+    [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] (θ : KLRWParams S Γ)
+    (P : KLRWStructure Γ numRed) (cert : RawCertificate S V numRed) (lo : ℕ) (Y : KLRWObject P)
+    (B : Finset (Fin (P.numStrands - 1))) : Bool :=
+  let table := cert.outgoingTable
+  checkCubeMapsWith θ P
+    (fun a b => ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)) lo Y B
+
+/-- In compiled code, `checkCubeMaps` reads the entries of the differential from a table. -/
+@[csimp]
+theorem checkCubeMaps_eq_checkCubeMapsImpl : @checkCubeMaps = @checkCubeMapsImpl := by
+  funext S V _ numRed _ Γ _ _ _ θ P cert lo Y B
+  simp only [checkCubeMapsImpl, RawCertificate.outgoingFrom_outgoingTable]
+  exact (checkCubeMapsWith_dElt θ P cert lo Y B).symm
+
+/-- `checkCubeMaps` depends only on the entries of the differential inside the cube that go to a
+summand with a smaller index. -/
+lemma checkCubeMaps_congr {S V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+    [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] {numRed : ℕ} (θ : KLRWParams S Γ)
+    {P : KLRWStructure Γ numRed} {cert cert' : RawCertificate S V numRed} {lo : ℕ}
+    {Y : KLRWObject P} {B : Finset (Fin (P.numStrands - 1))}
+    (h : ∀ a b, lo ≤ b → b < a → a < lo + 2 ^ B.card → cert.dElt a b = cert'.dElt a b) :
+    checkCubeMaps θ P cert lo Y B = checkCubeMaps θ P cert' lo Y B := by
+  fun_induction checkCubeMaps θ P cert lo Y B with
+  | case1 lo Y B hB ih₁ ih₂ =>
+    have hc := two_pow_card_eq hB
+    have hpos := Nat.two_pow_pos (B.card - 1)
+    rw [card_erase_max'] at ih₁
+    rw [card_erase_lastBlockFirst] at ih₂
+    rw [checkCubeMaps.eq_1 θ P cert', dite_eq_left hB,
+      ih₁ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
+      ih₂ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
+      h _ _ le_rfl (by omega) (by omega)]
+  | case2 lo Y B hB => rw [checkCubeMaps, dite_eq_right hB]
 
 /-- **The check that a certificate is the cube of `(Y, B)`**: its summands are those of the cube,
 its differential is triangular, and it has the leading maps of the cube. With
