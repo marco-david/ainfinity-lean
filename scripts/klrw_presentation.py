@@ -50,7 +50,6 @@ Words are in time order (the first generator is applied first), with `('d', p)` 
 position `p` and `('c', k)` the crossing of the positions `k`, `k + 1`.
 """
 import argparse
-import json
 import os
 import sys
 import time
@@ -61,7 +60,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_brane as kb  # noqa: E402
 import klrw_complex as kc  # noqa: E402
 import klrw_homotopy as hm  # noqa: E402
-import klrw_reference_check as ref  # noqa: E402
 
 
 def swap(st, k):
@@ -75,23 +73,16 @@ class Case:
     """The algebra at the parameters 1 and the cup state of `omega_k`."""
 
     def __init__(self, typ, rank, k, tokens=None):
-        self.wt = wt = kb.MinusculeWeight(typ, rank, k)
-        self.k, self.dual = k, wt.dual
-        self.reds = ['W%d' % k, 'W%d' % wt.dual]
         if tokens is None:
-            tokens = [self.reds[0]] + ['V%d' % c for c in wt.chain_down(wt.top)] + \
-                [self.reds[1]]
-        _, seq = kb.cup_data(typ, rank, k, tokens)
+            wt = kb.MinusculeWeight(typ, rank, k)
+            tokens = ['W%d' % k] + ['V%d' % c for c in wt.chain_down(wt.top)] + ['W%d' % wt.dual]
+        wt, _ = kb.cup_data(typ, rank, k, tokens)
+        self.k, self.dual = k, wt.dual
+        self.reds = [tokens[0], tokens[-1]]
         self.tokens = tokens
-        self.X = (('r', 0),) + tuple(('b', c) for c in seq) + (('r', 1),)
+        alg = hm.Algebra(None, case='%s%d' % (typ, rank), state=' '.join(tokens))
+        self.A, self.X = alg.A, alg.states[0]
         self.N = len(self.X)
-        one = Fraction(1)
-        par = {i: one for i in range(1, rank + 1)}
-        t = {}
-        for e in wt.edges:
-            i, j = sorted(e)
-            t[(i, j)] = t[(j, i)] = one
-        self.A = ref.Alg(wt.edges, [{k: 1}, {wt.dual: 1}], par, t, dict(par))
         self.memo, self.nf_cache = {}, {}
 
     def kind(self, st, k):
@@ -139,18 +130,6 @@ class Case:
         return val
 
 
-def passes_violated(A, src, ops):
-    """`passesViolated`: a state along the word is violated."""
-    st = src
-    if hm.is_violated(st):
-        return True
-    for op in ops:
-        st = A.after(st, op)
-        if hm.is_violated(st):
-            return True
-    return False
-
-
 # ---------------------------------------------------------------------------------------------
 # Identities and dots through violated states (the induction for cyclotomic quotients)
 # ---------------------------------------------------------------------------------------------
@@ -181,28 +160,33 @@ def identity_through_violated(cs, Y, k, side):
     if at_end(cs, k, side):
         assert n == 0
         out = [(Fraction(1), (c, c))]
-    elif Y[m][1] == Y[k][1]:
-        if cs.pairing(Y, m, side) <= 0:
-            out = identity_through_violated(cs, Y, m, side)
-        else:
-            # nilHecke: psi y psi = s1 psi and y psi - psi y' = s2 e
-            dots = dot_through_violated(cs, Y, m, side)
-            dm, dk = ('d', m), ('d', k)
-            (word, s1), = cs.nf(Y, (c, dm, c)).items()
-            assert word == (c,)
-            (word, s2), = cs.nf_sum(Y, [(1, (dm, c)), (-1, (c, dk))]).items()
-            assert word == ()
-            out = [(a / s2, w + (c,)) for a, w in dots] + \
-                  [(-a / (s1 * s2), (c,) + w + (c, dk)) for a, w in dots]
-    elif not cs.A.is_adj(Y[m][1], Y[k][1]):
+    elif Y[m] != Y[k] and not cs.A.is_adj(Y[m][1], Y[k][1]):
         out = [(a, (c,) + w + (c,))
                for a, w in identity_through_violated(cs, swap(Y, c[1]), m, side)]
     elif cs.pairing(Y, m, side) <= 0:
         out = identity_through_violated(cs, Y, m, side)
+    elif Y[m] == Y[k]:
+        out = nilhecke_through_violated(cs, Y, k, side)
     else:
         out = braid_through_violated(cs, Y, k, side)
     cs.memo[key] = out
     return out
+
+
+def nilhecke_through_violated(cs, Y, k, side):
+    """The case `j j` of `identity_through_violated`: the strand at `k` and its neighbour have the
+    same label, and the neighbour pairs to 1.  The relations of the nilHecke algebra,
+    `psi y psi = s1 psi` and `y psi - psi y' = s2 e`, write the identity through the dot of the
+    neighbour."""
+    c, m = cr(k, side), nb(k, side)
+    dots = dot_through_violated(cs, Y, m, side)
+    dm, dk = ('d', m), ('d', k)
+    (word, s1), = cs.nf(Y, (c, dm, c)).items()
+    assert word == (c,)
+    (word, s2), = cs.nf_sum(Y, [(1, (dm, c)), (-1, (c, dk))]).items()
+    assert word == ()
+    return [(a / s2, w + (c,)) for a, w in dots] + \
+           [(-a / (s1 * s2), (c,) + w + (c, dk)) for a, w in dots]
 
 
 def braid_through_violated(cs, Y, k, side):
@@ -309,7 +293,7 @@ class FarTree:
 
     def pruned(self, needed):
         """The tree of the states `needed` and their ancestors: its list of `[parent, k]`
-        for the states after the root, and the new numbers of the old states."""
+        for the states after the root."""
         used = {0}
         for j in needed:
             while j not in used:
@@ -320,7 +304,7 @@ class FarTree:
             new[j] = len(new)
             if j:
                 out.append([new[self.parent[j][0]], self.parent[j][1]])
-        return out, new
+        return out
 
 
 class Presentation:
@@ -401,7 +385,7 @@ class Presentation:
             if best is None or len(loops) < len(best[0]):
                 best = (loops, side)
         loops, side = best
-        assert all(cs.A.end(Z, w) == Z and passes_violated(cs.A, Z, w) for _, w in loops)
+        assert all(cs.A.end(Z, w) == Z and hm.passes_violated(Z, w) for _, w in loops)
         assert cs.nf_sum(Z, loops) == {(): 1}, 'wrong factorization of an identity'
         fac = {}
         for c, w in loops:
@@ -508,20 +492,14 @@ def presentation_json(pres, needed):
     return {
         'spanning': [list(pres.tree.parent[j]) for j in range(1, len(pres.states))],
         'known': known,
-        'exits': [[i + 1, pres.exit_tree(i).pruned(needed.get(i, ()))[0]]
+        'exits': [[i + 1, pres.exit_tree(i).pruned(needed.get(i, ()))]
                   for i in range(len(pres.gens))],
     }
 
 
-def write_json(path, obj):
-    with open(path, 'w') as f:
-        json.dump(obj, f, sort_keys=True, separators=(',', ':'))
-        f.write('\n')
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('type')
+    ap.add_argument('type', choices=('A', 'D', 'E'))
     ap.add_argument('rank', type=int)
     ap.add_argument('weight', type=int)
     ap.add_argument('--state', help='the cup state, e.g. "W2 V2 V1 V3 V2 W2" (default: the '
@@ -532,8 +510,23 @@ def main():
                     help='verify the rows of every K-th state of the cup class with the '
                     'reference normalizer (default 1: all; 0: none). Lean checks all rows.')
     args = ap.parse_args()
+    tokens = args.state.split() if args.state else None
+    try:
+        kb.check_strands(args.type, args.rank, tokens or [])
+    except kb.BraneError as err:
+        ap.error(str(err))
+    if not 1 <= args.weight <= args.rank:
+        ap.error('the weight must be from 1 to the rank, not %d' % args.weight)
     t0 = time.time()
-    cs = Case(args.type, args.rank, args.weight, args.state.split() if args.state else None)
+    try:
+        cs = Case(args.type, args.rank, args.weight, tokens)
+    except kb.BraneError as err:
+        sys.exit(str(err))
+    if args.out:
+        try:
+            os.makedirs(args.out, exist_ok=True)
+        except OSError as err:
+            sys.exit('cannot make the directory %s: %s' % (args.out, err))
     case = '%s%d_w%d' % (args.type, args.rank, args.weight)
     print('%s: cup state %s (%d strands)' % (case, ' '.join(cs.tokens), cs.N))
     pres = Presentation(cs)
@@ -544,7 +537,7 @@ def main():
         fac, side = pres.factorization(i)
         if fac is not None:
             assert cs.nf_sum(Z, [(c, w) for w, c in fac.items()]) == cs.nf(Z, g)
-            assert all(passes_violated(cs.A, Z, w) for w in fac)
+            assert all(hm.passes_violated(Z, w) for w in fac)
             facs.append(elt_json(Z, fac))
             terms += len(fac)
         print('  g_%d: strands %d, %d of the cup state, from %s, %d crossings; %s'
@@ -559,11 +552,10 @@ def main():
     print('rows: %d, of which %d leave the cup class; %d verified [%.1fs]'
           % (rows, sum(map(len, needed.values())), count, time.time() - t0))
     if args.out:
-        os.makedirs(args.out, exist_ok=True)
-        write_json(os.path.join(args.out, 'complex.json'), complex_json(case, pres))
-        write_json(os.path.join(args.out, 'factorizations.json'), {'factorizations': facs})
-        write_json(os.path.join(args.out, 'presentation.json'),
-                   presentation_json(pres, needed))
+        kc.write_json(os.path.join(args.out, 'complex.json'), complex_json(case, pres))
+        kc.write_json(os.path.join(args.out, 'factorizations.json'), {'factorizations': facs})
+        kc.write_json(os.path.join(args.out, 'presentation.json'),
+                      presentation_json(pres, needed))
     return 0
 
 

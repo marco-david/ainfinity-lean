@@ -20,69 +20,12 @@ red strand labeled by the fundamental weight `c`, and `Vc` a black strand of col
 Standard library only; the algebra is the reference implementation
 `scripts/klrw_reference_check.py` at parameters 1.
 
-Two methods.  `--method linear` is the linear strand described below.  `--method brane` is the
-general method of `scripts/klrw_brane.py`: the cup brane as iterated cones of stable
-envelopes, a port of `standard_ebranes` of `klrw_project`, for a cup state (red `omega_k`,
-black strands along a maximal chain of the weights of the minuscule weight `omega_k`, red
-`omega_(k*)`) of any simply-laced type; it is slow, its summands are projectives `A e_Y` of
-states with trivial idempotents, it cancels contractible pairs unless `--no-cancel` is given,
-and it fills the parameter monomials of the export (`laurent`) and a field `offset` per
-summand (the grading shift: components `a -> b` have the degree `1 + offset_a - offset_b`;
-the Lean reader and the solver take the shift from this field if it is there, and compute it
-from the state otherwise, which would be wrong for a summand `A e_Y` with the trivial
-idempotent at a state with neighbouring black strands of the same colour).
-`--method auto` (the default) uses the linear strand when it applies: the tests of the scope
-below on the strands alone come first; if they fail, or if the linear strand stops with one of
-the errors below, the script prints why and runs the general method.  `--method linear` stops
-with that error instead.
-
-Scope of the linear strand.  Every colour occurs at most twice among the black strands of the
-state (for example `sl_n` with `omega_1`, `W1 V1 V2 ... V(n-1) W(n-1)`, where no colour is
-repeated, or `sl_4` with `omega_2`, `W2 V2 V1 V3 V2 W2`), and the strands have at most
-`--max-states` arrangements.  If the option is not given, the limit is 250000 for a state with
-a repeated colour (the cup states of `sl_6` with `omega_2` and of `D_5` with `omega_1`, with 10
-strands, have 226800, which takes 20 minutes and 3 GB) and 2000000 for a state without one
-(the cup state of `sl_9` with `omega_1`, with 10 strands, has 1814400, which takes 4 minutes
-and 0.7 GB).  The linear strand stops otherwise, and also if
-the endomorphisms of `A e_X` of degree at most 0 are more than the multiples of the identity
-(for example if `X` has a pair, see below), or if the module is zero.
-
-The summands.  A crossing is "free" if it is invertible: two black strands of different
-colours that are not adjacent, or a black strand `i` and a red strand whose label pairs to 0
-with `i`.  States
-in one class under free crossings have isomorphic projectives `A e_Y`.  A "pair" of a state is
-two neighbouring black strands of the same colour; the crossing of a pair has degree -2, and
-"a dot on the first strand, then the crossing" is an idempotent of degree 0.  The candidates
-for the summands are the modules `A g_Y`, shifted by the number of pairs of `Y`, where `Y` is
-a state with the largest number of pairs in its class and `g_Y` is the product of these
-idempotents over the pairs of `Y` (`g_Y = e_Y` if there is no pair).  A class is used only if
-the endomorphisms of its candidate of degree at most 0 are the multiples of the identity (it
-is then indecomposable), and of candidates that are isomorphic (there are morphisms of degree
-0 both ways whose product is the identity) only one is used.  When no colour is repeated,
-this is one state for each class.
-
-Method: the linear strand.  `P_0 = A e_X`.  The summands of `P_1` are a basis of the morphisms
-of degree 1 to `P_0` from each candidate that is a summand of the projective of a violated
-state; these candidates are found from the violated states by free crossings, by the moves
-`i s i -> i i s, s i i` for a strand `s` whose crossing with the colour `i` has degree 1
-(`A e_(i s i)` is the sum of the candidates of `i i s` and of `s i i`), and by the
-isomorphisms of candidates.  The summands of `P_(n+1)` are a basis of the families `(z_a)`,
-`a` in `P_n`, of morphisms of degree 1 from a candidate to the summands of `P_n` with
-`sum_a z_a ; d_ab = 0` for all `b`; the component from the new summand to `a` is `z_a`.  All
-of this is integer linear algebra in the bases of the reference normalizer (`IntSolver` of
-`scripts/klrw_homotopy.py`): the morphisms between two candidates are a lattice
-`g_Y A_d g_Z`, spanned by the products of the elements `g_Y ; x^e ; psi_w ; g_Z` (`w` a
-crossing word, a dot or none on the first strand of each pair of `Y`) with the polynomials in
-the dots of `Y` that are symmetric in the two dots of each pair.  The process stops when
-there are no solutions (and gives up, with an error, after `4 m` steps for `m` strands).
-
-One expects a resolution when the candidates are all the indecomposable projectives that
-occur, there are no morphisms of degree 0 or less between different ones, the candidates of
-violated states are found, and the kernels, that of `P_0 -> L` included, are generated in
-degree 1 (the module has a linear resolution).  Degrees are counted with the shifts: a
-morphism of degree 1 from the candidate of `Y` to that of `Z` is an element of `g_Y A_d g_Z`
-with `d = 1 + pairs(Y) - pairs(Z)`.  None of this is proved here; whether the output is a
-resolution is what the Lean check decides.
+Methods.  `linear`: the linear strand (`linear_strand`), for states in which every colour occurs
+at most twice and the strands have at most `--max-states` arrangements (defaults in
+`linear_scope`).  `brane`: the general, slow method of `scripts/klrw_brane.py`, for cup states
+of minuscule weights; its summands carry a field `offset`, and it cancels contractible pairs
+unless `--no-cancel` is given.  `auto` (default): the linear strand, and the general method if
+the linear strand does not apply; the reason is printed.
 
 Conventions: as in the exports ("products first-then, dots at the source, a component `a -> b`
 is right multiplication `P_a -> P_b`"); an element is a list of terms, each a coefficient,
@@ -90,7 +33,6 @@ dots at the left state and a word of crossings.
 """
 import argparse
 import itertools
-import json
 import math
 import os
 import re
@@ -99,10 +41,10 @@ from collections import defaultdict
 from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import klrw_brane as kb  # noqa: E402
 import klrw_homotopy as hm  # noqa: E402
-
-CONVENTIONS = ('klrw: products first-then, dots at the source (left), element = coeff * dots '
-               '* braid; a component a -> b is right multiplication P_a -> P_b')
+from klrw_export import (  # noqa: E402
+    CONVENTIONS, export_data, state_str, term_json, write_json)
 
 
 def basis_of_degree(alg, y, z, deg):
@@ -132,11 +74,6 @@ def idempotent(alg, y):
     return alg.A.normalize({(y, ops): Fraction(1)})
 
 
-def unit(n, p):
-    """The exponent vector of one dot at the position `p`."""
-    return tuple(int(q == p) for q in range(n))
-
-
 def poly_mul(f, g):
     """The product of two polynomials `{exponents: integer}`."""
     out = defaultdict(int)
@@ -144,6 +81,23 @@ def poly_mul(f, g):
         for e2, c2 in g.items():
             out[hm.mono_add(e1, e2)] += c1 * c2
     return dict(out)
+
+
+def pair_products(n, ks, total):
+    """The products of degree `total` of powers of the sum and of the product of the dots at `k`
+    and `k + 1`, for the pairs `k` in `ks`, as polynomials `{exponents of n strands: integer}`."""
+    out = []
+    for parts in itertools.product(range(total + 1), repeat=2 * len(ks)):
+        if sum(parts[::2]) + 2 * sum(parts[1::2]) != total:
+            continue
+        poly = {(0,) * n: 1}
+        for k, sums, prods in zip(ks, parts[::2], parts[1::2]):
+            first, second = hm.unit(n, k), hm.unit(n, k + 1)
+            factors = [{first: 1, second: 1}] * sums + [{hm.mono_add(first, second): 1}] * prods
+            for factor in factors:
+                poly = poly_mul(poly, factor)
+        out.append(poly)
+    return out
 
 
 def dots_mul(poly, elt):
@@ -160,7 +114,23 @@ def dots_mul(poly, elt):
 
 
 class Summands:
-    """The candidates for the summands of the complex at the state `x`.  `rep` gives, for every
+    """The candidates for the summands of the complex at the state `x`.
+
+    A crossing is "free" if it is invertible: two black strands of different colours that are not
+    adjacent, or a black strand `i` and a red strand whose label pairs to 0 with `i`.  States in
+    one class under free crossings have isomorphic projectives `A e_Y`.  A "pair" of a state is
+    two neighbouring black strands of the same colour; the crossing of a pair has degree -2, and
+    "a dot on the first strand, then the crossing" is an idempotent of degree 0.  The candidate of
+    a class is the module `A g_Y`, shifted by the number of pairs of `Y`, where `Y` is a state
+    with the largest number of pairs in the class and `g_Y` is the product of these idempotents
+    over the pairs of `Y` (`g_Y = e_Y` if there is no pair).
+
+    A class is used only if the endomorphisms of its candidate of degree at most 0 are the
+    multiples of the identity (it is then indecomposable), and of candidates that are isomorphic
+    (there are morphisms of degree 0 both ways whose product is the identity) only one is used.
+    When no colour is repeated, this is one state for each class.
+
+    `rep` gives, for every
     state, a state with the largest number of pairs in its class under free crossings; `g` its
     idempotent; `local` lists the classes (by these states) whose candidate has only the
     multiples of the identity as endomorphisms of degree at most 0; `reps` has one of them for
@@ -226,21 +196,11 @@ class Summands:
             ks = pairs(y)
             free = [p for p, d in enumerate(y) if d[0] == 'b' and p not in ks
                     and p - 1 not in ks]
-            polys = []
-            for total in range(deg + 1):
-                for mono in hm.monomials(free, len(y), deg - total):
-                    for parts in itertools.product(range(total + 1), repeat=2 * len(ks)):
-                        if sum(parts[::2]) + 2 * sum(parts[1::2]) != total:
-                            continue
-                        poly = {mono: 1}
-                        for i, k in enumerate(ks):
-                            for _ in range(parts[2 * i]):
-                                poly = poly_mul(poly, {unit(len(y), k): 1, unit(len(y), k + 1): 1})
-                            both = hm.mono_add(unit(len(y), k), unit(len(y), k + 1))
-                            for _ in range(parts[2 * i + 1]):
-                                poly = poly_mul(poly, {both: 1})
-                        polys.append(poly)
-            self.sym[(y, deg)] = polys
+            # the order of this list decides the echelon form in `lattice`, and so the output
+            products = [pair_products(len(y), ks, total) for total in range(deg + 1)]
+            self.sym[(y, deg)] = [poly_mul({mono: 1}, p) for total in range(deg + 1)
+                                  for mono in hm.monomials(free, len(y), deg - total)
+                                  for p in products[total]]
         return self.sym[(y, deg)]
 
     def lattice(self, y, z, deg):
@@ -311,9 +271,9 @@ class Summands:
         return seen
 
 
-def scaled(elt, y, c=1):
+def scaled(elt, y):
     """`{word: integer}` as an element of the reference algebra with source `y`."""
-    return {(y, ops): Fraction(c * v) for ops, v in elt.items()}
+    return {(y, ops): Fraction(v) for ops, v in elt.items()}
 
 
 def kernel_basis(sm, y, level, out):
@@ -349,8 +309,25 @@ class OutOfScope(Exception):
 def linear_strand(alg, x, log=print):
     """The linear strand at the state `x`: its summands `(state, h)` (the summand is `A e_x`
     for `h = 0` and the candidate of the state otherwise), its components
-    `{(src, tgt): {word: integer}}`, and the candidates (`Summands`).  Raises `OutOfScope` if
-    the state is not treated (see the module docstring)."""
+    `{(src, tgt): {word: integer}}`, and the candidates (`Summands`).
+
+    `P_0 = A e_x`.  The summands of `P_1` are a basis of the morphisms of degree 1 to `P_0` from
+    each candidate that is a summand of the projective of a violated state
+    (`Summands.summands_of_violated`).  The summands of `P_(n+1)` are a basis of the families
+    `(z_a)`, `a` in `P_n`, of morphisms of degree 1 from a candidate to the summands of `P_n` with
+    `sum_a z_a ; d_ab = 0` for all `b` (`kernel_basis`); the component from the new summand to `a`
+    is `z_a`.  The process stops when there are no solutions.  Degrees are counted with the
+    shifts: a morphism of degree 1 from the candidate of `Y` to that of `Z` is an element of
+    `g_Y A_d g_Z` with `d = 1 + pairs(Y) - pairs(Z)`.
+
+    One expects a resolution when the candidates are all the indecomposable projectives that
+    occur, there are no morphisms of degree 0 or less between different ones, the candidates of
+    violated states are found, and the kernels, that of `P_0 -> L` included, are generated in
+    degree 1 (the module `L` has a linear resolution).  None of this is proved here.
+
+    Raises `OutOfScope` if the endomorphisms of `A e_x` of degree at most 0 are more than the
+    multiples of the identity (for example if `x` has a pair), if the module is zero, or if the
+    process has not stopped after `4 m` steps for `m` strands."""
     sm = Summands(alg, x)
     if sm.rep[x] not in sm.local or pairs(sm.rep[x]):
         raise OutOfScope('the projective of the state has endomorphisms of degree at most 0 '
@@ -384,30 +361,6 @@ def linear_strand(alg, x, log=print):
     return summands, comps, sm
 
 
-def state_str(reds, st):
-    """A state in the syntax of the exports; `reds` are the tokens of the red strands."""
-    return ' '.join(reds[d[1]] if d[0] == 'r' else 'V%d' % d[1] for d in st)
-
-
-def term_json(reds, src, ops, c, laurent=None):
-    """A term of an element in the format of the exports: the coefficient `c` times the
-    time-order word `ops` (dots first) from the state `src`, with the parameter monomial
-    `laurent` (`{name: exponent}`)."""
-    dots = defaultdict(int)
-    for op in ops:
-        if op[0] == 'd':
-            colour = src[op[1]][1]
-            index = sum(1 for d in src[:op[1] + 1] if d == ('b', colour))
-            dots['x_%d_%d' % (colour, index)] += 1
-    word = [op[1] for op in ops if op[0] == 'c']
-    assert list(ops) == [op for op in ops if op[0] == 'd'] + [('c', k) for k in word]
-    right = src
-    for k in word:
-        right = hm.cross_state(right, k)
-    return {'right_state': state_str(reds, right), 'word': [k + 1 for k in word],
-            'dots': dict(sorted(dots.items())), 'coeff': str(c), 'laurent': laurent or {}}
-
-
 def export_json(case, reds, summands, comps, sm):
     """The complex in the format of the exports of `klrw_project`; `reds` are the tokens of the
     red strands, from the left, and the type of a summand is the number of its class."""
@@ -437,6 +390,9 @@ def linear_scope(tokens, max_states=None):
         return ('a colour occurs three times: the linear strand only treats states in which '
                 'every colour occurs at most twice')
     if max_states is None:
+        # with a repeated colour: the cup states of sl_6 with omega_2 and of D_5 with omega_1 (10
+        # strands) have 226800 arrangements, which takes 20 minutes and 3 GB; without one: the cup
+        # state of sl_9 with omega_1 (10 strands) has 1814400, which takes 4 minutes and 0.7 GB
         max_states = 250000 if len(set(blacks)) < len(blacks) else 2000000
     count = math.factorial(len(tokens)) // math.factorial(len(tokens) - len(blacks))
     for tok in set(blacks):
@@ -447,25 +403,10 @@ def linear_scope(tokens, max_states=None):
     return None
 
 
-def write_json(path, data):
-    """Write `data` to `path` (sorted keys, compact), through a temporary file."""
-    tmp = path + '.tmp'
-    try:
-        with open(tmp, 'w') as f:
-            json.dump(data, f, sort_keys=True, separators=(',', ':'))
-            f.write('\n')
-        os.replace(tmp, path)
-    except OSError as err:
-        sys.exit('cannot write %s: %s' % (path, err))
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-
-
-def general_method(args, case, tokens):
+def general_method(args, case, tokens, why=None):
     """The general method (`scripts/klrw_brane.py`): the cup brane as iterated cones of stable
-    envelopes, after `standard_ebranes` of `klrw_project`."""
-    import klrw_brane as kb
+    envelopes, after `standard_ebranes` of `klrw_project`.  `why` is the reason why the linear
+    strand does not apply, if it was tried first; it is repeated if this method fails too."""
     weight = int(case.group(3)[2:]) if case.group(3) and re.fullmatch(r'_w[0-9]+',
                                                                      case.group(3)) else None
 
@@ -478,10 +419,10 @@ def general_method(args, case, tokens):
         if not args.no_cancel:
             cx = kb.cancel(alg, cx, log)
     except kb.BraneError as err:
-        sys.exit('general method: %s' % err)
+        sys.exit('general method: %s%s' % (err, '' if why is None else ' (tried because the '
+                                           'linear strand does not apply: %s)' % why))
     reds = [tok for tok in tokens if tok[0] == 'W']
-    write_json(args.out, kb.export_data(args.case, reds, cx, grad, CONVENTIONS, term_json,
-                                        state_str))
+    write_json(args.out, export_data(args.case, reds, cx, grad))
     print('%s: %d summands, %d components, length %d' %
           (args.out, len(cx.summands), len(cx.comps), max(cx.h(a) for a in
                                                           range(len(cx.summands)))))
@@ -507,11 +448,12 @@ def main():
     case = re.fullmatch(r'([ADE])([1-9][0-9]*)(_\w*)?', args.case)
     if not case:
         sys.exit('the case %r is not of the form A2_w1, D4_w1 or E6_w1' % args.case)
-    if case.group(1) == 'E' and case.group(2) not in ('6', '7', '8'):
-        sys.exit('type E has the ranks 6, 7 and 8, not %s' % case.group(2))
-    for tok in tokens:
-        if not re.fullmatch(r'[WV][1-9][0-9]*', tok) or int(tok[1:]) > int(case.group(2)):
-            sys.exit('the strand %r is not W or V with a number from 1 to the rank' % tok)
+    try:
+        kb.check_strands(case.group(1), int(case.group(2)), tokens)
+    except kb.BraneError as err:
+        sys.exit(str(err))
+    if not os.path.isdir(os.path.dirname(args.out) or '.'):
+        sys.exit('cannot write %s: its directory does not exist' % args.out)
     if args.method == 'brane':
         return general_method(args, case, tokens)
     # this test comes before the algebra, which lists all arrangements of the strands
@@ -520,7 +462,7 @@ def main():
         if args.method == 'linear':
             sys.exit(why)
         print('the linear strand does not apply (%s): general method' % why, flush=True)
-        return general_method(args, case, tokens)
+        return general_method(args, case, tokens, why)
     alg = hm.Algebra(None, case=args.case, state=args.state)
     x = alg.states[0]
     try:
@@ -529,7 +471,7 @@ def main():
         if args.method == 'linear':
             sys.exit(str(err))
         print('the linear strand does not apply (%s): general method' % err, flush=True)
-        return general_method(args, case, tokens)
+        return general_method(args, case, tokens, str(err))
     reds = [tok for tok in tokens if tok[0] == 'W']
     data = export_json(args.case, reds, summands, comps, sm)
     write_json(args.out, data)

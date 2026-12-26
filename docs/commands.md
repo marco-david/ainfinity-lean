@@ -115,8 +115,12 @@ The scripts are in `scripts/` and need `python3` only, with no packages. The com
 three of them: `klrw_complex.py`, `klrw_families.py` and `klrw_homotopy.py`. These share code:
 `klrw_complex.py` and `klrw_families.py` import `klrw_homotopy.py`, which imports
 `klrw_reference_check.py` and `klrw_certificate_to_lean.py`, and `klrw_complex.py` imports
-`klrw_brane.py` for its general method. No script is trusted: what it writes is data that Lean
-reads and checks.
+`klrw_brane.py` for its general method. The layers that `klrw_brane.py` shares with the other
+generators are modules of their own: `klrw_weights.py` (minuscule weights and the multigrading),
+`klrw_projectives.py` (the algebra, bases of morphisms, complexes and cones), `klrw_export.py`
+(the format of `complex.json`) and `klrw_generic.py` (a test with generic parameters).
+`klrw_brane.py` imports their names again, so the scripts that use them from there are
+unchanged. No script is trusted: what it writes is data that Lean reads and checks.
 
 ## 3. The commands one by one
 
