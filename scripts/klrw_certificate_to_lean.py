@@ -296,6 +296,8 @@ def main():
     ap.add_argument('note', help=r'the description of the source, for the header of the output; '
                                  r'"\n" in it starts a new line')
     args = ap.parse_args()
+    if os.path.exists(args.output) and not os.path.isfile(args.output):
+        ap.error('the output must be a regular file')
     lm.check_target(args.output)
     try:
         write_text(args.output, module_text(ref.read_json(args.input), args.namespace, args.note))

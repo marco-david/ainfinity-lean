@@ -304,7 +304,7 @@ def case_type(d):
     `case` (e.g. `A3_w2`, `D4_w1`, `E6_w1`), else type A on the colours that occur."""
     n = max((int(tok[1:]) for s in d['summands'] for tok in s['state'].split()
              if tok[0] == 'V'), default=0)
-    case = re.fullmatch(r'([ADE])([1-9][0-9]*)([_, ].*)?', d.get('case', ''))
+    case = re.fullmatch(r'([ADE])([1-9][0-9]*)([_, ].*)?', d.get('case') or '')
     if not case:
         return 'A', n
     rank = int(case.group(2))
