@@ -1945,3 +1945,48 @@ row test by insertion were reviewed in the same way (sections XA to XD, 16 + 5 f
 One long proof is gone: the induction over a normal word in `KLRW/Basis/CrossNormalWord.lean`
 repeated the one that `IsNormalWord.exists_rel_cross` states for an abstract relation; it is
 now an instance of that lemma for the congruence `CrossCongr` (`918c22b`).
+
+### 13.4 The open recommendations, area by area (from 2026-12-26)
+
+*How.* One agent per area gets the open findings of its sections and a work tree with a build
+folder of its own. Its rules: no public name, statement or module that existed before is
+changed or removed (a file is split only if the old module re-exports the parts), the bodies
+of the compiled checks stay as they are, and nothing is committed. Each patch is then checked
+here: the header, the line lengths and the `have`s of the changed files; a full build; the
+comparison of all public declarations of `KLRW`, their statements and their axioms, before and
+after; the names of the blueprint. Then a reviewer per section reads the diff next to the
+findings and answers "ok" or "not ok" for each; what is not ok is corrected, and the reviewer
+confirms the corrections.
+
+*Done.*
+
+| Area | Recommendations | Commits |
+| --- | --- | --- |
+| Python scripts (12 sections) | 145 | `7b4d108`, `18235c8`, `1b1a279`, `2e3f3d0`, `cd690fc`, `332e696`, `c0ab1fa`, `58f8de9`, `025b9cc`, `3e7b600`, `ffbc728`, `bbbd6bb`, `8df2138` |
+| Scripts that write Lean cases (section X3) | 14 | `c3b97a5` |
+| Blueprint, chapters 7 to 9 | 32 | `36d3af7` |
+| Lean: `Basis/`, `Minuscule/`, `FreeStrand/` (first four sections) | 111 | `6f27e12`, `3b9895a`, `b00456d` |
+| Documents | 10 | settled by `6baa7d3`, `2adb295`, `17ec7f4`, `4f2cfc1` |
+
+These are 312 of the 673. The same three commits hold the findings on the row test by
+insertion (sections XD1 to XD3 of 13.3), which are not among the 673.
+
+For the Lean areas the second look had 212 answers in 20 sections: 198 "ok" and 14 "not ok",
+none of them about correctness (a lemma in the wrong file, a proof still written twice, a
+docstring). The corrections (`3b9895a`) cover 85 items; with them five files moved to the
+folder of their topic (`Basis/IdemQuotient.lean`, `Basis/BlockHom.lean`,
+`Basis/Permutation.lean`, `Standard/CycleShuffle.lean`, `Straightening/SingleMoves.lean`; all
+five were new in `6f27e12`, so no archive names them). Before and after `3b9895a` the library
+has 7540 and 7541 public declarations: one gone and two new, two with another order of
+arguments, 67 in another module, no definition with another value, and the same axioms for
+every declaration. The reviewers confirmed 82 of the 83 corrections they were asked about;
+the last one and five of their seven new remarks are in `b00456d` (the other two do not
+compile, or would change the order of implicit arguments).
+
+*A lesson.* The build folder of a work tree must be a copy. With hard links between build
+folders, the build of one agent overwrote files that another agent's tree was reading.
+
+*Still open* at the time of writing: the Lean areas `Straightening/`, `Exactness/` and
+`SlOmega1/`, `Standard/`, the rest of `FreeStrand/`, `Certificate/`, and the small folders
+(`Grading/`, `ForMathlib/`, `PolynomialRep/`, `Rescaling/`); the compiled generator
+(60 recommendations); and the findings on module boundaries (sections X1 and X2).
