@@ -20,7 +20,9 @@ public import KLRW.Certificate.Sl4Omega2ConeChunks.Part004
 public import KLRW.Certificate.Sl4Omega2ConeChunks.Part005
 public import KLRW.Certificate.Sl4Omega2ConeChunks.Summands
 
-/-! # The cup module of the case `A3, w2, cone of cubes`: a projective resolution, checked in chunks
+/-! # A cup module: a projective resolution, checked in chunks
+
+This is the cup module of the case `A3, w2, cone of cubes`.
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 

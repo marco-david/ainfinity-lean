@@ -34,9 +34,10 @@ script writes
   `--parts-per-module M` one module `PartNNNToNNN.lean` tests `M` parts that follow each other,
   one theorem for each.
 
-and, next to the folder, the module `NAME.lean`, which puts the results together by lemmas: it
-evaluates nothing.  Every module of a part imports only the modules of the chunks that it loads:
-those of its rows and those of the summands that its rows reach in one step.
+The modules and chunks of an earlier run with other options are removed from the folder.  The
+script also writes, next to the folder, the module `NAME.lean`, which puts the results together
+by lemmas: it evaluates nothing.  Every module of a part imports only the modules of the chunks
+that it loads: those of its rows and those of the summands that its rows reach in one step.
 
 For a case with many parts, `--block-setup` divides the two modules that would have a definition
 or a proof for every part.  `Setup.lean` then has the summands, the named states and the keys only,
@@ -59,18 +60,16 @@ Nothing here is trusted: Lean checks the files.  Components with the same source
 together, as the reader of Lean expects (`KLRW/Certificate/ExportChunks.lean`).
 """
 import argparse
-import hashlib
 import json
 import os
 import shutil
 import sys
-import textwrap
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_complex as kc  # noqa: E402
 import klrw_cone as kn  # noqa: E402
-import klrw_cube as kq  # noqa: E402
+import klrw_lean_module as lm  # noqa: E402
 
 
 class Part:
@@ -104,7 +103,7 @@ def lean_key(key):
 
 
 def key_list(keys, indent):
-    return '[%s]' % kq.wrapped([lean_key(key) for key in keys], 84 - len(indent), indent)
+    return '[%s]' % lm.wrapped([lean_key(key) for key in keys], 84 - len(indent), indent)
 
 
 def chunk_name(key):
@@ -170,6 +169,13 @@ class Cone:
     def finish(self):
         self.keys = sorted(self.sizes, key=order)
         return self
+
+    def reds(self):
+        return [tok for tok in self.blocks[0][2].split() if tok[0] == 'W']
+
+    def states(self):
+        """The named states: the first state of every block."""
+        return [kn.parse_state(self.reds(), st) for _, _, st in self.blocks]
 
     def lean_label(self):
         """The labels of the summands as a Lean function of the number of the summand."""
@@ -287,8 +293,9 @@ namespace KLRW.Certificate.{name}
 open {opens}
 
 set_option compiler.extract_closed false in
-/-- The summands of the complex, read from `{name}/summands.json`. This is a function,
-so that compiled code reads the file only when a test asks for the summands. -/
+/-- The summands of the complex, read from `{name}/summands.json`.
+This is a function, so that compiled code reads the file only when a test asks for the
+summands. -/
 @[no_expose] def summands (_ : Unit) : List (RawSummand {ring} (Fin {vertices}) 2) :=
   (certificateOfExport (finOfNat? {vertices}) (include_str "summands.json")).summands
 
@@ -486,7 +493,9 @@ theorem check_part_{number} : checkConePart
   native_decide
 """
 
-CASE = """/-! # The cup module of the case `{label}`: a projective resolution, checked in chunks
+CASE = """/-! # A cup module: a projective resolution, checked in chunks
+
+This is the cup module of the case `{label}`.
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
@@ -548,25 +557,7 @@ theorem check_cone : checkCone θ₁ {structure} cert states = true :=
 /-- The structure of the case has weight zero. -/
 theorem weight_eq_zero : {structure}.weight = 0 := by decide +kernel
 
-/-- **The projective resolution of the cup module of the first named state** that the
-certificate describes. It depends on the `native_decide` axioms of `check_cert` and
-`check_cone`. -/
-noncomputable def resolution :
-    ProjectiveResolution (ModuleCat.of (KLRWAlg θ₁ {structure})
-      (Submodule.span (KLRWAlg θ₁ {structure})
-        {{(Submodule.Quotient.mk (idemMorph θ₁ (states[0]'(by decide))) :
-          KLRWAlg θ₁ {structure} ⧸
-            (TwoSidedIdeal.span {{violatedIdem θ₁ {structure}}}).asIdeal)}})) :=
-  coneCertificateResolution weight_eq_zero (fun _ => isUnit_one) (fun _ => isUnit_one)
-    (fun _ => isUnit_one) check_cert check_cone ⟨0, by decide⟩ (by decide +kernel)
-
-/-- The complex of `resolution` is the complex of projective left modules of the certificate.
-It depends on the `native_decide` axioms of `check_cert` and `check_cone`. -/
-theorem resolution_complex : resolution.complex =
-    leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ {structure} check_cert) := rfl
-
-end KLRW.Certificate.{name}
-"""
+""" + lm.CONE_RESOLUTION
 
 NOTATION = """/-- The parameters of the case. -/
 local notation "θ₁" => {params}
@@ -638,23 +629,34 @@ theorem check_blockParts{block:02d} : ∀ r ∈ blockParts{block:02d},
 end KLRW.Certificate.{name}
 """
 
+# The modules of a folder that depend on the options: those of an earlier run are removed.
+STALE_MODULES = (r'(Data\d{2,}((In|Out|From)\d{4,})?|Part\d{3,}(To\d{3,})?|Setup\d{2,}|'
+                 r'Checks\d{2,}|Parts|Comps)\.lean')
+
 # The number of parts in one list of Lean: longer lists reach the recursion limit of Lean.
 GROUP_SIZE = 40
 
 
-def sha256(path):
-    with open(path, 'rb') as f:
-        return hashlib.sha256(f.read()).hexdigest()
+class Modules:
+    """The Lean modules of the case `name` (`texts`: file name -> text) for the data in the folder
+    of the case; `digest` gives the hash of a data file."""
 
+    def __init__(self, root, name, digest):
+        self.name, self.folder, self.file_digest = name, os.path.join(root, name), digest
+        self.texts = {}
 
-def write_module(folder, name, public, meta, text):
-    with open(os.path.join(folder, name + '.lean'), 'w') as f:
-        f.write(kq.HEADER + kq.imports(public, meta) + text)
+    def digest(self, name):
+        return self.file_digest(os.path.join(self.folder, name))
+
+    def add(self, name, public, meta, text):
+        """The module `name` of the folder, or for `None` the module of the case itself."""
+        path = '%s/%s' % (self.name, name) if name else self.name
+        self.texts[path + '.lean'] = lm.HEADER + lm.imports(public, meta) + text
 
 
 def table(keys, indent):
     """The entries of a table of chunks for `KLRW.Certificate.chunkOf`."""
-    return kq.wrapped(['(%s, %s)' % (lean_key(key), chunk_name(key)) for key in keys],
+    return lm.wrapped(['(%s, %s)' % (lean_key(key), chunk_name(key)) for key in keys],
                       94 - len(indent), indent)
 
 
@@ -680,10 +682,8 @@ def data_modules(cone, group, block_data):
     return modules
 
 
-def write_data(folder, cone, fields, group, block_data):
-    """Write the summands, the chunks and the data modules; the result gives the module of each
-    chunk."""
-    cone.write_files(folder)
+def add_data(out, cone, fields, group, block_data):
+    """Add the data modules to `out`; the result gives the module of each chunk."""
     modules = data_modules(cone, group, block_data)
     for name, (keys, title) in modules.items():
         text = ''
@@ -692,20 +692,18 @@ def write_data(folder, cone, fields, group, block_data):
                 key[2], key[0], 'inside the block' if key[1] else 'to other blocks')
             text += CHUNK.format(size=cone.sizes[key], what=what, chunk=chunk_name(key),
                                  file=chunk_file(key), **fields)
-        hashes = '\n'.join('`%s`' % sha256(os.path.join(folder, chunk_file(key)))
-                           for key in keys)
-        write_module(folder, name, ['KLRW.Certificate.ExportChunks'], [], DATA.format(
+        hashes = '\n'.join('`%s`' % out.digest(chunk_file(key)) for key in keys)
+        out.add(name, ['KLRW.Certificate.ExportChunks'], [], DATA.format(
             block=keys[0][0], labels=title, hashes=hashes, definitions=text, **fields))
     return {key: name for name, (keys, _) in modules.items() for key in keys}
 
 
 class Numbering:
     """The numbers of the parts, the groups of parts that Lean has as one list, and the modules
-    that test the parts.  With `block_setup` no group has parts of two blocks; with `wrap` long
-    lines of the docstrings of the parts are broken."""
+    that test the parts.  With `block_setup` no group has parts of two blocks."""
 
-    def __init__(self, parts, per_module, block_setup, wrap):
-        self.parts, self.block_setup, self.wrap = parts, block_setup, wrap
+    def __init__(self, parts, per_module, block_setup):
+        self.parts, self.block_setup = parts, block_setup
         width = max(3, len(str(len(parts) - 1)))
         self.number = ('%%0%dd' % width).__mod__
         self.blocks = defaultdict(list)
@@ -740,7 +738,7 @@ class Numbering:
         for i in (i for g in groups for i in g['some']):
             part, number = self.parts[i], self.number(i)
             out += PART_DEF.format(number=number, title=part.title, part=part.lean('  '))
-        return (shorten(out) if self.wrap else out) + ''.join(GROUP.format(parts=kq.wrapped(
+        return out + ''.join(GROUP.format(parts=lm.wrapped(
             ['part' + self.number(i) for i in g['some']], 90, '    '), **g) for g in groups)
 
     def proofs(self, groups, fields):
@@ -750,55 +748,43 @@ class Numbering:
             **g, **fields) for g in groups)
 
 
-def shorten(text):
-    """The text with a line break in every line that is too long for Lean's style."""
-    def wrap(line):
-        lines = textwrap.wrap(line.replace(' -/', '\0-/'), 100, break_long_words=False)
-        return '\n'.join(lines).replace('\0', ' ')
-    return '\n'.join(wrap(line) if len(line) > 100 else line for line in text.split('\n'))
-
-
-def write_setup(folder, cone, num, fields, extra):
-    """Write the modules with the summands, the named states, the keys and the parts."""
-    reds = [tok for tok in cone.blocks[0][2].split() if tok[0] == 'W']
-    states = ',\n    '.join('.ofList [%s] (by decide +kernel)' % kq.wrapped(
-        ['.red %d' % x if kind == 'r' else '.black %d' % (x - 1)
-         for kind, x in kn.parse_state(reds, st)], 62, '      ') for _, _, st in cone.blocks)
+def add_setup(out, cone, num, fields, extra):
+    """Add the modules with the summands, the named states, the keys and the parts."""
+    states = lm.named_states(cone.states())
     if num.block_setup:
         comma, what, contents, parts = '', 'the keys', CONTENTS_BLOCK_SETUP, ''
         blocks = range(len(cone.blocks))
         keys = ''.join(BLOCK_KEYS.format(block=k, keys=key_list(
             [key for key in cone.keys if key[0] == k], '    ')) for k in blocks)
-        keys += KEYS.format(keys='[%s].flatten' % kq.wrapped(
+        keys += KEYS.format(keys='[%s].flatten' % lm.wrapped(
             ['keys%02d' % k for k in blocks], 80, '    '), **fields)
     else:
         comma, what, contents = ',', 'the parts', CONTENTS
         keys = KEYS.format(keys=key_list(cone.keys, '    '), **fields)
         parts = num.definitions(num.groups) + PARTS.format(
-            names=kq.wrapped([g['group'] for g in num.groups], 90, '    '))
-    write_module(
-        folder, 'Setup', ['KLRW.Certificate.ConeChunks', 'KLRW.Certificate.ExportChunks'] + extra,
+            names=lm.wrapped([g['group'] for g in num.groups], 90, '    '))
+    out.add(
+        'Setup', ['KLRW.Certificate.ConeChunks', 'KLRW.Certificate.ExportChunks'] + extra,
         ['KLRW.Certificate.ConeChunks'] + extra,
-        SETUP.format(hash=sha256(os.path.join(folder, 'summands.json')), states=states, keys=keys,
+        SETUP.format(hash=out.digest('summands.json'), states=states, keys=keys,
                      parts=parts, comma=comma, what=what,
                      contents=contents.format(first_module=next(iter(num.modules)), **fields),
                      **fields))
     if num.block_setup:
         for k, some in num.blocks.items():
             groups = num.groups_of(k)
-            write_module(folder, 'Setup%02d' % k, ['KLRW.Certificate.ConeChunks'], [],
-                         BLOCK_SETUP.format(
-                             block=k, first=num.number(some[0]), last=num.number(some[-1]),
-                             parts=num.definitions(groups) + BLOCK_PARTS.format(
-                                 block=k, names=kq.wrapped([g['group'] for g in groups], 90,
-                                                           '    ')), **fields))
-        write_module(folder, 'Parts', [fields['prefix'] + 'Setup%02d' % k for k in num.blocks], [],
-                     ALL_PARTS.format(parts=PARTS.format(names=kq.wrapped(
-                         ['blockParts%02d' % k for k in num.blocks], 90, '    ')), **fields))
+            out.add('Setup%02d' % k, ['KLRW.Certificate.ConeChunks'], [], BLOCK_SETUP.format(
+                block=k, first=num.number(some[0]), last=num.number(some[-1]),
+                parts=num.definitions(groups) + BLOCK_PARTS.format(
+                    block=k, names=lm.wrapped([g['group'] for g in groups], 90, '    ')),
+                **fields))
+        out.add('Parts', [fields['prefix'] + 'Setup%02d' % k for k in num.blocks], [],
+                ALL_PARTS.format(parts=PARTS.format(names=lm.wrapped(
+                    ['blockParts%02d' % k for k in num.blocks], 90, '    ')), **fields))
 
 
-def write_parts(folder, num, module, fields, extra):
-    """Write the modules that test the parts; `module` gives the data module of a chunk."""
+def add_parts(out, num, module, fields, extra):
+    """Add the modules that test the parts; `module` gives the data module of a chunk."""
     prefix = fields['prefix']
     for name, some in num.modules.items():
         blocks = {num.parts[i].block for i in some} if num.block_setup else ()
@@ -810,7 +796,7 @@ def write_parts(folder, num, module, fields, extra):
             used |= {prefix + module[key] for key in load}
             checks += PART_CHECK.format(number=num.number(i), table=table(load, '    '), **fields)
         text = PART if len(some) == 1 else PARTS_MODULE
-        write_module(folder, name, used, used | set(extra), text.format(
+        out.add(name, used, used | set(extra), text.format(
             number=num.number(some[0]), title=num.parts[some[0]].title, checks=checks,
             first=num.number(some[0]), last=num.number(some[-1]), **fields))
 
@@ -819,45 +805,65 @@ def write_case(args, cone):
     """Write the data and the Lean modules of the case (see the docstring of this script)."""
     name, comps = args.case, sum(cone.sizes.values())
     parts = cone.parts(args.rows, args.block_parts)
-    # Without the options for many parts the output stays as it was, with some docstrings of
-    # more than 100 characters in a line for numbers with many digits.
-    wrap = bool(args.block_setup or args.data_group or args.parts_per_module > 1)
-    num = Numbering(parts, args.parts_per_module, args.block_setup, wrap)
-    root = os.path.join(args.root, 'KLRW', 'Certificate')
+    num = Numbering(parts, args.parts_per_module, args.block_setup)
+    root = lm.check_case(args.root, name)
     folder, prefix = os.path.join(root, name), 'KLRW.Certificate.%s.' % name
-    os.makedirs(folder, exist_ok=True)
+    label = lm.check_label('the label of the case', args.label or cone.label or name)
     extra = [m for m in args.imports.split(',') if m]
     fields = dict(
-        name=name, label=args.label or cone.label or name, params=args.params, ring=args.ring,
+        name=name, label=label, params=args.params, ring=args.ring,
         structure=args.structure, vertices=args.vertices, count=len(cone.blocks), prefix=prefix,
         opens=' '.join(m.split('.')[-1] for m in extra[:1]) or 'KLRW',
         summands=len(cone.lab), comps=comps, parts_count=len(parts), chunks=len(cone.keys),
-        state=cone.blocks[0][2], deg=cone.lean_label(), zero=num.number(0),
+        state=kc.state_str(cone.reds(), cone.states()[0]),
+        deg=cone.lean_label(), zero=num.number(0),
         label_text='its homological degree' if cone.bits is None else
         'its number divided by %d' % 2 ** cone.bits)
     fields['notation'] = NOTATION.format(**fields)
-    module = write_data(folder, cone, fields, args.data_group, args.block_data)
-    write_setup(folder, cone, num, fields, extra)
+
+    def modules(digest):
+        out = Modules(root, name, digest)
+        add_modules(out, args, cone, num, fields, extra)
+        return out.texts
+
+    lm.check_modules(root, modules(lm.no_digest))
+    os.makedirs(folder, exist_ok=True)
+    cone.write_files(folder)
+    lm.write_modules(root, modules(lm.file_digest), STALE_MODULES, name)
+    lm.remove_stale(folder, r'block\d{2,}_(in|out)\d{4,}\.json', set(map(chunk_file, cone.keys)))
+    largest = max(sum(cone.sizes.get(key, 0) for key in r.load) for r in parts)
+    print('wrote the case %s: %d summands, %d components in %d chunks, %d parts; a part loads at '
+          'most %d components' % (name, len(cone.lab), comps, len(cone.keys), len(parts),
+                                  largest))
+    print('%d data modules, %d modules of parts'
+          % (len(data_modules(cone, args.data_group, args.block_data)), len(num.modules)))
+
+
+def add_modules(out, args, cone, num, fields, extra):
+    """Add all modules of the case to `out`."""
+    prefix = fields['prefix']
+    module = add_data(out, cone, fields, args.data_group, args.block_data)
+    add_setup(out, cone, num, fields, extra)
     checks = ['KLRW.Certificate.ConeChunks', prefix + 'Setup']
     if num.block_setup:
         checks.append(prefix + 'Parts')
-    write_module(folder, 'Summands', checks, checks + extra, SUMMANDS.format(**fields))
-    write_parts(folder, num, module, fields, extra)
+    out.add('Summands', checks, checks + extra, SUMMANDS.format(**fields))
+    add_parts(out, num, module, fields, extra)
     tables = ',\n    '.join('[%s]' % table([key for key in cone.keys if key[0] == k], '      ')
                            for k in range(len(cone.blocks)))
     comps_def, data = COMPS_DEF.format(tables=tables, **fields), sorted(set(module.values()))
     if num.block_setup:
-        write_module(folder, 'Comps', ['KLRW.Certificate.ConeChunks'] + [prefix + m for m in data],
-                     [], COMPS.format(comps_def=comps_def, **fields))
+        out.add('Comps', ['KLRW.Certificate.ConeChunks'] + [prefix + m for m in data],
+                [], COMPS.format(comps_def=comps_def, **fields))
         for k, some in num.blocks.items():
             groups = num.groups_of(k)
-            write_module(
-                folder, 'Checks%02d' % k, [prefix + m for m in ['Comps', 'Setup', 'Setup%02d' % k]
-                                           + num.modules_of(k)], [],
+            out.add(
+                'Checks%02d' % k, [prefix + m for m in ['Comps', 'Setup', 'Setup%02d' % k]
+                                   + num.modules_of(k)], [],
                 BLOCK_CHECKS.format(
-                    block=k, depth=max(4000, 20 * max(len(parts[i].load) for i in some)),
+                    block=k, depth=max(4000, 20 * max(len(num.parts[i].load) for i in some)),
                     first=num.number(some[0]), last=num.number(some[-1]),
-                    groups=num.proofs(groups, fields), group_proofs=kq.wrapped(
+                    groups=num.proofs(groups, fields), group_proofs=lm.wrapped(
                         ['check_' + g['group'] for g in groups], 80, '    '), **fields))
         names = ['Summands'] + ['Checks%02d' % k for k in num.blocks]
         comps_def = groups = ''
@@ -868,16 +874,10 @@ def write_case(args, cone):
         groups = num.proofs(num.groups, fields)
         proofs = ['check_' + g['group'] for g in num.groups]
         part_checks = ' `check_parts'
-    write_module(root, name, ['KLRW.Certificate.ConeSoundness'] + [prefix + m for m in names], [],
-                 CASE.format(comps_def=comps_def, groups=groups,
-                             group_proofs=kq.wrapped(proofs, 70 if num.block_setup else 80,
-                                                     '    '),
-                             part_checks=part_checks, **fields))
-    largest = max(sum(cone.sizes.get(key, 0) for key in r.load) for r in parts)
-    print('wrote the case %s: %d summands, %d components in %d chunks, %d parts; a part loads at '
-          'most %d components' % (name, len(cone.lab), comps, len(cone.keys), len(parts),
-                                  largest))
-    print('%d data modules, %d modules of parts' % (len(set(module.values())), len(num.modules)))
+    out.add(None, ['KLRW.Certificate.ConeSoundness'] + [prefix + m for m in names], [],
+            CASE.format(comps_def=comps_def, groups=groups, part_checks=part_checks,
+                        group_proofs=lm.wrapped(proofs, 70 if num.block_setup else 80, '    '),
+                        **fields))
 
 
 def positive(text):
@@ -921,6 +921,7 @@ def main():
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='the root of the repository')
     args = ap.parse_args()
+    lm.check_case(args.root, args.case)
     if os.path.isdir(args.data):
         cone = Cone.from_folder(args.data)
     else:

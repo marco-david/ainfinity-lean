@@ -58,16 +58,15 @@ the format of `--blocks`.  The blocks of 14 and more strands of `E6` are out of 
 script.  The files are not checked here.
 """
 import argparse
-import hashlib
 import itertools
 import json
 import os
-import re
 import sys
 
 import klrw_block_cube as kbc
 import klrw_brane as kb
 import klrw_complex as kc
+import klrw_lean_module as lm
 
 
 def mirror_state(st):
@@ -228,15 +227,6 @@ def read_part(path, base, reds):
     return data
 
 
-HEADER = """/-
-Copyright (c) 2026 Marco David. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Marco David
--/
-module
-
-"""
-
 CASE = """/-! # The cube of the state of `{name}`, as the product of the cubes of its blocks
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_cube.py` with the option `--case`.
@@ -258,6 +248,12 @@ The certificates of the blocks are checked here by the command `klrw_certificate
 code (`native_decide`). So `cert_summands_length`, `check_cert` and `complex` in the namespaces
 `Last` and `First` depend on the axioms that `native_decide` adds. The definition `cert`, and so
 the modules `Rows00`, ... and `Resolution`, use only the data of the blocks, not these checks.
+
+The files of the case are written by
+
+{command}
+
+The script is not trusted: the theorems are about the data that Lean read and checked.
 
 Lake does not track the data files. The SHA-256 hashes of the files `last.json` and `first.json`
 of the folder of this case at the time of generation are recorded here, so that this module is
@@ -402,35 +398,11 @@ end KLRW.Certificate.{name}
 """
 
 
-def imports(public, meta):
-    """The import lines of a generated module."""
-    return ''.join('public import %s\n' % m for m in sorted(public)) + \
-        ''.join('meta import %s\n' % m for m in sorted(meta)) + '\n'
-
-
-def wrapped(items, width, indent):
-    """The items joined by `, `, broken into lines of at most `width` characters."""
-    lines, line = [], ''
-    for item in items:
-        if line and len(line) + len(item) + 2 > width:
-            lines.append(line + ',')
-            line = item
-        else:
-            line = item if not line else '%s, %s' % (line, item)
-    return ('\n' + indent).join(lines + [line])
-
-
 def write_case(args, wt, base, reds, parts):
     """Write the Lean modules and the data of a case (see the docstring of this script);
     `parts` are the cubes of the last and of the first block as `export` returns them."""
-    name, root = args.case, args.root
-    folder = os.path.join(root, 'KLRW', 'Certificate', name)
-    os.makedirs(folder, exist_ok=True)
-    hashes = {}
-    for part, data in parts:
-        path = os.path.join(folder, '%s.json' % part)
-        kc.write_json(path, data)
-        hashes[part] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    name, root = args.case, lm.check_case(args.root, args.case)
+    folder = os.path.join(root, name)
     last, first = (len(data['summands']) for _, data in parts)
     total = last * first
     comps = sum(len(data['differential']) * other
@@ -440,34 +412,45 @@ def write_case(args, wt, base, reds, parts):
     case = 'KLRW.Certificate.%s' % name
     common = ['KLRW.Certificate.Command', 'KLRW.Certificate.CubeProduct'] + extra
     meta = common + ['KLRW.Certificate.TypeA']
-    strands = wrapped(['.red %d' % x if kind == 'r' else '.black %d' % (x - 1)
-                       for kind, x in base], 92, '      ')
+    strands = lm.wrapped(['.red %d' % x if kind == 'r' else '.black %d' % (x - 1)
+                          for kind, x in base], 92, '      ')
+    command = lm.command_text(
+        'klrw_cube.py', [args.type, args.rank, args.minuscule, args.state],
+        [('--weight', args.weight), ('--case', name),
+         ('--parts', args.parts and os.path.basename(args.parts)),
+         ('--structure', args.structure), ('--params', args.params), ('--imports', args.imports),
+         ('--row-modules', args.row_modules if args.row_modules != 16 else None),
+         ('--jobs', args.jobs if args.jobs != 3 else None)])
     fields = dict(name=name, state=kc.state_str(reds, base), last=last, first=first,
-                  total=total, comps=comps, hash_last=hashes['last'],
-                  hash_first=hashes['first'], opens=opens, structure=args.structure,
-                  params=args.params, strands=strands.replace('[ ', '['), rank=wt.rank)
-    with open(os.path.join(root, 'KLRW', 'Certificate', name + '.lean'), 'w') as f:
-        f.write(HEADER + imports(common + ['KLRW.Certificate.CubeSoundness'], meta) +
-                CASE.format(**fields))
+                  total=total, comps=comps, opens=opens, structure=args.structure,
+                  params=args.params, strands=strands, rank=wt.rank, command=command)
     count = -(-total // args.row_modules)
     ranges = [(lo, min(count, total - lo)) for lo in range(0, total, count)]
     modules = ['%s.Rows%02d' % (case, i) for i in range(len(ranges))]
-    for old in sorted(os.listdir(folder)):      # of an earlier run with more row modules
-        m = re.fullmatch(r'Rows(\d{2,})\.lean', old)
-        if m and int(m.group(1)) >= len(ranges):
-            os.remove(os.path.join(folder, old))
-            print('removed stale %s' % old)
-    for i, (lo, n) in enumerate(ranges):
-        before = [modules[i - args.jobs]] if i >= args.jobs else []
-        with open(os.path.join(folder, 'Rows%02d.lean' % i), 'w') as f:
-            f.write(HEADER + imports([case] + before, meta + [case]) +
-                    ROWS.format(part='%02d' % i, lo=lo, hi=lo + n - 1, count=n, **fields))
     chain = ''.join('  replace h := checkRows_append h check_rows_%02d\n' % i
                     for i in range(1, len(ranges)))
-    with open(os.path.join(folder, 'Resolution.lean'), 'w') as f:
-        f.write(HEADER + imports([case, 'KLRW.Certificate.CubeSoundness'] + modules,
-                                 meta + [case]) +
-                RESOLUTION.format(chain=chain, **fields))
+
+    def texts(digest):
+        last, first = (digest(os.path.join(folder, part + '.json'))
+                       for part in ('last', 'first'))
+        out = {name + '.lean': lm.HEADER + lm.imports(
+            common + ['KLRW.Certificate.CubeSoundness'], meta) +
+            CASE.format(hash_last=last, hash_first=first, **fields)}
+        for i, (lo, n) in enumerate(ranges):
+            before = [modules[i - args.jobs]] if i >= args.jobs else []
+            out['%s/Rows%02d.lean' % (name, i)] = lm.HEADER + lm.imports(
+                [case] + before, meta + [case]) + ROWS.format(
+                    part='%02d' % i, lo=lo, hi=lo + n - 1, count=n, **fields)
+        out[name + '/Resolution.lean'] = lm.HEADER + lm.imports(
+            [case, 'KLRW.Certificate.CubeSoundness'] + modules, meta + [case]) + \
+            RESOLUTION.format(chain=chain, **fields)
+        return out
+
+    lm.check_modules(root, texts(lm.no_digest))
+    os.makedirs(folder, exist_ok=True)
+    for part, data in parts:
+        kc.write_json(os.path.join(folder, part + '.json'), data)
+    lm.write_modules(root, texts(lm.file_digest), r'Rows\d{2,}\.lean', name)
     print('%s: the cube of %s as a product, %d x %d summands, %d components, %d row modules'
           % (name, fields['state'], last, first, comps, len(ranges)))
 
@@ -504,6 +487,8 @@ def main():
         sys.exit('--case needs --weight, --structure and --params')
     if args.parts and not args.case:
         sys.exit('klrw_cube: --parts needs --case')
+    if args.case:
+        lm.check_case(args.root, args.case)
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
         seqs = kb.sequences(wt, seq)

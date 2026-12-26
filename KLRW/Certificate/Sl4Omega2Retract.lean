@@ -54,8 +54,10 @@ holds trivially.
 
 The data files are written by
 
-    python3 scripts/klrw_retract.py A 3 2 "W2 V2 V1 V3 V2 W2" \
-        --case Sl4Omega2Retract --cone Sl4Omega2Cone …
+    python3 scripts/klrw_retract.py A 3 2 "W2 V2 V1 V3 V2 W2" --case Sl4Omega2Retract \
+        --cone Sl4Omega2Cone --structure structureA3 \
+        --params "KLRWParams.one ℤ (SimpleGraph.pathGraph 3)" --graph "SimpleGraph.pathGraph 3" \
+        --imports KLRW.Certificate.Sl4Omega2,KLRW.Certificate.TypeA
 
 The script is not trusted: the theorems are about the data that Lean read and checked.
 
@@ -63,9 +65,9 @@ The script is not trusted: the theorems are about the data that Lean read and ch
 `cert_summands_length`, `check_cert`, `complex`, `check_retraction`, `check_minimal`,
 `resolution`, `resolution_complex`, `resolution_d_comp_eq_zero` and `resolution_extMk_bijective`
 depend on the axioms that `native_decide` adds for these evaluations, that is, on the
-correctness of the Lean compiler. The last four also depend on those of `Sl4Omega2Cone.check_cert`
-and `Sl4Omega2Cone.check_cone`. The proof of `isMinuscule_cupState` is evaluated by the kernel and
-needs no such axiom.
+correctness of the Lean compiler. The last four also depend on those of
+`Sl4Omega2Cone.check_cert` and `Sl4Omega2Cone.check_cone`.
+The proof of `isMinuscule_cupState` is evaluated by the kernel and needs no such axiom.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module
 is rebuilt when the data is regenerated:

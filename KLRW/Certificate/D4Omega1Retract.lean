@@ -54,8 +54,9 @@ degrees `0`, `2`, `4`, `6`, `6`, `8`, `10`, `12`, and 0 components go between tw
 
 The data files are written by
 
-    python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" \
-        --case D4Omega1Retract --cone D4Omega1Cone …
+    python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Retract \
+        --cone D4Omega1Cone --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
+        --graph "dynkinD 4" --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
 
 The script is not trusted: the theorems are about the data that Lean read and checked.
 
@@ -63,9 +64,9 @@ The script is not trusted: the theorems are about the data that Lean read and ch
 `cert_summands_length`, `check_cert`, `complex`, `check_retraction`, `check_minimal`,
 `resolution`, `resolution_complex`, `resolution_d_comp_eq_zero` and `resolution_extMk_bijective`
 depend on the axioms that `native_decide` adds for these evaluations, that is, on the
-correctness of the Lean compiler. The last four also depend on those of `D4Omega1Cone.check_cert`
-and `D4Omega1Cone.check_cone`. The proof of `isMinuscule_cupState` is evaluated by the kernel and
-needs no such axiom.
+correctness of the Lean compiler. The last four also depend on those of
+`D4Omega1Cone.check_cert` and `D4Omega1Cone.check_cone`.
+The proof of `isMinuscule_cupState` is evaluated by the kernel and needs no such axiom.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module
 is rebuilt when the data is regenerated:

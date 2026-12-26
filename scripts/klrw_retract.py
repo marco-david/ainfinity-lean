@@ -36,7 +36,6 @@ is minimal.  The script stops if its cone is not the one stored in
         --graph "dynkinD 4" --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
 """
 import argparse
-import hashlib
 import json
 import os
 import sys
@@ -49,7 +48,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stu
 import klrw_brane as kb  # noqa: E402
 import klrw_complex as kc  # noqa: E402
 import klrw_cone as kn  # noqa: E402
-import klrw_cube as kq  # noqa: E402
+import klrw_lean_module as lm  # noqa: E402
 import local_cone as lc  # noqa: E402
 
 hm = kb.hm
@@ -257,7 +256,7 @@ the first named state of the cone of cubes of `KLRW/Certificate/{cone}.lean`. It
 summands, {idems} of them with an idempotent that is not an identity, and {comps} components.
 It is a retract of the cone of cubes, a complex of {big} summands that is a projective resolution
 of the cup module.
-
+{mirror}
 * `cert`, `check_cert`: the minimal complex, read from
   `{name}/minimal.json` and checked: the differential squares to zero.
 * `f`, `g`: the maps from the minimal complex to the cone of cubes and back, read from
@@ -281,8 +280,7 @@ outside its far class lies in `A f A` (`KLRW/Minuscule/Minimal.lean`).
 
 The data files are written by
 
-    python3 scripts/klrw_retract.py {command} \\
-        --case {name} --cone {cone} …
+{command}
 
 The script is not trusted: the theorems are about the data that Lean read and checked.
 
@@ -290,9 +288,9 @@ The script is not trusted: the theorems are about the data that Lean read and ch
 `cert_summands_length`, `check_cert`, `complex`, `check_retraction`, `check_minimal`,
 `resolution`, `resolution_complex`, `resolution_d_comp_eq_zero` and `resolution_extMk_bijective`
 depend on the axioms that `native_decide` adds for these evaluations, that is, on the
-correctness of the Lean compiler. The last four also depend on those of `{cone}.check_cert`
-and `{cone}.check_cone`. The proof of `isMinuscule_cupState` is evaluated by the kernel and
-needs no such axiom.
+correctness of the Lean compiler. The last four also depend on those of
+`{cone}.check_cert` and `{cone}.check_cone`.
+The proof of `isMinuscule_cupState` is evaluated by the kernel and needs no such axiom.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module
 is rebuilt when the data is regenerated:
@@ -332,7 +330,7 @@ local notation "L₀" => ModuleCat.of (KLRWAlg θ₁ {structure})
 `native_decide` axioms of `check_cert` and `check_retraction`, and on those of
 `{cone}.check_cert` and `{cone}.check_cone`. -/
 noncomputable def resolution : ProjectiveResolution L₀ :=
-  retractCertificateResolution {cone}.resolution {cone}.check_cert
+  retractCertificateResolution {cone}.resolution{gap}{cone}.check_cert
     {cone}.resolution_complex check_cert check_retraction
 
 /-- The complex of `resolution` is the complex of projective left modules of the minimal
@@ -410,19 +408,13 @@ def same_cone(r, path):
     return all(new[k] == old.get(k) for k in new if k != 'case') and set(new) == set(old)
 
 
-def sha256(path):
-    with open(path, 'rb') as f:
-        return hashlib.sha256(f.read()).hexdigest()
-
-
 def write_case(args, r):
     """Write the data and the Lean module of a case (see the docstring of this script)."""
-    name, base = args.case, os.path.join(args.root, 'KLRW', 'Certificate')
+    name, base = args.case, lm.check_case(args.root, args.case)
     if not same_cone(r, os.path.join(base, args.cone, 'cone.json')):
         sys.exit('klrw_retract: the cone of the case %s is not the cone of this script'
                  % args.cone)
     folder = os.path.join(base, name)
-    r.write(folder, args.label, with_cone=False)
     extra = [m for m in args.imports.split(',') if m]
     common = ['KLRW.Certificate.MinimalFarClass', 'KLRW.Certificate.RetractCommand',
               'KLRW.Certificate.RetractSoundness', 'KLRW.Certificate.' + args.cone,
@@ -430,15 +422,28 @@ def write_case(args, r):
     meta = ['KLRW.Certificate.MinimalFarClass', 'KLRW.Certificate.RetractCommand',
             'KLRW.Certificate.' + args.cone] + extra
     summands, comps, _ = r.strand
+    command = lm.command_text(
+        'klrw_retract.py', [args.type, args.rank, args.minuscule, args.state],
+        [('--case', name), ('--cone', args.cone), ('--structure', args.structure),
+         ('--params', args.params), ('--graph', args.graph), ('--imports', args.imports)])
+    length = len('  retractCertificateResolution .resolution .check_cert') + 2 * len(args.cone)
     fields = dict(name=name, cone=args.cone, title=args.title, summands=len(summands),
+                  gap=' ' if length <= lm.WIDTH else '\n    ',
                   comps=len(comps), idems=sum(1 for e in r.small.idems if e is not None),
                   big=len(r.big.states), state=kc.state_str(r.reds, r.big.states[0]),
-                  minimal=sha256(os.path.join(folder, 'minimal.json')),
-                  maps=sha256(os.path.join(folder, 'maps.json')), far=far_text(r),
+                  mirror=lm.mirror_note(r.reds, 'The state'), far=far_text(r),
                   opens=' '.join(m.split('.')[-1] for m in extra[:1]), params=args.params,
-                  structure=args.structure, graph=args.graph, command=args.command)
-    with open(os.path.join(base, name + '.lean'), 'w') as f:
-        f.write(kq.HEADER + kq.imports(common, meta) + CASE.format(**fields))
+                  structure=args.structure, graph=args.graph, command=command)
+
+    def modules(digest):
+        minimal, maps = (digest(os.path.join(folder, part + '.json'))
+                         for part in ('minimal', 'maps'))
+        return {name + '.lean': lm.HEADER + lm.imports(common, meta) +
+                CASE.format(minimal=minimal, maps=maps, **fields)}
+
+    lm.check_modules(base, modules(lm.no_digest))
+    r.write(folder, args.label, with_cone=False)
+    lm.write_modules(base, modules(lm.file_digest))
     print('  wrote the case %s: %s and %s.lean' % (name, folder, folder))
 
 
@@ -462,10 +467,11 @@ def main():
     args = ap.parse_args()
     if args.case and not (args.cone and args.structure and args.params and args.graph):
         sys.exit('--case needs --cone, --structure, --params and --graph')
+    if args.case:
+        lm.check_case(args.root, args.case)
+        lm.check_name(args.cone)
     args.label = '%s%d_w%d' % (args.type, args.rank, args.minuscule)
     args.title = '%s%d, w%d' % (args.type, args.rank, args.minuscule)
-    args.command = ' '.join(
-        [args.type, str(args.rank), str(args.minuscule), '"%s"' % args.state])
     t0 = time.time()
     r = retract(args.type, args.rank, args.minuscule, args.state.split())
     ok = check(r.alg, r.small, r.big, r.f, r.g)

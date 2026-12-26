@@ -131,7 +131,6 @@ Conventions.
 * Parameters are all `1` (`load(..., params_one=True)`), as in the Lean data.
 """
 import argparse
-import hashlib
 import heapq
 import itertools
 import json
@@ -140,13 +139,16 @@ import re
 import shutil
 import sys
 import tempfile
+import textwrap
 import time
 from collections import defaultdict
+from contextlib import closing
 from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_reference_check as ref  # noqa: E402
 import klrw_certificate_to_lean as c2l  # noqa: E402
+import klrw_lean_module as lm  # noqa: E402
 
 
 # ---------------------------------------------------------------------------------------------
@@ -2112,22 +2114,6 @@ def write_data_folder(directory, source, chunks, facs, reds, mod_dots=None):
 # Lean modules that check the data (`--lean-prefix`)
 # ---------------------------------------------------------------------------------------------
 
-LEAN_HEADER = """/-
-Copyright (c) 2026 Marco David. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Marco David
--/
-module
-"""
-
-
-def file_digest(path):
-    """The SHA-256 hash of a file, for the generated modules: Lake does not track the data files,
-    so a generated module records their hashes and is rebuilt when they change."""
-    with open(path, 'rb') as f:
-        return hashlib.sha256(f.read()).hexdigest()
-
-
 def lean_names(prefix, cert=None, namespace=None, check=None):
     """What the generated modules of the folder of the module `prefix` call the module of the
     certificate, the namespace of their declarations and the proof of the check of the
@@ -2145,27 +2131,26 @@ def lean_short_name(namespace, name):
     return name[len(namespace) + 1:] if name.startswith(namespace + '.') else name
 
 
-def lean_states_module(prefix, title, j, digest, cert=None, namespace=None, check=None):
-    """The Lean module that reads `states_NNN.json` and checks its witnesses, with the command
-    `klrw_witnesses` of `KLRW/Certificate/Command.lean`.  For `cert`, `namespace` and `check`
-    see `lean_names`."""
+def lean_witness_module(prefix, title, stem, j, digest, text, cert=None, namespace=None,
+                        check=None):
+    """A Lean module that reads the file `STEM_NNN.json` of witnesses, `states` or `families`,
+    and checks it with the command `klrw_witnesses` or `klrw_families` of
+    `KLRW/Certificate/Command.lean`.  `text` is the paragraph on the witnesses; for `cert`,
+    `namespace` and `check` see `lean_names`."""
     cert, namespace, check = lean_names(prefix, cert, namespace, check)
-    name, data = 'States%03d' % j, 'states_%03d.json' % j
-    return LEAN_HEADER + """
+    name, data = '%s%03d' % (stem.capitalize(), j), '%s_%03d.json' % (stem, j)
+    command = {'states': 'klrw_witnesses', 'families': 'klrw_families'}[stem]
+    return lm.HEADER + """\
 public import KLRW.Certificate.Command
 public import {cert}
 meta import KLRW.Certificate.Command
 meta import {cert}
 
-/-! # Exactness of the certificate for {title} at the states of `{data}`
+/-! # Exactness at the {stem} of `{data}`
 
-GENERATED FILE, do not edit: produced by `scripts/klrw_homotopy.py`. The command
-`klrw_witnesses` (`KLRW/Certificate/Command.lean`) reads the witnesses of exactness at these
-states (contracting homotopies, or comparisons with the Koszul complex) from the file
-`{data}`, next to this file, lists their states (`states`, `acyclic`) and checks the
-witnesses in compiled code (`native_decide`): **the theorem `hasWitnessesAtStates` of this
-file depends on an axiom that `native_decide` adds for it**, that is, on the correctness of the
-Lean compiler.
+{title}
+
+{text}
 
 Lake does not track the data file. Its SHA-256 hash at the time of generation is recorded here,
 so that this module is rebuilt when the data is regenerated:
@@ -2176,46 +2161,83 @@ so that this module is rebuilt when the data is regenerated:
 
 namespace {namespace}.{name}
 
-klrw_witnesses "{data}" for {check}
+{command} "{data}" for {check}
 
 end {namespace}.{name}
-""".format(namespace=namespace, title=title, name=name, data=data, digest=digest,
-           cert=cert, check=check)
+""".format(namespace=namespace, title=lean_title(title), name=name, stem=stem, data=data,
+           digest=digest, cert=cert, check=check, command=command, text=text.format(data=data))
 
 
-def lean_resolution_module(prefix, title, nverts, nred, first_state, nchunks, nstates, nbase,
-                           digests):
-    """The Lean module that assembles the checks into the projective resolution, with the
-    command `klrw_resolution` of `KLRW/Certificate/Command.lean`."""
-    mods = ['%s.States%03d' % (prefix, j) for j in range(nchunks)]
-    chunks = c2l.wrap('  from [' + ', '.join('States%03d' % j for j in range(nchunks)) + ']')
-    return LEAN_HEADER + """
+def lean_title(title):
+    """The first sentence of the generated modules, with the case `title`."""
+    return 'The certificate is that of %s.' % lm.check_label('the title of the case', title)
+
+
+def lean_states_module(prefix, title, j, digest, cert=None, namespace=None, check=None):
+    """The Lean module that reads `states_NNN.json` and checks its witnesses, with the command
+    `klrw_witnesses` of `KLRW/Certificate/Command.lean`.  For `cert`, `namespace` and `check`
+    see `lean_names`."""
+    return lean_witness_module(prefix, title, 'states', j, digest, """\
+GENERATED FILE, do not edit: produced by `scripts/klrw_homotopy.py`. The command
+`klrw_witnesses` (`KLRW/Certificate/Command.lean`) reads the witnesses of exactness at these
+states (contracting homotopies, or comparisons with the Koszul complex) from the file
+`{data}`, next to this file, lists their states (`states`, `acyclic`) and checks the
+witnesses in compiled code (`native_decide`): **the theorem `hasWitnessesAtStates` of this
+file depends on an axiom that `native_decide` adds for it**, that is, on the correctness of the
+Lean compiler.""", cert, namespace, check)
+
+
+def lean_resolution_module(prefix, title, nverts, nred, first_state, names, witnesses, digests,
+                           heading='', script='klrw_homotopy.py', cert=None, namespace=None,
+                           check=None, state=None):
+    """The Lean module that assembles the checks of the modules `names` into the projective
+    resolution, with the command `klrw_resolution` of `KLRW/Certificate/Command.lean`.
+    `witnesses` is the paragraph on the witnesses.  For `cert`, `namespace` and `check` see
+    `lean_names`.  `state` is the name of a definition of the first state in the module of the
+    certificate; without it the module defines `cupState`."""
+    of_cert = '' if cert in (None, prefix) else ' of `%s`' % cert
+    cert, namespace, check = lean_names(prefix, cert, namespace, check)
+    define_state = ''
+    if not state:
+        first = '  ' + lean_state(first_state)
+        define_state = """
+/-- The state of the first summand of the certificate. -/
+def cupState : List (StrandData (Fin %d) %d) :=
+%s
+""" % (nverts, nred, first if len(first) <= lm.WIDTH else c2l.wrap(first))
+    state = lean_short_name(namespace, state or 'cupState')
+    command = 'klrw_resolution for %s at %s' % (check, state)
+    if len(command) > lm.WIDTH:
+        command = command.replace(' at ', '\n  at ')
+    mods = ['%s.%s' % (prefix, n) for n in names]
+    passes = textwrap.fill(
+        'The certificate `cert`%s passes `RawCertificate.check` (`%s`), so it is a complex of '
+        'projective left modules over the KLRW algebra `A`. The command `klrw_resolution`'
+        % (of_cert, check), 90, break_long_words=False)
+    return lm.HEADER + """\
 {imports}
 meta import KLRW.Certificate.Command
-meta import {prefix}
+meta import {cert}
 {meta_imports}
 
-/-! # The projective resolution of the certificate for {title}
+/-! # The projective resolution of the certificate{heading}
 
-GENERATED FILE, do not edit: produced by `scripts/klrw_homotopy.py`.
+{title}
 
-The certificate `cert` passes `RawCertificate.check` (`check_cert`), so it is a complex of
-projective left modules over the KLRW algebra `A`. The command `klrw_resolution`
+GENERATED FILE, do not edit: produced by `scripts/{script}`.
+
+{passes}
 (`KLRW/Certificate/Command.lean`) shows here that this complex is a projective resolution of
 `A e_X / A f A e_X`, where `X` is the object of the first summand (`cupObject`) and `f` is the
 violated idempotent: the left ideal generated by `e_X` in the quotient of `A` by the two-sided
 ideal of `f`. The theorem is `exists_projectiveResolution`: there is a projective resolution of
 this module whose complex is the complex of the certificate.
 
-There are {nstates} states. The witnesses of exactness (contracting homotopies, or comparisons
-with the Koszul complex) are given at {nbase} base states only (in the modules `States000`,
-...). At every other state, the file `reductions.json` gives a factorization of the identity
-through base states and states that come earlier in the file
-(`KLRW/Certificate/StateReduction.lean`).
+{witnesses}
 
 The command evaluates its checks in compiled code (`native_decide`): `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the chain of reductions, the test that the base states
-and the states of the reductions are all the states, and, where they apply, the tests of the
+factorizations of `factorizations.json`), the chain of reductions, the test that the witnesses
+and the reductions cover all the states, and, where they apply, the tests of the
 offsets and of minimality. **So `isExactAt_cert`, `projectiveResolution`,
 `exists_projectiveResolution` and the theorems on base change, unit parameters, grading and
 minimality that the
@@ -2232,57 +2254,81 @@ when the data is regenerated:
 
 @[expose] public section
 
-namespace {prefix}
+namespace {namespace}
 
 open KLRW
-
-/-- The state of the first summand of the certificate. -/
-def cupState : List (StrandData (Fin {nverts}) {nred}) :=
-  {first}
-
-klrw_resolution for check_cert at cupState
+{define_state}
+{command}
 {chunks}
   with "reductions.json" "factorizations.json"
 
-end {prefix}
-""".format(prefix=prefix, title=title, nverts=nverts, nred=nred,
-           imports='\n'.join('public import ' + m for m in mods),
-           meta_imports='\n'.join('meta import ' + m for m in mods),
-           first=lean_state(first_state), nstates=nstates, nbase=nbase, chunks=chunks,
-           digest_fac=digests[0], digest_red=digests[1])
+end {namespace}
+""".format(namespace=namespace, title=lean_title(title), define_state=define_state,
+           imports='\n'.join('public import ' + m for m in mods), command=command, cert=cert,
+           meta_imports='\n'.join('meta import ' + m for m in mods), passes=passes,
+           chunks=c2l.wrap('  from [' + ', '.join(names) + ']'), witnesses=witnesses,
+           digest_fac=digests[0], digest_red=digests[1], heading=heading, script=script)
+
+
+# The modules of a data folder, of this script and of `scripts/klrw_families.py`.
+STALE_MODULES = r'(Families|States)\d{3,}\.lean'
+
+
+def lean_modules(prefix, title, nverts, cert, nstates, nbase, state_digests, digests):
+    """The Lean modules for a data folder: `StatesNNN.lean` for each of the hashes
+    `state_digests` of its chunks, and `Resolution.lean`."""
+    nred = sum(1 for d in cert.states[0] if d[0] == 'r')
+    texts = {'States%03d.lean' % j: lean_states_module(prefix, title, j, digest)
+             for j, digest in enumerate(state_digests)}
+    texts['Resolution.lean'] = lean_resolution_module(
+        prefix, title, nverts, nred, cert.states[0], [n[:-5] for n in texts], """\
+There are %d states. The witnesses of exactness (contracting homotopies, or comparisons
+with the Koszul complex) are given at %d base states only (in the modules `States000`,
+...). At every other state, the file `reductions.json` gives a factorization of the identity
+through base states and states that come earlier in the file
+(`KLRW/Certificate/StateReduction.lean`).""" % (nstates, nbase), digests)
+    return texts
 
 
 def write_lean_modules(directory, prefix, title, nverts, cert, nchunks, nstates, nbase):
     """Write `StatesNNN.lean` for every chunk and `Resolution.lean` into `directory`, which
-    already holds the data files. Modules of an earlier run with more chunks are removed; the
-    data files are never touched here."""
-    nred = sum(1 for d in cert.states[0] if d[0] == 'r')
-    for name in sorted(os.listdir(directory)):
-        m = re.fullmatch(r'States(\d{3})\.lean', name)
-        if m and int(m.group(1)) >= nchunks:
-            os.remove(os.path.join(directory, name))
-            print('removed stale %s' % name)
-    texts = {'States%03d.lean' % j: lean_states_module(
-        prefix, title, j, file_digest(os.path.join(directory, 'states_%03d.json' % j)))
-        for j in range(nchunks)}
-    digests = [file_digest(os.path.join(directory, name))
-               for name in ('factorizations.json', 'reductions.json')]
-    texts['Resolution.lean'] = lean_resolution_module(
-        prefix, title, nverts, nred, cert.states[0], nchunks, nstates, nbase, digests)
-    for name, text in texts.items():
-        for ln in text.split('\n'):
-            assert len(ln) <= 100, 'line too long: ' + ln
-        with open(os.path.join(directory, name), 'w') as f:
-            f.write(text)
+    already holds the data files. Generated modules of an earlier run that do not belong to the
+    data are removed; the data files are never touched here."""
+    names = ['states_%03d.json' % j for j in range(nchunks)]
+    names += ['factorizations.json', 'reductions.json']
+    digests = [lm.file_digest(os.path.join(directory, name)) for name in names]
+    lm.write_modules(directory, lean_modules(prefix, title, nverts, cert, nstates, nbase,
+                                             digests[:nchunks], digests[nchunks:]),
+                     STALE_MODULES)
 
 
-def lean_modules_from_args(ap, args, cert, nbase, nstates):
+def lean_case(args, cert):
+    """The name of the module, the title and the number of vertices of the case, from the
+    options."""
+    return (args.lean_prefix, args.lean_title or args.lean_prefix.split('.')[-1],
+            args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b'))
+
+
+def check_lean_modules(args, cert):
+    """Stop before the solve if the Lean modules for the data could not be written: the names are
+    too long, or a file written by hand is in the way.  The modules are made up, with no data."""
+    digest = lm.no_digest(None)
+    lm.check_modules(args.json_dir, lean_modules(*lean_case(args, cert), cert, 0, 0,
+                                                 [digest], (digest, digest)))
+
+
+def check_no_families(directory):
+    """Stop if the data folder holds witnesses of `scripts/klrw_families.py`: `klrw_resolve`
+    would read them together with the data of this script, and they may be hours of work."""
+    if os.path.isdir(directory) and any(re.fullmatch(r'families_\d{3,}\.json', name)
+                                        for name in os.listdir(directory)):
+        raise SystemExit('%s holds family witnesses (families_NNN.json) of '
+                         'scripts/klrw_families.py: use another folder' % directory)
+
+
+def lean_modules_from_args(args, cert, nbase, nstates):
     """`--lean-prefix`: write the Lean modules for the data in `--json-dir`."""
-    if not args.json_dir:
-        ap.error('--lean-prefix needs --json-dir')
-    nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
-    write_lean_modules(args.json_dir, args.lean_prefix,
-                       args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
+    write_lean_modules(args.json_dir, *lean_case(args, cert), cert,
                        (nbase + args.chunk - 1) // args.chunk, nstates, nbase)
 
 
@@ -2297,21 +2343,21 @@ def lean_modules_only(ap, args, cert):
                 if not os.path.exists(os.path.join(args.json_dir, n))]
     if missing:
         raise SystemExit('missing data files in %s: %s' % (args.json_dir, ', '.join(missing)))
-    if args.mod_dots:
-        for n in names:
-            path = os.path.join(args.json_dir, n)
-            d = ref.read_json(path)
-            write_json(path + '.tmp', d['source'], d['states'], args.mod_dots)
-            os.replace(path + '.tmp', path)
     nbase = sum(len(ref.read_json(os.path.join(args.json_dir, n))['states']) for n in names)
     reds = ref.read_json(os.path.join(args.json_dir, 'reductions.json'))['reductions']
     nstates = len(all_states(cert.states[0]))
     if nbase + len(reds) != nstates:
         raise SystemExit('incomplete data in %s: %d witnesses and %d reductions for %d states'
                          % (args.json_dir, nbase, len(reds), nstates))
-    nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
-    write_lean_modules(args.json_dir, args.lean_prefix,
-                       args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
+    if args.mod_dots:
+        # after all tests: this drops terms of the data, and a folder that is refused stays as
+        # it is
+        for n in names:
+            path = os.path.join(args.json_dir, n)
+            d = ref.read_json(path)
+            write_json(path + '.tmp', d['source'], d['states'], args.mod_dots)
+            os.replace(path + '.tmp', path)
+    write_lean_modules(args.json_dir, *lean_case(args, cert), cert,
                        len(names), nbase + len(reds), nbase)
     print('modules for %d files of witnesses (%d base states of %d states)'
           % (len(names), nbase, nbase + len(reds)))
@@ -2322,7 +2368,9 @@ def run_tasks(worker, tasks, jobs):
     done.  With more than one job every task runs in a process of its own, `jobs` of them at a
     time, so that the memory of a task is returned when it ends (a solver process at 10 strands
     grows by gigabytes with each task).  If one of the processes dies, say for lack of memory,
-    the run ends with an error; a `multiprocessing.Pool` would wait for ever."""
+    the run ends with an error; a `multiprocessing.Pool` would wait for ever.  A caller that may
+    stop before the last result closes the generator (`contextlib.closing`): this ends the
+    processes, which would otherwise finish their tasks, and some more, first."""
     if jobs <= 1 or len(tasks) <= 1:
         for t in tasks:
             yield worker(t)
@@ -2335,6 +2383,12 @@ def run_tasks(worker, tasks, jobs):
         except BrokenProcessPool:
             raise SystemExit('a process of the solver died (out of memory?): use fewer '
                              'processes') from None
+        except BaseException:
+            running = list((pool._processes or {}).values())
+            pool.shutdown(wait=False, cancel_futures=True)
+            for process in running:
+                process.terminate()
+            raise
 
 
 def validate_conversion(sc, samples=20, seed=0):
@@ -2419,7 +2473,7 @@ def reduce_estimate(args):
             len(sel.resolved), len(states), time.time() - t0), flush=True)
 
 
-def reduce_main(ap, args, cert):
+def reduce_main(args, cert):
     """`--reduce`: base states, their witnesses, and the reductions of all other states."""
     if not args.all:
         raise SystemExit('--reduce needs --all')
@@ -2468,14 +2522,16 @@ def reduce_main(ap, args, cert):
     if args.jobs > 1:
         tasks = [(args.json, y, args.homology, args.echelon, cert.rational,
                   os.path.join(spill, '%d.json' % j)) for j, y in enumerate(base)]
-        for y, task, res in zip(base, tasks, run_tasks(_spill_worker, tasks, args.jobs)):
-            results[y] = (res, task[5])
-            note(y)
-            if res['kind'] == 'error':
-                raise SystemExit('no witness at the state %s: %s' % (res['state'], res['status']))
-            if res['kind'] != sel.base[y]:
-                raise SystemExit('the witness at %s is not a %s as predicted: run again '
-                                 'with --jobs 1' % (res['state'], sel.base[y]))
+        with closing(run_tasks(_spill_worker, tasks, args.jobs)) as found:
+            for y, task, res in zip(base, tasks, found):
+                results[y] = (res, task[5])
+                note(y)
+                if res['kind'] == 'error':
+                    raise SystemExit('no witness at the state %s: %s'
+                                     % (res['state'], res['status']))
+                if res['kind'] != sel.base[y]:
+                    raise SystemExit('the witness at %s is not a %s as predicted: run again '
+                                     'with --jobs 1' % (res['state'], sel.base[y]))
     print('base (%d states):' % len(base))
     for y in base:
         print('  %-55s %s' % (state_str(y), sel.base[y]))
@@ -2495,7 +2551,7 @@ def reduce_main(ap, args, cert):
                   for j in range(0, len(base), args.chunk))
         write_data_folder(args.json_dir, source, chunks, facs, reds, args.mod_dots)
     if args.lean_prefix:
-        lean_modules_from_args(ap, args, cert, len(base), len(states))
+        lean_modules_from_args(args, cert, len(base), len(states))
     if args.summary:
         summ = dict(orderings=[list(t) for t in table],
                     base=[[state_str(y), sel.base[y]] for y in base],
@@ -2570,13 +2626,22 @@ def main():
         ap.error('--chunk must be positive')
     if args.reduce_estimate:
         return reduce_estimate(args)
+    if args.lean_prefix and not args.modules_only:
+        if not args.json_dir:
+            ap.error('--lean-prefix needs --json-dir')
+        if not args.all:
+            ap.error('--lean-prefix needs --all')
     cert = Certificate(args.json, True if args.rational else None)
     if args.modules_only:
         return lean_modules_only(ap, args, cert)
+    if args.json_dir:
+        check_no_families(args.json_dir)
+        if args.lean_prefix:
+            check_lean_modules(args, cert)
     if cert.rational:
         print('coefficients not all integers: linear algebra over Q', flush=True)
     if args.reduce:
-        return reduce_main(ap, args, cert)
+        return reduce_main(args, cert)
     if args.factorizations or args.json_dir:
         facs = factorizations(cert, args.force_general)
         for a, y, method in facs:
@@ -2637,9 +2702,7 @@ def main():
         write_data_folder(args.json_dir, source, chunks, facs, {} if args.all else None,
                           args.mod_dots)
         if args.lean_prefix:
-            if not args.all:
-                ap.error('--lean-prefix needs --all')
-            lean_modules_from_args(ap, args, cert, len(results), len(results))
+            lean_modules_from_args(args, cert, len(results), len(results))
 
 
 if __name__ == '__main__':

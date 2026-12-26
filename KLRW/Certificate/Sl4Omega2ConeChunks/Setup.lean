@@ -34,8 +34,9 @@ namespace KLRW.Certificate.Sl4Omega2ConeChunks
 open Sl4Omega2
 
 set_option compiler.extract_closed false in
-/-- The summands of the complex, read from `Sl4Omega2ConeChunks/summands.json`. This is a function,
-so that compiled code reads the file only when a test asks for the summands. -/
+/-- The summands of the complex, read from `Sl4Omega2ConeChunks/summands.json`.
+This is a function, so that compiled code reads the file only when a test asks for the
+summands. -/
 @[no_expose] def summands (_ : Unit) : List (RawSummand ℤ (Fin 3) 2) :=
   (certificateOfExport (finOfNat? 3) (include_str "summands.json")).summands
 

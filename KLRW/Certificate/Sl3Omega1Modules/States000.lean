@@ -10,7 +10,9 @@ public import KLRW.Certificate.Sl3Omega1Modules
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.Sl3Omega1Modules
 
-/-! # Exactness of the certificate for Sl3Omega1Modules at the states of `states_000.json`
+/-! # Exactness at the states of `states_000.json`
+
+The certificate is that of Sl3Omega1Modules.
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_homotopy.py`. The command
 `klrw_witnesses` (`KLRW/Certificate/Command.lean`) reads the witnesses of exactness at these

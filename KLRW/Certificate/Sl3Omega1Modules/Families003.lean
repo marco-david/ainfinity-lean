@@ -10,7 +10,9 @@ public import KLRW.Certificate.Sl3Omega1Modules
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.Sl3Omega1Modules
 
-/-! # Exactness of the certificate for Sl3Omega1Modules at the families of `families_003.json`
+/-! # Exactness at the families of `families_003.json`
+
+The certificate is that of Sl3Omega1Modules.
 
 GENERATED FILE, do not edit: produced by `scripts/klrw_families.py`. The command
 `klrw_families` (`KLRW/Certificate/Command.lean`) reads the family witnesses of the file

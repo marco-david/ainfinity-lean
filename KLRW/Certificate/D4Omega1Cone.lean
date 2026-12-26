@@ -34,6 +34,12 @@ first named state is
   the violated idempotent. There is no witness of exactness: a complex that is an iterated cone
   over the named states is a resolution (`KLRW/FreeStrand/NamedCone.lean`).
 
+The files are written by
+
+    python3 scripts/klrw_cone.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Cone \
+        --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
+        --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+
 The script is not trusted: the theorems are about the data that Lean read and checked.
 
 **The checks are compiled evaluations** (`native_decide`): the declarations

@@ -50,8 +50,13 @@ sum, over the maximal runs of `k` equal adjacent black colours of its state, of 
 import gzip
 import json
 import math
+import os
+import re
 import sys
 from fractions import Fraction
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import klrw_lean_module as lm  # noqa: E402
 
 
 def parse_state(s):
@@ -66,6 +71,16 @@ def parse_state(s):
         else:
             raise ValueError('bad strand token %r' % tok)
     return st
+
+
+def red_labels(s):
+    """The labels of the red strands of a state in the syntax of the data; stops if one is not
+    a number, since they are copied into a docstring."""
+    labels = [tok[1:] for tok in s.split() if tok[0] == 'W']
+    for label in labels:
+        if not re.fullmatch('[0-9]+', label):
+            raise SystemExit('bad label of a red strand in the state %r: %r' % (s, label))
+    return [str(int(label)) for label in labels]
 
 
 def lean_strand(d):
@@ -149,8 +164,13 @@ def wrap(entry):
 def emit_chunked(w, name, elem_type, entries, doc):
     """Emit `entries` as several list definitions of at most `CHUNK` entries (large list literals
     are slow to elaborate), and `name` as their concatenation."""
-    chunks = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)]
+    chunks = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)] or [[]]
     for j, ch in enumerate(chunks):
+        if not ch:
+            w('/-- The entries of `%s`: there are none. -/' % name)
+            w('def %s%d : List (%s) := []' % (name, j, elem_type))
+            w('')
+            continue
         w('/-- Entries %d to %d of `%s`. -/' % (j * CHUNK, j * CHUNK + len(ch) - 1, name))
         w('def %s%d : List (%s) := [' % (name, j, elem_type))
         w(',\n'.join(wrap(e) for e in ch) + ']')
@@ -193,32 +213,24 @@ def main():
     states = [parse_state(s['state']) for s in d['summands']]
     colours = sorted({x[1] for st in states for x in st if x[0] == 'b'})
     num_red = sum(1 for x in states[0] if x[0] == 'r')
-    red_labels = [tok[1:] for tok in d['summands'][0]['state'].split() if tok[0] == 'W']
+    labels = red_labels(d['summands'][0]['state'])
     content = sorted((c, states[0].count(('b', c))) for c in colours)
     for s, st in zip(d['summands'], states):
-        assert [tok[1:] for tok in s['state'].split() if tok[0] == 'W'] == red_labels, s['id']
+        assert red_labels(s['state']) == labels, s['id']
         assert sorted((c, st.count(('b', c))) for c in colours) == content, s['id']
     lines = []
     w = lines.append
-    w('/-')
-    w('Copyright (c) 2026 Marco David. All rights reserved.')
-    w('Released under Apache 2.0 license as described in the file LICENSE.')
-    w('Authors: Marco David')
-    w('-/')
-    w('module')
-    w('')
-    w('public import KLRW.Straightening.RawWord')
-    w('')
+    w(lm.HEADER + lm.imports(['KLRW.Straightening.RawWord'], [])[:-1])
     w('/-! # Generated certificate data')
     w('')
     w('GENERATED FILE, do not edit: produced by `scripts/klrw_certificate_to_lean.py` from')
-    for ln in note.split('\\n'):
+    for ln in lm.check_text('the source note', note).split('\\n'):
         w(ln)
     w('')
     w('%d summands, %d components; colours %s, %d red strands.' %
       (len(states), len(d['differential']), colours, num_red))
     w('Red strands, from left to right, labeled by the fundamental weights of the colours %s.' %
-      ', '.join(red_labels))
+      ', '.join(labels))
     w('Black strands: %s.' % ', '.join('%d of colour %d' % (n, c) for c, n in content))
     w('Positions are `0`-based and words are in the list order of `KLRW.strandGenSeq` (head')
     w('applied last). Colour `c` of the data is the label `c - 1`. Parameter monomials of the data')
