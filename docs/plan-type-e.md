@@ -3295,8 +3295,10 @@ it has its table since §11.17.
   certificate, follow by lemmas. No evaluation and no process holds the whole cone. The cone of
   `sl₄ ω₂` is in the build in this form, with the same theorem as the case of §11.11.
 * The cubes of the weights 2 and 24 of `E₆ ω₁`, the two with a block of 14 strands, are
-  accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. With them 23 of the 27
-  cubes are accepted; the four that remain have a block of 15 or 16 strands.
+  accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. The cube of the weight
+  1, with a block of 15 strands, is accepted too: 4.69 CPU-hours. With them 24 of the 27
+  cubes are accepted; the three that remain have a block of 15 strands (weight 25) or 16
+  strands (weights 0 and 26).
 * The first two cubes of `E₆ ω₁` were written as a cone in 768 chunks, and single parts of it
   were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
   parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
@@ -3604,6 +3606,19 @@ by `scripts/klrw_check_archive.py` in the same way.
   relations, the maps, `d² = 0` and the homology, over ℚ
   (`python3 -I standard_modules.py A3_w2 generic`: 2 s; `... A5_w3 generic support`: 4 min).
   Uses `scripts/klrw_reference_check.py` for the arithmetic. Reads no data files.
+*The cube of the weight 1* (2026-12-26) is the first with a block of 15 strands: the state is
+`W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 W6 V6`, with blocks of 15 strands and of 1
+strand. The generator writes the cube of the large block in 79 s (32 768 summands, 579 488
+components); the product has 32 768 × 2 summands and 1 191 744 components. The build ran
+with two jobs while other builds used the same four cores, so the times of single modules
+are upper bounds: the module of the two blocks and the product 9571 s, the 16 row modules 115
+to 1597 s (sum 7528 s), whole build 16 698 s of CPU in 14 841 s. With generation and archive
+check this is 4.69 CPU-hours, 2.7 times the weight 24. The archive
+`data/e6_omega1_cube01.tar.xz` (5.8 MB) was accepted by `scripts/klrw_check_archive.py`
+(2 theorems, 20 checks by `native_decide`). Most of the time is the one module that checks
+the cube of the 15-strand block inside one evaluation; it is the part that will grow again
+for the blocks of 16 strands.
+
 * `cube_envelope.py` (§11.5): for a case, the stable envelopes and cones of
   `scripts/klrw_brane.py` against the shape of an iterated cone: triangular for the order of
   the cube, uncorrected edges, lowest components of the connecting maps
