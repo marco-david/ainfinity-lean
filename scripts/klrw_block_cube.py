@@ -440,4 +440,7 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except kb.BraneError as err:
+        sys.exit('klrw_block_cube: %s' % err)

@@ -130,11 +130,10 @@ class Summands:
     (there are morphisms of degree 0 both ways whose product is the identity) only one is used.
     When no colour is repeated, this is one state for each class.
 
-    `rep` gives, for every
-    state, a state with the largest number of pairs in its class under free crossings; `g` its
-    idempotent; `local` lists the classes (by these states) whose candidate has only the
-    multiples of the identity as endomorphisms of degree at most 0; `reps` has one of them for
-    each class of isomorphic candidates, and `iso` gives it; `violated` is the set of the
+    `rep` gives, for every state, a state with the largest number of pairs in its class under free
+    crossings; `g` its idempotent; `local` lists the classes (by these states) whose candidate has
+    only the multiples of the identity as endomorphisms of degree at most 0; `reps` has one of them
+    for each class of isomorphic candidates, and `iso` gives it; `violated` is the set of the
     `reps` that are summands of projectives of violated states."""
 
     def __init__(self, alg, x):

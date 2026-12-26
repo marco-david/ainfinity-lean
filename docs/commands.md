@@ -119,8 +119,8 @@ three of them: `klrw_complex.py`, `klrw_families.py` and `klrw_homotopy.py`. The
 generators are modules of their own: `klrw_weights.py` (minuscule weights and the multigrading),
 `klrw_projectives.py` (the algebra, bases of morphisms, complexes and cones), `klrw_export.py`
 (the format of `complex.json`) and `klrw_generic.py` (a test with generic parameters).
-`klrw_brane.py` imports their names again, so the scripts that use them from there are
-unchanged. The scripts that write Lean modules share `klrw_lean_module.py`: the header, the
+`klrw_brane.py` imports the names of the first, second and fourth again, and `export_data`.
+The scripts that write Lean modules share `klrw_lean_module.py`: the header, the
 hashes of the data files, the tests of names and labels that come from the input, and a writer
 that tests all modules of a case before it writes one and that replaces or removes only files
 marked `GENERATED FILE`. No script is trusted: what it writes is data that Lean reads and

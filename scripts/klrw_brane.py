@@ -12,10 +12,11 @@ standard library.  Nothing here is trusted: Lean checks the output.
    stable envelope to the brane so far (`ext_generator`, `cone`).
 4. Cancellation of contractible pairs (`cancel`), and the export (`export_data`).
 
-This file has the steps 2 and 3.  The shared layers are in `klrw_weights.py` (weights and
-multigrading), `klrw_projectives.py` (algebra, bases, complexes), `klrw_export.py` (the export
-format) and `klrw_generic.py` (a check with generic parameters); this module imports their names
-again, for the scripts that use them from here.
+This file has step 2 and the generator of step 3; `cone` is in `klrw_projectives.py`.  The
+shared layers are in `klrw_weights.py` (weights and multigrading), `klrw_projectives.py` (algebra,
+bases, complexes), `klrw_generic.py` (a check with generic parameters) and `klrw_export.py` (the
+export format); this module imports the names of the first three again, and `export_data`, for
+the scripts that use them from here.
 
 Conventions.  The algebra is that of `scripts/klrw_reference_check.py`: products first-then,
 words in time order from the source state, dots first.  A component `a -> b` is an element from
@@ -36,9 +37,9 @@ from collections import defaultdict
 from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import klrw_export  # noqa: E402
 import klrw_homotopy as hm  # noqa: E402
 import klrw_reference_check as ref  # noqa: E402,F401
+from klrw_export import export_data  # noqa: E402,F401
 from klrw_generic import (  # noqa: E402,F401
     GenericAlg, Laurent, check_generic, generic_algebra, generic_element)
 from klrw_projectives import (  # noqa: E402,F401
@@ -47,12 +48,6 @@ from klrw_projectives import (  # noqa: E402,F401
 from klrw_weights import (  # noqa: E402,F401
     BraneError, MinusculeWeight, Multigrading, check_rank, check_strands, crossing_grading,
     cup_data, grad_zero, left_degree, monomial_name, sequences, vadd, vsub)
-
-
-def export_data(case, reds, cx, grad, *_):
-    """`klrw_export.export_data`.  Further arguments are ignored: `scripts/klrw_rigidity.py` still
-    passes the conventions and the two functions that are now in `klrw_export.py`."""
-    return klrw_export.export_data(case, reds, cx, grad)
 
 
 # ---------------------------------------------------------------------------------------------

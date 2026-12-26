@@ -51,7 +51,6 @@ from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_brane as kb  # noqa: E402
-import klrw_complex as kc  # noqa: E402
 import klrw_homotopy as hm  # noqa: E402
 
 
@@ -288,8 +287,7 @@ def main():
             os.makedirs(args.out, exist_ok=True)
             cx = kb.Complex()
             cx.summands, cx.comps = env.cx.summands, env.d0
-            data = kb.export_data(case, reds, cx, env.grad, kc.CONVENTIONS, kc.term_json,
-                                  kc.state_str)
+            data = kb.export_data(case, reds, cx, env.grad)
             data['source'] = ('scripts/klrw_rigidity.py (stable envelope %d of %s, %s, at the '
                               'parameters 0)' % (step, args.state, label))
             for name, obj in (('envelope_%d.json' % step, data),
@@ -303,4 +301,7 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except kb.BraneError as err:
+        sys.exit('klrw_rigidity: %s' % err)

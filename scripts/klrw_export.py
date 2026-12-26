@@ -1,7 +1,7 @@
 """The format of the exports of `klrw_project` (`KLRW/Certificate/Export.lean`): states, terms,
 the export of a complex of projectives `A e_X`, and the writer of the JSON files.  Shared by the
-scripts that write a `complex.json`; `scripts/klrw_complex.py` and `scripts/klrw_brane.py` import
-these names again.  Standard library only."""
+scripts that write a `complex.json`; `scripts/klrw_complex.py` imports these names again, and
+`scripts/klrw_brane.py` has `export_data`.  Standard library only."""
 import json
 import os
 import sys

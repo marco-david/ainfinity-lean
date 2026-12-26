@@ -485,4 +485,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except kb.BraneError as err:
+        sys.exit('klrw_retract: %s' % err)
