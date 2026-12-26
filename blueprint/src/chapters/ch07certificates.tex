@@ -1,6 +1,7 @@
 % !TEX root = ../print.tex
 
 \chapter{Certificates for complexes over the KLRW algebra}
+\label{chap:certificates}
 
 \section{Overview}
 
@@ -46,6 +47,13 @@ the image of the diagonal idempotent $(e_a)_{h_a = h}$ on $\bigoplus_{h_a = h} X
 differential has the entries $d_{ab}$.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The diagonal matrix of the $e_a$ is idempotent, and the matrix of the $d_{ab}$ absorbs it on both
+sides. The composite of two differentials has the entries $\sum_b d_{ab} \, d_{bc}$ over the
+summands $b$ of the middle degree; the other summands $b$ contribute $0$ to the sum over all $b$.
+\end{proof}
+
 For $\C$ the KLRW category, the term in degree $h$ is the projective module
 $\bigoplus_{h_a = h} A e_a$.
 
@@ -79,6 +87,13 @@ double crossing is $0$, the identity, $t_{ij} y_1 + t_{ji} y_2$ or $u_i^n y^n$; 
 relation holds up to a correction when the outer strands are black with the same label.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The value of a concatenation of two words that fit together is the product of their values. Since
+all words $w_i$ end where $w$ ends, $u$ continues each of them. The listed relations are the
+defining relations, read as equations between values of words.
+\end{proof}
+
 \section{Raw words and straightening}
 
 \begin{definition}[Raw words and their interpretation]
@@ -102,6 +117,12 @@ The interpretation of the composite of two raw elements, which concatenates the 
 that fit together, is the product of their interpretations.
 \end{lemma}
 
+\begin{proof}
+\leanok
+The interpretation is additive, so two raw words suffice. If they fit together, the value of the
+concatenation is the product of the values; otherwise the product of the values is $0$.
+\end{proof}
+
 \begin{definition}[Local rules]
 \lean{KLRW.Straightening.LocalRule}
 \label{KLRW.Straightening.LocalRule}
@@ -120,6 +141,13 @@ If a local rule applies to a sub-word of a raw word $w$ and gives the raw elemen
 and $w$ have the same interpretation in $A$.
 \end{theorem}
 
+\begin{proof}
+\leanok
+Each rule is an instance of the relation it is named after, and
+Proposition~\ref{KLRW.WordRule.context} applies it inside $w$. If the state is not an object or a
+position does not exist, both sides are $0$.
+\end{proof}
+
 \begin{theorem}[Soundness of straightening]
 \lean{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
 \label{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
@@ -131,11 +159,20 @@ interpretation of a raw element. In particular, if a raw element straightens to 
 whose coefficients are $0$, then its interpretation in $A$ is $0$.
 \end{theorem}
 
+\begin{proof}
+\leanok
+Straightening is a loop over a list of terms that are still to be treated and a list of finished
+terms. The sum of the values of the two lists does not change in any step, by
+Theorem~\ref{KLRW.Straightening.applyAt_sound}. An element whose coefficients are $0$ has the
+value $0$.
+\end{proof}
+
 The planner moves dots to the start of a word and reduces the word of crossings. The proof uses
 nothing about the planner: any list of steps that applies preserves the interpretation
 (\texttt{applySteps\_sound}). Three things are proved about the planner: straightening ends, no step
-of a plan fails, and the words that it leaves alone are the elements of a basis of Chapter~8. So
-straightening computes coordinates in a basis, and the test for zero is complete.
+of a plan fails, and the words that it leaves alone are the elements of a basis of
+Chapter~\ref{chap:basis}. So straightening computes coordinates in a basis, and the test for zero is
+complete.
 
 \begin{theorem}[Straightening terminates]
 \lean{KLRW.Straightening.wellFounded_straightenLT,
@@ -152,6 +189,14 @@ be straightened decreases in the multiset order, which is well-founded, and stra
 defined by recursion on it, with no bound on the number of steps.
 \end{theorem}
 
+\begin{proof}
+\leanok
+The order is the inverse image of a lexicographic product of the order of $\mathbb{N}$ and the
+order by length and then lexicographically, which are well-founded. The second statement is by
+cases on the pattern that the planner finds: a crossing of two red strands or a dot on a red
+strand, a dot behind a crossing, two dots in the wrong order, or two or three crossings.
+\end{proof}
+
 In a plan for a braid move the commutations that come first make the word larger; only the plan
 as a whole makes it smaller.
 
@@ -167,6 +212,15 @@ strands. The words of a straightened raw element are pairwise distinct, and for 
 the planner proposes nothing or a step of its plan fails.
 \end{theorem}
 
+\begin{proof}
+\leanok
+The planner runs several searches one after the other. Each search that finds nothing gives one
+of the properties: no crossing of two red strands and no dot on a red strand, no dot behind a
+crossing, sorted dots, a normal crossing word. The statement on the output is an induction along
+the loop, which adds the coefficients of equal words and only keeps words without a plan or with a
+plan that fails.
+\end{proof}
+
 \begin{theorem}[No step of a plan fails]
 \lean{KLRW.Straightening.applySteps_plan_ne_none,
   KLRW.Straightening.isFromTo_normalize,
@@ -181,6 +235,14 @@ strands before anything else. Hence the words of the straightening of a raw elem
 $Y$ run from $X$ to $Y$, and the planner proposes nothing for any of them.
 \end{theorem}
 
+\begin{proof}
+\leanok
+That the steps apply is by cases on the pattern that the planner finds, as for termination. A step
+keeps the source and the target, because applying a rule includes the test that its right side ends
+where the sub-word ends. The statements on the output are an induction along the loop together with
+Theorem~\ref{KLRW.Straightening.exists_eq_normalForm_of_plan_eq_none}.
+\end{proof}
+
 \begin{theorem}[Straightening computes the coordinates in a basis]
 \lean{KLRW.Straightening.normalFormBasis,
   KLRW.Straightening.interp_normalFormGens,
@@ -193,14 +255,22 @@ $Y$ run from $X$ to $Y$, and the planner proposes nothing for any of them.
   KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
 Let $X$ and $Y$ be objects. The diagrams $\psi_u\, y^a e_X$, with the dots at the source and
 $u$ a normal word from $X$ to $Y$ that never crosses two red strands, are a basis of the
-morphisms from $X$ to $Y$: the reflected basis of Chapter~8 for the reverses of the normal words
-of the inverse permutations. A raw word from $X$ to $Y$ for which the planner proposes nothing
-is the raw word of an element of this basis, and different elements have different raw words.
-So the straightening of a raw element from $X$ to $Y$ is its expansion in this basis: the
+morphisms from $X$ to $Y$: the reflected basis of Chapter~\ref{chap:basis} for the reverses of the
+normal words of the inverse permutations. A raw word from $X$ to $Y$ for which the planner proposes
+nothing is the raw word of an element of this basis, and different elements have different raw
+words. So the straightening of a raw element from $X$ to $Y$ is its expansion in this basis: the
 coefficient of a word is the coordinate at the index of the word, and all other coordinates
 vanish. In particular a raw element from $X$ to $Y$ is zero in $A$ if and only if it straightens
 to an element all of whose coefficients are $0$.
 \end{theorem}
+
+\begin{proof}
+\leanok
+The basis is that of Corollary~\ref{KLRW.coreducedBasis} for the reversed normal words. By the
+two theorems before this one the words of the output are raw words of different basis elements,
+and straightening does not change the value, so the output is the expansion of the value in the
+basis. The value is $0$ if and only if all coordinates are.
+\end{proof}
 
 The checks use the direction ``straightens to zero, hence is zero'' only. The other direction
 says that a check never rejects a true equation between raw elements with a source and a target.
@@ -217,27 +287,27 @@ one that the large checks evaluate.
   KLRW.Straightening.isZero_normalizeStepwise_iff}
 \label{KLRW.Straightening.interp_normalizeStepwise}
 \leanok
-\uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize}
-A raw word can also be straightened one generator at a time: the part of the word that has been
-read is kept as a combination of straightened words, and the next generator $g$ replaces each of
-these words $u$ by the straightening of $u$ followed by $g$. This does not change the
-interpretation of a raw element, because a raw word followed by $g$ is the product of the word
-with the sum of the diagrams of $g$ at all objects. The straightenings of ``a straightened word,
-then one generator'' may be read from a table. The table carries the proof that each of its
-values is the straightening of its word, so the result does not depend on the table. A list of
-raw elements whose words start at one state is tested for zero in this way with one table for the
-list. This is the test for zero of a family of morphisms, with one table for the family, and the
-check of a row of $d \circ d = 0$ of a certificate, with one table for the row. The result has
-pairwise distinct words for which the planner proposes nothing, so it is again the expansion in
-the basis of the normal forms: a raw element from $X$ to $Y$ is zero in $A$ if and only if it
-straightens to zero in this way.
+\uses{KLRW.Straightening.interp_eq_zero_of_isZero_normalize,
+  KLRW.Straightening.isZero_normalize_iff}
+A raw word can also be straightened one generator at a time: the part that has been read is kept
+as a combination of straightened words, and the next generator $g$ replaces each of these words
+$u$ by the straightening of $u$ followed by $g$. This does not change the interpretation. A raw
+element from $X$ to $Y$ is zero in $A$ if and only if it straightens to zero in this way. The
+straightenings of ``a straightened word, then one generator'' may be read from a table, which does
+not change the result.
 \end{theorem}
 
-The words of one check share most of their sub-words, and the table is what uses this: at 10
-strands the check of a large family witness
-(Definition~\ref{KLRW.Certificate.checkFamilyWitness}) takes half the time with one table for
-each of its equations, and an eighth with one table for all equations whose words start at the
-same state.
+\begin{proof}
+\leanok
+A raw word followed by $g$ is the product of the word with the sum of the diagrams of $g$ at all
+objects, so the interpretation is kept by induction on the word. The table carries the proof that
+each of its values is the straightening of its word. The output again has pairwise distinct words
+for which the planner proposes nothing, so it is the expansion in the basis of
+Theorem~\ref{KLRW.Straightening.isZero_normalize_iff}.
+\end{proof}
+
+The check of a row of $d \circ d = 0$ and the test for zero of a family of morphisms use one table
+each, because their words share most of their sub-words.
 
 The engine is defined by well-founded recursion, which the Lean kernel does not evaluate. So
 every check that straightens is evaluated by compiled code (\texttt{native\_decide}), and the
@@ -269,16 +339,28 @@ words.
 \label{KLRW.Certificate.RawCertificate.toChainComplex}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.check, CategoryTheory.IdempotentSumComplex.toChainComplex,
-  KLRW.Straightening.RawElt.interp_comp}
+  KLRW.Straightening.RawElt.interp_comp, KLRW.Straightening.interp_normalizeStepwise}
 A raw certificate that passes the check defines a complex of formal direct summands of the KLRW
 category, and hence a chain complex in $\operatorname{Karoubi}(\Mat(\KLRW))$. Its idempotents and
 the entries of its differential are the interpretations of the raw data.
 \end{theorem}
 
+\begin{proof}
+\leanok
+The tests of the states and of the sources and targets give objects and morphisms. Each equation of
+the check is tested by straightening a raw element to zero, so it holds in $A$, where composites of
+raw elements are products: by
+Theorem~\ref{KLRW.Straightening.interp_eq_zero_of_isZero_normalize} for the idempotents and the
+components, and by Theorem~\ref{KLRW.Straightening.interp_normalizeStepwise} for the rows of
+$d \circ d = 0$. The equation $g_a x g_b = x$ and the idempotents give both equations for
+$e_a$ and $e_b$, and the test of the homological degrees gives $d_{ab} = 0$ for the other degrees.
+Then Proposition~\ref{CategoryTheory.IdempotentSumComplex.toChainComplex} applies.
+\end{proof}
+
 \section{Base change}
 
 \begin{proposition}[Base change of the KLRW algebra]
-\lean{KLRW.KLRWAlg.baseChange}
+\lean{KLRW.KLRWAlg.baseChange, KLRW.KLRWCat.baseChange}
 \label{KLRW.KLRWAlg.baseChange}
 \leanok
 A homomorphism $f \colon S \to T$ of commutative rings induces a ring homomorphism
@@ -286,8 +368,17 @@ $A_\theta(P) \to A_{f(\theta)}(P)$ that fixes the generators and applies $f$ to 
 an additive functor between the KLRW categories.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The map on free algebras that applies $f$ to the coefficients takes every defining relation to a
+defining relation. The functor is the identity on objects.
+\end{proof}
+
 \begin{proposition}[Base change of a checked certificate]
-\lean{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
+\lean{KLRW.Certificate.RawCertificate.map_baseChange_d_val,
+  KLRW.Certificate.RawCertificate.map_baseChange_obj_toList,
+  KLRW.Certificate.RawCertificate.map_baseChange_idem_val,
+  KLRW.Certificate.RawCertificate.toChainComplexOver}
 \label{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
 \leanok
 \uses{KLRW.KLRWAlg.baseChange, KLRW.Certificate.RawCertificate.toChainComplex}
@@ -297,10 +388,19 @@ with coefficients mapped by $f$. So a certificate with integer coefficients, che
 gives a complex over every commutative ring.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The functor of the base change is additive, so it maps the complex to a complex. The
+interpretation of raw elements commutes with mapping the coefficients.
+\end{proof}
+
 \section{Examples}
 
+All checks of this section are evaluated by \texttt{native\_decide}.
+
 \begin{proposition}[A Koszul complex over the nilHecke algebra]
-\lean{KLRW.Certificate.NilHecke.complexOver}
+\lean{KLRW.Certificate.NilHecke.complexOver,
+  KLRW.Certificate.NilHecke.checkRow_certWrongSign}
 \label{KLRW.Certificate.NilHecke.complexOver}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
@@ -317,13 +417,23 @@ chain complex over every commutative ring. The same certificate with one sign ch
 check.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The check is evaluated over $\mathbb{Z}$, and
+Proposition~\ref{KLRW.Certificate.RawCertificate.map_baseChange_d_val} gives the complex over the
+other rings. The check contains that $e$ is an idempotent. That $e_1$ and $e_2$ are central, and the
+identification with $NH_2$, explain the example and are not stated in Lean. With the wrong sign one
+row of $d \circ d = 0$ fails.
+\end{proof}
+
 The next three complexes are not written by hand. They are computed by the Python code of
 \texttt{klrw\_project} for the cup module and exported as JSON. Lean does not trust the
 computation: it only checks the result. For the first one the export is turned into Lean lists
 by \texttt{scripts/klrw\_certificate\_to\_lean.py}.
 
 \begin{proposition}[The complex for $\mathfrak{sl}_4$ and $\omega_2$]
-\lean{KLRW.Certificate.Sl4Omega2.complexOver}
+\lean{KLRW.Certificate.Sl4Omega2.complexOver,
+  KLRW.Certificate.Sl4Omega2.checkRow_certDoubled}
 \label{KLRW.Certificate.Sl4Omega2.complexOver}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
@@ -333,6 +443,12 @@ the check, and is therefore a chain complex over every commutative ring, with
 all parameters equal to $1$. The same data with one component doubled fails the check.
 \end{proposition}
 
+\begin{proof}
+\leanok
+The check is evaluated over $\mathbb{Z}$ and followed by base change. For the doubled component one
+row of $d \circ d = 0$ is evaluated, and it fails.
+\end{proof}
+
 \begin{proposition}[The complex for $\mathfrak{sl}_5$ and $\omega_2$]
 \lean{KLRW.Certificate.Sl5Omega2.complexOver}
 \label{KLRW.Certificate.Sl5Omega2.complexOver}
@@ -341,9 +457,13 @@ all parameters equal to $1$. The same data with one component doubled fails the 
 In type $A_4$ with black strands $\alpha_1 + 2 \alpha_2 + 2 \alpha_3 + \alpha_4$ and two red
 strands labeled $\omega_2$ and $\omega_3$, the exported complex ($692$ summands, $4847$
 components of the differential) passes the check, and is therefore a chain complex over every
-commutative ring, with all parameters equal to $1$. The check is evaluated by compiled code
-(\texttt{native\_decide}).
+commutative ring, with all parameters equal to $1$.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The check is evaluated over $\mathbb{Z}$ and followed by base change.
+\end{proof}
 
 \begin{proposition}[The complex for $\mathfrak{so}_8$ and $\omega_1$]
 \lean{KLRW.Certificate.D4Omega1.complex}
@@ -354,16 +474,21 @@ In type $D_4$ with black strands $2 \alpha_1 + 2 \alpha_2 + \alpha_3 + \alpha_4$
 labelling of Bourbaki, where $\alpha_2$ is the central node) and two red strands labeled
 $\omega_1$, the exported complex ($554$ summands, $3888$ components of the differential) passes
 the check over $\mathbb{Q}$, with all parameters equal to $1$. Some of its coefficients are
-$\pm\frac12$, so it is not defined over $\mathbb{Z}$. The check is evaluated by compiled code
-(\texttt{native\_decide}).
+$\pm\frac12$, so it is not defined over $\mathbb{Z}$.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The check is evaluated over $\mathbb{Q}$, and
+Theorem~\ref{KLRW.Certificate.RawCertificate.toChainComplex} gives the complex.
+\end{proof}
 
 For the last two examples Lean reads the export of \texttt{klrw\_project} itself
 (\texttt{KLRW/Certificate/Export.lean}), and the command \texttt{klrw\_certificate} states and
 proves the check.
 
 The complex of a case can also be computed in this project, from the type and the state alone
-(Chapter~9). For $\mathfrak{so}_8$ and $\omega_1$ this gives another complex
+(Chapter~\ref{chap:resolutions}). For $\mathfrak{so}_8$ and $\omega_1$ this gives another complex
 than the export, and it is defined over $\mathbb{Z}$.
 
 \begin{proposition}[A complex for $\mathfrak{so}_8$ and $\omega_1$ over $\mathbb{Z}$]
@@ -376,8 +501,13 @@ strands labeled $\omega_1$, the complex computed by \texttt{scripts/klrw\_comple
 summands, the same number in every degree as the export, and $3770$ components of the
 differential) passes the check over $\mathbb{Z}$, and is therefore a chain complex over every
 commutative ring, with all parameters equal to $1$. Its coefficients are $\pm 1$, and $\pm 2$
-in $26$ components. The check is evaluated by compiled code (\texttt{native\_decide}).
+in $26$ components.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The check is evaluated over $\mathbb{Z}$ and followed by base change.
+\end{proof}
 
 \section{The \texorpdfstring{$q$}{q}-grading}
 
@@ -424,13 +554,10 @@ labeled $\lambda$ has degree $\langle \alpha_i^\vee, \lambda \rangle$. The coeff
 degree $0$.
 \end{definition}
 
-This is the $J$-grading of LePage--Shende (arXiv:2505.00327, Section 2, ``Gradings''). They
-consider all gradings that rescale the dots and the crossings compatibly with the relations. For
-$\mathfrak{sl}_2$, rescaling the red--black crossing, the black--black crossing and the dot with
-weights $(1,0,0)$, $(0,1,0)$ and $(0,0,1)$ forces the parameters $u$ and $\hbar$ to have weights
-$(2,0,-1)$ and $(0,1,1)$. The $J$-grading is the combination $(1,-2,2)$, in which both parameters
-have degree $0$. In the other combinations the parameters have non-zero degree, so the coefficient
-ring is graded as well. Those gradings are not formalized.
+This is the $J$-grading of LePage--Shende (arXiv:2505.00327, Section 2, ``Gradings''). It is one of
+the gradings that rescale dots and crossings compatibly with the relations, and in it all parameters
+have degree $0$. Gradings in which the parameters have a degree are the subject of
+Definition~\ref{KLRW.KLRWAlg.totalGrading}.
 
 \begin{proposition}[The KLRW relations are homogeneous]
 \lean{KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule}
@@ -461,8 +588,15 @@ generators is homogeneous, of degree the sum of the degrees of its generators, a
 have degree $0$.
 \end{theorem}
 
+\begin{proof}
+\leanok
+Theorem~\ref{FreeAlgebra.quotientGradedAlgebra} applies to the relations of the previous
+proposition. A word is the image of a homogeneous product of generators.
+\end{proof}
+
 \begin{proposition}[Morphism spaces and base change]
-\lean{KLRW.KLRWAlg.klrwHom_isHomogeneous, KLRW.KLRWAlg.baseChange_mem_grading}
+\lean{KLRW.KLRWAlg.klrwHom_isHomogeneous, KLRW.KLRWAlg.baseChange_mem_grading,
+  KLRW.KLRWAlg.coe_decompose_baseChange}
 \label{KLRW.KLRWAlg.klrwHom_isHomogeneous}
 \leanok
 \uses{KLRW.KLRWAlg.gradedAlgebra, KLRW.KLRWAlg.baseChange}
@@ -470,6 +604,14 @@ The homogeneous components of a morphism from $X$ to $Y$ of the KLRW category ar
 from $X$ to $Y$. Base change along a ring homomorphism preserves degrees and commutes with
 taking homogeneous components.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The idempotents have degree $0$, so multiplying with $e_Y$ and $e_X$ commutes with taking
+homogeneous components. A homogeneous element of $A$ is the image of a homogeneous element of the
+free algebra, and mapping the coefficients keeps its degree. A ring homomorphism that preserves
+degrees commutes with taking homogeneous components.
+\end{proof}
 
 \begin{theorem}[The complex of a checked certificate is graded]
 \lean{KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading,
@@ -498,10 +640,10 @@ each type is the minimal resolution. Its proof needs graded modules, the basis t
 structure theorem from the literature whose proof is far from anything formalized. The second is
 to check exactness directly, case by case, by a finite computation; it needs the basis theorem
 and modules, but no input from the literature. The basis theorem is proved in the next chapter,
-and the second route is carried out in Chapter~9, where the complexes for $\mathfrak{sl}_4$
-with $\omega_2$ and for $\mathfrak{sl}_n$ with $\omega_1$, $n \le 5$, are shown to be
-projective resolutions. Chapter~9 also has resolutions that need no witness of exactness: for
-$\mathfrak{sl}_n$ with $\omega_1$ and all $n$, and for the complexes built from resolutions of
-standard modules.
+and the second route is carried out in Chapter~\ref{chap:resolutions}, where the complexes for
+$\mathfrak{sl}_4$ with $\omega_2$ and for $\mathfrak{sl}_n$ with $\omega_1$, $n \le 5$, are shown to
+be projective resolutions. Chapter~\ref{chap:resolutions} also has resolutions that need no witness
+of exactness: for $\mathfrak{sl}_n$ with $\omega_1$ and all $n$, and for the complexes built from
+resolutions of standard modules.
 The first route is not formalized; a plan is
 in \texttt{docs/plan-structure-theorem.md}.

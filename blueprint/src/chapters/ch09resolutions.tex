@@ -1,13 +1,14 @@
 % !TEX root = ../print.tex
 
 \chapter{Certificates of projective resolutions}
+\label{chap:resolutions}
 
 \section{Overview}
 
-A certificate that passes the check of Chapter~7 is a complex $T$ of formal direct summands of
-objects of the KLRW category. This chapter turns $T$ into a complex $P_\bullet$ of projective
-left modules over the KLRW algebra $A$, and describes finite checks which prove that $P_\bullet$
-is a projective resolution of the module
+A certificate that passes the check of Chapter~\ref{chap:certificates} is a complex $T$ of formal
+direct summands of objects of the KLRW category. This chapter turns $T$ into a complex $P_\bullet$
+of projective left modules over the KLRW algebra $A$, and describes finite checks which prove that
+$P_\bullet$ is a projective resolution of the module
 \[
   L_X = A e_X / A f A e_X ,
 \]
@@ -15,7 +16,7 @@ where $X$ is the object of the summand of degree $0$ and $f$ is the violated ide
 cup object $X$ this is the cup module. The checks are again evaluated on data that is computed
 outside Lean and is not trusted.
 
-The argument has three steps.
+The argument has four steps.
 \begin{itemize}
 \item The complex $P_\bullet$ is the direct sum, over all objects $Y$, of the complexes of
 morphisms from $Y$ into $T$. So it is exact where each of these complexes is. There are finitely
@@ -26,11 +27,16 @@ homotopy that commutes with the dots is therefore a finite amount of data, and t
 $D h + h D = G$ is a finite check. At most objects such a homotopy exists.
 \item At the remaining objects the complex is not contractible: it resolves the $R_Y$-module
 $S$ on which the dots act by zero. There a comparison with the Koszul complex of the dots, which
-is exact, takes the place of the homotopy.
+is exact, takes the place of the homotopy. Homotopies and comparisons are needed at a few objects
+only: at the others, exactness follows from a factorization of the identity through these few.
+\item A last check identifies the cokernel of $P_1 \to P_0$ with $L_X$.
 \end{itemize}
-Homotopies and comparisons are needed at a few objects only: at the others, exactness follows
-from a factorization of the identity through these few.
-A last check identifies the cokernel of $P_1 \to P_0$ with $L_X$.
+The later sections extend the result to other rings and to all unit parameters. For the resolutions
+with witnesses of exactness they give the grading, a test for minimality, and the uniqueness up to
+homotopy equivalence. The sections from
+Section~\ref{sec:cup-module-minuscule} on replace the data by proofs: a presentation and a basis of
+the cup module, resolutions as cones of cubes, and the case $\mathfrak{sl}_n$, $\omega_1$ for all
+$n$.
 
 \section{The complex of left modules}
 
@@ -169,11 +175,11 @@ the required family.
 
 \section{Contracting homotopies modulo the dots}
 
-Most terms of the expansions of $h(b)$ and $D b$ carry dots. They can be left out: a
-contraction of the complex modulo the dots lifts to a contraction, because the complex is
-graded. Let $M$ be the module of the families of morphisms from $Y$, and $\mathfrak{m} M$ the
-span of the basis elements with at least one dot. It contains every family with a dot at $Y$
-in front, and $D$ and $G$ preserve it.
+Most terms of the expansions of $h(b)$ and $D b$ carry dots. They can be left out, which makes the
+data several times smaller: a contraction of the complex modulo the dots lifts to a contraction,
+because the complex is graded. Let $M$ be the module of the families of morphisms from $Y$, and
+$\mathfrak{m} M$ the span of the basis elements with at least one dot. It contains every family with
+a dot at $Y$ in front, and $D$ and $G$ preserve it.
 
 \begin{theorem}[Lifting a contracting homotopy up to a nilpotent error]
 \lean{KLRW.exists_mul_add_mul_eq_of_isNilpotent, LinearMap.isNilpotent_of_lt}
@@ -243,16 +249,6 @@ finitely many basis elements without dots, so this weight is bounded and $\varep
 nilpotent. The test of the weights is needed: the complex $S[y] \to S[y]$, $1 \mapsto 1 + y$,
 is contractible modulo $y$ and not exact.
 \end{proof}
-
-The solver \texttt{scripts/klrw\_homotopy.py} writes the homotopies in this form when it is
-started by the command \texttt{klrw\_resolve} with the words \texttt{with reductions}, and the
-cases of the build that are computed in this project store them so: with the boundaries
-$\partial_0$ for $\mathfrak{sl}_n$ and $\omega_1$, $n = 2, 3, 5$,
-and for $\mathfrak{sl}_4$ and $\omega_2$, and without them for $\mathfrak{sl}_4$ and
-$\omega_1$. The case of $\mathfrak{sl}_4$ and $\omega_2$ for the export of
-\texttt{klrw\_project} keeps the full homotopies. For $\mathfrak{sl}_5$ and $\omega_2$ the
-files of the $142$ homotopies have $6$ times fewer terms with the boundaries and $21$ times
-fewer without them.
 
 \section{One homotopy for a family of states}
 
@@ -324,8 +320,9 @@ The states of a family are listed from the witness, so family witnesses enter th
 exactness at all states
 (Theorem~\ref{KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions} below) like
 the witnesses at single states. The script \texttt{scripts/klrw\_families.py} covers
-the states outside the cup class by families with at most three blocks, the middle one a single
-strand, and solves for the values $H(g)$ over the integers.
+the states outside the far class of the cup state (Definition~\ref{KLRW.farMorph}) by families with
+at most three blocks, the middle one a single strand, and solves for the values $H(g)$ over the
+integers.
 
 \section{Comparison with the Koszul complex}
 
@@ -493,10 +490,10 @@ on the chain.
   KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopy,
   KLRW.Certificate.hasKoszulComparison_of_checkKoszulComparison,
   KLRW.Certificate.RawCertificate.isExactAt_of_checkStateReductions}
-Let a certificate pass the check of Chapter~7 and \texttt{checkDegreeZero}, and let every state
-have a witness that passes its check, or a reduction to states with such witnesses that passes
-its check. Then the complex $P_\bullet$ of the certificate is a projective resolution of
-$A e_X / A f A e_X$, for the object $X$ of the first summand.
+Let a certificate pass the check of Chapter~\ref{chap:certificates} and \texttt{checkDegreeZero},
+and let every state have a witness that passes its check, or a reduction to states with such
+witnesses that passes its check. Then the complex $P_\bullet$ of the certificate is a projective
+resolution of $A e_X / A f A e_X$, for the object $X$ of the first summand.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -524,44 +521,25 @@ of $e_X$, with scalars restricted along $A \to A / A f A$, and the complex $P_\b
 complex of a projective resolution of this module.
 \end{proposition}
 
-The second form is the one in which the cup module $L_\lambda$ is defined in
-\texttt{KLRW/CupModule.lean} (not yet on this branch): for a cup object $X$ the proposition
-states that $P_\bullet$ is the complex of a projective resolution of $L_\lambda$.
+The witnesses are computed by scripts, \texttt{scripts/klrw\_families.py} (one homotopy for a
+family of states) or \texttt{scripts/klrw\_homotopy.py} (witnesses at base states and reductions).
+Lean commands read them and write only definitions and proofs by evaluation of the checks of this
+chapter. Neither the scripts, the data nor the reader is trusted: a mistake can make a check fail,
+but cannot make a false statement pass. The KLRW structure and the state $X$ are the statement of
+the theorem, so they must be read. The command \texttt{klrw\_cup\_case} writes them from a type and
+a minuscule weight, and \texttt{klrw\_cup\_case?} shows them. The commands are described in
+\texttt{docs/commands.md}.
 
-The witnesses and the reductions are computed by \texttt{scripts/klrw\_homotopy.py}, by linear
-algebra over $\mathbb{Z}$ or $\mathbb{Q}$ on the pieces of fixed degree of the complexes of
-morphisms and of the algebra, and written as JSON. Lean reads them
-(\texttt{KLRW/Certificate/Json.lean}); the reader is not trusted either, since its output is
-checked. Three commands (\texttt{KLRW/Certificate/Command.lean}) do the steps:
-\texttt{klrw\_certificate} reads a complex exported by \texttt{klrw\_project} and checks it as
-in Chapter~7; \texttt{klrw\_witnesses} reads and checks a file of witnesses;
-\texttt{klrw\_resolution} reads the reductions and states the theorem. A fourth,
-\texttt{klrw\_resolve}, does this for a folder of data. If the folder has no data, it first runs
-a solver: by default \texttt{scripts/klrw\_families.py}, whose family witnesses are read by the
-command \texttt{klrw\_families}, and with the words \texttt{with reductions} the script above.
-A fifth, \texttt{klrw\_case?}, reads an export and suggests the Lean text
-of its case: the KLRW structure, the first state and the commands. A sixth,
-\texttt{klrw\_complex}, computes the complex itself, without \texttt{klrw\_project}: by the
-linear strand when every colour occurs at most twice among the black strands of the state, and
-otherwise by a general method, which is slow (see below). A seventh,
-\texttt{klrw\_cup\_case}, takes a type $A_n$ or $D_n$ and a minuscule fundamental weight
-$\omega$, and runs the others for the \emph{cup state} of $\omega$: a red strand labeled
-$\omega$, a black strand of colour $i_k$ for each step of a path
+The \emph{cup state} of a minuscule fundamental weight $\omega$ is a red strand labeled $\omega$, a
+black strand of colour $i_k$ for each step of a path
 $\omega, \ \omega - \alpha_{i_1}, \ \omega - \alpha_{i_1} - \alpha_{i_2}, \ \dots$ through the
-weights of the representation of highest weight $\omega$ down to its lowest weight
-$-\omega^*$, and a red strand labeled $\omega^*$. (It is known that two such paths differ by
-exchanges of neighbouring steps with non-adjacent colours, so that the states differ by
-invertible crossings; this is not formalized, and the command takes one path.) So for
-these cases the type and the weight are the only input; the KLRW structure and the cup
-state, which are the statement of the theorem, are then written by this command, by code that
-nothing checks (\texttt{klrw\_cup\_case?} shows them). For the minuscule weights of $E_6$ and
-$E_7$ the command \texttt{klrw\_cup\_case?} computes the cup state in the same way, on the
-diagrams of \texttt{KLRW/Certificate/TypeE.lean}, but no more: these states have $18$ and $29$
-strands, and the scripts compute neither their complexes nor their witnesses. The commands
-only write
-definitions and proofs by evaluation of the checks
-of this chapter; a mistake in a command, in a script or in a data file can make a check fail,
-but cannot make a false statement pass.
+weights of the representation of highest weight $\omega$ down to its lowest weight $-\omega^*$, and
+a red strand labeled $\omega^*$. It is known that two such paths differ by exchanges of neighbouring
+steps with non-adjacent colours, so that the states differ by invertible crossings; this is not
+formalized, and the command takes one path.
+
+The checks of the cases in this section are evaluated by compiled code (\texttt{native\_decide}), so
+their statements depend on the correctness of the Lean compiler.
 
 \begin{theorem}[The resolution for $\mathfrak{sl}_4$ and $\omega_2$]
 \lean{KLRW.Certificate.Sl4Omega2.exists_projectiveResolution,
@@ -573,18 +551,16 @@ but cannot make a false statement pass.
 \uses{KLRW.Certificate.RawCertificate.projectiveResolution,
   KLRW.Certificate.Sl4Omega2.complexOver}
 In type $A_3$ with black strands $\alpha_1 + 2 \alpha_2 + \alpha_3$ and two red strands labeled
-$\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex of Chapter~7 ($100$
-summands) is a projective resolution of $A e_X / A f A e_X$ for the cup object
-$X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$. There are $180$ states.
-Witnesses are given at $28$ base states: a contracting homotopy at $27$ of them, and at $X$ a
-comparison with the Koszul complex in four variables. The other $152$ states have reductions,
-in a chain: $151$ through states at which the complex is exact in every degree, and the state
-with $\alpha_1$ and $\alpha_3$ exchanged through $X$, by a double crossing. Of the $152$
+$\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex of
+Chapter~\ref{chap:certificates} ($100$ summands) is a projective resolution of $A e_X / A f A e_X$
+for the cup object $X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$. There are
+$180$ states. Witnesses are given at $28$ base states: a contracting homotopy at $27$ of them, and
+at $X$ a comparison with the Koszul complex in four variables. The other $152$ states have
+reductions, in a chain: $151$ through states at which the complex is exact in every degree, and the
+state with $\alpha_1$ and $\alpha_3$ exchanged through $X$, by a double crossing. Of the $152$
 reductions, $124$ are a single double crossing, and none has more than $4$ terms. One summand
 of degree $1$ sits at a state that is not violated; its component factors through a violated
-state. The checks are evaluated by
-compiled code (\texttt{native\_decide}), so the statement depends on the correctness of the
-Lean compiler.
+state.
 \end{theorem}
 
 Without the reductions, the complex of morphisms has a contracting homotopy at $178$ of the
@@ -593,53 +569,20 @@ $28$ witnesses and $152$ reductions takes much less time than checking $180$ wit
 
 \subsection{Complexes computed in this project: the linear strand}
 
-The script \texttt{scripts/klrw\_complex.py} computes a complex for a state $X$ from the
-Dynkin diagram and $X$ alone. It has two methods and chooses between them. The first, the
-linear strand, applies when every colour occurs at most twice among the black strands
-and $A e_X$ is one of the candidates below; otherwise the script turns to the general method
-of the next subsection. All parameters
-are $1$ here. Call a crossing \emph{free} if it is invertible (two black strands of different
-colours that are not adjacent, or a black strand and a red strand whose label pairs to $0$
-with its colour); states related by free crossings have isomorphic projectives $A e_Y$.
-
-\emph{No colour is repeated.} Then no crossing has negative degree, and every morphism of
-degree $0$ is a combination of products of free crossings. The script computes the
-\emph{linear strand} at $X$: $P_0 = A e_X$; the summands of $P_1$ are a basis of the morphisms
-$Y \to X$ of degree $1$, for one state $Y$ in each class of states related by free crossings
-to a violated state (these are the morphisms of degree $1$ in the two-sided ideal of the
-violated idempotents); and the
-summands of $P_{n+1}$ are a basis of the families of morphisms of degree $1$ from $Y$ to the
-states of the summands of $P_n$ that compose to zero with the differential, each for one state
-$Y$ in every class of states related by free crossings. The bases are bases of lattices: for
-$P_1$ of the lattice that the products through violated states span, and for $P_{n+1}$ of the
-lattice of integer solutions of these linear equations.
-
-\emph{A colour occurs twice.} The crossing of two neighbouring strands of the same colour (a
-\emph{pair}) has degree $-2$, and ``a dot on the first strand, then the crossing'' is an
-idempotent of degree $0$. The projective $A e_Y$ of a state with a pair is then a sum of two
-shifted copies of $A g$ for this idempotent $g$, so the summands of a minimal resolution are in
-general not of the form $A e_Y$. The candidates for the summands are the modules $A g_Y$, where
-$Y$ has the largest number of pairs in its class under free crossings and $g_Y$ is the product
-of these idempotents over the pairs of $Y$, shifted by the number of pairs. A candidate is used
-if its endomorphisms of degree at most $0$ are the multiples of the identity, and of isomorphic
-candidates one is used. The linear strand is formed as before, with the candidates in place of
-the states, the lattices $g_Y A_d g_Z$ with $d = 1 + p(Y) - p(Z)$, where $p$ is the number of
-pairs, in place of the morphisms $Y \to Z$ of degree $1$, and, for $P_1$, the candidates that
-are summands of projectives of violated states: besides free crossings, these are found by the
-decomposition of $A e_Y$ for a state $Y = (\dots, i, s, i, \dots)$, where the crossing of $s$
-with the colour $i$ has degree $1$, into the candidates of $(\dots, i, i, s, \dots)$ and
-$(\dots, s, i, i, \dots)$.
-
-One expects a resolution when the kernels, that of $P_0 \to A e_X / A f A e_X$ included, are
-generated in degree $1$ (counted with the shifts of the candidates) and, with a repeated
-colour, the candidates are all the indecomposable projectives that occur, with no morphisms of
-degree $0$ or less between different ones. None of this is proved; the script does not decide
-whether its output is a resolution, and it is not trusted:
-the commands above check its output like an export, and what they prove is about the complex
-that they read, whether or not it is the linear strand. For the three cases with an export of
-\texttt{klrw\_project} ($\mathfrak{sl}_4$ and $\mathfrak{sl}_5$ with $\omega_2$,
-$\mathfrak{so}_8$ with $\omega_1$) the script gives complexes with the same numbers of summands
-of each kind in every degree as the export, in less than half a minute.
+For a state in which every colour occurs at most twice among the black strands,
+\texttt{scripts/klrw\_complex.py} computes the \emph{linear strand} at $X$, with all parameters
+equal to $1$: $P_0 = A e_X$, and the summands of $P_{n+1}$ are a basis of the families of morphisms
+of degree $1$ into $P_n$ that compose to zero with the differential, for $P_1$ those through
+violated states. Call a crossing \emph{free} if it is invertible: two black strands of different
+colours that are not adjacent, or a black strand and a red strand whose label pairs to $0$ with its
+colour. States related by free crossings have isomorphic projectives $A e_Y$, and one state of each
+class is used. If a colour occurs twice, the summands are $A g_Y$, for the product $g_Y$ of the
+idempotents ``a dot, then the crossing'' of the pairs of equal neighbouring strands of $Y$, shifted
+by the number of these pairs; degrees are counted with the shifts. One expects a resolution if the
+kernels are generated in degree $1$ and, with a repeated colour, these $A g_Y$ are all the
+indecomposable projectives that occur, with no morphisms of degree $0$ or less between different
+ones. This is not proved; the output is checked like an export. The docstring of the script has the
+details.
 
 \begin{theorem}[The resolutions for $\mathfrak{sl}_n$ and $\omega_1$, $n \le 5$]
 \lean{KLRW.Certificate.Sl2Omega1.exists_projectiveResolution,
@@ -652,17 +595,16 @@ of each kind in every degree as the export, in less than half a minute.
 Let $2 \le n \le 5$. In type $A_{n-1}$ with black strands $\alpha_1 + \dots + \alpha_{n-1}$ and
 two red strands labeled $\omega_1$ and $\omega_{n-1}$, over $\mathbb{Z}$ with all parameters
 equal to $1$, the complex that \texttt{scripts/klrw\_complex.py} computes for the state
-$X = (\omega_1, \alpha_1, \dots, \alpha_{n-1}, \omega_{n-1})$ (as the linear strand at $X$;
-that it is the linear strand is not checked) is a projective resolution of
+$X = (\omega_1, \alpha_1, \dots, \alpha_{n-1}, \omega_{n-1})$ is a projective resolution of
 $A e_X / A f A e_X$. It has length $2 (n - 1)$ and $n 2^{n-1}$ summands: $1, 2, 1$ for $n = 2$;
 $1, 3, 4, 3, 1$ for $n = 3$; $1, 4, 7, 8, 7, 4, 1$ for $n = 4$; and
 $1, 5, 11, 15, 16, 15, 11, 5, 1$ for $n = 5$. There are $3$, $12$, $60$ and $360$ states, and
 witnesses are given at $3$, $7$, $15$ and $31$ base states, one of them a comparison with the
-Koszul complex, at $X$. Each case is a Lean file of three commands (for $n = 2$ of one
-command, \texttt{klrw\_cup\_case}) and takes less than a minute to check. The checks are
-evaluated by compiled code (\texttt{native\_decide}), so the statements depend on the
-correctness of the Lean compiler.
+Koszul complex, at $X$.
 \end{theorem}
+
+For all $n \ge 2$ (written $n + 2$ there), and without compiled evaluation, see
+Theorem~\ref{KLRW.SlOmega1.projectiveResolution}. The cases here test the certificates.
 
 \begin{theorem}[The resolution for $\mathfrak{sl}_4$ and $\omega_2$, from a complex computed here]
 \lean{KLRW.Certificate.Sl4Omega2Computed.exists_projectiveResolution}
@@ -675,12 +617,10 @@ $\omega_2$, over $\mathbb{Z}$ with all parameters equal to $1$, the complex that
 $X = (\omega_2, \alpha_2, \alpha_1, \alpha_3, \alpha_2, \omega_2)$ is a projective resolution of
 $A e_X / A f A e_X$. It has $100$ summands, $1, 6, 10, 24, 18, 24, 10, 6, 1$ in the degrees $0$
 to $8$: $60$ of the form $A e_Y$ and $40$ of the form $A g$ for the idempotent $g$ of a pair of
-strands of colour $2$; these are the numbers of summands of the complex of Chapter~7, which is
-the export of
+strands of colour $2$; these are the numbers of summands of the complex of
+Chapter~\ref{chap:certificates}, which is the export of
 \texttt{klrw\_project}. Witnesses are given at $28$ base states, one of them a comparison with
-the Koszul complex, at $X$. The Lean file is three commands, and no file of
-\texttt{klrw\_project} is used. The checks are evaluated by compiled code
-(\texttt{native\_decide}), so the statement depends on the correctness of the Lean compiler.
+the Koszul complex, at $X$.
 \end{theorem}
 
 \begin{theorem}[The same resolution, from family witnesses]
@@ -693,11 +633,7 @@ The statement of Theorem~\ref{KLRW.Certificate.Sl4Omega2Computed.exists_projecti
 for the same complex, has a second proof: $10$ family witnesses, with $100$ or $200$ generators
 each, for $178$ of the $180$ states, a comparison with the Koszul complex at $X$, and a
 reduction to $X$ of the last state, which has the strands of the colours $1$ and $3$
-exchanged: the double crossing of these two strands is the identity. The data is written by
-\texttt{scripts/klrw\_families.py}, which the command
-\texttt{klrw\_resolve} runs when the folder of a case has no data (with the words
-\texttt{with reductions} it runs the solver of base states and reductions instead). The checks
-are evaluated by compiled code (\texttt{native\_decide}).
+exchanged: the double crossing of these two strands is the identity.
 \end{theorem}
 
 \subsection{Complexes computed in this project: the general method}
@@ -708,34 +644,25 @@ minuscule fundamental weight $\omega$ of any simply-laced type. It follows the c
 forms a \emph{stable envelope}: a cube $\{0, 1\}^n$ of projectives $A e_Y$, for $n$ black
 strands, whose leading differential moves one strand across its red strand, corrected order by
 order in the parameters until it squares to zero. These complexes are glued by cones along a
-linear extension of the weights, each time through a generator of a group
-$\operatorname{Ext}^0$ that is found to be of rank $1$. The result has
-$\dim V(\omega) \cdot 2^n$ summands $A e_Y$, all with the trivial idempotent. Their grading
-shifts are not determined by their states, so the file gives them and the reader takes them
-from the file; the check of Chapter~7 verifies that every component is homogeneous for them.
-With a repeated colour this complex is not minimal: for $\mathfrak{sl}_4$ and $\omega_2$ it
-has $96$ summands $A e_Y$, of which $8$ are at states with two neighbouring strands of the
-same colour and so are sums of two indecomposable projectives, against the $100$
-indecomposable summands of the linear strand.
+linear extension of the weights. The result has $\dim V(\omega) \cdot 2^n$ summands $A e_Y$, all
+with the trivial idempotent. With a repeated colour it is not minimal: for $\mathfrak{sl}_4$ and
+$\omega_2$ it has $96$ summands $A e_Y$, of which $8$ are sums of two indecomposable projectives,
+against the $100$ indecomposable summands of the linear strand.
 
-Nothing of this is proved, and the output is checked like every other complex. For
-$\mathfrak{sl}_4$ with $\omega_2$ the complex of the general method, with witnesses at $28$
-base states and $152$ reductions, passes all checks of this chapter, and so does the one for
-$\mathfrak{so}_8$ with $\omega_1$ ($512$ summands, computed in a minute), with witnesses at
-$124$ base states and $4916$ reductions. So in both cases the complex of the general method
-is a projective resolution of $A e_X / A f A e_X$ over $\mathbb{Z}$, like the complex of the
-linear strand. Neither check is part of the build. The method is slow: for $\mathfrak{sl}_6$
-with $\omega_3$ ($10240$ summands), the first case that the linear strand does not treat, it did
-not finish its first cone in $25$ minutes, and it will not finish for type $E$.
+Nothing is proved about the script, and its output is checked like every other complex.
+Section~\ref{sec:cones-of-cubes} proves, without witnesses of exactness, that a cone of cubes is a
+resolution under the hypotheses stated there, among them that the leading maps of the cubes and the
+components between their first summands are the expected ones. It has the cases $\mathfrak{sl}_4$,
+$\omega_2$ and $\mathfrak{so}_8$, $\omega_1$ in the build, with complexes from another script.
 
 \section{Other rings of coefficients}
 
 The checks are evaluated over one ring $S$, where equality is decidable: $\mathbb{Z}$ or
 $\mathbb{Q}$. Let $\rho : S \to T$ be a homomorphism of commutative rings (in this chapter
 $f$ is the violated idempotent). The complex of a
-certificate has a base change to the KLRW category over $T$ (Chapter~7). Exactness of a complex
-of morphisms does not survive a base change in general, but the witnesses of exactness of this
-chapter do, and no check has to be evaluated again.
+certificate has a base change to the KLRW category over $T$ (Chapter~\ref{chap:certificates}).
+Exactness of a complex of morphisms does not survive a base change in general, but the witnesses of
+exactness of this chapter do, and no check has to be evaluated again.
 
 \begin{lemma}[Linear maps extend along a map of bases]
 \lean{Module.Basis.exists_linearMap_apply_eq, Module.Basis.linearMap_ext_of_apply_eq}
@@ -771,8 +698,8 @@ over the KLRW category over $T$. The same holds for a comparison with a Koszul c
 \begin{proof}
 \leanok
 The base change functor maps the families of morphisms over $S$ to the families over $T$, by an
-$\rho$-semilinear map $\varphi$ that commutes with $D$ and $G$. By the basis theorem (Chapter~8),
-which holds over every ring, $\varphi$ carries the basis of the diagrams
+$\rho$-semilinear map $\varphi$ that commutes with $D$ and $G$. By the basis theorem
+(Chapter~\ref{chap:basis}), which holds over every ring, $\varphi$ carries the basis of the diagrams
 $\psi_{\bar v} \, y^e$ to the basis of the same diagrams. So $h$ extends to a $T$-linear map
 $h'$ with $h' \varphi = \varphi h$, and $D h' + h' D = G$ holds on the image of $\varphi$, hence
 everywhere. For a comparison, $g$ and $p$ are extended in the same way; the Koszul complex over
@@ -816,6 +743,7 @@ the identity idempotent of the first summand to the identity.
 The commands state this theorem for each case, next to the theorem over $S$.
 
 \section{Other parameters}
+\label{sec:other-parameters}
 
 The cases are checked with all parameters equal to $1$. On an acyclic graph, such as a Dynkin
 diagram of finite type, this covers all parameters that are units, and again no check has to be
@@ -916,10 +844,11 @@ polynomial ring) are not covered: for them the algebra is not isomorphic to the 
 parameters $1$ in general, and the data would have to be computed again.
 
 \section{The grading of the resolution}
+\label{sec:grading}
 
 The components of the differential of a checked certificate are homogeneous
-(Chapter~7). This section makes the modules $P_n$ graded modules, so that the resolution is a
-complex of graded modules with maps of degree $0$.
+(Chapter~\ref{chap:certificates}). This section makes the modules $P_n$ graded modules, so that the
+resolution is a complex of graded modules with maps of degree $0$.
 
 \begin{definition}[Graded modules from a graded module]
 \lean{Submodule.shiftedPi, Submodule.inducedGrading, Submodule.quotientGrading,
@@ -984,6 +913,7 @@ $A g_Y$ the self-dual indecomposable projective; that this is so is not formaliz
 offsets of a case are compared with their formula by a compiled evaluation.
 
 \section{Minimality}
+\label{sec:minimality}
 
 A projective resolution $P_\bullet \to L$ is called \emph{minimal} here if the complex
 $\operatorname{Hom}_A(P_\bullet, L)$ has zero differential: every $A$-linear map
@@ -1183,9 +1113,21 @@ Theorem~\ref{KLRW.exists_gauge_of_isRigid} with $D'(1 + H) \equiv (1 + H)D$ modu
 
 \begin{proposition}[The stable envelopes of four small cases]
 \lean{KLRW.Certificate.Sl2Omega1Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl2Omega1Envelopes.Envelope1.exists_gauge,
   KLRW.Certificate.Sl3Omega1Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl3Omega1Envelopes.Envelope1.exists_gauge,
+  KLRW.Certificate.Sl3Omega1Envelopes.Envelope2.exists_gauge,
   KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge,
-  KLRW.Certificate.Sl5Omega1Envelopes.Envelope0.exists_gauge}
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope1.exists_gauge,
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope2.exists_gauge,
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope3.exists_gauge,
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope4.exists_gauge,
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope5.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope1.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope2.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope3.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope4.exists_gauge}
 \label{KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.exists_gauge_of_checkRigidity}
@@ -1366,6 +1308,7 @@ differential; and the same statements for the complex of the cup state, which is
 the stable envelopes by cones.
 
 \section{A presentation of the cup module without a list of states}
+\label{sec:presentation}
 
 The theorems above need a witness of exactness for every state of the algebra, or for every
 family of states. In type $E$ this is out of reach: for $E_6$ with $\omega_1$ the algebra has
@@ -1442,8 +1385,8 @@ $\varphi_j e_Z = 0$ if $Z \ne Y_j$.
 \leanok
 \uses{KLRW.leftProjectiveResolutionOfViolated,
   KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}
-Let a certificate pass the check of Chapter~7, \texttt{checkDegreeZero} and the check of a
-spanning witness whose states $Y_j$ are not violated. Then the cokernel of the first
+Let a certificate pass the check of Chapter~\ref{chap:certificates}, \texttt{checkDegreeZero} and
+the check of a spanning witness whose states $Y_j$ are not violated. Then the cokernel of the first
 differential $\partial \colon P_1 \to P_0 = A e_X$ of its complex of projective left modules
 is $A e_X / A f A e_X$. Nothing is assumed about the higher degrees: the certificate may
 consist of the summands of degree $0$ and $1$ only.
@@ -1459,23 +1402,23 @@ Theorem~\ref{KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}.
 
 \paragraph{The witness of a cup state.} The script \texttt{scripts/klrw\_presentation.py}
 computes a certificate with summands of degree $0$ and $1$ and a spanning witness for the cup
-state $X$ of a minuscule weight. Call a crossing \emph{free} if it is a crossing of two black
-strands whose labels are distinct and not adjacent: it is an isomorphism. The \emph{cup class}
-is the set of states reached from $X$ by free crossings; the $\varphi_j$ are the words of free
-crossings from its states to $X$. The strands of $X$ form a heap, the poset generated by the
-pairs of strands with labels that do not commute, and the cup class is the set of its linear
-extensions. For every covering pair of the heap there is a state of the class in which the
-two strands are neighbours, and the component $d_a$ of the pair is their crossing followed by
-the isomorphism to $X$. The rows follow a pattern, so the witness stores only trees of states
-(\texttt{KLRW/Certificate/CupSpanTrees.lean}) and Lean computes the rows: a dot slides
-through $\varphi_j$ to a dot of $X$, which is a known boundary; a free crossing gives another
-$\varphi_{j'}$; any other crossing at a state of the class is the crossing of a covering
-pair, and equals a word of free crossings followed by $d_a$. That the $d_a$ lie in $A f A$ is
-shown by words through violated states, which the script finds by the induction that is usual
+state $X$ of a minuscule weight. Call a crossing \emph{far} if it is a crossing of two black
+strands whose labels are distinct and not adjacent: it is an isomorphism. The \emph{far class} of
+$X$ is the set of states reached from $X$ by far crossings (the far crossings and the far class of
+the next section); the $\varphi_j$ are the words of far crossings from its states to $X$. The
+strands of $X$ form a heap, the poset generated by the pairs of strands with labels that do not
+commute, and the far class is the set of its linear extensions. For every covering pair of the heap
+there is a state of the class in which the two strands are neighbours, and the component $d_a$ of
+the pair is their crossing followed by the isomorphism to $X$. The rows follow a pattern, so the
+witness stores only trees of states (\texttt{KLRW/Certificate/CupSpanTrees.lean}) and Lean computes
+the rows: a dot slides through $\varphi_j$ to a dot of $X$, which is a known boundary; a far
+crossing gives another $\varphi_{j'}$; any other crossing at a state of the class is the crossing of
+a covering pair, and equals a word of far crossings followed by $d_a$. That the $d_a$ lie in $A f A$
+is shown by words through violated states, which the script finds by the induction that is usual
 for cyclotomic quotients (a strand whose root pairs to $0$ with the weight on its left can be
 moved to the red strand by the braid relation and the relations of the nilHecke algebra).
 For this theorem the data is checked and the pattern is not used; the pattern itself is proved
-in the Section ``The cup module of a minuscule state'' below.
+in Section~\ref{sec:cup-module-minuscule}.
 
 \begin{proposition}[The cup module of $E_6$ with $\omega_1$]
 \lean{KLRW.Certificate.E6Omega1Presentation.cokernelEquiv,
@@ -1491,7 +1434,7 @@ words of crossings $d_a \colon Z_a \to X$, one for each covering pair of the hea
 that the cokernel of $\bigoplus_a A e_{Z_a} \to A e_X$, the right multiplication by the mirror
 images of the $d_a$ (Definition~\ref{KLRW.leftChainComplex}), is the cup module
 $A e_X / A f A e_X$. Modulo $A f A$, the right module $e_X A$ is spanned over $\mathbb{Z}$ by
-the $78$ isomorphisms from the states of the cup class, and the morphisms to $X$ from every
+the $78$ isomorphisms from the states of the far class, and the morphisms to $X$ from every
 other state lie in $A f A$.
 \end{proposition}
 
@@ -1502,17 +1445,18 @@ follows from Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis} below, whic
 mirror images in $A e_X$ and has a different proof, by the reflection of diagrams.
 
 The same holds for $E_7$ with $\omega_7$, the minuscule weight of $E_7$: the algebra has $29$
-strands, the heap of the cup state has $38$ covering pairs, the cup class has $13110$ states,
-and the check has $747270$ rows. Lean accepted it with compiled modules in $8.5$ minutes. The
-compiled check is not part of the build; its case file is stored with its data
-(\texttt{data/e7\_omega7\_presentation.tar.xz}, see \texttt{data/README.md}). The statement
-is in the build, by Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}.
+strands, the heap of the cup state has $38$ covering pairs, the far class has $13110$ states,
+and the check has $747270$ rows. Lean accepted this check, but it is not part of the build; its
+case file is stored with its data (\texttt{data/e7\_omega7\_presentation.tar.xz}, see
+\texttt{data/README.md}). The statement is in the build, by
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}.
 
 \section{The cup module of a minuscule state}
+\label{sec:cup-module-minuscule}
 
-The rows of the spanning witnesses of the last section follow a pattern that does not depend on
-the type. This section proves the presentation of $A e_X / A f A e_X$ for all states $X$ of one
-kind at once, the \emph{minuscule} states, which include the cup states of the minuscule
+The rows of the spanning witnesses of Section~\ref{sec:presentation} follow a pattern that does not
+depend on the type. This section proves the presentation of $A e_X / A f A e_X$ for all states $X$
+of one kind at once, the \emph{minuscule} states, which include the cup states of the minuscule
 weights. Nothing is computed outside Lean and no check is a compiled evaluation. The graph
 $\Gamma$ is an arbitrary simple graph, the ring of coefficients is an arbitrary commutative
 ring, and the parameters $r_i$, $t_{ij}$, $u_i$ are units. For a structure of weight zero the
@@ -1602,8 +1546,9 @@ second $j$ has pairing $-1$. Both idempotents lie in $A f A$ by induction.
 \leanok
 A crossing of a state is \emph{far} if it crosses two black strands whose labels are distinct
 and not adjacent. The \emph{far class} of a state $X$ is the set of the states that are
-connected to $X$ by words of far crossings. For a state $Y$ of the class, $\varphi_Y \colon
-Y \to X$ is the morphism of such a word.
+connected to $X$ by words of far crossings. For two states $Y$, $Z$ of one far class, the
+\emph{far morphism} $Y \to Z$ is the morphism of such a word; $\varphi_Y$ is the far morphism
+$Y \to X$.
 \end{definition}
 
 \begin{theorem}[Words of far crossings are determined by their endpoints]
@@ -1614,7 +1559,8 @@ Y \to X$ is the morphism of such a word.
 \uses{KLRW.farMorph, KLRW.normalBasis}
 Two words of far crossings from a state $M$ to the same state are equal in the KLRW algebra,
 for every commutative ring and all parameters. The reverse of a word of far crossings is its
-inverse. So $\varphi_Y$ is well defined, and it is an isomorphism.
+inverse. So the far morphism between two states of a far class is well defined, and it is an
+isomorphism.
 \end{theorem}
 
 \begin{proof}
@@ -1647,8 +1593,8 @@ is $A e_X / A f A e_X$.
 
 \begin{proof}
 \leanok
-This is the argument of Theorem~\ref{KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness},
-which is now derived from this statement: $K$ is a right ideal by
+The argument is the one of
+Theorem~\ref{KLRW.Certificate.isExactInDegree_zero_of_checkSpanWitness}: $K$ is a right ideal by
 Lemma~\ref{KLRW.mul_mem_of_forall_mul_wordMorph_mem}.
 \end{proof}
 
@@ -1886,16 +1832,26 @@ $\omega_2$ freely, so $e_X$ factors through a violated state.
 \label{KLRW.Certificate.E7Omega7.isMinuscule_cupObject}
 \leanok
 \uses{KLRW.KLRWObject.IsMinuscule, KLRW.KLRWObject.Exit.mem_range_pair_iff,
-  KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+  KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv, KLRW.KLRWObject.IsMinuscule.farMorphBasis}
 A state is minuscule if and only if a computation on its list of strands says so, the
 covering pairs of its heap are computed from the list by one pass for each position, and the
 states of its far class are listed by their first strand: a strand can move to the front if
 it is far from all strands before it. The cup state of $E_6$ with $\omega_1$ ($18$ strands) is
 minuscule, has $22$ covering pairs, and its far class has $78$ states. The cup state of $E_7$
 with $\omega_7$ ($29$ strands) is minuscule, has $38$ covering pairs, and its far class has
-$13110$ states. Both structures have weight zero. The kernel of Lean evaluates these
-computations.
+$13110$ states. Both structures have weight zero. So for all unit parameters the two cup modules
+are presented by $22$ and $38$ relations, and over a nontrivial ring they are free of rank $78$
+and $13110$.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The conditions on a state are translated into computations on its list of strands, and the kernel
+of Lean evaluates these computations. The presentation is
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}, whose hypothesis on the last strand
+holds because the weight is zero, and the rank is
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis}.
+\end{proof}
 
 \begin{proposition}[A minuscule state with one red strand]
 \lean{KLRW.Certificate.E6Omega1Prefix.isMinuscule_prefixObject,
@@ -1910,27 +1866,19 @@ $1, 3, 4, 5, 6, 2, 4, 5, 3$, is minuscule. (These are the first nine black stran
 the far class of the cup state; this is not formalized and not used.) The
 labels $3$, $4$ and $5$ occur twice. Its far class is a homogeneous set of $12$ states. So the
 KLRW algebra of this structure acts on a free module of rank $12$, of rank one at each state of
-the class, for every commutative ring and all parameters. The kernel of Lean evaluates the
-checks.
+the class, for every commutative ring and all parameters.
 \end{proposition}
 
-So Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv} holds for the cup modules of
-$E_6$ with $\omega_1$ and of $E_7$ with $\omega_7$, with $22$ and $38$ relations, over every
-commutative ring and for all parameters that are units, and without the axioms of compiled
-evaluations. These are the numbers of relations of
-Proposition~\ref{KLRW.Certificate.E6Omega1Presentation.cokernelEquiv} and of the stored case
-of $E_7$, whose relations were found by a program. For $E_6$ the theorem contains the
-statements of that proposition about spanning and vanishing; for $E_7$ it replaces the check
-that is stored with the data.
+\begin{proof}
+\leanok
+The kernel of Lean evaluates that the state is minuscule and that its far class has $12$ states.
+The far class of a minuscule state with one red strand is homogeneous
+(Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis}).
+\end{proof}
 
-By Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis} the two cup modules are free of
-rank $78$ and $13110$, over every nontrivial commutative ring and for all parameters that are
-units.
-
-Not in this build: that the cup state of every minuscule weight is a minuscule state. It is
-checked for each state; the general statement is proved for the cup objects of the project,
-whose definition is not in this branch yet (\texttt{docs/plan-type-e.md}, \S 8.6). Not
-proved: anything about the kernel of $\partial$.
+Not formalized: that the cup state of every minuscule weight is a minuscule state; it is checked
+for each state. This section says nothing about the kernel of $\partial$; see
+Section~\ref{sec:standard-modules} and the sections after it for resolutions.
 
 \section{Standard modules}
 \label{sec:standard-modules}
@@ -1952,35 +1900,36 @@ two neighbouring black strands with the same label, neighbouring black strands $
 with $i$ and $j$ adjacent, or a black strand $i$ directly to the right of a red strand
 $\lambda_m$ with $\lambda_m(i) \neq 1$. A minuscule state is standard. The \emph{standard
 module} of $Y$ is the left module $A e_Y / N_Y$, where $N_Y$ is the left ideal generated by
-the morphisms $Y \to W \to W'$ of the exits of $Y$ whose right strand is black: the canonical
+the morphisms $Y \to W \to W'$ of the exits of $Y$ whose right strand is black: the far
 morphism to a state $W$ of the far class, followed by a crossing of $W$ that is not far.
 \end{definition}
 
 A crossing of a black strand with the red strand to its right is not among the generators: it
 carries the black strand into the next block. So for a minuscule state with a red strand at
 each end the standard module is in general larger than $A e_X / A f A e_X$. The condition is
-on the far class. It is meant for states in which the black strands of every block are a
-minuscule word for the label of the red strand of the block:
+on the far class. It is meant for the states of the next proposition:
 
-\begin{proposition}[States whose blocks are minuscule words]
-\lean{KLRW.KLRWObject.blockPairingBefore,
+\begin{proposition}[Block-minuscule states]
+\lean{KLRW.KLRWObject.IsBlockMinuscule, KLRW.KLRWObject.IsBlockMinuscule.isStandard,
+  KLRW.KLRWObject.blockPairingBefore,
   KLRW.KLRWObject.IsFarReachable.blockPairingBefore_eq_one,
   KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one,
-  KLRW.KLRWObject.IsMinuscule.blockPairingBefore_eq_one}
+  KLRW.KLRWObject.IsMinuscule.blockPairingBefore_eq_one,
+  KLRW.KLRWObject.IsMinuscule.isBlockMinuscule}
 \label{KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one}
 \leanok
 \uses{KLRW.standardIdeal}
-Let the first strand of a state $Y$ be red, and let every black strand, with label $i$, have
-pairing $1$ with the weight of the strands of its block to its left: the label of the red
-strand of the block minus the simple roots of the black strands between the two. Then $Y$ is
-standard. Minuscule states satisfy the hypothesis.
+Call a state $Y$ \emph{block-minuscule} if its first strand is red and every black strand, with
+label $i$, has pairing $1$ with the weight of the strands of its block to its left: the label of
+the red strand of the block minus the simple roots of the black strands between the two. A
+block-minuscule state is standard. Minuscule states are block-minuscule.
 \end{proposition}
 
 \begin{proof}
 \leanok
 A far crossing exchanges two strands of one block whose simple roots are orthogonal, so the
-hypothesis holds for every state of the far class. Two neighbouring strands $i$, $i$ would
-give the pairing $1 - 2$ at the second strand, and strands $i$, $j$, $i$ with $i$ and $j$
+condition on the pairings holds for every state of the far class. Two neighbouring strands $i$, $i$
+would give the pairing $1 - 2$ at the second strand, and strands $i$, $j$, $i$ with $i$ and $j$
 adjacent the pairing $1 - 2 + 1$ at the third. The pairing at a strand directly to the right
 of a red strand is the pairing with the label of the red strand.
 \end{proof}
@@ -1995,11 +1944,11 @@ of a red strand is the pairing with the label of the red strand.
 \uses{KLRW.standardIdeal, KLRW.shuffleMorph_mul_conormalMorph,
   KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv}
 Let $Y$ be a standard state and let the parameters $t$ and $u$ be units. Modulo $N_Y$, a
-diagram inside the blocks from $Y$ to $W$ is a multiple of the canonical morphism $Y \to W$ if
+diagram inside the blocks from $Y$ to $W$ is a multiple of the far morphism $Y \to W$ if
 $W$ is in the far class of $Y$, and zero otherwise. So, modulo $N_Y$, every morphism from $Y$
 to a state $Z$ is a combination of the morphisms $\psi_\sigma \varphi$, with $\sigma$ a shuffle
 of the blocks into $Z$ whose source $Z_\sigma$ is in the far class of $Y$ and $\varphi$ the
-canonical morphism $Y \to Z_\sigma$.
+far morphism $Y \to Z_\sigma$.
 \end{theorem}
 
 \begin{proof}
@@ -2009,8 +1958,8 @@ Theorem~\ref{KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv} only uses exits whos
 strand is black, and of the state only what a standard state has; it is stated for every right
 ideal that contains the morphisms of these exits, and applied to the reflection of $N_Y$. A
 crossing inside a block has a black right strand, because a red strand is the first strand of
-its block. So a move inside a block, after the canonical morphism to $W$, gives an element of
-$N_Y$ (a dot, or a crossing that is not far) or the canonical morphism to the crossed state.
+its block. So a move inside a block, after the far morphism to $W$, gives an element of
+$N_Y$ (a dot, or a crossing that is not far) or the far morphism to the crossed state.
 The last statement follows from Theorem~\ref{KLRW.shuffleMorph_mul_conormalMorph}.
 \end{proof}
 
@@ -2103,7 +2052,7 @@ is the crossing.
   KLRW.exists_linearMap_of_shuffles, KLRW.IsHomogeneousClass}
 Let $Y$ be a standard state. For a state $Z$ and a shuffle $\sigma$ of the blocks of $Y$ into
 $Z$ whose source $Z_\sigma$ is in the far class of $Y$, let
-$s_{Z, \sigma} = \psi_\sigma \varphi \colon Y \to Z$, with $\varphi$ the canonical morphism
+$s_{Z, \sigma} = \psi_\sigma \varphi \colon Y \to Z$, with $\varphi$ the far morphism
 $Y \to Z_\sigma$.
 \begin{itemize}
 \item For every commutative ring and all parameters, the classes of the morphisms
@@ -2126,9 +2075,9 @@ red strand only exclude the pairings $0$ and $1$. Fix a pair $(Z_0, \sigma_0)$ a
 the source of $\sigma_0$. Theorem~\ref{KLRW.exists_linearMap_blockWord_eq_ite}, for the fine
 blocks, gives a functional $\psi$ on $A$ whose value on a word inside the fine blocks from $Y$
 to $W_0$ is $1$ if the word consists of far crossings and idempotents, and $0$ otherwise. A far
-crossing crosses two black strands, so $\psi$ is $1$ on the canonical morphism $Y \to W_0$.
+crossing crosses two black strands, so $\psi$ is $1$ on the far morphism $Y \to W_0$.
 
-Let $g$ be a generator of $N_Y$: the canonical morphism to a state $V$ of the far class,
+Let $g$ be a generator of $N_Y$: the far morphism to a state $V$ of the far class,
 followed by a crossing of $V$ that is not far and whose right strand is black. Let $u$ be a
 diagram inside the blocks from the target of $g$ to $W_0$. Then $\psi(u g) = 0$, by
 Theorem~\ref{KLRW.blockHom_redBlock_le_blockHom_fineBlock}. If the left strand of the crossing
@@ -2142,7 +2091,7 @@ By Theorem~\ref{KLRW.exists_linearMap_of_shuffles} there is a linear functional 
 morphisms from $Y$ to $Z_0$ with $E(\psi_\sigma u) = \psi(u)$ if $\sigma = \sigma_0$ and
 $E(\psi_\sigma u) = 0$ otherwise, for every diagram $u$ inside the blocks from $Y$ to
 $Z_\sigma$. Extend it to $A$ by $x \mapsto E(e_{Z_0} x e_Y)$. It is $1$ on
-$s_{Z_0, \sigma_0}$ and $0$ on the other morphisms $s_{Z, \sigma}$, because the canonical
+$s_{Z_0, \sigma_0}$ and $0$ on the other morphisms $s_{Z, \sigma}$, because the far
 morphisms are diagrams inside the blocks. It vanishes on $N_Y$: a morphism $a g$ to $Z_0$ is a
 combination of morphisms $\psi_\sigma u g$ with $u$ inside the blocks, the generator $g$ is
 inside the blocks because the right strand of its crossing is black, and
@@ -2150,13 +2099,17 @@ $E(\psi_\sigma u g)$ is $\psi(u g) = 0$ or $0$. So the functionals $E$ are a dua
 the classes of the $s_{Z, \sigma}$.
 \end{proof}
 
-The far class of a standard state is in general not homogeneous for its own labels, and the
-tensor product of the KLRW algebras of the blocks does not appear: the standard module is a
+The tensor product of the KLRW algebras of the blocks does not appear: the standard module is a
 quotient of $A e_Y$, and its basis is that of an induced module. With one red strand the only
-shuffle is the identity, and the basis consists of the canonical morphisms to the states of the
+shuffle is the identity, and the basis consists of the far morphisms to the states of the
 far class.
 
-The standard modules of two states that differ by one strand are related by a map.
+\section{The complex of standard modules}
+\label{sec:standard-complex}
+
+The standard modules of two states that differ by one strand are related by a map. For two red
+strands, weight zero and unit parameters these maps form a complex, which is a resolution of a sum
+of cup modules (Theorem~\ref{KLRW.standardComplex_exact}).
 
 \begin{theorem}[A strand that moves to the block before]
 \lean{KLRW.KLRWObject.pullLeft, KLRW.pushRightMorph, KLRW.KLRWObject.IsRightFree,
@@ -2184,7 +2137,7 @@ modules $A e_Y / N_Y \to A e_{Y'} / N_{Y'}$.
 \leanok
 Every state $W$ of the far class of $Y$ has exactly one free position $q$ with the label $i$.
 Let $W'$ be $W$ with this strand moved left to $a$ and $\tau_W \colon W' \to W$ the diagram of
-the strand that moves back. Then $W'$ is in the far class of $Y'$, and the canonical morphisms
+the strand that moves back. Then $W'$ is in the far class of $Y'$, and the far morphisms
 $\varphi \colon Y \to W$ and $\varphi' \colon Y' \to W'$ satisfy
 $\varphi \tau = \tau_W \varphi'$. This is an induction over the far crossings of $\varphi$. A
 far crossing above the path of the moving strand commutes with it if it is away from the path,
@@ -2202,11 +2155,11 @@ relation adds a term if the right strand has the label $i$ and the left strand i
 it or red. In this term a strand with the label $i$ moves right across the strands up to $q$.
 In a state of the far class of a standard state, two strands with the same label are separated
 by a strand that is not far from them. A strand that moves right inside a block across a
-strand that is not far from it, after a canonical morphism, lies in the ideal.
+strand that is not far from it, after a far morphism, lies in the ideal.
 \item If the crossing is that of the moving strand with its left neighbour, the product
 contains a double crossing. This is a combination of a dot on each of the two strands if the
 neighbour is black, and $u_i$ times a dot on the moving strand if it is the red strand. Dots
-after a canonical morphism lie in the ideal
+after a far morphism lie in the ideal
 (Theorem~\ref{KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup}), and a dot on the moving
 strand moves below the path up to terms of the kind above.
 \item The crossing of the moving strand with its right neighbour is far.
@@ -2225,7 +2178,7 @@ The next statements prepare the proof that these maps form an exact complex.
 \uses{KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one}
 The weight of a block is the label of its red strand minus the simple roots of its black
 strands. The states of a far class have the same block weights, and the weights of the blocks
-add up to the weight of the algebra. If the blocks of $Y$ are minuscule words and a block ends
+add up to the weight of the algebra. If $Y$ is block-minuscule and a block ends
 with a black strand $i$, its weight has pairing $-1$ with $\alpha_i^\vee$. So if there are two
 red strands and the weight of the algebra is zero, two states of the far class of $Y$ do not
 have the same black label at the end of the first block of one and at the end of the second
@@ -2265,8 +2218,7 @@ the first $n - 1$ strands, and the normal word of a permutation is unique.
 \end{proof}
 
 \begin{proposition}[Minuscule blocks under a move]
-\lean{KLRW.KLRWObject.IsBlockMinuscule, KLRW.KLRWObject.IsBlockMinuscule.isStandard,
-  KLRW.KLRWObject.blockPairing_pullLeft,
+\lean{KLRW.KLRWObject.blockPairing_pullLeft,
   KLRW.KLRWObject.IsRightFree.isBlockMinuscule_pullLeft_iff,
   KLRW.KLRWObject.IsBlockMinuscule.blockPairing_eq_neg_one,
   KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_pullLeft_eq_one,
@@ -2276,7 +2228,6 @@ the first $n - 1$ strands, and the normal word of a permutation is unique.
 \leanok
 \uses{KLRW.KLRWObject.not_black_black_of_weight_eq_zero,
   KLRW.mul_pushRightMorph_mem_standardIdeal}
-Call a state block-minuscule if its first strand is red and every block is a minuscule word.
 Let there be two red strands and let the weight of the algebra be zero. If a black strand $i$
 of the last block of $Y$ is far from all strands to its right, the state $Y'$ in which it has
 moved to the end of the first block is block-minuscule if and only if $Y$ is. Suppose that $Y$
@@ -2310,14 +2261,16 @@ strand is the last strand of a block: of the last block if the weight of the las
 has pairing $-1$ with $\alpha_i^\vee$, and of the first block if the pairing is $1$ (two red
 strands, weight zero). In the first case the diagram that moves the strand $i$ of $Y$ to the
 end of the first block sends the basis element of $(Z, \sigma)$ to the basis element of
-$(Z, c \sigma)$ of $Y'$, where $c$ is the cycle of the proposition above. Every basis element
-of the second kind arises in this way from a state whose blocks are minuscule words.
+$(Z, c \sigma)$ of $Y'$, where $c$ is the cycle of
+Proposition~\ref{KLRW.shuffleMorph_cyclePerm_mul}. Every basis element
+of the second kind arises in this way from a block-minuscule state.
 \end{proposition}
 
 \begin{proof}
 \leanok
 A shuffle keeps the order of the strands of a block, so the last strand of $Z$ is the last of
-its block; the weight of this block is given by the proposition on block weights. The far
+its block; the weight of this block is given by
+Proposition~\ref{KLRW.KLRWObject.not_black_black_of_weight_eq_zero}. The far
 morphism slides through the moving strand, and the shuffle factors through it.
 \end{proof}
 
@@ -2368,9 +2321,9 @@ a state depend only on its far class.
 \leanok
 \uses{KLRW.standardIdeal, KLRW.KLRWObject.IsStandard.standardBasis}
 The standard module of $Y$ is the submodule $A \bar e_Y$ of $A / N_Y$, where $N_Y$ is the left
-ideal of the definition above. A morphism $m$ from $Y_2$ to $Y$ with $N_Y m \subseteq N_{Y_2}$
-gives the $A$-linear map $\bar x \mapsto \overline{x m}$ between the standard modules. For a
-finite family of states $(Y_i)$ and elements $m_{ij}$ of this kind, the total map on
+ideal of Definition~\ref{KLRW.standardIdeal}. A morphism $m$ from $Y_2$ to $Y$ with $N_Y m \subseteq
+N_{Y_2}$ gives the $A$-linear map $\bar x \mapsto \overline{x m}$ between the standard modules. For
+a finite family of states $(Y_i)$ and elements $m_{ij}$ of this kind, the total map on
 $\bigoplus_i A \bar e_{Y_i}$ has the components $m_{ij}$; it squares to zero if
 $\sum_j m_{ij} m_{jk} \in N_{Y_k}$ for all $i$, $k$. For standard states and unit parameters
 the basis elements of the summands form a basis of the total module over the ring of
@@ -2408,7 +2361,7 @@ d_i(Y, Y_2)$. Each far class has a chosen state.
 The elements $d(Y, Y_2)$ are compatible with the far morphisms in both arguments: for $W$ in
 the far class of $Y$, the far morphism from $Y$ to $W$ followed by $d(Y, Y_2)$ is
 $d(W, Y_2)$, and likewise for $Y_2$. For two red strands, weight zero, unit parameters and a
-state $Y$ whose blocks are minuscule words, right multiplication with $d(Y, Y_2)$ maps
+block-minuscule state $Y$, right multiplication with $d(Y, Y_2)$ maps
 $N_Y$ into $N_{Y_2}$.
 \end{proposition}
 
@@ -2416,8 +2369,8 @@ $N_Y$ into $N_{Y_2}$.
 \leanok
 The far morphisms slide through the moving strand, and the number of strands of the last
 block with a given label is the same for all states of a far class. The inclusion of the
-ideals is the theorem on a strand that moves to the block before, followed by the transport
-along a far morphism.
+ideals is Theorem~\ref{KLRW.mul_pushRightMorph_mem_standardIdeal}, followed by the transport of
+Proposition~\ref{KLRW.standardIdeal_le_comap_farMorph}.
 \end{proof}
 
 \begin{theorem}[The square of the differential]
@@ -2433,9 +2386,8 @@ along a far morphism.
 \leanok
 \uses{KLRW.standardIdeal_le_comap_moveElt, KLRW.standardMorph_mul_pushRightMorph,
   KLRW.pushRightMorph_mul_pushRightMorph_mul_farMorph_comm}
-Two red strands, weight zero, unit parameters $t$, $u$. Let the blocks of $Y$ be minuscule
-words, and let $s$ be a set of states with exactly one state in the far class of each state
-whose blocks are minuscule words. Then
+Two red strands, weight zero, unit parameters $t$, $u$. Let $Y$ be block-minuscule, and let $s$ be
+a set of states with exactly one state in the far class of each block-minuscule state. Then
 \[
   \sum_{Y_1 \in s} d(Y, Y_1)\, d(Y_1, Y_2) \in N_{Y_2}
 \]
@@ -2466,7 +2418,7 @@ composites are $0$.
 \label{KLRW.exists_isRightFree_and_standardMorph_mul_pushRightMorph}
 \leanok
 \uses{KLRW.standardMorph_mul_pushRightMorph, KLRW.standardIdeal_le_comap_farMorph}
-Two red strands, weight zero; $Y$ a state whose blocks are minuscule words, and $(Z, \sigma)$
+Two red strands, weight zero; $Y$ a block-minuscule state, and $(Z, \sigma)$
 the index of a basis element of its standard module. If the last strand of $Z$ is red, then
 $\sigma = 1$, $Z$ is in the far class of $Y$ and the basis element is the far morphism. If the
 last strand of $Z$ is black with the label $i$, the last block of $Y$ has pairing $-1$ or $1$
@@ -2479,7 +2431,7 @@ type, over all far classes, is a bijection.
 
 \begin{proof}
 \leanok
-The proposition on the moving strand on the basis gives the image and the surjectivity; the
+Proposition~\ref{KLRW.standardMorph_mul_pushRightMorph} gives the image and the surjectivity; the
 cycle $c$ and $\sigma$ are determined by $c \sigma$, which gives the injectivity. A move of a
 strand with a label $j \neq i$ keeps the pairing of the last block with $\alpha_i^\vee$ at
 $-1$ or changes it to a value other than $\pm 1$, in which case there is no basis element at
@@ -2513,7 +2465,7 @@ $U$ is injective.
 \leanok
 \uses{KLRW.totalMap, KLRW.moveElt, KLRW.standardIdeal_le_comap_moveElt}
 Two red strands, weight zero, unit parameters. Let $\mathcal{R}$ be the set of the chosen
-states of the far classes of the states whose blocks are minuscule words; every such state is
+states of the far classes of the block-minuscule states; every such state is
 in the far class of exactly one element of $\mathcal{R}$. The complex of standard modules is
 the module $C = \bigoplus_{Y \in \mathcal{R}} A e_Y / N_Y$ with the differential $D$ whose
 component from $Y$ to $Y_2$ is right multiplication with $d(Y, Y_2)$. For $Y \in \mathcal{R}$
@@ -2554,13 +2506,14 @@ the complex of standard modules is a resolution of $L$.
 
 \begin{proof}
 \leanok
-The square is the theorem on the square of the differential. The elements $d(Y, Y_2)$ lie in
-$A f A$, because a state with a free strand has a black last strand and its idempotent lies in
-$A f A$; so $\varepsilon \circ D = 0$. For the exactness, the idempotents $e_Z$ reduce the
+The square is Theorem~\ref{KLRW.sum_moveElt_mul_moveElt_mem_standardIdeal}. The elements $d(Y, Y_2)$
+lie in $A f A$, because a state with a free strand has a black last strand and its idempotent lies
+in $A f A$; so $\varepsilon \circ D = 0$. For the exactness, the idempotents $e_Z$ reduce the
 statement to combinations of basis elements at one state $Z$. If the last strand of $Z$ is red,
 there is at most one basis element at $Z$, and $\varepsilon$ maps it to a basis element of the
 cup module. If the last strand of $Z$ is black, the differential is triangular for the two
-types of basis elements at $Z$, and the proposition on the kernel of a triangular map applies.
+types of basis elements at $Z$, and Proposition~\ref{Module.Basis.exists_mem_span_apply_eq_of_bijOn}
+applies.
 \end{proof}
 
 \begin{corollary}[The cases $\mathfrak{sl}_4$, $E_6$ and $E_7$]
@@ -2583,36 +2536,13 @@ of type $E$ are in the far classes of elements of $\mathcal{R}$.
 The structures have two red strands and weight zero.
 \end{proof}
 
-\begin{proposition}[From the standard modules to the cup modules]
-\lean{ModuleCat.hasProjectiveDimensionLT_of_exact, ModuleCat.hasProjectiveDimensionLT_pi,
-  ModuleCat.hasProjectiveDimensionLT_of_projections,
-  ModuleCat.hasProjectiveDimensionLT_of_exact_pi,
-  KLRW.standardDifferential_single_eq_zero, KLRW.totalAugmentation_single_eq_zero,
-  KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph,
-  KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
-\label{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
-\leanok
-\uses{KLRW.standardComplex_exact}
-Two red strands, weight zero, unit parameters. If every standard module $A e_Y / N_Y$ of the
-complex has projective dimension less than $n$ over $A$, then every module
-$A e_Y / A f A e_Y$ with $Y \in \mathcal{R}$, and their sum $L$, has projective dimension less
-than $n + s + 1$, where $s$ is the number of strands.
-\end{proposition}
+\section{Projective dimension of standard modules and cup modules}
+\label{sec:projective-dimension}
 
-\begin{proof}
-\leanok
-Let $C_k$ be the part of degree $k$ of the complex and $Z_k$ the elements of $C_k$ that $D$
-and $\varepsilon$ kill. By the exactness, $D$ maps $C_{k+1}$ onto $Z_k$ with kernel $Z_{k+1}$,
-and $\varepsilon$ maps $C_0$ onto $L$ with kernel $Z_0$. A finite sum of modules of projective
-dimension less than $n$ has projective dimension less than $n$, and $Z_k = 0$ for $k \ge s$.
-The bound follows from the lemma on short exact sequences, by descending induction on $k$.
-\end{proof}
-
-The hypothesis of the proposition, a bound for the projective dimension of the standard
-modules, is Theorem~\ref{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
-below. The bound $n + s + 1$ is not sharp.
-
-The first step towards that theorem is a statement about the basis of the algebra.
+This section bounds the projective dimension of the standard modules of block-minuscule states, for
+any number of red strands, by short exact sequences. For two red strands and weight zero the
+complex of Section~\ref{sec:standard-complex} then gives a bound for the cup modules. The first
+step is a statement about the basis of the algebra.
 
 \begin{proposition}[The dot of a strand that is alone in its block]
 \lean{KLRW.wordMorph_cons_dot_eq_append, KLRW.wordMorph_mem_span_conormalMorph_of_dots_mem,
@@ -2659,11 +2589,11 @@ algebras, for left ideals of $A$ that are defined by a cut of the positions into
 \label{KLRW.cyclotomicIdeal}
 \leanok
 \uses{KLRW.blockHom}
-Let the positions be cut into consecutive blocks. A state $Z$ is \emph{violated} if a red strand
-of $Z$ is not the first strand of its block. The \emph{cyclotomic ideal} $J(Y)$ of a state $Y$
-is the left ideal of $A$ generated by the diagrams inside the blocks from $Y$ to violated
-states. If $x \in J(M)$ and $y$ is a diagram inside the blocks from $Y$ to $M$, then
-$x y \in J(Y)$. A finer cut gives a smaller ideal. If every block is one position, then
+Let the positions be cut into consecutive blocks. A state $Z$ is \emph{violated for the cut} if a
+red strand of $Z$ is not the first strand of its block. The \emph{cyclotomic ideal} $J(Y)$ of a
+state $Y$ is the left ideal of $A$ generated by the diagrams inside the blocks from $Y$ to states
+that are violated for the cut. If $x \in J(M)$ and $y$ is a diagram inside the blocks from $Y$ to
+$M$, then $x y \in J(Y)$. A finer cut gives a smaller ideal. If every block is one position, then
 $J(Y) = 0$.
 \end{definition}
 
@@ -2745,23 +2675,31 @@ by a crossing inside the block.
 \end{proof}
 
 \begin{definition}[Intertwiners]
-\lean{KLRW.interMorph, KLRW.wordMorph_dot_mul_interMorph,
-  KLRW.wordMorph_cross_mul_interMorph_of_sameBlack, KLRW.polyRep_interMorph,
-  KLRW.wordMorph_cross_mul_interMorph_mul_interMorph}
+\lean{KLRW.interMorph}
 \label{KLRW.interMorph}
 \leanok
-\uses{KLRW.polyRep, KLRW.exists_map_univParams}
+\uses{KLRW.wordMorph}
 For a crossing $\psi$ of two black strands with the same label $i$ let
 $\varphi = \psi (x_L - x_R) - r_i$; for every other pair of strands let $\varphi = \psi$.
+\end{definition}
+
+\begin{proposition}[Relations of the intertwiners]
+\lean{KLRW.wordMorph_dot_mul_interMorph,
+  KLRW.wordMorph_cross_mul_interMorph_of_sameBlack, KLRW.polyRep_interMorph,
+  KLRW.wordMorph_cross_mul_interMorph_mul_interMorph}
+\label{KLRW.wordMorph_cross_mul_interMorph_mul_interMorph}
+\leanok
+\uses{KLRW.interMorph, KLRW.polyRep, KLRW.exists_map_univParams}
 \begin{enumerate}
-\item Dots slide through $\varphi$ with no correction: $x_p \varphi = \varphi x_{s(p)}$.
+\item Dots slide through $\varphi$ with no correction: $x_p \varphi = \varphi x_{s(p)}$,
+  where $s$ exchanges the two positions of the crossing.
 \item For two strands with the same label, $\psi \varphi = - r_i \psi$.
 \item If the strand that crosses the two others is black, then
   $\psi_k \varphi_{k+1} \varphi_k = \varphi_{k+1} \varphi_k \psi_{k+1}$, for all labels of the
   other two strands.
 \end{enumerate}
 Every commutative ring, all parameters.
-\end{definition}
+\end{proposition}
 
 \begin{proof}
 \leanok
@@ -2777,7 +2715,7 @@ parameters the representation is faithful, and the general case follows by base 
   KLRW.exists_wordMorph_mul_interPushMorph_eq}
 \label{KLRW.exists_wordMorph_mul_interPushMorph_eq}
 \leanok
-\uses{KLRW.interMorph}
+\uses{KLRW.interMorph, KLRW.wordMorph_cross_mul_interMorph_mul_interMorph}
 Let $m''$ be the diagram in which a black strand moves from the position $a$ to the position
 $q$ through intertwiners. A dot slides through $m''$ to the position where its strand ends. A
 crossing of two strands that the moving strand passes, or of two strands away from the
@@ -2789,7 +2727,7 @@ where the two diagrams $m''$ start at the two ends of $w'$.
 \begin{proof}
 \leanok
 By induction on the word, from the dot slides and the identity (3) of
-Definition~\ref{KLRW.interMorph}.
+Proposition~\ref{KLRW.wordMorph_cross_mul_interMorph_mul_interMorph}.
 \end{proof}
 
 \begin{proposition}[Binding one strand is injective]
@@ -2857,7 +2795,7 @@ the dots.
 \uses{KLRW.cyclotomicIdeal, KLRW.standardIdeal,
   KLRW.klrwHom_le_span_shuffleMorph_mul_farMorph_sup,
   KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}
-Let the blocks of $Y$ be minuscule words and let $r$, $t$, $u$ be units. For the cut of the
+Let $Y$ be block-minuscule and let $r$, $t$, $u$ be units. For the cut of the
 positions into the blocks of $Y$, the cyclotomic ideal of $Y$ is the ideal $N_Y$ of the
 standard module. So $A e_Y / J(Y)$ is the standard module for this cut, and the projective
 module $A e_Y$ for the cut into single positions.
@@ -2865,12 +2803,12 @@ module $A e_Y$ for the cut into single positions.
 
 \begin{proof}
 \leanok
-A diagram inside the blocks from $Y$ is a multiple of a far morphism modulo $N_Y$. A violated
-state has a red strand at the position of a black strand of $Y$, so it is not in the far class
-of $Y$, and its far morphism is zero. Conversely, a generator of $N_Y$ is a far morphism
+A diagram inside the blocks from $Y$ is a multiple of a far morphism modulo $N_Y$. A state that is
+violated for the cut has a red strand at the position of a black strand of $Y$, so it is not in the
+far class of $Y$, and its far morphism is zero. Conversely, a generator of $N_Y$ is a far morphism
 followed by a crossing that is not far and whose right strand is black. If the left strand is
-red, the target is violated. Otherwise the labels are adjacent, and after the crossing the
-strand that has moved to the left has pairing $0$; so the idempotent of the target lies in its
+red, the target is violated for the cut. Otherwise the labels are adjacent, and after the crossing
+the strand that has moved to the left has pairing $0$; so the idempotent of the target lies in its
 cyclotomic ideal by Proposition~\ref{KLRW.idemMorph_mem_and_dot_mem_of_blockPairingBefore}.
 \end{proof}
 
@@ -2894,16 +2832,15 @@ bound for the quotient of $A e_Y$ holds for the quotient of $A e_{Y'}$.
 \begin{proof}
 \leanok
 The first map is injective and the sequence is exact in the middle by the two hypotheses on
-$m$. The bound is the lemma on short exact sequences. $A e_Y$ is a direct summand of $A$, and
-in the last statement the one quotient is a retract of the other.
+$m$. The bound is \texttt{ModuleCat.hasProjectiveDimensionLT\_of\_exact}. $A e_Y$ is a direct
+summand of $A$, and in the last statement the one quotient is a retract of the other.
 \end{proof}
 
 \begin{definition}[Glued crossings]
 \lean{KLRW.gluedBlock, KLRW.gluedBlock_adjLeft_eq_adjRight_iff, KLRW.cyclotomicIdeal_congr,
   KLRW.cyclotomicIdeal_gluedBlock_empty, KLRW.KLRWObject.blackCrossings,
   KLRW.KLRWObject.gluedBlock_blackCrossings_eq_iff, KLRW.KLRWObject.IsGluedMinuscule,
-  KLRW.KLRWObject.IsBlockMinuscule.isGluedMinuscule,
-  KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}
+  KLRW.KLRWObject.IsBlockMinuscule.isGluedMinuscule}
 \label{KLRW.gluedBlock}
 \leanok
 \uses{KLRW.cyclotomicIdeal}
@@ -2913,13 +2850,29 @@ for the cyclotomic ideal of $Y$ for this cut. $J_\emptyset(Y) = 0$. If $B$ is th
 crossings whose right strand is black, the blocks are the blocks of $Y$. The blocks of $B$ are
 \emph{minuscule words} of $Y$ if every block with more than one position is a red strand and
 black strands to its right, each of which has pairing $1$ with the weight of the strands of the
-block to its left. If $B$ is not empty and its blocks are minuscule words of $Y$, then the last
+block to its left.
+\end{definition}
+
+\begin{proposition}[The last block]
+\lean{KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}
+\label{KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}
+\leanok
+\uses{KLRW.gluedBlock, KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
+If $B$ is not empty and its blocks are minuscule words of $Y$, then the last
 block with more than one position, from $\rho$ to $q$, is as in
 Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}: the cut that splits off $q$ is
 the cut of $B - k_0$, with $k_0$ the crossing left of $q$, the cut that splits off $\rho$ is the
 cut of $B - k_1$, with $k_1$ the crossing right of $\rho$, and the blocks of these two sets are
 minuscule words of $Y$ and of $\bar Y$.
-\end{definition}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Take for $k_0$ the last crossing of $B$. Going left from it through crossings of $B$ one reaches a
+crossing $k_1$ whose left strand is red, and from $k_1$ on the crossings of $B$ are those up to
+$k_0$. Without $k_0$ the other black strands keep their pairings. After the strand at $q$ has moved
+to $\rho$, the other strands of the block move one position to the right, with the same pairings.
+\end{proof}
 
 \begin{theorem}[Standard modules have finite projective dimension]
 \lean{KLRW.KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient,
@@ -2927,7 +2880,8 @@ minuscule words of $Y$ and of $\bar Y$.
   KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
 \label{KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule}
 \leanok
-\uses{KLRW.gluedBlock, KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact,
+\uses{KLRW.gluedBlock, KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock,
+  KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact,
   KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph,
   KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem,
   KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}
@@ -2935,7 +2889,7 @@ Let $r$, $t$, $u$ be units, for any number of red strands.
 \begin{enumerate}
 \item If the blocks of $B$ are minuscule words of $Y$, then $A e_Y / J_B(Y)$ has projective
   dimension less than $|B| + 1$ over $A$.
-\item If the blocks of $Y$ are minuscule words, then the standard module $A e_Y / N_Y$ has
+\item If $Y$ is block-minuscule, then the standard module $A e_Y / N_Y$ has
   projective dimension at most the number of black strands.
 \end{enumerate}
 \end{theorem}
@@ -2943,12 +2897,38 @@ Let $r$, $t$, $u$ be units, for any number of red strands.
 \begin{proof}
 \leanok
 (1) By induction on $|B|$. For $B = \emptyset$ the module is $A e_Y$. Otherwise the last block
-gives the short exact sequence
+(Proposition~\ref{KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}) gives the short exact sequence
 $0 \to A e_{\bar Y} / J_{B - k_1}(\bar Y) \to A e_Y / J_{B - k_0}(Y) \to A e_Y / J_B(Y) \to 0$
 of Propositions~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
 and~\ref{KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem}, and the two sets have one element
 less. (2) Take for $B$ the crossings with a black right strand and use
 Proposition~\ref{KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}.
+\end{proof}
+
+\begin{proposition}[From the standard modules to the cup modules]
+\lean{ModuleCat.hasProjectiveDimensionLT_of_exact, ModuleCat.hasProjectiveDimensionLT_pi,
+  ModuleCat.hasProjectiveDimensionLT_of_projections,
+  ModuleCat.hasProjectiveDimensionLT_of_exact_pi,
+  KLRW.standardDifferential_single_eq_zero, KLRW.totalAugmentation_single_eq_zero,
+  KLRW.hasProjectiveDimensionLT_pi_span_mk_idemMorph,
+  KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
+\label{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph}
+\leanok
+\uses{KLRW.standardComplex_exact}
+Two red strands, weight zero, unit parameters. If every standard module $A e_Y / N_Y$ of the
+complex has projective dimension less than $n$ over $A$, then every module
+$A e_Y / A f A e_Y$ with $Y \in \mathcal{R}$, and their sum $L$, has projective dimension less
+than $n + s + 1$, where $s$ is the number of strands.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Let $C_k$ be the part of degree $k$ of the complex and $Z_k$ the elements of $C_k$ that $D$
+and $\varepsilon$ kill. By the exactness, $D$ maps $C_{k+1}$ onto $Z_k$ with kernel $Z_{k+1}$,
+and $\varepsilon$ maps $C_0$ onto $L$ with kernel $Z_0$. A finite sum of modules of projective
+dimension less than $n$ has projective dimension less than $n$, and $Z_k = 0$ for $k \ge s$.
+The bound follows from the lemma on short exact sequences,
+\texttt{ModuleCat.hasProjectiveDimensionLT\_of\_exact}, by descending induction on $k$.
 \end{proof}
 
 \begin{theorem}[Cup modules have finite projective dimension]
@@ -2960,8 +2940,8 @@ Proposition~\ref{KLRW.cyclotomicIdeal_redBlock_eq_standardIdeal}.
 \uses{KLRW.hasProjectiveDimensionLT_span_mk_idemMorph,
   KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule,
   KLRW.hasProjectiveDimensionLT_idemQuotient_of_exact}
-Two red strands, weight zero, $r$, $t$, $u$ units, $s$ strands. For every state $X$ whose
-blocks are minuscule words, in particular for every minuscule state, the module
+Two red strands, weight zero, $r$, $t$, $u$ units, $s$ strands. For every block-minuscule state
+$X$, in particular for every minuscule state, the module
 $A e_X / A f A e_X$ has projective dimension less than $2 s$ over $A$: it has a resolution of
 finite length by projective $A$-modules. For the cup state of $E_6$ with $\omega_1$ the bound
 is $36$, and for the cup state of $E_7$ with $\omega_7$ it is $58$, over every commutative
@@ -2978,17 +2958,18 @@ two-sided ideal. The cup states of type $E$ have $18$ and $29$ strands.
 \end{proof}
 
 The theorem says that a finite projective resolution exists; it gives no differential, and the
-bound is not sharp. The next section makes a resolution explicit. Not formalized: the case of
-more than two red strands, for which only the bound for the standard modules is proved.
+bound is not sharp. Section~\ref{sec:cones-of-cubes} makes a resolution explicit. Not formalized:
+the case of more than two red strands, for which only the bound for the standard modules is proved.
 
 \section{Explicit resolutions: cones of cubes}
+\label{sec:cones-of-cubes}
 
-The short exact sequences of the last section are made into complexes. The result is a complex
-of modules $A e_Z$ whose summands are listed by a function of the state, with a proof that it is
-a projective resolution: of a standard module (a \emph{cube}), and of the cup module (a cone of
-cubes along the complex of standard modules). The components of the differential that the
-proofs use are explicit. The others are proved to exist, or are read from a file and checked;
-no witness of exactness is needed.
+The short exact sequences of Section~\ref{sec:projective-dimension} are made into complexes. The
+result is a complex of modules $A e_Z$ whose summands are listed by a function of the state, with a
+proof that it is a projective resolution: of a standard module (a \emph{cube}), and of the cup
+module (a cone of cubes along the complex of standard modules). The components of the differential
+that the proofs use are explicit. The others are proved to exist, or are read from a file and
+checked; no witness of exactness is needed.
 
 \subsection{The cone lemma}
 
@@ -3066,17 +3047,18 @@ Theorem~\ref{KLRW.IsResolutionOn.cone}.
   KLRW.KLRWObject.countP_cubeStates, KLRW.IsCubeShape, KLRW.HasCubeMaps}
 \label{KLRW.KLRWObject.cubeStates}
 \leanok
-\uses{KLRW.gluedBlock, KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
+\uses{KLRW.gluedBlock, KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock,
+  KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph}
 Let $B$ be a set of glued crossings. The \emph{cube} of $(Y, B)$ is a list of $2^{|B|}$ states
 with degrees, defined by recursion on $|B|$: for $B = \emptyset$ it is $(Y, 0)$; otherwise, with
 the last block from $\rho$ to $q$ and the crossings $k_0$ left of $q$ and $k_1$ right of $\rho$
-as in Definition~\ref{KLRW.gluedBlock}, it is the cube of $(Y, B - k_0)$ followed by the cube of
-$(\bar Y, B - k_1)$ with all degrees raised by one. It has $\binom{|B|}{i}$ states of degree
-$i$. A part of a complex with a rank function \emph{has the shape} of the cube from the rank
-$lo$ and the degree $k$ if its summand of rank $lo + j$ is $A e_Z$ in degree $k + i$ for the
-entry $(Z, i)$ number $j$ of the list. It \emph{has the leading maps} of the cube if, in each
-step of the recursion, the component from the first summand of the second half to the first
-summand of the first half is the morphism $m$ of
+as in Proposition~\ref{KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock}, it is the cube of $(Y, B
+- k_0)$ followed by the cube of $(\bar Y, B - k_1)$ with all degrees raised by one. It has
+$\binom{|B|}{i}$ states of degree $i$. A part of a complex with a rank function \emph{has the shape}
+of the cube from the rank $lo$ and the degree $k$ if its summand of rank $lo + j$ is $A e_Z$ in
+degree $k + i$ for the entry $(Z, i)$ number $j$ of the list. It \emph{has the leading maps} of the
+cube if, in each step of the recursion, the component from the first summand of the second half to
+the first summand of the first half is the morphism $m$ of
 Proposition~\ref{KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph} in which the strand moves from
 $q$ to $\rho$.
 \end{definition}
@@ -3094,8 +3076,8 @@ $q$ to $\rho$.
 Let $r$, $t$, $u$ be units and let the blocks of $B$ be minuscule words of $Y$. If a complex
 has a triangular differential and a part of it has the shape and the leading maps of the cube
 of $(Y, B)$, then this part is a resolution whose boundaries of the lowest degree are the
-tuples with component in $J_B(Y)$ at the first summand. So if the blocks of $Y$ are minuscule
-words and the whole complex has the shape and the leading maps of the cube of $Y$ with all
+tuples with component in $J_B(Y)$ at the first summand. So if $Y$ is block-minuscule
+and the whole complex has the shape and the leading maps of the cube of $Y$ with all
 crossings whose right strand is black, then its complex of modules is a projective resolution
 of the standard module $A e_Y / N_Y$. Only the leading maps enter: no other component of the
 differential is named, and no homotopy is needed.
@@ -3121,7 +3103,7 @@ implies $x \in J_{B - k_1}(\bar Y)$
 \label{KLRW.exists_projectiveResolution_standardModule}
 \leanok
 \uses{KLRW.standardModuleResolution, KLRW.exists_isResolutionOn_cone}
-Let $r$, $t$, $u$ be units and let the blocks of $Y$ be minuscule words. On the summands $A e_Z$
+Let $r$, $t$, $u$ be units and let $Y$ be block-minuscule. On the summands $A e_Z$
 in the degrees $i$, for the entries $(Z, i)$ of the cube of $Y$, there is a differential that
 is triangular and has the leading maps of the cube; with it, the complex is a projective
 resolution of the standard module of $Y$. For the cup states of $E_6$ with $\omega_1$ and $E_7$
@@ -3134,6 +3116,21 @@ By induction over the recursion, with Proposition~\ref{KLRW.exists_isResolutionO
 matrix with the one entry $m$.
 \end{proof}
 
+\begin{definition}[The product of two cube certificates]
+\lean{KLRW.Certificate.RawCertificate.cubeProduct, KLRW.Certificate.checkRows_append}
+\label{KLRW.Certificate.RawCertificate.cubeProduct}
+\leanok
+\uses{KLRW.KLRWObject.cubeStates, KLRW.Certificate.RawCertificate.check}
+Let $Y$ have two red strands. A strand that leaves its block does not pass the other block. The
+function forms the candidate for the cube of $Y$ from the cubes of its two blocks, as for a tensor
+product of complexes: its summands are the pairs $(i, j)$ of a summand of the cube of the last block
+and one of the cube of the first, and its components are those of the last block for every $j$,
+with the sign $(-1)^{\deg j}$, and those of the first block for every $i$, with the same
+generators. So $2^m + 2^n$ summands of data give $2^{m+n}$ summands. The product is then checked as
+in Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}; nothing is proved about the
+function.
+\end{definition}
+
 \begin{proposition}[Cubes from certificates]
 \lean{KLRW.Certificate.checkTriangular, KLRW.Certificate.checkCubeShape,
   KLRW.Certificate.checkCubeMaps, KLRW.Certificate.checkCube,
@@ -3141,47 +3138,27 @@ matrix with the one entry $m$.
   KLRW.Certificate.isCubeShape_of_checkCubeShape, KLRW.Certificate.hasCubeMaps_of_checkCubeMaps,
   KLRW.Certificate.cubeCertificateResolution, KLRW.Certificate.cubeCertificateResolution_complex,
   KLRW.Certificate.Sl4Omega2Cubes.Cube0.resolution,
-  KLRW.Certificate.Sl4Omega2Cubes.Cube0.resolution_complex}
+  KLRW.Certificate.Sl4Omega2Cubes.Cube0.resolution_complex,
+  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution,
+  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution_complex}
 \label{KLRW.Certificate.cubeCertificateResolution}
 \leanok
-\uses{KLRW.standardModuleResolution}
+\uses{KLRW.standardModuleResolution, KLRW.Certificate.RawCertificate.cubeProduct}
 A certificate of a complex with all its components, in the order of the cube, is checked by a
 Boolean function: the differential squares to zero, every component goes to an earlier
 summand, the summands are those of the cube, and the leading maps are the right diagrams. If
 the check succeeds, the complex of the certificate is a projective resolution of the standard
 module. For six states of $\mathfrak{sl}_4$ with $\omega_2$ the certificates are data files of
-the repository, written by the script \texttt{scripts/klrw\_cube.py}, and the check is run by
-compiled code (\texttt{native\_decide}).
+the repository, written by the script \texttt{scripts/klrw\_cube.py}. For the four of
+these states in which both blocks have black strands, the product of the certificates of the cubes
+of the two blocks (Definition~\ref{KLRW.Certificate.RawCertificate.cubeProduct}) is a second
+certificate that passes the checks. The checks are run by compiled code (\texttt{native\_decide}).
 \end{proposition}
 
 \begin{proof}
 \leanok
 The three checks give the hypotheses of Theorem~\ref{KLRW.standardModuleResolution}.
 \end{proof}
-
-\begin{definition}[The product of two cube certificates]
-\lean{KLRW.Certificate.RawCertificate.cubeProduct, KLRW.Certificate.checkRows_append,
-  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution,
-  KLRW.Certificate.Sl4Omega2CubeProducts.Weight2.resolution_complex}
-\label{KLRW.Certificate.RawCertificate.cubeProduct}
-\leanok
-\uses{KLRW.Certificate.cubeCertificateResolution}
-Let $Y$ have two red strands. A strand that leaves its block does not pass the other block, so
-the cube of $Y$ is the product of the cubes of its two blocks, as for a tensor product of
-complexes: its summands are the pairs $(i, j)$ of a summand of the cube of the last block and
-one of the cube of the first, and its components are those of the last block for every $j$,
-with the sign $(-1)^{\deg j}$, and those of the first block for every $i$, with the same
-generators. The product of two certificates is formed by a function and then checked as in
-Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}; nothing is proved about the
-function. So $2^m + 2^n$ summands of data give a cube of $2^{m+n}$ summands. For four states of
-$\mathfrak{sl}_4$ with $\omega_2$ this is part of the build. For $E_6$ with $\omega_1$ and the
-state of the weight in the middle of the 27 (two blocks of 8 strands), the product of two cubes
-of $256$ summands is a complex of $65\,536$ summands and $598\,016$ components, which the
-checks accept in compiled code: a projective resolution of that standard module with all its
-components given. This case is an archive of the repository
-(\texttt{data/e6\_omega1\_cube13.tar.xz}) and not part of the default build; the archives
-\texttt{data/e6\_omega1\_cubeNN.tar.xz} are the same for other weights.
-\end{definition}
 
 \begin{proposition}[The checks in compiled code]
 \lean{KLRW.Certificate.RawCertificate.outgoingFrom_outgoingTable,
@@ -3198,9 +3175,7 @@ code evaluates the check of the components, the check of the rows of $d \circ d 
 check of the cube and the check of the cone of cubes in a second form, with an array of the
 summands and a table of the components
 sorted by their source. The two forms are the same functions, so the statements that
-\texttt{native\_decide} evaluates do not change. For the cubes of $E_6$ with $\omega_1$, with
-$65\,536$ summands and about $6 \cdot 10^5$ components, the checks then take a sixth of the
-time.
+\texttt{native\_decide} evaluates do not change.
 \end{proposition}
 
 \begin{proof}
@@ -3245,8 +3220,8 @@ From Theorem~\ref{KLRW.standardComplex_exact}, which is stated for the sum of al
 \uses{KLRW.standardDegreePart, KLRW.IsResolutionOn.cone, KLRW.exists_isResolutionOn_cone,
   KLRW.standardDifferential}
 Two red strands, weight zero, $r$, $t$, $u$ units. Let the summands of a complex with a
-triangular differential be divided into intervals of ranks, one for every far class of states
-whose blocks are minuscule words, with the classes of smaller degree first. Suppose that the
+triangular differential be divided into intervals of ranks, one for every far class of
+block-minuscule states, with the classes of smaller degree first. Suppose that the
 interval of a class is a resolution from the degree of the class, with boundaries the tuples
 with component in $N_Y$ at its first summand $A e_Y$, which is the only summand of the interval
 in this degree; that there are no components between the
@@ -3298,7 +3273,7 @@ lowers it, so none raises it: their labels are far from $i$, and the strand at $
 \uses{KLRW.IsStandardCone.projectiveResolution, KLRW.exists_projectiveResolution_standardModule,
   KLRW.KLRWObject.IsMinuscule.isFarReachable}
 Two red strands, weight zero, $r$, $t$, $u$ units. Let the list of summands be the cubes of the
-chosen states of all far classes whose blocks are minuscule words, in the order of their
+chosen states of all far classes of block-minuscule states, in the order of their
 degrees, the cube of a class shifted by its degree. It has
 $\sum_Y \binom{b_Y}{d - \deg Y}$ summands in degree $d$, where $b_Y$ is the number of
 crossings of $Y$ with a black right strand. On these summands there is a differential, with
@@ -3312,9 +3287,9 @@ $\omega_1$ and of $E_7$ with $\omega_7$, over every commutative ring.
 \leanok
 Theorems~\ref{KLRW.exists_projectiveResolution_standardModule}
 and~\ref{KLRW.IsStandardCone.projectiveResolution} give a resolution of the product of the cup
-modules of the classes. A state of degree zero has the red strand last, so it is in the far
-class of $X$ by Theorem~\ref{KLRW.KLRWObject.IsMinuscule.isFarReachable} (its blocks being
-minuscule words, it is minuscule when the weight is zero); the other factors of the product are
+modules of the classes. A state of degree zero has the red strand last. Being block-minuscule
+with two red strands, it is minuscule, so it is in the far class of $X$ by
+Theorem~\ref{KLRW.KLRWObject.IsMinuscule.isFarReachable}; the other factors of the product are
 zero, and far morphisms identify the cup modules of the states of one class.
 \end{proof}
 
@@ -3351,7 +3326,7 @@ Right multiplication by $q$ and by $p$ are chain maps that are inverse to each o
 modules of the two complexes.
 \end{proof}
 
-\begin{theorem}[Far classes of states whose blocks are minuscule words]
+\begin{theorem}[Far classes of block-minuscule states]
 \lean{KLRW.KLRWObject.blockCount, KLRW.KLRWObject.IsFarReachable.blockCount_eq,
   KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_of_blockCount_eq,
   KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq,
@@ -3360,7 +3335,7 @@ modules of the two complexes.
 \leanok
 \uses{KLRW.KLRWObject.IsMinuscule.isFarReachable}
 The \emph{content} of a block of a state is the number of its black strands of each label. Two
-states whose blocks are minuscule words are in one far class if and only if their blocks have
+block-minuscule states are in one far class if and only if their blocks have
 the same contents. With two red strands, the content of the last block suffices.
 \end{theorem}
 
@@ -3380,19 +3355,19 @@ contents determine the positions of the red strands and the weight to the left o
 \label{KLRW.checkNamedStates}
 \leanok
 \uses{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq}
-Two red strands. A list of states passes the test if the blocks of its entries are minuscule
-words, the contents of their last blocks are pairwise different, the zero content occurs, and
+Two red strands. A list of states passes the test if its entries are block-minuscule,
+the contents of their last blocks are pairwise different, the zero content occurs, and
 whenever the content $c$ of an entry contains fewer strands with the label $i$ than the algebra
 has, and $\langle \alpha_i^\vee, \lambda - \sum_j c_j \alpha_j \rangle = 1$, where $\lambda$ is
-the second red label, the content $c + i$ occurs. Then every state whose blocks are minuscule words
+the second red label, the content $c + i$ occurs. Then every block-minuscule state
 is in the far class of exactly one entry, and at most one entry ends with a red strand.
 \end{proposition}
 
 \begin{proof}
 \leanok
 The pairing of a strand with the weight of its block to its left is a function of the content
-of the block so far. So, by induction along the last block of a state whose blocks are
-minuscule words, the content after each strand occurs in the list.
+of the block so far. So, by induction along the last block of a block-minuscule state,
+the content after each strand occurs in the list.
 \end{proof}
 
 \begin{theorem}[Cones over named states]
@@ -3405,7 +3380,7 @@ minuscule words, the content after each strand occurs in the list.
 \leanok
 \uses{KLRW.IsStandardCone.projectiveResolution, KLRW.withObjects}
 Two red strands, weight zero, $r$, $t$, $u$ units. Let $(Y_k)$ be states that represent every
-far class of states whose blocks are minuscule words exactly once, and let a complex satisfy
+far class of block-minuscule states exactly once, and let a complex satisfy
 the hypotheses of Theorem~\ref{KLRW.IsStandardCone.projectiveResolution} with the states $Y_k$
 in the place of the chosen ones. If $Y_{k_0}$ is the only one that ends with a red strand, the
 complex is a projective resolution of the cup module of $Y_{k_0}$; the augmentation sends a
@@ -3525,7 +3500,8 @@ does not depend on it.
   KLRW.Certificate.check_ofChunks}
 \label{KLRW.Certificate.check_ofChunks}
 \leanok
-\uses{KLRW.Certificate.checkRow_of_checkRowByInsertion}
+\uses{KLRW.Certificate.RawCertificate.check,
+  KLRW.Certificate.checkRow_of_checkRowByInsertion}
 Let the components of a certificate be given in chunks, one list for every key of a list of
 keys, and let two functions say which chunks may contain a component with a given source, and
 a component with a given source and target. If every chunk obeys this, then a part of the
@@ -3537,6 +3513,13 @@ list passes the test of its rows (by inserting generators,
 Lemma~\ref{KLRW.Certificate.checkRow_of_checkRowByInsertion}), and every row is a row of some
 part. Each test reads the chunks of one part.
 \end{proposition}
+
+\begin{proof}
+\leanok
+The components with a given source, and those with a given source and target, are found in the
+chunks that may contain them, so the row $a$ of $d \circ d = 0$ is computed from these chunks. The
+test by insertion implies the test of the row, and every row is in some part.
+\end{proof}
 
 \begin{theorem}[A cone of cubes in chunks]
 \lean{KLRW.Certificate.coneSrcKeys, KLRW.Certificate.conePairKeys,
@@ -3597,17 +3580,16 @@ exactness.
 \label{CategoryTheory.ProjectiveResolution.ofRetract}
 \leanok
 Let $P_\bullet \to Z$ be a projective resolution with augmentation $\pi$ in an abelian
-category, and let $K_\bullet$ be a retract of $P_\bullet$ by chain maps
-$i : K_\bullet \to P_\bullet$ and $r : P_\bullet \to K_\bullet$ with $i\, r = 1$ and
-$\pi \circ i \circ r = \pi$. Then $K_\bullet$ with the augmentation $\pi \circ i$ is a
-projective resolution of $Z$.
+category, and let $K_\bullet$ be a complex of projective objects that is a retract of $P_\bullet$
+by chain maps $i \colon K_\bullet \to P_\bullet$ and $r \colon P_\bullet \to K_\bullet$ with
+$r \circ i = 1$ and $\pi \circ i \circ r = \pi$. Then $K_\bullet$ with the augmentation
+$\pi \circ i$ is a projective resolution of $Z$.
 \end{proposition}
 
 \begin{proof}
 \leanok
-The terms of $K_\bullet$ are retracts of projective objects. The augmentation of $K_\bullet$
-is a retract of $\pi$ as an arrow, and a retract of a quasi-isomorphism is a
-quasi-isomorphism.
+The augmentation of $K_\bullet$ is a retract of $\pi$ as an arrow, and a retract of a
+quasi-isomorphism is a quasi-isomorphism.
 \end{proof}
 
 \begin{proposition}[Chain maps from matrices]
@@ -3982,7 +3964,8 @@ The complex has $(n + 2) \, 2^{n+1}$ summands; this count is not formalized.
   KLRW.SlOmega1.projectiveResolution_extMk_bijective}
 \label{KLRW.SlOmega1.projectiveResolution_extMk_bijective}
 \leanok
-\uses{KLRW.SlOmega1.projectiveResolution}
+\uses{KLRW.SlOmega1.projectiveResolution, KLRW.comp_leftDRestrict_eq_zero,
+  KLRW.SlOmega1.idemMorph_mem_span_violatedIdem_of_card_eq_one}
 For the resolution $P_\bullet \to L$ of Theorem~\ref{KLRW.SlOmega1.projectiveResolution},
 every $A$-linear map $P_k \to L$ vanishes on the boundaries. So
 $\operatorname{Hom}_A(P_\bullet, L)$ has zero differential, and the class map from
@@ -3991,11 +3974,12 @@ $\operatorname{Hom}_A(P_k, L)$ to $\operatorname{Ext}^k_A(L, L)$ is a bijection.
 
 \begin{proof}
 \leanok
-By the criterion of Section ``Minimality''. The complex of morphisms from an object other than
-the cup object is contractible, so it is exact in degree $0$, and every morphism from such an
-object to $X$ lies in $A f A$. A component of the differential between two summands at the cup
-object would join the pairs $(\emptyset, j)$ and $(\emptyset, j')$, whose degrees $2j$ and
-$2j'$ do not differ by one.
+By Theorem~\ref{KLRW.comp_leftDRestrict_eq_zero}. The components from degree $1$ to degree $0$ lie
+in $A f A$ by Lemma~\ref{KLRW.SlOmega1.idemMorph_mem_span_violatedIdem_of_card_eq_one}. The complex
+of morphisms from an object other than the cup object is contractible, so it is exact in degree $0$,
+and every morphism from such an object to $X$ lies in $A f A$. A component of the differential
+between two summands at the cup object would join the pairs $(\emptyset, j)$ and $(\emptyset, j')$,
+whose degrees $2j$ and $2j'$ do not differ by one.
 \end{proof}
 
 \begin{theorem}[Self-extensions of the cup module]
@@ -4053,11 +4037,11 @@ crossing has degree $0$.
 
 The number of states grows quickly with the number of strands: the next cases,
 $\mathfrak{sl}_5$ with $\omega_2$ and $\mathfrak{so}_8$ with $\omega_1$, have $5040$ states.
-For both, the complex is checked in the build (Chapter~7), and the witnesses and reductions
-have been computed and pass the checks of this chapter, which gives a projective resolution in
-the same form as Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. These checks
-are not part of the build: the data is several hundred MB, and the checks were run in a copy of
-the project in which the code of the checks is compiled (with the Lake option
+For both, the complex is checked in the build (Chapter~\ref{chap:certificates}), and the witnesses
+and reductions have been computed and pass the checks of this chapter, which gives a projective
+resolution in the same form as Theorem~\ref{KLRW.Certificate.Sl4Omega2.projectiveResolution}. These
+checks are not part of the build: the data is several hundred MB, and the checks were run in a copy
+of the project in which the code of the checks is compiled (with the Lake option
 \texttt{precompileModules}, which the file \texttt{lakefile.compiled.toml} of the repository
 now sets, in a build directory of its own); without it they would take several hours (an
 estimate: this
@@ -4101,18 +4085,22 @@ comparison with the Koszul complex, at the cup state) and a chain of $181185$ re
 case file is stored with the data.
 \end{itemize}
 
+For $E_6$ with $\omega_1$, resolutions of standard modules as products of two cubes
+(Definition~\ref{KLRW.Certificate.RawCertificate.cubeProduct}) are stored with the data; see
+\texttt{data/README.md}.
+
 \section{What is not formalized yet}
 
 The module $A e_X / A f A e_X$ is stated as the left ideal generated by $e_X$ in $A / A f A$; it
 is not yet identified with the cup module of the project, which is being defined in the same
 way. Minimality is stated in the form that $\operatorname{Hom}_A(P_\bullet, L)$ has zero
-differential (Section ``Minimality''); that the image of the differential lies in the graded
+differential (Section~\ref{sec:minimality}); that the image of the differential lies in the graded
 radical is not. The grading of the modules $P_n$ and the degrees of the maps are stated
-(Section ``The grading of the resolution'') for the cases with witnesses of exactness and for
+(Section~\ref{sec:grading}) for the cases with witnesses of exactness and for
 $\mathfrak{sl}_n$ with $\omega_1$, not for the cubes, the cones of cubes and their retracts. The
 cases with witnesses of exactness have all parameters equal to $1$ over the ring of the data
 ($\mathbb{Z}$ or $\mathbb{Q}$), hence over every ring with a homomorphism from it, and by rescaling
-all parameters that are units (Section ``Other parameters''); for parameters that are not units, the
-data would have to be computed with generic parameters. The cubes, the cones of cubes and their
-retracts that are read from files are stated over $\mathbb{Z}$ with all parameters equal to $1$
-only.
+all parameters that are units (Section~\ref{sec:other-parameters}); for parameters that are not
+units, the data would have to be computed with generic parameters. The cubes, the cones of cubes and
+their retracts that are read from files are stated over $\mathbb{Z}$ with all parameters equal to
+$1$ only.
