@@ -470,11 +470,14 @@ fidelity:
     one and Koszul signs, along which degrees are translated.
 
 review:
-  status: "peer-reviewed"
+  status: "peer-reviewed (foundations); agent-reviewed (certificate interface and structure theory)"
   notes: >-
     Internal review only. Every pull request is reviewed by at least one team
-    member other than its author before merging. There has been no external review
-    yet.
+    member other than its author before merging; the foundations named under
+    `automation` were reviewed in this way. The certificate interface and the
+    structure theory of the KLRW algebras built on it have been reviewed by coding
+    agents only, as described under `automation`, and not yet by a team member.
+    There has been no external review yet.
 
 alignment:
   namespace: "AInfinityTheory"
