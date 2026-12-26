@@ -40,6 +40,7 @@ import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.D4Omega1Cone
 import KLRW.Certificate.D4Omega1Retract
 import KLRW.Certificate.Deformation
+import KLRW.Certificate.DeformationExact
 import KLRW.Certificate.Display
 import KLRW.Certificate.DynkinAcyclic
 import KLRW.Certificate.E6Omega1Presentation
@@ -114,6 +115,7 @@ import KLRW.Certificate.Sl4Omega2Envelopes
 import KLRW.Certificate.Sl4Omega2Families
 import KLRW.Certificate.Sl4Omega2Retract
 import KLRW.Certificate.Sl5Omega1
+import KLRW.Certificate.Sl5Omega1Envelopes
 import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateReduction
@@ -121,6 +123,7 @@ import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
+import KLRW.Deformation.Exact
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.Polynomial
 import KLRW.Exactness.BaseChange
@@ -177,10 +180,14 @@ import KLRW.Grading.BaseChange
 import KLRW.Grading.Basic
 import KLRW.Grading.Degree
 import KLRW.Grading.Flip
+import KLRW.Grading.GradedCoefficients
 import KLRW.Grading.Hom
 import KLRW.Grading.LeftModule
+import KLRW.Grading.ParameterDegree
 import KLRW.Grading.Quotient
 import KLRW.Grading.Relations
+import KLRW.Grading.TotalGrading
+import KLRW.Grading.TotalGradingBasis
 import KLRW.Grading.WeightedFreeAlgebra
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory

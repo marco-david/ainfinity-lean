@@ -1407,20 +1407,63 @@ to chain homotopy?).** Three statements have to be kept apart.
     cup state (integer column operations; standard library only).
   * Checked in the build, over `ℤ`: all stable envelopes of `sl₂ ω₁` (2), `sl₃ ω₁` (3) and
     `sl₄ ω₂` (6, with 16 summands each; `C¹` has 72 or 78 basis elements; 28 s for the six).
-    All witnesses have `c = 1`. The script also finds witnesses with `c = 1` for the five
-    envelopes of `sl₅ ω₁`; these are not in the build. For `sl₅ ω₂` one envelope did not
-    finish in 4 minutes with this script (the first, unoptimized version).
+    All witnesses have `c = 1`. Since 2026-12-26 the five envelopes of `sl₅ ω₁` (16 summands
+    each, `c = 1`) are in the build as well (`KLRW/Certificate/Sl5Omega1Envelopes.lean`, 7 s).
+    For `sl₅ ω₂` one envelope did not finish in 4 minutes with this script (the first,
+    unoptimized version).
+
+  **Exact conjugation, 2026-12-26.** With a second grading in which the parameters have
+  positive degrees, the statement is an equality and the gauge is invertible.
+
+  * `KLRW/Grading/ParameterDegree.lean`: weights `w : KLRW.GeneratorWeights V` of the
+    generators (a degree for the dots of each label, for the crossings of black strands of
+    each pair of equal or adjacent labels, and for the crossings with a red strand `ωᵢ`), as
+    in LePage–Shende (arXiv:2505.00327, Section 2). The relations are homogeneous if the
+    parameters have the degrees `w.paramDegree`: `|r i| = cross i i + dot i`,
+    `|t (i, j)| = 2 cross i j − dot i`, `|u i| = 2 red i − dot i`. The `q`-grading is the
+    case `(dot, cross i i, cross i j, red) = (2, −2, 1, 1)`, where these are 0; for
+    `GeneratorWeights.unit = (1, 0, 1, 1)` all parameters have degree 1. Degrees are
+    integers, so the `u`-grading of the paper appears doubled.
+  * `KLRW/Grading/GradedCoefficients.lean`, `TotalGrading.lean`: a quotient of a free algebra
+    over a graded coefficient ring by relations that are homogeneous for the total degree is
+    a graded ring; so the KLRW algebra over `k[x_i]` with weighted variables is a graded
+    ring for the total degree if the parameters are weighted homogeneous
+    (`KLRW.KLRWAlg.totalGradedRing`, `KLRW.KLRWParams.IsHomogeneous`). The universal
+    parameters are homogeneous for all weights (`KLRW.univParams_isHomogeneous`).
+  * `KLRW/Grading/TotalGradingBasis.lean`: only finitely many normal diagrams have a given
+    `q`-degree, so an element that is homogeneous for both gradings and lies in `I^N A` for
+    a large `N` is zero (`KLRW.exists_forall_eq_zero_of_mem_pow`; the variables must have
+    positive degrees).
+  * `KLRW/Deformation/Exact.lean`: `KLRW.exists_gauge_eq_of_isRigid`. If `D` and `D'` are in
+    addition homogeneous for the total degree (with some shifts `s'` of the summands), there
+    is one `H`, graded for both gradings and zero at the origin, with `1 + H` invertible and
+    `D' (1 + H) = (1 + H) D`. In the induction over the order the correction is replaced by
+    its component of the right total degree; the error then vanishes for a large order, and
+    `H` is nilpotent for the same reason.
+  * `KLRW/Certificate/DeformationExact.lean`: the same for a certificate with a checked
+    witness of rigidity (`RawCertificate.exists_gauge_eq_of_checkRigidity`), and for the
+    universal parameters (`RawCertificate.exists_gauge_eq_univParams`). It applies to the
+    envelopes in the build with the weights `GeneratorWeights.unit` (tried on one envelope
+    of `sl₄ ω₂` and one of `sl₅ ω₁`; not stated as declarations, and the command
+    `klrw_rigidity` still states only the version modulo `I^N`).
+  * The new hypothesis is on `D` and `D'`: they must be homogeneous for the total degree.
+    No Lean check tests it for a concrete correction. A test outside the repository with the
+    functions of `scripts/klrw_brane.py` (`stable_envelope`, `correct`, `Multigrading`)
+    found no inhomogeneous term for the full multigrading in the corrected differentials of
+    16 envelopes (`sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂`, `sl₅ ω₁`; corrections occur in two envelopes
+    of `sl₄ ω₂` only, four terms each). Without the hypothesis only the statement modulo
+    `I^N` is proved. The converse "the relations are homogeneous only for these degrees of
+    the parameters" is explained in a docstring and not formalized.
 
   What this does **not** say:
 
   * *Existence.* That a corrected differential exists is not stated; the reference
     implementation computes one, and Lean has no computable polynomial ring in which the
     check of a certificate over the parameters could be evaluated.
-  * *Exact conjugation.* The gauge `1 + H` depends on `N`, and the statement is modulo
-    `I^N` for every `N`, not an equality. The Lean grading is the `q`-grading, in which the
-    parameters have degree 0. With the grading of LePage–Shende, in which the parameters
-    have positive degrees, a graded `H` of bounded degree would be a polynomial and the
-    statement would be exact; this grading is not formalized.
+  * *Exact conjugation without homogeneity.* For differentials that are graded only for
+    the `q`-grading, in which the parameters have degree 0, the gauge `1 + H` depends on `N`
+    and the statement is modulo `I^N` for every `N`. The equality needs the second grading
+    (see "Exact conjugation" above).
   * *The cones.* The statement is for each stable envelope, not for the complex of the cup
     state built from them.
   * *All cases.* Rigidity is checked per case, by compiled evaluation; there is no proof for
