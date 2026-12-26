@@ -3494,6 +3494,46 @@ thousands. I cannot narrow this here: it needs the components of the later cubes
    than 256 summands. Both make more and smaller modules.
 3. *The arithmetic* of long words is where the time goes. I have not profiled it.
 
+*What a part loads, measured (2026-12-26; point 2 above).* `scripts/study/chunk_loads.py` reads
+the chunk files of the two cubes once (135 s, 1 GB) and divides the components again for labels
+of `2^T` summands. For the parts of the second cube, in terms: "loads" is what the chunks of a
+part hold, "needs" is what starts at the targets of its rows.
+
+| `T` | chunks, parts (both cubes) | chunks of a part: median, max | loads: median, mean, max | needs: median, mean, max | loads, sum |
+|---|---|---|---|---|---|
+| 8 | 768, 512 | 41, 343 | 144 000, 831 000, 12.8 M | 101 000, 476 000, 3.97 M | 213 M |
+| 7 | 1 536, 1 024 | 53, 467 | 92 000, 554 000, 8.49 M | 57 000, 284 000, 2.87 M | 284 M |
+| 6 | 3 072, 2 048 | 61, 593 | 52 000, 298 000, 4.16 M | 36 000, 170 000, 2.12 M | 305 M |
+| 4 | 12 288, 8 192 | 77, 1085 | 17 000, 95 000, 1.65 M | 11 000, 53 000, 970 000 | 387 M |
+| 3 | 24 576, 16 384 | 72, 1328 | 8 300, 45 000, 1.07 M | 6 000, 30 000, 788 000 | 372 M |
+
+So a part loads 1.4 times what it needs in the median and 1.7 times on average: naming the
+chunks by rows would gain little. Finer labels lower the largest part and raise the sum, and
+they make the last module slower, because a part finds a chunk in the table of all chunks by a
+search along the list. Labels of 256 summands stay.
+
+*The layout of the modules.* For 27 cubes the layout above would have 13 568 data modules and
+6 939 modules of parts, and two modules with a definition or a proof for every part. The script
+now has three options, all off by default (the example in the build is written byte for byte as
+before): `--data-group G` puts the chunks of `G` labels of a cube into one module (each chunk is
+still a function of its own), `--parts-per-module M` puts `M` parts into one module, with one
+theorem for each, and `--block-setup` divides `Setup` and the last module by cube (`SetupKK`,
+`Parts`, `Comps`, `ChecksKK`). With `G = M = 8` the whole cone has 864 data modules and 868
+modules of parts. Tested: `D₄ ω₁` from its folder with `G = 3`, `M = 5` and `--block-setup`
+builds in the default build (24 data modules, 15 modules of parts, 72 parts), its `states` are
+those of `D4Omega1Cone` by `rfl`, its `resolution` has the type of `D4Omega1Cone.resolution`,
+and its axioms are the standard three, `check_summands` and the 72 `check_part_NNN`. At the size
+of two cubes of `E₆` only the elaboration was tried, with empty data files and no evaluation:
+`Setup` takes 49 s undivided and 13 s and 27 s for the two cubes divided, and the proofs by `rfl`
+that a part loads the chunks it names need `maxRecDepth 4000` and no heartbeat limit from about
+60 chunks on, which `ChecksKK` sets. Without `--block-setup` the last module sets neither and
+would probably fail at this size; that was not built.
+
+*What limits the whole cone, beyond the row test.* Every part reads all summands (10 s and
+270 MB for two cubes, so the summands need chunks too); a data module leaves its JSON four more
+times in the build folder (hundreds of GB for the whole cone); and the search for a chunk
+should not be linear. None of the three is done.
+
 *The cube of the weight 2.* The state is `W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 W6 V6 V5`,
 with blocks of 14 and 2 strands. `klrw_gen cube` writes the cubes of the two blocks in 9 s (the
 block of 14 strands has 16 384 summands and 234 517 components; 640 of its vertices come from
