@@ -1175,30 +1175,183 @@ $D'$ are gauge equivalent to every order: for every $N$ there is $H$ as in
 Theorem~\ref{KLRW.exists_gauge_of_isRigid} with $D'(1 + H) \equiv (1 + H)D$ modulo $I^N A$.
 \end{theorem}
 
-\begin{proposition}[The stable envelopes of the three smallest cases]
+\begin{proposition}[The stable envelopes of four small cases]
 \lean{KLRW.Certificate.Sl2Omega1Envelopes.Envelope0.exists_gauge,
   KLRW.Certificate.Sl3Omega1Envelopes.Envelope0.exists_gauge,
-  KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge}
+  KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge,
+  KLRW.Certificate.Sl5Omega1Envelopes.Envelope0.exists_gauge}
 \label{KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.exists_gauge_of_checkRigidity}
-For $\mathfrak{sl}_2$ with $\omega_1$, $\mathfrak{sl}_3$ with $\omega_1$ and $\mathfrak{sl}_4$
-with $\omega_2$, every stable envelope of the cup state ($2$, $3$ and $6$ of them, with $2$,
-$4$ and $16$ summands), with its differential $d_0$ at the parameters $0$ over $\mathbb{Z}$,
-is rigid. So for parameters in a polynomial ring over $\mathbb{Z}$ that vanish at the origin,
-such as the universal parameters, the corrected differential of each stable envelope is unique
-up to gauge equivalence, to every order in the parameters.
+For $\mathfrak{sl}_2$ with $\omega_1$, $\mathfrak{sl}_3$ with $\omega_1$, $\mathfrak{sl}_4$
+with $\omega_2$ and $\mathfrak{sl}_5$ with $\omega_1$, every stable envelope of the cup state
+($2$, $3$, $6$ and $5$ of them, with $2$, $4$, $16$ and $16$ summands), with its differential
+$d_0$ at the parameters $0$ over $\mathbb{Z}$, is rigid. So for parameters in a polynomial
+ring over $\mathbb{Z}$ that vanish at the origin, such as the universal parameters, the
+corrected differential of each stable envelope is unique up to gauge equivalence, to every
+order in the parameters.
 \end{proposition}
 
 The complexes $d_0$ and the witnesses are computed by \texttt{scripts/klrw\_rigidity.py} and
 checked in Lean by compiled evaluation (\texttt{native\_decide}); the command
 \texttt{klrw\_rigidity} states the theorems of a case. All witnesses found have $c = 1$.
 
-What is not formalized: that a corrected differential exists; an exact conjugation, which
-would follow from the statement to every order with a grading in which the parameters have
-positive degrees (the Lean grading is the $q$-grading, in which they have degree $0$, and the
-gauge transformation above depends on $N$); the same for the complex of the cup state, which
-is built from the stable envelopes by cones; and rigidity for all minuscule cases at once.
+\subsection{Exact conjugation}
+
+In the $q$-grading the parameters have degree $0$, and the gauge transformation above depends
+on $N$. With a second grading in which the parameters have positive degrees the conjugation
+is exact.
+
+\begin{definition}[Gradings in which the parameters have a degree]
+\lean{KLRW.GeneratorWeights, KLRW.GeneratorWeights.paramDegree,
+  KLRW.KLRWParams.IsHomogeneous, KLRW.KLRWAlg.totalGrading}
+\label{KLRW.KLRWAlg.totalGrading}
+\leanok
+\emph{Weights of the generators} are integers $d_i$ for the dots of each label, $c_{ij} =
+c_{ji}$ for the crossings of black strands with equal or adjacent labels, and $e_i$ for the
+crossings of a black strand with the red strand $\omega_i$; other crossings have degree $0$.
+The \emph{degrees of the parameters} are
+$|r_i| = c_{ii} + d_i$, $|t_{ij}| = 2 c_{ij} - d_i$ and $|u_i| = 2 e_i - d_i$. Parameters in a
+polynomial ring $k[x_i]$ with variables of degrees $v_i$ are \emph{homogeneous} for the
+weights if each of them is weighted homogeneous of its degree. The \emph{total grading} of the
+KLRW algebra over $k[x_i]$ has in degree $n$ the classes of the weighted homogeneous
+non-commutative polynomials in the generators of total degree $n$. The $q$-grading is the
+case $d = 2$, $c_{ii} = -2$, $c_{ij} = 1$, $e = 1$, in which the parameters have degree $0$;
+for $d = 1$, $c_{ii} = 0$, $c_{ij} = 1$, $e = 1$ they all have degree $1$.
+\end{definition}
+
+\begin{theorem}[The total grading]
+\lean{FreeAlgebra.quotientTotalGradedRing, KLRW.KLRWAlg.totalGradedRing,
+  KLRW.univParams_isHomogeneous}
+\label{KLRW.KLRWAlg.totalGradedRing}
+\leanok
+\uses{KLRW.KLRWAlg.totalGrading}
+A quotient of a free algebra over a graded commutative ring by relations that are
+homogeneous for the total degree is a graded ring. So for homogeneous parameters the total
+grading makes the KLRW algebra over $k[x_i]$ a graded ring. The universal parameters are
+homogeneous for all weights.
+\end{theorem}
+
+\begin{lemma}[High powers of the ideal of the variables]
+\lean{KLRW.exists_forall_eq_zero_of_mem_pow}
+\label{KLRW.exists_forall_eq_zero_of_mem_pow}
+\leanok
+\uses{KLRW.KLRWAlg.totalGrading, KLRW.normalBasis}
+Let the variables have positive degrees. For integers $n$ and $m$ there is $N$ such that an
+element of $q$-degree $n$ and total degree $m$ that lies in $I^N A$ is zero.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Only finitely many normal diagrams have the $q$-degree $n$, so the total degrees of the
+basis elements that can occur are bounded, and a coefficient in $I^N$ has degree at least $N$.
+\end{proof}
+
+\begin{theorem}[Exact conjugation]
+\lean{KLRW.exists_gauge_eq_of_isRigid,
+  KLRW.Certificate.RawCertificate.exists_gauge_eq_of_checkRigidity,
+  KLRW.Certificate.RawCertificate.exists_gauge_eq_univParams}
+\label{KLRW.exists_gauge_eq_of_isRigid}
+\leanok
+\uses{KLRW.exists_gauge_of_isRigid, KLRW.KLRWAlg.totalGradedRing,
+  KLRW.exists_forall_eq_zero_of_mem_pow}
+In Theorem~\ref{KLRW.exists_gauge_of_isRigid}, let the variables have positive degrees, let
+the parameters be homogeneous for some weights of the generators, let the idempotents $g_a$
+have total degree $0$, and let the entries $D_{ba}$ and $D'_{ba}$ be homogeneous of total
+degree $s'_a - s'_b$ for some shifts $s'$. Then there is one graded endomorphism $H$ of
+homological degree $0$, homogeneous for both gradings and zero over $A_0$, such that $1 + H$
+is invertible and
+\[ D'(1 + H) = (1 + H)D . \]
+In particular this holds for a certificate with a checked witness of rigidity, and for the
+universal parameters.
+\end{theorem}
+
+\begin{proof}
+\leanok
+In the induction of Lemma~\ref{TwoSidedIdeal.exists_mul_one_add_sub_mem} every correction is
+replaced by its component of the right total degree. The error is then homogeneous for both
+gradings and lies in $I^N A$, so it vanishes for large $N$ by
+Lemma~\ref{KLRW.exists_forall_eq_zero_of_mem_pow}. For the same reason $H$ is nilpotent.
+\end{proof}
+
+The hypothesis that $D$ and $D'$ are homogeneous for the total degree is not tested in Lean
+for a concrete corrected differential.
+
+\subsection{Rigidity of cubes at the parameters zero}
+
+For the cube of a state, rigidity is a theorem and needs no witness.
+
+\begin{theorem}[Rigidity from exactness]
+\lean{KLRW.IsExactBelow, KLRW.isRigid_of_isExactBelow}
+\label{KLRW.isRigid_of_isExactBelow}
+\leanok
+\uses{KLRW.IsRigid}
+In the situation of Definition~\ref{KLRW.IsRigid}, let $D$ be a graded endomorphism of
+homological degree $-1$ with $D^2 = 0$. The summand $a$ is \emph{exact below} if every column
+$\xi$ with entries $\xi_b \in g_b A g_a$, supported on the $b$ with $\deg a = \deg b + 1$,
+with $D\xi = 0$ is of the form $D\eta$. If every summand of positive homological degree is
+exact below, the summands are rigid for $D$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The homotopy $h$ is built one homological degree at a time, as in the comparison theorem: on
+the summands of degree $n$ the difference $x - (Dh - hD)$ is killed by $D$, so its columns are
+of the form $D\eta$.
+\end{proof}
+
+\begin{lemma}[Permutation diagrams at the parameters zero]
+\lean{KLRW.KLRWParams.IsZero, KLRW.permMorph, KLRW.permMorph_mul_permMorph, KLRW.permBasis}
+\label{KLRW.permMorph_mul_permMorph}
+\leanok
+\uses{KLRW.normalBasis}
+For a permutation $\pi$ that keeps the order of the red strands, let $\psi_\pi$ be the diagram
+of a reduced word of $\pi$ at a state. For all parameters the elements $\psi_\pi y^a$ are a
+basis of the morphisms between two states. If all parameters are zero, the product of two
+permutation diagrams is the diagram of the composite permutation, or zero.
+\end{lemma}
+
+\begin{proof}
+\leanok
+At the parameters zero a bigon of strands with equal or adjacent labels is zero, a bigon of
+other strands is the identity, and the braid relation has no correction.
+\end{proof}
+
+\begin{theorem}[The cube of a state is rigid at the parameters zero]
+\lean{KLRW.cubeMatrix, KLRW.cubeMatrix_mul_cubeMatrix, KLRW.isExactBelow_cubeMatrix,
+  KLRW.isRigid_cubeMatrix, KLRW.isRigid_flipMatrix_cubeMatrix,
+  KLRW.exists_gauge_of_map_eq_cubeMatrix}
+\label{KLRW.isRigid_cubeMatrix}
+\leanok
+\uses{KLRW.isRigid_of_isExactBelow, KLRW.permMorph_mul_permMorph,
+  KLRW.exists_gauge_of_isRigid}
+Let $Y$ be a state, for any graph. The \emph{cube} of $Y$ has a summand $A e_{Y_T}$ for every
+set $T$ of black strands of $Y$, where $Y_T$ is the state in which the strands of $T$ have
+moved to the left of the red strand of their block, in reversed order; its matrix has the
+entry $\pm$ the permutation diagram that returns the strand $b$, from $T \cup \{b\}$ to $T$,
+with Koszul signs. If all parameters are zero, the matrix squares to zero, every summand with
+$T \ne \emptyset$ is exact below, and the summands of the cube are rigid; the same holds for
+the reflection of the cube. So two graded differentials over polynomial parameters without
+constant terms that are the cube at the origin are gauge equivalent to every order.
+\end{theorem}
+
+\begin{proof}
+\leanok
+In the bases of permutation diagrams the edges of the cube are diagonal with entries $0$ and
+$1$ that depend on the strand $b$ and not on $T$. A counting argument shows that for a basis
+element at a vertex $T \ne \emptyset$ some strand has the entry $1$; that strand gives a
+contracting homotopy of the column complex.
+\end{proof}
+
+At the parameters zero the cube is not a resolution: for $\mathfrak{sl}_2$ its first homology
+is not zero (a computation by hand, not formalized).
+
+What is not formalized: that a corrected differential exists; that the stable envelopes of
+the certificates are the reflected cubes of this section (a computation outside Lean finds
+equal states and edges that agree up to sign and the choice of a reduced word), so the cases
+of the build use their witnesses; a test of the total homogeneity of a concrete corrected
+differential; and the same statements for the complex of the cup state, which is built from
+the stable envelopes by cones.
 
 \section{A presentation of the cup module without a list of states}
 
