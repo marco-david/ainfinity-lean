@@ -647,7 +647,7 @@ def main():
     ap = build_parser()
     args = ap.parse_args()
     check_options(ap, args)
-    if not os.path.isfile(args.json):
+    if not os.path.exists(args.json) or os.path.isdir(args.json):
         ap.error('%s is not a file' % args.json)
     if args.reduce_estimate:
         return reduce_estimate(args)

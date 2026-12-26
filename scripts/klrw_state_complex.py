@@ -14,7 +14,7 @@ import klrw_reference_check as ref  # noqa: E402
 from klrw_linalg import (  # noqa: E402
     IntSolver, RatSolver, annihilator, exact, torsion_primes)
 from klrw_words import (  # noqa: E402
-    Degrees, FastWords, conormal_word, cross_state, mono_add, monomials, state_str, unit)
+    Degrees, FastWords, conormal_word, mono_add, monomials, state_str, unit)
 
 
 # ---------------------------------------------------------------------------------------------

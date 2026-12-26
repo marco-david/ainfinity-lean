@@ -533,7 +533,8 @@ def build_parser():
                       'holds')
     data.add_argument('--lean-title', help='the case, for the docstrings, e.g. "`sl₄`, `ω₂`"')
     data.add_argument('--lean-vertices', type=int, help='number of vertices of the Dynkin '
-                      'diagram (default: the largest colour of the first state)')
+                      'diagram (default: the rank in the field `case` of the input, else '
+                      'the largest colour)')
     cost = ap.add_argument_group('measurements (without --json-dir)')
     cost.add_argument('--list', action='store_true', help='list the families and solve none')
     cost.add_argument('--start', type=int, default=0, help='the first family to solve')
