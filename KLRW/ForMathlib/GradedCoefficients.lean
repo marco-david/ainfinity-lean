@@ -5,10 +5,9 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.GradedCoaction
 public import Mathlib.Algebra.FreeAlgebra
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Congruence.Hom
-public import Mathlib.RingTheory.GradedAlgebra.Basic
 
 /-! # Quotients of a free algebra over a graded ring of coefficients
 
@@ -17,9 +16,10 @@ the generators of `FreeAlgebra R X`. The *total degree* of a product `c • (x�
 `c ∈ ℛ i` is `i + deg x₁ + ... + deg xₗ`. This file shows that a quotient of the free algebra by
 relations between elements that are homogeneous of the same total degree is a graded ring.
 
-This differs from `KLRW/Grading/Quotient.lean`, where the coefficients have degree `0`: here the
-components are additive subgroups, not `R`-submodules, and the relations may contain coefficients
-of non-zero degree.
+In `KLRW/Grading/Quotient.lean` the coefficients have degree `0`, the components are
+`R`-submodules, and the degrees need not commute. Here the relations may contain coefficients of
+non-zero degree, the components are only additive subgroups, and the degrees commute, because the
+coefficients are central. Neither file is a special case of the other.
 
 ## Main definitions
 
@@ -27,14 +27,16 @@ of non-zero degree.
 * `FreeAlgebra.IsTotalHomogeneousRelPair ℛ deg c x y`: `x` and `y` are homogeneous, of the same
   total degree unless `x` is zero modulo the congruence `c`.
 * `FreeAlgebra.quotientTotalGrading ℛ deg r n`: their image in the quotient by the relations `r`.
+* `FreeAlgebra.quotientTotalCoaction`: the coaction
+  `(ringConGen r).Quotient →+* AddMonoidAlgebra _ M`, which sends an element `q` of total degree
+  `n` to `single n q`. On the coefficients it is the coaction of the graded ring `R`
+  (`GradedRing.coaction`).
 * `FreeAlgebra.quotientTotalGradedRing`: the quotient is a graded ring with these components.
 
-## Implementation notes
+## Main statements
 
-As in `KLRW/Grading/Quotient.lean`, the decomposition is detected by a coaction
-`(ringConGen r).Quotient →+* AddMonoidAlgebra _ M`, which sends the class of an element `a` of
-total degree `n` to `single n a`. On the coefficients it is the coaction of the graded ring `R`
-(`GradedRing.coaction`).
+* `FreeAlgebra.isInternal_quotientTotalGrading`: the quotient is the direct sum of its
+  components. The coaction shows that they are independent (`DirectSum.isInternal_of_coaction`).
 -/
 
 @[expose] public section
@@ -43,20 +45,20 @@ noncomputable section
 
 open AddMonoidAlgebra DirectSum
 
-/-- The coaction of the degrees on a graded ring: an element `c` of degree `i` is sent to
-`single i c`. -/
-def GradedRing.coaction {M R τ : Type*} [DecidableEq M] [AddMonoid M] [Semiring R] [SetLike τ R]
-    [AddSubmonoidClass τ R] (ℛ : M → τ) [GradedRing ℛ] : R →+* AddMonoidAlgebra R M :=
-  (DirectSum.toSemiring (fun i => (singleAddHom i).comp (AddSubmonoidClass.subtype (ℛ i))) rfl
-    fun _ _ => (single_mul_single _ _ _ _).symm).comp
-    (decomposeRingEquiv ℛ).toRingHom
-
-lemma GradedRing.coaction_of_mem {M R τ : Type*} [DecidableEq M] [AddMonoid M] [Semiring R]
-    [SetLike τ R] [AddSubmonoidClass τ R] (ℛ : M → τ) [GradedRing ℛ] {i : M} {c : R}
-    (hc : c ∈ ℛ i) : coaction ℛ c = single i c := by
-  change DirectSum.toAddMonoid _ (decompose ℛ c) = _
-  rw [decompose_of_mem ℛ hc, DirectSum.toAddMonoid_of]
-  rfl
+/-- The scalars of the monoid algebra over an algebra are central. -/
+lemma AddMonoidAlgebra.commute_mapRingHom_algebraMap {R Q M : Type*} [CommSemiring R] [Semiring Q]
+    [Algebra R Q] [AddCommMonoid M] (c : AddMonoidAlgebra R M) (x : AddMonoidAlgebra Q M) :
+    Commute (mapRingHom M (algebraMap R Q) c) x := by
+  induction c using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add c d hc hd => rw [map_add]; exact hc.add_left hd
+  | single i c =>
+    induction x using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => exact hx.add_right hy
+    | single j y =>
+      rw [mapRingHom_single, Commute, SemiconjBy, single_mul_single, single_mul_single,
+        add_comm, Algebra.commutes]
 
 namespace FreeAlgebra
 
@@ -127,30 +129,36 @@ lemma IsTotalHomogeneousRelPair.of_mem {c : RingCon (FreeAlgebra R X)} {x y : Fr
     (h : m = n) : IsTotalHomogeneousRelPair ℛ deg c x y :=
   ⟨m, n, hx, hy, .inl h⟩
 
+/-! ## The components of the quotient -/
+
+variable {r : FreeAlgebra R X → FreeAlgebra R X → Prop}
+
+variable (ℛ deg r) in
+/-- The component of total degree `n` of the quotient of the free algebra by the relations `r`:
+the image of the elements of total degree `n`. -/
+def quotientTotalGrading (n : M) : AddSubgroup (ringConGen r).Quotient :=
+  (totalHomogeneous ℛ deg n).map (ringConGen r).mk'.toAddMonoidHom
+
+lemma mk'_mem_quotientTotalGrading {n : M} {a : FreeAlgebra R X}
+    (ha : a ∈ totalHomogeneous ℛ deg n) :
+    (ringConGen r).mk' a ∈ quotientTotalGrading ℛ deg r n :=
+  AddSubgroup.mem_map_of_mem _ ha
+
+instance quotientTotalGrading.gradedMonoid [SetLike.GradedMonoid ℛ] :
+    SetLike.GradedMonoid (quotientTotalGrading ℛ deg r) where
+  one_mem := mk'_mem_quotientTotalGrading one_mem_totalHomogeneous
+  mul_mem := by
+    rintro m n _ _ ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
+    exact mk'_mem_quotientTotalGrading (mul_mem_totalHomogeneous ha hb)
+
 /-! ## The coaction -/
 
 variable [DecidableEq M] [AddSubmonoidClass τ R] [GradedRing ℛ]
-  {r : FreeAlgebra R X → FreeAlgebra R X → Prop}
 
 variable (ℛ r) in
 /-- The coaction on the coefficients, with values in the monoid algebra over the quotient. -/
 def coefficientCoaction : R →+* AddMonoidAlgebra (ringConGen r).Quotient M :=
   (mapRingHom M (algebraMap R (ringConGen r).Quotient)).comp (GradedRing.coaction ℛ)
-
-omit [AddSubmonoidClass τ R] [GradedRing ℛ] [DecidableEq M] in
-/-- The scalars of the monoid algebra over an algebra are central. -/
-lemma commute_mapRingHom_algebraMap {Q : Type*} [Ring Q] [Algebra R Q] (c : AddMonoidAlgebra R M)
-    (x : AddMonoidAlgebra Q M) : Commute (mapRingHom M (algebraMap R Q) c) x := by
-  induction c using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add c d hc hd => rw [map_add]; exact hc.add_left hd
-  | single i c =>
-    induction x using AddMonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => exact hx.add_right hy
-    | single j y =>
-      rw [mapRingHom_single, Commute, SemiconjBy, single_mul_single, single_mul_single,
-        add_comm, Algebra.commutes]
 
 variable (ℛ deg r) in
 /-- The coaction on the free algebra, with values in the monoid algebra over the quotient: it
@@ -172,18 +180,21 @@ lemma totalCoaction_algebraMap {i : M} {c : R} (hc : c ∈ ℛ i) :
   change mapRingHom M _ (GradedRing.coaction ℛ c) = _
   rw [GradedRing.coaction_of_mem ℛ hc, mapRingHom_single]
 
+lemma totalCoaction_prod_map_ι (l : List X) :
+    totalCoaction ℛ deg r (l.map (ι R)).prod =
+      single (l.map deg).sum ((ringConGen r).mk' (l.map (ι R)).prod) := by
+  induction l with
+  | nil => simp [AddMonoidAlgebra.one_def]
+  | cons x l ih => simp [ih, totalCoaction_ι]
+
 lemma totalCoaction_of_mem {n : M} {a : FreeAlgebra R X}
     (ha : a ∈ totalHomogeneous ℛ deg n) :
     totalCoaction ℛ deg r a = single n ((ringConGen r).mk' a) := by
   induction ha using AddSubgroup.closure_induction with
   | mem a ha =>
     obtain ⟨i, c, hc, l, rfl, rfl⟩ := ha
-    have hl : totalCoaction ℛ deg r (l.map (ι R)).prod =
-        single (l.map deg).sum ((ringConGen r).mk' (l.map (ι R)).prod) := by
-      induction l with
-      | nil => simp [AddMonoidAlgebra.one_def]
-      | cons x l ih => simp [ih, totalCoaction_ι]
-    rw [Algebra.smul_def, map_mul, hl, totalCoaction_algebraMap hc, single_mul_single, map_mul]
+    rw [Algebra.smul_def, map_mul, totalCoaction_prod_map_ι, totalCoaction_algebraMap hc,
+      single_mul_single, map_mul]
     rfl
   | zero => simp
   | add a b _ _ ha hb => simp [ha, hb]
@@ -191,41 +202,25 @@ lemma totalCoaction_of_mem {n : M} {a : FreeAlgebra R X}
 
 /-! ## The grading of the quotient -/
 
-omit [AddSubmonoidClass τ R] [DecidableEq M] [GradedRing ℛ] in
-variable (ℛ deg r) in
-/-- The component of total degree `n` of the quotient of the free algebra by the relations `r`:
-the image of the elements of total degree `n`. -/
-def quotientTotalGrading (n : M) : AddSubgroup (ringConGen r).Quotient :=
-  (totalHomogeneous ℛ deg n).map (ringConGen r).mk'.toAddMonoidHom
-
-omit [AddSubmonoidClass τ R] [DecidableEq M] [GradedRing ℛ] in
-lemma mk'_mem_quotientTotalGrading {n : M} {a : FreeAlgebra R X}
+/-- The image of an element of total degree `n` is a sum of elements that have a total degree. -/
+lemma mk'_mem_rangeS_coeRingHom_of_mem {n : M} {a : FreeAlgebra R X}
     (ha : a ∈ totalHomogeneous ℛ deg n) :
-    (ringConGen r).mk' a ∈ quotientTotalGrading ℛ deg r n :=
-  AddSubgroup.mem_map_of_mem _ ha
-
-instance quotientTotalGrading.gradedMonoid :
-    SetLike.GradedMonoid (quotientTotalGrading ℛ deg r) where
-  one_mem := mk'_mem_quotientTotalGrading one_mem_totalHomogeneous
-  mul_mem := by
-    rintro m n _ _ ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
-    exact mk'_mem_quotientTotalGrading (mul_mem_totalHomogeneous ha hb)
+    (ringConGen r).mk' a ∈ (DirectSum.coeRingHom (quotientTotalGrading ℛ deg r)).rangeS :=
+  ⟨DirectSum.of _ n ⟨_, mk'_mem_quotientTotalGrading ha⟩, DirectSum.coeRingHom_of ..⟩
 
 /-- Every element of the quotient is a sum of elements that have a total degree. -/
 lemma mk'_mem_rangeS_coeRingHom (a : FreeAlgebra R X) :
     (ringConGen r).mk' a ∈ (DirectSum.coeRingHom (quotientTotalGrading ℛ deg r)).rangeS := by
-  have hc {n : M} {b : FreeAlgebra R X} (hb : b ∈ totalHomogeneous ℛ deg n) :
-      (ringConGen r).mk' b ∈ (DirectSum.coeRingHom (quotientTotalGrading ℛ deg r)).rangeS :=
-    ⟨DirectSum.of _ n ⟨_, mk'_mem_quotientTotalGrading hb⟩, DirectSum.coeRingHom_of ..⟩
   induction a using FreeAlgebra.induction with
   | grade0 c =>
     induction c using DirectSum.Decomposition.inductionOn ℛ with
     | zero => simp
     | homogeneous c =>
       rw [Algebra.algebraMap_eq_smul_one]
-      exact hc (smul_mem_totalHomogeneous c.2 one_mem_totalHomogeneous)
+      exact mk'_mem_rangeS_coeRingHom_of_mem
+        (smul_mem_totalHomogeneous c.2 one_mem_totalHomogeneous)
     | add c d hc hd => rw [map_add, map_add]; exact add_mem hc hd
-  | grade1 x => exact hc (ι_mem_totalHomogeneous x)
+  | grade1 x => exact mk'_mem_rangeS_coeRingHom_of_mem (ι_mem_totalHomogeneous x)
   | mul a b ha hb => rw [map_mul]; exact mul_mem ha hb
   | add a b ha hb => rw [map_add]; exact add_mem ha hb
 
@@ -241,20 +236,25 @@ lemma totalCoaction_eq_of_rel {x y : FreeAlgebra R X} (h : r x y) :
   · rw [totalCoaction_of_mem hx, totalCoaction_of_mem hy, hxy]
   · rw [totalCoaction_of_mem hx, totalCoaction_of_mem hy, ← hxy, h0, single_zero, single_zero]
 
-/-- The coefficients of the coaction recover the summands of a sum of homogeneous elements. -/
-lemma coeff_lift_totalCoaction (f : ⨁ i, quotientTotalGrading ℛ deg r i) (m : M) :
-    ((ringConGen r).lift (totalCoaction ℛ deg r)
-      (RingCon.ringConGen_le.2 fun _ _ h => totalCoaction_eq_of_rel hr h)
-      (DirectSum.coeAddMonoidHom (quotientTotalGrading ℛ deg r) f)).coeff m = f m := by
-  induction f using DirectSum.induction_on with
-  | zero => simp
-  | of i x =>
-    obtain ⟨_, a, ha, rfl⟩ := x
-    rw [DirectSum.coeAddMonoidHom_of, DirectSum.coe_of_apply]
-    change (totalCoaction ℛ deg r a).coeff m = _
-    rw [totalCoaction_of_mem ha, coeff_single, Finsupp.single_apply]
-    split_ifs <;> rfl
-  | add f g hf hg => simp [hf, hg]
+variable (ℛ deg r) in
+/-- The coaction on the quotient: it sends an element `q` of total degree `n` to `single n q`. -/
+def quotientTotalCoaction :
+    (ringConGen r).Quotient →+* AddMonoidAlgebra (ringConGen r).Quotient M :=
+  (ringConGen r).lift (totalCoaction ℛ deg r)
+    (RingCon.ringConGen_le.2 fun _ _ h => totalCoaction_eq_of_rel hr h)
+
+lemma quotientTotalCoaction_of_mem {n : M} {q : (ringConGen r).Quotient}
+    (hq : q ∈ quotientTotalGrading ℛ deg r n) :
+    quotientTotalCoaction ℛ deg r hr q = single n q := by
+  obtain ⟨a, ha, rfl⟩ := hq
+  exact totalCoaction_of_mem ha
+
+/-- The quotient is the direct sum of the components for the total degree. -/
+theorem isInternal_quotientTotalGrading :
+    DirectSum.IsInternal (quotientTotalGrading ℛ deg r) :=
+  DirectSum.isInternal_of_coaction (φ := (quotientTotalCoaction ℛ deg r hr).toAddMonoidHom)
+    (fun _ _ hq => quotientTotalCoaction_of_mem hr hq)
+    ((ringConGen r).mk'_surjective.forall.2 mk'_mem_rangeS_coeRingHom)
 
 variable (ℛ deg r) in
 /-- The quotient of the free algebra over a graded ring by relations `r` between homogeneous
@@ -262,9 +262,16 @@ elements is a graded ring, for the total degree. The hypothesis `hr` asks that r
 be homogeneous, of the same total degree unless they vanish in the quotient. -/
 abbrev quotientTotalGradedRing : GradedRing (quotientTotalGrading ℛ deg r) where
   __ := quotientTotalGrading.gradedMonoid
-  __ := IsInternal.chooseDecomposition _
-    ⟨fun f g h => DFinsupp.ext fun m => Subtype.ext <| by
-      rw [← coeff_lift_totalCoaction hr, h, coeff_lift_totalCoaction hr],
-    fun q => (ringConGen r).mk'_surjective.forall.2 mk'_mem_rangeS_coeRingHom q⟩
+  __ := (isInternal_quotientTotalGrading hr).chooseDecomposition
+
+/-- The component of total degree `n` of an element of the quotient is a coefficient of its
+coaction. -/
+theorem coe_decompose_quotientTotalGrading_apply
+    [DirectSum.Decomposition (quotientTotalGrading ℛ deg r)] (q : (ringConGen r).Quotient)
+    (n : M) : (decompose (quotientTotalGrading ℛ deg r) q n : (ringConGen r).Quotient) =
+      (quotientTotalCoaction ℛ deg r hr q).coeff n := by
+  conv_rhs => rw [← Decomposition.left_inv (ℳ := quotientTotalGrading ℛ deg r) q]
+  exact (coeff_coaction_coeAddMonoidHom (φ := (quotientTotalCoaction ℛ deg r hr).toAddMonoidHom)
+    (fun _ _ hq => quotientTotalCoaction_of_mem hr hq) _ n).symm
 
 end FreeAlgebra

@@ -18,7 +18,7 @@ This is the grading that LePage–Shende call the *J-grading* (arXiv:2505.00327v
 "Gradings"). They consider all gradings that rescale the dots and the crossings compatibly with
 the relations. The J-grading is the one among them that does not rescale the parameters. In the
 others, such as their `u`- and `ℏ`-gradings, the parameters have non-zero degree, so the
-coefficient ring is graded as well. Those gradings are not formalized here.
+coefficient ring is graded as well. Those gradings are in `KLRW/Grading/TotalGrading.lean`.
 
 ## Main definitions
 

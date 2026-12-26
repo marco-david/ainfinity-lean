@@ -1212,24 +1212,26 @@ c_{ji}$ for the crossings of black strands with equal or adjacent labels, and $e
 crossings of a black strand with the red strand $\omega_i$; other crossings have degree $0$.
 The \emph{degrees of the parameters} are
 $|r_i| = c_{ii} + d_i$, $|t_{ij}| = 2 c_{ij} - d_i$ and $|u_i| = 2 e_i - d_i$. Parameters in a
-polynomial ring $k[x_i]$ with variables of degrees $v_i$ are \emph{homogeneous} for the
-weights if each of them is weighted homogeneous of its degree. The \emph{total grading} of the
-KLRW algebra over $k[x_i]$ has in degree $n$ the classes of the weighted homogeneous
-non-commutative polynomials in the generators of total degree $n$. The $q$-grading is the
-case $d = 2$, $c_{ii} = -2$, $c_{ij} = 1$, $e = 1$, in which the parameters have degree $0$;
-for $d = 1$, $c_{ii} = 0$, $c_{ij} = 1$, $e = 1$ they all have degree $1$.
+graded commutative ring $S$, for example a polynomial ring $k[x_i]$ with variables of degrees
+$v_i$, are \emph{homogeneous} for the weights if each of them is homogeneous of its degree.
+The \emph{total grading} of the KLRW algebra over $S$ has in degree $n$ the classes of the
+non-commutative polynomials in the generators all of whose terms have total degree $n$
+(degree of the coefficient plus weights of the generators). For $d = 2$, $c_{ii} = -2$,
+$c_{ij} = 1$, $e = 1$ the parameters have degree $0$; for $d = 1$, $c_{ii} = 0$, $c_{ij} = 1$,
+$e = 1$ they all have degree $1$.
 \end{definition}
 
 \begin{theorem}[The total grading]
 \lean{FreeAlgebra.quotientTotalGradedRing, KLRW.KLRWAlg.totalGradedRing,
-  KLRW.univParams_isHomogeneous}
+  KLRW.univParams_isHomogeneous, KLRW.KLRWAlg.mem_totalGrading_qWeights_iff}
 \label{KLRW.KLRWAlg.totalGradedRing}
 \leanok
 \uses{KLRW.KLRWAlg.totalGrading}
 A quotient of a free algebra over a graded commutative ring by relations that are
 homogeneous for the total degree is a graded ring. So for homogeneous parameters the total
-grading makes the KLRW algebra over $k[x_i]$ a graded ring. The universal parameters are
-homogeneous for all weights.
+grading makes the KLRW algebra over $S$ a graded ring. The universal parameters are
+homogeneous for all weights. If all of $S$ has degree $0$, the total grading for
+$d = 2$, $c_{ii} = -2$, $c_{ij} = 1$, $e = 1$ is the $q$-grading.
 \end{theorem}
 
 \begin{lemma}[High powers of the ideal of the variables]
@@ -1248,7 +1250,8 @@ basis elements that can occur are bounded, and a coefficient in $I^N$ has degree
 \end{proof}
 
 \begin{theorem}[Exact conjugation]
-\lean{KLRW.exists_gauge_eq_of_isRigid,
+\lean{KLRW.exists_gauge_eq_of_isRigid, KLRW.isConj_of_isRigid,
+  KLRW.exists_mem_gradedEnd_one_add_mul_eq_one,
   KLRW.Certificate.RawCertificate.exists_gauge_eq_of_checkRigidity,
   KLRW.Certificate.RawCertificate.exists_gauge_eq_univParams}
 \label{KLRW.exists_gauge_eq_of_isRigid}
@@ -1262,8 +1265,9 @@ degree $s'_a - s'_b$ for some shifts $s'$. Then there is one graded endomorphism
 homological degree $0$, homogeneous for both gradings and zero over $A_0$, such that $1 + H$
 is invertible and
 \[ D'(1 + H) = (1 + H)D . \]
-In particular this holds for a certificate with a checked witness of rigidity, and for the
-universal parameters.
+So $D$ and $D'$ are conjugate, and the inverse of $1 + H$ is again $1 + H'$ with a graded
+$H'$. In particular this holds for a certificate with a checked witness of rigidity, and for
+the universal parameters.
 \end{theorem}
 
 \begin{proof}
@@ -1271,7 +1275,8 @@ universal parameters.
 In the induction of Lemma~\ref{TwoSidedIdeal.exists_mul_one_add_sub_mem} every correction is
 replaced by its component of the right total degree. The error is then homogeneous for both
 gradings and lies in $I^N A$, so it vanishes for large $N$ by
-Lemma~\ref{KLRW.exists_forall_eq_zero_of_mem_pow}. For the same reason $H$ is nilpotent.
+Lemma~\ref{KLRW.exists_forall_eq_zero_of_mem_pow}. For the same reason $H$ is nilpotent, and
+the inverse of $1 + H$ is the finite sum of the powers of $-H$.
 \end{proof}
 
 The hypothesis that $D$ and $D'$ are homogeneous for the total degree is not tested in Lean

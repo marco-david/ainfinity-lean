@@ -37,6 +37,12 @@ The statement is about uniqueness. It does not say that a deformation exists (th
 implementation computes one), `H` depends on `N`, and it concerns the stable envelopes, not the
 complex of the cup state that is built from them by cones.
 
+For two deformations over the universal parameters that are also homogeneous for a total degree in
+which all parameters have positive degrees, one `H` works exactly: apply
+`RawCertificate.exists_gauge_eq_univParams` (`KLRW/Certificate/DeformationExact.lean`) to
+`check_cert` and `check_rigidity`. That a deformation is homogeneous in this sense is a hypothesis,
+which Lean does not check for the data.
+
 The data files are written by `python3 -I scripts/klrw_rigidity.py A 4 1 "W1 V1 V2 V3 V4 W4" --out
 KLRW/Certificate/Sl5Omega1Envelopes`. The script is not trusted: the theorems are about the data
 that Lean read and checked.

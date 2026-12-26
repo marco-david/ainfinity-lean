@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import KLRW.ForMathlib.GradedCoaction
 public import KLRW.Grading.WeightedFreeAlgebra
 
 /-! # Quotients of a weighted free algebra by homogeneous relations
@@ -167,13 +168,9 @@ summand of degree `m`. -/
 lemma coeff_quotientCoaction_coeAddMonoidHom (f : ⨁ i, quotientGrading deg r i)
     (m : M) :
     (quotientCoaction deg r hr (DirectSum.coeAddMonoidHom (quotientGrading deg r) f)).coeff m =
-      f m := by
-  induction f using DirectSum.induction_on with
-  | zero => simp
-  | of i x =>
-    rw [DirectSum.coeAddMonoidHom_of, quotientCoaction_of_mem hr x.2, DirectSum.coe_of_apply]
-    split_ifs <;> simp [*]
-  | add f g hf hg => simp [hf, hg]
+      f m :=
+  DirectSum.coeff_coaction_coeAddMonoidHom (φ := (quotientCoaction deg r hr).toAddMonoidHom)
+    (fun _ _ hq => quotientCoaction_of_mem hr hq) f m
 
 omit hr in
 /-- Every element of the quotient is a sum of homogeneous elements. -/
@@ -186,12 +183,10 @@ lemma mk'_mem_mrange_coeAddMonoidHom (a : FreeAlgebra R X) :
   exact ⟨DirectSum.of _ n ⟨_, mk'_mem_quotientGrading ha⟩, DirectSum.coeAddMonoidHom_of ..⟩
 
 /-- The quotient is the internal direct sum of its components. -/
-theorem isInternal_quotientGrading : DirectSum.IsInternal (quotientGrading deg r) := by
-  refine ⟨fun f g h => DFinsupp.ext fun m => Subtype.ext ?_, fun q => ?_⟩
-  · rw [← coeff_quotientCoaction_coeAddMonoidHom hr, h,
-      coeff_quotientCoaction_coeAddMonoidHom hr]
-  · obtain ⟨a, rfl⟩ := (ringConGen r).mk'_surjective q
-    exact mk'_mem_mrange_coeAddMonoidHom a
+theorem isInternal_quotientGrading : DirectSum.IsInternal (quotientGrading deg r) :=
+  DirectSum.isInternal_of_coaction (φ := (quotientCoaction deg r hr).toAddMonoidHom)
+    (fun _ _ hq => quotientCoaction_of_mem hr hq)
+    ((ringConGen r).mk'_surjective.forall.2 mk'_mem_mrange_coeAddMonoidHom)
 
 variable (deg r) in
 /-- The quotient of the free algebra by relations `r` between homogeneous elements is graded by

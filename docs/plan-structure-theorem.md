@@ -559,7 +559,8 @@ be reverted.
   rescale the red–black crossing, the black–black crossing and the dot by `(1,0,0)`, `(0,1,0)`,
   `(0,0,1)`; then `u` has degree `(2,0,-1)`, `ℏ` has degree `(0,1,1)`, and J is `(1,-2,2)`.
   Their `u`- and `ℏ`-gradings, `(½,0,1)` and `(0,1,-1)`, give the parameters non-zero degree.
-  These need a graded coefficient ring and are not formalized (issue #75, item 3).
+  These need a graded coefficient ring; they are in `KLRW/Grading/TotalGrading.lean`
+  (issue #75, item 3).
 * **Parameters.** The imported data is at `r = t = u = 1`, checked over ℤ and base-changed.
   The parameter monomials stored in the JSON files are dropped by the importer.
 * **Red labels.** For `sl₅ ω₂` the two red strands are labeled `ω₂` and `ω₃` (the dual weight).
@@ -1425,12 +1426,17 @@ to chain homotopy?).** Three statements have to be kept apart.
     case `(dot, cross i i, cross i j, red) = (2, −2, 1, 1)`, where these are 0; for
     `GeneratorWeights.unit = (1, 0, 1, 1)` all parameters have degree 1. Degrees are
     integers, so the `u`-grading of the paper appears doubled.
-  * `KLRW/Grading/GradedCoefficients.lean`, `TotalGrading.lean`: a quotient of a free algebra
-    over a graded coefficient ring by relations that are homogeneous for the total degree is
-    a graded ring; so the KLRW algebra over `k[x_i]` with weighted variables is a graded
-    ring for the total degree if the parameters are weighted homogeneous
-    (`KLRW.KLRWAlg.totalGradedRing`, `KLRW.KLRWParams.IsHomogeneous`). The universal
-    parameters are homogeneous for all weights (`KLRW.univParams_isHomogeneous`).
+  * `KLRW/ForMathlib/GradedCoefficients.lean`, `KLRW/Grading/TotalGrading.lean`: a quotient
+    of a free algebra over a graded coefficient ring by relations that are homogeneous for
+    the total degree is a graded ring; so the KLRW algebra over a graded commutative ring
+    `S` (for example `k[x_i]` with weighted variables) is a graded ring for the total degree
+    if the parameters are homogeneous (`KLRW.KLRWAlg.totalGradedRing`,
+    `KLRW.KLRWParams.IsHomogeneous`). The universal parameters are homogeneous for all
+    weights (`KLRW.univParams_isHomogeneous`). If all of `S` has degree 0, the total grading
+    for the `q`-weights is the `q`-grading (`KLRW.KLRWAlg.mem_totalGrading_qWeights_iff`,
+    `KLRW/Grading/QWeights.lean`). The degree of a word for the `q`-weights is the old
+    `strandGenSeqDegree` only for words of crossings: a dot on a red strand has degree 2
+    there and 0 here (it is zero in the algebra).
   * `KLRW/Grading/TotalGradingBasis.lean`: only finitely many normal diagrams have a given
     `q`-degree, so an element that is homogeneous for both gradings and lies in `I^N A` for
     a large `N` is zero (`KLRW.exists_forall_eq_zero_of_mem_pow`; the variables must have

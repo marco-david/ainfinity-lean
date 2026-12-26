@@ -232,8 +232,9 @@ status:
     (`KLRW/Certificate/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean`,
     `Sl4Omega2Envelopes.lean`, `Sl5Omega1Envelopes.lean`; data from
     `scripts/klrw_rigidity.py`). With a second grading in which the parameters have positive
-    degrees (`KLRW/Grading/ParameterDegree.lean`, `GradedCoefficients.lean`,
-    `TotalGrading.lean`, `TotalGradingBasis.lean`; the gradings of LePage–Shende), the
+    degrees (`KLRW/Grading/ParameterDegree.lean`, `TotalGrading.lean`,
+    `TotalGradingBasis.lean`, `KLRW/ForMathlib/GradedCoefficients.lean`; the gradings of
+    LePage–Shende), the
     conjugation is exact for differentials that are homogeneous for it: one invertible
     `1 + H` with `D' (1 + H) = (1 + H) D` (`KLRW.exists_gauge_eq_of_isRigid`,
     `KLRW/Deformation/Exact.lean`, `KLRW/Certificate/DeformationExact.lean`). For the cube of
