@@ -1331,9 +1331,9 @@ $Y_T$ is the state in which the strands of $T$ have moved to the left end of the
 reversed order; its matrix has the entry $\pm$ the permutation diagram that returns the strand
 $b$, from $T \cup \{b\}$ to $T$, with Koszul signs. If all parameters are zero, the matrix
 squares to zero, every summand with $T \ne \emptyset$ is exact below, and the summands of the
-cube are rigid; the same holds for the reflection of the cube, which starts at $Y$. So two
-graded differentials over polynomial parameters without constant terms that are the cube at
-the origin are gauge equivalent to every order.
+cube are rigid. The reflection of the cube, which starts at $Y$, also squares to zero and is
+rigid. So two graded differentials over polynomial parameters without constant terms that are
+the cube, or its reflection, at the origin are gauge equivalent to every order.
 \end{theorem}
 
 \begin{proof}
@@ -1344,8 +1344,8 @@ element at a vertex $T \ne \emptyset$ some strand has the entry $1$; that strand
 contracting homotopy of the column complex.
 \end{proof}
 
-At the parameters zero the cube is not a resolution: for $\mathfrak{sl}_2$ its first homology
-is not zero (a computation by hand, not formalized).
+At the parameters zero the cube need not be a resolution: for $\mathfrak{sl}_2$ its first
+homology is not zero (a computation by hand, not formalized).
 
 What is not formalized: that a corrected differential exists; that the stable envelopes of
 the certificates are the reflected cubes of this section (a computation outside Lean finds

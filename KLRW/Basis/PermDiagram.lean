@@ -163,9 +163,8 @@ lemma mem_permIndexSet_of_mem_normalIndexSet {a : Fin P.numStrands → ℕ}
 lemma mem_normalIndexSet_of_mem_permIndexSet {a : Fin P.numStrands → ℕ}
     (h : (a, π) ∈ permIndexSet X Y) : (a, normalWord π⁻¹) ∈ normalIndexSet Y X := by
   have h' : X.strandSeq ∘ ⇑π⁻¹ = Y.strandSeq := funext (strandSeq_inv_apply_of_comp_eq h.1)
-  refine ⟨isNormalWord_normalWord _, ?_, permEnd_eq_of_comp_eq h', h.2⟩
-  rw [isCrossable_iff_of_isReducedWord (isReducedWord_normalWord _), wordPerm_normalWord]
-  exact KLRWObject.keepsRed_of_comp_eq h'
+  exact ⟨isNormalWord_normalWord _, KLRWObject.isCrossable_normalWord_iff.2
+    (KLRWObject.keepsRed_of_comp_eq h'), permEnd_eq_of_comp_eq h', h.2⟩
 
 variable (X Y) in
 /-- The normal words from `Y` to `X` correspond to the permutations from `X` to `Y`, by the

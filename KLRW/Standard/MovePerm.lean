@@ -85,8 +85,8 @@ lemma movePerm_lt_movePerm_of_notMem (hq : q ∉ T) (hpq : p < q) :
   lt_of_le_of_ne (not_lt.1 fun h => hq ((movePerm_lt_movePerm_iff hpq).1 h).2)
     ((Y.movePerm T).injective.ne hpq.ne)
 
-/-- The strands exchanged by the return of `b` from its position in `Y_{T ∪ {b}}` to its position
-in `Y_T`: the strand `b` and the strands of its block to its left in `Y`. -/
+/-- The strands exchanged when `b` returns from its position for `T ∪ {b}` to its position for
+`T`: the strand `b` and the strands of its block to its left in `Y`. -/
 lemma movePerm_insert_lt_iff {b u v : Fin P.numStrands} (hb : b ∉ T) :
     (Y.movePerm (insert b T) u < Y.movePerm (insert b T) v ∧ Y.movePerm T v < Y.movePerm T u) ↔
       u = b ∧ v < b ∧ Y.redBlock v = Y.redBlock b := by

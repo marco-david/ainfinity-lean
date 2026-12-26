@@ -18,9 +18,9 @@ Both a matrix and its reflection describe maps of right modules `⊕ₐ e_{X a} 
 arrows. A matrix is rigid if and only if its reflection is (`KLRW.isRigid_flipMatrix_iff`).
 
 The reflection of the cube of a state `Y` (`KLRW/ZeroParams/Cube.lean`) starts at `Y`, in the
-highest homological degree. Its edges move one strand each to the left end of its block, and in
-degree `0` all black strands have moved. It is rigid at parameters zero
-(`KLRW.isRigid_flipMatrix_cubeMatrix`), and its corrections are unique up to gauge equivalence
+highest homological degree. Each edge moves one strand to the left of the strands of its block that
+were to its left in `Y`, and in degree `0` all black strands have moved. It is rigid at parameters
+zero (`KLRW.isRigid_flipMatrix_cubeMatrix`), and its corrections are unique up to gauge equivalence
 (`KLRW.exists_gauge_of_map_eq_flipMatrix_cubeMatrix`).
 
 The envelope certificates of `KLRW/Certificate/` for `sl₂ ω₁`, `sl₃ ω₁`, `sl₄ ω₂` and `sl₅ ω₁` agree
