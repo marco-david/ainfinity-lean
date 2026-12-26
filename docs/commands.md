@@ -120,6 +120,7 @@ generators are modules of their own: `klrw_weights.py` (minuscule weights and th
 `klrw_projectives.py` (the algebra, bases of morphisms, complexes and cones), `klrw_export.py`
 (the format of `complex.json`) and `klrw_generic.py` (a test with generic parameters).
 `klrw_brane.py` imports the names of the first, second and fourth again, and `export_data`.
+`klrw_cube.py` has the templates and the writer of its Lean case in `klrw_cube_case.py`.
 The scripts that write Lean modules share `klrw_lean_module.py`: the header, the
 hashes of the data files, the tests of names and labels that come from the input, and a writer
 that tests all modules of a case before it writes one and that replaces or removes only files

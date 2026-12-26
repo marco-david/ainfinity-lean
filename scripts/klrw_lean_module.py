@@ -2,8 +2,9 @@
 hashes of data files, tests of names and texts that come from the input, and the writer
 `write_modules`, which tests all modules of a case before it writes one of them.
 
-Used by `klrw_certificate_to_lean.py`, `klrw_homotopy.py`, `klrw_families.py`, `klrw_cube.py`,
-`klrw_cone.py`, `klrw_cone_chunks.py` and `klrw_retract.py`.  Standard library only.
+Used by `klrw_certificate_to_lean.py`, `klrw_homotopy.py`, `klrw_families.py`, `klrw_cube.py`
+with `klrw_cube_case.py`, `klrw_cone.py`, `klrw_cone_chunks.py` and `klrw_retract.py`.  Standard
+library only.
 """
 import hashlib
 import os

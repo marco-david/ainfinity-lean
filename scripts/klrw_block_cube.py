@@ -57,10 +57,11 @@ def moved(elt, j):
     return {tuple((kind, q + j) for kind, q in ops): v for ops, v in elt.items()}
 
 
-def describe(word, j, s, found):
-    """The components that the last stage found for a vertex, as text."""
-    lines = ['last stage: word %s, level %d, vertex %s:' % (word, j, ''.join(map(str, s)))]
-    for t, (v, x) in sorted(found.items()):
+def describe(stage, word, j, s, found):
+    """The components `(target, coefficient, element)` that the stage with the name `stage` found
+    for a vertex, as text."""
+    lines = ['%s: word %s, level %d, vertex %s:' % (stage, word, j, ''.join(map(str, s)))]
+    for t, v, x in sorted(found, key=lambda f: f[0]):
         lines.append('   to %s: %d * (%s)' % (''.join(map(str, t)), v, ' + '.join(
             '%d %s' % (c, ' '.join('%s%d' % o for o in ops)) for ops, c in x.items())))
     return '\n'.join(lines)
@@ -69,7 +70,9 @@ def describe(word, j, s, found):
 class BlockCube:
     """The cube of the stable envelope of `left`, `right`, one of which is empty."""
 
-    tables = {}  # (side, word) -> {suffix: [(target suffix, element without idle strands)]}
+    # ((rank, edges, red labels), side, word) ->
+    #   {suffix: [(target suffix, element without idle strands)]}
+    tables = {}
     general = []  # the vertices that needed the last stage: (word, level, suffix, found)
     wide = 0  # the number of vertices that needed the second stage
     dotless = 0  # the number of vertices that needed the third or the fourth stage
@@ -85,9 +88,10 @@ class BlockCube:
         self.side = 'L' if left else 'R'
         self.shifts, self.absolute, self.solves = {}, {}, 0
         self.level = []
+        weight = (wt.rank, tuple(grad.edges), tuple(grad.red_labels))
         for j in range(self.m):
             rest = tuple(self.word[i] for i in sorted(self.order[j:]))
-            self.level.append(self.tables.setdefault((self.side, rest), {}))
+            self.level.append(self.tables.setdefault((weight, self.side, rest), {}))
         self.reverse = [None] * self.m
         for j in range(self.m - 1, -1, -1):
             if len(self.level[j]) < 2 ** (self.m - j - 1):
@@ -251,7 +255,8 @@ class BlockCube:
         return words
 
     def extend(self, a, src, j, low, ops, targets, stage, cands, columns, seen):
-        """Add the unknowns of `stage` from `a` to `targets`, with their columns."""
+        """Add the unknowns of `stage` from `a` to `targets`, with their columns; `seen` are the
+        pairs of a target and a word that were tried before."""
         alg = self.alg
         for b in targets:
             for w in self.candidates(a, b, stage):
@@ -266,7 +271,26 @@ class BlockCube:
                 cands.append((b, x))
                 columns.append({key: v for key, v in col.items() if v})
 
-    def solve(self, j, s):
+    def search(self, j, a, src, low, ops, flat, stages):
+        """A solution for the defect `flat` of the vertex `a` by the unknowns of `stages`, for four
+        growing sets of targets: the stage that found it and the list of its terms `(target,
+        coefficient, element)`, or `None`.  The edge to `low` with the word `ops` is no unknown."""
+        cands, columns, seen_targets, seen_words = [], [], set(), set()
+        frontier = {c for c, _ in flat}
+        for _ in range(4):
+            targets = sorted({b for c in frontier - seen_targets
+                              for b in self.incoming(c, j + 1)})
+            seen_targets |= frontier
+            for stage in stages:
+                self.extend(a, src, j, low, ops, targets, stage, cands, columns, seen_words)
+                sol = kb.hm.IntSolver(columns).solve(dict(flat)) if columns else None
+                if sol is not None:
+                    return stage, [(cands[k][0], v, cands[k][1]) for k, v in sol.items()]
+            frontier = {c for col in columns for c, _ in col}
+        return None
+
+    def report_progress(self):
+        """Count a vertex, with a line on stderr after every `progress` vertices."""
         self.solves += 1
         if BlockCube.progress and self.solves % BlockCube.progress == 0:
             print('  %s: %d vertices solved, %d by all matchings, %d by basis elements with at '
@@ -274,6 +298,28 @@ class BlockCube:
                       ''.join(map(str, self.word)), self.solves, BlockCube.wide,
                       BlockCube.dotless, len(BlockCube.general), time.time() - BlockCube.start),
                   file=sys.stderr, flush=True)
+
+    def record(self, j, s, stage, terms):
+        """Count the vertex `s` of the level `j` for the stage that solved it, and report the
+        solutions of the stages after the matchings."""
+        if stage == 1:
+            BlockCube.wide += 1
+        if stage < 2:
+            return
+        found = (''.join(map(str, self.word)), j, s,
+                 [(self.suffix(b, j), v, x) for b, v, x in terms])
+        if stage == 4:
+            BlockCube.general.append(found)
+        else:
+            BlockCube.dotless += 1
+        if BlockCube.progress:
+            print(describe('last stage' if stage == 4 else 'stage %d' % stage, *found),
+                  file=sys.stderr, flush=True)
+
+    def solve(self, j, s):
+        """The components of `F` of the level `j` from the vertex with the suffix `s`, as in
+        `tables`: the edge and a solution for its defect."""
+        self.report_progress()
         alg = self.alg
         a = self.with_suffix((0,) * self.m, j, 1, s)
         src = self.state(a)
@@ -281,47 +327,20 @@ class BlockCube:
         lead = alg.element(alg.one, src, {ops: sign})
         flat = self.defect(j, a, lead)
         result = {self.suffix(low, j): dict(lead)}
-        # At each set of targets: swaps, all matchings, the basis elements without dots, those
-        # with one dot; the full basis only if all four fail.
-        for stages in ((0, 1, 2, 3), (4,)) if flat else ():
-            cands, columns, seen, sol = [], [], set(), None
-            frontier = {c for c, _ in flat}
-            for attempt in range(4):
-                targets = sorted({b for c in frontier - seen for b in self.incoming(c, j + 1)})
-                seen |= frontier
-                for stage in stages:
-                    self.extend(a, src, j, low, ops, targets, stage, cands, columns, seen)
-                    sol = kb.hm.IntSolver(columns).solve(dict(flat)) if columns else None
-                    if sol is not None:
-                        break
-                if sol is not None:
-                    break
-                frontier = {c for col in columns for c, _ in col}
-            if sol is None:
-                continue
-            for k, v in sol.items():
-                acc = result.setdefault(self.suffix(cands[k][0], j), {})
-                for o, c in cands[k][1].items():
-                    acc[o] = acc.get(o, 0) + v * c
-            if stage == 1:
-                BlockCube.wide += 1
-            if stage in (2, 3):
-                BlockCube.dotless += 1
-                if BlockCube.progress:
-                    print(describe(''.join(map(str, self.word)), j, s, {
-                        self.suffix(cands[k][0], j): (v, cands[k][1])
-                        for k, v in sol.items()}).replace('last stage', 'stage %d' % stage),
-                        file=sys.stderr, flush=True)
-            if stage == 4:
-                self.general.append((''.join(map(str, self.word)), j, s, {
-                    self.suffix(cands[k][0], j): (v, cands[k][1]) for k, v in sol.items()}))
-                if BlockCube.progress:
-                    print(describe(*self.general[-1]), file=sys.stderr, flush=True)
-            flat = None
-            break
         if flat:
-            raise NoSolution('level %d of %s, vertex %s: no component found' %
-                             (j, ''.join(map(str, self.word)), s))
+            # At each set of targets: swaps, all matchings, the basis elements without dots, those
+            # with one dot; the full basis only if all four fail.
+            found = (self.search(j, a, src, low, ops, flat, (0, 1, 2, 3))
+                     or self.search(j, a, src, low, ops, flat, (4,)))
+            if found is None:
+                raise NoSolution('level %d of %s, vertex %s: no component found' %
+                                 (j, ''.join(map(str, self.word)), s))
+            stage, terms = found
+            for b, v, x in terms:
+                acc = result.setdefault(self.suffix(b, j), {})
+                for o, c in x.items():
+                    acc[o] = acc.get(o, 0) + v * c
+            self.record(j, s, stage, terms)
         return [(t, moved({o: v for o, v in x.items() if v}, -j)) for t, x in result.items()
                 if any(x.values())]
 
@@ -355,7 +374,7 @@ def dump_tables():
         return [[' '.join('%s%d' % op for op in ops), v] for ops, v in sorted(elt.items())]
     return {'%s %s' % (side, ''.join(map(str, word))): {
         ''.join(map(str, s)): [[''.join(map(str, t)), text(x)] for t, x in sorted(comps)]
-        for s, comps in table.items()} for (side, word), table in BlockCube.tables.items()}
+        for s, comps in table.items()} for (_, side, word), table in BlockCube.tables.items()}
 
 
 def main():
@@ -432,10 +451,12 @@ def main():
         sys.stdout.flush()
     print('total %.0f s, %d tables' % (time.time() - t_all, len(BlockCube.tables)))
     if args.dump:
-        with open(args.dump, 'w') as f:
+        # through a temporary file, so that an interrupted run leaves no truncated file
+        with open(args.dump + '.tmp', 'w') as f:
             json.dump(dump_tables(), f, indent=0, sort_keys=True)
+        os.replace(args.dump + '.tmp', args.dump)
     for found in BlockCube.general[:args.show]:
-        print(describe(*found))
+        print(describe('last stage', *found))
     return 1 if failed else 0
 
 

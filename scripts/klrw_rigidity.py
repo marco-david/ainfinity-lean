@@ -40,8 +40,8 @@ Usage:
 Without `--out` it only prints the ranks.  Standard library only.
 """
 import argparse
+import functools
 import itertools
-import json
 import math
 import os
 import sys
@@ -52,6 +52,26 @@ from fractions import Fraction
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_brane as kb  # noqa: E402
 import klrw_homotopy as hm  # noqa: E402
+from klrw_export import write_json  # noqa: E402
+
+
+def permutation(n, time_word):
+    """The tuple of the `n` strands after the crossings `time_word`."""
+    st = list(range(n))
+    for k in time_word:
+        st[k], st[k + 1] = st[k + 1], st[k]
+    return tuple(st)
+
+
+@functools.lru_cache(maxsize=1)
+def words_by_permutation(n):
+    """The `n!` normal words of `n` strands by their permutations, in the order of
+    `normal_words`.  All envelopes of a case have the same `n`, so they share this table, which
+    must not be changed."""
+    words = hm.normal_words(n)
+    by_perm = {permutation(n, reversed(w)): tuple(w) for w in words}
+    assert len(by_perm) == len(words)
+    return by_perm
 
 
 class Envelope:
@@ -71,16 +91,8 @@ class Envelope:
         for (a, b), x in self.d0.items():
             self.out[a].append((b, x))
             self.inc[b].append((a, x))
-        self.words = hm.normal_words(self.n)
-        self.by_perm = {self.perm(tuple(reversed(w))): tuple(w) for w in self.words}
-        assert len(self.by_perm) == len(self.words)
+        self.by_perm = words_by_permutation(self.n)
         self.key_cache = {}
-
-    def perm(self, time_word):
-        st = list(range(self.n))
-        for k in time_word:
-            st[k], st[k + 1] = st[k + 1], st[k]
-        return tuple(st)
 
     def square_is_zero(self):
         for a in range(len(self.cx.summands)):
@@ -105,7 +117,7 @@ class Envelope:
         got = self.key_cache.get((src, ops))
         if got is None:
             dots = tuple(sorted((o[1] for o in ops if o[0] == 'd'), reverse=True))
-            word = self.by_perm[self.perm([o[1] for o in ops if o[0] == 'c'])]
+            word = self.by_perm[permutation(self.n, [o[1] for o in ops if o[0] == 'c'])]
             got = (word, dots)
             if self.alg.nf(self.alg.geom, src, self.ops_of_key(got)) != {ops: 1}:
                 raise SystemExit('the normal forms differ at %r %r' % (src, ops))
@@ -119,14 +131,14 @@ class Envelope:
         q = self.cx.degree(a, b)[0]
         black = [p for p, d in enumerate(src) if d[0] == 'b']
         out = []
-        for w in self.words:
+        for w in self.by_perm.values():
             if not hm.is_crossable(src, w) or hm.end_state_list(src, w) != tgt:
                 continue
             rest = q - self.grad.ops(src, tuple(('c', k) for k in reversed(w)))[0]
             if rest < 0 or rest % 2:
                 continue
             for dots in itertools.combinations_with_replacement(black, rest // 2):
-                out.append((tuple(w), tuple(sorted(dots, reverse=True))))
+                out.append((w, tuple(sorted(dots, reverse=True))))
         return out
 
     def coords(self, a, elt):
@@ -211,9 +223,10 @@ def witness(env):
     return (c, sigma, tau), ranks
 
 
-def envelopes(case_letter, rank, weight, tokens):
-    """The stable envelopes of the cup state, in the order of `standard_ebranes`: triples of
-    a label, the tokens of the red strands and an `Envelope`."""
+def envelopes(case_letter, rank, weight, tokens, only=None):
+    """The stable envelopes of the cup state, in the order of `standard_ebranes`, or just the one
+    with the number `only`: its number, a label, the tokens of the red strands and an
+    `Envelope`."""
     wt, seq = kb.cup_data(case_letter, rank, weight, tokens)
     red_labels = [wt.k, wt.dual]
     grad = kb.Multigrading(wt, red_labels)
@@ -221,11 +234,13 @@ def envelopes(case_letter, rank, weight, tokens):
     seqs = kb.sequences(wt, seq)
     reds = [t for t in tokens if t.startswith('W')]
     for step, mu in enumerate(wt.linear_extension()):
+        if only is not None and step != only:
+            continue
         left, right = seqs[mu]
         cx = kb.stable_envelope(alg, grad, left, right, step)
         label = 'left %s, right %s' % (''.join(map(str, left)) or '-',
                                        ''.join(map(str, right)) or '-')
-        yield label, reds, Envelope(alg, grad, cx)
+        yield step, label, reds, Envelope(alg, grad, cx)
 
 
 def combination_json(env, val):
@@ -266,10 +281,8 @@ def main():
     case = '%s%d_w%d' % (args.type, args.rank, args.weight)
     ok = True
     done = 0
-    for step, (label, reds, env) in enumerate(envelopes(args.type, args.rank, args.weight,
-                                                        tokens)):
-        if args.envelope is not None and step != args.envelope:
-            continue
+    for step, label, reds, env in envelopes(args.type, args.rank, args.weight, tokens,
+                                            args.envelope):
         done += 1
         t0 = time.time()
         if not env.square_is_zero():
@@ -292,9 +305,7 @@ def main():
                               'parameters 0)' % (step, args.state, label))
             for name, obj in (('envelope_%d.json' % step, data),
                               ('rigidity_%d.json' % step, witness_json(env, wit))):
-                with open(os.path.join(args.out, name), 'w') as f:
-                    json.dump(obj, f, sort_keys=True, separators=(',', ':'))
-                    f.write('\n')
+                write_json(os.path.join(args.out, name), obj)
     if args.envelope is not None and not done:
         sys.exit('klrw_rigidity: there is no envelope %d' % args.envelope)
     return 0 if ok else 1
