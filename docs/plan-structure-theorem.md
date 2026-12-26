@@ -1402,7 +1402,7 @@ to chain homotopy?).** Three statements have to be kept apart.
     `τ : C² → C¹` with `c (E − [D₀, σ E]) = τ (D₀ E + E D₀)` for every basis element `E` of
     `C¹`; over a domain this gives rigidity (`RawCertificate.isRigid_of_checkRigidity`). The
     enumeration of the basis words of a given degree is proved complete
-    (`normalFormGens_mem_degreeWords`).
+    (`normalFormGens_mem_degreeWords`, `KLRW/Certificate/DegreeWordsCompleteness.lean`).
   * `KLRW/Certificate/Deformation.lean`: the two together, for a certificate with trivial
     idempotents (`RawCertificate.exists_gauge_of_checkRigidity`); the command
     `klrw_rigidity` states it for a case.
@@ -1752,10 +1752,11 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
   `toChainComplex` / `toChainComplexOfCheck`) should be one function each; this changes the
   statements of most soundness lemmas. (The other finding about names, Boolean tests in
   UpperCamelCase, is applied: §7.1.)
-* *Smaller ones.* `Straightening/Interpretation.lean` (900 lines) could be split in two; the
-  three proofs that the interpretation is linear repeat an argument about `wordSum`; one lemma
-  of the engine (`klrwRel_mk'_smul`) has a more general form that two other files would have
-  to follow.
+* *Smaller ones.* One lemma of the engine (`klrwRel_mk'_smul`) has a more general form that
+  two other files would have to follow. (The two other items of this list were applied in
+  the review of 2026-12-26: the first part of `Straightening/Interpretation.lean` is
+  `Straightening/RawObject.lean` now, and the three proofs that the interpretation is linear
+  share `RawElt.interp_mem`.)
 * *Error messages.* A data file that parses as JSON but has the wrong shape is reported as
   "`native_decide` evaluated the proposition to false", not with the reader's message.
 * Three structural suggestions in the basis proof (a structure for the cycle expansion, named
@@ -1828,8 +1829,7 @@ changes) went through the code written on 2026-12-18 with the same three questio
   2026-12-19 the commands report a file that is not JSON or lacks the list of its data, for
   example a file of the wrong kind, by its name: `checkDataField` in
   `KLRW/Certificate/Command.lean`. A fault inside one entry is still found by the checks only.)
-* *Smaller ones.* `familyHomotopy_homPrecomp_term` (20 lines) and `blocksPerm_swapAdj` could
-  be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines
+* *Smaller ones.* `HomotopyModDotsSoundness.lean` has `have`s of more than three lines
   (the docstring of `BlockSpan.lean` that said "in exactly one way" for a statement that is
   two theorems was corrected in the review of 2026-12-26).
 
@@ -1857,8 +1857,9 @@ duplication and layers. Applied:
   Mathlib (searched with `exact?`); two became one line with Mathlib's lemmas.
 * *Lemmas next to their definitions.* More than thirty lemmas on `swapAdj`, `isRedAt`,
   `RawGen.apply`, `endState` and `runGens` had been proved in the first file that needed them;
-  they are in `RawWord.lean` now, with their namespaces. The lemmas on `addTerm` and `addTerms`
-  are with these definitions, and three lemmas on reduced words are in `KLRW/Basis/`.
+  they are in `SwapAdj.lean`, `RawState.lean` and `RawWord.lean` now, with their namespaces.
+  The lemmas on `addTerm` and `addTerms` are with these definitions, and three lemmas on
+  reduced words are in `KLRW/Basis/`.
 * *The planner, described once.* `Termination.lean` and `Progress.lean` each characterised what
   `findRed`, `findDotBack` and `findCross` find, by an induction of its own. The strong forms are
   in `Planner.lean`, and the weak forms of `findDotBack` and `findCross` follow from them in a few

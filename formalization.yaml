@@ -629,7 +629,7 @@ alignment:
       note: "Carries `Category`, `Preadditive` and `CategoryTheory.Linear S` instances over the coefficient ring `S`."
     - source: "Blueprint, Definition (Complex of formal direct summands)"
       lean: "CategoryTheory.IdempotentSumComplex"
-      module: "KLRW.Certificate.IdempotentSumComplex"
+      module: "KLRW.Exactness.IdempotentSumComplex"
       status: "defined"
       note: >-
         Together with `CategoryTheory.IdempotentSumComplex.toChainComplex`, its chain

@@ -1708,8 +1708,9 @@ the differential (`KLRW/Standard/MoveSquare.lean`:
 representatives `farRep` are in `KLRW/Minuscule/FarClass.lean`);
 the lemma on `B_n ⊕ T_n` (`KLRW/ForMathlib/TriangularKernel.lean`:
 `Module.Basis.exists_mem_span_apply_eq_of_bijOn`) and the bijection of cuts
-(`KLRW/Standard/CutTypes.lean`: the statements (2a) to (2e) of §10.11, the cuts at a state
-with a red last strand, and `standardIdeal θ X ≤ A f A` for a minuscule `X`); the standard
+(`KLRW/Standard/CutTypes.lean`: the statements (2a) to (2e) of §10.11 and the cuts at a state
+with a red last strand); `standardIdeal θ X ≤ A f A` for a minuscule `X`
+(`KLRW/Standard/ViolatedIdeal.lean`); the standard
 module as a submodule of `A ⧸ N_Y`, maps given by elements, the total module of a family
 with its basis, and the augmentation of one summand (`KLRW/Standard/StandardMap.lean`,
 `TotalModule.lean`). The sign of a label counts the strands of the last block with a
