@@ -22,31 +22,29 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 This part tests all components and rows of the block 1.
 It is a compiled evaluation: the theorem of this module depends on an axiom that `native_decide`
-adds for it.
+adds for it. The part and the table of its chunks are definitions, so that the statement is a
+short term: Lean counts the evaluation against the limit of the elaborator and would stop at a
+long statement after a long evaluation.
 -/
 
-public section
+@[expose] public section
 
 namespace KLRW.Certificate.Sl4Omega2ConeChunks
 
 open Sl4Omega2
 
+/-- The chunks that the part 001 loads, by their keys. A chunk is read when it is asked
+for. -/
+def chunks001 : ℕ × (ℕ ⊕ ℕ) → List (RawComponent ℤ (Fin 3) 2) :=
+  chunkOf
+    [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
+    ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003), ((1, .inr 3), chunk01Out0003)]
+
 /-- The tests of the part 001 of `parts` succeed. This is a compiled evaluation: it depends on
 an axiom that `native_decide` adds for it. -/
 theorem check_part_001 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
-    (chunkOf
-      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
-      ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003),
-      ((1, .inr 3), chunk01Out0003)])
-    states (· / 8)
-    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
-      chunks := [(1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3)],
-      maps := [1],
-      moves := [1],
-      lo := 16,
-      n := 16,
-      labels := [2, 3] } = true := by
+    chunks001 states (· / 8) part001 = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

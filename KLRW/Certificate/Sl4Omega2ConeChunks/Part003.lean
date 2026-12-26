@@ -24,34 +24,31 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 This part tests all components and rows of the block 3.
 It is a compiled evaluation: the theorem of this module depends on an axiom that `native_decide`
-adds for it.
+adds for it. The part and the table of its chunks are definitions, so that the statement is a
+short term: Lean counts the evaluation against the limit of the elaborator and would stop at a
+long statement after a long evaluation.
 -/
 
-public section
+@[expose] public section
 
 namespace KLRW.Certificate.Sl4Omega2ConeChunks
 
 open Sl4Omega2
 
+/-- The chunks that the part 003 loads, by their keys. A chunk is read when it is asked
+for. -/
+def chunks003 : ℕ × (ℕ ⊕ ℕ) → List (RawComponent ℤ (Fin 3) 2) :=
+  chunkOf
+    [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
+    ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003), ((1, .inr 3), chunk01Out0003),
+    ((3, .inl 6), chunk03In0006), ((3, .inr 6), chunk03Out0006), ((3, .inl 7), chunk03In0007),
+    ((3, .inr 7), chunk03Out0007)]
+
 /-- The tests of the part 003 of `parts` succeed. This is a compiled evaluation: it depends on
 an axiom that `native_decide` adds for it. -/
 theorem check_part_003 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
-    (chunkOf
-      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001), ((1, .inl 2), chunk01In0002),
-      ((1, .inr 2), chunk01Out0002), ((1, .inl 3), chunk01In0003),
-      ((1, .inr 3), chunk01Out0003), ((3, .inl 6), chunk03In0006),
-      ((3, .inr 6), chunk03Out0006), ((3, .inl 7), chunk03In0007),
-      ((3, .inr 7), chunk03Out0007)])
-    states (· / 8)
-    { load := [(0, .inl 0), (0, .inl 1), (1, .inl 2), (1, .inr 2), (1, .inl 3), (1, .inr 3),
-        (3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
-      chunks := [(3, .inl 6), (3, .inr 6), (3, .inl 7), (3, .inr 7)],
-      maps := [3],
-      moves := [3],
-      lo := 48,
-      n := 16,
-      labels := [6, 7] } = true := by
+    chunks003 states (· / 8) part003 = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks

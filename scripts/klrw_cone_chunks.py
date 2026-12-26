@@ -255,7 +255,8 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 The complex is a cone of cubes with {count} blocks, {summands} summands and {comps} components in
 {chunks} chunks. This module has its summands, the named states of the blocks, the keys of the
-chunks, and the {parts_count} parts that the modules `Part{zero}`, ... of this folder test.
+chunks, and the {parts_count} parts `part{zero}`, ... that the modules `Part{zero}`, ... of this
+folder test.
 
 Lake does not track the data files. The SHA-256 hash of `summands.json` is recorded here, so that
 this module is rebuilt when the data is regenerated:
@@ -289,6 +290,12 @@ def parts : List ConePart :=
   [{group_names}].flatten
 
 end KLRW.Certificate.{name}
+"""
+
+PART_DEF = """
+/-- The part {number} of the check: it tests {title}. -/
+def part{number} : ConePart :=
+  {part}
 """
 
 GROUP = """
@@ -359,23 +366,28 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 This part tests {title}.
 It is a compiled evaluation: the theorem of this module depends on an axiom that `native_decide`
-adds for it.
+adds for it. The part and the table of its chunks are definitions, so that the statement is a
+short term: Lean counts the evaluation against the limit of the elaborator and would stop at a
+long statement after a long evaluation.
 -/
 
-public section
+@[expose] public section
 
 namespace KLRW.Certificate.{name}
 
 open {opens}
 
+/-- The chunks that the part {number} loads, by their keys. A chunk is read when it is asked
+for. -/
+def chunks{number} : ℕ × (ℕ ⊕ ℕ) → List (RawComponent {ring} (Fin {vertices}) 2) :=
+  chunkOf
+    [{table}]
+
 /-- The tests of the part {number} of `parts` succeed. This is a compiled evaluation: it depends on
 an axiom that `native_decide` adds for it. -/
 theorem check_part_{number} : checkConePart
     ({params}) {structure} (summands ()) keys
-    (chunkOf
-      [{table}])
-    states {deg}
-    {part} = true := by
+    chunks{number} states {deg} part{number} = true := by
   native_decide
 
 end KLRW.Certificate.{name}
@@ -563,9 +575,11 @@ def write_case(args, cone):
         ['KLRW.Certificate.ConeChunks'] + extra,
         SETUP.format(hash=sha256(os.path.join(folder, 'summands.json')),
                      states=',\n    '.join(terms), keys=key_list(cone.keys, '    '),
-                     groups=''.join(GROUP.format(
-                         parts=',\n    '.join(parts[i].lean('    ') for i in g), **head)
-                         for g, head in zip(groups, heads)),
+                     groups=''.join(PART_DEF.format(
+                         number=number(i), title=r.title, part=r.lean('  '))
+                         for i, r in enumerate(parts)) + ''.join(GROUP.format(
+                             parts=kq.wrapped(['part' + number(i) for i in g], 90, '    '),
+                             **head) for g, head in zip(groups, heads)),
                      group_names=kq.wrapped([head['group'] for head in heads], 90, '    '),
                      **fields))
     write_module(folder, 'Summands', checks, checks + extra, SUMMANDS.format(**fields))
@@ -573,8 +587,8 @@ def write_case(args, cone):
         load = [key for key in r.load if key in module]
         used = sorted({prefix + module[key] for key in load})
         write_module(folder, 'Part' + number(i), checks + used, checks + used + extra,
-                     PART.format(number=number(i), title=r.title, part=r.lean('    '),
-                                 table=table(load, '      '), **fields))
+                     PART.format(number=number(i), title=r.title,
+                                 table=table(load, '    '), **fields))
     proofs = ''.join(GROUP_PROOF.format(structure=args.structure, proofs=',\n    '.join(
         'checkConePart_of_load check_part_%s rfl' % number(i) for i in g), **head)
         for g, head in zip(groups, heads))

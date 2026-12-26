@@ -20,28 +20,28 @@ GENERATED FILE, do not edit: produced by `scripts/klrw_cone_chunks.py`.
 
 This part tests all components and rows of the block 0.
 It is a compiled evaluation: the theorem of this module depends on an axiom that `native_decide`
-adds for it.
+adds for it. The part and the table of its chunks are definitions, so that the statement is a
+short term: Lean counts the evaluation against the limit of the elaborator and would stop at a
+long statement after a long evaluation.
 -/
 
-public section
+@[expose] public section
 
 namespace KLRW.Certificate.Sl4Omega2ConeChunks
 
 open Sl4Omega2
 
+/-- The chunks that the part 000 loads, by their keys. A chunk is read when it is asked
+for. -/
+def chunks000 : ℕ × (ℕ ⊕ ℕ) → List (RawComponent ℤ (Fin 3) 2) :=
+  chunkOf
+    [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001)]
+
 /-- The tests of the part 000 of `parts` succeed. This is a compiled evaluation: it depends on
 an axiom that `native_decide` adds for it. -/
 theorem check_part_000 : checkConePart
     (KLRWParams.one ℤ (SimpleGraph.pathGraph 3)) structureA3 (summands ()) keys
-    (chunkOf
-      [((0, .inl 0), chunk00In0000), ((0, .inl 1), chunk00In0001)])
-    states (· / 8)
-    { load := [(0, .inl 0), (0, .inl 1)],
-      chunks := [(0, .inl 0), (0, .inl 1)],
-      maps := [0],
-      moves := [0],
-      n := 16,
-      labels := [0, 1] } = true := by
+    chunks000 states (· / 8) part000 = true := by
   native_decide
 
 end KLRW.Certificate.Sl4Omega2ConeChunks
