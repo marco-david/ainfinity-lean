@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Cube
+public import KLRW.Certificate.RowInsertionSoundness
 public import KLRW.Certificate.Soundness
 
 /-! # Checking a certificate in chunks
@@ -45,8 +46,9 @@ chunks `srcKeys a` has the same components with source `a` as the whole certific
 
 ## Implementation notes
 
-Compiled code runs `checkPartRows` in the form `checkPartRowsImpl`, with a table of the components
-of the part (`RawCertificate.outgoingTable`), as `checkRows` does.
+`checkPartRows` tests a row by inserting generators (`checkRowByInsertion`), which is much faster
+than `checkRow`, and reads the components of the part from a table (`RawCertificate.outgoingTable`).
+This test is sound, but it is not proved that it accepts every valid row.
 -/
 
 @[expose] public section
@@ -240,19 +242,10 @@ def checkChunk (k : κ) : Bool :=
 /-- **The test of the rows of a part** of a certificate in chunks. It reads only the chunks of the
 part. For every row `a` of the part, the part has all chunks that may contain components with source
 `a`, or with the target of a component with source `a` as their source, and the part satisfies
-`d ≫ d = 0` in the row `a`. Not specialized, like `RawCertificate.check`. -/
+`d ≫ d = 0` in the row `a` (`checkRowByInsertion`). The components of the part are sorted by their
+source once. Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkPartRows (r : ChunkPart κ) : Bool :=
-  let part := RawCertificate.ofChunks s (keys.filter r.chunks) comps
-  r.rows.all fun a => checkClosedAt srcKeys keys r.chunks a &&
-    ((part.outgoing a).all fun x => checkClosedAt srcKeys keys r.chunks x.tgt) &&
-      checkRow θ P part a
-
-/-- The test of `checkPartRows`, as compiled code runs it (`checkPartRows_eq_checkPartRowsImpl`):
-the components of the part are sorted by their source once (`RawCertificate.outgoingTable`), and
-the states of the summands are read from an array. Not specialized, like `RawCertificate.check`. -/
-@[nospecialize]
-def checkPartRowsImpl (r : ChunkPart κ) : Bool :=
   let part := RawCertificate.ofChunks s (keys.filter r.chunks) comps
   let table := part.outgoingTable
   let summands := s.toArray
@@ -260,17 +253,7 @@ def checkPartRowsImpl (r : ChunkPart κ) : Bool :=
     let out := part.outgoingFrom table a
     checkClosedAt srcKeys keys r.chunks a &&
       (out.all fun x => checkClosedAt srcKeys keys r.chunks x.tgt) &&
-      let paths := out.flatMap fun x => (part.outgoingFrom table x.tgt).map fun y => (x, y)
-      allZeroStepwise θ P ((summands[a]?.map (·.state)).getD [])
-        (((paths.map (·.2.tgt)).dedup).map fun c =>
-          (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)
-
-/-- In compiled code, `checkPartRows` reads the components of a summand from a table. -/
-@[csimp]
-theorem checkPartRows_eq_checkPartRowsImpl : @checkPartRows = @checkPartRowsImpl := by
-  funext κ S V numRed _ _ Γ _ _ _ θ P s keys comps srcKeys r
-  simp only [checkPartRowsImpl, RawCertificate.outgoingFrom_outgoingTable, List.getElem?_toArray]
-  rfl
+      checkRowByInsertion θ P ((summands[a]?.map (·.state)).getD []) out (part.outgoingFrom table)
 
 variable {θ P s keys comps srcKeys pairKeys}
 
@@ -301,15 +284,19 @@ lemma checkTriangular_ofChunks :
       ∀ k ∈ keys, checkTriangular (⟨s, comps k⟩ : RawCertificate S V numRed) = true :=
   all_components_ofChunks
 
-/-- **Soundness of `checkPartRows`.** The rows of a part that passes the test are rows of the whole
-certificate that pass `checkRow`. -/
-theorem checkRow_of_checkPartRows
-    (hk : ∀ k ∈ keys, checkChunkKeys srcKeys pairKeys k (comps k) = true) {r : ChunkPart κ}
+/-- **Soundness of `checkPartRows`.** If the summands and the chunks pass their tests, then the rows
+of a part that passes the test are rows of the whole certificate that pass `checkRow`. -/
+theorem checkRow_of_checkPartRows [Fintype V] (hs : checkSummands θ P ⟨s, []⟩ = true)
+    (hc : ∀ k ∈ keys, checkChunk θ P s comps srcKeys pairKeys k = true) {r : ChunkPart κ}
     (h : checkPartRows θ P s keys comps srcKeys r = true) {a : ℕ} (ha : a ∈ r.rows) :
     checkRow θ P (.ofChunks s keys comps) a = true := by
+  simp only [checkPartRows, funext (RawCertificate.outgoingFrom_outgoingTable _)] at h
   have h := List.all_eq_true.1 h a ha
   simp only [Bool.and_eq_true, List.all_eq_true, checkClosedAt_iff] at h
-  exact (checkRow_ofChunks_filter hk θ P h.1.1 h.1.2).symm.trans h.2
+  rw [← checkRow_ofChunks_filter (fun k hk => (checkChunk_iff.1 (hc k hk)).1) θ P h.1.1 h.1.2]
+  exact checkRow_of_checkRowByInsertion (cert := .ofChunks _ _ _) hs
+    (checkComponents_ofChunks.2 fun k hk =>
+      (checkChunk_iff.1 (hc k (List.mem_filter.1 hk).1)).2.1) h.2
 
 /-- **The check of a certificate in chunks.** If the summands pass their test, every chunk passes
 `checkChunk`, every part passes `checkPartRows`, and every summand is a row of one of the parts,
@@ -325,7 +312,7 @@ theorem check_ofChunks [Fintype V] {parts : List (ChunkPart κ)}
   refine ⟨⟨hs, checkComponents_ofChunks.2 fun k hk => (checkChunk_iff.1 (hc k hk)).2.1⟩,
     List.all_eq_true.2 fun a ha => ?_⟩
   obtain ⟨r, hr', ha⟩ := hp a ((List.mem_range'_1.1 ha).2.trans_eq (Nat.zero_add _))
-  exact checkRow_of_checkPartRows (fun k hk => (checkChunk_iff.1 (hc k hk)).1) (hr r hr') ha
+  exact checkRow_of_checkPartRows hs hc (hr r hr') ha
 
 end Check
 

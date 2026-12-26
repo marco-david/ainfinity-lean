@@ -3303,7 +3303,9 @@ it has its table since §11.17.
   were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
   parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
   the counts, the rows of the second cube alone would take tens of CPU-hours with this row
-  test. This is a measurement of cost; it proves nothing.
+  test. With the row test by insertion (below) the largest part is accepted in 6 minutes,
+  and the estimate for the rows of the second cube is about 7 CPU-hours. These are
+  measurements of cost; they prove nothing.
 
 *The chunks* (`KLRW/Certificate/Chunks.lean`). The components of a certificate are a function
 `comps : κ → List (RawComponent S V numRed)` on a type of keys, and the certificate is
@@ -3463,7 +3465,7 @@ part, on one core, next to two other jobs.
   time is the row test: 0.1 to 0.35 ms for a product of two terms in the first six parts. The
   seventh, with 7.0 million products, had no result after 3374 s of CPU, which is more than
   0.48 ms for a product; I stopped it.
-  The test reads the components from a table (`checkPartRowsImpl`), so this is the arithmetic:
+  The test read the components from a table (at that time), so this is the arithmetic:
   the elements between the cubes are long words. A row of a cube with a block of 14 strands
   costs about as much for each path (the cubes of the weights 2 and 24 below), a row of a cube
   with small blocks about 0.05 ms.
@@ -3533,6 +3535,41 @@ that a part loads the chunks it names need `maxRecDepth 4000` and no heartbeat l
 60 chunks on, which `ChecksKK` sets. Without `--block-setup` the last module sets neither and
 would probably fail at this size; that was not built.
 
+*The row test by insertion (2026-12-26).* A profile of the row test on these parts showed
+that 88% of its time is the library normalizer on words that are not in its table: it plans
+every rewriting step from the whole word. The parts are now tested by another algorithm
+(`KLRW/Straightening/Insertion.lean`): the word of a first component is straightened once,
+and the generators of each second component are inserted into it one at a time from the left;
+a generator moves to its place by local swaps, and the correction terms of the relations are
+inserted in the same way. The entries of a row are added up in a search tree by the hashes of
+the words (`KLRW/Certificate/RowInsertion.lean`). `checkPartRows` uses this test; the statement
+of `check_ofChunks` is unchanged. The same seven modules, from the build logs (other jobs were
+running; a module that tests no rows takes 7.5 s):
+
+| part (cube, label) | products of terms | library row test | by insertion |
+|---|---|---|---|
+| 1, 256 | 6 952 | 5.4 s | 5.2 s |
+| 1, 329 | 24 696 | 8.2 s | 6.8 s |
+| 0, 100 | 25 216 | 11 s | 6.0 s |
+| 1, 279 | 52 390 | 13 s | 6.1 s |
+| 1, 377 | 177 775 | 69 s | 9.3 s |
+| 1, 388 | 216 706 | 68 s | 8.5 s |
+| 1, 422 | 7 008 648 | stopped at 56 min of CPU | 368 s |
+
+* The heavy part is accepted, at 0.05 ms for a product of two terms; in the two parts before
+  it the time of the test falls from about 60 s to 1 or 2 s. From the count above, the 475.5
+  million products of the rows of the second cube are about 7 CPU-hours at this rate, where
+  the library test would need tens. This is an estimate from one part.
+* What is proved: the test is sound (`KLRW.Straightening.value_insertWord`: inserting a word
+  multiplies the value in the algebra by its generators;
+  `KLRW.Certificate.checkRow_of_checkRowByInsertion`: a row that passes passes `checkRow`, by
+  the completeness of the library zero test). What is not proved: that the test accepts
+  every valid row (that the results are normal forms), and that the insertion terminates.
+  The recursion has a bound on its depth (`insertDepth`, one million); at the bound it
+  returns the word unchanged, which keeps the value, so soundness does not depend on the
+  bound. A proof of termination would remove it.
+* The heavy part had 4.9 GB resident at its peak.
+
 *What limits the whole cone, beyond the row test.* Every part reads all summands (10 s and
 270 MB for two cubes, so the summands need chunks too); a data module leaves its JSON four more
 times in the build folder (hundreds of GB for the whole cone); and the search for a chunk
@@ -3568,6 +3605,19 @@ rows of the product follow the order of the large block, and the last four modul
 last quarter, took 226 to 1239 s), whole build 6178 s of CPU, with generation and archive
 check 1.73 CPU-hours. The archive `data/e6_omega1_cube24.tar.xz` (2.3 MB) was accepted
 by `scripts/klrw_check_archive.py` in the same way.
+
+*The cube of the weight 1* (2026-12-26) is the first with a block of 15 strands: the state is
+`W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 W6 V6`, with blocks of 15 strands and of 1
+strand. The generator writes the cube of the large block in 79 s (32 768 summands, 579 488
+components); the product has 32 768 × 2 summands and 1 191 744 components. The build ran
+with two jobs while other builds used the same four cores, so the times of single modules
+are upper bounds: the module of the two blocks and the product 9571 s, the 16 row modules 115
+to 1597 s (sum 7528 s), whole build 16 698 s of CPU in 14 841 s. With generation and archive
+check this is 4.69 CPU-hours, 2.7 times the weight 24. The archive
+`data/e6_omega1_cube01.tar.xz` (5.8 MB) was accepted by `scripts/klrw_check_archive.py`
+(2 theorems, 20 checks by `native_decide`). Most of the time is the one module that checks
+the cube of the 15-strand block inside one evaluation; it is the part that will grow again
+for the blocks of 16 strands.
 
 ## Appendix: the scripts of this study
 
@@ -3606,19 +3656,6 @@ by `scripts/klrw_check_archive.py` in the same way.
   relations, the maps, `d² = 0` and the homology, over ℚ
   (`python3 -I standard_modules.py A3_w2 generic`: 2 s; `... A5_w3 generic support`: 4 min).
   Uses `scripts/klrw_reference_check.py` for the arithmetic. Reads no data files.
-*The cube of the weight 1* (2026-12-26) is the first with a block of 15 strands: the state is
-`W1 V1 V3 V4 V5 V6 V2 V4 V5 V3 V4 V1 V3 V2 V4 V5 W6 V6`, with blocks of 15 strands and of 1
-strand. The generator writes the cube of the large block in 79 s (32 768 summands, 579 488
-components); the product has 32 768 × 2 summands and 1 191 744 components. The build ran
-with two jobs while other builds used the same four cores, so the times of single modules
-are upper bounds: the module of the two blocks and the product 9571 s, the 16 row modules 115
-to 1597 s (sum 7528 s), whole build 16 698 s of CPU in 14 841 s. With generation and archive
-check this is 4.69 CPU-hours, 2.7 times the weight 24. The archive
-`data/e6_omega1_cube01.tar.xz` (5.8 MB) was accepted by `scripts/klrw_check_archive.py`
-(2 theorems, 20 checks by `native_decide`). Most of the time is the one module that checks
-the cube of the 15-strand block inside one evaluation; it is the part that will grow again
-for the blocks of 16 strands.
-
 * `cube_envelope.py` (§11.5): for a case, the stable envelopes and cones of
   `scripts/klrw_brane.py` against the shape of an iterated cone: triangular for the order of
   the cube, uncorrected edges, lowest components of the connecting maps

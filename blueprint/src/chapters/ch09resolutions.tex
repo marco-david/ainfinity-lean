@@ -3474,6 +3474,35 @@ Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}; the cubes are resolutions o
 modules by Theorem~\ref{KLRW.standardModuleResolution}.
 \end{proof}
 
+\begin{lemma}[The test of a row by inserting generators]
+\lean{KLRW.Straightening.insertGen, KLRW.Straightening.insertWord,
+  KLRW.Straightening.value_insertGen, KLRW.Straightening.value_insertWord,
+  KLRW.Certificate.checkRowByInsertion,
+  KLRW.Certificate.sum_interp_eq_zero_of_checkRowByInsertion,
+  KLRW.Certificate.checkRow_of_checkRowByInsertion}
+\label{KLRW.Certificate.checkRow_of_checkRowByInsertion}
+\leanok
+A generator is \emph{inserted} at the left of a straightened word by moving it to its place
+with the local relations; the correction terms of a relation are inserted in the same way.
+Inserting a generator does not change the value in the KLRW algebra, so inserting a word
+multiplies the value by the product of its generators. The test of the row $a$ of
+$d \circ d = 0$ straightens the word of each component from $a$ once, inserts the words of the
+components that follow, adds up the results by their targets, and asks that all coefficients
+vanish. A row that passes this test passes the test of the row of the certificate, if the
+summands and the components pass theirs.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Every step of the insertion is one of the local rules of the straightening. If all
+coefficients vanish, the sum of the composites is zero in the algebra, and the zero test of
+the straightening is complete.
+\end{proof}
+
+The test by insertion is sound but is not shown to accept every valid row, and the depth of its
+recursion is bounded by a constant; at the bound the word is returned unchanged, so soundness
+does not depend on it.
+
 \begin{proposition}[A certificate in chunks]
 \lean{KLRW.Certificate.RawCertificate.ofChunks, KLRW.Certificate.checkChunkKeys,
   KLRW.Certificate.checkChunk, KLRW.Certificate.ChunkPart, KLRW.Certificate.checkPartRows,
@@ -3481,9 +3510,10 @@ modules by Theorem~\ref{KLRW.standardModuleResolution}.
   KLRW.Certificate.RawCertificate.dElt_ofChunks_filter,
   KLRW.Certificate.RawCertificate.twoStepPaths_ofChunks_filter,
   KLRW.Certificate.checkRow_ofChunks_filter, KLRW.Certificate.checkRow_of_checkPartRows,
-  KLRW.Certificate.checkPartRows_eq_checkPartRowsImpl, KLRW.Certificate.check_ofChunks}
+  KLRW.Certificate.check_ofChunks}
 \label{KLRW.Certificate.check_ofChunks}
 \leanok
+\uses{KLRW.Certificate.checkRow_of_checkRowByInsertion}
 Let the components of a certificate be given in chunks, one list for every key of a list of
 keys, and let two functions say which chunks may contain a component with a given source, and
 a component with a given source and target. If every chunk obeys this, then a part of the
@@ -3491,8 +3521,9 @@ certificate, the chunks of some of the keys, has the same components with source
 whole certificate as soon as it has the chunks that may contain them, and the same row $a$ of
 $d \circ d = 0$ as soon as it also has those for the targets of these components. So the
 certificate passes its check if its summands and every chunk pass their tests, every part of a
-list passes the test of its rows, and every row is a row of some part. Each test reads the
-chunks of one part.
+list passes the test of its rows (by inserting generators,
+Lemma~\ref{KLRW.Certificate.checkRow_of_checkRowByInsertion}), and every row is a row of some
+part. Each test reads the chunks of one part.
 \end{proposition}
 
 \begin{theorem}[A cone of cubes in chunks]

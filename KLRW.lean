@@ -78,6 +78,8 @@ import KLRW.Certificate.RetractSoundness
 import KLRW.Certificate.Rigidity
 import KLRW.Certificate.RigidityCommand
 import KLRW.Certificate.RigiditySoundness
+import KLRW.Certificate.RowInsertion
+import KLRW.Certificate.RowInsertionSoundness
 import KLRW.Certificate.Sl2Omega1
 import KLRW.Certificate.Sl2Omega1Envelopes
 import KLRW.Certificate.Sl3Omega1
@@ -283,6 +285,8 @@ import KLRW.Straightening.BaseChange
 import KLRW.Straightening.BasisWords
 import KLRW.Straightening.Completeness
 import KLRW.Straightening.Grading
+import KLRW.Straightening.Insertion
+import KLRW.Straightening.InsertionSoundness
 import KLRW.Straightening.Interpretation
 import KLRW.Straightening.LocalRule
 import KLRW.Straightening.NormalForm

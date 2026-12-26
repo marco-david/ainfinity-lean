@@ -337,7 +337,10 @@ status:
     files with a part of the components each, and is then accepted by checks that read a
     few chunks each, with no evaluation on the whole complex
     (`KLRW.Certificate.checkCone_ofChunks_of_checkConePart`; sl₄ with ω₂ in
-    `KLRW/Certificate/Sl4Omega2ConeChunks.lean`). It is not the minimal
+    `KLRW/Certificate/Sl4Omega2ConeChunks.lean`). The rows of a part are tested by
+    inserting generators into straightened words (`KLRW/Straightening/Insertion.lean`,
+    `KLRW/Certificate/RowInsertion.lean`), a test that is proved sound
+    (`KLRW.Certificate.checkRow_of_checkRowByInsertion`) but not complete. It is not the minimal
     resolution. The minimal complex is certified as a retract of it, with two matrices that
     pass a Boolean check (`KLRW.Certificate.retractCertificateResolution`), and its
     minimality follows from the far class of the cup state

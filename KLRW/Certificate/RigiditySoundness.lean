@@ -11,6 +11,7 @@ public import KLRW.Certificate.Rigidity
 public import KLRW.Deformation.GradedEnd
 public import KLRW.Grading.Hom
 public import KLRW.Straightening.Completeness
+public import KLRW.Straightening.InsertionSoundness
 
 /-! # Soundness of the check of rigidity
 
@@ -138,21 +139,6 @@ lemma gensDegree_map_cross_append_map_dot [DecidableRel Γ.Adj] (st : List (Stra
     ring
 
 variable (X Y : KLRWObject P)
-
-omit [Fintype V] in
-/-- The composite of raw elements from `X` to `Y` and from `Y` to `Z` goes from `X` to `Z`. -/
-lemma isFromTo_comp {S : Type*} [CommRing S] {X Y Z : List (StrandData V numRed)}
-    {x y : RawElt S V numRed} (hx : RawElt.isFromTo X Y x = true)
-    (hy : RawElt.isFromTo Y Z y = true) : RawElt.isFromTo X Z (x.comp y) = true := by
-  simp only [RawElt.isFromTo, RawElt.comp, List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq,
-    List.mem_flatMap, List.mem_filterMap] at hx hy ⊢
-  rintro _ ⟨t, ht, u, hu, h⟩
-  split_ifs at h
-  cases h
-  refine ⟨(hx t ht).1, ?_⟩
-  have h₁ : runGens t.2.src t.2.gens = some Y := (hx t ht).2
-  have h₂ : runGens u.2.src u.2.gens = some Z := (hy u hu).2
-  rw [RawWord.target?, runGens_append, h₁, Option.bind_some, ← (hy u hu).1, h₂]
 
 /-- The word of an element of `normalFormBasis θ X Y` goes from `X` to `Y`. -/
 lemma isFromTo_normalFormGens {S : Type*} [CommRing S] (X Y : KLRWObject P)
@@ -528,10 +514,10 @@ lemma exists_isFromTo_of_mem_mul_append_mul (hc : checkComponents θ P cert = tr
   rcases hu with ⟨_, rfl, v, ⟨hv, he⟩, rfl⟩ | ⟨v, hv, _, ⟨rfl, he⟩, rfl⟩
   · obtain ⟨a', b', ha', hb', h⟩ := exists_isFromTo_of_mem_components hX hc hv
     obtain rfl := Fin.ext (ha'.symm.trans he)
-    exact ⟨a, b', rfl, hb', isFromTo_comp hy h⟩
+    exact ⟨a, b', rfl, hb', RawElt.isFromTo_comp hy h⟩
   · obtain ⟨a', b', ha', hb', h⟩ := exists_isFromTo_of_mem_components hX hc hv
     obtain rfl := Fin.ext (he.trans hb')
-    exact ⟨a', b, ha', rfl, isFromTo_comp h hy⟩
+    exact ⟨a', b, ha', rfl, RawElt.isFromTo_comp h hy⟩
 
 omit hX [DecidableEq S] [DecidableRel Γ.Adj] in
 /-- The raw matrix with one entry, a word of the basis, is the matrix with this element of the
