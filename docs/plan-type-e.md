@@ -3142,7 +3142,7 @@ V4 V3 V1 W1" --max-level 1 --lift` builds the cubes of the weights 0 and 1 (bloc
 15 + 1 strands, 4 minutes for the tables) and the components from the second cube to the first.
 By the degree of the summand in its cube:
 
-| degree | summands | seconds | components | terms | targets | by division, rounds 1 / 2 / 3 / 4 | largest system |
+| degree | summands | seconds | components | terms | targets | by division, rounds 1 / 2 / 3 / 4 | unknowns of a summand, at most |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 16 | 0.01 | 31 | 57 | 16 | 15 / 0 / 0 / 1 | 275 |
 | 2 | 120 | 0.21 | 408 | 1 034 | 263 | 237 / 9 / 14 / 3 | 7 001 |
@@ -3163,7 +3163,9 @@ By the degree of the summand in its cube:
 | all | 65 536 | 1 067 | 2 452 815 | 18 587 893 | 2 120 011 | 1 974 577 / 141 222 / 3 940 / 272 | 202 904 |
 
 All 2 120 011 targets were solved by the division, 93 % of them in the first round; none needed
-all basis words. The coefficients are at most 14 in absolute value (92 % are ±1, 7 % ±2). A
+all basis words. The last column is the sum of the unknowns over all targets of one summand: with
+`--lift` the program printed this sum under the name "largest system" (found in the review of
+2026-12-26 and corrected; the largest single system of this run was not recorded). The coefficients are at most 14 in absolute value (92 % are ±1, 7 % ±2). A
 summand has 37 components to the first cube on average, with 284 terms; inside its own cube it
 has about 19 components with about 20 terms. So the maps between the cubes are the larger part
 of the data, by the number of terms by a factor of 14.

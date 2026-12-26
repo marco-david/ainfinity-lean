@@ -294,15 +294,17 @@ fn multisets(list: &[u8], k: usize) -> Vec<Vec<u8>> {
 struct Found {
     row: Row,
     products: usize,
+    /// The number of unknowns, over all systems.
     columns: usize,
+    /// The largest number of unknowns of one system.
+    largest: usize,
     /// The number of steps, 0 if there was no linear system.
     steps: usize,
     coefficients: Vec<u64>,
-    /// With the triangular lifting: the number of leaves, how many of them were solved at each
-    /// step of the candidates, and the largest number of unknowns of a leaf.
+    /// With the triangular lifting: the number of leaves, and how many of them were solved at
+    /// each step of the candidates.
     leaves: usize,
     leaf_stages: [usize; LEAF_STAGES],
-    largest: usize,
     /// The numbers of leaves that were solved in each round of [`Leaf::divide`].
     divisions: [usize; DIVISIONS],
 }
@@ -495,7 +497,7 @@ impl<'a> Cone<'a> {
                     clock.elapsed().as_secs_f64(),
                     done.iter().map(|f| f.products).sum::<usize>(),
                     done.iter().map(|f| f.columns).sum::<usize>(),
-                    done.iter().map(|f| f.largest.max(f.columns)).max().unwrap_or(0),
+                    done.iter().map(|f| f.largest).max().unwrap_or(0),
                     done.iter().map(|f| f.row.count()).sum::<usize>(),
                     done.iter().map(|f| f.coefficients.len()).sum::<usize>(),
                     done.iter().map(|f| f.leaves).sum::<usize>(),
@@ -516,7 +518,7 @@ impl<'a> Cone<'a> {
                     let step = if found.steps > 1 { "second step" } else { "first step" };
                     *self.stat.entry(step.into()).or_default() += 1;
                     let largest = self.stat.entry("largest system".into()).or_default();
-                    *largest = (*largest).max(found.columns as u64);
+                    *largest = (*largest).max(found.largest as u64);
                 }
                 for c in found.coefficients {
                     *self.stat.entry(format!("coefficient {c}")).or_default() += 1;
@@ -607,6 +609,7 @@ impl<'a> Cone<'a> {
             ));
         };
         out.columns = system.len();
+        out.largest = system.len();
         let mut row: BTreeMap<u32, Elt> = known.iter().map(|(b, x)| (b, x.to_elt())).collect();
         for (k, v) in sol {
             out.coefficients.push(v.unsigned_abs());

@@ -234,6 +234,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
     let run = args.run(start)?;
     let mut tables = Tables::new();
     let mut sum = BlockStat::default();
+    let mut defects = 0;
     args.in_pool(|| -> Result<(), String> {
         for [left, right] in &list {
             let (side, word) =
@@ -273,6 +274,7 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
                 let bad = cube.square_defects();
                 let seconds = t0.elapsed().as_secs_f64();
                 line += &format!("; d^2: {bad} nonzero entries ({seconds:.2} s)");
+                defects += bad;
             }
             let bad = cube.leading_defects();
             if bad > 0 {
@@ -284,6 +286,9 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
     })??;
     println!("total {:.2} s, {} tables", start.elapsed().as_secs_f64(), tables.len());
     print_stages(&sum);
+    if defects > 0 {
+        return Err(format!("d^2 has {defects} nonzero entries; no tables written"));
+    }
     if let Some(path) = args.get("--dump") {
         write_file(path, |out| tables.dump(out))?;
     }
