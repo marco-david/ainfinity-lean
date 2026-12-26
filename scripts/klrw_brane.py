@@ -208,23 +208,6 @@ def correct(alg, grad, cx, log, label):
 # Ext^0 and the iterated cone
 # ---------------------------------------------------------------------------------------------
 
-def residual(solver, vec):
-    """`vec` reduced modulo the columns of an echelon form (`RatSolver`)."""
-    res = {r: v for r, v in vec.items() if v}
-    for r, p in solver.pivots:
-        val = res.get(r, 0)
-        if not val:
-            continue
-        t = Fraction(val) / solver.L[p][r]
-        for r2, v2 in solver.L[p].items():
-            nv = res.get(r2, 0) - t * v2
-            if nv:
-                res[r2] = nv
-            else:
-                res.pop(r2, None)
-    return res
-
-
 def hom_degree_basis(alg, grad, src, tgt, p):
     """A basis of `Hom^p(src, tgt)`, the maps `src_n -> tgt_(n+p)` with components of the
     multidegree `shift_b - shift_a` (any Laurent monomial in the parameters): a list of
@@ -310,7 +293,7 @@ def ext_generator(alg, grad, src, tgt, log):
             for o, v in f.items():
                 z[(a, b, o)] += c * v
         cycles.append({k: v for k, v in z.items() if v})
-    residues = [residual(bounds, z) for z in cycles]
+    residues = [bounds.reduce(z)[1] for z in cycles]
     if not any(residues):
         raise BraneError('Ext^0 is zero (%d cycles, boundaries of rank %d)' %
                          (len(cycles), bounds.rank))

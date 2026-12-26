@@ -115,7 +115,13 @@ The scripts are in `scripts/` and need `python3` only, with no packages. The com
 three of them: `klrw_complex.py`, `klrw_families.py` and `klrw_homotopy.py`. These share code:
 `klrw_complex.py` and `klrw_families.py` import `klrw_homotopy.py`, which imports
 `klrw_reference_check.py` and `klrw_certificate_to_lean.py`, and `klrw_complex.py` imports
-`klrw_brane.py` for its general method. The layers that `klrw_brane.py` shares with the other
+`klrw_brane.py` for its general method. `klrw_homotopy.py` itself is the command line; its parts
+are `klrw_words.py` (states, normal words, monomials), `klrw_linalg.py` (exact linear algebra
+over the integers and the rationals), `klrw_state_complex.py` (the complex at a state and its
+witnesses), `klrw_reduction.py` (factorizations and the choice of the base states),
+`klrw_data_files.py` (the data files of a case) and `klrw_case_modules.py` (the Lean modules
+that check a data folder), and it exports their names again, so that the scripts that import it
+need no change. The layers that `klrw_brane.py` shares with the other
 generators are modules of their own: `klrw_weights.py` (minuscule weights and the multigrading),
 `klrw_projectives.py` (the algebra, bases of morphisms, complexes and cones), `klrw_export.py`
 (the format of `complex.json`) and `klrw_generic.py` (a test with generic parameters).
