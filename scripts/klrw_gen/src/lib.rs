@@ -13,6 +13,16 @@
 //! compared by `tests/compare.py`, can differ from Python where the triangular lifting is
 //! used, see [`blockcube`].  Nothing here is trusted: Lean checks the certificates.
 //!
+//! `cargo test` does not run these comparisons with Python; it only compares two small cones with
+//! those that Python wrote and that are stored in the repository.  The full differential test, from
+//! the root of the repository, with `klrw_gen` for `scripts/klrw_gen/target/release/klrw_gen`:
+//!
+//! ```text
+//! python3 scripts/klrw_gen/tests/make_fixtures.py DIR && klrw_gen selftest DIR/*.json
+//! python3 scripts/klrw_cone.py ... --product --out REF.json && klrw_gen cone ... --out OUT.json
+//! python3 scripts/klrw_gen/tests/compare.py REF.json OUT.json
+//! ```
+//!
 //! Conventions: a word is in time order (the first operation is applied first), positions are
 //! 0-based and relative to the current state, colours are 1-based (Bourbaki labels).
 
@@ -26,13 +36,16 @@ pub mod cube;
 pub mod dynkin;
 pub mod export;
 pub mod grading;
+mod normal_form;
 pub mod solver;
 pub mod system;
 pub mod types;
 
 pub use algebra::{end_state, Algebra, FirstFactor};
-pub use basis::{hom_basis, permutations_between, reduced_word, HomSpace};
-pub use dynkin::{cup_data, sequences, Diagram, MinusculeWeight, Weight, WeightSequences};
+pub use basis::{hom_basis, reduced_word, HomSpace};
+pub use dynkin::{
+    cup_data, sequences, Diagram, MinusculeWeight, Weight, WeightSequences, MAX_RANK,
+};
 pub use grading::{Deg, Multigrading, PairEntry};
 pub use solver::{solve, solve_reduced, IntSolver, Sparse};
 pub use system::System;

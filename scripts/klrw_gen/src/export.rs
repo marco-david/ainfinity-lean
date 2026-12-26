@@ -1,24 +1,38 @@
-//! The cone, and the cube of a block, as JSON in the format of the exports; port of `export` of
-//! `scripts/klrw_cone.py` and
-//! `scripts/klrw_cube.py`, and of `state_str`, `term_json` and `write_json` of
-//! `scripts/klrw_complex.py`.
+//! The JSON exports: a cone in one file or in chunks, and the cube of a block.  Port of `export` of
+//! `scripts/klrw_cone.py` and `scripts/klrw_cube.py`, and of `state_str`, `term_json` and
+//! `write_json` of `scripts/klrw_complex.py`.
 
 use crate::algebra::end_state;
 use crate::cone::Cone;
 use crate::cube::ReflectedBlock;
 use crate::dynkin::MinusculeWeight;
+use crate::grading::Deg;
 use crate::types::{Op, OpKind, RowElt, Strand};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, ErrorKind, Write};
 
 /// `CONVENTIONS` in Python.
-pub const CONVENTIONS: &str = "klrw: products first-then, dots at the source (left), element = \
+const CONVENTIONS: &str = "klrw: products first-then, dots at the source (left), element = \
      coeff * dots * braid; a component a -> b is right multiplication P_a -> P_b";
 
-/// The field `source` of the export.
-pub const SOURCE: &str = "scripts/klrw_gen (cubes of the standard modules as products of block \
+/// The field `source` of the export of a cone.
+const SOURCE: &str = "scripts/klrw_gen (cubes of the standard modules as products of block \
      cubes, glued along the complex of standard modules)";
+
+/// The field `source` of the export of the cube of a block.
+const CUBE_SOURCE: &str = "scripts/klrw_gen (mirror image of the cube of a block, in the \
+     order of the iterated cone)";
+
+/// The separator before the next item of a list: a comma, unless it is the `first` one.
+fn separator(first: &mut bool) -> &'static str {
+    if std::mem::take(first) {
+        ""
+    } else {
+        ","
+    }
+}
 
 /// A state in the syntax of the exports, for the labels of the red strands; `state_str` in
 /// Python.
@@ -76,17 +90,34 @@ fn write_component(
     x: RowElt<'_>,
     sign: i64,
 ) -> std::io::Result<usize> {
-    write!(out, "{}{{\"element\":[", if std::mem::take(first) { "" } else { "," })?;
-    let mut terms = 0;
+    write!(out, "{}{{\"element\":[", separator(first))?;
+    let (mut terms, mut first_term) = (0, true);
     for (word, c) in x.iter() {
-        if terms > 0 {
-            write!(out, ",")?;
-        }
+        write!(out, "{}", separator(&mut first_term))?;
         write_term(out, reds, st, word, sign * c)?;
         terms += 1;
     }
     write!(out, "],\"src\":{a},\"tgt\":{b}}}")?;
     Ok(terms)
+}
+
+/// Writes the summand `id` of homological degree `h` with the state `st` and the multidegree
+/// `shift`; `tag` is the number of its weight.
+fn write_summand(
+    out: &mut impl Write,
+    reds: &[u8],
+    st: &[Strand],
+    (id, h, tag): (usize, usize, usize),
+    shift: Deg,
+) -> std::io::Result<()> {
+    write!(out, "{{\"h\":{h},\"id\":{id},\"idempotent\":[")?;
+    write_term(out, reds, st, &[], 1)?;
+    write!(
+        out,
+        "],\"offset\":{},\"state\":\"{}\",\"type\":{tag}}}",
+        -(shift[0] as i64) - h as i64,
+        state_str(reds, st)
+    )
 }
 
 /// Writes the cone, or with `differential = false` its summands only (an export with an empty
@@ -98,7 +129,6 @@ fn write_cone(
     cone: &Cone,
     differential: bool,
 ) -> std::io::Result<()> {
-    let separator = |first: &mut bool| if std::mem::take(first) { "" } else { "," };
     write!(out, "{{\"blocks\":[")?;
     let mut first = true;
     for g in &cone.cubes {
@@ -112,7 +142,8 @@ fn write_cone(
             g.cube.len()
         )?;
     }
-    write!(out, "],\"case\":\"{case}\",\"conventions\":\"{CONVENTIONS}\",\"differential\":[")?;
+    let case = Value::from(case);
+    write!(out, "],\"case\":{case},\"conventions\":\"{CONVENTIONS}\",\"differential\":[")?;
     first = true;
     for a in (0..cone.len()).filter(|_| differential) {
         let st = cone.state(a);
@@ -123,16 +154,9 @@ fn write_cone(
     write!(out, "],\"source\":\"{SOURCE}\",\"summands\":[")?;
     first = true;
     for a in 0..cone.len() {
-        let (g, st, h) = (cone.locate(a).0, cone.state(a), cone.h(a));
-        write!(out, "{}{{\"h\":{h},\"id\":{a},\"idempotent\":[", separator(&mut first))?;
-        write_term(out, reds, &st, &[], 1)?;
-        write!(
-            out,
-            "],\"offset\":{},\"state\":\"{}\",\"type\":{}}}",
-            -(cone.shift(a)[0] as i64) - h as i64,
-            state_str(reds, &st),
-            g.tag
-        )?;
+        write!(out, "{}", separator(&mut first))?;
+        let numbers = (a, cone.h(a), cone.locate(a).0.tag);
+        write_summand(out, reds, &cone.state(a), numbers, cone.shift(a))?;
     }
     writeln!(out, "]}}")
 }
@@ -255,9 +279,9 @@ fn write_index(
     });
     writeln!(
         out,
-        "{{\"blocks\":[{}],\"case\":\"{case}\",\"chunks\":[{}],\"label_bits\":{},\
-         \"summands\":{}}}",
+        "{{\"blocks\":[{}],\"case\":{},\"chunks\":[{}],\"label_bits\":{},\"summands\":{}}}",
         list(blocks.collect()),
+        Value::from(case),
         list(entries.collect()),
         bits.map_or("null".to_string(), |t| t.to_string()),
         cone.len()
@@ -271,6 +295,9 @@ fn write_index(
 /// the chunks with their sizes and the labels of the summands.  The label of a summand is its
 /// homological degree, or with `bits` its number in the cone without its last `bits` binary
 /// digits.  The components of a file are sorted by their source.
+///
+/// `index.json` is written last, and an old one is removed first, so a folder with an index is
+/// complete.  Other files that an earlier run left are not listed there.
 pub fn write_chunks(
     dir: &str,
     case: &str,
@@ -279,10 +306,17 @@ pub fn write_chunks(
     bits: Option<u32>,
 ) -> Result<Vec<Chunk>, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {dir}: {e}"))?;
+    let index = format!("{dir}/index.json");
+    match std::fs::remove_file(&index) {
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            return Err(format!("cannot remove {index}: {e}"));
+        }
+        _ => {}
+    }
     let reds = [wt.dual, wt.k];
     let summands = format!("{dir}/summands.json");
     write_file(&summands, |out| write_cone(out, case, &reds, cone, false))?;
-    let label = |a: usize| bits.map_or(cone.h(a), |t| a >> t);
+    let label = |a: usize| bits.map_or_else(|| cone.h(a), |t| a.checked_shr(t).unwrap_or(0));
     let mut chunks = Vec::new();
     for (block, g) in cone.cubes.iter().enumerate() {
         let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
@@ -306,14 +340,9 @@ pub fn write_chunks(
             chunks.extend(write_chunk(dir, &reds, (cone, &label), new(false), &sources, between)?);
         }
     }
-    let index = format!("{dir}/index.json");
     write_file(&index, |out| write_index(out, case, &reds, (cone, &label, bits), &chunks))?;
     Ok(chunks)
 }
-
-/// The field `source` of the export of the cube of a block.
-pub const CUBE_SOURCE: &str = "scripts/klrw_gen (mirror image of the cube of a block, in the \
-     order of the iterated cone)";
 
 fn write_block(
     out: &mut impl Write,
@@ -322,33 +351,21 @@ fn write_block(
     cube: &ReflectedBlock,
     tag: usize,
 ) -> std::io::Result<()> {
-    let separator = |first: &mut bool| if std::mem::take(first) { "" } else { "," };
-    write!(out, "{{\"case\":\"{case}\",\"conventions\":\"{CONVENTIONS}\",\"differential\":[")?;
+    let case = Value::from(case);
+    write!(out, "{{\"case\":{case},\"conventions\":\"{CONVENTIONS}\",\"differential\":[")?;
     let mut first = true;
     for (a, (row, st)) in cube.rows.iter().zip(&cube.states).enumerate() {
         for (b, x) in row.iter() {
-            write!(out, "{}{{\"element\":[", separator(&mut first))?;
-            let mut first_term = true;
-            for (word, c) in x.iter() {
-                write!(out, "{}", separator(&mut first_term))?;
-                write_term(out, reds, st, word, c)?;
-            }
-            write!(out, "],\"src\":{a},\"tgt\":{b}}}")?;
+            write_component(out, &mut first, reds, st, (a, b as usize), x, 1)?;
         }
     }
     write!(out, "],\"source\":\"{CUBE_SOURCE}\",\"summands\":[")?;
     first = true;
     for (a, (st, shift)) in cube.states.iter().zip(&cube.shifts).enumerate() {
         // the degree is the number of bound strands
-        let h = a.count_ones();
-        write!(out, "{}{{\"h\":{h},\"id\":{a},\"idempotent\":[", separator(&mut first))?;
-        write_term(out, reds, st, &[], 1)?;
-        write!(
-            out,
-            "],\"offset\":{},\"state\":\"{}\",\"type\":{tag}}}",
-            -(shift[0] as i64) - h as i64,
-            state_str(reds, st)
-        )?;
+        let h = a.count_ones() as usize;
+        write!(out, "{}", separator(&mut first))?;
+        write_summand(out, reds, st, (a, h, tag), *shift)?;
     }
     writeln!(out, "]}}")
 }
@@ -363,4 +380,63 @@ pub fn write_block_json(
     tag: usize,
 ) -> Result<(), String> {
     write_file(path, |out| write_block(out, case, &[wt.dual, wt.k], cube, tag))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::blockcube::{BlockCube, Run, Side, Tables};
+    use crate::grading::Multigrading;
+    use Strand::{Black as B, Red as R};
+
+    fn term(src: &[Strand], word: &[Op], coeff: i64) -> String {
+        let mut out = Vec::new();
+        write_term(&mut out, &[6, 1], src, word, coeff).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn terms() {
+        let src = [R(0), B(2), B(3), B(2), R(1)];
+        let word = [Op::dot(1), Op::dot(1), Op::dot(3), Op::cross(2), Op::cross(0)];
+        assert_eq!(
+            term(&src, &word, -3),
+            "{\"coeff\":\"-3\",\"dots\":{\"x_2_1\":2,\"x_2_2\":1},\"laurent\":{},\
+             \"right_state\":\"V2 W6 V2 V3 W1\",\"word\":[3,1]}"
+        );
+        assert_eq!(
+            term(&src[..1], &[], 1),
+            "{\"coeff\":\"1\",\"dots\":{},\"laurent\":{},\"right_state\":\"W6\",\"word\":[]}"
+        );
+    }
+
+    #[test]
+    fn dots_are_sorted_as_strings() {
+        let text = term(&[B(1); 10], &[Op::dot(1), Op::dot(9)], 1);
+        assert!(text.contains("\"dots\":{\"x_1_10\":1,\"x_1_2\":1}"), "{text}");
+    }
+
+    #[test]
+    fn the_cube_of_one_strand() {
+        let wt = MinusculeWeight::new('A', 1, 1).unwrap();
+        let grad = Multigrading::new(&wt, &[1, 1]);
+        let run = Run::default();
+        let (cube, _) =
+            BlockCube::new(&wt, &grad, Side::Right, &[1], &mut Tables::new(), &run).unwrap();
+        let block = ReflectedBlock::new(&wt, &cube, Side::Right, &[], &[1], true).unwrap();
+        let mut out = Vec::new();
+        write_block(&mut out, "a \"label\"", &[1, 1], &block, 7).unwrap();
+        let data: Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(data["case"], "a \"label\"");
+        let edge = &data["differential"][0];
+        assert_eq!((&edge["src"], &edge["tgt"]), (&Value::from(1), &Value::from(0)));
+        let summands = data["summands"].as_array().unwrap();
+        assert_eq!(summands.len(), 2);
+        for (id, summand) in summands.iter().enumerate() {
+            assert_eq!(summand["id"], id);
+            assert_eq!(summand["h"], id);
+            assert_eq!(summand["type"], 7);
+            assert_eq!(summand["idempotent"][0]["right_state"], summand["state"]);
+        }
+    }
 }

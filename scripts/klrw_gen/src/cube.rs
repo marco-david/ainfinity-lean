@@ -3,7 +3,7 @@
 //! `product_cube` of `scripts/klrw_cube.py`.
 
 use crate::algebra::Algebra;
-use crate::blockcube::{BlockCube, Side};
+use crate::blockcube::{BlockCube, BlockStat, Run, Side, Tables};
 use crate::dynkin::MinusculeWeight;
 use crate::grading::{Deg, Multigrading};
 use crate::types::{Elt, Op, OpKind, Row, RowElt, State, Strand, Word};
@@ -11,7 +11,7 @@ use smallvec::SmallVec;
 use std::collections::BTreeMap;
 
 /// The state read from the right, with the two red strands exchanged; `mirror_state` in Python.
-pub fn mirror_state(st: &[Strand]) -> State {
+fn mirror_state(st: &[Strand]) -> State {
     let mirror = |s: &Strand| match *s {
         Strand::Red(m) => Strand::Red(1 - m),
         black => black,
@@ -21,7 +21,7 @@ pub fn mirror_state(st: &[Strand]) -> State {
 
 /// The reflection of a word from `st`, and its sign: `(-1)^n` for `n` crossings of two black
 /// strands of the same colour; `mirror_word` in Python.
-pub fn mirror_word(st: &[Strand], word: impl IntoIterator<Item = Op>) -> (Word, i64) {
+fn mirror_word(st: &[Strand], word: impl IntoIterator<Item = Op>) -> (Word, i64) {
     let (n, mut sign, mut cur, mut out) = (st.len(), 1, st.to_vec(), Word::new());
     for op in word {
         match op.kind() {
@@ -40,8 +40,67 @@ pub fn mirror_word(st: &[Strand], word: impl IntoIterator<Item = Op>) -> (Word, 
 
 /// The rank of the vertex with the least significant digit of `rank` cleared; `leading_target`
 /// in Python.
-pub fn leading_target(rank: u32) -> u32 {
+fn leading_target(rank: u32) -> u32 {
     rank & rank.wrapping_sub(1)
+}
+
+/// The colours as black strands.
+fn blacks(colours: &[u8]) -> impl DoubleEndedIterator<Item = Strand> + '_ {
+    colours.iter().map(|&c| Strand::Black(c))
+}
+
+/// The state with the block `side` in the state `st` and the strands of the other block of the
+/// state with the colours `left`, `right`, which are not moved.
+fn full_state(mut st: State, side: Side, left: &[u8], right: &[u8]) -> State {
+    match side {
+        Side::Left => {
+            let last = st.pop().expect("a red strand");
+            st.extend(blacks(right));
+            st.push(last);
+            st
+        }
+        Side::Right => blacks(left).rev().chain(st).collect(),
+    }
+}
+
+/// The reflection of the element `x` from `st`, its positions moved by `by` to the right, in normal
+/// form; `mirrored` is the reflection of `st`.
+fn mirror_element(
+    alg: &mut Algebra,
+    st: &[Strand],
+    mirrored: &[Strand],
+    x: RowElt<'_>,
+    by: usize,
+) -> Elt {
+    let mirror = |(w, c): (&[Op], i64)| {
+        let (w, sign) = mirror_word(st, w.iter().map(|o| o.moved(by)));
+        (w, sign * c)
+    };
+    let y: Vec<(Word, i64)> = x.iter().map(mirror).collect();
+    alg.element(mirrored, y.iter().map(|(w, c)| (w.as_slice(), *c)))
+}
+
+/// The sign of the summand `r` for which its leading component `row` gets the coefficient 1, when
+/// the signs `eps` of the summands before are known; an error if this component is not a diagram
+/// with the coefficient 1 or -1.
+fn leading_sign(r: u32, row: &[(u32, Elt)], eps: &[i64]) -> Result<i64, String> {
+    if r == 0 {
+        return Ok(1);
+    }
+    let target = leading_target(r);
+    match row.iter().find(|c| c.0 == target).map(|c| c.1.terms()) {
+        Some([(_, c)]) if c.abs() == 1 => Ok(eps[target as usize] * c),
+        _ => Err(format!("the leading component of the vertex {r} is not a diagram")),
+    }
+}
+
+/// The sources of the components into each summand, for the components `rows` by the source.
+fn sources(rows: &[Row]) -> Vec<Vec<u32>> {
+    let mut out = vec![Vec::new(); rows.len()];
+    for (r, row) in rows.iter().enumerate() {
+        row.iter().for_each(|(t, _)| out[t as usize].push(r as u32));
+    }
+    out
 }
 
 /// The cube of one block of a state, with the strands of the other block not moved, reflected and
@@ -55,7 +114,7 @@ pub struct ReflectedBlock {
     /// The components, by the source.
     pub rows: Vec<Row>,
     /// The sources of the components into each summand.
-    pub sources: Vec<Vec<u32>>,
+    sources: Vec<Vec<u32>>,
 }
 
 impl ReflectedBlock {
@@ -71,72 +130,30 @@ impl ReflectedBlock {
         right: &[u8],
         check: bool,
     ) -> Result<ReflectedBlock, String> {
-        let blacks =
-            |colours: &[u8]| -> State { colours.iter().map(|&c| Strand::Black(c)).collect() };
-        // the state with the strands of the other block, and the number of them on the left
-        let full = |r: u32| -> State {
-            let mut st = cube.state(r);
-            match side {
-                Side::Left => {
-                    let last = st.pop().expect("a red strand");
-                    st.extend(blacks(right));
-                    st.push(last);
-                    st
-                }
-                Side::Right => blacks(left).into_iter().rev().chain(st).collect(),
-            }
-        };
+        // the number of strands of the other block on the left
         let before = if side == Side::Right { left.len() } else { 0 };
-        let count = cube.vertices();
         let mut alg = Algebra::new(&wt.diagram, &[wt.dual, wt.k]);
-        let (mut states, mut shifts) = (Vec::new(), Vec::new());
-        let mut comps: Vec<Vec<(u32, Elt)>> = Vec::new();
+        let (mut states, mut shifts, mut rows) = (Vec::new(), Vec::new(), Vec::new());
         let mut eps: Vec<i64> = Vec::new();
-        for r in 0..count {
-            let st = full(r);
+        for r in 0..cube.vertices() {
+            let st = full_state(cube.state(r), side, left, right);
             let mirrored = mirror_state(&st);
-            let mut row = Vec::new();
-            for (t, x, by) in cube.outgoing(r) {
-                let y: Vec<(Word, i64)> = x
-                    .iter()
-                    .map(|(w, c)| {
-                        let (w, sign) = mirror_word(&st, w.iter().map(|o| o.moved(by + before)));
-                        (w, sign * c)
-                    })
-                    .collect();
-                let y = alg.element(&mirrored, y.iter().map(|(w, c)| (w.as_slice(), *c)));
-                if !y.is_empty() {
-                    row.push((t, y));
-                }
-            }
+            let mut row: Vec<(u32, Elt)> = cube
+                .outgoing(r)
+                .map(|(t, x, by)| (t, mirror_element(&mut alg, &st, &mirrored, x, by + before)))
+                .filter(|c| !c.1.is_empty())
+                .collect();
             if row.iter().any(|c| c.0 >= r) {
                 return Err("the differential does not lower the rank".into());
             }
-            eps.push(if r == 0 {
-                1
-            } else {
-                let lead = row.iter().find(|c| c.0 == leading_target(r)).map(|c| c.1.terms());
-                match lead {
-                    Some([(_, c)]) if c.abs() == 1 => eps[leading_target(r) as usize] * c,
-                    _ => {
-                        return Err(format!(
-                            "the leading component of the vertex {r} is not a diagram"
-                        ))
-                    }
-                }
-            });
-            for (t, x) in &mut row {
-                x.scale(eps[r as usize] * eps[*t as usize]);
-            }
+            let sign = leading_sign(r, &row, &eps)?;
+            row.iter_mut().for_each(|(t, x)| x.scale(sign * eps[*t as usize]));
+            eps.push(sign);
             states.push(mirrored);
             shifts.push(cube.shift(r));
-            comps.push(row);
+            rows.push(Row::new(row));
         }
-        let rows: Vec<Row> = comps.into_iter().map(Row::new).collect();
-        let mut sources = vec![Vec::new(); count as usize];
-        for (r, row) in rows.iter().enumerate() {
-            row.iter().for_each(|(t, _)| sources[t as usize].push(r as u32));
-        }
+        let sources = sources(&rows);
         let out = ReflectedBlock { states, shifts, rows, sources };
         if check && !out.squares_to_zero(&mut alg) {
             return Err("the reflected differential does not square to zero".into());
@@ -182,9 +199,9 @@ pub type ShortState = SmallVec<[Strand; 24]>;
 /// components are not stored.
 pub struct ProductCube {
     /// The cube of the block of the second red strand (the colours `left`).
-    pub last: ReflectedBlock,
+    last: ReflectedBlock,
     /// The cube of the block of the first red strand (the colours `right`).
-    pub first: ReflectedBlock,
+    first: ReflectedBlock,
     /// The number of strands of the first block with its red strand.
     cut: usize,
 }
@@ -192,7 +209,7 @@ pub struct ProductCube {
 impl ProductCube {
     /// The product; both tables must be cubes of the state with the colours `left`, `right`,
     /// and `right` is the number of colours in `right`.
-    pub fn new(last: ReflectedBlock, first: ReflectedBlock, right: usize) -> ProductCube {
+    fn new(last: ReflectedBlock, first: ReflectedBlock, right: usize) -> ProductCube {
         ProductCube { last, first, cut: 1 + right }
     }
 
@@ -253,9 +270,9 @@ pub fn product_cube(
     wt: &MinusculeWeight,
     grad: &Multigrading,
     (left, right): (&[u8], &[u8]),
-    tables: &mut crate::blockcube::Tables,
-    run: &crate::blockcube::Run,
-    stat: &mut crate::blockcube::BlockStat,
+    tables: &mut Tables,
+    run: &Run,
+    stat: &mut BlockStat,
 ) -> Result<ProductCube, String> {
     let mut block = |side: Side, word: &[u8]| {
         let (cube, new) =

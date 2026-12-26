@@ -12,7 +12,9 @@ times (the fields `python_us`).
 Some random inputs are left out, by criteria that do not depend on the machine: words whose
 normal form takes the reference more than `steps` rewriting steps (a product of two random
 permutations of 18 strands can take it hours), bases with more than 3000 elements, and linear
-systems with an answer beyond 62 bits or with intermediate results beyond 100 bits.
+systems with an answer beyond 62 bits or with intermediate results beyond 100 bits.  For `E7`
+(29 strands) only normal forms and degrees are compared: the bases and the products of elements are
+out of reach of the reference.
 
 Encoding.  A strand is an integer: `c` for the black strand `('b', c)`, `-1 - m` for the red
 strand `('r', m)`.  An operation is an integer: `k` for `('c', k)`, `128 + p` for `('d', p)`.
@@ -127,7 +129,7 @@ class Sampler:
             for p in pos.values():
                 p.reverse()
             many = [p for p in pos.values() if len(p) > 1]
-            for _ in range(self.rnd.randint(0, 2)):
+            for _ in range(self.rnd.randint(0, 2) if many else 0):
                 p = self.rnd.choice(many)
                 i, j = self.rnd.sample(range(len(p)), 2)
                 p[i], p[j] = p[j], p[i]
@@ -230,6 +232,7 @@ def grading_fixture(sam, grad, words, count):
         if i % 4 == 0:
             v = tuple(rnd.randint(-2, 2) if rnd.random() < 0.5 else 0 for _ in range(grad.size))
         else:
+            # for `i % 4` in {2, 3} the draw is kept so that the fixtures do not change
             v = kb.vsub(rnd.choice(degs), rnd.choice(degs))
             if i % 4 == 1:
                 v = (0,) + v[1:]
@@ -268,7 +271,7 @@ def hom_fixture(sam, grad, count, count_any):
     while len(out) < count + count_any:
         src = sam.state()
         if rnd.random() < 0.7:
-            src = tuple(d for d in sam.cup)
+            src = sam.cup
             for _ in range(rnd.randint(0, sam.n)):
                 src = kb.hm.cross_state(src, rnd.randrange(sam.n - 1))
         tgt = sam.target(src)
@@ -398,6 +401,8 @@ def summary(data):
 
 
 def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
     outdir, names = sys.argv[1], sys.argv[2:]
     os.makedirs(outdir, exist_ok=True)
     jobs = [('%s%dw%d' % c, lambda c=c: case_fixture(*c)) for c in CASES]

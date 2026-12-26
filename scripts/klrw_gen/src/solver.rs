@@ -1,9 +1,9 @@
 //! Exact sparse linear algebra over the integers: a column echelon form with solutions and
 //! kernel.
 //!
-//! The entries are 64-bit integers with checked arithmetic.  If a number does not fit, the
-//! computation is done again with 128-bit integers; if that does not suffice either, or if an
-//! entry of an answer does not fit into 64 bits, the functions panic with a message.
+//! The arithmetic is checked.  A computation starts with 64-bit integers ([`solve`]: 32-bit) and
+//! is done again with a wider type, at most 128 bits, if a number does not fit.  The functions
+//! panic if 128 bits do not suffice, or if an entry of an answer does not fit into 64 bits.
 
 use std::cell::OnceCell;
 use std::cmp::Ordering;
@@ -76,6 +76,99 @@ fn convert<T: Int>(columns: &[Sparse]) -> Result<Vec<Column<T>>, Overflow> {
     columns.iter().map(column).collect()
 }
 
+/// The number of rows of a matrix: one more than the largest row of an entry.
+fn row_count<T>(columns: &[Column<T>]) -> usize {
+    columns.iter().filter_map(|c| c.last()).map(|e| e.0 as usize + 1).max().unwrap_or(0)
+}
+
+/// Panics if the entries of a column are not sorted by the row.
+fn assert_sorted(columns: &[Sparse]) {
+    let sorted = columns.iter().all(|c| c.windows(2).all(|w| w[0].0 < w[1].0));
+    assert!(sorted, "the entries of a column must be sorted by the row");
+}
+
+/// A right side as a dense vector with `rows` entries; `None` if it has a nonzero entry beyond.
+fn dense<T: Int>(rows: usize, rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
+    let mut out = vec![T::default(); rows];
+    for &(r, v) in rhs.iter().filter(|e| e.1 != 0) {
+        match out.get_mut(r as usize) {
+            Some(x) => *x = T::from_i64(v)?,
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(out))
+}
+
+/// The first of the columns `cand` whose leading entry has the least absolute value, as `min` in
+/// Python.  There must be a candidate, and all must have their leading entry in the same row.
+fn smallest<T: Int>(l: &[Column<T>], cand: &[u32]) -> Result<u32, Overflow> {
+    let mut best: Option<(T, u32)> = None;
+    for &j in cand {
+        let v = l[j as usize][0].1.abs()?;
+        if best.is_none_or(|b| v < b.0) {
+            best = Some((v, j));
+        }
+    }
+    Ok(best.expect("a candidate").1)
+}
+
+/// `x - t * k`, written to `x`, for a dense vector `x` and a sparse vector `k`.
+fn sub_sparse<T: Int>(x: &mut [T], k: &[(u32, T)], t: T) -> Result<(), Overflow> {
+    for &(j, v) in k {
+        x[j as usize] = x[j as usize].sub(t.mul(v)?)?;
+    }
+    Ok(())
+}
+
+/// The sum of the absolute values and the number of the nonzero entries of `x - t * k` at the
+/// support of `k`; the other entries do not change.
+fn size_after<T: Int>(x: &[T], k: &[(u32, T)], t: T) -> Result<(T, usize), Overflow> {
+    // `minus` is the negated sum, since `sub` is the only addition of `Int`
+    let (mut minus, mut len) = (T::default(), 0);
+    for &(j, v) in k {
+        let y = x[j as usize].sub(t.mul(v)?)?;
+        if !y.is_zero() {
+            minus = minus.sub(y.abs()?)?;
+            len += 1;
+        }
+    }
+    Ok((T::default().sub(minus)?, len))
+}
+
+/// The multiples of `k` that [`shorten`] tries: `1`, `-1` and the quotients of the entries of `x`
+/// by those of `k`, rounded down and up; sorted by the absolute value.
+fn multiples<T: Int>(x: &[T], k: &[(u32, T)]) -> Result<Vec<(T, T)>, Overflow> {
+    let (zero, one) = (T::default(), T::from_i64(1)?);
+    let mut out = vec![(one, one), (one, zero.sub(one)?)];
+    for &(j, v) in k {
+        let value = x[j as usize];
+        if !value.is_zero() {
+            let down = value.div_floor(v)?.0;
+            let up = zero.sub(zero.sub(value)?.div_floor(v)?.0)?;
+            out.push((down.abs()?, down));
+            out.push((up.abs()?, up));
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    Ok(out)
+}
+
+/// Subtracts from `x` the multiple of the kernel vector `k` that makes it smallest, see
+/// [`size_after`]; returns whether `x` changed.
+fn shorten<T: Int>(x: &mut [T], k: &[(u32, T)]) -> Result<bool, Overflow> {
+    let (mut best, mut arg) = (size_after(x, k, T::default())?, None);
+    for (_, t) in multiples(x, k)?.into_iter().filter(|t| !t.1.is_zero()) {
+        let new = size_after(x, k, t)?;
+        if new < best {
+            (best, arg) = (new, Some(t));
+        }
+    }
+    let Some(t) = arg else { return Ok(false) };
+    sub_sparse(x, k, t)?;
+    Ok(true)
+}
+
 /// `x - k * y` for sorted sparse vectors, written to `out`; `fresh` is called for the indices
 /// that `x` does not have.
 fn sub_multiple<T: Int>(
@@ -132,7 +225,7 @@ impl<T: Int> Core<T> {
         let l: Vec<Column<T>> = convert(columns)?;
         let one = T::from_i64(1)?;
         let u = (0..l.len()).map(|j| vec![(j as u32, one)]).collect();
-        let rows = l.iter().filter_map(|c| c.last()).map(|e| e.0 as usize + 1).max().unwrap_or(0);
+        let rows = row_count(&l);
         let is_pivot = vec![false; l.len()];
         let mut core = Core { l, u, pivots: Vec::new(), is_pivot, rows };
         core.reduce()?;
@@ -153,20 +246,11 @@ impl<T: Int> Core<T> {
             cand.sort_unstable();
             cand.dedup();
             // a column that is not a pivot column is zero in the rows before `r`
-            let entry = |l: &[Column<T>], j: u32| match l[j as usize].first() {
-                Some(e) if e.0 as usize == r => Some(e.1),
-                _ => None,
-            };
-            cand.retain(|&j| !self.is_pivot[j as usize] && entry(&self.l, j).is_some());
+            let in_row =
+                |l: &[Column<T>], j: u32| l[j as usize].first().is_some_and(|e| e.0 as usize == r);
+            cand.retain(|&j| !self.is_pivot[j as usize] && in_row(&self.l, j));
             while cand.len() > 1 {
-                let mut best: Option<(T, u32)> = None;
-                for &j in &cand {
-                    let v = entry(&self.l, j).expect("a nonzero entry").abs()?;
-                    if best.is_none_or(|b| v < b.0) {
-                        best = Some((v, j));
-                    }
-                }
-                let p = best.expect("a candidate").1;
+                let p = smallest(&self.l, &cand)?;
                 let (lp, up) = (
                     std::mem::take(&mut self.l[p as usize]),
                     std::mem::take(&mut self.u[p as usize]),
@@ -181,7 +265,7 @@ impl<T: Int> Core<T> {
                 }
                 self.l[p as usize] = lp;
                 self.u[p as usize] = up;
-                cand.retain(|&j| entry(&self.l, j).is_some());
+                cand.retain(|&j| in_row(&self.l, j));
             }
             if let Some(&p) = cand.first() {
                 self.pivots.push((r as u32, p));
@@ -197,13 +281,7 @@ impl<T: Int> Core<T> {
 
     /// A solution as a dense vector.
     fn solve(&self, rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
-        let mut res = vec![T::default(); self.rows];
-        for &(r, v) in rhs.iter().filter(|e| e.1 != 0) {
-            match res.get_mut(r as usize) {
-                Some(x) => *x = T::from_i64(v)?,
-                None => return Ok(None),
-            }
-        }
+        let Some(mut res) = dense::<T>(self.rows, rhs)? else { return Ok(None) };
         // first the combination of the columns of `L` alone: if there is no solution, the numbers
         // can become large before this is seen
         let mut combination = Vec::new();
@@ -217,9 +295,7 @@ impl<T: Int> Core<T> {
             if !exact {
                 return Ok(None);
             }
-            for &(r, v) in column {
-                res[r as usize] = res[r as usize].sub(t.mul(v)?)?;
-            }
+            sub_sparse(&mut res, column, t)?;
             combination.push((p, t));
         }
         if !res.iter().all(|v| v.is_zero()) {
@@ -227,63 +303,18 @@ impl<T: Int> Core<T> {
         }
         let mut x = vec![T::default(); self.l.len()];
         for (p, t) in combination {
-            let minus_t = T::default().sub(t)?;
-            for &(j, v) in &self.u[p as usize] {
-                x[j as usize] = x[j as usize].sub(minus_t.mul(v)?)?;
-            }
+            sub_sparse(&mut x, &self.u[p as usize], T::default().sub(t)?)?;
         }
         Ok(Some(x))
     }
 
+    /// The solution of [`Core::solve`], made smaller with the kernel vectors in at most 20 rounds.
     fn solve_reduced(&self, rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
         let Some(mut x) = self.solve(rhs)? else { return Ok(None) };
-        let zero = T::default();
-        // the sum of the absolute values and the number of the entries at the support of a
-        // vector; only these change
-        let size = |x: &[T], k: &Column<T>, t: T| -> Result<(T, usize), Overflow> {
-            // `minus` is the negated sum, since `sub` is the only addition of `Int`
-            let (mut minus, mut len) = (zero, 0);
-            for &(j, v) in k {
-                let y = x[j as usize].sub(t.mul(v)?)?;
-                if !y.is_zero() {
-                    minus = minus.sub(y.abs()?)?;
-                    len += 1;
-                }
-            }
-            Ok((zero.sub(minus)?, len))
-        };
-        let mut multiples: Vec<(T, T)> = Vec::new();
         for _ in 0..20 {
             let mut better = false;
             for k in self.kernel() {
-                multiples.clear();
-                for t in [T::from_i64(1)?, T::from_i64(-1)?] {
-                    multiples.push((T::from_i64(1)?, t));
-                }
-                for &(j, v) in k {
-                    let value = x[j as usize];
-                    if !value.is_zero() {
-                        let down = value.div_floor(v)?.0;
-                        let up = zero.sub(zero.sub(value)?.div_floor(v)?.0)?;
-                        multiples.push((down.abs()?, down));
-                        multiples.push((up.abs()?, up));
-                    }
-                }
-                multiples.sort_unstable();
-                multiples.dedup();
-                let (mut best, mut arg) = (size(&x, k, zero)?, None);
-                for &(_, t) in multiples.iter().filter(|t| !t.1.is_zero()) {
-                    let new = size(&x, k, t)?;
-                    if new < best {
-                        (best, arg) = (new, Some(t));
-                    }
-                }
-                if let Some(t) = arg {
-                    for &(j, v) in k {
-                        x[j as usize] = x[j as usize].sub(t.mul(v)?)?;
-                    }
-                    better = true;
-                }
+                better |= shorten(&mut x, k)?;
             }
             if !better {
                 break;
@@ -293,79 +324,102 @@ impl<T: Int> Core<T> {
     }
 }
 
-/// The solution of [`IntSolver::solve`] for one right side, as a dense vector, with less memory.
-///
-/// The elimination is that of [`Core::reduce`], but the right side is reduced along with the
-/// columns.  So a pivot column can be forgotten as soon as it is found, and the elimination ends
-/// when the right side is 0 (the later pivot columns have the coefficient 0) or cannot be
-/// reduced at a row.  The matrix `U` is not formed: the column operations are recorded, and
-/// applied to the coefficients of the pivot columns in the reversed order.
-fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
-    let rows = columns.iter().filter_map(|c| c.last()).map(|e| e.0 as usize + 1).max().unwrap_or(0);
-    let mut res = vec![T::default(); rows];
-    for &(r, v) in rhs.iter().filter(|e| e.1 != 0) {
-        match res.get_mut(r as usize) {
-            Some(x) => *x = T::from_i64(v)?,
-            None => return Ok(None),
+/// The elimination of [`Core::reduce`] without the matrix `U`, one row after the other: the
+/// column operations are recorded instead, and a pivot column is given away when it is found.
+struct Elimination<T> {
+    l: Vec<Column<T>>,
+    /// The columns that are not pivot columns, by the row of their first entry.
+    leading: Vec<Vec<u32>>,
+    /// The operations `(q, p, k)`: `column q -= k * column p`.
+    operations: Vec<(u32, u32, T)>,
+    buffer: Column<T>,
+}
+
+impl<T: Int> Elimination<T> {
+    fn new(columns: &[Sparse], rows: usize) -> Result<Elimination<T>, Overflow> {
+        let l: Vec<Column<T>> = convert(columns)?;
+        let mut leading: Vec<Vec<u32>> = vec![Vec::new(); rows];
+        for (j, c) in l.iter().enumerate() {
+            if let Some(e) = c.first() {
+                leading[e.0 as usize].push(j as u32);
+            }
         }
+        Ok(Elimination { l, leading, operations: Vec::new(), buffer: Vec::new() })
     }
-    // the number of nonzero entries of the right side
-    let mut left = res.iter().filter(|v| !v.is_zero()).count();
-    let mut l: Vec<Column<T>> = convert(columns)?;
-    // the columns that are not pivot columns, by the row of their first entry
-    let mut leading: Vec<Vec<u32>> = vec![Vec::new(); rows];
-    for (j, c) in l.iter().enumerate() {
-        if let Some(e) = c.first() {
-            leading[e.0 as usize].push(j as u32);
-        }
-    }
-    let mut x = vec![T::default(); l.len()];
-    // the operations `column q -= k * column p`
-    let mut operations: Vec<(u32, u32, T)> = Vec::new();
-    let mut buffer = Vec::new();
-    for r in 0..rows {
-        if left == 0 {
-            break;
-        }
+
+    /// Reduces the columns with an entry in the row `r` until at most one is left, the pivot
+    /// column of the row, and returns it with its number.  The earlier rows must be done.
+    fn pivot(&mut self, r: usize) -> Result<Option<(u32, Column<T>)>, Overflow> {
         // these are all columns with an entry in the row: those of the earlier pivots are gone,
         // and the others are zero in the rows before `r`
-        let mut cand = std::mem::take(&mut leading[r]);
+        let mut cand = std::mem::take(&mut self.leading[r]);
         cand.sort_unstable();
         while cand.len() > 1 {
-            let mut best: Option<(T, u32)> = None;
-            for &j in &cand {
-                let v = l[j as usize][0].1.abs()?;
-                if best.is_none_or(|b| v < b.0) {
-                    best = Some((v, j));
-                }
-            }
-            let p = best.expect("a candidate").1;
-            let lp = std::mem::take(&mut l[p as usize]);
+            let p = smallest(&self.l, &cand)?;
+            let lp = std::mem::take(&mut self.l[p as usize]);
             for &q in cand.iter().filter(|&&q| q != p) {
-                let lq = &mut l[q as usize];
-                let k = lq[0].1.div_floor(lp[0].1)?.0;
-                sub_multiple(lq, &lp, k, &mut buffer, |_| ())?;
-                // a copy without spare room
-                lq.clear();
-                lq.shrink_to(buffer.len());
-                lq.extend_from_slice(&buffer);
-                operations.push((q, p, k));
+                self.subtract(q, p, &lp)?;
             }
-            l[p as usize] = lp;
-            cand.retain(|&j| match l[j as usize].first() {
+            self.l[p as usize] = lp;
+            cand.retain(|&j| match self.l[j as usize].first() {
                 Some(e) if e.0 as usize == r => true,
                 Some(e) => {
-                    leading[e.0 as usize].push(j);
+                    self.leading[e.0 as usize].push(j);
                     false
                 }
                 None => false,
             });
         }
-        let column = cand.first().map(|&p| std::mem::take(&mut l[p as usize]));
+        Ok(cand.first().map(|&p| (p, std::mem::take(&mut self.l[p as usize]))))
+    }
+
+    /// Subtracts from the column `q` the multiple of the column `p`, given as `lp`, that leaves
+    /// the remainder of the division of their leading entries, and records this.
+    fn subtract(&mut self, q: u32, p: u32, lp: &Column<T>) -> Result<(), Overflow> {
+        let lq = &mut self.l[q as usize];
+        let k = lq[0].1.div_floor(lp[0].1)?.0;
+        sub_multiple(lq, lp, k, &mut self.buffer, |_| ())?;
+        // a copy without spare room
+        lq.clear();
+        lq.shrink_to(self.buffer.len());
+        lq.extend_from_slice(&self.buffer);
+        self.operations.push((q, p, k));
+        Ok(())
+    }
+
+    /// Turns the coefficients `x` of the pivot columns into those of the original columns: the
+    /// operations are applied in the reversed order.
+    fn apply_operations(&self, x: &mut [T]) -> Result<(), Overflow> {
+        for &(q, p, k) in self.operations.iter().rev() {
+            if !x[q as usize].is_zero() {
+                x[p as usize] = x[p as usize].sub(k.mul(x[q as usize])?)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The solution of [`IntSolver::solve`] for one right side, as a dense vector, with less memory.
+///
+/// The right side is reduced along with the columns, see [`Elimination`].  So a pivot column can be
+/// forgotten as soon as it is found, and the elimination ends when the right side is 0 (the later
+/// pivot columns have the coefficient 0) or cannot be reduced at a row.
+fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
+    let rows = row_count(columns);
+    let Some(mut res) = dense::<T>(rows, rhs)? else { return Ok(None) };
+    // the number of nonzero entries of the right side
+    let mut left = res.iter().filter(|v| !v.is_zero()).count();
+    let mut elimination = Elimination::new(columns, rows)?;
+    let mut x = vec![T::default(); columns.len()];
+    for r in 0..rows {
+        if left == 0 {
+            break;
+        }
+        let pivot = elimination.pivot(r)?;
         if res[r].is_zero() {
             continue;
         }
-        let Some(column) = column else { return Ok(None) };
+        let Some((p, column)) = pivot else { return Ok(None) };
         let (t, exact) = res[r].div_floor(column[0].1)?;
         if !exact {
             return Ok(None);
@@ -376,16 +430,12 @@ fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<V
             *entry = entry.sub(t.mul(v)?)?;
             left = left + before as usize - entry.is_zero() as usize;
         }
-        x[cand[0] as usize] = t;
+        x[p as usize] = t;
     }
     if left > 0 {
         return Ok(None);
     }
-    for &(q, p, k) in operations.iter().rev() {
-        if !x[q as usize].is_zero() {
-            x[p as usize] = x[p as usize].sub(k.mul(x[q as usize])?)?;
-        }
-    }
+    elimination.apply_operations(&mut x)?;
     Ok(Some(x))
 }
 
@@ -428,8 +478,7 @@ impl IntSolver {
     /// rows are treated in the order of their indices: these must be the ranks of the row keys
     /// in the order of Python's `sorted`.  Panics if a column is not sorted.
     pub fn new(columns: &[Sparse]) -> IntSolver {
-        let sorted = columns.iter().all(|c| c.windows(2).all(|w| w[0].0 < w[1].0));
-        assert!(sorted, "IntSolver: the entries of a column must be sorted by the row");
+        assert_sorted(columns);
         match Core::new(columns) {
             Ok(core) => IntSolver { narrow: Some(core), wide: OnceCell::new() },
             Err(Overflow) => {
@@ -440,11 +489,6 @@ impl IntSolver {
 
     fn wide(&self) -> &Core<i128> {
         self.wide.get_or_init(|| self.narrow.as_ref().expect("one of the two forms").widen())
-    }
-
-    /// The rank of the matrix.
-    pub fn rank(&self) -> usize {
-        self.narrow.as_ref().map_or_else(|| self.wide().pivots.len(), |c| c.pivots.len())
     }
 
     /// An integer solution `x` of `A x = rhs`, or `None` if there is none; `IntSolver.solve` in
@@ -477,10 +521,10 @@ impl IntSolver {
     }
 }
 
-/// The same as `IntSolver::new(columns).solve(rhs)`, with less memory and time.
+/// The same as `IntSolver::new(columns).solve(rhs)`, with less memory and time.  Panics if a column
+/// is not sorted.
 pub fn solve(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
-    let sorted = columns.iter().all(|c| c.windows(2).all(|w| w[0].0 < w[1].0));
-    assert!(sorted, "solve: the entries of a column must be sorted by the row");
+    assert_sorted(columns);
     // 32 bits suffice in practice, and need half the memory
     if let Ok(x) = solve_once::<i32>(columns, rhs) {
         return x.map(|x| sparse(&x));
@@ -492,7 +536,7 @@ pub fn solve(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
 }
 
 /// A small integer solution of `A x = rhs`; `solve(columns, rhs, True)` of
-/// `scripts/klrw_lift.py`.
+/// `scripts/klrw_lift.py`.  Panics if a column is not sorted.
 pub fn solve_reduced(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
     IntSolver::new(columns).solve_reduced(rhs)
 }
@@ -512,7 +556,6 @@ mod tests {
         assert_eq!(solver.solve(&[(1, 4)]), None);
         assert_eq!(IntSolver::new(&columns[1..]).solve(&[(0, 3)]), None);
         assert_eq!(IntSolver::new(&columns[1..]).solve(&[]), Some(vec![]));
-        assert_eq!(solver.rank(), 1);
     }
 
     #[test]

@@ -1,11 +1,12 @@
 //! The multigrading of the KLRW algebra with all three scalings.
 
 use crate::dynkin::MinusculeWeight;
-use crate::types::{Op, OpKind, Strand};
+use crate::types::{Op, OpKind, Strand, MAX_STRANDS};
 use smallvec::SmallVec;
 use std::fmt;
 use std::ops::{Add, AddAssign, Neg, Sub, SubAssign};
 
+/// The largest number of entries of a multidegree.
 const SIZE: usize = 32;
 
 /// A multidegree: an integer vector.  Its entries are those of the Python tuple, in the order of
@@ -109,6 +110,8 @@ pub struct Multigrading {
 
 impl Multigrading {
     /// The multigrading for the given red labels (one fundamental weight for each red strand).
+    /// Panics if a degree has more than 32 entries; two red labels are possible up to
+    /// [`MAX_RANK`](crate::dynkin::MAX_RANK).
     pub fn new(wt: &MinusculeWeight, red_labels: &[u8]) -> Multigrading {
         let rank = wt.diagram.rank;
         let mut framed = red_labels.to_vec();
@@ -131,24 +134,24 @@ impl Multigrading {
     }
 
     /// The index of `sigma_c`, the key `('s', c)`.
-    pub fn sigma(&self, c: u8) -> usize {
+    fn sigma(&self, c: u8) -> usize {
         c as usize
     }
 
     /// The index of `delta_c`, the key `('d', c)`.
-    pub fn delta(&self, c: u8) -> usize {
+    fn delta(&self, c: u8) -> usize {
         self.rank + c as usize
     }
 
     /// The index of `epsilon` for the edge of two adjacent colours, the key `('e', (a, b))`;
     /// `None` if they are not adjacent.
-    pub fn edge(&self, a: u8, b: u8) -> Option<usize> {
+    fn edge(&self, a: u8, b: u8) -> Option<usize> {
         let e = (a.min(b), a.max(b));
         self.edges.iter().position(|&f| f == e).map(|i| 1 + 2 * self.rank + i)
     }
 
     /// The index of `epsilon` for a colour that labels a red strand, the key `('w', c)`.
-    pub fn frame(&self, c: u8) -> Option<usize> {
+    fn frame(&self, c: u8) -> Option<usize> {
         let first = 1 + 2 * self.rank + self.edges.len();
         self.framed.iter().position(|&f| f == c).map(|i| first + i)
     }
@@ -185,7 +188,7 @@ impl Multigrading {
     /// two red strands has the degree 0 and does not change the state.  Panics for a dot on a
     /// red strand, which has no degree.
     pub fn ops(&self, src: &[Strand], word: &[Op]) -> Deg {
-        let mut st: SmallVec<[Strand; SIZE]> = SmallVec::from_slice(src);
+        let mut st: SmallVec<[Strand; MAX_STRANDS]> = SmallVec::from_slice(src);
         let mut out = Deg::ZERO;
         for op in word {
             match op.kind() {

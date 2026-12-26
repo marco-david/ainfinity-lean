@@ -55,7 +55,9 @@ fn blocks_of_type_e() {
 }
 
 /// The cone of a cup state with the components between the cubes by the triangular lifting;
-/// returns the numbers of summands and of components between the cubes.
+/// returns the numbers of summands and of components between the cubes.  The first number is the
+/// number of weights times `2^strands`.  The second number is recorded from a run: it depends on
+/// the choices of the lifting, and may change with them.  The proper test is `Cone::check`.
 fn lifted_cone(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) {
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens).unwrap();

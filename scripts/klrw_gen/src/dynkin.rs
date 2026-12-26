@@ -6,6 +6,10 @@ use smallvec::SmallVec;
 /// A weight in the coordinates of the fundamental weights (index `c - 1` for the colour `c`).
 pub type Weight = SmallVec<[i8; 10]>;
 
+/// The largest rank of a [`MinusculeWeight`]: a multidegree has at most 32 entries, and a diagram
+/// of rank `n` with two different red labels needs `3 n + 2`.
+pub const MAX_RANK: usize = 10;
+
 /// A simply laced Dynkin diagram with Bourbaki labels `1..=rank`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagram {
@@ -45,13 +49,13 @@ impl Diagram {
     }
 
     /// The colours joined to `c`, sorted.
-    pub fn neighbours(&self, c: u8) -> impl Iterator<Item = u8> + '_ {
+    fn neighbours(&self, c: u8) -> impl Iterator<Item = u8> + '_ {
         (1..=self.rank as u8).filter(move |&d| self.adjacent(c, d))
     }
 
     /// The positive roots in the coordinates of the simple roots, in no particular order;
     /// `MinusculeWeight.positive_roots` in Python.
-    pub fn positive_roots(&self) -> Vec<Vec<i32>> {
+    fn positive_roots(&self) -> Vec<Vec<i32>> {
         let n = self.rank;
         let mut roots: Vec<Vec<i32>> =
             (0..n).map(|j| (0..n).map(|i| (i == j) as i32).collect()).collect();
@@ -91,12 +95,15 @@ pub struct MinusculeWeight {
     /// The weights with their heights (the sum of the coefficients of `omega_k - mu` in the
     /// simple roots), in the insertion order of the Python dict `weights`.
     pub weights: Vec<(Weight, u32)>,
-    heights: FxHashMap<Weight, u32>,
 }
 
 impl MinusculeWeight {
-    /// The weights of `omega_k`; an error if `omega_k` is not minuscule.
+    /// The weights of `omega_k`; an error if `omega_k` is not minuscule or the rank is larger than
+    /// [`MAX_RANK`].
     pub fn new(typ: char, rank: usize, k: usize) -> Result<MinusculeWeight, String> {
+        if rank > MAX_RANK {
+            return Err(format!("the rank {rank} is larger than {MAX_RANK}"));
+        }
         let diagram = Diagram::new(typ, rank)?;
         if k == 0 || k > rank || diagram.positive_roots().iter().any(|r| r[k - 1] > 1) {
             return Err(format!("the weight omega_{k} of {typ}{rank} is not minuscule"));
@@ -109,17 +116,16 @@ impl MinusculeWeight {
             top: top.clone(),
             dual: 0,
             weights: vec![(top.clone(), 0)],
-            heights: FxHashMap::default(),
         };
-        out.heights.insert(top.clone(), 0);
+        let mut heights = FxHashMap::from_iter([(top.clone(), 0)]);
         let mut todo = vec![top];
         while let Some(mu) = todo.pop() {
-            let height = out.heights[&mu] + 1;
+            let height = heights[&mu] + 1;
             for c in 1..=rank as u8 {
                 if mu[c as usize - 1] == 1 {
                     let nu = out.lower(&mu, c);
-                    if !out.heights.contains_key(&nu) {
-                        out.heights.insert(nu.clone(), height);
+                    if !heights.contains_key(&nu) {
+                        heights.insert(nu.clone(), height);
                         out.weights.push((nu.clone(), height));
                         todo.push(nu);
                     }
@@ -136,11 +142,6 @@ impl MinusculeWeight {
         Ok(out)
     }
 
-    /// The height of a weight, or `None` if it is not a weight of the representation.
-    pub fn height(&self, mu: &Weight) -> Option<u32> {
-        self.heights.get(mu).copied()
-    }
-
     fn add_root(&self, mu: &Weight, c: u8, sign: i8) -> Weight {
         let mut out = mu.clone();
         out[c as usize - 1] += 2 * sign;
@@ -151,18 +152,18 @@ impl MinusculeWeight {
     }
 
     /// `mu - alpha_c`.
-    pub fn lower(&self, mu: &Weight, c: u8) -> Weight {
+    fn lower(&self, mu: &Weight, c: u8) -> Weight {
         self.add_root(mu, c, -1)
     }
 
     /// `mu + alpha_c`; `raise_` in Python.
-    pub fn raise(&self, mu: &Weight, c: u8) -> Weight {
+    fn raise(&self, mu: &Weight, c: u8) -> Weight {
         self.add_root(mu, c, 1)
     }
 
     /// The weights along the colours `seq` going down from `mu`, or `None` if a step is not a
     /// cover of the weight poset.
-    pub fn path(&self, mu: &Weight, seq: &[u8]) -> Option<Vec<Weight>> {
+    fn path(&self, mu: &Weight, seq: &[u8]) -> Option<Vec<Weight>> {
         let mut out = vec![mu.clone()];
         for &c in seq {
             let last = &out[out.len() - 1];
@@ -236,8 +237,10 @@ pub fn cup_data(
             .into());
     }
     let (k, dual) = (label(tokens[0])?, label(tokens[last])?);
-    if case_weight.is_some_and(|w| w != k) {
-        return Err(format!("the first red strand is labeled W{k}, not as the case says"));
+    if let Some(w) = case_weight.filter(|&w| w != k) {
+        return Err(format!(
+            "the case names the weight omega_{w}, but the first red strand is labeled W{k}"
+        ));
     }
     let wt = MinusculeWeight::new(typ, rank, k)?;
     if dual != wt.dual as usize {
@@ -292,6 +295,7 @@ pub fn sequences(wt: &MinusculeWeight, seq: &[u8]) -> Vec<WeightSequences> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::grading::Multigrading;
 
     #[test]
     fn dimensions_of_minuscule_representations() {
@@ -314,5 +318,16 @@ mod tests {
         assert_eq!(wt.chain_down(&wt.top), [2, 1, 3, 2]);
         assert!(cup_data('A', 3, None, &["W2", "V2", "V1", "V2", "V3", "W2"]).is_err());
         assert!(cup_data('A', 3, None, &["W1", "V1", "V2", "V3", "W1"]).is_err());
+        let error = cup_data('A', 3, Some(1), &["W2", "V2", "V1", "V3", "V2", "W2"]).unwrap_err();
+        assert!(error.contains("omega_1") && error.contains("W2"), "{error}");
+    }
+
+    #[test]
+    fn the_rank_is_bounded() {
+        // the largest rank has a multigrading for two different red labels, a larger one an error
+        let wt = MinusculeWeight::new('A', MAX_RANK, 1).unwrap();
+        assert_eq!(Multigrading::new(&wt, &[wt.k, wt.dual]).size(), 32);
+        assert!(MinusculeWeight::new('A', MAX_RANK + 1, 1).is_err());
+        assert!(MinusculeWeight::new('D', 300, 1).is_err());
     }
 }

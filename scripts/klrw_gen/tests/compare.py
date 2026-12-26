@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Compare a file written by `klrw_gen` with a file written by the Python reference.
 
-Both files are JSON: outputs of `cone` (`scripts/klrw_cone.py`), or dumps of the tables of the
-blocks (`scripts/klrw_block_cube.py --dump`).  They must be equal as JSON values, except for the
-field `source` of a cone, and their numbers must be of the same type.  For a cone the script also
-says whether the files have the same bytes up to that field.
+Both files are JSON: outputs of `cone` (`scripts/klrw_cone.py`), the block cubes of `klrw_gen cube`
+(`scripts/klrw_cube.py --blocks`), or dumps of the tables of the blocks
+(`scripts/klrw_block_cube.py --dump`).  They must be equal as JSON values, except for the field
+`source` of a cone or of a block cube, and their numbers must be of the same type.  For these two
+kinds the script also says whether the files have the same bytes up to that field.
 
     python3 scripts/klrw_gen/tests/compare.py REF.json OUT.json
 

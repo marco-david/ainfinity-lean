@@ -161,7 +161,7 @@ impl Elt {
         &self.0
     }
 
-    /// The terms, sorted by the word.
+    /// Iterates over [`Elt::terms`].
     pub fn iter(&self) -> std::slice::Iter<'_, (Word, i64)> {
         self.0.iter()
     }
@@ -169,14 +169,6 @@ impl Elt {
     /// The terms as pairs of a slice and a coefficient, sorted by the word.
     pub fn words(&self) -> impl Iterator<Item = (&[Op], i64)> {
         self.0.iter().map(|(w, c)| (w.as_slice(), *c))
-    }
-
-    /// The coefficient of a word (0 if it does not occur).
-    pub fn get(&self, word: &[Op]) -> i64 {
-        match self.0.binary_search_by(|t| t.0.as_slice().cmp(word)) {
-            Ok(i) => self.0[i].1,
-            Err(_) => 0,
-        }
     }
 
     /// Adds `coeff * word`.
@@ -403,7 +395,5 @@ mod tests {
         let y = Elt::from_terms(vec![(w(0), 1), (w(1), 1), (w(4), 2)]);
         x.add_scaled(&y, -3);
         assert_eq!(x.terms(), &[(w(1), -3), (w(4), -6), (w(5), 7)]);
-        assert_eq!(x.get(&w(4)), -6);
-        assert_eq!(x.get(&w(0)), 0);
     }
 }

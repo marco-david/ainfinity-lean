@@ -1,20 +1,22 @@
 //! The subcommands `blocks`, `cone` and `cube`.
 
 use klrw_gen::blockcube::{
-    stage_text, BlockCube, BlockError, BlockStat, Method, Run, Side, Tables, LIFTED, TRIVIAL,
+    check_length, stage_text, BlockCube, BlockError, BlockStat, LiftStat, Method, Run, Side,
+    Tables, LIFTED, TRIVIAL,
 };
 use klrw_gen::cone::Cone;
 use klrw_gen::cube::ReflectedBlock;
 use klrw_gen::export::{state_str, write_block_json, write_chunks, write_file, write_json};
 use klrw_gen::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
 use std::time::{Duration, Instant};
 
 /// How to call the subcommands.
 pub const USAGE: &str = "\
-klrw_gen blocks TYPE RANK K [--max M] [--left WORD | --right WORD] [--all] [--dump FILE]
+klrw_gen blocks TYPE RANK K [--max M] [--left WORD] [--right WORD] [--all] [--dump FILE]
                 [--check] [METHOD]
+  the blocks with the given colours; without a word all blocks, as with --all
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR [--chunk-bits T]]
                 [--max-level L] [--no-check] [--jobs N] [--progress N]
                 [--time-limit SECONDS] [--lift]
@@ -52,7 +54,8 @@ impl<'a> Args<'a> {
             if flags.contains(&arg) {
                 out.options.push((arg, ""));
             } else if values.contains(&arg) {
-                let value = args.next().ok_or(format!("{arg} needs a value"))?;
+                let value = args.next().filter(|v| !v.starts_with("--"));
+                let value = value.ok_or(format!("{arg} needs a value"))?;
                 out.options.push((arg, value));
             } else if arg.starts_with("--") {
                 return Err(format!("unknown option {arg}\n{USAGE}"));
@@ -80,7 +83,6 @@ impl<'a> Args<'a> {
 
     /// The options of `METHOD_VALUES` and `METHOD_FLAGS`.
     fn run(&self, start: Instant) -> Result<Run, String> {
-        let limit = self.get("--time-limit").map(|_| self.number("--time-limit", 0.0));
         let method = match (self.get("--frontier"), self.get("--lift-only")) {
             (None, None) => Method::Lifting,
             (Some(_), None) => Method::Frontier,
@@ -94,8 +96,33 @@ impl<'a> Args<'a> {
             normalize: self.get("--keep-leading").is_none(),
             lift_cone: false,
             progress: self.number("--progress", 0)?,
-            deadline: limit.transpose()?.map(|s| start + Duration::from_secs_f64(s)),
+            deadline: self.deadline(start)?,
         })
+    }
+
+    /// The end of the time limit, if there is one.
+    fn deadline(&self, start: Instant) -> Result<Option<Instant>, String> {
+        if self.get("--time-limit").is_none() {
+            return Ok(None);
+        }
+        let limit = Duration::try_from_secs_f64(self.number("--time-limit", 0.0)?).ok();
+        let end = limit.and_then(|d| start.checked_add(d));
+        Ok(Some(end.ok_or("--time-limit: not a number of seconds")?))
+    }
+
+    /// The value of `--chunk-bits`; an error if it is too large or there is no `--chunks`.
+    fn chunk_bits(&self) -> Result<Option<u32>, String> {
+        if self.get("--chunk-bits").is_none() {
+            return Ok(None);
+        }
+        let bits = self.number("--chunk-bits", 0)?;
+        if bits >= usize::BITS {
+            return Err(format!("--chunk-bits: {bits} is too large"));
+        }
+        if self.get("--chunks").is_none() {
+            return Err("--chunk-bits needs --chunks".into());
+        }
+        Ok(Some(bits))
     }
 
     /// Runs `f` with the number of threads of the option `--jobs`.
@@ -126,8 +153,72 @@ fn all_blocks(typ: char, rank: usize, wt: &MinusculeWeight) -> Result<Vec<[Vec<u
     Ok(out.into_iter().filter(|b| b.0 > 0).map(|b| b.1).collect())
 }
 
-/// The table of the stages, for the statistics.
+/// A word of colours, given by their digits.
+fn colour_word(text: &str, rank: usize) -> Result<Vec<u8>, String> {
+    let colour = |c: char| {
+        let c = c.to_digit(10).filter(|&c| c >= 1 && c as usize <= rank);
+        c.map(|c| c as u8).ok_or(format!("{text}: not a word of colours"))
+    };
+    text.chars().map(colour).collect()
+}
+
+/// The blocks that `klrw_gen blocks` computes, as in [`all_blocks`]: those of `--left` and
+/// `--right`, then with `--all` or without a word the other ones, all with at most `--max` strands.
+fn block_list(args: &Args, wt: &MinusculeWeight) -> Result<Vec<[Vec<u8>; 2]>, String> {
+    let (typ, rank) = (wt.diagram.typ, wt.diagram.rank);
+    let word = |name: &str| -> Result<Option<Vec<u8>>, String> {
+        let word = args.get(name).map(|w| colour_word(w, rank)).transpose();
+        word.map_err(|e| format!("{name}: {e}"))
+    };
+    let (left, right) = (word("--left")?, word("--right")?);
+    let mut list: Vec<[Vec<u8>; 2]> = Vec::new();
+    list.extend(left.map(|w| [w, vec![]]));
+    list.extend(right.map(|w| [vec![], w]));
+    if list.is_empty() || args.get("--all").is_some() {
+        let mut all = all_blocks(typ, rank, wt)?;
+        all.retain(|b| !list.contains(b));
+        list.extend(all);
+    }
+    let max = args.number("--max", 99)?;
+    list.retain(|[left, right]| left.len() + right.len() <= max);
+    for word in list.iter().flatten() {
+        check_length(word).map_err(|e| format!("{e}; --max leaves out longer blocks"))?;
+    }
+    Ok(list)
+}
+
+/// What is printed for a block, given by its left and its right word.
+fn block_line(
+    [left, right]: &[Vec<u8>; 2],
+    cube: &BlockCube,
+    stat: &BlockStat,
+    seconds: f64,
+) -> String {
+    let name = |w: &[u8]| match w {
+        [] => "-".to_string(),
+        _ => w.iter().map(|c| c.to_string()).collect(),
+    };
+    let (all, other) = cube.count();
+    format!(
+        "{} | {}: {} vertices, {all} components, {other} not edges, {} terms; {} ({seconds:.2} s)",
+        name(left),
+        name(right),
+        cube.vertices(),
+        cube.terms(),
+        stage_text(stat)
+    )
+}
+
+/// The statistics of blocks as tables.
 fn print_stages(stat: &BlockStat) {
+    print_stage_table(stat);
+    if !stat.lifted.is_empty() {
+        print_lifting(&stat.lifted);
+    }
+}
+
+/// The table of the ways in which the vertices were solved.
+fn print_stage_table(stat: &BlockStat) {
     let names =
         ["swaps", "all matchings", "no dots", "one dot", "last stage", "lifting", "no system"];
     println!(
@@ -162,10 +253,11 @@ fn print_stages(stat: &BlockStat) {
     if stat.late_steps > 0 {
         println!("  {} vertices solved after the first step of the frontier", stat.late_steps);
     }
-    if stat.lifted.is_empty() {
-        return;
-    }
-    let normalized: usize = stat.lifted.values().map(|s| s.normalized).sum();
+}
+
+/// The table of the vertices that were solved by the triangular lifting.
+fn print_lifting(lifted: &BTreeMap<u32, LiftStat>) {
+    let normalized: usize = lifted.values().map(|s| s.normalized).sum();
     if normalized > 0 {
         println!("  {normalized} leading components normalized");
     }
@@ -187,7 +279,7 @@ fn print_stages(stat: &BlockStat) {
         "coeff",
         "dots"
     );
-    for (k, s) in &stat.lifted {
+    for (k, s) in lifted {
         let [a, b, c, d] = s.leaf_stages;
         println!(
             "  {k:2} {:8} {:8} {:>27} {:>14} {:9.2} {:9.2} {:9.2} {:8.2} {:9} {:9} {:6} {:6} {:4}",
@@ -208,67 +300,42 @@ fn print_stages(stat: &BlockStat) {
     }
 }
 
-/// `klrw_gen blocks`: the cubes of the blocks of a case, as `scripts/klrw_block_cube.py`.
+/// `klrw_gen blocks`: the cubes of the blocks of a case, as `scripts/klrw_block_cube.py`.  If the
+/// time limit is reached, the statistics and the tables so far are written before the error.
 pub fn blocks(args: &[&str]) -> Result<(), String> {
     let values = [&["--max", "--left", "--right", "--dump"], METHOD_VALUES].concat();
     let args = Args::parse(args, &values, &[&["--all", "--check"], METHOD_FLAGS].concat())?;
     let (typ, rank, k) = args.case()?;
+    if args.positional.len() > 3 {
+        return Err(format!("not an argument of blocks: {}\n{USAGE}", args.positional[3]));
+    }
     let wt = MinusculeWeight::new(typ, rank, k)?;
     let grad = Multigrading::new(&wt, &[wt.k, wt.dual]);
-    let word = |name: &str| -> Result<Option<Vec<u8>>, String> {
-        let digit = |c: char| {
-            let c = c.to_digit(10).filter(|&c| c >= 1 && c as usize <= rank);
-            c.map(|c| c as u8).ok_or(format!("{name}: not a word of colours"))
-        };
-        args.get(name).map(|w| w.chars().map(digit).collect()).transpose()
-    };
-    let (left, right) = (word("--left")?, word("--right")?);
-    let mut list: Vec<[Vec<u8>; 2]> = Vec::new();
-    list.extend(left.into_iter().map(|w| [w, vec![]]));
-    list.extend(right.into_iter().map(|w| [vec![], w]));
-    if list.is_empty() || args.get("--all").is_some() {
-        list.extend(all_blocks(typ, rank, &wt)?);
-    }
-    let max = args.number("--max", 99)?;
+    let list = block_list(&args, &wt)?;
     let start = Instant::now();
     let run = args.run(start)?;
     let mut tables = Tables::new();
     let mut sum = BlockStat::default();
     let mut defects = 0;
+    let mut stopped = None;
     args.in_pool(|| -> Result<(), String> {
-        for [left, right] in &list {
+        for words in &list {
+            let [left, right] = words;
             let (side, word) =
                 if right.is_empty() { (Side::Left, left) } else { (Side::Right, right) };
-            if word.len() > max {
-                continue;
-            }
             let t0 = Instant::now();
             let (cube, stat) = match BlockCube::new(&wt, &grad, side, word, &mut tables, &run) {
                 Ok(x) => x,
                 Err(e) => {
-                    if let BlockError::Deadline(stat) = &e {
-                        println!("{}", stage_text(stat));
-                        print_stages(stat);
-                    }
-                    return Err(e.to_string());
+                    let BlockError::Deadline(stat) = &e else { return Err(e.to_string()) };
+                    println!("{}", stage_text(stat));
+                    sum.add(stat);
+                    stopped = Some(e.to_string());
+                    break;
                 }
             };
-            let seconds = t0.elapsed().as_secs_f64();
             sum.add(&stat);
-            let name = |w: &[u8]| match w {
-                [] => "-".to_string(),
-                _ => w.iter().map(|c| c.to_string()).collect(),
-            };
-            let (all, other) = cube.count();
-            let mut line = format!(
-                "{} | {}: {} vertices, {all} components, {other} not edges, {} terms; {} \
-                 ({seconds:.2} s)",
-                name(left),
-                name(right),
-                cube.vertices(),
-                cube.terms(),
-                stage_text(&stat)
-            );
+            let mut line = block_line(words, &cube, &stat, t0.elapsed().as_secs_f64());
             if args.get("--check").is_some() {
                 let t0 = Instant::now();
                 let bad = cube.square_defects();
@@ -291,8 +358,9 @@ pub fn blocks(args: &[&str]) -> Result<(), String> {
     }
     if let Some(path) = args.get("--dump") {
         write_file(path, |out| tables.dump(out))?;
+        stopped = stopped.map(|e| format!("{e}; {path} has only the tables finished before"));
     }
-    Ok(())
+    stopped.map_or(Ok(()), Err)
 }
 
 /// `klrw_gen cone`: the cone of cubes of a cup state, as `scripts/klrw_cone.py --product`.
@@ -307,6 +375,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
         "--time-limit",
     ];
     let args = Args::parse(args, &values, &["--no-check", "--lift"])?;
+    let bits = args.chunk_bits()?;
     let (typ, rank, k) = args.case()?;
     let [_, _, _, state] = args.positional[..] else {
         return Err(format!("a cup state is needed\n{USAGE}"));
@@ -317,6 +386,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
     let run = Run { lift_cone: args.get("--lift").is_some(), ..args.run(start)? };
     let max_level = args.number("--max-level", usize::MAX)?;
     let case = format!("{typ}{rank}");
+    let label = format!("{case}, w{k}, cone of cubes");
     args.in_pool(|| -> Result<(), String> {
         let cone = Cone::new(&wt, &seq, max_level, &run, |line| println!("{line}"))?;
         let seconds = start.elapsed().as_secs_f64();
@@ -339,13 +409,10 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
         println!("  {}", stat.join(", "));
         println!("  blocks: {}", stage_text(&cone.blocks));
         if let Some(path) = args.get("--out") {
-            write_json(path, &format!("{case}, w{k}, cone of cubes"), &wt, &cone)?;
+            write_json(path, &label, &wt, &cone)?;
             println!("wrote {path}");
         }
         if let Some(dir) = args.get("--chunks") {
-            let bits = args.get("--chunk-bits").map(|_| args.number("--chunk-bits", 0u32));
-            let bits = bits.transpose()?;
-            let label = format!("{case}, w{k}, cone of cubes");
             let chunks = write_chunks(dir, &label, &wt, &cone, bits)?;
             let largest = chunks.iter().map(|c| c.terms).max().unwrap_or(0);
             println!("wrote {dir}: {} chunks, at most {largest} terms in a chunk", chunks.len());
@@ -356,7 +423,8 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
 }
 
 /// `klrw_gen cube`: the reflected cubes of the two blocks of a weight, as
-/// `scripts/klrw_cube.py --blocks`.
+/// `scripts/klrw_cube.py --blocks`.  The square of the differential is computed only with
+/// `--check`.
 pub fn cube(args: &[&str]) -> Result<(), String> {
     let values = [&["--weight", "--out"], METHOD_VALUES].concat();
     let args = Args::parse(args, &values, &[&["--check"], METHOD_FLAGS].concat())?;
@@ -375,20 +443,23 @@ pub fn cube(args: &[&str]) -> Result<(), String> {
     let mu = order.get(weight).ok_or(format!("there is no weight {weight}"))?;
     let seqs = sequences(&wt, &seq);
     let s = seqs.iter().find(|s| s.weight == *mu).expect("a weight");
+    check_length(&s.left).and(check_length(&s.right)).map_err(|e| e.to_string())?;
     let grad = Multigrading::new(&wt, &[wt.k, wt.dual]);
+    let check = args.get("--check").is_some();
+    let checked = if check { "squares to zero" } else { "not checked" };
     args.in_pool(|| -> Result<(), String> {
         for (name, side, word) in [("last", Side::Left, &s.left), ("first", Side::Right, &s.right)]
         {
             // new tables for each block, as in Python
             let (cube, stat) = BlockCube::new(&wt, &grad, side, word, &mut Tables::new(), &run)
                 .map_err(|e| e.to_string())?;
-            let check = args.get("--check").is_some();
             let block = ReflectedBlock::new(&wt, &cube, side, &s.left, &s.right, check)?;
             let path = format!("{out}_{name}.json");
             let case = format!("{typ}{rank}_w{k} weight {weight}, reflected, {name} block");
             write_block_json(&path, &case, &wt, &block, weight)?;
             println!(
-                "{path}: the cube of the {name} block of {}, {} summands, {} components; {}",
+                "{path}: the cube of the {name} block of {}, {} summands, {} components, \
+                 {checked}; {}",
                 state_str(&[wt.dual, wt.k], &block.states[0]),
                 block.len(),
                 block.components(),
@@ -401,4 +472,68 @@ pub fn cube(args: &[&str]) -> Result<(), String> {
         println!("total {:.2} s", start.elapsed().as_secs_f64());
         Ok(())
     })?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse<'a>(args: &[&'a str]) -> Result<Args<'a>, String> {
+        Args::parse(
+            args,
+            &["--left", "--right", "--max", "--time-limit", "--chunks", "--chunk-bits"],
+            &["--all"],
+        )
+    }
+
+    fn list(args: &[&str]) -> Result<Vec<[Vec<u8>; 2]>, String> {
+        block_list(&parse(args)?, &MinusculeWeight::new('A', 3, 2).unwrap())
+    }
+
+    #[test]
+    fn arguments() {
+        let args = parse(&["A", "--max", "3", "3", "--all", "--max", "4", "2"]).unwrap();
+        assert_eq!(args.case(), Ok(('A', 3, 2)));
+        assert_eq!((args.get("--all"), args.get("--left")), (Some(""), None));
+        assert_eq!(args.number("--max", 99), Ok(4));
+        assert!(args.number::<usize>("--all", 0).is_err());
+        assert!(parse(&["--unknown"]).is_err());
+        assert!(parse(&["--max"]).is_err());
+        // an option is not a value
+        assert!(parse(&["--left", "--all"]).is_err());
+    }
+
+    #[test]
+    fn time_limits() {
+        let deadline = |s: &str| parse(&["--time-limit", s]).unwrap().deadline(Instant::now());
+        assert!(deadline("1.5").unwrap().is_some());
+        for bad in ["-1", "nan", "inf", "1e30", "x"] {
+            assert!(deadline(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn bits_of_chunks() {
+        let bits = |args: &[&str]| parse(args).unwrap().chunk_bits();
+        assert_eq!(bits(&["--chunks", "d"]), Ok(None));
+        assert_eq!(bits(&["--chunks", "d", "--chunk-bits", "4"]), Ok(Some(4)));
+        assert!(bits(&["--chunks", "d", "--chunk-bits", "64"]).is_err());
+        assert!(bits(&["--chunks", "d", "--chunk-bits", "1O"]).is_err());
+        assert!(bits(&["--chunk-bits", "4"]).is_err());
+    }
+
+    #[test]
+    fn lists_of_blocks() {
+        let all = list(&[]).unwrap();
+        assert!(!all.is_empty() && all.iter().all(|[l, r]| l.is_empty() != r.is_empty()));
+        assert_eq!(list(&["--all"]).unwrap(), all);
+        assert_eq!(list(&["--max", "1"]).unwrap(), [[vec![], vec![2]], [vec![2], vec![]]]);
+        assert_eq!(list(&["--left", "21"]).unwrap(), [[vec![2, 1], vec![]]]);
+        // a word is not repeated by `--all`
+        let more = list(&["--left", "21", "--all"]).unwrap();
+        assert_eq!((more.len(), &more[0]), (all.len(), &[vec![2, 1], vec![]]));
+        assert!(list(&["--right", "24"]).is_err());
+        assert!(list(&["--left", &"2".repeat(26)]).unwrap_err().contains("26 strands"));
+        assert!(list(&["--left", &"2".repeat(26), "--max", "25"]).unwrap().is_empty());
+    }
 }

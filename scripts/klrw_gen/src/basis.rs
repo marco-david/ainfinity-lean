@@ -8,6 +8,10 @@ use std::sync::OnceLock;
 /// The largest number of strands with the same label.
 pub(crate) const MAX_CLASS: usize = 8;
 
+/// The number of steps in which a triangular lifting takes the basis words, see
+/// [`HomSpace::basis_step`]: those without dots, with one dot, with two dots, all others.
+pub const LEAF_STAGES: usize = 4;
+
 /// The reduced crossing word that takes the strand `i` to the position `pos[i]`, in the form of
 /// a normal word: `i-1, ..., i-l_i` for each `i`, with `l_i` the number of the strands `j < i`
 /// with `pos[j] > pos[i]`.
@@ -43,10 +47,10 @@ pub fn basis_word(pos: &[u8], dots: &[u8]) -> Word {
 }
 
 /// For a word from a state of `n` strands: the positions at the target of the strands of the
-/// source, and the dots of the word by the positions of their strands at the source.
-pub fn strands_of(n: usize, word: &[Op]) -> ([u8; MAX_STRANDS], SmallVec<[u8; 16]>) {
-    let mut at = [0u8; MAX_STRANDS];
-    (0..n).for_each(|q| at[q] = q as u8);
+/// source, and the dots of the word by the positions of their strands at the source.  These are
+/// the arguments of [`basis_word`].
+pub fn strands_of(n: usize, word: &[Op]) -> (SmallVec<[u8; MAX_STRANDS]>, SmallVec<[u8; 16]>) {
+    let mut at: SmallVec<[u8; MAX_STRANDS]> = (0..n as u8).collect();
     let mut dots = SmallVec::new();
     for op in word {
         match op.kind() {
@@ -54,12 +58,13 @@ pub fn strands_of(n: usize, word: &[Op]) -> ([u8; MAX_STRANDS], SmallVec<[u8; 16
             OpKind::Dot(p) => dots.push(at[p]),
         }
     }
-    let mut pos = [0u8; MAX_STRANDS];
+    let mut pos = SmallVec::from_elem(0, n);
     (0..n).for_each(|q| pos[at[q] as usize] = q as u8);
     (pos, dots)
 }
 
-/// The permutations of `0..m` in lexicographic order (`itertools.permutations`).
+/// The permutations of `0..m` in lexicographic order (`itertools.permutations`).  Panics if `m`
+/// is larger than [`MAX_CLASS`].
 pub(crate) fn permutations(m: usize) -> &'static [[u8; MAX_CLASS]] {
     static ALL: [OnceLock<Vec<[u8; MAX_CLASS]>>; MAX_CLASS + 1] =
         [const { OnceLock::new() }; MAX_CLASS + 1];
@@ -111,30 +116,6 @@ fn classes(src: &[Strand], tgt: &[Strand]) -> Option<Vec<Class>> {
         .map(|label| Class { label, src: places(src, label), tgt: places(tgt, label) })
         .map(|c| (c.src.len() == c.tgt.len()).then_some(c))
         .collect()
-}
-
-/// All bijections from the strands of `src` to those of `tgt` that respect the labels, as lists
-/// `marks` with `tgt[i] = src[marks[i]]`, in the order of `permutations_between` in Python: the
-/// product over the sorted labels of the permutations of their strands, the last label fastest.
-pub fn permutations_between(src: &[Strand], tgt: &[Strand]) -> Vec<Vec<u8>> {
-    let Some(classes) = classes(src, tgt) else { return Vec::new() };
-    let mut out = vec![vec![0u8; src.len()]];
-    for c in &classes {
-        let perms = permutations(c.src.len());
-        out = out
-            .iter()
-            .flat_map(|marks| {
-                perms.iter().map(move |perm| {
-                    let mut marks = marks.clone();
-                    for (&i, &j) in c.tgt.iter().zip(perm) {
-                        marks[i as usize] = c.src[j as usize];
-                    }
-                    marks
-                })
-            })
-            .collect();
-    }
-    out
 }
 
 /// The dot words at the source with `k` dots, in the order in which `hom_basis` in Python lists
@@ -240,7 +221,8 @@ pub struct HomSpace {
 }
 
 impl HomSpace {
-    /// The data for `e_src A e_tgt`; `None` if the states do not have the same strands.
+    /// The data for `e_src A e_tgt`; `None` if the states do not have the same strands.  Panics
+    /// if a label occurs more than 8 times, or if there are more than [`MAX_STRANDS`] strands.
     pub fn new(grad: &Multigrading, src: &[Strand], tgt: &[Strand]) -> Option<HomSpace> {
         let classes = classes(src, tgt)?;
         let mut pos = [0u8; MAX_STRANDS];
@@ -360,6 +342,17 @@ impl HomSpace {
         self.words(grad, deg, Some(dots))
     }
 
+    /// The words of [`HomSpace::basis`] in the step `step < LEAF_STAGES` of a triangular lifting:
+    /// those with exactly `step` dots, in the last step those with at least `step` dots.
+    pub fn basis_step(&self, grad: &Multigrading, deg: &Deg, step: usize) -> Vec<Word> {
+        if step + 1 < LEAF_STAGES {
+            return self.basis_with_dots(grad, deg, step);
+        }
+        let mut words = self.basis(grad, deg);
+        words.retain(|w| w.iter().filter(|o| o.is_dot()).count() >= step);
+        words
+    }
+
     fn words(&self, grad: &Multigrading, deg: &Deg, dots: Option<usize>) -> Vec<Word> {
         let mut out = Vec::new();
         if grad.defect(deg) != 0 || !grad.even_difference(deg, &self.base) {
@@ -435,7 +428,8 @@ struct Search {
 /// `hom_basis(grad, src, tgt, deg)` in Python (`mono=None`).  Their normal forms are themselves:
 /// they are a basis of the graded piece of `e_src A e_tgt` at the parameters 1.  The red
 /// strands must have the same order in `src` and `tgt`: otherwise the words cross two red
-/// strands and are 0 in the algebra.  For several degrees use one [`HomSpace`].
+/// strands and are 0 in the algebra.  For several degrees use one [`HomSpace`].  Panics if a label
+/// occurs more than 8 times, or if there are more than [`MAX_STRANDS`] strands.
 pub fn hom_basis(grad: &Multigrading, src: &[Strand], tgt: &[Strand], deg: &Deg) -> Vec<Word> {
     // most of the empty answers, without the tables
     if grad.defect(deg) != 0 {
@@ -456,13 +450,6 @@ mod tests {
         assert_eq!(codes(reduced_word(&[0, 1, 2], &[2, 1, 0])), [0, 1, 0]);
         assert_eq!(codes(reduced_word(&[0, 1, 2], &[2, 0, 1])), [1, 0]);
         assert_eq!(codes(reduced_word(&["a", "b"], &["a", "b"])), [0u8; 0]);
-    }
-
-    #[test]
-    fn bijections() {
-        let (s, t) = ([B(1), R(0), B(1), B(2)], [B(2), B(1), B(1), R(0)]);
-        assert_eq!(permutations_between(&s, &t), [[3, 0, 2, 1], [3, 2, 0, 1]]);
-        assert!(permutations_between(&s, &[B(2), B(2), B(1), R(0)]).is_empty());
     }
 
     #[test]
@@ -494,8 +481,8 @@ mod tests {
             }
             for w in space.basis(&grad, &deg) {
                 let (pos, dots) = strands_of(src.len(), &w);
-                assert_eq!(basis_word(&pos[..src.len()], &dots), w);
-                assert_eq!(space.dots_of(&grad, &src, &deg, &pos[..src.len()]), Some(dots.len()));
+                assert_eq!(basis_word(&pos, &dots), w);
+                assert_eq!(space.dots_of(&grad, &src, &deg, &pos), Some(dots.len()));
                 count += 1;
             }
         }
@@ -520,11 +507,17 @@ mod tests {
                 }
                 let all = space.basis(&grad, &deg);
                 for (k, count) in count.iter_mut().enumerate() {
-                    let dots = |w: &Word| w.iter().filter(|o| o.code() >= 128).count();
+                    let dots = |w: &Word| w.iter().filter(|o| o.is_dot()).count();
                     let filtered: Vec<_> = all.iter().filter(|w| dots(w) == k).cloned().collect();
                     *count += filtered.len();
                     assert_eq!(space.basis_with_dots(&grad, &deg, k), filtered);
                 }
+                // the steps of a lifting give every word once
+                let steps = (0..LEAF_STAGES).flat_map(|s| space.basis_step(&grad, &deg, s));
+                let (mut steps, mut all) = (steps.collect::<Vec<_>>(), all);
+                steps.sort_unstable();
+                all.sort_unstable();
+                assert_eq!(steps, all);
             }
         }
         assert!(count.iter().all(|&c| c > 20), "{count:?}");
