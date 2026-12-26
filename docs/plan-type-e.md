@@ -3309,9 +3309,9 @@ it has its table since §11.17.
   `sl₄ ω₂` is in the build in this form, with the same theorem as the case of §11.11.
 * The cubes of the weights 2 and 24 of `E₆ ω₁`, the two with a block of 14 strands, are
   accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. The cube of the weight
-  1, with a block of 15 strands, is accepted too: 4.69 CPU-hours. With them 24 of the 27
-  cubes are accepted; the three that remain have a block of 15 strands (weight 25) or 16
-  strands (weights 0 and 26).
+  1 and that of the weight 25, each with a block of 15 strands, are accepted too: 4.69 and
+  4.72 CPU-hours. With them 25 of the 27 cubes are accepted; the two that remain have a
+  block of 16 strands (weights 0 and 26).
 * The first two cubes of `E₆ ω₁` were written as a cone in 768 chunks, and single parts of it
   were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
   parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
@@ -3634,6 +3634,16 @@ check this is 4.69 CPU-hours, 2.7 times the weight 24. The archive
 (2 theorems, 20 checks by `native_decide`). Most of the time is the one module that checks
 the cube of the 15-strand block inside one evaluation; it is the part that will grow again
 for the blocks of 16 strands.
+
+*The cube of the weight 25* (2026-12-26) is the mirror case: the state is
+`W1 V1 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3`, with blocks of 1 strand and of 15
+strands. The cube of the large block has 32 768 summands and 576 686 components (62 s); the
+product has 2 × 32 768 summands and 1 186 140 components. The build ran with two jobs beside
+other builds: the module of the two blocks and the product 10 697 s, the 16 row modules 102
+to 2036 s (sum 8997 s), whole build 16 823 s of CPU in 16 296 s. With generation and archive
+check this is 4.72 CPU-hours, the same as the weight 1. The archive
+`data/e6_omega1_cube25.tar.xz` (5.7 MB) was accepted by `scripts/klrw_check_archive.py`
+(2 theorems, 20 checks by `native_decide`).
 
 ## Appendix: the scripts of this study
 

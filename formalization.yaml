@@ -317,9 +317,9 @@ status:
     (`KLRW.Certificate.cubeCertificateResolution`; six standard modules of sl₄ with ω₂ by
     `native_decide`). The cube of a state with two blocks is the product of the cubes of
     its blocks (`KLRW.Certificate.RawCertificate.cubeProduct`, a construction whose result
-    is checked); 24 of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
+    is checked); 25 of the 27 standard modules of E₆ with ω₁ are resolved in this way, each
     by a complex of 2^16 summands with all components given (archives
-    `data/e6_omega1_cubeNN.tar.xz` for the weights 1 to 24, compiled build only). For two
+    `data/e6_omega1_cubeNN.tar.xz` for the weights 1 to 25, compiled build only). For two
     red strands and weight zero, the cubes of all far classes
     glued along the complex of standard modules are a projective resolution of the cup
     module of every minuscule state
