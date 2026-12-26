@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Basic
+public import KLRW.Flip
 
 /-! # Intertwiners in the KLRW algebra
 
@@ -135,9 +136,7 @@ lemma wordMorph_dot_mul_cross_of_sameBlack {i : V} (h : N.SameBlack k i) :
 lemma wordMorph_dot_mul_dot_comm (p q : Fin P.numStrands) :
     wordMorph θ N [.dot p] * wordMorph θ N [.dot q] =
       wordMorph θ N [.dot q] * wordMorph θ N [.dot p] :=
-  (wordMorph_singleton_mul_singleton θ N (.dot p) (.dot q)).trans
-    ((wordMorph_dot_dot_comm θ N q p).trans
-      (wordMorph_singleton_mul_singleton θ N (.dot q) (.dot p)).symm)
+  (commute_wordMorph_dot θ N p q).eq
 
 /-- A dot commutes with a crossing of two other strands, as a product. -/
 lemma wordMorph_dot_mul_cross_of_ne {p : Fin P.numStrands} (hl : p ≠ adjLeft k)

@@ -25,7 +25,7 @@ named states (`KLRW.IsNamedCone`) and deduces the projective resolution.
 * `KLRW.withFarReps T`: the complex `T` with the chosen states of the far classes as objects.
 * `KLRW.IsNamedCone.repEquiv`: the bijection between the names and the chosen states.
 * `KLRW.IsNamedCone.namedAugmentation`: the augmentation of `T` to the cup module of `Y k₀`.
-* `KLRW.IsNamedCone.projectiveResolution`: if `Y k₀` is the only named state of degree zero, the
+* `KLRW.IsNamedCone.projectiveResolution`: if no named state other than `Y k₀` has degree zero, the
   complex of projective left modules of `T` is a projective resolution of the cup module of `Y k₀`.
 
 ## Main statements
@@ -332,8 +332,8 @@ theorem namedAugmentation_surjective (k₀ : κ) :
         (leftModuleEquivWithObjects (isObjectChange_farRep T) 0).surjective
 
 include hw in
-/-- **Exactness in degree zero.** If `Y k₀` is the only named state of degree zero, the kernel of
-the augmentation is the image of the first differential. -/
+/-- **Exactness in degree zero.** If no named state other than `Y k₀` has degree zero, the kernel
+of the augmentation is the image of the first differential. -/
 theorem ker_namedAugmentation {k₀ : κ} (h₀ : ∀ l, (Y l).lastBlockLength = 0 → l = k₀) :
     LinearMap.ker (hT.namedAugmentation hr ht hu k₀) = LinearMap.range (leftDRestrict T 0) := by
   have h₀' : ∀ j : BlockRep P, j.1.lastBlockLength = 0 → j = hT.repEquiv k₀ :=

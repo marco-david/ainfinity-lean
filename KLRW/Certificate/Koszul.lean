@@ -15,8 +15,10 @@ not contractible, so there is no homotopy as in `KLRW/Certificate/Homotopy.lean`
 of free modules over the polynomial ring `R` in the dots on the black strands of `Y`. If its
 homology is the ground ring in degree `0`, on which the dots act by zero, then `Q` is homotopy
 equivalent to the Koszul complex `K` of the dots, which is exact in positive degrees
-(`MvPolynomial.exists_koszulD_eq`). A `RawKoszulComparison` is the finite data of such a
-homotopy equivalence, and `checkKoszulComparison` is the finite check. Its soundness is in
+(`MvPolynomial.exists_koszulD_eq`). For exactness of `Q` in positive degrees one half of this
+is enough: chain maps `g : K → Q` and `p : Q → K` and a homotopy from the identity of `Q` to
+`g ∘ p`. A `RawKoszulComparison` is the finite data of `g`, `p` and the homotopy, and
+`checkKoszulComparison` is the finite check. Nothing is tested about `p ∘ g`. The soundness is in
 `KLRW/Certificate/KoszulSoundness.lean`.
 
 ## The data
@@ -131,9 +133,9 @@ def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 end RawKoszulVec
 
 variable (S V numRed) in
-/-- The data of a homotopy equivalence between the complex of the morphisms from a state into
-the complex of a certificate and the Koszul complex of the dots on the black strands of the
-state. -/
+/-- The data of a comparison of the complex of the morphisms from a state into the complex of a
+certificate with the Koszul complex of the dots on the black strands of the state: chain maps `g`
+(`lift`) and `p` (`proj`), and a homotopy from the identity to `g ∘ p` (`hom`). -/
 structure RawKoszulComparison where
   /-- The state and, for each basis element, its image under the homotopy and the expansion of
   its differential. The defects are not used: they are computed from `lift` and `proj`. -/
@@ -147,11 +149,12 @@ namespace RawKoszulComparison
 
 variable [CommRing S] [DecidableEq V]
 
-/-- The family $g(e_J)$. -/
+/-- The family $g(e_J)$ (empty if it is not listed). -/
 def liftAt (c : RawKoszulComparison S V numRed) (J : List ℕ) : RawVec S V numRed :=
   ((c.lift.find? fun t => t.1 = J).map (·.2)).getD []
 
-/-- The image under `p` of the basis element with the word `v` at the summand `a`. -/
+/-- The image under `p` of the basis element with the word `v` at the summand `a` (empty if it is
+not listed). -/
 def projAt (c : RawKoszulComparison S V numRed) (a : ℕ) (v : List ℕ) : RawKoszulVec S :=
   ((c.proj.find? fun t => t.1 = (a, v)).map (·.2)).getD []
 

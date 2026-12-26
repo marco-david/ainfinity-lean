@@ -18,8 +18,9 @@ a module `Case/Resolution.lean` that imports a case file of the repository). Thi
    for declarations of the namespace `KLRW.Certificate`,
 4. removes the files that it unpacked (unless `--keep`).
 
-It exits with status 0 if every archive passes. Nothing is trusted here: Lean checks every
-file again; the script only starts the build and reads its result.
+It exits with status 0 if every archive passes. The script proves nothing: it starts the build
+and reads its result. Lake reuses modules that are already built and does not see a change of the
+data alone; delete `.lake/build-compiled/` for a check from scratch.
 
     python3 scripts/klrw_check_archive.py data/sl8_omega1_families.tar.xz
     python3 scripts/klrw_check_archive.py --list data/*.tar.xz
@@ -78,28 +79,29 @@ def read_archive(path):
     return case, f'{case}/Resolution.lean' in names, names
 
 
-def unpack(path, names):
-    """Unpack the archive at `path` into `KLRW/Certificate`; return the files that are new."""
-    created = []
+def unpack(path, names, created):
+    """Unpack the archive at `path` into `KLRW/Certificate`; append the new files to `created`."""
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(path, 'r:xz') as tar:
             tar.extractall(tmp, filter='data')
+        new = []
         for name in names:
             src, dst = os.path.join(tmp, name), os.path.join(CERT, name)
-            if os.path.exists(dst):
-                if not filecmp.cmp(src, dst, shallow=False):
-                    raise CheckError(f'{dst} exists and differs from the archive')
-                continue
+            if not os.path.exists(dst):
+                new.append((src, dst))
+            elif not filecmp.cmp(src, dst, shallow=False):
+                raise CheckError(f'{dst} exists and differs from the archive')
+        for src, dst in new:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.move(src, dst)
             created.append(dst)
-    return created
+            shutil.move(src, dst)
 
 
 def remove(created, case):
     """Remove the unpacked files, and the folder of the case if it is empty then."""
     for path in created:
-        os.remove(path)
+        if os.path.exists(path):
+            os.remove(path)
     folder = os.path.join(CERT, case)
     if os.path.isdir(folder) and not os.listdir(folder):
         os.rmdir(folder)
@@ -179,8 +181,9 @@ def check(path, args):
     if args.list:
         return f'{os.path.basename(path)}: {len(names)} files, builds {module}'
     start = time.time()
-    created = unpack(path, names)
+    created = []
     try:
+        unpack(path, names, created)
         if not has_resolution and not os.path.exists(os.path.join(CERT, case + '.lean')):
             raise CheckError(f'KLRW/Certificate/{case}.lean is neither in the archive nor here')
         build(module, args.lakefile)

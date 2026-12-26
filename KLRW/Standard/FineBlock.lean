@@ -26,9 +26,9 @@ block decomposition of `KLRW/Basis/RelativeBlock.lean`.
 
 * `KLRW.blockHom_redBlock_le_blockHom_fineBlock`: between two states with the colors of `Y`, a
   diagram inside the blocks is a diagram inside the fine blocks.
-* `KLRW.exists_eq_mul_wordMorph_cross_of_mem_blockHom_redBlock`: let `V` have the colors of `Y`.
-  A diagram inside the blocks that starts after a red strand of `V` has crossed the black strand
-  to its right, and that ends at a state with the colors of `Y`, begins with the crossing back.
+* `KLRW.exists_eq_mul_wordMorph_cross_of_mem_blockHom_redBlock`: let `U` and `W` have the colors
+  of `Y`, and let `U'` be `U` after the crossing of a red strand with the black strand to its
+  right. A diagram inside the blocks from `U'` to `W` begins with the crossing back to `U`.
 * `KLRW.KLRWObject.IsFarReachable.farMorph_mem_blockHom`,
   `KLRW.KLRWObject.Exit.comorph_mem_blockHom`: the far morphisms from `Y`, and the morphisms of
   the exits of `Y` whose right strand is black, are diagrams inside the blocks.
@@ -47,8 +47,9 @@ variable {Y : KLRWObject P}
 
 /-! ## Fine blocks -/
 
-/-- The fine block of a position: every red strand of `Y` is a fine block of its own, and so are
-the black strands between two red strands. The fine blocks are numbered from left to right. -/
+/-- The fine block of a position: every red strand of `Y` is a fine block of its own, and the
+black strands of a block of `Y` form one fine block. The fine blocks are numbered from left to
+right. -/
 def fineBlock (Y : KLRWObject P) (p : Fin P.numStrands) : ℕ :=
   2 * Y.redBlock p + if (Y.strandSeq p).color = .red then 0 else 1
 

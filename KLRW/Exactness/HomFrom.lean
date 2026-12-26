@@ -279,9 +279,7 @@ def IsExactInDegree (Y : C) (n : ℕ) : Prop :=
     ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧ T.homIdem R Y w = w ∧
       T.homD R Y w = z
 
-/-- In degree `0` the cycle condition is automatic: the complex of morphisms from `Y` is exact in
-degree `0` if and only if every family of degree `0` in the image of the idempotent is the
-boundary of an element of degree `1` of the image. -/
+/-- In degree `0` the cycle condition in `IsExactInDegree` is automatic. -/
 lemma isExactInDegree_zero_iff : T.IsExactInDegree R Y 0 ↔
     ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ 0 → z a = 0) → T.homIdem R Y z = z →
       ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ 1 → w a = 0) ∧ T.homIdem R Y w = w ∧
@@ -289,11 +287,9 @@ lemma isExactInDegree_zero_iff : T.IsExactInDegree R Y 0 ↔
   ⟨fun h z hn hz => h z hn hz (homD_eq_zero_of_degree_zero hn), fun h z hn hz _ => h z hn hz⟩
 
 variable (R T) in
-/-- The endomorphisms of `Y` that act by zero on the homology in degree `n` of the complex of
-morphisms from `Y` into `T`: precomposition with such an endomorphism maps every cycle of degree
-`n` in the image of the idempotent to the boundary of an element of degree `n + 1` of the image.
-The complex is exact in degree `n` if and only if the identity of `Y` is one of them
-(`isExactInDegree_iff_id_mem`). -/
+/-- The endomorphisms of `Y` that act by zero, by precomposition, on the homology in degree `n`
+of the complex of morphisms from `Y` into `T`. The complex is exact in degree `n` if and only if
+`𝟙 Y` is one of them (`isExactInDegree_iff_id_mem`). -/
 def homologyAnnihilator (Y : C) (n : ℕ) : Submodule R (Y ⟶ Y) where
   carrier := {e | ∀ z : T.HomFrom Y, (∀ a, T.deg a ≠ n → z a = 0) → T.homIdem R Y z = z →
     T.homD R Y z = 0 → ∃ w : T.HomFrom Y, (∀ a, T.deg a ≠ n + 1 → w a = 0) ∧

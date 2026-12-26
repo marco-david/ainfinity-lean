@@ -264,7 +264,8 @@ lemma sum_lower_eq {x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1
     simp
   · rw [reversedEdges_repState_cupIndex, hR, ha, Finset.erase_insert he]
 
-/-- The pair `p` is the pair `q` with the edge `e` removed and the number raised by one. -/
+/-- For `e ∈ q.1`: the pair `q` is the pair `p` with the edge `e` added and the number lowered by
+one if and only if `p` is `q` with `e` removed and the number raised by one. -/
 lemma notMem_and_eq_insert_iff {p q : Finset (Fin (n + 2)) × ℕ} {e : Fin (n + 2)}
     (he : e ∈ q.1) :
     (e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2) ↔ p = (q.1.erase e, q.2 + 1) :=

@@ -385,7 +385,7 @@ theorem RawElt.interp_eq_zero_of_isZero {x : RawElt S V numRed} (h : RawElt.isZe
 
 end IsZero
 
-/-- Raw words whose source is not valid are zero. -/
+/-- A combination of raw words that all start at the same invalid state is zero. -/
 lemma interp_map_of_isValid_eq_false {src : List (StrandData V numRed)}
     (h : RawState.isValid P src = false) (f : List RawGen → List RawGen)
     (x : List (S × List RawGen)) : RawElt.interp θ P (x.map fun t => (t.1, ⟨src, f t.2⟩)) = 0 := by

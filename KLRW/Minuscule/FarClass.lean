@@ -219,7 +219,8 @@ end Composites
 
 variable {U Y' Y₂ : KLRWObject P}
 
-/-- Two far morphisms compose if the first one is not zero. -/
+/-- Far morphisms compose if `Y'` and `Y₂` are in one far class. If `U` is not in this class, both
+sides are `0`. -/
 lemma farMorph_mul_farMorph_of_right (U : KLRWObject P) (h : Y'.IsFarReachable Y₂) :
     farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
   by_cases hU : U.IsFarReachable Y'
@@ -227,7 +228,8 @@ lemma farMorph_mul_farMorph_of_right (U : KLRWObject P) (h : Y'.IsFarReachable Y
   · rw [farMorph_of_not_isFarReachable θ hU, zero_mul, farMorph_of_not_isFarReachable θ
       fun h' => hU (h'.trans h.symm)]
 
-/-- Two far morphisms compose if the second one is not zero. -/
+/-- Far morphisms compose if `U` and `Y'` are in one far class. If `Y₂` is not in this class, both
+sides are `0`. -/
 lemma farMorph_mul_farMorph_of_left (hU : U.IsFarReachable Y') (Y₂ : KLRWObject P) :
     farMorph θ U Y' * farMorph θ Y' Y₂ = farMorph θ U Y₂ := by
   by_cases h : Y'.IsFarReachable Y₂

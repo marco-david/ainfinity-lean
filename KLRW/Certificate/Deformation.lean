@@ -11,15 +11,19 @@ public import KLRW.Deformation.Polynomial
 /-! # Uniqueness of the corrected differential of a certificate complex
 
 A raw certificate with trivial idempotents, checked at parameters `θ₀` in a ring `k`, is a
-complex `(⊕ₐ A₀ e_{X_a}, D₀)` over the KLRW algebra `A₀` with these parameters. Let `θ` be
+complex `(⊕ₐ e_{X_a} A₀, D₀)` of right modules over the KLRW algebra `A₀` with these parameters:
+the entry of the matrix `D₀` from `a` to `b` lies in `e_{X_b} A₀ e_{X_a}`, and the product of
+matrices is the composition (`KLRW/Deformation/GradedEnd.lean`; the reflection `KLRWAlg.flip`
+turns it into the complex of left modules `⊕ₐ A₀ e_{X_a}`). Let `θ` be
 parameters in a polynomial ring `k[x_i]` that specialize to `θ₀` at the origin `x = 0`, and let
-`A` be the KLRW algebra with the parameters `θ`. The differential `D₀` need not lift to a
-differential on `⊕ₐ A e_{X_a}`: its square over `A` may have terms of positive order in the
-variables, which have to be corrected order by order. This is how the reference implementation
-`klrw_project` builds the stable envelopes of a cup state, with `θ₀ = 0`.
+`A` be the KLRW algebra with the parameters `θ`; the variables have degree `0`. The differential
+`D₀` need not lift to a differential on `⊕ₐ e_{X_a} A`: its square over `A` may have terms of
+positive order in the variables, which have to be corrected order by order. This is how the
+reference implementation `klrw_project` builds the stable envelopes of a cup state, with
+`θ₀ = 0`.
 
 A *deformation* of the differential of the certificate (`RawCertificate.IsDeformation`) is a
-graded differential `D` on `⊕ₐ A e_{X_a}` that specializes to `D₀` at the origin. This file
+graded differential `D` on `⊕ₐ e_{X_a} A` that specializes to `D₀` at the origin. This file
 shows that it is unique up to gauge equivalence, to every order in the variables, if the
 certificate has a witness of rigidity that passes `checkRigidity`: for two deformations `D`,
 `D'` and every `N` there is a graded endomorphism `H` of homological degree `0`, zero at the
@@ -76,10 +80,11 @@ end StateIdem
 
 variable {σ : Type*} [DecidableRel Γ.Adj]
 
-/-- A deformation of the differential of a raw certificate over `k`, for parameters `θ` in a
-polynomial ring over `k`: a matrix `D` over the KLRW algebra with the parameters `θ` that is a
-graded endomorphism of homological degree `-1` of the summands of the certificate, squares to
-zero, and specializes at the origin to the differential of the certificate. -/
+/-- A deformation of the differential of a raw certificate with trivial idempotents, for
+parameters `θ` in a polynomial ring over `k` whose variables have degree `0`: a graded
+endomorphism `D` of the right module `⊕ₐ e_{X_a} A` (`RawCertificate.stateIdem`) of homological
+degree `-1` that squares to zero and specializes at the origin to the differential of the
+certificate. -/
 structure RawCertificate.IsDeformation (cert : RawCertificate k V numRed)
     (θ : KLRWParams (MvPolynomial σ k) Γ) (P : KLRWStructure Γ numRed)
     (D : Matrix (Fin cert.summands.length) (Fin cert.summands.length) (KLRWAlg θ P)) :

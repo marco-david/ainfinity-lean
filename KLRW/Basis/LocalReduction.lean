@@ -240,8 +240,8 @@ lemma crossingsIn_append_append {pre post : List (StrandGenOp P)} (hpre : Crossi
   obtain ⟨l, r, rfl⟩ := List.append_of_mem hk
   simp at h
 
-/-- Putting the words of a combination without crossings in a context gives words with fewer
-crossings than the context has plus one. -/
+/-- Putting the words of a combination without crossings in a context gives words with at most
+as many crossings as the context. -/
 lemma wordSum_mem_lowerSpan {pre post : List (StrandGenOp P)} (hpre : CrossingsIn K pre)
     (hpost : CrossingsIn K post)
     {rhs : List (S × List (StrandGenOp P))} (h : ∀ t ∈ rhs, crossCount t.2 = 0) :
@@ -256,8 +256,8 @@ lemma wordSum_mem_lowerSpan {pre post : List (StrandGenOp P)} (hpre : CrossingsI
       (ih fun s hs => h s (List.mem_cons_of_mem _ hs))
     simp [h t List.mem_cons_self]
 
-/-- A rule all of whose terms have no crossings, applied inside a word, gives words with fewer
-crossings. -/
+/-- A rule all of whose terms have no crossings, applied inside a word, gives words with at most
+as many crossings as the context. -/
 lemma wordMorph_mem_lowerSpan_of_wordRule {pre lhs post : List (StrandGenOp P)}
     (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rhs : List (S × List (StrandGenOp P))} (h : WordRule θ (strandGenSeqEnd X post) lhs rhs)
@@ -268,7 +268,7 @@ lemma wordMorph_mem_lowerSpan_of_wordRule {pre lhs post : List (StrandGenOp P)}
   exact wordSum_mem_lowerSpan X hpre hpost hrhs
 
 /-- **A rule modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
-inside a word, changes it by words with fewer crossings than the context has plus one. -/
+inside a word, changes it by words with at most as many crossings as the context. -/
 lemma wordMorph_sub_mem_lowerSpan_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
     (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rest : List (S × List (StrandGenOp P))}
@@ -279,9 +279,9 @@ lemma wordMorph_sub_mem_lowerSpan_of_wordRule {pre lhs lhs' post : List (StrandG
   rw [h.context pre, List.map_cons, wordSum_cons, one_smul, add_sub_cancel_left]
   exact wordSum_mem_lowerSpan X hpre hpost hrest
 
-/-- **Rewriting modulo lower terms.** A rule `lhs = lhs' + (terms without crossings)`, applied
-inside a word: if the rewritten word lies in `T`, and `T` contains the words with fewer
-crossings than the context, then so does the original word. -/
+/-- **Rewriting modulo lower terms.** Let `lhs = lhs' + (terms without crossings)` be a rule,
+applied inside a word. If `T` contains the rewritten word and all words with at most as many
+crossings as the context, at positions in `K`, then `T` contains the original word. -/
 lemma wordMorph_mem_of_wordRule {pre lhs lhs' post : List (StrandGenOp P)}
     (hpre : CrossingsIn K pre) (hpost : CrossingsIn K post)
     {rest : List (S × List (StrandGenOp P))} {T : Submodule S (KLRWAlg θ P)}
@@ -535,19 +535,25 @@ end FarWords
 
 section Dots
 
-/-- The number of occurrences of a position in the list that repeats each position `p` exactly
-`a p` times. -/
+/-- The list that repeats each position `p` exactly `a p` times contains `q` exactly `a q`
+times. -/
 lemma count_flatMap_finRange_replicate {n : ℕ} (a : Fin n → ℕ) (q : Fin n) :
     ((List.finRange n).flatMap fun p => List.replicate (a p) p).count q = a q := by
   rw [List.count_flatMap, ← Fin.sum_univ_def]
   simp [List.count_replicate]
+
+/-- Every function `a` on the positions counts the occurrences in some list. -/
+lemma exists_count_eq {n : ℕ} (a : Fin n → ℕ) :
+    ∃ ds : List (Fin n), (fun p => ds.count p) = a :=
+  ⟨_, funext (count_flatMap_finRange_replicate a)⟩
 
 /-- A list is a permutation of the list that repeats each position as often as it occurs. -/
 lemma perm_flatMap_finRange_replicate_count {n : ℕ} (ds : List (Fin n)) :
     ds.Perm ((List.finRange n).flatMap fun p => List.replicate (ds.count p) p) :=
   List.perm_iff_count.mpr fun q => (count_flatMap_finRange_replicate (ds.count ·) q).symm
 
-/-- Sorted lists of positions are determined by their counts. -/
+/-- A weakly decreasing list of positions is recovered from its counts: it is the reverse of the
+list that repeats each position as often as it occurs. -/
 lemma reverse_flatMap_finRange_replicate_count {n : ℕ} {l : List (Fin n)}
     (hl : l.Pairwise (· ≥ ·)) :
     ((List.finRange n).flatMap fun p => List.replicate (l.count p) p).reverse = l := by

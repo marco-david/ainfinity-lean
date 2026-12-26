@@ -28,6 +28,8 @@ proves that it is injective. The proof uses a map back, the right multiplication
 
 ## Main results
 
+In the second and the third result the parameters are units.
+
 * `KLRW.mul_interPushMorph_mem_cyclotomicIdeal`: the right multiplication by `m''` maps
   `J(blkF, Y)` to `J(blkB, Ȳ)`.
 * `KLRW.exists_pullLeftMorph_mul_interPushMorph_sub_mem`: modulo `J(blkB, Ȳ)`, the composite `m m''`
@@ -37,19 +39,11 @@ proves that it is injective. The proof uses a map back, the right multiplication
 
 ## Proof of the second result
 
-The proof is an induction on the end `s` of the path. Let the moving strand have the label `i`, and
-let it pass the strand `x` in the last step. If `x` is red, the composite is the double crossing of
-`x`, a unit times a power of the dot. If `x` is black, there are three cases.
-
-* The labels are far: the composite does not change.
-* The labels are adjacent: the double crossing is a combination of the dots of the two strands. The
-  dot of `x` slides to the bottom, where it is in the ideal, so one dot of the moving strand is
-  added.
-* The labels are equal: the crossing after the intertwiner is `-r_i` times the crossing, so the
-  composite is `-r_i X`, where `X` contains the crossing in place of the two moves. The same
-  diagram with the intertwiner in place of the crossing is in the ideal. By the definition of the
-  intertwiner, `X` times the dot is `r_i` times the composite of the shorter path. As the pairing of
-  `x` is `1`, the shorter composite has at least one dot, and this dot can be cancelled.
+The proof is an induction on the end `s` of the path, by the strand `x` that the moving strand
+passes in the last step. A red `x` gives a unit times a power of the dot. A black `x` with a far
+label changes nothing, and one with an adjacent label adds a dot. If `x` has the same label, one
+dot is cancelled; there is one, because the exponent is at least the pairing of the moving strand,
+which is `1` before this step.
 -/
 
 @[expose] public section
@@ -453,11 +447,12 @@ lemma exists_pullLeftMorph_mul_interPushMorph_sub_mem_succ (hr : ∀ i, IsUnit (
     · rwa [StrandData.pairing_black_of_far (Ne.symm hij) fun h => hadj h.symm, add_zero]
     · rwa [pullLeftMorph_mul_interPushMorph_of_far hρk.le hij hadj hW']
 
-/-- **The composite, for all paths.** Let `W` have a red strand at `ρ`, black strands with pairing
-`1` strictly between `ρ` and `s`, and a black strand with the label `i` at `s`. This strand moves
-left from `s` to `ρ` and returns through intertwiners. Modulo the cyclotomic ideal, the composite is
-a unit times the `d`-th power of the dot of this strand, where `d` is at least the pairing of the
-strand at `s`. -/
+/-- **The composite, for all paths.** Let the blocks of `blkB` be consecutive, with `ρ` alone in its
+block and `ρ + 1, …, s` in one block, and let the parameters be units. Let `W` have a red strand at
+`ρ`, black strands with pairing `1` strictly between `ρ` and `s`, and a black strand with the label
+`i` at `s`. If this strand moves left to `ρ` and returns through intertwiners, the composite is,
+modulo the cyclotomic ideal, a unit times the `d`-th power of its dot, where `d` is at least its
+pairing. -/
 theorem exists_pullLeftMorph_mul_interPushMorph_sub_mem_of_isMinusculeBetween
     (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (hmono : Monotone blkB) (hρB : ∀ p, blkB p = blkB ρ → p = ρ) (hρs : ρ < s)
@@ -502,10 +497,10 @@ variable {α β : Type*} {blk : Fin P.numStrands → α} {blkF : Fin P.numStrand
 variable {Y : KLRWObject P} {q : Fin P.numStrands}
 
 /-- **The composite of the diagram that binds one strand and the map back.** Let `[ρ, q]` be a block
-of `blk`, and let `blkB` split off its first position `ρ`. Let `Y` have a red strand at `ρ`, black
-strands with pairing `1` strictly between `ρ` and `q`, and a black strand at `q`. If the parameters
-are units, the composite is, modulo the cyclotomic ideal of `Y.pullLeft ρ q` for `blkB`, a unit
-times a power of the dot of the moving strand. -/
+of `blk`, and let `blkB`, whose blocks are consecutive, split off its first position `ρ`. Let `Y`
+have a red strand at `ρ`, black strands with pairing `1` strictly between `ρ` and `q`, and a black
+strand at `q`. If the parameters are units, the composite is, modulo the cyclotomic ideal of
+`Y.pullLeft ρ q` for `blkB`, a unit times a power of the dot of the moving strand. -/
 theorem exists_pullLeftMorph_mul_interPushMorph_sub_mem (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (hblkB : Monotone blkB) (hρq : ρ < q)
     (hblock : ∀ p, blk p = blk q ↔ ρ ≤ p ∧ p ≤ q)
@@ -541,11 +536,11 @@ lemma mem_cyclotomicIdeal_of_mul_replicate_dot_mem (hblkB : Monotone blkB)
       (by rw [mul_assoc, wordMorph_mul_idemMorph]) h)
 
 /-- **Binding one strand is injective.** Let `[ρ, q]` be a block of `blk`, let `blkF` split off its
-last position `q`, and `blkB` its first position `ρ`. Let `Y` have a red strand at `ρ`, black
-strands with pairing `1` strictly between `ρ` and `q`, and a black strand at `q`, and let the
-parameters be units. Then the right multiplication by the diagram that moves the strand at `q` to
-`ρ` is injective, from the quotient of `A e_(Y.pullLeft ρ q)` by the cyclotomic ideal for `blkB` to
-the quotient of `A e_Y` by the cyclotomic ideal for `blkF`. -/
+last position `q`, and `blkB`, whose blocks are consecutive, its first position `ρ`. Let `Y` have a
+red strand at `ρ`, black strands with pairing `1` strictly between `ρ` and `q`, and a black strand
+at `q`, and let the parameters be units. Then the right multiplication by the diagram that moves
+the strand at `q` to `ρ` is injective, from the quotient of `A e_(Y.pullLeft ρ q)` by the
+cyclotomic ideal for `blkB` to the quotient of `A e_Y` by the cyclotomic ideal for `blkF`. -/
 theorem mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (hblkB : Monotone blkB) (hρq : ρ < q)
     (hblock : ∀ p, blk p = blk q ↔ ρ ≤ p ∧ p ≤ q)

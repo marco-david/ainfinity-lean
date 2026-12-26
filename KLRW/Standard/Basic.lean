@@ -257,15 +257,9 @@ end LastRed
 
 /-! ## Standard states -/
 
-/-- A *standard* state: the first strand is red, and no state of the far class has two neighbouring
-black strands with the same label, neighbouring black strands `i`, `j`, `i` with `i` and `j`
-adjacent, or a black strand directly to the right of a red strand whose pairing with the label of
-the red strand is not `1`.
-
-This is a condition on the whole far class. The motivating condition is that the black strands
-of every block of `Y` (`KLRW.KLRWObject.redBlock`) form a minuscule word for the label of the red
-strand of the block. It implies the condition here, because the blocks of the states of the
-far class are then minuscule words as well
+/-- A *standard* state: the first strand is red, and no state of the far class has a local
+configuration that does not occur in minuscule words (the fields). It is enough that the black
+strands of every block of `Y` form a minuscule word for the label of the red strand of the block
 (`KLRW.KLRWObject.isStandard_of_blockPairingBefore_eq_one`). -/
 structure IsStandard (Y : KLRWObject P) : Prop where
   /-- The first strand is red. -/

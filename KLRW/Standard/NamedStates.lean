@@ -171,9 +171,13 @@ variable [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {Ys : List (KLRWObject P
 content of its last block. The test checks that
 1. the blocks of every entry are minuscule words;
 2. the contents of the entries are pairwise different;
-3. the content of an entry is zero;
-4. if the content of an entry can be extended by a strand with label `i` that has pairing `1` with
-   the weight of the block, the extended content is the content of an entry. -/
+3. the zero content is the content of an entry;
+4. if `c` is the content of an entry, `P` has more than `c i` strands with label `i`, and the
+   pairing of the coroot of `i` with the weight `λ - ∑ⱼ cⱼ αⱼ` is `1`, where `λ` is the second red
+   label, then `c` with one more `i` is the content of an entry.
+
+The conditions are sufficient, not necessary: 3 and 4 ask for contents that may not belong to a
+state whose blocks are minuscule words. -/
 def checkNamedStates (Ys : List (KLRWObject P)) : Bool :=
   (Ys.all fun Y => decide Y.IsBlockMinuscule) &&
   decide (Ys.map (·.blockCount 2)).Nodup &&

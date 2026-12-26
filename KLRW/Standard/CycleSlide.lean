@@ -200,7 +200,8 @@ lemma pullLeft_afterCross_of_mem (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
   rw [strandGenSeqEnd_map_cross_afterCross W hfar, afterCross_braid]
 
 variable {W} in
-/-- The state `W.pullLeft a q` does not change if the moving strand crosses its left neighbour. -/
+/-- Moving the strand at the position `k + 1` of `W` left to `a` gives the same state if this
+strand first crosses its left neighbour. -/
 lemma pullLeft_afterCross_adjLeft (hak : a ≤ k.val) :
     (W.afterCross k).pullLeft a (adjLeft k) = W.pullLeft a (adjRight k) := by
   have h := (W.afterCross k).pullLeft_afterCross_of_eq hak

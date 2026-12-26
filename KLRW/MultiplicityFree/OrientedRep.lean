@@ -19,9 +19,10 @@ for each label: the polynomial in the dots that the two strands crossing twice e
 two black strands with equal labels it is set to `1`, which has no meaning, since such strands do
 not occur.) An *orientation* is a relation `o` on the strands such that, for two strands next to
 each other in some object, exactly one of `o d d'` and `o d' d` holds. The crossing of `d` (left)
-and `d'` (right) then acts by `1` if `o d d'` and by the bigon polynomial otherwise, so that the
-two crossings of a bigon multiply to the bigon polynomial. A dot on the black strand labeled `i`
-acts by `X i`. This gives a homomorphism of algebras from `A` to the matrices over `S[X i]`
+and `d'` (right), not both red, then acts by `1` if `o d d'` and by the bigon polynomial
+otherwise, so that the two crossings of a bigon multiply to the bigon polynomial. A dot on the
+black strand labeled `i` acts by `X i`. A crossing of two red strands and a dot on a red strand
+act by `0`. This gives a homomorphism of algebras from `A` to the matrices over `S[X i]`
 indexed by the objects: a generator from `M` to `N` goes to its weight in the entry `(N, M)`.
 
 ## Main definitions

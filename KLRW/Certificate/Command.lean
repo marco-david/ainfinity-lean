@@ -16,95 +16,42 @@ public meta import Lean.PrettyPrinter
 
 /-! # Commands that assemble the projective resolution of a certificate
 
-A certificate of a resolution consists of a complex, exported by `klrw_project` or computed by
-`scripts/klrw_complex.py`, and of data files written by untrusted code
-(`scripts/klrw_homotopy.py`, `scripts/klrw_families.py`): witnesses of exactness at the base
-states or for families of states, reductions of the other states, and factorizations of the
-differential in degree `0`.
-The commands of this file read these files and state and prove the theorems that
-`KLRW/Certificate/Resolution.lean` and `KLRW/Certificate/StateReduction.lean` need. The type of
-vertices is `Fin n` throughout.
+These commands read a complex and data files written by untrusted scripts, check them, and state
+and prove the theorems of a case. `docs/commands.md` is an overview with the files that each
+command reads and writes.
 
-* `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` computes a complex, in the format
-  of the exports, if the file does not exist yet (`scripts/klrw_complex.py`: a fast method for
-  states in which every colour occurs at most twice, and otherwise a general method for the
-  cup states of minuscule weights, which is slow). It declares nothing.
-* `klrw_certificate "export.json" for P with θ` reads the complex. It defines `cert` and proves
+* `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"`: compute a complex if the file is
+  missing. It declares nothing.
+* `klrw_certificate "complex.json" for P with θ`: read the complex as `cert`, and prove
   `check_cert : cert.check θ P = true`.
+* `klrw_witnesses "states.json" for hc` and `klrw_families "families.json" for hc`: check
+  witnesses of exactness at single states, or for families of states, where `hc` is a proof such
+  as `check_cert`.
+* `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`:
+  assemble the witnesses of the namespaces `Mᵢ`. The result is `exists_projectiveResolution`:
+  the complex of the certificate is a projective resolution. Its corollaries are stated too.
+* `klrw_resolve for hc at st in "Dir" from "complex.json"`: run a solver if the folder `Dir` has
+  no data, and then `klrw_families`, `klrw_witnesses` and `klrw_resolution`.
 
-The other commands take such a proof `hc`, and read the certificate, the parameters, the
-and the structure from its type.
-
-* `klrw_resolve for hc at st in "Dir" from "export.json"` does everything else: it runs a
-  solver if the directory `Dir` has no data yet (the solver of family witnesses, or with
-  `with reductions` after the export the solver of witnesses at base states and reductions),
-  and then uses the next three commands. Its result is the theorem
-  `exists_projectiveResolution`: the complex of projective left modules of the certificate is
-  a projective resolution.
-* `klrw_witnesses "states.json" for hc` reads a file of witnesses. It defines `witnesses`, the
-  lists `states` and `acyclic` of their states, and proves
-  `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
-* `klrw_families "families.json" for hc` reads a file of family witnesses, each one contracting
-  homotopy for a family of states (`KLRW/Certificate/Family.lean`). It defines `families`,
-  their blocks and states `shapes`, and the same lists and theorem as `klrw_witnesses`, for the
-  states of the families.
-* `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
-  takes the namespaces `Mᵢ` of `k` uses of `klrw_witnesses` or `klrw_families` and the state
-  `st` of the first summand. It defines, among others, `isExactAt_cert`, `projectiveResolution`,
-  `exists_projectiveResolution` and, for every other ring of coefficients,
-  `exists_projectiveResolution_baseChange`. It also states what follows for the case from the
-  general theorems, without a new computation on the witnesses: the resolution for all
-  parameters that are units (`exists_projectiveResolution_of_isUnit`), the grading of the
-  resolution (`isGradedComplex`, and `isGradedComplex_deg` or `isGradedComplex_stateOffset`
-  for the degrees of the generators), and its minimality (`comp_leftDRestrict_eq_zero`).
-
-For a minuscule fundamental weight of type `A` or `D`, the command `klrw_cup_case`
-(`KLRW/Certificate/CaseCommand.lean`) runs `klrw_complex`, `klrw_certificate` and `klrw_resolve`
-for the cup state, with the definitions that they need: its input is the type and the weight.
-
-A small case needs `klrw_resolve` only (`KLRW/Certificate/Sl4Omega2/Resolution.lean`). For a
-large one, each file of witnesses gets a module of its own with `klrw_witnesses` or
-`klrw_families`, so that Lake checks them in parallel, each in a process of its own, and a
-last module uses `klrw_resolution`. `klrw_resolve ... with modules`, and `klrw_cup_case ...
-with modules`, have the solver write these modules into the data folder
-(`KLRW/Certificate/Sl3Omega1Modules.lean` is an example); the theorems are then those of the
-module `Resolution` of that folder. File names are relative to the Lean file.
-
-The check of a witness at a single state also uses several cores: it is a conjunction over the
-summands of the complex, and its parts are evaluated as tasks (`KLRW/Certificate/Parallel.lean`),
-as many at a time as the Lean process has threads. The check of a family witness runs on one
-core (`checkFamilyWitnessByState`), so the families of a large case use the cores as modules.
-
-The commands declare their names in the current namespace, so each use needs a namespace of its
-own.
-
-To read the complex that a certificate describes, print it: `#eval IO.println cert.summary`
-for the number of summands in each homological degree and with each grading shift, and
-`#eval IO.println cert.describe` for every summand and every component of the differential
-(`KLRW/Certificate/Display.lean`).
+The command `klrw_cup_case` (`KLRW/Certificate/CaseCommand.lean`) runs all of them for the cup
+state of a minuscule fundamental weight. The type of vertices is `Fin n`. File names are relative
+to the Lean file. The commands declare fixed names in the current namespace, so each case needs a
+namespace of its own.
 
 ## What is trusted
 
-Nothing about the files: every theorem is about the data that Lean read, and that data passes a
-check whose soundness is proved. A file that cannot be read gives empty data, which fails a
-check (for a certificate: `cert_summands_length`, which states the number of summands that the
-command counted in the file).
-
-**The checks are evaluated in compiled code** (`native_decide`): every theorem that these
-commands prove, and every declaration that depends on one, depends on an axiom that
-`native_decide` adds for it, that is, on the correctness of the Lean compiler. In the default
-build the code of the checks is interpreted, which is slow from 8 strands on; the build of
-`lake -f lakefile.compiled.toml build` compiles the modules of `KLRW` to native code, and the
-same commands then run it (`data/README.md`, "Compiled checks").
+No file and no script: every theorem is about the data that Lean read, and that data passes a
+check whose soundness is proved. **The checks are evaluated in compiled code** (`native_decide`):
+the theorems depend on the axioms that `native_decide` adds for them, that is, on the correctness
+of the Lean compiler. The default build interprets the checks, which is slow from 8 strands on;
+`lake -f lakefile.compiled.toml build` compiles them (`data/README.md`).
 
 ## Imports
 
-A module that uses the commands needs `meta import KLRW.Certificate.Command`, which makes the
-compiled code of the checks available, and a `meta import` of every module that defines a
-constant or an instance of its own that the checks evaluate: the Dynkin diagram and its
-decidable adjacency (`KLRW.Certificate.TypeA`, `KLRW.Certificate.TypeD`), and the module of the
-certificate and of the KLRW structure, if they are not defined in the same module. A missing
-one shows as "... is not accessible here" or "could not find native implementation".
+A module that uses the commands needs `meta import KLRW.Certificate.Command`, and a `meta import`
+of every module with a constant or an instance that the checks evaluate: the Dynkin diagram
+(`KLRW.Certificate.TypeA`, `KLRW.Certificate.TypeD`, ...), the certificate and the KLRW structure.
+A missing one shows as "... is not accessible here" or "could not find native implementation".
 
 Lake does not track the data files: a module is rebuilt when its source changes, not when its
 data does. The modules that the solver writes record a hash of their data for this reason.
@@ -244,10 +191,10 @@ current namespace:
 * `check_cert : cert.check θ P = true`;
 * `complex`: the chain complex of formal direct summands of the KLRW category.
 
-The export gives the parameters of each term as a monomial, which is not read: the certificate
-is the complex at the parameters `1` (`KLRW/Certificate/Export.lean`), and the check is
-meaningful for `θ = KLRWParams.one S Γ`. The export does not say which structure it is for:
-the check shows that the states of the summands are states of `P`.
+The certificate is the complex at the parameters `1`: the monomials in the parameters that the
+export gives are not read (`KLRW/Certificate/Export.lean`). So `θ` is meant to be
+`KLRWParams.one S Γ`. The export does not say which structure it is for: the check shows that the
+states of the summands are states of `P`.
 
 The two theorems are compiled evaluations: each depends on an axiom that `native_decide` adds
 for it, and so does `complex`. -/
@@ -377,11 +324,8 @@ the current namespace:
   module that imports this one for these lists does not read the data file;
 * `hasWitnessesAtStates : cert.HasWitnessesAtStates hc states acyclic`.
 
-These are the declarations of `klrw_witnesses`, so `klrw_resolution` takes the namespaces of
-both commands. The theorem evaluates `checkFamilyWitnessesWithShapes` in compiled code: it
-depends on an axiom that `native_decide` adds for it. This check includes that `shapes` has the
-blocks and the states of `families`. A file that is not JSON, or whose list `"families"` lacks
-the blocks or the state of a family, is an error of the command. -/
+The check `checkFamilyWitnessesWithShapes` is a compiled evaluation: the theorem depends on an
+axiom that `native_decide` adds for it. -/
 elab "klrw_families " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   let shapeData ← ofReadResult file.getString (familyShapes (← readDataFile file.getString))
@@ -645,7 +589,7 @@ def resolutionLinear (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := d
       RawCertificate.isGradedComplex_deg $hc $offsetEqZero)
 
 /-- The declarations `offset_eq_stateOffset` and `isGradedComplex_stateOffset` of
-`klrw_resolution`: the resolution is linear with the self-dual shifts. They hold if the offset
+`klrw_resolution`: the resolution is linear with the shifts `stateOffset`. They hold if the offset
 of every summand of the certificate is `stateOffset` of its state. -/
 def resolutionStateOffset (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
   let complex ← ctx.complex hc
@@ -660,7 +604,7 @@ def resolutionStateOffset (ctx : CheckSyntax) (hc : Term) : CommandElabM Command
         ∀ $s:ident ∈ RawCertificate.summands $(ctx.cert), ($s).offset = stateOffset ($s).state := by
       native_decide
 
-    /-- **The resolution is linear, with the self-dual shifts.** The complex of the certificate
+    /-- **The resolution is linear, with the shifts `stateOffset`.** The complex of the certificate
     is graded with the generator of the summand `a` in the degree `h_a + stateOffset`: the
     projective left module `P_n` is a graded module over the graded KLRW algebra generated in
     the degrees `n + stateOffset`, and the differential has degree `0`. Where no two
@@ -718,13 +662,13 @@ def resolutionOfIsUnit (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
   let (ρ, ρ', hρ, R) := (mkIdent `ρ, mkIdent `ρ', mkIdent `hρ, mkIdent `R)
   `(
     /-- **The complex of the certificate is a projective resolution for all parameters that are
-    units.** For a commutative ring `T` with a homomorphism `f` from the ring of the checks, and
-    parameters `θ'` over `T` whose values are units, there is a rescaling `ρ` of the generators,
-    with inverse scalars `ρ'`, from the parameters `1` to `θ'`, such that the complex of the
-    certificate, after base change along `f` and the rescaling, is the complex of a projective
-    resolution of the left ideal generated by `e_X` in `A / A f A`, where `A` is the KLRW
-    algebra over `T` with the parameters `θ'`, `X = cupObject` and `f` is the violated
-    idempotent (`KLRW/Certificate/ResolutionRescaling.lean`: the graph is acyclic, so the
+    units.** Let `f` be a homomorphism from the ring of the checks to a commutative ring `T`,
+    and `θ'` parameters over `T` whose values are units. Some rescaling `ρ` of the generators,
+    with inverse `ρ'`, takes the parameters `1` to `θ'`, and the complex of the certificate,
+    after base change along `f` and this rescaling, is the complex of a projective resolution
+    of the left ideal generated by `e_X` in the quotient of the KLRW algebra with the
+    parameters `θ'` by the two-sided ideal of the violated idempotent, for `X = cupObject`
+    (`KLRW/Certificate/ResolutionRescaling.lean`: the graph is acyclic, so the
     algebras for all unit parameters are isomorphic). No check is evaluated again: this depends
     on the `native_decide` axioms of `exists_projectiveResolution`. -/
     theorem $(mkIdent `exists_projectiveResolution_of_isUnit) {$T:ident : Type*} [CommRing $T]
@@ -810,7 +754,7 @@ def resolutionMinimal (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := 
 
 /-- The declarations of `klrw_resolution` after the resolution: the grading of the complex, and
 the statements that hold only for some certificates, each of them tried: linearity, the
-self-dual shifts, the degree of the augmentation, minimality, and the resolution for all
+shifts `stateOffset`, the degree of the augmentation, minimality, and the resolution for all
 parameters that are units. A statement that does not hold is left out; a message names it,
 except for `isGradedComplex_deg`, which fails in every case with a repeated colour. -/
 def resolutionCorollaries (ctx : CheckSyntax) (hc : Term) : CommandElabM Unit := do
@@ -830,56 +774,26 @@ def resolutionCorollaries (ctx : CheckSyntax) (hc : Term) : CommandElabM Unit :=
       parameters are not `KLRWParams.one`, or the graph is not known to be acyclic"
 
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
-shows that the complex of the certificate of the proof `hc : cert.check θ P = true` is a
-projective resolution. Here `st` is the state of the first summand of the certificate, the `Mᵢ`
-are the namespaces of uses of `klrw_witnesses` or `klrw_families`, and the two JSON files, next
-to the Lean file,
-hold the reductions of the other states and the factorizations of the differential in degree
-`0` (a file that is not JSON, or has no list `"reductions"` or `"factorizations"`, is an error
-of the command). It declares, in the current namespace:
+shows that the complex of the certificate of `hc : cert.check θ P = true` is a projective
+resolution. Here `st` is the state of the first summand, the `Mᵢ` are the namespaces of uses of
+`klrw_witnesses` or `klrw_families`, and the files hold the reductions of the other states and the
+factorizations of the differential in degree `0`.
 
-* `cupObject`: the object of the state `st`, and `cupObject_toList`: it is the object of the
-  first summand;
-* `factorizations`, `reductions`: the data of the two files;
-* `baseStates`, `acyclicBaseStates`: the states of all witnesses;
-* `isExactAt_cert`: the complexes of morphisms from all objects are exact;
-* `exists_projectiveResolution`: the complex of projective left modules of the certificate is
-  the complex of a projective resolution of the left ideal generated by `e_X` in `A / A f A`,
-  where `X` is `cupObject` and `f` is the violated idempotent. This is the result. The
-  resolution itself is `projectiveResolution`, with `projectiveResolution_complex`;
-* `isExactAt_cert_baseChange`, `exists_projectiveResolution_baseChange`: the same over every
-  commutative ring `T` with a homomorphism from the ring of the checks, for the KLRW algebra
-  over `T` (`KLRW/Certificate/ResolutionBaseChange.lean`). No check is evaluated again;
-* `isGradedComplex`: the complex is graded, with the generator of a summand in the degree
-  "homological degree plus offset" (`KLRW/Certificate/GradedResolution.lean`).
+The result is `exists_projectiveResolution`: the complex of projective left modules of the
+certificate is the complex of a projective resolution (`projectiveResolution`) of the left ideal
+generated by `e_X` in `A / A f A`, for `X = cupObject` and the violated idempotent `f`. The command
+also states `isExactAt_cert`, the same results over other rings of coefficients
+(`exists_projectiveResolution_baseChange`), and the grading (`isGradedComplex`).
 
-The following statements hold only for some certificates. The command tries each of them, and
-leaves out, with a message, those whose evaluation fails (no message for the first, which
-fails for every certificate with a repeated colour):
+It then tries statements that hold only for some certificates, and names those that it leaves
+out (except `isGradedComplex_deg`, which fails for every certificate with a repeated colour):
+linearity (`isGradedComplex_deg`, `isGradedComplex_stateOffset`), the degree of the augmentation
+(`projectiveResolution_π_f_zero_mem_grading`), minimality (`comp_leftDRestrict_eq_zero`,
+`projectiveResolution_extMk_bijective`) and the resolution for all parameters that are units
+(`exists_projectiveResolution_of_isUnit`).
 
-* `offset_eq_zero`, `isGradedComplex_deg`: all offsets are `0`, so the module `P_n` of the
-  complex is generated in degree `n`: the resolution is linear;
-* `offset_eq_stateOffset`, `isGradedComplex_stateOffset`: the offset of every summand is
-  `stateOffset` of its state, so `P_n` is generated in the degrees `n + stateOffset`;
-* `offset_getElem_zero`, `projectiveResolution_π_f_zero_mem_grading`: the first summand has
-  offset `0`, so the augmentation of `projectiveResolution` has degree `0`;
-* `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`, `projectiveResolution_d_comp_eq_zero`,
-  `projectiveResolution_extMk_bijective`: the certificate passes `checkMinimal` at the
-  non-acyclic states of its witnesses and reductions, so the resolution is minimal: every
-  `A`-linear map from `P_n` to `L = A e_X / A f A e_X` vanishes on the boundaries, and
-  `Ext^n_A(L, L)` is `Hom_A(P_n, L)` (`KLRW/Certificate/Minimal.lean`);
-* `exists_projectiveResolution_of_isUnit`: the resolution over every commutative ring `T` with
-  a homomorphism from the ring of the checks, for all parameters over `T` whose values are
-  units (`KLRW/Certificate/ResolutionRescaling.lean`). This needs the parameters
-  `KLRWParams.one` in the certificate and a graph that is `SimpleGraph.pathGraph n`,
-  `dynkinD n` or `dynkinE n`. No check is evaluated again.
-
-The checks `checkDegreeZero`, `checkStateReductionChain` and `coversAllStates` are evaluated in
-compiled code: the theorems depend on the axioms that `native_decide` adds for them, and on
-those of the witnesses. So is `cupObject_toList`, unless the kernel can evaluate the
-certificate. The three statements on offsets and `checkMinimal_cert` are compiled evaluations
-too (`offset_getElem_zero` unless the kernel can evaluate the certificate), and the statements
-on the grading and on minimality depend on their axioms. -/
+The checks are compiled evaluations: the theorems depend on the axioms that `native_decide` adds
+for them and for the witnesses. -/
 elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,* "]"
     " with " reductionFile:str factorizationFile:str : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
@@ -975,22 +889,10 @@ def Solver.clause : Solver → Option String
   | .reductions => some "with reductions"
   | .modules => some "with modules"
 
-/-- Run a solver on the export `source` of a complex, for the data directory `dir`: the
-witnesses of exactness, the reductions and the factorizations. No solver is trusted: its output
-is data for the checks.
-
-For `families` and `modules` this is `scripts/klrw_families.py`: one witness for each family
-of a covering of the states outside the cup class (`KLRW/Certificate/Family.lean`), a
-comparison with the Koszul complex at the cup state, and reductions of the other states of the
-cup class to the cup state; for `modules` with one family in each file. For `reductions` this
-is `scripts/klrw_homotopy.py`: witnesses at base
-states and reductions of the other states to these. The contracting homotopies are then
-written modulo the dots (the option `--mod-dots` of the solver,
-`KLRW/Certificate/HomotopyModDots.lean`), which makes the files several times smaller.
-
-The solver writes into a new directory inside `dir`. Only when it has finished are its files
-moved to `dir`, `reductions.json` last: `klrw_resolve` takes that file as the sign that the
-data is complete. The solver is stopped if the elaboration is interrupted. -/
+/-- Run a solver (see `klrwSolver`) on the export `source`, and put the witnesses, the reductions
+and the factorizations into the folder `dir`. The solver writes into a new folder inside `dir`;
+when it has finished, its files are moved to `dir`, `reductions.json` last, which is the sign that
+the data is complete. The solver is stopped if the elaboration is interrupted. -/
 def runSolver (source dir : System.FilePath) (jobs : ℕ) (solver : Solver) :
     CommandElabM String := do
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
@@ -1033,17 +935,12 @@ def ensureData (source : Option StrLit) (srcDir path : System.FilePath) (jobs : 
     IO.FS.createDirAll path
     logInfo (← runSolver (srcDir / source.getString) path jobs solver)
 
-/-- `klrw_resolve ... with modules`, for the data folder `dir` (the path `path`): have the
-solver write the data, if there is none, and then have `scripts/klrw_families.py` write one
-Lean module for each data file (`FamiliesNNN.lean`
-with the command `klrw_families`, `StatesNNN.lean` with `klrw_witnesses`) and the module
-`Resolution.lean` with the command `klrw_resolution`, unless `Resolution.lean` is there. These
-are the modules below the current one, so the data folder must have the name of the Lean file.
-They import the current module and use its declarations `hc` (the proof of the check of the
-certificate) and `st` (the first state), and they declare in the current namespace what
-`klrw_resolve` would. The command itself declares nothing: the theorems are those of the module
-`Resolution`, which Lake builds after this one, with the checks of the data files in parallel
-and each in a process of its own. -/
+/-- `klrw_resolve ... with modules`: have the solver write the data into the folder `dir` (the
+path `path`), if there is none, and have the script write one Lean module for each data file and
+the module `Resolution` with the theorems, unless `Resolution.lean` is there. These are modules
+below the current one, so the folder must have the name of the Lean file. They import the current
+module and refer to `hc` and `st` by name. The command itself declares nothing. Existing modules
+are not rewritten: to compute the data again, delete `Resolution.lean` too. -/
 def resolveAsModules (hc st : Term) (source : Option StrLit) (srcDir path : System.FilePath)
     (dir : String) (jobs : ℕ) : CommandElabM Unit := do
   let main ← getMainModule
@@ -1070,34 +967,17 @@ def resolveAsModules (hc st : Term) (source : Option StrLit) (srcDir path : Syst
     lake -f lakefile.compiled.toml build {main}.Resolution"
 
 /-- `klrw_resolve for hc at st in "Dir" from "export.json"` shows that the complex of the
-certificate of the proof `hc : cert.check θ P = true` is a projective resolution, where
-`st` is the state of its first summand, from the data of the directory `Dir`, next to the Lean
-file.
+certificate of `hc : cert.check θ P = true` is a projective resolution, where `st` is the state of
+its first summand, from the data of the folder `Dir`, next to the Lean file.
 
-If the directory has no file `reductions.json`, the command first runs the solver
-`scripts/klrw_families.py` (with `python3`) on `export.json`, the export of the same complex:
-it writes one witness for each family of states of a covering
-(`KLRW/Certificate/Family.lean`). This can take long, and `from "export.json" using n` lets it
-use `n` processes. With `from "export.json" with reductions` (before `using n`) the command
-runs the solver `scripts/klrw_homotopy.py` instead, which writes witnesses at base states and
-reductions of the other states; its files are larger and its checks take longer.
-`with families` names the default. The part `from "export.json"` can be left out when the data
-exist, and then the command never starts a solver: it reads the files of both kinds that the
-directory holds. No solver is trusted.
+If the folder has no file `reductions.json`, the command first runs a solver on `export.json`, the
+export of the same complex (see `klrwSolver` for the choice `with ...`; `using n` gives it `n`
+processes). This can take long. Without `from` it never starts a solver. No solver is trusted.
 
-With `from "export.json" with modules` the command checks no witness and declares nothing: it
-has the solver of family witnesses write the data, if there is none, and then one Lean module
-for each data file and the module `Resolution` with the theorems, in the directory `Dir`,
-which must have the name of the Lean file (`resolveAsModules`). Lake then checks the data files
-in parallel, each in a process of its own, when it builds `Resolution`. This is the way for a
-case whose witnesses are too large for one process (10 strands). `hc` and `st` must then be
-names of declarations.
-
-The command then uses `klrw_witnesses` for each file `states_NNN.json` of the directory, in the
-namespace `StatesNNN`, `klrw_families` for each file `families_NNN.json`, in the namespace
-`FamiliesNNN`, and `klrw_resolution`: see there for the declarations, of which
-`exists_projectiveResolution` is the result, and for the `native_decide` axioms that they
-depend on. -/
+It then runs `klrw_families` for each file `families_NNN.json`, in the namespace `FamiliesNNN`,
+`klrw_witnesses` for each `states_NNN.json`, in `StatesNNN`, and `klrw_resolution`: see there for
+the declarations and for the `native_decide` axioms. With `with modules` it declares nothing and
+writes Lean modules that do this (`resolveAsModules`); `hc` and `st` must then be names. -/
 syntax (name := klrwResolve)
   "klrw_resolve " "for " term " at " term " in " str
     (" from " str (" with " klrwSolver)? (" using " num)?)? : command
@@ -1143,36 +1023,18 @@ def exportCaseAndState (text : String) : Except String (String × String) := do
   return (← (← j.getObjVal? "case").getStr?, ← (← first.getObjVal? "state").getStr?)
 
 /-- `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` makes sure that the file
-`complex.json` (the name is relative to the Lean file) exists: if it does not, the command
-runs the script `scripts/klrw_complex.py` (with `python3`), which computes a complex of
-projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`; the types
-`A`, `D` and `E` are known) and the state `W1 V1 V2 W2` of the summand in degree `0`, and writes it
-in the format of the exports of `klrw_project`. In a state, `Wc` is a red strand labeled by the
-fundamental weight `ω_c`, and `Vc` is a black strand of the colour `c`, counted from `1`. If
-the file exists, it must be the complex of this case at this state, and it is left as it is.
+`complex.json` exists: if it does not, the command runs `scripts/klrw_complex.py`, which computes
+a complex of projective modules for the Dynkin diagram of the case `A2_w1` (type `A`, rank `2`)
+with the state `W1 V1 V2 W2` in degree `0`. In a state, `Wc` is a red strand labeled by the
+fundamental weight `ω_c`, and `Vc` a black strand of the colour `c`, counted from `1`. A file that
+exists must be the complex of this case at this state, and is left as it is.
 
-The script chooses between two methods. The fast one (the linear strand, with divided-power
-idempotents) treats states in which every colour occurs at most twice, and not all of them:
-not a state with two neighbouring strands of the same colour, for example, and not a state
-whose strands have more than 250000 arrangements (2000000 if no colour is repeated), which
-leaves all such states with at most 8 strands, the cup states with 9, and the three cup states
-with 10 in which no colour occurs three times. For every other state the script uses its
-general method (`scripts/klrw_brane.py`, after `standard_ebranes` of `klrw_project`): the state
-must then be the cup state of a minuscule fundamental weight (a red strand `ω`, black strands
-along a path from `ω` to the lowest weight, a red strand labeled by the dual weight), and the
-complex
-has `dim V(ω) · 2 ^ n` summands `A e_Y` for `n` black strands. **The general method is slow**,
-and this command waits for it: it took under a second for `sl₄` and `ω₂` and a minute for
-`so₈` and `ω₁` (512 summands), and it did not get past its first steps for `sl₆` and `ω₃`
-(10240 summands) in half an hour. For type `E` it will not finish. A state that neither method
-treats stops the script, and its message is the error of this command.
+The script has a fast method for states in which every colour occurs at most twice, and a general
+method for cup states of minuscule weights, which is slow and does not finish for large cases;
+its docstring has the exact conditions. A state that neither method treats is an error.
 
-The command declares nothing and proves nothing, and the script is not trusted: the file is
-read and checked by `klrw_certificate`, and that its complex is a projective resolution is
-what `klrw_resolve` proves, or fails to. The command `klrw_case?`
-(`KLRW/Certificate/CaseCommand.lean`) writes the statement of the case from the file. The data
-that `klrw_resolve` keeps in its folder belongs to one complex: if the file is deleted and the
-script writes a different one, delete that data too. -/
+The command proves nothing: `klrw_certificate` checks the file. The data of `klrw_resolve`
+belongs to one complex: delete it if you replace the file. -/
 elab (name := klrwComplex) "klrw_complex " file:str " for " case:str " at " state:str :
     command => do
   let some srcDir := (System.FilePath.mk (← getFileName)).parent

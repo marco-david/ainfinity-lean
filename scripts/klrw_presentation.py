@@ -42,8 +42,9 @@ pair is the crossing of `q` over `p` followed by the isomorphism from `Y` to `X`
   leaves the class is a crossing of a covering pair, and equals `h ; g_i` for the word `h` of
   the tree of its generator.
 
-Every identity is verified here with the reference normalizer
-(`scripts/klrw_reference_check.py`); Lean checks them again and trusts nothing.
+The dots, the factorizations and, unless `--verify-every` says otherwise, all rows are verified
+here with the reference normalizer (`scripts/klrw_reference_check.py`); Lean checks everything
+again and trusts nothing.
 
 Words are in time order (the first generator is applied first), with `('d', p)` the dot at the
 position `p` and `('c', k)` the crossing of the positions `k`, `k + 1`.

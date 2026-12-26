@@ -93,8 +93,8 @@ structure IsStandardDecomposition (T : IdempotentSumComplex (KLRWCat θ P)) (ran
   /-- The blocks are ordered by the degrees of the classes. -/
   hi_le_lo : ∀ i j : BlockRep P, i.1.lastBlockLength < j.1.lastBlockLength → hi i ≤ lo j
 
-/-- The rank at which the blocks of degree at least `n` start: the least upper bound of the
-intervals of the classes of degree less than `n`. -/
+/-- The rank that separates the blocks of degree less than `n` from the others: the least upper
+bound of the ends `hi i` of the blocks of degree less than `n`. -/
 noncomputable def blockStart (hi : BlockRep P → ℕ) (n : ℕ) : ℕ :=
   (Finset.univ.filter fun i : BlockRep P => i.1.lastBlockLength < n).sup hi
 
@@ -345,8 +345,9 @@ lemma standardDifferential_standardClasses_eq_zero_iff (hy : y ∈ leftModule T 
   rw [map_standardDifferential_standardDegreePart_add_two hw hr ht hu]
   exact ⟨fun h => ⟨hD.standardClasses_mem hy, h⟩, fun h => h.2⟩
 
-/-- **The start of the induction.** There are no blocks of degree larger than the number of black
-strands. -/
+/-- **The start of the induction.** If `n` is larger than the number of black strands, there are no
+blocks of degree at least `n`, and they are trivially a resolution, with the boundaries of
+`KLRW.IsStandardCone.isResolutionOn`. -/
 lemma isResolutionOn_of_height_lt {m : ℕ} (hn : BasisSpan.height P.blackStrands < n) :
     IsResolutionOn T rank (blockStart hi n) m n
       (((standardDegreePart θ P (n + 1)).map (standardDifferential θ hw ht hu)).comap

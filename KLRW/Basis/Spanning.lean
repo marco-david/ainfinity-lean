@@ -37,17 +37,11 @@ are spanned by the elements `normalMorph θ X a v` with `v` a normal word with l
 
 ## Implementation notes
 
-The proof is by induction on the number of crossings `c` of a word. Dots move to the top
-(`wordMorph_map_cross_dots_mem`), up to words with fewer crossings, so it suffices to put one
-crossing `ψ_k` on top of a normal word. A normal word on the first `m + 1` strands is
-`cycleWord j m ++ w` with `w` normal on the first `m` strands, and `ψ_k` passes the cycle word
-(commuting with it, extending it, forming a bigon with it, or passing it with one braid relation)
-to land on `w`, where the induction on `m` applies.
-
-None of these steps leaves a set `K` of allowed crossing positions: the local rules only add words
-without crossings, the cycle word extended by `ψ_k` has the letters of the old one and `k`, and in
-the braid case `ψ_k` becomes `ψ_{k-1}`, a letter of the cycle word. So all spans carry the
-parameter `K`; the basis theorem uses `K = Set.univ`.
+The proof is by induction on the number of crossings of a word. Dots move to the top
+(`wordMorph_map_cross_dots_mem`), so it suffices to put one crossing `ψ_k` on top of a normal word
+`cycleWord j m ++ w`; the four cases are described in `NormalWord.lean`. No step leaves the set
+`K`: correction terms have no crossings, and the braid case replaces `ψ_k` by `ψ_{k-1}`, a letter
+of the cycle word. The basis theorem uses `K = Set.univ`.
 -/
 
 @[expose] public section
@@ -89,11 +83,9 @@ section NormalSpan
 
 variable (θ : KLRWParams S Γ) (X : KLRWObject P)
 
-/-- The span of the words in normal form on the first `m` strands with at most `c` crossings,
-started at `X`, together with all words started at `X` with fewer than `c` crossings, all
-crossing at positions in `K`: the combinations of normal forms with at most `c` crossings, modulo
-words with fewer crossings. The spanning argument puts a word with `c` crossings into
-`normalSpan θ X K P.numStrands c`. -/
+/-- The combinations of words in normal form on the first `m` strands with at most `c`
+crossings, modulo words with fewer than `c` crossings; all words start at `X` and only cross at
+positions in `K`. -/
 def normalSpan (K : Set (Fin (P.numStrands - 1))) (m c : ℕ) : Submodule S (KLRWAlg θ P) :=
   wordSpan θ X (normalFormWords P K m c) ⊔ lowerSpan θ X K c
 

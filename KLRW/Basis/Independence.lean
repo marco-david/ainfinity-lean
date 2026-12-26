@@ -43,8 +43,9 @@ open MvPolynomial
 
 /-! ## Cycle permutations -/
 
-/-- The permutation `s_j s_{j+1} ⋯ s_{m-1}` of the cycle word `cycleWord j m`: it maps position
-`m` to position `j`. -/
+/-- The permutation `s_j s_{j+1} ⋯ s_{m-1}` of the cycle word `cycleWord j m`: for `j ≤ m < n` it
+maps position `m` to `j`, moves the positions `j, …, m - 1` one step to the right and fixes the
+others. It is `1` if `m ≤ j`. Compare Mathlib's `Fin.cycleIcc`. -/
 def cyclePerm {n : ℕ} (j m : ℕ) : Equiv.Perm (Fin n) :=
   ((cycleWord j m : List (Fin (n - 1))).map adjSwap).prod
 
@@ -269,8 +270,11 @@ theorem exists_hasExpansion_cycleWord_comp {m : ℕ} (hm : m < P.numStrands)
       exact mul_ne_zero (hb hS hθ hcr.2)
         ((rename_eq_zero_iff_of_injective _ (Equiv.injective _)).not.mpr (hB hS hθ hcr.1))
 
-/-- The expansion of a normal word `w = cycleWord j m ++ v` on `m + 1` strands, in terms of the
-expansion of the normal word `v` on `m` strands. -/
+/-- A normal word on `m + 1` strands is `w = cycleWord j m ++ v` with `v` normal on `m` strands.
+The coefficients `c₁` of `v` are supported on permutations fixing the positions `≥ m`, those of
+`w`, `c₂`, on permutations moving `m` to a position `≥ j`, and `c₂ (cyclePerm j m * τ)` is `B`
+times the renamed `c₁ τ` for `τ` fixing `m`. Here `B ≠ 0` if `S` is a domain, `θ` is
+nondegenerate and `w` is crossable. -/
 theorem exists_expansion_of_isNormalWord_succ (X : KLRWObject P) {m : ℕ}
     {w : List (Fin (P.numStrands - 1))} (hw : IsNormalWord (m + 1) w) (hm : m < P.numStrands) :
     ∃ (j : ℕ) (v : List (Fin (P.numStrands - 1))) (N₁ : ℕ)

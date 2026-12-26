@@ -23,8 +23,6 @@ from `Y` into the complex `T` of the certificate.
 
 ## Main definitions
 
-* `CategoryTheory.IdempotentSumComplex.homPrecomp`: precomposition with an endomorphism of `Y`,
-  on the families of morphisms from `Y` into the summands of `T`.
 * `KLRW.Certificate.RawVec.toHomFrom`: the family of morphisms of a raw family.
 * `KLRW.Certificate.dotsHom`: the endomorphism $y^{ds}$ of `Y` given by dots.
 * `KLRW.Certificate.homBasis`: the basis of the families of morphisms from `Y` into the summands
@@ -38,16 +36,14 @@ from `Y` into the complex `T` of the certificate.
 ## Main statements
 
 * `KLRW.Certificate.RawVec.toHomFrom_applyD`, `toHomFrom_applyIdem`, `toHomFrom_precomp`,
-  `toHomFrom_sub`, `toHomFrom_eq_zero_of_isZero`: the operations on raw families are the
-  operations on families of morphisms.
-* `KLRW.Certificate.straightAt_straightTable`: the table of straightened basis elements of the
-  check holds the straightened basis elements; so `KLRW.Certificate.termsVec` and
-  `KLRW.Certificate.boundaryVec` give the same family (`RawVec.toHomFrom_termsVec`), and
-  collecting the terms of an expansion does not change its family
-  (`RawVec.toHomFrom_collectTerms`).
+  `toHomFrom_eq_zero_of_isZero`: the operations and the zero test on raw families, interpreted.
+* `KLRW.Certificate.straightAt_straightTable`, `RawVec.toHomFrom_collectTerms`: the table and
+  the collecting of terms do not change a family.
 * `KLRW.Certificate.homD_eq_dotsExtension`: for a checked homotopy, the differential is given on
   the basis by the boundaries of the entries, extended by the dots.
 * `KLRW.Certificate.dotsExtension_homPrecomp`: `dotsExtension` commutes with the dots at `Y`.
+* `KLRW.Certificate.homotopy_dotsExtension`: the identity `D h + h D + r = G` for the maps given
+  by a checked homotopy.
 * `KLRW.Certificate.exists_homotopy_add_defect_of_checkStateHomotopy`: a checked homotopy gives
   `S`-linear maps `h` and `r` with `D h + h D + r = G`, given on the basis by the images and the
   defects of the homotopy.
@@ -391,11 +387,9 @@ lemma RawVec.toHomFrom_applyIdem_singleton (c : ℕ) (w : RawElt S V numRed) :
       RawVec.toHomFrom_singleton_apply_val]
     split_ifs with h
     · subst h
-      change _ = ((𝕋).idem a).val * _
       rw [RawElt.interp_comp]
-      change _ * (((𝕋).idem a).val * _) * _ = _
-      rw [← mul_assoc, idemMorph_mul_of_mem _ ((𝕋).idem a).2, ← mul_assoc,
-        ← mul_assoc _ (idemMorph θ _), mul_idemMorph_of_mem _ ((𝕋).idem a).2, mul_assoc]
+      simp only [mul_assoc]
+      exact idemMorph_mul_mul_of_mem ((𝕋).idem a).2 _
     · rw [mul_zero]
   · rw [RawVec.toHomFrom_singleton_of_le (not_lt.1 hc), map_zero]
     simp [RawVec.applyIdem, List.getElem?_eq_none (not_lt.1 hc)]
@@ -435,7 +429,6 @@ lemma RawVec.toHomFrom_straightAt (st : List (StrandData V numRed)) (ws : List (
       straightAt_straightTable, interp_normalize]
 
 end Interp
-
 
 /-! ## Dots and the basis -/
 
@@ -553,14 +546,14 @@ lemma interp_mk_map_dot (ds : List (Fin P.numStrands)) :
 lemma interp_conormalWord (ds : List (Fin P.numStrands)) (v : List (Fin (P.numStrands - 1))) :
     RawWord.interp θ P (conormalWord Y.toList (ds.map (·.val)) (v.map (·.val))) =
       conormalMorph θ Y ds v := by
-  have hv : (v.map (·.val)).reverse.map RawGen.cross = (v.reverse.map (·.val)).map RawGen.cross :=
-    by simp only [List.map_reverse]
+  have hv : (v.map (·.val)).reverse.map RawGen.cross =
+      (v.reverse.map (·.val)).map RawGen.cross := by
+    simp only [List.map_reverse]
   rw [conormalWord, RawWord.interp_mk_toList, hv, interpGens_of_toOps?_eq_some θ
     (toOps?_append_of_eq (toOps?_map_cross v.reverse) (toOps?_map_dot ds)), conormalMorph,
     List.map_reverse]
 
 end Basis
-
 
 /-! ## Linear maps given by their values on the basis without dots -/
 

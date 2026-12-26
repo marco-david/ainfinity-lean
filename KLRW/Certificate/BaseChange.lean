@@ -19,7 +19,7 @@ category over `T` with the parameters `θ.map f`:
 This file identifies the result: it has the same summands, and its idempotents and the entries of
 its differential are the interpretations over `T` of the raw elements of the certificate with
 their coefficients mapped by `f`. So a check over `ℤ` yields the complex over every commutative
-ring.
+ring `T`, for the parameters that are the images in `T` of the integral ones.
 -/
 
 @[expose] public section

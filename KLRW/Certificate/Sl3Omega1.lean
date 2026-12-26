@@ -10,65 +10,32 @@ public import KLRW.Certificate.TypeA
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.TypeA
 
-/-! # The cup module for `sl₃`, `ω₁`: a projective resolution computed in this repository
+/-! # The cup module for `sl₃`, `ω₁`: a projective resolution
 
-The KLRW algebra `A` of type `A₂` (the Dynkin diagram `SimpleGraph.pathGraph 2`, with the vertices
-`0, 1` for the colours `1, 2` of the data), with black strands `α₁ + α₂` and two red strands,
-labeled by the fundamental weight `ω₁` and its dual `ω₂`, over `ℤ` with all parameters equal to `1`.
-Let `X` be the state `cupState` and `f` the violated idempotent. The theorem
-`exists_projectiveResolution` of this file says: there is a projective resolution of the left module
-`A e_X / A f A e_X` whose complex is the complex of projective left modules of the certificate
-`cert`. The theorem `exists_projectiveResolution_baseChange` says the same over every commutative
-ring.
+The KLRW algebra `A` of type `A₂` (the vertices `0, 1` of `SimpleGraph.pathGraph 2` are the
+colours `1, 2` of the data), with black strands `α₁ + α₂` and red strands labeled `ω₁` and `ω₂`,
+over `ℤ` with all parameters equal to `1`. Let `X` be the state `cupState` and `f` the violated
+idempotent. `exists_projectiveResolution`: the complex of projective left modules of the
+certificate `cert` is a projective resolution of `A e_X / A f A e_X`.
+`klrw_resolve` also states this over other rings and for all parameters that are units, and that the
+resolution is linear and minimal (see `klrw_resolution` in `KLRW/Certificate/Command.lean`).
 
-Everything is done by the commands of `KLRW/Certificate/Command.lean`, from the type and the state
-alone; no file of `klrw_project` is used.
+* The complex (`scripts/klrw_complex.py`, the linear strand) has 12 summands, `1, 3, 4, 3, 1` in
+  the degrees `0` to `4`, and 24 components of the differential.
+* The witnesses (`scripts/klrw_homotopy.py`) are given at 7 of the 12 states; the other 5 are
+  reduced to these.
+* No colour is repeated, and every summand has offset `0` (`offset_eq_zero`), so `P_n` is
+  generated in degree `n` (`isGradedComplex_deg`).
+* The cup state is the only non-acyclic state, and its summands are in the degrees `0`, `2`,
+  `4`, so no component of the differential joins two of them: the resolution is minimal
+  (`comp_leftDRestrict_eq_zero`).
 
-* `klrw_complex` computes the complex, the file `Sl3Omega1/complex.json`, if it is missing
-  (`scripts/klrw_complex.py`: the linear strand, 12 summands, `1, 3, 4, 3, 1` in the degrees `0` to
-  `4`, and 24 components of the differential).
-* `klrw_certificate` reads this file and checks that it is a complex of projective modules.
-* `klrw_resolve` reads the other files of `Sl3Omega1/` and proves the theorems. These files are
-  written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 7
-  base states, reductions of the other 5 of the 12 states to these, and the factorizations in degree
-  `0` (none is needed here: every summand of degree `1` sits at a violated state).
+The scripts are not trusted: the theorems are about the data that Lean read and checked. That the
+complex is the linear strand is a property of the script, which Lean does not check.
 
-The contracting homotopies are stored modulo the dots: only the terms without dots of their
-images and boundaries, which the check lifts to contracting homotopies
-(`KLRW/Certificate/HomotopyModDots.lean`). This is the form in which `klrw_resolve` has this
-solver write them; `with reductions` chooses this solver, in place of the solver of family
-witnesses (`KLRW/Certificate/Family.lean`).
-
-The definitions of the structure and of the state are the ones that `klrw_case?`
-(`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
-theorems are about the data that Lean read and checked. That the complex is the linear strand is a
-property of the script, which Lean does not check.
-
-**The resolution is graded and linear** (`KLRW/Certificate/GradedResolution.lean`); the command
-`klrw_resolve` states this too. No colour is repeated, and every summand has offset `0`
-(`offset_eq_zero`). So the projective left module `P_n` of the complex is a graded module over
-the graded KLRW algebra, generated in degree `n`, and the differential has degree `0`
-(`isGradedComplex_deg`); the augmentation of `projectiveResolution` to the graded module
-`A e_X / A f A e_X` has degree `0` (`projectiveResolution_π_f_zero_mem_grading`).
-
-**The resolution is minimal** (`KLRW/Certificate/Minimal.lean`): every `A`-linear map from
-`P_n` to `L = A e_X / A f A e_X` vanishes on the boundaries (`comp_leftDRestrict_eq_zero`), so
-`Ext^n_A(L, L)` is `Hom_A(P_n, L)` (`projectiveResolution_extMk_bijective`). The command states
-this too. Here the cup state is the only non-acyclic state, and its summands are in the
-degrees `0`, `2`, `4`, so no component of the differential joins two of them.
-
-**All parameters that are units.** The certificate is checked with all parameters equal to `1`.
-The theorem `exists_projectiveResolution_of_isUnit`, also stated by the command, gives the
-resolution over every commutative ring `T` for all parameters whose values are units, after a
-rescaling of the generators (`KLRW/Certificate/ResolutionRescaling.lean`).
-
-**The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
-`complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
-versions over other rings and for other parameters, `offset_eq_zero`, `isGradedComplex`,
-`isGradedComplex_deg`, `isGradedComplex_stateOffset`,
-`projectiveResolution_π_f_zero_mem_grading`, `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`
-and `projectiveResolution_extMk_bijective` depend on the axioms that `native_decide` adds for
-these evaluations, that is, on the correctness of the Lean compiler.
+**The checks are compiled evaluations** (`native_decide`): `complex`, `projectiveResolution` and
+every theorem that the commands of this file state, except `isValid_cupState`, depend on the
+axioms that `native_decide` adds, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `factorizations.json`,
@@ -103,5 +70,21 @@ def cupState : List (StrandData (Fin 2) 2) :=
 
 klrw_resolve for check_cert at cupState in "Sl3Omega1" from "Sl3Omega1/complex.json"
   with reductions
+
+/-! ## The statement that `klrw_resolve` proves -/
+
+open CategoryTheory in
+/-- The result of this file, written out: the complex of the certificate is the complex of a
+projective resolution of the cup module `A e_X / A f A e_X`. The other cases of this folder that
+use `klrw_resolve` have the same statement for their structure. -/
+example :
+    let θ := KLRWParams.one ℤ (SimpleGraph.pathGraph 2)
+    ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ structureA2)
+        (Submodule.span (KLRWAlg θ structureA2)
+          {(Submodule.Quotient.mk (idemMorph θ cupObject) : KLRWAlg θ structureA2 ⧸
+            (TwoSidedIdeal.span {violatedIdem θ structureA2}).asIdeal)})),
+      R.complex = leftChainComplex
+        (cert.toIdempotentSumComplexOfCheck θ structureA2 check_cert) :=
+  exists_projectiveResolution
 
 end KLRW.Certificate.Sl3Omega1

@@ -9,12 +9,12 @@ public import KLRW.Minuscule.Basic
 
 /-! # Idempotents and dots that vanish modulo the violated idempotent
 
-Let `A` be the KLRW algebra, with parameters that are units, and let `f` be the violated
-idempotent. This file shows that modulo the two-sided ideal `A f A` the dots on a minuscule state
-vanish, and so do the idempotents of the states that a crossing reaches when it leaves the
-minuscule states. Here `e_M` is the idempotent of the object `M`, and the pairing of a black
-strand with label `j` is the pairing `KLRW.KLRWObject.pairingBefore` of the simple coroot of `j`
-with the weight to the left of the strand.
+Let `A` be the KLRW algebra and `f` the violated idempotent. The parameters are units, except
+in the last statement. This file shows that modulo the two-sided ideal `A f A` the dots on a
+minuscule state vanish, and so do the idempotents of the states that a crossing reaches when it
+leaves the minuscule states. Here `e_M` is the idempotent of the object `M`, and the pairing of a
+black strand with label `j` is the pairing `KLRW.KLRWObject.pairingBefore` of the simple coroot
+of `j` with the weight to the left of the strand.
 
 ## Main statements
 
@@ -29,7 +29,7 @@ with the weight to the left of the strand.
   minuscule state that is not far, and not a crossing of two red strands, leads to a state whose
   idempotent lies in `A f A`.
 * `KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`: if a black strand crosses every strand to
-  its left with trivial bigon relation, then `e_M ∈ A f A`.
+  its left with trivial bigon relation, then `e_M ∈ A f A` (for all parameters).
 
 ## Proof sketch
 
@@ -145,7 +145,8 @@ lemma wordMorph_dot_adjRight_eq_of_isFarCross (hk : M.IsFarCross k) :
   rw [wordMorph_append, wordMorph_append]
   exact congrArg (· * _) hslide
 
-/-- Dots slide through a far crossing. -/
+/-- At a far crossing, the dot on the right strand lies in `I` if the dot on the left strand of
+the crossed object does. -/
 lemma wordMorph_dot_mem_of_isFarCross (hk : M.IsFarCross k)
     (h : wordMorph θ (M.afterCross k) [.dot (adjLeft k)] ∈ I) :
     wordMorph θ M [.dot (adjRight k)] ∈ I := by
@@ -400,7 +401,8 @@ lemma idemMorph_mem_of_adj_of_far_between (hr : ∀ i, IsUnit (θ.r i)) (ht : �
       exact hfar s ((Nat.lt_succ_self l.val).trans h₁) h₂
 
 /-- The case of the induction in which the left neighbour of the strand is the first strand, which
-is red. -/
+is red. If the pairing of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot
+lies in `I`. -/
 lemma mem_of_red_of_val_eq_zero (hu : ∀ i, IsUnit (θ.u i))
     (hI : ∀ N : KLRWObject P, IsLeftViolated N → idemMorph θ N ∈ I) {j : V} (hk : k.val = 0)
     (hL : (M.strandSeq (adjLeft k)).color = .red) (hR : M.strandSeq (adjRight k) = .black j) :
@@ -415,7 +417,8 @@ lemma mem_of_red_of_val_eq_zero (hu : ∀ i, IsUnit (θ.u i))
   · rwa [show P.redStrands _ j = 1 by omega] at h
 
 /-- The case of the induction in which the left neighbour of the strand is black with an adjacent
-label. -/
+label. If the pairing of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot
+lies in `I`. -/
 lemma mem_of_adj (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i j : V}
     (hij : Γ.Adj i j)
     (ih : ∀ q < adjRight k, ∀ (N : KLRWObject P) (a : V), N.IsMinusculeBefore q →
@@ -442,7 +445,8 @@ lemma mem_of_adj (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i 
     rw [M.pairingBefore_afterCross_of_ne hlt.ne]
     omega
 
-/-- The case of the induction in which the left neighbour of the strand is black. -/
+/-- The case of the induction in which the left neighbour of the strand is black. If the pairing
+of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot lies in `I`. -/
 lemma mem_of_black (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i j : V}
     (ih : ∀ q < adjRight k, ∀ (N : KLRWObject P) (a : V), N.IsMinusculeBefore q →
       N.strandSeq q = .black a → (N.pairingBefore q a ≤ 0 → idemMorph θ N ∈ I) ∧

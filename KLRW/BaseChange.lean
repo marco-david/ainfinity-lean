@@ -11,8 +11,8 @@ public import KLRW.ViolatedIdempotents
 /-! # Base change of the KLRW algebra
 
 For a ring homomorphism `f : S →+* T` and parameters `θ : KLRWParams S Γ`, this file constructs
-the base change of the KLRW algebra and of the KLRW category along `f`, with the parameters
-pushed forward along `f` (`KLRWParams.map f θ`).
+the comparison maps along `f` from the KLRW algebra and category with parameters `θ` to those with
+the parameters `θ.map f`. That the target is `T ⊗[S] KLRWAlg θ P` is not proved here.
 
 ## Main definitions
 
@@ -36,10 +36,9 @@ pushed forward along `f` (`KLRWParams.map f θ`).
   two-sided ideal.
 * `KLRWAlg.baseChange_id`, `KLRWAlg.baseChange_comp`: functoriality in the ring homomorphism.
 
-A typical use is to check an identity in the KLRW algebra over `ℤ` with all parameters `1`, and
-transfer it to any commutative ring along `Int.castRingHom`. The specialization of the universal
-KLRW algebra `KLRWAlgUniv R P` to parameters `θ : KLRWParams R Γ` is the base change along the
-evaluation `MvPolynomial.eval₂Hom`, once `θ` is written as `(univParams R Γ).map _`.
+A typical use is to check an identity over `ℤ` with all parameters `1` and to transfer it to the
+parameters `1` over any commutative ring along `Int.castRingHom`. Every choice of parameters is a
+specialization of the universal ones (`KLRW.exists_map_univParams`, `KLRW/Basis/BaseChange.lean`).
 -/
 
 @[expose] public section
@@ -239,9 +238,9 @@ namespace KLRWAlg
 
 variable (f : S →+* T) (θ : KLRWParams S Γ)
 
-/-- The base change of the KLRW algebra along `f : S →+* T`: the ring homomorphism
-`KLRWAlg θ P →+* KLRWAlg (θ.map f) P` induced by applying `f` to the coefficients. It fixes the
-generators and is `f`-semilinear. -/
+/-- The base change map along `f : S →+* T`: the ring homomorphism
+`KLRWAlg θ P →+* KLRWAlg (θ.map f) P` that applies `f` to the coefficients and fixes the
+generators. It is `f`-semilinear. -/
 def baseChange : KLRWAlg θ P →+* KLRWAlg (θ.map f) P :=
   (klrwRel θ P).lift ((klrwRel (θ.map f) P).mk'.comp (map f)) fun _ _ h =>
     (klrwRel (θ.map f) P).eq.mpr (klrwRel_map f h)

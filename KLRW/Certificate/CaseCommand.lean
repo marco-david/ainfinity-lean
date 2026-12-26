@@ -13,89 +13,28 @@ public meta import Lean.Meta.Tactic.TryThis
 
 /-! # Writing the statement of a case, from an export or from the type and the weight
 
-The commands of `KLRW/Certificate/Command.lean` prove that the complex of an export (of
-`klrw_project`, or of the command `klrw_complex`) is a projective resolution, for a KLRW
-structure and a first state that the Lean file states. This file has the commands that write
-these statements:
+The commands of `KLRW/Certificate/Command.lean` prove theorems about a KLRW structure and a first
+state that the Lean file states. The commands of this file write these statements:
 
-```
-klrw_case? "../../data/kosz26_A3_w2.json" in "Sl4Omega2"
-```
+* `klrw_case? "export.json" in "Dir"` suggests the text of the case of an export;
+* `klrw_cup_case? "D4_w1" in "Dir"` suggests the text of the case of a minuscule fundamental
+  weight, whose complex is computed by `klrw_complex`;
+* `klrw_cup_case "D4_w1" in "Dir"` runs this text. `with modules` is for large cases.
 
-reads the name of the case (`A3_w2`), the state of the first summand and the coefficients of
-the export, and suggests ("Try this") the Lean text of the case: the definition of the KLRW
-structure, the command `klrw_certificate`, the definition of the first state, and the command
-`klrw_resolve` with the data folder `Sl4Omega2`.
+`docs/commands.md` has examples of all three.
 
-The command proves nothing and declares nothing. The suggested text is the statement of the
-theorems that the other commands prove, and the export is not trusted: read the suggested
-structure before accepting it. With a wrong structure the check of `klrw_certificate` is likely
-to fail, but it need not: the labels of the red strands and the Dynkin diagram enter the check
-only through the relations. If the checks pass, the theorems are about the suggested structure,
-whatever the export meant. The name of the case goes into a docstring, so it may only have
-letters, digits and `_`.
+**The structure and the first state are not checked.** They are the statement of the theorems,
+and they come from the export or from the code of this file. If the checks pass, the theorems
+are about the structure that was written, whatever the export meant. So read the suggested text,
+or state the structure and the state after `klrw_cup_case` (as `Sl2Omega1.lean` does).
 
-The Dynkin diagram is read off the name of the case: `An` is `SimpleGraph.pathGraph n`, `Dn`
-is `KLRW.Certificate.dynkinD n` and `En` is `KLRW.Certificate.dynkinE n`; the colour `c` of the
-export is the vertex `c - 1`. The ring is `ℤ` if all coefficients of the export are integers,
-and `ℚ` otherwise.
+## Conventions
 
-## From the type and the weight
-
-For a minuscule fundamental weight of type `A` or `D` no export is needed: the name of the case
-determines the cup state (`KLRW.Certificate.cupStrands?`), and the command `klrw_complex`
-computes the complex of a state. The cup states of the minuscule weights of `E₆` and `E₇` are
-computed in the same way (`E6_w1`, `E6_w6`, `E7_w7`). They have 18 and 29 strands, with colours
-that occur three times and more: the script of the complex then uses its general method,
-which does not finish for cases of this size.
-
-```
-klrw_cup_case? "D4_w1" in "D4Omega1Computed"
-```
-
-suggests the text of the whole case: the command `klrw_complex` for the cup state of `D₄` and
-`ω₁`, and then the text above. And
-
-```
-klrw_cup_case "A1_w1" in "Sl2Omega1"
-```
-
-runs this text instead of suggesting it (`KLRW/Certificate/Sl2Omega1.lean` has this command,
-with a choice of the solver): one command, whose
-input is the type and the weight, computes the complex and the witnesses of exactness with
-the scripts of this repository if they are missing, checks them, and proves that the complex
-is a projective resolution. The checks of the commands that it runs are compiled evaluations
-(`native_decide`).
-
-The structure and the cup state are then not written in the file, and they are the statement
-of the theorems. They come from the code of this file, which nothing checks: the theorems are
-true of the structure and the state that were defined, and it is for the reader to see that
-these are the intended ones (with `klrw_cup_case?`, with `#print`, or by stating them after
-the command, as `Sl2Omega1.lean` does).
-
-## Large cases
-
-One Lean process that reads all witnesses needs too much memory from 10 strands on (and the
-checks of the default build, which are interpreted, are too slow from 8 strands on). So
-
-```
-klrw_cup_case "A5_w2" in "A5Omega2" with modules using 3
-```
-
-in a file `A5Omega2.lean` computes the complex and the witnesses and checks the complex, as
-before, but it does not check the witnesses: it has the solver write one Lean module for each
-file of witnesses, and a module `Resolution` with the theorems, into the folder `A5Omega2`
-(`resolveAsModules` in `KLRW/Certificate/Command.lean`). These are the modules below the one
-of the file, and Lake builds them in parallel, each check in a process of its own:
-
-```
-lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2
-lake -f lakefile.compiled.toml build KLRW.Certificate.A5Omega2.Resolution
-```
-
-The first command writes the modules, and the second one checks them
-(`lakefile.compiled.toml` compiles the checks; see `data/README.md`).
-`KLRW/Certificate/Sl3Omega1Modules.lean` is a small case done in this way.
+The name of a case is a type, a rank and a weight: `D4_w1`. It goes into a docstring, so it may
+only have letters, digits and `_`. The diagram of `An` is `SimpleGraph.pathGraph n`, that of `Dn`
+is `KLRW.Certificate.dynkinD n` and that of `En` is `KLRW.Certificate.dynkinE n`. The colour `c`
+of an export is the vertex `c - 1`. The ring is `ℤ` if all coefficients of the export are
+integers, and `ℚ` otherwise.
 -/
 
 public meta section
@@ -194,9 +133,10 @@ variable (c : ExportCase)
 def subscript (n : ℕ) : String :=
   String.ofList ((toString n).toList.map fun d => Char.ofNat (d.toNat - '0'.toNat + 0x2080))
 
-/-- The items joined by `sep`, in lines of at most 100 characters: the first line starts with
-`first`, the other lines with `indent`, and a line that is followed by another one ends with
-`sep` without its trailing spaces. Without items, the result is `first`. -/
+/-- The items joined by `sep`, in lines of at most 100 characters, as far as the single items
+allow: the first line starts with `first`, the other lines with `indent`, and a line that is
+followed by another one ends with `sep` without its trailing spaces. Without items, the result
+is `first`. -/
 def wrap (first indent sep : String) (items : List String) : String :=
   let fits (start : String) (line : List String) : Bool :=
     (start ++ sep.intercalate line ++ sep).length ≤ 100
@@ -350,12 +290,11 @@ def lowestWeightPath? (adj : ℕ → ℕ → Bool) :
 
 /-- The cup state of the minuscule fundamental weight `ω` of the vertex `k` (counted from `0`),
 in type `A`, `D` or `E`: a red strand labeled `ω`, then one black strand for each step of the
-path
-of `lowestWeightPath?` from `ω` to the lowest weight `-ω*` of its representation, and a red
-strand labeled by the dual weight `ω*`. It is known that other paths give the same state up
-to crossings of strands whose colours are not adjacent in the Dynkin diagram; this is not
-proved here. The path has at most one step for each positive root, and the diagrams of these
-types with `rank` vertices have at most `2 * rank * rank` positive roots. -/
+path of `lowestWeightPath?` from `ω` to the lowest weight `-ω*` of its representation, and a red
+strand labeled by the dual weight `ω*`. It is known that other paths give the same state up to
+crossings of strands whose colours are not adjacent in the Dynkin diagram; this is not proved
+here. The path has at most one step for each positive root, and the diagrams of these types with
+`rank` vertices have at most `2 * rank * rank` positive roots. -/
 def cupStrands? (type : Char) (rank k : ℕ) : Except String (List (Bool × ℕ)) := do
   let (_, adj) ← dynkinDiagram? type rank
   unless k < rank do throw s!"the diagram of rank {rank} has no vertex {k + 1}"
@@ -391,9 +330,8 @@ trusted, and it is the statement of the theorems of the other commands: read it 
 accepting it. The text is meant for a namespace under `KLRW.Certificate`, in a file that imports
 `KLRW.Certificate.Command` and the file of the Dynkin diagram (`KLRW.Certificate.TypeA`,
 `KLRW.Certificate.TypeD` or `KLRW.Certificate.TypeE`), each with `public import` and with
-`meta import`. The command
-`klrw_resolve` of the text starts the solver when the data folder has no data, which takes
-minutes for 6 strands and hours for 8. -/
+`meta import`. The command `klrw_resolve` of the text starts the solver when the data folder has
+no data, which can take long. -/
 elab (name := klrwCase) "klrw_case? " file:str " in " dir:str : command => do
   let case ← ofReadResult file.getString (ExportCase.ofString? (← readDataFile file.getString))
   let text ← ofReadResult file.getString (case.text? file.getString dir.getString)
@@ -402,33 +340,15 @@ elab (name := klrwCase) "klrw_case? " file:str " in " dir:str : command => do
       you mean. Its last command starts the solver if the data folder has no data.")
 
 /-- `klrw_cup_case? "D4_w1" in "Dir"` suggests the Lean text of the case of a simply-laced type
-(`A`, `D` or `E`) and a minuscule fundamental weight, here `D₄` and `ω₁`, from the name alone:
-the command `klrw_complex`, which computes the complex of the cup state in the file
-`Dir/complex.json`, and then the text of `klrw_case?`, that is, the definition of the KLRW
-structure, the command `klrw_certificate`, the definition `cupState`, and the command
-`klrw_resolve` with the data folder `Dir`. With this text the file needs no export of
-`klrw_project`: its commands compute the complex and the witnesses with the scripts of this
-repository (with `python3`) when they are missing, and check them. `using n` at the end lets
-the solver use `n` processes, and `with reductions` before it asks for the solver of
-witnesses at base states and reductions, in place of the solver of family witnesses, and
-`with modules` asks for family witnesses that are checked by Lean modules of their own, for
-the large cases (see `klrw_resolve`).
+(`A`, `D` or `E`) and a minuscule fundamental weight, here `D₄` and `ω₁`: the command
+`klrw_complex`, which computes the complex of the cup state (`cupStrands?`) in the file
+`Dir/complex.json`, and then the text of `klrw_case?`. The options `with families`,
+`with reductions`, `with modules` and `using n` are passed on to `klrw_resolve`.
 
-The cup state is a red strand labeled by the weight `ω`, black strands along a path from `ω`
-to the lowest weight of its representation (`KLRW.Certificate.cupStrands?`), and a red strand
-labeled by the dual weight. The command declares nothing and proves nothing; read the
-suggested structure and state, which are the statement of the theorems and are written by
-code that nothing checks. The text is meant for a namespace under `KLRW.Certificate`, with the
-imports that `klrw_case?` names. The script `klrw_complex.py` has a fast method for the cup
-states in which every colour occurs at most twice and the strands have at most 250000
-arrangements, or 2000000 if no colour is repeated (all cases with at most 9 strands, and
-`sl₉ ω₁`, `sl₆ ω₂` and `D₅ ω₁` with 10), and `klrw_resolve` takes minutes up to 9 strands with
-compiled modules (`lake -f lakefile.compiled.toml build`), and much longer without them from 8
-strands on. For any other case,
-such as `sl₆` with `ω₃` or the cases of type `E`, the script uses its general method, which is
-slow and does not finish for a large case (see `klrw_complex`). The command says so under the
-suggested text (`ExportCase.generalMethodReason?`): read the text then as the statement of
-the case, and compute the file of the complex elsewhere before running its commands. -/
+The command declares nothing and proves nothing. The suggested structure and state are the
+statement of the theorems, written by code that nothing checks: read them. The text is meant for
+the same place as that of `klrw_case?`. If the script has only its slow general method for the
+case, a note under the text says so (`ExportCase.generalMethodReason?`). -/
 syntax (name := klrwCupCase)
   "klrw_cup_case? " str " in " str (" with " klrwSolver)? (" using " num)? : command
 
@@ -482,38 +402,23 @@ partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
   try loop {}
   finally modifyScope fun scope => { scope with opts := Elab.async.set scope.opts async }
 
-/-- `klrw_cup_case "D4_w1" in "Dir"` is the whole case of a simply-laced type (`A` or `D`; for
-`E` the script of the complex does not finish) and a minuscule fundamental weight, here
-`D₄` and `ω₁`, in one command: it runs the commands that `klrw_cup_case? "D4_w1" in "Dir"`
-suggests. So it computes the complex of the cup state in the
-file `Dir/complex.json` if the file is missing (`klrw_complex`), defines the KLRW structure
-(`structureD4`: the letter of the type and the rank) and the state `cupState`, reads and
-checks the complex (`klrw_certificate`), computes the witnesses of exactness in the folder
-`Dir` if they are missing, and reads and checks them (`klrw_resolve`). The result is the
-theorem `exists_projectiveResolution`: the complex of projective left modules of the
-certificate `cert` is the complex of a projective resolution of `A e_X / A f A e_X` for the
-cup state `X`, over `ℤ` with all parameters `1`; and `exists_projectiveResolution_baseChange`,
-the same over every commutative ring. `using n` at the end lets the solver use `n`
-processes. The witnesses are family witnesses: one contracting homotopy for each family of
-states of a covering; `with reductions` before `using n` asks for witnesses at base states and
-reductions of the other states instead (see `klrw_resolve`). If one of these commands reports
-an error, the commands after it are not run.
+/-- `klrw_cup_case "D4_w1" in "Dir"` runs the commands that `klrw_cup_case? "D4_w1" in "Dir"`
+suggests, with the same options: `klrw_complex`, the definitions of the structure (`structureD4`:
+the type and the rank) and of the state `cupState`, `klrw_certificate` and `klrw_resolve`. Missing
+data files are computed. The result is `exists_projectiveResolution` (see `klrw_resolution`). If
+one of these commands reports an error, the commands after it are not run. For a case that needs
+the general method of the script of the complex, such as those of type `E`, the computation is
+slow and does not finish for a large case: `klrw_cup_case?` says whether this method is used.
 
-`with modules` is for the large cases (10 strands): the command then checks the complex, but
-not the witnesses, and declares no theorem about exactness. It has the solver write the
-witnesses of the families, one Lean module for each of their files and the module
-`Resolution` into the folder `Dir`, which must have the name of the Lean file; the theorems
-are those of the module `Resolution`, which Lake builds after this one, with the checks in
-parallel and each in a process of its own (see `klrw_resolve` and the module docstring).
+`with modules` is for large cases. The command then checks the complex only, and the solver
+writes Lean modules for the other checks into `Dir`, which must have the name of the Lean file;
+the theorems are those of the module `Resolution` (see `klrw_resolve`).
 
-The structure and the state, which are the statement of these theorems, are then not in the
-file: they are written by `KLRW.Certificate.cupStrands?` and `ExportCase.text?`, code that
-nothing checks. Use `klrw_cup_case?` to see them or to have them in the file, or state them
-after the command (as `KLRW/Certificate/Sl2Omega1.lean` does, with `example … := rfl`).
-**The checks are compiled evaluations** (`native_decide`), as for the commands that this one
-runs: the theorems depend on the axioms that `native_decide` adds, that is, on the correctness
-of the Lean compiler. The scripts are not trusted. The file needs the imports that `klrw_case?`
-names. -/
+The structure and the state are the statement of the theorems, and are written by code that
+nothing checks: look at them with `klrw_cup_case?`, or state them after the command (as
+`KLRW/Certificate/Sl2Omega1.lean` does). **The checks are compiled evaluations**
+(`native_decide`). The command is meant for a namespace under `KLRW.Certificate`, in a file with
+the imports that `klrw_case?` names. -/
 syntax (name := klrwCupCaseRun)
   "klrw_cup_case " str " in " str (" with " klrwSolver)? (" using " num)? : command
 

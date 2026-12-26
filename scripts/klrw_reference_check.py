@@ -267,7 +267,7 @@ def load(path, params_one=False, seed=1):
     # the Dynkin diagram: the letter of the type and the rank in the field `case` (e.g.
     # `A3_w2`, `D4_w1`, `E6_w1`), else type A on the colours that occur
     typ, n = 'A', max(colours)
-    case = re.fullmatch(r'([ADE])([1-9][0-9]*)(_.*)?', d.get('case', ''))
+    case = re.fullmatch(r'([ADE])([1-9][0-9]*)([_, ].*)?', d.get('case', ''))
     if case:
         typ, rank = case.group(1), int(case.group(2))
         if rank < n:
@@ -335,6 +335,7 @@ if __name__ == '__main__':
         if sub(A.normalize(A.mul(g, g)), A.normalize(g)):
             bad += 1
     print('idempotents not idempotent:', bad, 'of', len(summ), ' rule applications so far', A.steps)
+    failed = bad
     # 2. components in g_src A g_tgt
     bad = 0
     for (a, b), x in comp.items():
@@ -344,6 +345,7 @@ if __name__ == '__main__':
         if sub(A.normalize(y), A.normalize(x)):
             bad += 1
     print('components not in g A g:', bad, 'of', len(comp), ' rule applications so far', A.steps)
+    failed += bad
     # 3. d^2 = 0
     out = defaultdict(list)
     for (a, b) in comp:
@@ -365,7 +367,10 @@ if __name__ == '__main__':
             if nz:
                 bad += 1
     print('d^2 nonzero at', bad, 'of', pairs, 'pairs;  total rule applications', A.steps)
-    # negative control: flip a sign
+    failed += bad
+    if not comp:
+        sys.exit(1 if failed else 0)
+    # negative control: double one component (printed as information; it does not count)
     k0 = sorted(comp)[len(comp) // 3]
     comp[k0] = {k: 2 * v for k, v in comp[k0].items()}
     bad = 0
@@ -380,3 +385,4 @@ if __name__ == '__main__':
             if A.normalize(z):
                 bad += 1
     print('negative control (one component doubled): d^2 nonzero at', bad, 'pairs')
+    sys.exit(1 if failed else 0)

@@ -214,7 +214,8 @@ lemma card_erase_lastBlockFirst {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Non
     (B.erase (lastBlockFirst B hB)).card = B.card - 1 :=
   Finset.card_erase_of_mem (lastBlockFirst_mem hB)
 
-/-- The two halves of a cube have the same number of states. -/
+/-- The number `2 ^ B.card` of states of a cube is the sum of the numbers of states of its two
+halves. -/
 lemma two_pow_card_eq {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
     2 ^ B.card = 2 ^ (B.card - 1) + 2 ^ (B.card - 1) := by
   rw [← two_mul, ← pow_succ', Nat.sub_add_cancel hB.card_pos]
@@ -327,8 +328,8 @@ variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
 variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ} {lo k : ℕ}
 variable {Y : KLRWObject P} {B : Finset (Fin (P.numStrands - 1))}
 
-/-- **The shape of the cube.** The summands of `T` whose rank is in the interval from `lo` to
-`lo + 2 ^ B.card` are the summands `A e_Z` of the cube of `(Y, B)`: every rank of the interval
+/-- **The shape of the cube.** The summands of `T` whose rank is in the interval
+`[lo, lo + 2 ^ B.card)` are the summands `A e_Z` of the cube of `(Y, B)`: every rank of the interval
 belongs to exactly one summand, and the summand of rank `lo + j` has the object of the entry `j` of
 `Y.cubeStates B`, its degree raised by `k`, and the identity as its idempotent. -/
 structure IsCubeShape (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ) (lo k : ℕ)
@@ -392,7 +393,7 @@ lemma obj_of_rank_eq (h : IsCubeShape T rank lo k Y B) (ha : rank a = lo) :
 lemma deg_of_rank_eq (h : IsCubeShape T rank lo k Y B) (ha : rank a = lo) : T.deg a = k := by
   rw [h.deg_eq a 0 (by simp) ha, KLRWObject.getElem_cubeStates_zero, add_zero]
 
-/-- The interval of a cube has exactly one summand of rank `lo`. -/
+/-- Exactly one summand of `T` has the rank `lo`, the first one of the cube. -/
 lemma existsUnique_rank_eq (h : IsCubeShape T rank lo k Y B) : ∃! a, rank a = lo := by
   obtain ⟨a, ha⟩ := h.exists_rank 0 (by positivity)
   have hlt : lo < lo + 2 ^ B.card := Nat.lt_add_of_pos_right (by positivity)

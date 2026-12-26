@@ -18,11 +18,13 @@ resolution of the cup modules, over every commutative ring and for all parameter
 Nothing here is a compiled evaluation, and nothing is read from a data file: the only computation is
 the weight of the structure, which the kernel evaluates.
 
-The modules of the complex are standard modules, not projective modules. The complex resolves the
-sum of the cup modules `A e_X / A f A e_X` over the far classes of the minuscule states `X`; the cup
-state of type `E` is one of them (`existsUnique_blockRep_cupObject`). There is no other far class
-of minuscule states: this is `KLRW.KLRWObject.IsMinuscule.isFarReachable` in
-`KLRW/Minuscule/FarUnique.lean`.
+The modules of the complex are standard modules, not projective modules. The minuscule states of
+a structure form one far class (`KLRW.KLRWObject.IsMinuscule.isFarReachable` in
+`KLRW/Minuscule/FarUnique.lean`), and the summands of the target at the other indices are zero
+(`KLRW.mk_idemMorph_eq_zero_of_lastBlockLength_pos` in `KLRW/Standard/GradedExact.lean`). So the
+complex resolves one cup module, `A e_X / A f A e_X` for a minuscule state `X`. In type `E`, `X`
+is the cup state up to far crossings
+(`existsUnique_blockRep_cupObject`); for `𝔰𝔩₄` this file does not single out a cup state.
 
 ## Main statements
 

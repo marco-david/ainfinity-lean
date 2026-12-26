@@ -71,7 +71,8 @@ namespace KLRWObject
 
 variable {P} (M : KLRWObject P)
 
-/-- The pairing of an object at a position, one position further to the right. -/
+/-- The pairing at the position `p + 1` is the pairing at `p` plus the pairing of the strand at
+`p`. -/
 lemma pairingBefore_succ {p : ℕ} (hp : p + 1 < P.numStrands) (j : V) :
     M.pairingBefore ⟨p + 1, hp⟩ j =
       M.pairingBefore ⟨p, by omega⟩ j + (M.strandSeq ⟨p, by omega⟩).pairing P j :=
@@ -88,7 +89,8 @@ lemma pairingBefore_eq_rawState (p : Fin P.numStrands) (j : V) :
       List.map_take, List.map_take, List.sum_take_succ _ _ (by simpa using by omega)]
     simp
 
-/-- The check of one position of the list of strands of an object. -/
+/-- The list of strands of an object passes the check at the position `p` if and only if the
+three conditions of `IsMinuscule` hold at `p`. -/
 lemma isMinusculeAt_toList_iff (p : Fin P.numStrands) :
     RawState.isMinusculeAt P M.toList p.val = true ↔
       (p.val = 0 → (M.strandSeq p).color = .red) ∧

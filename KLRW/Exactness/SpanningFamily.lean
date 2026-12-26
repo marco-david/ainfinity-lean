@@ -48,14 +48,10 @@ by hand.
   components of the differential into `a₀` lie in `A f A`, then `e_X A` is spanned by the `φ i`
   modulo `A f A`, and a morphism to `X` from an object that is none of the `Y i` lies in `A f A`.
 
-## Proof sketch
+## Proof
 
-The product `φ i * e_M` is `φ i` or zero, and the boundaries form a right ideal, so `K` is stable
-under right multiplication by the idempotents and by the generators. The words in the generators
-span `A`, so `K` is a right ideal, and it contains `e_X`: hence `e_X A ⊆ K`. Write a morphism
-`x : Z ⟶ X` as `u + b` with `u` in the span of the `φ i` and `b` a boundary. If `Z` is none of
-the `Y i`, then `u * e_Z = 0`, so `x = x * e_Z = b * e_Z` is a boundary. This is exactness in
-degree `0` at `Z`, in particular at every violated object.
+`K` is a right ideal, because the words in the generators span `A`, so it contains `e_X A`. A
+morphism to `X` from an object that is none of the `Y i` is therefore a boundary.
 -/
 
 @[expose] public section
@@ -90,9 +86,7 @@ lemma mul_eq_zero_of_mem_klrwHom_of_ne {M N N' X : KLRWObject P} {x y : KLRWAlg 
     mul_zero]
 
 /-- A submodule of the KLRW algebra that is stable under right multiplication by the idempotents
-`e_M` and by the generators (the words of one dot or crossing) is stable under right
-multiplication by every element: the words span the algebra, and a word is a product of
-generators. -/
+`e_M` and by the generators is stable under right multiplication by every element. -/
 theorem mul_mem_of_forall_mul_wordMorph_mem {K : Submodule S (KLRWAlg θ P)}
     (hid : ∀ x ∈ K, ∀ M : KLRWObject P, x * idemMorph θ M ∈ K)
     (hgen : ∀ x ∈ K, ∀ (M : KLRWObject P) (op : StrandGenOp P), x * wordMorph θ M [op] ∈ K)

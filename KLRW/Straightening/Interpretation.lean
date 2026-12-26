@@ -23,7 +23,7 @@ KLRW algebra `KLRWAlg θ P`. It is the bridge used to prove the rewriting engine
 * `interpGens θ M gens`: the word `gens` started at `M`, as an element of the algebra
   (`wordMorph θ M ops`, or `0` if a position does not exist).
 * `RawWord.interp θ P w`, `RawElt.interp θ P x`: the element of the algebra of a raw word (`0` if
-  its source is not an object of `P`) and of a raw element.
+  its source is not an object of `P` or a generator is out of range) and of a raw element.
 
 ## Main statements
 
@@ -116,8 +116,9 @@ lemma length_eq_sum_count_add (st : List (StrandData V numRed)) :
 /-- The two conditions of `RawState.isValid`, as propositions. -/
 lemma RawState.isValid_iff (st : List (StrandData V numRed)) :
     RawState.isValid P st = true ↔
-      (∀ i, st.count (.black i) = P.blackStrands i) ∧ st.filterMap redIndex? = List.range numRed :=
-  by simp [RawState.isValid]
+      (∀ i, st.count (.black i) = P.blackStrands i) ∧
+        st.filterMap redIndex? = List.range numRed := by
+  simp [RawState.isValid]
 
 /-- A valid raw state has `P.numStrands` strands. -/
 lemma RawState.length_eq_of_isValid {st : List (StrandData V numRed)}
@@ -479,14 +480,8 @@ lemma runGens_toList_eq_some_iff (gens : List RawGen) (st : List (StrandData V n
 /-- The end state of in-range raw generators, from an object, is the object reached by the moves
 they name. -/
 lemma endState_toList {gens : List RawGen} {ops : List (StrandGenOp P)}
-    (h : toOps? P gens = some ops) : endState M.toList gens = (strandGenSeqEnd M ops).toList := by
-  induction gens generalizing ops with
-  | nil =>
-    cases h
-    rfl
-  | cons g gs ih =>
-    obtain ⟨op, os, hg, hgs, rfl⟩ := toOps?_cons_eq_some_iff.1 h
-    exact (congrArg g.apply (ih hgs)).trans (apply_toList _ hg)
+    (h : toOps? P gens = some ops) : endState M.toList gens = (strandGenSeqEnd M ops).toList :=
+  (endState_eq_of_runGens_eq_some ((runGens_toList_eq_some_iff M gens _).2 ⟨ops, h, rfl⟩)).1
 
 end Local
 
@@ -514,8 +509,8 @@ lemma interpGens_of_toOps?_eq_none {gens : List RawGen} (h : toOps? P gens = non
 /-- Splitting raw generators: `gs₂` runs first, from `M`, then `gs₁`. -/
 lemma interpGens_append {gs₁ gs₂ : List RawGen} {ops₂ : List (StrandGenOp P)}
     (h : toOps? P gs₂ = some ops₂) :
-    interpGens θ M (gs₁ ++ gs₂) = interpGens θ (strandGenSeqEnd M ops₂) gs₁ * interpGens θ M gs₂ :=
-  by
+    interpGens θ M (gs₁ ++ gs₂) =
+      interpGens θ (strandGenSeqEnd M ops₂) gs₁ * interpGens θ M gs₂ := by
   rw [interpGens_of_toOps?_eq_some θ h]
   cases h₁ : toOps? P gs₁ with
   | none =>
@@ -542,8 +537,8 @@ lemma interpGens_mem_klrwHom {gens : List RawGen} {ops : List (StrandGenOp P)}
   rw [interpGens_of_toOps?_eq_some θ h]
   exact wordMorph_mem_klrwHom θ M ops
 
-/-- The element of the KLRW algebra of a raw word: `interpGens θ M w.gens` if the source of `w` is
-the object `M`, and `0` if it is not an object of `P`. -/
+/-- The element of the KLRW algebra of a raw word: the word of moves it names, started at the
+object `w.src`. It is `0` if `w.src` is not an object of `P` or a generator is out of range. -/
 noncomputable def RawWord.interp (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (w : RawWord V numRed) : KLRWAlg θ P :=
   if h : RawState.isValid P w.src then interpGens θ (ofList w.src h) w.gens else 0
@@ -581,8 +576,8 @@ lemma RawWord.interp_mem_klrwHom {N : KLRWObject P} {w : RawWord V numRed} (hs :
   rw [RawWord.interp_of_src_eq θ hs, ← toList_injective hN]
   exact interpGens_mem_klrwHom θ hops
 
-/-- Multiplying the raw word `v` with in-range raw generators started at `M`: their
-concatenation if the generators end where `v` starts, and `0` otherwise. -/
+/-- The product of a raw word `v` and raw generators started at `M`: their concatenation if the
+generators end where `v` starts, and `0` otherwise. -/
 lemma RawWord.interp_mul_interpGens (v : RawWord V numRed) (gens : List RawGen) :
     v.interp θ P * interpGens θ M gens =
       if endState M.toList gens = v.src then interpGens θ M (v.gens ++ gens) else 0 := by
@@ -630,6 +625,14 @@ lemma RawElt.interp_singleton (c : S) (w : RawWord V numRed) :
     RawElt.interp θ P [(c, w)] = c • w.interp θ P := by
   simp
 
+variable {θ} in
+/-- The raw element of the empty word at the state of `M`, with coefficient `1`, is the
+idempotent `e_M`. -/
+lemma RawElt.interp_one_nil (M : KLRWObject P) :
+    RawElt.interp θ P [(1, ⟨M.toList, []⟩)] = idemMorph θ M := by
+  rw [RawElt.interp_singleton, one_smul, RawWord.interp_of_src_eq θ rfl,
+    interpGens_of_toOps?_eq_some θ toOps?_nil, wordMorph_nil]
+
 @[simp] lemma RawElt.interp_append (x y : RawElt S V numRed) :
     RawElt.interp θ P (x ++ y) = RawElt.interp θ P x + RawElt.interp θ P y := by
   simp [RawElt.interp]
@@ -651,9 +654,7 @@ lemma RawElt.interp_flatMap {α : Type*} (g : α → RawElt S V numRed) (l : Lis
 /-- Negating the coefficients of a raw element negates its interpretation. -/
 @[simp] lemma RawElt.interp_map_neg (x : RawElt S V numRed) :
     RawElt.interp θ P (x.map fun t => (-t.1, t.2)) = -RawElt.interp θ P x := by
-  induction x with
-  | nil => simp
-  | cons t x ih => simp [ih, neg_smul, add_comm]
+  simpa [RawElt.smul] using RawElt.interp_smul θ (-1) x
 
 @[simp] lemma RawElt.interp_sub (x y : RawElt S V numRed) :
     RawElt.interp θ P (RawElt.sub x y) = RawElt.interp θ P x - RawElt.interp θ P y := by
@@ -678,7 +679,8 @@ theorem RawElt.interp_mem_klrwHom {N : KLRWObject P} {x : RawElt S V numRed}
     rw [RawElt.interp_cons]
     exact add_mem (Submodule.smul_mem _ _ (RawWord.interp_mem_klrwHom θ h.1.1 h.1.2)) (ih h.2)
 
-/-- The terms of `RawElt.comp` coming from one term `t` of the first element. -/
+/-- The terms of `RawElt.comp` that come from one term `t` of the first element sum to the
+product of the second element with `t`. -/
 lemma RawElt.interp_filterMap_comp (t : S × RawWord V numRed) (y : RawElt S V numRed) :
     RawElt.interp θ P (y.filterMap fun u => if endState t.2.src t.2.gens = u.2.src then
         some (t.1 * u.1, ⟨t.2.src, u.2.gens ++ t.2.gens⟩) else none) =
@@ -696,13 +698,9 @@ lemma RawElt.interp_filterMap_comp (t : S × RawWord V numRed) (y : RawElt S V n
 is `y * x`. There is no side condition. -/
 theorem RawElt.interp_comp (x y : RawElt S V numRed) :
     RawElt.interp θ P (RawElt.comp x y) = RawElt.interp θ P y * RawElt.interp θ P x := by
-  induction x with
-  | nil => simp [RawElt.comp]
-  | cons t x ih =>
-    have hc : RawElt.comp (t :: x) y = (y.filterMap fun u =>
-        if endState t.2.src t.2.gens = u.2.src then
-          some (t.1 * u.1, ⟨t.2.src, u.2.gens ++ t.2.gens⟩) else none) ++ RawElt.comp x y := rfl
-    rw [hc, RawElt.interp_append, ih, RawElt.interp_filterMap_comp, RawElt.interp_cons, mul_add]
+  rw [RawElt.comp, RawElt.interp_flatMap]
+  simp only [RawElt.interp_filterMap_comp, List.sum_map_mul_left]
+  rfl
 
 /-! ## Raw elements as sums of words -/
 

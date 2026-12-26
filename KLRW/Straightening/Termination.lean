@@ -32,12 +32,11 @@ the shortlex order (`List.Shortlex`) for `RawGen.KeyLT`. It is well-founded
 * braids: `(k+1) k (k+1)` → `k (k+1) k` starts with a smaller letter; the corrections have no
   crossing.
 
-The braid plan `(i+1) i (i-1) … m (i+1)` first commutes the last letter to the left, which makes
-the word larger, but only after the place where the braid move then makes it smaller; so the
-plan as a whole decreases. Such a step, which replaces a sub-word by one with fewer crossings or
-with the same length and number of crossings and a smaller first letter (in time order), is a
-`StepLT`, and the decrease is shown at the first letter of the sub-word in time order
-(`straightenLT_of_stepLT`).
+A step that replaces a sub-word by a smaller one in this sense is a `StepLT`, and makes every
+word that contains the sub-word smaller (`straightenLT_of_stepLT`). The braid plan
+`(i+1) i (i-1) … m (i+1)` first commutes the last letter to the left. This makes the word larger,
+but only after the place where the braid move then makes it smaller, so the plan as a whole
+decreases.
 
 ## Main statements
 
@@ -191,7 +190,8 @@ theorem straightenLT_of_stepLT {g g' e : List RawGen} {pos len : ℕ}
   have he : g'.take pos ++ (A' ++ [a']) ++ g'.drop (pos + len) =
       (g'.take pos ++ A') ++ a' :: g'.drop (pos + len) := by simp
   rw [he, hg]
-  refine straightenLT_of_eq_append (by simp; omega) ?_ ha
+  refine straightenLT_of_eq_append
+    (by simp only [List.length_append, List.length_take]; omega) ?_ ha
   rw [← he, ← hg]
   omega
 
@@ -265,7 +265,10 @@ lemma applyAt_crossCrossComm {p q : ℕ} {w : RawWord V numRed} {x : RawElt S V 
   · change (w.gens.take p ++ [RawGen.cross k, .cross l] ++ w.gens.drop (p + 2)).countP _ = _
     omega
   conv_rhs => rw [← List.take_append_take_drop_append_drop w.gens p 2, hs]
-  exact List.drop_append_eq_drop_append_of_length_eq (by simp) (by simp; omega)
+  refine List.drop_append_eq_drop_append_of_length_eq (by simp) ?_
+  simp only [List.length_append, List.length_take, List.length_cons, List.length_nil, zero_add,
+    Nat.reduceAdd]
+  omega
 
 /-- Commutations applied at positions before `q - 1` keep the length, the number of crossings and
 the generators from `q` on; the remaining steps then apply to the resulting main term. -/
@@ -336,7 +339,7 @@ lemma findRed_eq_some {n : ℕ} :
     · cases h
       simp
     · have := findRed_eq_some h
-      exact ⟨this.1, by simp; omega⟩
+      exact ⟨this.1, by simp only [List.length_cons]; omega⟩
   | reds, j, .cross k :: ops, i, r, h => by
     simp only [findRed] at h
     split at h
@@ -344,7 +347,7 @@ lemma findRed_eq_some {n : ℕ} :
       simp
     all_goals
       have := findRed_eq_some h
-      exact ⟨this.1, by simp; omega⟩
+      exact ⟨this.1, by simp only [List.length_cons]; omega⟩
 
 lemma dotBackRule_ne (st : List (StrandData V numRed)) (k p : ℕ) :
     dotBackRule st k p ≠ .crossCrossComm ∧ dotBackRule st k p ≠ .dotDotComm := by
@@ -355,7 +358,7 @@ lemma findDotBack_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {o
     {i : ℕ} {r : LocalRule} (h : findDotBack st j ops = some (i, r)) :
     (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧ i + 2 ≤ j + ops.length := by
   obtain ⟨pre, k, p, rest, rfl, rfl, rfl⟩ := findDotBack_eq_some_spec h
-  refine ⟨?_, by omega, by simp; omega⟩
+  refine ⟨?_, by omega, by simp only [List.length_append, List.length_cons]; omega⟩
   split_ifs
   · simp
   · exact dotBackRule_ne _ _ _
@@ -395,10 +398,13 @@ lemma findCross_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops
       [(i, 3, r)] ∧ (r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∧ j ≤ i ∧ i + 3 ≤ j + ops.length := by
   obtain ⟨pre, ⟨a, rest, rfl, rfl⟩ | ⟨a, b, rest, hab, rfl, rfl⟩ | ⟨b, D, rest, -, rfl, rfl⟩⟩ :=
     findCross_eq_some_spec h
-  · exact .inl ⟨_, _, rfl, by omega, by simp; omega, .inl (bigonRule_ne _ _)⟩
-  · exact .inl ⟨_, _, rfl, by omega, by simp; omega, .inr ⟨rfl, a, b, rest, by simp, by omega⟩⟩
+  · exact .inl ⟨_, _, rfl, by omega, by simp only [List.length_append, List.length_cons]; omega,
+      .inl (bigonRule_ne _ _)⟩
+  · exact .inl ⟨_, _, rfl, by omega, by simp only [List.length_append, List.length_cons]; omega,
+      .inr ⟨rfl, a, b, rest, by simp, by omega⟩⟩
   · refine .inr ⟨j + pre.length, D.length + 1, _, ?_,
-      braidRule_ne (Γ := Γ) (st (j + pre.length)) b, by omega, by simp; omega⟩
+      braidRule_ne (Γ := Γ) (st (j + pre.length)) b, by omega,
+      by simp only [List.length_append, List.length_cons, List.length_map]; omega⟩
     simp only [Nat.add_sub_cancel, Nat.add_assoc]
 
 end Planner
@@ -435,7 +441,8 @@ lemma straightenLT_of_findRed {n : ℕ} {reds : List ℕ} {t : S × RawWord V nu
     (h : applySteps θ P [(t.2.gens.length - j - 1, 1, r)] t = some x) :
     ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
   obtain ⟨hr, -, hi⟩ := findRed_eq_some hf
-  refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
+  simp only [List.length_reverse, zero_add] at hi
+  refine straightenLT_of_applySteps_singleton θ P (by omega) ?_ h
   rcases hr with rfl | rfl <;> simp
 
 /-- The step for a dot after a crossing found by `findDotBack` decreases. -/
@@ -445,7 +452,8 @@ lemma straightenLT_of_findDotBack {st : ℕ → List (StrandData V numRed)}
     (h : applySteps θ P [(t.2.gens.length - j - 2, 2, r)] t = some x) :
     ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
   obtain ⟨hr, -, hi⟩ := findDotBack_eq_some hf
-  refine straightenLT_of_applySteps_singleton θ P (by simp at hi; omega) ?_ h
+  simp only [List.length_reverse, zero_add] at hi
+  refine straightenLT_of_applySteps_singleton θ P (by omega) ?_ h
   simp [hr.1, hr.2]
 
 /-- The commutation of two dots found by `findDotDot` decreases. -/
@@ -476,11 +484,13 @@ lemma straightenLT_of_findCross {st : ℕ → List (StrandData V numRed)}
       exact fun _ => keyLT_of_drop_reverse hd (RawGen.keyLT_cross_cross hab)
   simp only [List.length_reverse] at hi
   rw [List.map_append, List.map_singleton] at h
-  refine straightenLT_of_applySteps θ P ?_ (by simp; omega) (by simp [hr.1, hr.2]) h
+  refine straightenLT_of_applySteps θ P ?_ (by dsimp only; omega) (by simp [hr.1, hr.2]) h
   intro s hs
   simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hs
   obtain ⟨q, hq, rfl⟩ := hs
-  exact ⟨rfl, by simp; omega⟩
+  refine ⟨rfl, ?_⟩
+  simp only [Nat.add_one_sub_one, add_le_add_iff_right, tsub_le_iff_right]
+  omega
 
 /-- **Every plan decreases.** The words produced by the steps of a plan of `plan` are smaller in
 the order of straightening than the word they are applied to. -/

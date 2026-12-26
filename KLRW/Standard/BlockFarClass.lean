@@ -314,8 +314,9 @@ lemma IsBlockMinuscule.isFar_of_forall_lt (hX : X.IsBlockMinuscule) (hY : Y.IsBl
 
 /-! ## One far class -/
 
-/-- **The step of the induction.** If `Y` agrees with `X` to the right of `p`, a state of the far
-class of `Y` agrees with `X` at `p` as well. -/
+/-- **The step of the induction.** Let the blocks of `X` and `Y` be minuscule words with the same
+contents. If `Y` agrees with `X` to the right of `p`, a state of the far class of `Y` agrees with
+`X` at `p` as well. -/
 lemma IsBlockMinuscule.exists_isFarReachable_forall_le (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b i, X.blockCount b i = Y.blockCount b i)
     (hlt : ∀ r, p < r → Y.strandSeq r = X.strandSeq r) :
@@ -335,7 +336,8 @@ lemma IsBlockMinuscule.exists_isFarReachable_forall_le (hX : X.IsBlockMinuscule)
     · exact (strandSeq_reverse_cycleWord_right hqp hw).trans (hq.trans hp.symm)
     · exact (strandSeq_reverse_cycleWord_of_gt hr hw).trans (hlt r hr)
 
-/-- A state of the far class of `Y` agrees with `X` at the last `n` positions. -/
+/-- Let the blocks of `X` and `Y` be minuscule words with the same contents. A state of the far
+class of `Y` agrees with `X` at the last `n` positions. -/
 lemma IsBlockMinuscule.exists_isFarReachable_forall_le_add (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b i, X.blockCount b i = Y.blockCount b i) (n : ℕ) :
     ∃ W : KLRWObject P, W.IsFarReachable Y ∧
@@ -351,12 +353,9 @@ lemma IsBlockMinuscule.exists_isFarReachable_forall_le_add (hX : X.IsBlockMinusc
       exact ⟨W', hW'.trans hW, fun r hr => h' r (Fin.le_def.2 (by grind))⟩
     · exact ⟨W, hW, fun r _ => hlt r (by omega)⟩
 
-/-- **A state whose blocks are minuscule words is determined, up to far crossings, by the contents
-of its blocks.** If the blocks of `X` and `Y` are minuscule words and, for every block and every
-label, the two states have the same number of black strands with this label in this block, then
-`X` and `Y` are in one far class. The red strands are then at the same positions
-(`KLRW.KLRWObject.strandSeq_eq_red_of_blockCount_eq`). The blocks are numbered up to `numRed`, so
-the hypothesis is decidable. -/
+/-- **A state whose blocks are minuscule words is determined, up to far crossings, by the
+contents of its blocks.** The hypothesis is decidable, since only the blocks up to `numRed` are
+compared. -/
 theorem IsBlockMinuscule.isFarReachable_of_blockCount_eq (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b ≤ numRed, ∀ i, X.blockCount b i = Y.blockCount b i) :
     X.IsFarReachable Y := by

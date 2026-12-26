@@ -14,8 +14,9 @@ public import KLRW.Standard.CycleSlide
 Let `W` be a state and `a ≤ q` two positions, with a black strand at `q`. This file studies the
 morphism from `W.pullLeft a q` to `W` in which this strand moves right, from `a` to `q`, and passes
 the other strands through intertwiners (`KLRW.interMorph`). It is the analogue of
-`KLRW.pushRightMorph`, where the strand moves through crossings. The difference is that here every
-crossing and every dot at the top moves to the bottom **without a correction term**.
+`KLRW.pushRightMorph`, where the strand moves through crossings. The difference is that here a
+crossing of two strands that the moving strand has passed moves to the bottom **without a
+correction term**, and so does every dot.
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ crossing and every dot at the top moves to the bottom **without a correction ter
   has passed moves to the bottom, for all labels.
 * `KLRW.wordMorph_cross_mul_interPushMorph_of_far`: a crossing away from the path commutes.
 * `KLRW.wordMorph_dot_mul_interPushMorph`: a dot moves to the bottom.
-* `KLRW.exists_wordMorph_mul_interPushMorph_eq`: a word that does not cross the moving strand moves
-  to the bottom.
+* `KLRW.exists_wordMorph_mul_interPushMorph_eq`: a word of dots, of crossings of two strands that
+  the moving strand has passed, and of crossings away from the path moves to the bottom.
 -/
 
 @[expose] public section
@@ -293,8 +294,8 @@ lemma KLRWObject.strandSeq_strandGenSeqEnd_of_forall {q : Fin P.numStrands}
 
 variable (W)
 
-/-- **One move above the moving strand.** A move that does not cross the moving strand, whose path
-is from `a` to `q`, moves to the bottom. -/
+/-- **One move above the moving strand.** A dot, a crossing of two strands that the moving strand
+has passed, or a crossing away from the path from `a` to `q` moves to the bottom. -/
 lemma exists_wordMorph_singleton_mul_interPushMorph_eq {q : Fin P.numStrands}
     (hq : a ≤ q.val → (W.strandSeq q).color = .black) (op : StrandGenOp P)
     (hop : CrossingsIn {k | (a ≤ k.val ∧ k.val + 1 < q.val) ∨ k.val + 1 < a ∨ q.val < k.val} [op]) :
@@ -325,11 +326,12 @@ lemma exists_wordMorph_singleton_mul_interPushMorph_eq {q : Fin P.numStrands}
         (W.pullLeft_afterCross_of_far hk).symm,
         wordMorph_cross_mul_interPushMorph_of_far θ W hk⟩
 
-/-- **A word above the moving strand moves to the bottom.** Let `ops` be a word from `W` in which
-no crossing involves the strand that moves from `a` to `q`. Then it equals a word `ops'` before the
-moving strand: a crossing of two strands that the moving strand has passed is one step further to
-the right in `ops'`, and a dot at `p` becomes a dot at `cyclePerm a q p`. There is no correction
-term, for all labels of the strands. -/
+/-- **A word above the moving strand moves to the bottom.** Let every crossing of the word `ops`
+be a crossing of two strands that the moving strand has passed, or away from the path from `a` to
+`q`. (The crossing `a - 1` is neither.) Then `ops` after the moving strand equals a word `ops'`
+before it, whose crossings are again of these two kinds, and whose dots are at the positions
+`cyclePerm a q p` for dots `p` of `ops`. There is no correction term, for all labels of the
+strands. -/
 theorem exists_wordMorph_mul_interPushMorph_eq {q : Fin P.numStrands}
     (hq : (W.strandSeq q).color = .black) (ops : List (StrandGenOp P))
     (hops : CrossingsIn

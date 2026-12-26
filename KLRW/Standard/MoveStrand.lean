@@ -67,7 +67,8 @@ def IsRightFree (W : KLRWObject P) (i : V) (q : Fin P.numStrands) : Prop :=
 lemma IsRightFree.color_eq (h : W.IsRightFree i q) : (W.strandSeq q).color = .black := by
   rw [h.1, StrandData.color_black]
 
-/-- A strand to the right of a free position does not have the same label. -/
+/-- Of two free positions with the same label, neither is to the right of the other. This is one
+half of `IsRightFree.eq`. -/
 lemma IsRightFree.le (hp : W.IsRightFree i p) (hq : W.IsRightFree i q) : q ≤ p := by
   by_contra! hpq
   obtain ⟨i', j, ⟨hi, hj⟩, hne, -⟩ := hp.2 q hpq

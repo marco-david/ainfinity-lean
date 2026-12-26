@@ -6,8 +6,8 @@
 #
 #     lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase
 #
-# The default build and CI do not read this file. Keep the options and the dependencies below
-# the same as in `lakefile.toml`.
+# The default build and `lean_action_ci.yml` do not read this file; the workflow `archives.yml`
+# does. Keep the options and the dependencies below the same as in `lakefile.toml`.
 name = "ainfinity"
 buildDir = ".lake/build-compiled"
 defaultTargets = ["Util", "ComputableCochainComplex", "AInfinity", "KLRW"]

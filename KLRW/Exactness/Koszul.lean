@@ -35,8 +35,8 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
 * `MvPolynomial.koszulD_koszulD`: `d ∘ d = 0`.
 * `MvPolynomial.koszulD_koszulContraction_add`: the homotopy identity `d h + h d = 1 - ε`, where
   `ε` is the projection onto the constants in exterior degree `0`.
-* `MvPolynomial.exists_koszulD_eq`, `MvPolynomial.exists_koszulD_eq_of_card`: the Koszul complex
-  is exact away from the constants in exterior degree `0`.
+* `MvPolynomial.exists_koszulD_eq`, `MvPolynomial.exists_koszulD_eq_of_card`: a cycle of the
+  Koszul complex without component in exterior degree `0` is a boundary.
 -/
 
 @[expose] public section
@@ -214,10 +214,8 @@ noncomputable def koszulContractionBasis (J : Finset σ) (a : σ →₀ ℕ) :
     else 0
   else 0
 
-/-- The contracting homotopy of the Koszul complex, linear over `S` only. It is the `S`-linear map
-sending `e_J ⊗ X^a` to `koszulContractionBasis J a`: if the smallest variable `i` occurring in
-`X^a` is smaller than every element of `J`, then `e_J ⊗ X^a ↦ e_{J ∪ {i}} ⊗ X^a / X_i`, and
-otherwise (in particular for `a = 0`) `e_J ⊗ X^a ↦ 0`. -/
+/-- The contracting homotopy of the Koszul complex: the `S`-linear map sending `e_J ⊗ X^a` to
+`koszulContractionBasis J a`. It is not linear over the polynomial ring. -/
 noncomputable def koszulContraction :
     (Finset σ → MvPolynomial σ S) →ₗ[S] (Finset σ → MvPolynomial σ S) :=
   ∑ J : Finset σ,
@@ -340,6 +338,7 @@ lemma single_monomial_sub_single_constantCoeff {J : Finset σ} {a : σ →₀ �
       Pi.single_zero, sub_zero]
   · rw [Pi.single_eq_of_ne hJ.ne_empty.symm, map_zero, map_zero, Pi.single_zero, sub_zero]
 
+/-- The homotopy identity `d h + h d = 1 - ε` on `e_J ⊗ X^a`. -/
 theorem koszulD_koszulContraction_add_single_monomial (J : Finset σ) (a : σ →₀ ℕ) (c : S) :
     koszulD (koszulContraction (Pi.single J (monomial a c))) +
         koszulContraction (koszulD (Pi.single J (monomial a c))) =
@@ -397,12 +396,14 @@ lemma koszulContraction_apply_eq_zero_of_card {k : ℕ} {x : Finset σ → MvPol
   · exact koszulContraction_single_apply_eq_zero _ (by omega)
   · rw [hx J' hJ', Pi.single_zero, map_zero, Pi.zero_apply]
 
+/-- On a cycle without component in exterior degree `0`, the contraction gives a preimage under
+the differential. -/
 theorem koszulD_koszulContraction_of_koszulD_eq_zero {x : Finset σ → MvPolynomial σ S}
     (hx : koszulD x = 0) (h0 : x ∅ = 0) : koszulD (koszulContraction x) = x := by
   have h := koszulD_koszulContraction_add x
   rwa [hx, map_zero, add_zero, h0, map_zero, map_zero, Pi.single_zero, sub_zero] at h
 
-/-- Exactness of the Koszul complex away from the constants. -/
+/-- A cycle of the Koszul complex without component in exterior degree `0` is a boundary. -/
 theorem exists_koszulD_eq (x : Finset σ → MvPolynomial σ S) (hx : koszulD x = 0)
     (h0 : x ∅ = 0) : ∃ y, koszulD y = x :=
   ⟨koszulContraction x, koszulD_koszulContraction_of_koszulD_eq_zero hx h0⟩

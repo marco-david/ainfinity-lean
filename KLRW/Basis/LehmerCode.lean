@@ -56,7 +56,7 @@ theorem IsNormalWord.isReducedWord {v : List (Fin (n - 1))} (hv : IsNormalWord m
   | zero => trivial
   | succ j hj hm hw ih => exact isReducedWord_cycleWord_append hm hw ih hj
 
-/-- A cycle permutation fixes the positions to the right of its cycle. -/
+/-- The inverse of a cycle permutation fixes the positions to the right of the cycle. -/
 lemma cyclePerm_inv_apply_of_gt {j : ℕ} {p : Fin n} (hp : m < p.val) :
     (cyclePerm j m)⁻¹ p = p :=
   Equiv.Perm.inv_eq_iff_eq.mpr (wordPerm_apply_of_forall fun _ hl => .inr (by
@@ -182,15 +182,15 @@ lemma isNormalWord_normalWord_of_apply_eq (hℓ : ℓ.val + 1 = n) (hσ : σ ℓ
   rw [cycleWord_self, List.nil_append, hℓ] at hv'
   rwa [normalWord_wordPerm hv']
 
-/-- The cycle word that moves the last strand to the position `a`, followed by the normal word of a
-permutation `σ` that fixes the last position `ℓ`, is a normal word. -/
+/-- If `σ` fixes the last position `ℓ`, the cycle word that moves the last strand to the position
+`a`, on top of the normal word of `σ`, is a normal word. -/
 lemma isNormalWord_cycleWord_append (hℓ : ℓ.val + 1 = n) (hσ : σ ℓ = ℓ) (ha : a ≤ ℓ.val) :
     IsNormalWord n (cycleWord a ℓ.val ++ normalWord σ) := by
   have h := (isNormalWord_normalWord_of_apply_eq hℓ hσ).succ a ha ℓ.isLt
   rwa [hℓ] at h
 
 /-- **The normal word of `cyclePerm a ℓ * σ`**, where `σ` fixes the last position `ℓ`: the cycle
-word that moves the last strand to the position `a`, followed by the normal word of `σ`. -/
+word that moves the last strand to `a`, on top of the normal word of `σ`. -/
 theorem normalWord_cyclePerm_mul (hℓ : ℓ.val + 1 = n) (hσ : σ ℓ = ℓ) (ha : a ≤ ℓ.val) :
     normalWord (cyclePerm a ℓ.val * σ) = cycleWord a ℓ.val ++ normalWord σ := by
   rw [← normalWord_wordPerm (isNormalWord_cycleWord_append hℓ hσ ha), wordPerm_append,
@@ -203,9 +203,9 @@ lemma cyclePerm_inv_mul_apply_last (hℓ : ℓ.val + 1 = n) (π : Equiv.Perm (Fi
   cyclePerm_inv_mul_apply_eq_self ℓ.isLt (fun p hp => absurd p.isLt (by omega))
     (by omega) le_rfl
 
-/-- **Every normal word starts with the last strand.** The normal word of `π` is the cycle word
-that moves the last strand to the position `π ℓ`, followed by the normal word of a permutation
-that fixes the last position `ℓ`. -/
+/-- **A normal word moves the last strand last.** The normal word of `π` is the cycle word that
+moves the last strand to the position `π ℓ`, on top of the normal word of a permutation that
+fixes the last position `ℓ`. -/
 theorem normalWord_eq_cycleWord_append (hℓ : ℓ.val + 1 = n) (π : Equiv.Perm (Fin n)) :
     normalWord π =
       cycleWord (π ℓ).val ℓ.val ++ normalWord ((cyclePerm (π ℓ).val ℓ.val)⁻¹ * π) := by

@@ -39,12 +39,15 @@ contracting homotopy for all states of a family (`KLRW/Certificate/Family.lean`)
 comparisons with the Koszul complex).
 The file `reductions.json` is empty: every state is in a family or has a witness.
 
-The command evaluates, in compiled code (`native_decide`), the check `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the check of the chain of reductions, and the test
-that the states of the families and of the witnesses are all the states. **So `isExactAt_cert`
-and `exists_projectiveResolution` depend on the axioms that `native_decide` adds for these
-evaluations and for the checks of the witnesses**, that is, on the correctness of the Lean
-compiler.
+The command evaluates its checks in compiled code (`native_decide`): `checkDegreeZero` (with the
+factorizations of `factorizations.json`), the chain of reductions, the test that the states of
+the families and of the witnesses are all the states, and, where they apply, the tests of the
+offsets and of minimality. **So `isExactAt_cert`, `projectiveResolution`,
+`exists_projectiveResolution` and the theorems on base change, unit parameters, grading and
+minimality that the
+command declares (the docstring of `klrw_resolution` lists them) depend on the axioms that
+`native_decide` adds for these evaluations and for the checks of the certificate and of the
+witnesses**, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. The SHA-256 hashes of `factorizations.json` and of
 `reductions.json` at the time of generation are recorded here, so that this module is rebuilt

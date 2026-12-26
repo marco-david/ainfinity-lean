@@ -148,7 +148,8 @@ lemma inversionDegree_repState {c : Fin (n + 2) → S} {a b : CupIndex n}
   · exact inversionDegree_of_erase (ha.symm ▸ he) (by rw [ha, hb, hq])
   · exact inversionDegree_of_insert (ha.symm ▸ he) (by rw [ha, hb, hq])
 
-/-- The components of the differential have degree `1`. -/
+/-- The component of the differential from `a` to `b` has the difference of the homological
+degrees as its `q`-degree. (It is zero unless this difference is `1`.) -/
 lemma cupDiff_mem_grading (c : Fin (n + 2) → S) (a b : CupIndex n) :
     (cupDiff θ c a b).val ∈ KLRWAlg.grading θ (structureA n)
       (((a.1.1.card + 2 * a.1.2 : ℕ) : ℤ) - ((b.1.1.card + 2 * b.1.2 : ℕ) : ℤ)) := by

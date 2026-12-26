@@ -219,7 +219,8 @@ def atBraid (st : List (StrandData V numRed)) (k : ℕ) :
   | some a, some b, some c => some (a, b, c)
   | _, _, _ => none
 
-/-- A braid whose outer strands are equal. -/
+/-- If the outer strands of the braid at `k` are equal, then the entries of `st` at `k` and `k + 2`
+agree, and these positions exist. -/
 lemma getElem?_eq_of_atBraid {st : List (StrandData V numRed)} {k : ℕ}
     {a b c : StrandData V numRed} (h : atBraid st k = some (a, b, c)) (hc : c = a) :
     st[k]? = st[k + 2]? ∧ k + 2 < st.length := by

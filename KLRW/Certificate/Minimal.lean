@@ -17,17 +17,15 @@ with `L = A e_X / A f A e_X`, is minimal in the sense of `KLRW/Exactness/Minimal
 `A`-linear map `φ : P_n → L` vanishes on the boundaries, so the complex `Hom_A(P_•, L)` has zero
 differential and `Ext^n_A(L, L)` is `Hom_A(P_n, L)`.
 
-By `KLRW.comp_leftDRestrict_eq_zero` it suffices that for every pair of summands `a`, `b` the
-complex of morphisms from the object of `a` or from the object of `b` is exact in degree `0`, or
-the component `d_ab` of the differential lies in the two-sided ideal `A f A`. The checked
+By `KLRW.leftComponent_mul_mul_idemMorph_mem` it suffices that for every pair of summands `a`,
+`b` the complex of morphisms from the object of `a` or from the object of `b` is exact in degree
+`0`, or the component `d_ab` of the differential lies in the two-sided ideal `A f A`. The checked
 witnesses and reductions give exactness in degree `0` at every state that is not one of the
 `nonAcyclicStates` (`RawCertificate.isExactInDegree_of_not_mem_nonAcyclicStates`), and a
 finite check, `checkMinimal`, covers the components between summands at the non-acyclic states.
 
-In the cases `KLRW/Certificate/Sl3Omega1.lean` and `KLRW/Certificate/Sl4Omega2Families.lean`,
-the summands at the non-acyclic states (the cup state and the states reduced to it) all have even
-homological degree, so there is no component between two of them, and `checkMinimal` holds
-trivially. The check is kept general for cases where this may fail.
+If the summands at the non-acyclic states all have even homological degree, there is no
+component between two of them, and the check holds trivially.
 
 ## Main definitions
 
@@ -70,10 +68,11 @@ local notation "𝕃(" X ")" => Submodule.span (KLRWAlg θ P)
 /-! ## The check -/
 
 variable (θ P) in
-/-- The check of minimality at the states of the list `states` (meant to be the
-`nonAcyclicStates`): every component of the differential from a summand at a state of the list
-to a summand at a state of the list passes through a violated state in all its words, or
-straightens to zero. Not specialized, like `RawCertificate.check`. -/
+/-- The check of minimality at the states of the list `states` (the `nonAcyclicStates`, or the far
+class of a minuscule state): every component of the differential between two summands at states
+of the list passes through a violated state in all its words, or straightens to zero. The indices
+of the components are not tested; `RawCertificate.check` does that. Not specialized, like
+`RawCertificate.check`. -/
 @[nospecialize]
 def checkMinimal (cert : RawCertificate S V numRed) (states : List (List (StrandData V numRed))) :
     Bool :=

@@ -9,47 +9,21 @@ public import KLRW.Straightening.Termination
 
 /-! # Straightening raw elements of the KLRW algebra
 
-`normalize` rewrites a raw element towards a normal form with the local rules of
-`KLRW.Straightening.LocalRule`, and `RawElt.isZero` tests whether all coefficients vanish.
-
-## Planner
-
-The planner `plan` (`KLRW.Straightening.Planner`) decides which rules to apply where. Normal form
-(in time order, the first generator applied first): all dots first, sorted by position, then a
-reduced crossing word; dots on red strands and crossings of two red strands are removed.
-
-## Normalization
+`normalize` rewrites a raw element to a combination of words in normal form (see
+`KLRW.Straightening.Planner`), and `RawElt.isZero` tests whether all coefficients vanish.
 
 `normalize x` processes a work list of terms. A term with coefficient `0` is dropped; a term in
-normal form is added to the result, collecting like terms; otherwise the steps of the plan are
-applied one after the other to the main term (`applySteps`), and the resulting terms (main term
-first, then the corrections) go back to the work list. If a step fails, the term is added to the
-result unchanged. This keeps the value of the element, and makes `RawElt.isZero` fail unless the
-coefficients vanish anyway. No step fails on a word with a target
-(`applySteps_plan_ne_none`, `KLRW/Straightening/Progress.lean`).
+normal form is added to the result, collecting like terms; otherwise the steps of its plan are
+applied (`applySteps`) and the resulting terms go back to the work list. If a step fails, the term
+is added to the result unchanged; this does not happen for a word with a target
+(`applySteps_plan_ne_none`).
 
-## Termination
+The loop is defined by well-founded recursion: the multiset of the words of the work list
+decreases in the order `Relation.CutExpand StraightenLT`. The kernel does not evaluate it, so
+checks that straighten are evaluated with `native_decide`, in `KLRW/Certificate/`.
 
-There is no fuel. Every plan makes the words smaller in the well-founded order `StraightenLT`
-(`straightenLT_of_mem_applySteps_plan`, `KLRW.Straightening.Termination`): fewer crossings, or as
-many and a smaller word in time order. So the multiset of the words of the work list decreases
-in the multiset order `Relation.CutExpand StraightenLT`, which is well-founded
-(`WellFounded.cutExpand`), and `normalizeLoop` is defined by well-founded recursion on it. The
-compiled code is the plain loop; the kernel does not evaluate it, so checks that straighten are
-evaluated with `native_decide`.
-
-## Soundness
-
-`KLRW/Straightening/Soundness.lean` proves that normalization preserves the value of a raw element
-in `KLRWAlg θ P` (`interp_normalize`), whatever the planner does, and hence that an element which
-straightens to zero is zero (`interp_eq_zero_of_isZero_normalize`).
-
-## Completeness
-
-`KLRW/Straightening/Completeness.lean` proves that the output of normalization of a raw element
-from `X` to `Y` is its expansion in a basis of the morphisms from `X` to `Y`
-(`repr_interp_eq_of_mem_normalize`), and hence that the zero test is complete: such an element
-is zero if and only if all coefficients of its normalization vanish (`isZero_normalize_iff`).
+Soundness is `interp_normalize` (`KLRW/Straightening/Soundness.lean`); completeness of the zero
+test is `isZero_normalize_iff` (`KLRW/Straightening/Completeness.lean`).
 -/
 
 @[expose] public section
@@ -121,8 +95,7 @@ variable {S : Type*} [CommRing S] [DecidableEq S]
 
 /-- The normalization loop: `work` is the list of terms still to process, `done` the (collected)
 terms in normal form. It terminates because every plan makes the words smaller
-(`straightenLT_of_mem_applySteps_plan`): the multiset of the words of the work list decreases in
-the order `Relation.CutExpand StraightenLT`, which is well-founded. -/
+(`straightenLT_of_mem_applySteps_plan`). -/
 def normalizeLoop (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (work done : RawElt S V numRed) : RawElt S V numRed :=
   match work with

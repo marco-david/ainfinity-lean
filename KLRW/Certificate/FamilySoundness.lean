@@ -23,7 +23,9 @@ each summand `a`, with the object `X_a`, the map `familyHomotopyAt` on the morph
 `X_a` sends `u ; ψ_{\bar s}` to `u ; H(a, σ)` for every diagram `u` inside the blocks and every
 shuffle `σ` (`KLRW.exists_linearMap_of_shuffles`), where `H(a, σ)` is the image of the entry of
 the generator `(a, σ)` (`familyImage`). The homotopy `familyHomotopy` is their sum over the
-summands. The identity `D h + h D = G` is linear, so it suffices to check it on the products
+summands. Write `D` for the differential, `G` for the composition with the idempotents of the
+summands (the identity of the complex) and `h` for `familyHomotopy`. The identity
+`D h + h D = G` is linear, so it suffices to check it on the products
 `u ; ψ_{\bar s}` at a summand `a`, which span (`KLRW.klrwHom_le_span_shuffleMorph_mul`). The
 source of `σ` is then in the family (`contains_of_mem_blockIndexSet`), so the generator `(a, σ)`
 is found by the check (`mem_generators`), and its two equations give
@@ -41,9 +43,9 @@ their sum is `u ; (D H(a, σ) + Σ_j c_j β_j ; H(b_j, σ_j)) = u ; G ψ_{\bar s
 
 ## Main statements
 
-* `KLRW.Certificate.exists_shuffle_of_isGeneratorRaw`, `KLRW.Certificate.mem_generators`: the
-  raw words of generators are the normal words of shuffles, and the enumeration of the check
-  finds all of them.
+* `KLRW.Certificate.exists_shuffle_of_isGeneratorRaw`, `KLRW.Certificate.mem_generators`: a word
+  that passes the test of a generator is the normal word of a shuffle, and the enumeration of the
+  check finds every shuffle whose source is in the family.
 * `KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`: **soundness**.
 -/
 
@@ -93,7 +95,8 @@ theorem isShuffleWordRaw_map_val_iff {n : ℕ} {blocks : List ℕ} (w : List (Fi
 variable {blocks : List ℕ}
 
 omit [DecidableRel Γ.Adj] in
-/-- **The raw words of generators are the normal words of shuffles.** -/
+/-- **A raw word that passes `isGeneratorRaw` is the normal word of a shuffle** into `X` with the
+source `Z`. -/
 theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
     (h : isGeneratorRaw blocks X.toList Z.toList v = true) :
     ∃ σ ∈ shuffleSet (blockOfFin blocks) X, (normalWord σ).map (·.val) = v ∧
@@ -110,8 +113,7 @@ omit [DecidableRel Γ.Adj] in
 lemma getElem?_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) (p : Fin P.numStrands) :
     (shuffleSource X σ).toList[p.val]? = X.toList[(σ⁻¹ p).val]? := by
-  rw [KLRWObject.getElem?_toList_fin, KLRWObject.getElem?_toList_fin, Option.some.injEq,
-    shuffleSource, strandSeq_strandGenSeqEnd_map_cross hσ.2, wordPerm_normalWord]
+  rw [KLRWObject.getElem?_toList_fin, KLRWObject.getElem?_toList_fin, strandSeq_shuffleSource hσ]
   rfl
 
 omit [DecidableRel Γ.Adj] in
@@ -306,9 +308,9 @@ lemma interp_conormalWord_append_shuffle (Z X : KLRWObject P) (ds : List (Fin P.
     RawWord.interp θ P (conormalWord Z.toList (ds.map (·.val))
       (bl.map (·.val) ++ (normalWord σ).map (·.val))) =
       shuffleMorph θ X σ * conormalMorph θ Z ds bl := by
-  rw [← List.map_append, interp_conormalWord, conormalMorph, conormalMorph, shuffleMorph,
-    conormalMorph, hsrc, List.map_nil, List.append_nil, List.map_append, List.reverse_append,
-    List.append_assoc, wordMorph_append, strandGenSeqEnd_append, strandGenSeqEnd_map_dot]
+  rw [← List.map_append, interp_conormalWord]
+  exact conormalMorph_append (by
+    rw [hsrc]; simpa using strandGenSeqEnd_reverse Z ((bl.map StrandGenOp.cross).reverse)) _ ds
 
 /-- **A checked boundary term** `c · (β ; ψ_{\bar s})` at `b`, from the state `Z`: `s` is the
 normal word of a shuffle `σ` into the summand `b` whose source is where `β` ends, `β` is a
@@ -450,6 +452,9 @@ noncomputable def familyImage (a : (𝕋).ι) (σ : Equiv.Perm (Fin P.numStrands
   RawVec.toHomFrom hcert _ (boundaryVec (shuffleSource ((𝕋).obj a).toKLRWObject σ).toList
     (fam.imageTerms (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val))))
 
+/-- There is a linear map on the morphisms from `Y` to the summand `a` that sends
+`u ; ψ_{\bar s}` to `u ; H(a, σ)`, for `u` inside the blocks and `σ` a shuffle with the normal
+word `s`. -/
 lemma exists_familyHomotopyAt (Y : KLRWObject P) (a : (𝕋).ι) :
     ∃ E : klrwHom θ Y ((𝕋).obj a).toKLRWObject →ₗ[S] (𝕋).HomFrom (KLRWCat.of θ Y),
       ∀ (σ : shuffleSet (blockOfFin fam.blocks) ((𝕋).obj a).toKLRWObject)

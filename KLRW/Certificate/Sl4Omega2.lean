@@ -29,7 +29,8 @@ ring `S`.
 
 `certDoubled` doubles one component; it is not a complex, and `checkRow` fails on it.
 
-That the complex is a resolution (of the cup module) is not proved here.
+`KLRW/Certificate/Sl4Omega2/Resolution.lean` proves that the complex is a projective resolution
+of the cup module (`exists_projectiveResolution`).
 -/
 
 @[expose] public section
@@ -80,7 +81,7 @@ noncomputable def complexOver (S : Type*) [CommRing S] :
 /-! ## Negative control -/
 
 /-- The certificate with the component from summand `46` to summand `30` doubled. It is not a
-complex: `d ≫ d` is not zero on the rows `46`, `65`, `68`, `70`, `71` and `79`. -/
+complex: row `46` fails the check (`checkRow_certDoubled`). -/
 def certDoubled : RawCertificate ℤ (Fin 3) 2 :=
   { cert with
     components := cert.components.map fun x =>

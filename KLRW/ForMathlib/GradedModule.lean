@@ -37,14 +37,11 @@ homogeneous elements of a graded ring, as a left ideal (`TwoSidedIdeal.isHomogen
 
 ## Main results
 
-* `Submodule.isInternal_shiftedPi`, `Submodule.coe_decompose_shiftedPi_apply`: the shifted grading
-  of `ι → M` is a decomposition, computed coordinatewise.
+* `Submodule.isInternal_shiftedPi`, `Submodule.IsHomogeneous.isInternal_inducedGrading`,
+  `Submodule.IsHomogeneous.isInternal_quotientGrading`: the three gradings are decompositions.
 * `Submodule.sum_mul_mem_shiftedPi`: right multiplication by a matrix `c` with `c a b` of degree
-  `s a - t b` maps families of degree `j` for the shifts `s` to families of degree `j` for the
-  shifts `t`: it is a homomorphism of degree `0` of the graded free modules.
-* `Submodule.IsHomogeneous.isInternal_inducedGrading`,
-  `Submodule.IsHomogeneous.isInternal_quotientGrading`: homogeneous submodules and their
-  quotients are graded.
+  `s a - t b` is a homomorphism of degree `0` from the free module with shifts `s` to that with
+  shifts `t`.
 -/
 
 @[expose] public section

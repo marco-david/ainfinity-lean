@@ -30,17 +30,11 @@ output have no plan: they are in normal form (`exists_eq_normalForm_of_plan_eq_n
 
 ## Proof
 
-A step applies if its rule has a right side at the state where the sub-word starts, and every
-word of the right side runs to where the sub-word ends. The rules for red strands, for dots
-and the commutations always have a right side. A bigon has one unless it crosses two red
-strands, and a braid always has one. The words of the right side run by the relations of the
-states (`runGens_braid` for the braids), provided a braid crosses no two red strands. Since the
-planner looks for crossings of two red strands first (`findRed`), a bigon or a braid that the
-planner finds crosses no two red strands (`isRedAt_and_eq_false_of_findRed_eq_none`). For the
-last crossing `b + 1` of a braid pattern, which is moved past crossings below `b` first, the
-colors at `b + 1` and `b + 2` do not change on the way (`isRedAt_foldl_map_cross`). Only the
-existence of the positions is needed, which the target of the word gives; the states need not
-be states of objects.
+A step applies if its rule has a right side at the state where the sub-word starts and the words
+of the right side run to where the sub-word ends. Only crossings of two red strands are an
+obstacle (for a bigon and for a braid), and the planner removes them first
+(`isRedAt_and_eq_false_of_findRed_eq_none`). The states need not be states of objects: the target
+of the word gives the existence of the positions.
 -/
 
 @[expose] public section
@@ -68,9 +62,17 @@ lemma runGens_braid {st tgt : List (StrandData V numRed)} {k : ℕ}
   have h₀ := swapAdj_add (α := StrandData V numRed) 0 L.length
   rw [Nat.add_zero] at h₀
   cases x <;> cases y <;> cases z <;>
-    simp [runGens, RawGen.inRange, RawGen.apply, isCrossableRaw, endState, Nat.add_assoc,
-      h₀, swapAdj_add _ L.length, isRedAt_append_length_add, isRedAt_append_length,
-      isRedAt_cons_succ, swapAdj, h₁, h₂] at h hc ⊢
+    simp only [runGens, RawGen.inRange, Nat.add_assoc, Nat.reduceAdd, List.length_append,
+      List.length_cons, h₂, decide_true, ↓reduceIte, RawGen.apply, isRedAt_append_length_add,
+      isRedAt_cons_succ, isRedAt_black_cons_zero, Bool.and_self, Bool.false_eq_true,
+      swapAdj_add _ L.length, List.take_left', List.drop_left', swapAdj, h₁,
+      isRedAt_append_length, h₀, Option.some.injEq, isCrossableRaw, endState, List.map_nil,
+      List.foldr_nil, Bool.not_false, List.map_cons, List.foldr_cons, lt_add_iff_pos_right,
+      add_pos_iff, Nat.ofNat_pos, or_true, getElem?_pos, Std.le_refl,
+      List.getElem_append_right, tsub_self, List.getElem_cons_zero, le_add_iff_nonneg_right,
+      zero_le, add_tsub_cancel_left, List.getElem_cons_succ, StrandData.black.injEq,
+      isRedAt_red_cons_zero, Bool.and_true, reduceCtorEq, IsEmpty.forall_iff, and_true,
+      Bool.and_false, Bool.not_true] at h hc ⊢
   all_goals subst h; first | rfl | exact ⟨rfl, by rintro rfl; rfl⟩
 
 end Cross
@@ -84,7 +86,7 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ n
 
 omit [DecidableEq V] in
 /-- A braid that crosses no two red strands and whose outer strands are equal ends where it
-starts. -/
+starts; its strands exist. -/
 lemma eq_of_runGens_braid_of_atBraid {st tgt : List (StrandData V numRed)} {k : ℕ}
     {a b c : StrandData V numRed}
     (h : runGens st [.cross (k + 1), .cross k, .cross (k + 1)] = some tgt)
@@ -470,7 +472,12 @@ lemma applySteps_findCross_ne_none {src Y : List (StrandData V numRed)} {ops : L
     rest) = pre ++ [RawGen.cross (b + 1), .cross b] ++ D.map RawGen.cross ++
       .cross (b + 1) :: rest by simp] at hY hfr ⊢
   convert applySteps_braid_ne_none θ P c hD hY hfr using 3
-  all_goals simp
+  all_goals simp only [List.append_assoc, List.cons_append, List.nil_append, List.length_append,
+    List.length_cons, List.length_map, Prod.mk.eta, zero_add, List.take_left', List.map_append,
+    List.map_map, List.map_cons, add_tsub_cancel_left, Nat.reduceSubDiff, Nat.add_succ_sub_one,
+    List.map_nil, List.length_nil, Nat.reduceAdd, Nat.succ_add_sub_one,
+    List.append_cancel_right_eq, List.map_inj_left, List.mem_range, Function.comp_apply,
+    Prod.mk.injEq, and_true]
   intro q _
   omega
 

@@ -30,7 +30,8 @@ be filled in one after the other.
 ## Main statements
 
 * `KLRW.exists_hasCubeMaps`: the components of a cube can be filled in.
-* `KLRW.isCubeShape_blankComplex`: a part of a list that is the list of the states of a cube.
+* `KLRW.isCubeShape_blankComplex`: if a part of a list is the list of the states of a cube, its
+  summands in `blankComplex` have the shape of the cube.
 * `KLRW.exists_projectiveResolution_cubeStates`,
   `KLRW.exists_projectiveResolution_standardModule`: the projective resolutions of `A e_Y / J_B(Y)`
   and of the standard modules.
@@ -207,7 +208,7 @@ end Halves
 
 /-- **The components of a cube can be filled in.** Let the blocks of `B` be minuscule words of `Y`,
 and let the parameters be units. Let `T` have a triangular differential. Suppose that the summands
-with ranks from `lo` to `lo + 2 ^ B.card` have the shape of the cube of `(Y, B)`, and that all
+with ranks in `[lo, lo + 2 ^ B.card)` have the shape of the cube of `(Y, B)`, and that all
 components from and to these summands are zero. Then there is a triangular differential on the
 summands of `T` that has the leading maps of the cube, and that agrees with the one of `T` except
 for the components between two summands of the cube. -/

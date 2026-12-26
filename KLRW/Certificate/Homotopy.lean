@@ -52,17 +52,12 @@ For each summand `a` and each normal word `v` from the state of `a` to `Y`, an e
 `checkStateHomotopy` runs `checkEntry` for all summands and all words of the basis
 (`KLRW.Straightening.basisWords`).
 
-## Straightening each basis element once
+## Cost
 
-The raw word `conormalWord` of a basis element is far from the normal form of
-`KLRW.Straightening.normalize`, and the same basis elements occur in many expansions. So
-`checkStateHomotopy` first straightens the basis element $ψ_{\bar v}$ of every entry, once
-(`straightTable`, a table indexed by the word `v`), and builds every family of an expansion from
-these straightened elements, composed with the dots in front (`termsVec`, through
-`straightAt`). The table is computed by the check, not read from the data; a word that is not in
-the table is straightened when it is needed. In the second test, the expansion of
-`D (image) + h (boundary)` is computed in the basis from the stored expansions and collected
-(`collectTerms`) before anything is straightened, so that its cancellations cost nothing.
+The words `conormalWord` are far from their normal forms, and the same basis elements occur in
+many expansions. So each basis element is straightened once, in a table that the check computes
+itself (`straightTable`), and the expansion of `D (image) + h (boundary)` is collected
+(`collectTerms`) before anything is straightened.
 
 Families are raw (`RawVec`): lists of pairs of a summand index and a raw element. All composites
 are in diagrammatic order.
@@ -197,12 +192,13 @@ def RawStateHomotopy.entry? (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : L
   hom.entries.find? fun e => e.src = a && e.word = v
 
 /-- The expansion in the basis of the value of the homotopy on the basis element with the word
-`v` at the summand `a`. -/
+`v` at the summand `a` (empty if there is no entry). -/
 def RawStateHomotopy.imageTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
     List (RawBoundaryTerm S) :=
   ((hom.entry? a v).map (·.image)).getD []
 
-/-- The value of the defect on the basis element with the word `v` at the summand `a`. -/
+/-- The value of the defect on the basis element with the word `v` at the summand `a` (empty if
+there is no entry). -/
 def RawStateHomotopy.defect (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
     RawVec S V numRed :=
   ((hom.entry? a v).map (·.defect)).getD []
@@ -218,7 +214,7 @@ def RawStateHomotopy.image (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : Li
   boundaryVec hom.state (hom.imageTerms a v)
 
 /-- The expansion in the basis of the differential of the basis element with the word `v` at
-the summand `a`. -/
+the summand `a` (empty if there is no entry). -/
 def RawStateHomotopy.boundaryTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
     List (RawBoundaryTerm S) :=
   ((hom.entry? a v).map (·.boundary)).getD []
@@ -338,9 +334,10 @@ def checkEntries (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V 
         | none => false
     | none => false
 
-/-- The check of a homotopy at a state: the state is an object, and for every summand and every
-word of the basis of the morphisms from the state to the summand there is an entry that passes
-`checkEntry`. The basis elements of the entries are straightened once, in `straightTable`. -/
+/-- The check of a homotopy at a state: the state is an object, and every word of the basis at
+every summand has an entry that passes `checkEntry`. It shows `D h + h D + r = G` with `r` given
+by the defects, so `h` is a contracting homotopy only if the defects are also empty, which is not
+tested here (`checkStateWitness` tests it). -/
 def checkStateHomotopy (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed) :
     Bool :=
   RawState.isValid P hom.state &&

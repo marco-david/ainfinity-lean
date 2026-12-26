@@ -47,7 +47,8 @@ def blockIndexSet (blk : Fin P.numStrands → α) (Z Y : KLRWObject P) :
 
 variable {α : Type*} {blk : Fin P.numStrands → α} {Z : KLRWObject P}
   {ℓ : Fin P.numStrands} {σ : Equiv.Perm (Fin P.numStrands)} in
-/-- A shuffle puts the last strand at the end of a block. -/
+/-- A shuffle `σ` puts the last strand, at the position `ℓ`, at the end of a block: the
+positions to the right of `σ ℓ` are in other blocks. -/
 lemma blk_ne_of_mem_shuffleSet (hℓ : ℓ.val + 1 = P.numStrands) (hσ : σ ∈ shuffleSet blk Z)
     {q : Fin P.numStrands} (hq : σ ℓ < q) : blk q ≠ blk (σ ℓ) := fun h => by
   have : ℓ < σ⁻¹ q := by simpa using hσ.1 _ _ hq h.symm
@@ -99,8 +100,7 @@ lemma mem_normalIndexSet_of_blocks {σ : Equiv.Perm (Fin P.numStrands)}
   have hcv := (isCrossable_iff_of_wordPerm_eq hred (isReducedWord_normalWord _) hperm).mp hcw
   refine ⟨isNormalWord_normalWord _, hcv, ?_, hj.1.2.2.2⟩
   rw [← hj.1.2.2.1, ← strandGenSeqEnd_append, ← List.map_append]
-  ext1
-  rw [strandSeq_strandGenSeqEnd_map_cross hcv, strandSeq_strandGenSeqEnd_map_cross hcw, hperm]
+  exact strandGenSeqEnd_map_cross_congr hcv hcw hperm.symm
 
 variable (X Y) in
 /-- **Reindexing by shuffles.** The indices `(a, v)` of the basis from `X` to `Y` correspond to

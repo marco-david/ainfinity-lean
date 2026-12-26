@@ -7,10 +7,11 @@
 //!
 //! This is a port of parts of `scripts/klrw_brane.py`, `scripts/klrw_reference_check.py`,
 //! `scripts/klrw_homotopy.py`, `scripts/klrw_block_cube.py`, `scripts/klrw_cube.py`,
-//! `scripts/klrw_cone.py` and `scripts/study/local_cone.py`.  Every function returns
-//! exactly what the Python function named in its documentation returns
-//! (`tests/make_fixtures.py`, `klrw_gen selftest` and `tests/compare.py` compare them).
-//! Nothing here is trusted: Lean checks the certificates.
+//! `scripts/klrw_cone.py` and `scripts/study/local_cone.py`.  The functions of the core return
+//! exactly what the Python functions named in their documentation return
+//! (`tests/make_fixtures.py` and `klrw_gen selftest` compare them).  The cubes and the cone,
+//! compared by `tests/compare.py`, can differ from Python where the triangular lifting is
+//! used, see [`blockcube`].  Nothing here is trusted: Lean checks the certificates.
 //!
 //! Conventions: a word is in time order (the first operation is applied first), positions are
 //! 0-based and relative to the current state, colours are 1-based (Bourbaki labels).

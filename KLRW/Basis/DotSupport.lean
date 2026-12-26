@@ -9,12 +9,11 @@ public import KLRW.Basis.BlockSpan
 
 /-! # The dots of the normal form of a word inside the blocks
 
-Let the positions be cut into blocks by a function `blk`, and let `D` be a set of positions such
-that every crossing inside a block crosses two positions in `D`; so every position outside `D` is
-alone in its block. A word inside the blocks whose dots are all at positions in `D` is a combination
-of diagrams in normal form inside the blocks whose dots are all at positions in `D`. The main case
-is that `D` consists of all positions but one, `p₀`, which is alone in its block: then no dots
-appear at `p₀`.
+Let `K` be a set of crossings and `D` a set of positions such that every crossing in `K` crosses
+two positions in `D`. A word with crossings in `K` and dots at positions in `D` is a combination
+of diagrams in normal form with crossings in `K` and dots at positions in `D`. The main case: the
+positions are cut into blocks, `K` consists of the crossings inside the blocks, and `D` of all
+positions but one, `p₀`, which is alone in its block. Then no dots appear at `p₀`.
 
 ## Main results
 
@@ -326,8 +325,7 @@ lemma wordMorph_mem_span_sup_span (D : Set (Fin P.numStrands)) (h : CrossingsIn 
         ((fun p => ds.count p), b) ∈ normalIndexSet Z Y ∧ (∀ k ∈ b, k ∈ K) ∧ (∃ p ∈ ds, p ∉ D) ∧
           x = conormalMorph θ Y ds b} := by
   refine wordMorph_mem_of_forall_unop_flip_mem h hZ fun i hi hK => ?_
-  set ds := (List.finRange P.numStrands).flatMap fun p => List.replicate (i.1 p) p
-  have hds : (fun p => ds.count p) = i.1 := funext (count_flatMap_finRange_replicate i.1)
+  obtain ⟨ds, hds⟩ := exists_count_eq i.1
   have hx := conormalMorph_eq_unop_flip (θ := θ) ds hi.2.2.1
   rw [hds] at hx
   by_cases hD : ∀ p ∈ ds, p ∈ D

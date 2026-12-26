@@ -10,14 +10,11 @@ public import Std.Data.HashMap
 
 /-! # Straightening one generator at a time, with a table
 
-`normalize` rewrites every word of a raw element from scratch. The words of one check share most
-of their sub-words, so most of that work is repeated: at 10 strands a component of 300 terms goes
-through 100 000 terms. This file straightens a word one generator at a time instead. The part of
-the word that has been read is kept as a combination `N` of straightened words, and the next
-generator `g` replaces each word `u` of `N` by the straightening of `u` followed by `g`
-(`normalizeCons`). These straightenings of "a straightened word, then one generator" are few and
-cheap, and a table keeps them (`NormalTable`), so that each is computed once for all the words that
-are straightened with the same table.
+`normalize` rewrites every word from scratch, although the words of one check share most of their
+sub-words. Here a word is straightened one generator at a time: the part already read is kept as a
+combination of straightened words, and the next generator `g` replaces each such word `u` by the
+straightening of `u` followed by `g` (`normalizeCons`). A table (`NormalTable`) keeps these
+straightenings, so that each is computed once.
 
 ## Main definitions and statements
 
@@ -29,11 +26,9 @@ are straightened with the same table.
 * `normalizeStepwiseWith θ P x T`: the same computation with the table `T`, which is returned for
   the next raw element. Its result is that of `normalizeStepwise`
   (`normalizeStepwiseWith_fst`), whatever the table.
-* `allZeroStepwise θ P src xs`: whether all raw elements of a list straighten to zero, with one
-  table for the list; it is the test without a table (`allZeroStepwise_eq_all`).
-* `allZeroStepwiseBatches θ P src f l`: the same for the lists `f a`, `a` in `l`, with one table
-  for all of them; a list `f a` is computed when its turn comes
-  (`allZeroStepwiseBatches_eq_all`).
+* `allZeroStepwise θ P src xs`, `allZeroStepwiseBatches θ P src f l`: whether all raw elements of
+  a list, or of a list of batches, straighten to zero, with one table for all
+  (`allZeroStepwise_eq_all`, `allZeroStepwiseBatches_eq_all`).
 * `interp_normalizeStepwise`: **soundness**. Straightening one generator at a time does not change
   the value of a raw element.
 * `interp_eq_zero_of_isZero_normalizeStepwise`: so an element that straightens to zero is zero.
@@ -46,8 +41,10 @@ The generator `g` is the element `interpGen θ P g` of the KLRW algebra: the sum
 multiplies it to zero. So `normalizeCons` multiplies the value by `interpGen θ P g`
 (`interp_normalizeCons`), by the soundness of `normalize`.
 
-Nothing is proved here about the form of the result. Its words are words of results of
-`normalize`.
+For a raw element whose words all run from one object to another,
+`KLRW/Straightening/Completeness.lean` proves that the result is in normal form
+(`normalizeStepwise_spec`), and hence that the zero test is complete
+(`isZero_normalizeStepwise_iff`).
 -/
 
 @[expose] public section
@@ -168,8 +165,7 @@ def NormalTable.lookup (T : NormalTable θ P src) (k : List RawGen) :
         exact (Option.some_inj.1 h').symm
       · exact T.eq_normalize k' v' h'⟩)
 
-/-- **The table of straightened words.** A value read from the table is the straightening of its
-word. -/
+/-- The value that `lookup` returns, read or computed, is the straightening of its word. -/
 @[simp] lemma NormalTable.lookup_fst (T : NormalTable θ P src) (k : List RawGen) :
     (T.lookup k).1 = normalize θ P [(1, ⟨src, k⟩)] := by
   unfold NormalTable.lookup
@@ -263,8 +259,8 @@ def allZeroStepwise (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
     (src : List (StrandData V numRed)) (xs : List (RawElt S V numRed)) : Bool :=
   (allZeroStepwiseWith xs (NormalTable.empty θ P src)).1
 
-/-- **The table of the zero test.** The test with a table is the test whether every element
-straightens to zero one generator at a time. -/
+/-- **The table does not change the zero test**: it tests whether every element straightens to zero
+one generator at a time. -/
 theorem allZeroStepwise_eq_all (src : List (StrandData V numRed))
     (xs : List (RawElt S V numRed)) :
     allZeroStepwise θ P src xs = xs.all fun x => (normalizeStepwise θ P x).isZero :=

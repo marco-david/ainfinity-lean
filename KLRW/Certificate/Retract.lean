@@ -73,7 +73,8 @@ variable (certS certT : RawCertificate S V numRed) (f : RawMatrix S V numRed)
 /-- The test of a component `x : a → b` of a map from the complex of `certS` to that of `certT`: the
 summands `a` of `certS` and `b` of `certT` exist and have the same homological degree, every word of
 `x` goes from the state of `a` to the state of `b` and uses only positions in range, and
-`x ; g_b = x` for the idempotent `g_b` of `b`. -/
+`x ; g_b = x` for the idempotent `g_b` of `b`. The test of the states is a check of the data that
+soundness does not use. The idempotent of `a` need not be absorbed, see `KLRW.IsLeftChainMap`. -/
 def checkMapEntry (x : RawComponent S V numRed) : Bool :=
   match certS.summands[x.src]?, certT.summands[x.tgt]? with
   | some a, some b => a.hdeg = b.hdeg && x.elt.isFromTo a.state b.state &&

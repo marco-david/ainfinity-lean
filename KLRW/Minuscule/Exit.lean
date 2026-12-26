@@ -16,8 +16,8 @@ the far morphism from `Y` to `X`. The exits give the relations of the presentati
 `A e_X / A f A e_X` for a minuscule state `X` (`KLRW/Minuscule/Presentation.lean`).
 
 Far crossings do not change which strands an exit crosses. The *pair* of an exit is the pair of
-the positions in `X` of its two strands, and two exits with the same pair have the same morphism
-up to an isomorphism of their sources.
+the positions in `X` of its two strands, and two exits with the same pair have morphisms that
+generate the same right ideal.
 
 ## Main definitions
 
@@ -453,8 +453,8 @@ lemma exists_slide_card_inversions_lt (θ : KLRWParams S Γ) {e e' : X.Exit}
     exact ⟨e₂, hp, hz, hs ▸ hcard'.trans hcard⟩
 
 /-- **Exits with the same pair.** If two exits of the far class of `X` cross the same pair of
-strands, the morphism of one is the morphism of the other, composed with a morphism between their
-targets. So the two morphisms generate the same right ideal. -/
+strands, the morphism of one is a right multiple of the morphism of the other. By symmetry, the
+two morphisms generate the same right ideal. -/
 theorem exists_morph_eq_morph_mul (θ : KLRWParams S Γ) {e e' : X.Exit} (h : e.pair = e'.pair) :
     ∃ z : KLRWAlg θ P, e'.morph θ = e.morph θ * z := by
   induction hn : (inversions ((farPerm X e'.state)⁻¹ * farPerm X e.state)).card

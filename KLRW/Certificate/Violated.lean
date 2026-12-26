@@ -72,8 +72,8 @@ variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 
 section ViolatedIdeal
 
-/-- Whether a raw word passes through a violated state: the state reached after some of its
-first generators (none, or all of them, included) is violated. -/
+/-- Whether a raw word passes through a violated state: its source, or the state reached after
+a final segment of `w.gens` (the generators that are applied first), is violated. -/
 def passesViolated (w : RawWord V numRed) : Bool :=
   w.gens.tails.any fun g => isViolatedRaw (endState w.src g)
 

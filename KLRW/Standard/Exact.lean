@@ -21,8 +21,8 @@ exact: an element that both maps kill is in the image of the differential.
 
 ## Main statements
 
-* `KLRW.labelDifferential_totalBasis_eq`: the part of the label of the last strand of `Z` maps
-  basis elements at `Z` to basis elements at `Z`.
+* `KLRW.labelDifferential_totalBasis_eq`: a part of the differential maps a basis element to a
+  basis element if the moving strand maps the cut of the first to the cut of the second.
 * `KLRW.eq_zero_of_totalAugmentation_eq_zero`: the augmentation is injective at a state with a red
   last strand.
 * `KLRW.exists_standardDifferential_eq`: the differential is exact at a state with a black last
@@ -195,7 +195,7 @@ lemma labelDifferential_totalBasis_mem_span (k : Σ i : BlockRep P, i.1.standard
         {k' | k'.2.1.1 = k.2.1.1}) := by
   rw [mem_span_totalBasis_iff, ← map_smul, idemMorph_smul_totalBasis, ite_eq_left rfl]
 
-/-- **The part of the label of the last strand on the basis.** Let `q` be the free position with the
+/-- **The part of a label on the basis.** Let `q` be the free position with the
 label `l` in the index `k.1`. If the moving strand sends the morphism of the cut `k.2` to the
 morphism of the cut `k'.2`, for the state `k.1.pullLeft a q` in the far class of `k'.1`, then the
 part of the label `l` sends the basis element `k` to the basis element `k'`. -/

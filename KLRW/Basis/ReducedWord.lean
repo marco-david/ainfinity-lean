@@ -76,7 +76,7 @@ lemma wordPerm_cycleWord (j m : ℕ) :
     wordPerm (cycleWord j m : List (Fin (n - 1))) = cyclePerm j m :=
   rfl
 
-/-- A crossing word fixes the positions far from all its crossings. -/
+/-- A crossing word fixes the positions that none of its crossings involves. -/
 lemma wordPerm_apply_of_forall {v : List (Fin (n - 1))} {p : Fin n}
     (h : ∀ l ∈ v, p.val < l.val ∨ l.val + 1 < p.val) : wordPerm v p = p := by
   induction v with
@@ -191,18 +191,18 @@ lemma _root_.Equiv.Perm.inv_apply_eq_self_of_forall_le
     (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : m ≤ q.val) : π⁻¹ q = q :=
   Equiv.Perm.inv_eq_iff_eq.mpr (hπ q hq).symm
 
-/-- A permutation that fixes the positions `≥ m` maps the positions `< m` to positions `< m`
-under its inverse. -/
+/-- The inverse of a permutation that fixes the positions `≥ m` maps the positions `< m` to
+positions `< m`. -/
 lemma val_inv_apply_lt (hπ : ∀ p : Fin n, m ≤ p.val → π p = p) {q : Fin n} (hq : q.val < m) :
     (π⁻¹ q).val < m :=
   π⁻¹.val_apply_lt_of_forall_le (fun _ => π.inv_apply_eq_self_of_forall_le hπ) hq
 
-/-- The cycle permutation `cyclePerm j m` maps `m` to `j`. -/
+/-- The inverse of `cyclePerm j m` maps `j` to `m`. -/
 lemma cyclePerm_inv_apply_of_eq {j : ℕ} (hjm : j ≤ m) (hm : m < n) {q : Fin n}
     (hq : q.val = j) : (cyclePerm j m)⁻¹ q = ⟨m, hm⟩ :=
   Equiv.Perm.inv_eq_iff_eq.mpr (Fin.ext (by rw [val_cyclePerm_apply hjm hm, hq]))
 
-/-- The cycle permutation `cyclePerm j m` maps `p` to `p + 1` for `j ≤ p < m`. -/
+/-- The inverse of `cyclePerm j m` maps `p + 1` to `p` for `j ≤ p < m`. -/
 lemma cyclePerm_inv_apply_of_lt {j : ℕ} (hm : m < n) {p q : Fin n} (hjp : j ≤ p.val)
     (hpm : p.val < m) (hq : q.val = p.val + 1) : (cyclePerm j m)⁻¹ q = p :=
   Equiv.Perm.inv_eq_iff_eq.mpr (Fin.ext (by rw [val_cyclePerm_apply_of_lt hm hjp hpm, hq]))
@@ -221,7 +221,8 @@ lemma val_cyclePerm_inv_apply_of_ne {a : ℕ} (hm : m < n) {p : Fin n} (hpa : p.
   · rw [cyclePerm_inv_apply_of_lt (p := ⟨p.val - 1, by omega⟩) hm (by dsimp only; omega)
       (by dsimp only; omega) (by dsimp only; omega)]
 
-/-- The inverse of `cyclePerm a ℓ` keeps the order of the positions other than `a`. -/
+/-- For the last position `ℓ`, the inverse of `cyclePerm a ℓ` keeps the order of the positions
+other than `a`. -/
 lemma cyclePerm_inv_lt_iff {a : ℕ} {ℓ : Fin n} (hℓ : ℓ.val + 1 = n) {p q : Fin n}
     (hp : p.val ≠ a) (hq : q.val ≠ a) :
     (cyclePerm a ℓ.val)⁻¹ p < (cyclePerm a ℓ.val)⁻¹ q ↔ p < q := by
@@ -395,6 +396,14 @@ lemma strandSeq_strandGenSeqEnd_map_cross {X : KLRWObject P} {u : List (Fin (P.n
       KLRWObject.afterCross_strandSeq _ h.2, ih h.1]
     funext p
     simp [adjSwap, Equiv.swap_inv]
+
+/-- Two words of crossings with the same permutation that never cross two red strands take `X` to
+the same object. -/
+lemma strandGenSeqEnd_map_cross_congr {X : KLRWObject P} {v w : List (Fin (P.numStrands - 1))}
+    (hv : X.IsCrossable v) (hw : X.IsCrossable w) (h : wordPerm v = wordPerm w) :
+    strandGenSeqEnd X (v.map .cross) = strandGenSeqEnd X (w.map .cross) := by
+  ext1
+  rw [strandSeq_strandGenSeqEnd_map_cross hv, strandSeq_strandGenSeqEnd_map_cross hw, h]
 
 variable {W : KLRWObject P} {q : Fin P.numStrands} in
 /-- A black strand can move left across all strands. -/

@@ -46,13 +46,13 @@ section Idempotents
 
 variable {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
 
-/-- An element of an `A`-module is the sum of its parts at the different states. -/
+/-- An element of an `A`-module is the sum of its parts `e_Z x` at the objects `Z`. -/
 lemma sum_idemMorph_smul {M : Type*} [AddCommGroup M] [Module (KLRWAlg θ P) M] (x : M) :
     ∑ Z : KLRWObject P, idemMorph θ Z • x = x := by
   rw [← Finset.sum_smul, completeOrthogonalIdempotents_idemMorph.complete, one_smul]
 
 /-- The idempotent of `Z` fixes the class of a morphism to `Z`, and it kills the class of a
-morphism to another state. -/
+morphism to another object. -/
 lemma idemMorph_smul_mk (I : Ideal (KLRWAlg θ P)) {Y Z' : KLRWObject P} {x : KLRWAlg θ P}
     (hx : x ∈ klrwHom θ Y Z') (Z : KLRWObject P) :
     idemMorph θ Z • (Submodule.Quotient.mk x : KLRWAlg θ P ⧸ I) =

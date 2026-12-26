@@ -70,8 +70,8 @@ variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i
 
 include hr ht hu
 
-/-- The components of the cubes of a finite part `s` of a family of disjoint cubes can be filled in,
-one cube after the other. -/
+/-- The components of the cubes of a finite part `s` of a family of disjoint cubes can be filled
+in, one cube after the other, and all components outside these cubes stay zero. -/
 lemma exists_forall_mem_hasCubeMaps (h : ∀ i, (Y i).IsGluedMinuscule (B i))
     (hs : ∀ i, IsCubeShape T rank (lo i) (k i) (Y i) (B i))
     (hdisj : ∀ i j, i ≠ j → lo i + 2 ^ (B i).card ≤ lo j ∨ lo j + 2 ^ (B j).card ≤ lo i)
@@ -542,8 +542,7 @@ variable {S : Type v} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ 
 variable {X : KLRWObject P}
 
 /-- **There is only one class of degree zero**, the class of the minuscule states: if `i` is the
-class of a minuscule state `X`, every class of degree zero is `i`. So all factors of the product of
-the cup modules other than the cup module of `X` are zero. -/
+class of a minuscule state `X`, every class of degree zero is `i`. -/
 theorem BlockRep.eq_of_lastBlockLength_eq_zero (hX : X.IsMinuscule) {i j : BlockRep P}
     (hi : i.1.IsFarReachable X) (hj : j.1.lastBlockLength = 0) : j = i := by
   obtain ⟨ℓ, hℓ⟩ := j.1.exists_val_add_one_eq two_pos

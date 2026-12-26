@@ -42,6 +42,8 @@ The complex of the morphisms from an object `Y` into `cupComplex` is the commuta
 * `KLRW.SlOmega1.cupResolution`, `KLRW.SlOmega1.projectiveResolution`: the projective
   resolution of the cup module, for coefficients `c` with `∑ e, c e * edgePoly θ e = 0` that are
   units, and for the explicit coefficients `edgeCoeff θ`.
+* `KLRW.SlOmega1.cupResolution_complex`, `KLRW.SlOmega1.projectiveResolution_complex`: the
+  complex of these resolutions is the complex of left modules of `cupComplex`.
 -/
 
 @[expose] public section
@@ -315,6 +317,12 @@ noncomputable def cupResolution (hc : ∑ e, C (c e) * edgePoly θ e = 0)
     (isExactInDegree_succ_cupComplex θ c hc hcu ht hu) cupIndex_deg_eq_zero_iff rfl).ofIso
     (LinearEquiv.ofEq _ _ (by rw [← repState_empty]; rfl)).toModuleIso
 
+/-- The complex of `cupResolution` is the complex of projective left modules of `cupComplex`. -/
+lemma cupResolution_complex (hc : ∑ e, C (c e) * edgePoly θ e = 0)
+    (hcu : ∀ e, IsUnit (c e)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    (cupResolution θ c hc hcu ht hu).complex = leftChainComplex (cupComplex θ c hc) :=
+  rfl
+
 /-- **The projective resolution of the cup module for `sl_{n+2}` and `ω₁`**, for all `n` and
 all parameters `t` and `u` that are units, with the explicit coefficients `edgeCoeff θ` of the
 differential. -/
@@ -325,5 +333,12 @@ noncomputable def projectiveResolution (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i
           KLRWAlg θ (structureA n) ⧸
             (TwoSidedIdeal.span {violatedIdem θ (structureA n)}).asIdeal)})) :=
   cupResolution θ (edgeCoeff θ) (sum_edgeCoeff_mul_edgePoly θ) (isUnit_edgeCoeff ht hu) ht hu
+
+/-- The complex of `projectiveResolution` is the complex of projective left modules of
+`cupComplex`, for the coefficients `edgeCoeff θ`. -/
+lemma projectiveResolution_complex (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
+    (projectiveResolution θ ht hu).complex =
+      leftChainComplex (cupComplex θ (edgeCoeff θ) (sum_edgeCoeff_mul_edgePoly θ)) :=
+  rfl
 
 end KLRW.SlOmega1

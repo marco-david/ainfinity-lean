@@ -35,8 +35,11 @@ that is, on the correctness of the Lean compiler. So do the chain complex `compl
 and `complexOver S` over every commutative ring `S`. The script is not trusted: the theorems
 are about the data that Lean read and checked.
 
-That the complex is a projective resolution is not part of the build: the data and the modules
-that prove it are in `data/d4_omega1_computed.tar.xz` (see `data/README.md`).
+`KLRW/Certificate/D4Omega1Retract.lean` proves that this complex is a minimal projective
+resolution of the cup module: it reads the same data (`D4Omega1Retract/minimal.json` is a copy of
+the file) and shows that the complex is a retract of a cone of cubes. A proof from witnesses of
+exactness is not part of the build: it is in `data/d4_omega1_computed.tar.xz` (see
+`data/README.md`).
 
 Lake does not track the data file. Its SHA-256 hash is recorded here, so that this module is
 rebuilt when the file is regenerated:

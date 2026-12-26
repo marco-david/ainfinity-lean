@@ -61,7 +61,7 @@ lemma mk_standardMorph_mem_span_mk_idemMorph
     mul_idemMorph_of_mem _ (standardMorph_mem_klrwHom θ Y c)]
 
 /-- Modulo the ideal of the standard module of `Y`, a morphism from `Y` to `Z` is a combination of
-the basis elements of the cuts of `Z` for `Y`. -/
+the morphisms `standardMorph θ Y (Z, σ)`, for the pairs `(Z, σ)` in the index set of `Y`. -/
 theorem klrwHom_le_span_standardMorph_sup {numRed : ℕ} {P : KLRWStructure Γ numRed}
     {Y : KLRWObject P} {θ : KLRWParams S Γ} (hY : Y.IsStandard) (ht : ∀ d, IsUnit (θ.t d))
     (hu : ∀ i, IsUnit (θ.u i)) (Z : KLRWObject P) :

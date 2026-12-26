@@ -13,8 +13,8 @@ public import KLRW.Rescaling.Category
 If all parameters `θ.r i`, `θ.t d`, `θ.u i` are units and the graph `Γ` is acyclic, a rescaling
 of the generators carries the parameters `θ` to the parameters `1` (`KLRWParams.one`). So the
 KLRW algebra with parameters `θ` is isomorphic to the one with all parameters `1`
-(`KLRWRescaling.algEquiv`), and the KLRW categories are equivalent
-(`KLRWCat.rescaleEquiv`).
+(`KLRWRescaling.algEquiv`), and `KLRWCat.rescaleEquiv` gives an equivalence of the KLRW
+categories.
 
 ## The rescaling
 
@@ -91,7 +91,8 @@ theorem exists_isCompatible_one (hΓ : Γ.IsAcyclic) (hr : ∀ i, IsUnit (θ.r i
 variable [DecidableEq V] [Fintype V] {numRed : ℕ} (P : KLRWStructure Γ numRed)
 
 /-- On an acyclic graph, the KLRW algebra whose parameters are units is isomorphic, as an
-`S`-algebra, to the KLRW algebra with all parameters `1`, by a rescaling of the generators. -/
+`S`-algebra, to the KLRW algebra with all parameters `1`. (The isomorphism is a rescaling of the
+generators: `exists_isCompatible_one` with `KLRWRescaling.algEquiv` keeps this information.) -/
 theorem nonempty_algEquiv_one (hΓ : Γ.IsAcyclic) (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
     Nonempty (KLRWAlg θ P ≃ₐ[S] KLRWAlg (KLRWParams.one S Γ) P) :=

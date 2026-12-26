@@ -127,7 +127,8 @@ def RawCertificate.componentLines [ToString S] (cert : RawCertificate S (Fin n) 
     s!"  P[{x.src}] → P[{x.tgt}]: {eltName x.elt}"
 
 /-- The complex of a certificate as text: the summary, then for each homological degree its
-summands and the components of the differential that start there. -/
+summands and the components of the differential that start there. Components that start in
+degree `0` or at a missing summand, which `RawCertificate.check` rejects, are not printed. -/
 def RawCertificate.describe [ToString S] (cert : RawCertificate S (Fin n) numRed) : String :=
   "\n".intercalate <| cert.summary :: (List.range (cert.maxDegree + 1)).flatMap fun i =>
     s!"summands of degree {i}:" :: cert.summandLines i ++

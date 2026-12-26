@@ -15,7 +15,7 @@ zero with the reference normalizer (all rows, or `--sample N` rows of each produ
 its number of components with the envelope that is corrected as a whole.
 
     python3 scripts/study/cube_product.py A 3 2 "W2 V2 V1 V3 V2 W2"
-    python3 scripts/study/cube_product.py E 6 1 --weights 13 --sample 200
+    python3 scripts/study/cube_product.py E 6 1 --weights 13 --sample 200 --no-direct
 
 Nothing here is trusted and nothing is written.
 """
@@ -36,7 +36,8 @@ def quiet(*_):
 
 
 def block_cube(alg, grad, left, right):
-    """The corrected stable envelope of one block, as `{ind: [(ind', element)]}`."""
+    """The corrected stable envelope of one block: the components as `{ind: [(ind', element)]}`,
+    the states by `ind`, and the number of components."""
     env = kb.correct(alg, grad, kb.stable_envelope(alg, grad, left, right, 0), quiet, 'block')
     inds = list(itertools.product((0, 1), repeat=len(left) + len(right)))
     out = {ind: [] for ind in inds}

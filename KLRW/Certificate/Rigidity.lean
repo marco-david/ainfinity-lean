@@ -14,7 +14,8 @@ identities, as a matrix over the KLRW algebra (`KLRW.dMatrix`), and let `C^k` be
 endomorphisms of its summands that lower the homological degree by `k` (`KLRW.gradedEnd`). The
 complex is *rigid* (`KLRW.IsRigid`) if every `x` in `C^1` with `D * x + x * D = 0` is of the form
 `D * h - h * D` with `h` in `C^0`. This file defines a finite witness of rigidity and a Boolean
-check of it; `KLRW/Certificate/RigiditySoundness.lean` proves that the check implies rigidity.
+check of it; `KLRW/Certificate/RigiditySoundness.lean` proves that the check implies rigidity
+over a domain.
 
 ## The witness
 
@@ -37,7 +38,8 @@ An entry of a table (`RawTableEntry`) is a basis element and its value:
 * `gens` are the generators of the word, in the order of `KLRW.Straightening.RawWord`: the word
   starts at the state of `src`, and the **last** generator is applied **first**. It must be
   written as normalization writes it: the crossings of a normal word (a word of `basisWords`),
-  followed by the dots, with decreasing positions. An entry with other generators is ignored.
+  followed by the dots, with decreasing positions. An entry with other generators does not
+  contribute to the map (the values of all entries of `σ` are still checked).
 * `value` is a matrix, as the list of its non-zero entries: a component `(src, tgt, elt)` is the
   raw element `elt` from the state of `src` to the state of `tgt`. Components at the same place
   are added.
@@ -212,7 +214,8 @@ def checkDefects (cert : RawCertificate S V numRed) (w : RawRigidityWitness S V 
 
 /-- **The check of a witness of rigidity.** The scalar is not `0`, the idempotents of the
 certificate are identities, the values of `σ` are graded endomorphisms of homological degree `0`,
-and the equation holds for all basis elements of homological degree `-1`. Not specialized, like
+and the equation holds for all basis elements of homological degree `-1`. It implies rigidity if
+`S` is a domain (`RawCertificate.isRigid_of_checkRigidity`). Not specialized, like
 `RawCertificate.check`. -/
 @[nospecialize]
 def checkRigidity (cert : RawCertificate S V numRed) (w : RawRigidityWitness S V numRed) : Bool :=

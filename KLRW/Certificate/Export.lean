@@ -39,7 +39,11 @@ An object with the fields `"summands"` and `"differential"`.
   state, and then the crossings `word[0], word[1], ...`, where `k` crosses the positions `k`
   and `k + 1`, counted from `1`. The left state is the right state with the word undone. In
   `"dots"`, the key `x_c_n` with value `e` means `e` dots on the `n`-th strand of colour `c` from
-  the left. The coefficient is a string, an integer or a fraction `p/q`.
+  the left. The coefficient is a string that contains an integer or a fraction `p/q`.
+
+The reader refuses an export in which a term of a component does not go from the state of its
+source to the state of its target, or a term of an idempotent does not stay at the state of
+its summand (`checkExportEltStates`), and one in which a component names an unknown summand.
 
 The monomial `"laurent"` in the parameters is not read, so the certificate is the complex at
 the parameters `r = t = u = 1`, where this monomial is `1`. The grading shift of a summand is
@@ -134,8 +138,27 @@ def exportEltOfJson? (decV : ℕ → Option V) (j : Json) :
     Except String (List (S × List RawGen)) := do
   (← j.getArr?).toList.mapM (exportTermOfJson? (numRed := numRed) decV)
 
+/-- Test that every term of an element of an export goes from the state `src` to the state
+`tgt`: its field `"right_state"` is `tgt`, and `tgt` with the crossings of `"word"` undone is
+`src`. The reader of a term uses `"right_state"` only to place the dots, so without this test
+a file whose terms do not fit the states of its summands would be read as other elements. -/
+def checkExportEltStates (decV : ℕ → Option V) (src tgt : List (StrandData V numRed))
+    (j : Json) : Except String Unit := do
+  for t in ← j.getArr? do
+    let rightStr ← (← t.getObjVal? "right_state").getStr?
+    let right : List (StrandData V numRed) ← exportStateOfString? decV rightStr
+    unless right = tgt do
+      throw s!"the right state {rightStr} of a term is not the state of its target"
+    let word ← (← (← t.getObjVal? "word").getArr?).toList.mapM fun k => do
+      let k ← k.getNat?
+      if k = 0 then throw "crossings are counted from 1" else pure (k - 1)
+    unless word.foldr swapAdj right = src do
+      throw s!"a term with the right state {rightStr} does not start at the state of its source"
+
 /-- Read an export of `klrw_project` as a raw certificate (see the module docstring for the
-format), with an error message if it cannot be read. -/
+format), with an error message if it cannot be read, if a component names a summand that
+does not exist, or if a term does not go between the states of its summands
+(`checkExportEltStates`). -/
 def certificateOfExport? (decV : ℕ → Option V) (s : String) :
     Except String (RawCertificate S V numRed) := do
   let j ← Json.parse s
@@ -144,17 +167,23 @@ def certificateOfExport? (decV : ℕ → Option V) (s : String) :
   let summandData ← summands.toList.mapM fun x => do
     let state : List (StrandData V numRed) ←
       exportStateOfString? decV (← (← x.getObjVal? "state").getStr?)
-    let idem ← exportEltOfJson? (numRed := numRed) decV (← x.getObjVal? "idempotent")
+    let idemJson ← x.getObjVal? "idempotent"
+    checkExportEltStates decV state state idemJson
+    let idem ← exportEltOfJson? (numRed := numRed) decV idemJson
     let offset ← match x.getObjVal? "offset" with
       | .ok offset => offset.getInt?
       | .error _ => pure (stateOffset state : ℤ)
     pure (state, ← (← x.getObjVal? "h").getNat?, offset,
       ← (← x.getObjVal? "type").getNat?, idem)
+  let states := (summandData.map (·.1)).toArray
   let componentData ← (← (← j.getObjVal? "differential").getArr?).toList.mapM fun x => do
     let src ← (← x.getObjVal? "src").getInt?
     let tgt ← (← x.getObjVal? "tgt").getInt?
-    pure (ids.idxOf src, ids.idxOf tgt,
-      ← exportEltOfJson? (numRed := numRed) decV (← x.getObjVal? "element"))
+    let some a := ids.idxOf? src | throw s!"there is no summand with the id {src}"
+    let some b := ids.idxOf? tgt | throw s!"there is no summand with the id {tgt}"
+    let eltJson ← x.getObjVal? "element"
+    checkExportEltStates decV (states[a]?.getD []) (states[b]?.getD []) eltJson
+    pure (a, b, ← exportEltOfJson? (numRed := numRed) decV eltJson)
   return RawCertificate.ofCompact id summandData componentData
 
 /-- The raw certificate of an export of `klrw_project`. An export that cannot be read gives the

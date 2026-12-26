@@ -14,8 +14,8 @@ The basis theorem (`KLRW.normalBasis`) describes the morphisms from `X` to `Y` b
 diagrams $y^a ψ_v e_X$, with the dots at the target `Y`. Reflecting diagrams
 (`KLRW.KLRWAlg.flip`) gives a basis of the morphisms from `Y` to `X` with the dots at the
 source: the diagrams $ψ_{\bar v}\, y^a e_Y$, where $\bar v$ is the reversed word. This is the basis
-that is compatible with composition after a fixed morphism: multiplying a basis element by a dot
-at the source `Y` from the right gives a basis element.
+that is compatible with composition after a fixed morphism: multiplying a basis element from the
+right by a dot on a black strand of the source `Y` gives a basis element.
 
 ## Main definitions
 

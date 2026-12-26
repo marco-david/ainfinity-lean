@@ -13,31 +13,16 @@ public import KLRW.Minuscule.Rank
 /-! # The cup states of type `E` are minuscule
 
 The cup states of the minuscule weights of type `E`, the weight `ω₁` of `E₆` and the weight `ω₇`
-of `E₇`, are minuscule states. So the theorems of `KLRW/Minuscule/Presentation.lean` hold for
-them, over every commutative ring and for all parameters that are units:
+of `E₇`, are minuscule states of weight zero. So the presentation of the cup module
+(`KLRW/Minuscule/Presentation.lean`) and its basis (`KLRW/Minuscule/Rank.lean`) hold for them,
+over every commutative ring and for all parameters that are units.
 
-* `KLRW.KLRWObject.IsMinuscule.cokernelEquiv`: the cup module `A e_X / A f A e_X` is presented by
-  every family of exits of the far class of the cup state `X` that generates;
-* `KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv`: in particular, it is presented by one exit for
-  each pair of strands that some exit crosses, that is, for each covering pair of the heap of `X`
-  (`KLRW.KLRWObject.Exit.mem_range_pair_iff`);
-* `KLRW.KLRWObject.IsMinuscule.exists_sub_mem_span_violatedIdem`: the right module `e_X A` is
-  spanned modulo `A f A` by one isomorphism from each state of the far class;
-* `KLRW.KLRWObject.IsMinuscule.mem_span_violatedIdem_of_not_isFarReachable`: the morphisms to `X`
-  from the states outside the class lie in `A f A`.
-
-Their structures have weight zero, so the theorems of `KLRW/Minuscule/Rank.lean` hold as well:
-
-* `KLRW.KLRWObject.IsMinuscule.farMorphBasis`: the cup module is free over the ring of
-  coefficients, and the canonical morphisms from `X` to the states of its far class are a basis.
-
-That a state is minuscule is a computation on its list of strands
-(`KLRW/Minuscule/Check.lean`), and so are the number of pairs of strands that the exits cross
-(`KLRW/Minuscule/HeapCheck.lean`) and the number of states of the far class
-(`KLRW/Minuscule/FarClassCheck.lean`). The kernel evaluates all three. Nothing here is a compiled
-evaluation, and nothing is read from a data file. For `E₆` the state is the one of the certificate
-`KLRW/Certificate/E6Omega1Presentation.lean`, which proves the case of the ring `ℤ` with all
-parameters `1`, with `22` relations as well. For `E₇` the algebra has `29` strands.
+That a state is minuscule, the number of covering pairs of its heap and the number of states of
+its far class are computed from its list of strands (`KLRW/Minuscule/Check.lean`,
+`KLRW/Minuscule/HeapCheck.lean`, `KLRW/Minuscule/FarClassCheck.lean`), and the kernel evaluates
+the three computations. The state of `E₆` is `cupObject` of
+`KLRW/Certificate/E6Omega1Presentation.lean`. Only the state is used from that file, not its data
+or its compiled checks. For `E₇` the algebra has `29` strands.
 
 ## Main statements
 
@@ -50,6 +35,9 @@ parameters `1`, with `22` relations as well. For `E₇` the algebra has `29` str
 * `KLRW.Certificate.E7Omega7.card_range_pair_cupObject`: the exits of the far class of the cup
   state of `E₇` with `ω₇` have `38` pairs of strands, so the cup module is presented by `38`
   relations.
+* `KLRW.Certificate.E6Omega1Presentation.card_isFarReachable_cupObject`,
+  `KLRW.Certificate.E7Omega7.card_isFarReachable_cupObject`: the far classes have `78` and `13110`
+  states.
 * `KLRW.Certificate.E6Omega1Presentation.finrank_span_mk_idemMorph_cupObject`: the cup module of
   `E₆` with `ω₁` is free of rank `78`.
 * `KLRW.Certificate.E7Omega7.finrank_span_mk_idemMorph_cupObject`: the cup module of `E₇` with

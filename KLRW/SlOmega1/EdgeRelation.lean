@@ -157,8 +157,7 @@ theorem isUnit_edgeCoeff (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u
 /-! ## The edge polynomials as variables -/
 
 /-- The variable `X_k` as a polynomial in the first `n + 1` edge polynomials, which are the
-variables of this polynomial. It is computed by solving the triangular system of the edge
-polynomials; the parameters `t` and `u` have to be units for this to be meaningful. -/
+variables of this polynomial. It has this meaning only if the parameters `t` and `u` are units. -/
 noncomputable def edgeInv (k : Fin (n + 1)) : MvPolynomial (Fin (n + 1)) S :=
   Fin.induction (motive := fun _ => MvPolynomial (Fin (n + 1)) S)
     (C (Ring.inverse (edgeHead θ 0)) * X 0)

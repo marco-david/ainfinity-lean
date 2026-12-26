@@ -17,9 +17,10 @@ cross a black strand with a red strand satisfy the same linear relations for all
 
 This is made precise for diagrams inside blocks. Let the positions be cut into consecutive blocks
 by a monotone function `blk`, and let every red strand of `Y` be alone in its block. Then a word
-from `Y` inside the blocks crosses no red strand, and over a domain with nondegenerate parameters
-there is a linear map from the algebra of `P` to the algebra of `P.withRedStrands R` that sends
-each of these words to the same word (`KLRW.exists_linearMap_wordMorph_withRedStrands`).
+from `Y` inside the blocks crosses no red strand. Over a domain with nondegenerate parameters
+there is, for every state `W`, a linear map from the algebra of `P` to the algebra of
+`P.withRedStrands R` that sends each word from `Y` to `W` inside the blocks to the same word
+(`KLRW.exists_linearMap_wordMorph_withRedStrands`).
 
 ## Main definitions
 

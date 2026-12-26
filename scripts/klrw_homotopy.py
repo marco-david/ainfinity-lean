@@ -159,6 +159,8 @@ def parse_state_arg(s):
         st = []
         for tok in s.split(','):
             kind, num = tok.replace('.', ' ').split()
+            if kind not in ('red', 'black'):
+                raise ValueError('bad strand %r: expected `red m` or `black i`' % tok.strip())
             st.append(('r', int(num)) if kind == 'red' else ('b', int(num) + 1))
         return tuple(st)
     return ref.parse_state(s)
@@ -1479,6 +1481,10 @@ def factorizations_json(facs):
 
 
 def write_factorizations(path, facs):
+    for a, y, why in facs:
+        if y is None:
+            print('warning: summand %d has no factorization through violated states: %s'
+                  % (a, why), flush=True)
     with open(path, 'w') as f:
         json.dump(dict(factorizations=factorizations_json(facs)), f, separators=(',', ':'),
                   sort_keys=True)
@@ -1903,7 +1909,8 @@ def write_reductions(path, reds):
 
 
 def cup_class(alg, y0):
-    """The states reachable from y0 by free double crossings (for the estimate mode)."""
+    """The states reachable from `y0` by crossings `k` with `psi_k psi_k = 1` (the free-crossing
+    class of `y0`)."""
     A = alg.A
     seen, todo = {y0}, [y0]
     while todo:
@@ -2166,12 +2173,15 @@ with the Koszul complex) are given at {nbase} base states only (in the modules `
 through base states and states that come earlier in the file
 (`KLRW/Certificate/StateReduction.lean`).
 
-The command evaluates, in compiled code (`native_decide`), the check `checkDegreeZero` (with the
-factorizations of `factorizations.json`), the check of the chain of reductions, and the test
-that the base states and the states of the reductions are all the states. **So `isExactAt_cert`
-and `exists_projectiveResolution` depend on the axioms that `native_decide` adds for these
-evaluations and for the checks of the witnesses**, that is, on the correctness of the Lean
-compiler.
+The command evaluates its checks in compiled code (`native_decide`): `checkDegreeZero` (with the
+factorizations of `factorizations.json`), the chain of reductions, the test that the base states
+and the states of the reductions are all the states, and, where they apply, the tests of the
+offsets and of minimality. **So `isExactAt_cert`, `projectiveResolution`,
+`exists_projectiveResolution` and the theorems on base change, unit parameters, grading and
+minimality that the
+command declares (the docstring of `klrw_resolution` lists them) depend on the axioms that
+`native_decide` adds for these evaluations and for the checks of the certificate and of the
+witnesses**, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. The SHA-256 hashes of `factorizations.json` and of
 `reductions.json` at the time of generation are recorded here, so that this module is rebuilt
@@ -2525,6 +2535,11 @@ def main():
         states = all_states(cert.states[0])
     elif args.state:
         states = [parse_state_arg(args.state)]
+        x, y = cert.states[0], states[0]
+        if sorted(x) != sorted(y) or \
+                [d for d in x if d[0] == 'r'] != [d for d in y if d[0] == 'r']:
+            ap.error('--state: [%s] does not have the strands of the complex, [%s]'
+                     % (state_str(y), state_str(x)))
     elif args.factorizations:
         return
     else:

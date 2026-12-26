@@ -9,42 +9,28 @@ public import KLRW.KLRWCategory
 
 /-! # Words in the KLRW algebra and local rewriting
 
-A *word* is a list of local moves `ops : List (StrandGenOp P)` together with a starting object
-`M`; its element of the KLRW algebra is `wordMorph θ M ops`, the class of `strandGenSeq S M ops`.
-As for `strandGenSeq`, a word is read right to left: the last move of the list is applied first.
-A formal linear combination of words with a common start `M`, a list of pairs
-`(coefficient, word)`, has the value `wordSum θ M x`.
+A *word* is a list of local moves `ops : List (StrandGenOp P)` with a starting object `M`. It is
+read right to left: the last move of the list is applied first. Its element of the KLRW algebra
+is `wordMorph θ M ops`; a list of pairs `(coefficient, word)` has the value `wordSum θ M x`.
 
-The KLRW algebra has no normal form, so equalities in it are checked by rewriting words. This file
-proves that one rewriting step is sound:
+This file proves the defining relations as rewriting rules on words, the steps that the
+straightening engine (`KLRW/Straightening/Normalize.lean`) performs.
 
-* `WordRule θ N lhs rhs` says that the word `lhs` at `N` equals the combination `rhs` at `N`, and
-  that every word of `rhs` ends at the same object as `lhs`.
-* `WordRule.context` (or `wordMorph_append_append_eq_wordSum`, with unbundled hypotheses): a rule
-  may be applied inside a longer word `pre ++ lhs ++ post`, provided `lhs` starts at the object
-  where `post` ends. The end condition makes `pre` start at the same object in every term; it is
-  vacuous for a rule with no terms, and `wordMorph_append_append_eq_zero` states that case
-  without it.
-* `wordRule_dot_on_red`, ..., `wordRule_dot_cross_right`: one rule for each defining relation of
-  the KLRW algebra (except `bad_comp`, `idem_left`, `idem_right`, `id_sum`), in rewrite
-  orientation. Each is also stated as a plain equality of algebra elements
-  (`wordMorph_dot_on_red`, ...).
+* `WordRule θ N lhs rhs`: the word `lhs` at `N` equals the combination `rhs`, and every word of
+  `rhs` ends where `lhs` ends.
+* `WordRule.context`: a rule may be applied inside a longer word `pre ++ lhs ++ post`. For a word
+  equal to zero, `wordMorph_append_append_eq_zero` needs no condition on end objects.
+* `wordMorph_dot_on_red`, ..., `wordMorph_dot_cross_right`: the defining relations as equalities,
+  except those about idempotents (`bad_comp`, `idem_left`, `idem_right`, `id_sum`).
+* `wordRule_dot_on_red`, ..., `wordRule_dot_cross_right`: the same relations as rules.
 * `wordMorph_mul_wordMorph`, `wordMorph_mul_wordMorph_of_ne`: products of words.
 
-## Design choices
+## Orientation
 
-* The rules are stated as `WordRule`, bundling the equality with the statement about end objects,
-  so that a rewriting engine only has to check the side conditions of the relation (which strands
-  meet at a crossing) and never has to compare objects. The end objects are compared here, once
-  and for all (`KLRWObject.afterCross_afterCross`, `KLRWObject.afterCross_braid`, ...).
-* Every rule has the form `WordRule θ N lhs rhs` with `rhs` an explicit list of pairs
-  `(coefficient, word)`, even for an exact commutation (`[(1, word)]`).
-* The braid relations are solved for the word `[ψ_{k+1}, ψ_k, ψ_{k+1}]` (in list notation, with
-  `ψ_k = .cross (braidCrossLeft k)` and `ψ_{k+1} = .cross (braidCrossRight k)`), which is
-  rewritten to `[ψ_k, ψ_{k+1}, ψ_k]` plus a defect; the other orientation is the primed lemma.
-* The relations `dot_cross_left` and `dot_cross_right` are solved for the word in which the dot
-  is applied *after* the crossing (the dot comes first in the list): this moves dots to the end
-  of the list, i.e. below the crossings. The same holds for `dot_slide_left`, `dot_slide_right`.
+* Braids: `[ψ_{k+1}, ψ_k, ψ_{k+1}]` is rewritten to `[ψ_k, ψ_{k+1}, ψ_k]` plus a defect, with
+  `ψ_k = .cross (braidCrossLeft k)` and `ψ_{k+1} = .cross (braidCrossRight k)`. The primed
+  lemmas are the relations with a defect in their original orientation.
+* Dots: a dot applied after a crossing is moved before it, that is, towards the end of the list.
 -/
 
 @[expose] public section

@@ -135,8 +135,8 @@ lemma isCrossableRaw_toList_iff (X : KLRWObject P) (v : List (Fin (P.numStrands 
       KLRWObject.bothRed_iff_isRedAt, ← ih]
     rw [Bool.and_eq_true (isCrossableRaw _ _), Bool.not_eq_true', ← Bool.not_eq_true]
 
-/-- The words of `basisWords X Y` are the crossing words of the indices of the basis of the
-morphisms from `X` to `Y`. -/
+/-- The words of `basisWords X Y` are the normal words that never cross two red strands and
+take `X` to `Y`: the second components of the elements of `normalIndexSet X Y`. -/
 theorem mem_basisWords_toList_iff (X Y : KLRWObject P) (w : List ℕ) :
     w ∈ basisWords X.toList Y.toList ↔
       ∃ v : List (Fin (P.numStrands - 1)), v.map (·.val) = w ∧ IsNormalWord P.numStrands v ∧

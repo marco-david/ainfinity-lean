@@ -14,11 +14,11 @@ Let the positions be cut into consecutive blocks by a monotone function `blk`. T
 only cross strands inside a block (`KLRW.blockHom`) are closed under composition. By the
 spanning argument of the basis theorem, applied to words inside the blocks, they are spanned by
 the diagrams $ψ_{\bar b}\, y^a$ with `b` the normal word of a permutation that preserves the
-blocks. With the block form of the basis (`KLRW.blockBasis`) this gives the decomposition that a
-witness for a family of states uses: every morphism from `Y` to `X` is, in exactly one way, a sum
-of diagrams inside the blocks of `Y` followed by the diagrams of the shuffles into `X`
-(`KLRW.shuffleMorph`). So a map on the morphisms into `X` that commutes with the diagrams inside
-the blocks can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles`).
+blocks. With the block form of the basis (`KLRW.blockBasis`), the morphisms from `Y` to `X` are
+spanned by the diagrams inside the blocks of `Y` followed by the diagrams of the shuffles into `X`
+(`KLRW.shuffleMorph`), and the products of a diagram in normal form and a shuffle are elements of
+that basis. So a map on the morphisms into `X` that commutes with the diagrams inside the blocks
+can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles`).
 
 ## Main definitions
 
@@ -32,10 +32,12 @@ the blocks can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles
 * `KLRW.mul_mem_blockHom`: the diagrams inside the blocks are closed under composition.
 * `KLRW.wordMorph_mem_of_forall_unop_flip_mem`: a submodule that contains the reflected normal
   diagrams with crossings in a set `K` contains the words with crossings in `K`.
-* `KLRW.blockHom_eq_span_conormalMorph`: they are spanned by the diagrams in normal form.
+* `KLRW.blockHom_eq_span_conormalMorph`: the diagrams inside the blocks are spanned by those in
+  normal form.
 * `KLRW.shuffleMorph_mul_conormalMorph`: an element of `KLRW.blockBasis` is a diagram inside the
   blocks followed by the diagram of a shuffle.
-* `KLRW.klrwHom_le_span_shuffleMorph_mul`: these products span the morphisms from `Y` to `X`.
+* `KLRW.klrwHom_le_span_shuffleMorph_mul`: every morphism from `Y` to `X` is a combination of
+  these products.
 * `KLRW.exists_linearMap_of_shuffles`: a linear map on the morphisms from `Y` to `X` with
   prescribed values on the shuffles, compatible with the diagrams inside the blocks.
 * `KLRW.exists_linearMap_shuffleMorph_mul`: a linear functional on the algebra that is a given
@@ -44,13 +46,10 @@ the blocks can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles
 
 ## Proof
 
-A word inside the blocks only crosses at the positions `k` with
-`blk (adjLeft k) = blk (adjRight k)`. The spanning argument relative to this set of crossings
-(`KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn`), applied to the reflected word, writes it
-as a combination of normal diagrams whose words cross only inside the blocks; reflecting back
-gives the diagrams in normal form inside the blocks. The products with the shuffles are the
-elements of `KLRW.blockBasis`, by the uniqueness of the factorization into a permutation of the
-blocks and a shuffle, so `KLRW.exists_linearMap_of_shuffles` defines the map on this basis.
+Reflect a word inside the blocks and apply the spanning argument relative to the crossings inside
+the blocks (`KLRW.wordMorph_mem_span_normalMorph_of_crossingsIn`). The products with the shuffles
+are elements of `KLRW.blockBasis` because the factorization into a permutation of the blocks and
+a shuffle is unique.
 -/
 
 @[expose] public section
@@ -214,8 +213,7 @@ lemma unop_flip_normalMorph_mem_span {Y Z : KLRWObject P}
     (KLRWAlg.flip θ (normalMorph θ Z i.1 i.2)).unop ∈ Submodule.span S
       {x | ∃ (ds : List (Fin P.numStrands)) (b : List (Fin (P.numStrands - 1))),
         ((fun p => ds.count p), b) ∈ blockIndexSet blk Z Y ∧ x = conormalMorph θ Y ds b} := by
-  set ds := (List.finRange P.numStrands).flatMap fun p => List.replicate (i.1 p) p
-  have hds : (fun p => ds.count p) = i.1 := funext (count_flatMap_finRange_replicate i.1)
+  obtain ⟨ds, hds⟩ := exists_count_eq i.1
   refine Submodule.subset_span ⟨ds, i.2, ?_, ?_⟩
   · rw [hds]
     exact ⟨hi, blk_wordPerm_apply hK⟩
@@ -329,8 +327,8 @@ theorem shuffleMorph_mul_conormalMorph (hblk : Monotone blk) {X Y : KLRWObject P
   rw [hβ, hσ', normalWord_wordPerm hj.1.1, shuffleMorph, conormalMorph_append hj.1.2.2.1]
 
 variable (θ) in
-/-- **The morphisms from `Y` to `X` are spanned by the diagrams inside the blocks of `Y`
-followed by the shuffles into `X`.** -/
+/-- **Every morphism from `Y` to `X` is a combination of diagrams in normal form inside the
+blocks of `Y`, followed by shuffles into `X`.** -/
 theorem klrwHom_le_span_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObject P) :
     klrwHom θ Y X ≤ Submodule.span S {x | ∃ σ ∈ shuffleSet blk X,
       ∃ (ds : List (Fin P.numStrands)) (b : List (Fin (P.numStrands - 1))),
@@ -341,11 +339,9 @@ theorem klrwHom_le_span_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObject
   refine Submodule.mem_comap.mp (Submodule.span_le.mpr ?_ ((blockBasis θ X Y hblk).mem_span _))
   rintro _ ⟨i, rfl⟩
   obtain ⟨⟨σ, j⟩, rfl⟩ := (normalIndexSetEquivBlocks hblk X Y).symm.surjective i
-  set ds := (List.finRange P.numStrands).flatMap fun p => List.replicate (j.1.1 p) p
-  have hds : (fun p => ds.count p) = j.1.1 := funext (count_flatMap_finRange_replicate j.1.1)
+  obtain ⟨ds, hds⟩ := exists_count_eq j.1.1
   refine Submodule.mem_comap.mpr (Submodule.subset_span ⟨σ.1, σ.2, ds, j.1.2,
-    by rw [hds]; exact j.2, (shuffleMorph_mul_conormalMorph θ hblk σ.2 j.2
-      (count_flatMap_finRange_replicate j.1.1)).symm⟩)
+    by rw [hds]; exact j.2, (shuffleMorph_mul_conormalMorph θ hblk σ.2 j.2 (congrFun hds)).symm⟩)
 
 variable (θ) in
 /-- Two linear maps on the morphisms from `Y` to `Z` that agree on the diagrams in normal form
@@ -401,10 +397,11 @@ theorem exists_linearMap_of_shuffles (hblk : Monotone blk) (X Y : KLRWObject P)
     (count_flatMap_finRange_replicate fun p => ds.count p)))
 
 open Classical in
-/-- **Extension of a functional along a shuffle.** Let `σ₀` be a shuffle of the blocks into `X` and
-`ψ` a linear functional on the KLRW algebra. There is a linear functional that sends a diagram `u`
-from `Y` inside the blocks, followed by a shuffle `σ` into `X`, to `ψ u` if `σ = σ₀` and to `0`
-otherwise, and that depends only on the part of an element that ends at `X`. -/
+/-- **Extension of a functional along a shuffle.** Let `σ₀` be a permutation (in the uses, a
+shuffle of the blocks into `X`) and `ψ` a linear functional on the KLRW algebra. There is a linear
+functional that sends a diagram `u` from `Y` inside the blocks, followed by a shuffle `σ` into
+`X`, to `ψ u` if `σ = σ₀` and to `0` otherwise, and that depends only on the part of an element
+that ends at `X`. -/
 theorem exists_linearMap_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObject P)
     (σ₀ : Equiv.Perm (Fin P.numStrands)) (ψ : KLRWAlg θ P →ₗ[S] S) :
     ∃ φ : KLRWAlg θ P →ₗ[S] S, (∀ y, φ (idemMorph θ X * y) = φ y) ∧
@@ -413,14 +410,11 @@ theorem exists_linearMap_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObjec
   obtain ⟨E, hE⟩ := exists_linearMap_of_shuffles θ hblk X Y (N := fun _ => S)
     (fun Z => LinearMap.mul S S ∘ₗ ψ ∘ₗ (klrwHom θ Y Z).subtype)
     (fun σ => if σ.1 = σ₀ then 1 else 0)
-  refine ⟨E ∘ₗ homProj θ Y X, fun y => congrArg E (Subtype.ext ?_), fun σ hσ u hu => ?_⟩
-  · change idemMorph θ X * (idemMorph θ X * y * idemMorph θ Y) =
-      idemMorph θ X * (y * idemMorph θ Y)
-    rw [mul_assoc, ← mul_assoc, (isIdempotentElem_idemMorph X).eq]
-  · have hu' := blockHom_le_klrwHom θ blk _ _ hu
-    rw [LinearMap.comp_apply,
-      homProj_of_mem (mul_mem_klrwHom hu' (shuffleMorph_mem_klrwHom θ X σ)),
-      hE ⟨σ, hσ⟩ ⟨u, hu'⟩ hu _ rfl]
-    simp
+  refine ⟨E ∘ₗ homProj θ Y X, fun y => congrArg E (homProj_idemMorph_mul y), fun σ hσ u hu => ?_⟩
+  have hu' := blockHom_le_klrwHom θ blk _ _ hu
+  rw [LinearMap.comp_apply,
+    homProj_of_mem (mul_mem_klrwHom hu' (shuffleMorph_mem_klrwHom θ X σ)),
+    hE ⟨σ, hσ⟩ ⟨u, hu'⟩ hu _ rfl]
+  simp
 
 end KLRW

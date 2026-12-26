@@ -19,7 +19,8 @@ fn crossings_to(pos: &[u8], out: &mut Word) {
 }
 
 /// A reduced crossing word taking the marked strands `src` to `tgt`, a rearrangement of the same
-/// distinct marks; `reduced_word` in Python.  Panics if `tgt` is not a rearrangement of `src`.
+/// marks; `reduced_word` in Python.  The marks must be distinct, which is not checked; panics if
+/// the lengths differ or a mark of `src` is missing in `tgt`.
 pub fn reduced_word<T: PartialEq>(src: &[T], tgt: &[T]) -> Word {
     assert!(src.len() == tgt.len(), "reduced_word");
     let pos: Vec<u8> = src
@@ -432,8 +433,9 @@ struct Search {
 /// The elements `x^e psi_w` (dots at `src`, then a reduced word) from `src` to `tgt` that are of
 /// multidegree `deg` up to a Laurent monomial in the parameters, in the order of the words of
 /// `hom_basis(grad, src, tgt, deg)` in Python (`mono=None`).  Their normal forms are themselves:
-/// they are a basis of the graded piece of `e_src A e_tgt` at the parameters 1.  For several
-/// degrees use one [`HomSpace`].
+/// they are a basis of the graded piece of `e_src A e_tgt` at the parameters 1.  The red
+/// strands must have the same order in `src` and `tgt`: otherwise the words cross two red
+/// strands and are 0 in the algebra.  For several degrees use one [`HomSpace`].
 pub fn hom_basis(grad: &Multigrading, src: &[Strand], tgt: &[Strand], deg: &Deg) -> Vec<Word> {
     // most of the empty answers, without the tables
     if grad.defect(deg) != 0 {

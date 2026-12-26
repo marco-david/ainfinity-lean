@@ -32,8 +32,10 @@ hypothesis on cocycles is needed only in `E₁`.
 
 * `TwoSidedIdeal.exists_mul_one_add_sub_mem`: if the cocycles of `E₁` are coboundaries at
   every order below `N`, there is `h ∈ E₀ ∩ F 1` with `d' * (1 + h) - (1 + h) * d ∈ F N`.
-* `TwoSidedIdeal.one_add_mul_geom_sum_sub_one_mem`: `1 + h` is invertible modulo `F N`, so the
-  conclusion says that `d'` and `d` are conjugate modulo `F N`.
+* `TwoSidedIdeal.one_add_mul_geom_sum_sub_one_mem`,
+  `TwoSidedIdeal.geom_sum_mul_one_add_sub_one_mem`: the partial geometric series is a right and
+  a left inverse of `1 + h` modulo `F N`, so the conclusion says that `d'` and `d` are conjugate
+  modulo `F N`.
 -/
 
 public section
@@ -42,8 +44,8 @@ namespace TwoSidedIdeal
 
 variable {E : Type*} [Ring E] {F : ℕ → TwoSidedIdeal E}
 
-/-- The error of `h` as a gauge transformation from `d` to `d'` is a cocycle: it anticommutes
-with `d` up to `(d - d') * y`. -/
+/-- The error `y = d' * (1 + h) - (1 + h) * d` of `h` as a gauge transformation from `d` to `d'`
+satisfies `d * y + y * d = (d - d') * y`. -/
 lemma mul_gaugeError_add_gaugeError_mul {d d' : E} (hdd : d * d = 0) (hdd' : d' * d' = 0)
     (h : E) :
     d * (d' * (1 + h) - (1 + h) * d) + (d' * (1 + h) - (1 + h) * d) * d =
@@ -103,12 +105,20 @@ lemma pow_mem_of_mem_one (hF : ∀ ⦃j k x y⦄, x ∈ F j → y ∈ F k → x 
   | base => simpa using h1
   | succ n _ ih => rw [pow_succ]; exact hF ih h1
 
-/-- An element `1 + h` with `h ∈ F 1` is invertible modulo `F N`, for `N ≥ 1`: the partial
-geometric series is an inverse. -/
+/-- For `h ∈ F 1` and `N ≥ 1`, the partial geometric series is a right inverse of `1 + h` modulo
+`F N`. -/
 theorem one_add_mul_geom_sum_sub_one_mem
     (hF : ∀ ⦃j k x y⦄, x ∈ F j → y ∈ F k → x * y ∈ F (j + k)) {h : E} (h1 : h ∈ F 1) {N : ℕ}
     (hN : 0 < N) : (1 + h) * (∑ i ∈ Finset.range N, (-h) ^ i) - 1 ∈ F N := by
   rw [← sub_neg_eq_add 1 h, mul_neg_geom_sum, sub_sub_cancel_left]
+  exact (F N).neg_mem (pow_mem_of_mem_one hF ((F 1).neg_mem h1) hN)
+
+/-- For `h ∈ F 1` and `N ≥ 1`, the partial geometric series is also a left inverse of `1 + h`
+modulo `F N`. -/
+theorem geom_sum_mul_one_add_sub_one_mem
+    (hF : ∀ ⦃j k x y⦄, x ∈ F j → y ∈ F k → x * y ∈ F (j + k)) {h : E} (h1 : h ∈ F 1) {N : ℕ}
+    (hN : 0 < N) : (∑ i ∈ Finset.range N, (-h) ^ i) * (1 + h) - 1 ∈ F N := by
+  rw [← sub_neg_eq_add 1 h, geom_sum_mul_neg, sub_sub_cancel_left]
   exact (F N).neg_mem (pow_mem_of_mem_one hF ((F 1).neg_mem h1) hN)
 
 end TwoSidedIdeal

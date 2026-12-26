@@ -53,12 +53,6 @@ variable [CommRing S]
 
 section Entries
 
-omit [DecidableEq V] [Fintype V] [CommRing S] in
-/-- An entry of the differential of a certificate is an entry of the list of its components. -/
-lemma RawCertificate.dElt_eq_entry (cert : RawCertificate S V numRed) (a b : ℕ) :
-    cert.dElt a b = RawMatrix.entry cert.components a b := by
-  simp only [dElt, outgoing, List.filter_filter, RawMatrix.entry, Bool.and_comm, Bool.decide_and]
-
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
 /-- The value of an entry is the sum of the values of its components. -/
@@ -151,7 +145,8 @@ section ChainMap
 variable {certS certT : RawCertificate S V numRed} {f : RawMatrix S V numRed}
 
 omit [Fintype V] in
-/-- The meaning of `checkMapEntry`. -/
+/-- What soundness uses of `checkMapEntry`: the summands exist, they have the same degree, and the
+entry absorbs the idempotent of its target. -/
 lemma checkMapEntry_spec {x : RawComponent S V numRed}
     (h : checkMapEntry θ P certS certT x = true) :
     ∃ (a : Fin certS.summands.length) (b : Fin certT.summands.length), x.src = a ∧ x.tgt = b ∧

@@ -10,22 +10,21 @@ public import KLRW.Standard.Spanning
 
 /-! # Cycles in the far class of a standard state
 
-Let `Y` be a state, `V` a state of its far class and `N_Y` the left ideal `KLRW.standardIdeal θ Y`.
-A diagram of crossings inside the blocks of `Y`, applied after the far morphism from `Y` to `V`, is
+Let `Y` be a state, `W` a state of its far class and `N_Y` the left ideal `KLRW.standardIdeal θ Y`.
+A diagram of crossings inside the blocks of `Y`, applied after the far morphism from `Y` to `W`, is
 a far morphism if all its crossings are far, and it lies in `N_Y` otherwise. This file proves the
 second statement and applies it to the cycles that move one strand to the right.
 
 The word `(cycleWord s m).reverse`, applied from right to left, moves the strand at the position
 `s` to the right to the position `m`. It is a far word if and only if this strand is far from all
-the strands that it crosses. This gives elements of `N_Y`, and it shows that in the far class of a
+the strands that it crosses (`KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff` in
+`KLRW/Minuscule/Heap.lean`). This gives elements of `N_Y`, and it shows that in the far class of a
 standard state two strands with the same label are separated by a strand that is not far from them.
 
 ## Main statements
 
 * `KLRW.wordMorph_mul_farMorph_mem_standardIdeal_of_not_isFarWord`: a word of crossings inside the
   blocks that is not far, after a far morphism from `Y`, lies in `N_Y`.
-* `KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff`: the cycle that moves a strand to the right is
-  a far word if and only if the strand is far from the strands that it crosses.
 * `KLRW.KLRWObject.IsStandard.exists_not_isFar_between`,
   `KLRW.KLRWObject.IsStandard.exists_not_isFar_between_of_adj`: two strands with the same label are
   separated by a strand that is not far from them. If the strand directly to the left of the

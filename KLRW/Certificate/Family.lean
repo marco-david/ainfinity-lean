@@ -21,8 +21,9 @@ to the object `X_a` of a summand are spanned by the products of a diagram inside
 `Y` to a state `Y_σ` of the family, followed by the diagram $ψ_{\bar s}$ of a *shuffle* `σ`
 from `Y_σ` to `X_a`: a permutation whose inverse is increasing on each block (`KLRW.shuffleSet`,
 `KLRW.klrwHom_le_span_shuffleMorph_mul`). A pair `(a, σ)` of a summand and such a shuffle whose
-source `Y_σ` is in the family is a *generator*. A family witness gives, for every generator, an
-entry (`RawFamilyEntry`) with
+source `Y_σ` is in the family is a *generator*. The word `s` of a generator is read from the
+state of the summand back to `Y_σ`; the diagram $ψ_{\bar s}$ is its reverse, a morphism from
+`Y_σ` to `X_a`. A family witness gives, for every generator, an entry (`RawFamilyEntry`) with
 
 * `image`: the value `H(a, σ)` of the homotopy on the generator, a family of morphisms from
   `Y_σ` into the summands, expanded in the basis $ψ_{\bar w}\, y^{ds}$;
@@ -43,14 +44,10 @@ proves what it means).
 
 ## Enumerating the generators
 
-The generators of a summand are not found by listing the states of the family (there are many),
-but from the state `X` of the summand: the `i`-th block of the source of a shuffle is a sublist
-of `X`, because the inverse of the shuffle is increasing on the block. So the candidates for the
-source are the concatenations `B₁ ++ … ++ B_k` of sublists `B_i` of `X` of length `blocks[i]`
-that are permutations of the `i`-th block of `Y₀` (`blockCandidates`), and the generators with
-the source `st` are the words of `KLRW.Straightening.basisWords X st` whose permutation is a
-shuffle (`isShuffleWordRaw`). With a repeated colour the same candidate comes from several
-sublists; `generators` takes it once.
+The generators of a summand are found from its state `X`, not by listing the states of the
+family: the inverse of a shuffle is increasing on each block, so each block of its source is a
+sublist of `X` (`blockCandidates`). `KLRW.Certificate.mem_generators` proves that none is
+missed.
 
 ## Main definitions
 
@@ -59,10 +56,8 @@ sublists; `generators` takes it once.
 * `KLRW.Certificate.RawFamilyWitness.contains`: the states of the family.
 * `KLRW.Certificate.RawFamilyWitness.generators`: the words of the generators of a summand.
 * `KLRW.Certificate.checkFamilyWitness`: the check.
-* `KLRW.Certificate.checkFamilyWitnessByState`: the same check
-  (`KLRW.Certificate.checkFamilyWitnessByState_eq`), evaluated so that the entries whose generators
-  have the same source state share one table of straightened words. This is the one that the
-  commands evaluate, on one core.
+* `KLRW.Certificate.checkFamilyWitnessByState`: the same check, with one table of straightened
+  words for each source state; the commands evaluate this one.
 -/
 
 @[expose] public section
@@ -88,8 +83,8 @@ def isBlockWordRaw (blocks : List ℕ) (n : ℕ) (w : List ℕ) : Bool :=
   w.all fun k => k + 1 < n && blockOf blocks k == blockOf blocks (k + 1)
 
 /-- The inverse of the permutation of the crossing word `v` (head applied last) of `n` strands,
-as the list of its values: its entry `p` is the position in the target from which the strand at
-the position `p` of the source comes. -/
+as the list of its values: the entry `p` is the position, before `v`, of the strand that `v`
+moves to the position `p`. -/
 def invPermList (n : ℕ) (v : List ℕ) : List ℕ :=
   v.foldr swapAdj (List.range n)
 
@@ -161,7 +156,8 @@ structure RawFamilyWitness where
   blocks : List ℕ
   /-- One state of the family. -/
   state : List (StrandData V numRed)
-  /-- The entries, one for each generator. -/
+  /-- The entries. The check needs one for each generator, uses the first one, and ignores
+  others. -/
   entries : List (RawFamilyEntry S V numRed)
 
 namespace RawFamilyWitness
@@ -231,7 +227,8 @@ def RawFamilyWitness.termImage (fam : RawFamilyWitness S V numRed)
 
 /-- The check of a term of a boundary from the state `st`: its summand exists, its dots are at
 black positions of `st`, its block word only crosses strands inside blocks, and its shuffle word
-is a generator at its summand, with the source where the block word ends. -/
+is a generator at its summand, with the source where the block word ends. A crossing of two red
+strands is not excluded: such a term is zero in the algebra. -/
 def checkFamilyTerm (cert : RawCertificate S V numRed) (blocks : List ℕ)
     (st : List (StrandData V numRed)) (t : RawFamilyTerm S) : Bool :=
   match cert.summands[t.tgt]? with
@@ -248,7 +245,7 @@ variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 `st` (the state that the word of `e` makes from `X`): the image is a family from `st`, every
 boundary term passes `checkFamilyTerm`, the differential of the generator is its boundary, and
 `D (image) + Σ_j c_j · (β_j ; H(b_j, s_j))` is the generator composed with the idempotent of its
-summand. -/
+summand. The test of the image is a test of the data only; soundness does not use it. -/
 def checkFamilyEntry (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed)
     (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) : Bool :=
   let st := endState X (e.word.map .cross)
@@ -277,9 +274,7 @@ def checkFamilyWitness (cert : RawCertificate S V numRed) (fam : RawFamilyWitnes
 /-! ## The check, by source state
 
 The equations of two entries whose generators have the same source state are made of words from
-that state, and these share most of their sub-words. `checkFamilyWitnessByState` is the same
-test as `checkFamilyWitness`, evaluated so that such entries share one table of straightened
-words. -/
+that state, and these share most of their sub-words. -/
 
 omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- The part of the check of an entry that straightens nothing: the image is a family from the
@@ -324,13 +319,10 @@ def RawFamilyWitness.entriesAt (fam : RawFamilyWitness S V numRed)
   | none => [none]
 
 /-- **The check of a family witness, by source state.** The same test as `checkFamilyWitness`
-(`checkFamilyWitnessByState_eq`), in another order. First the entries of all generators are
-looked up and their shapes are checked. Then the equations of the entries are straightened: the
-entries with the same source state one after the other, with one table of straightened words
-(`allZeroStepwiseBatches`), and the source states one after the other too. The source states
-are not parallel tasks (`allAsync`): the tasks would share the witness, and at 10 strands the
-check then took three times the CPU time (`KLRW/Certificate/Parallel.lean`). The families of a
-large case are checked side by side instead, each in a Lean module of its own. -/
+(`checkFamilyWitnessByState_eq`), in another order: first every generator must have an entry of
+the right shape (`checkFamilyEntryShape`), then the equations are straightened, with one table of
+straightened words for all entries with the same source state (`allZeroStepwiseBatches`). It runs
+on one core: parallel tasks were slower. -/
 def checkFamilyWitnessByState (cert : RawCertificate S V numRed)
     (fam : RawFamilyWitness S V numRed) : Bool :=
   RawState.isValid P fam.state && fam.blocks.sum == fam.state.length &&

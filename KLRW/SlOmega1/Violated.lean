@@ -10,15 +10,12 @@ public import KLRW.SlOmega1.Structure
 
 /-! # Objects with one reversed edge factor through violated objects
 
-Let `f` be the sum of the idempotents of the violated objects of a KLRW algebra `A`. If a black
-strand of an object `M` crosses every strand to its left with trivial bigon relation (the other
-strand is black with a different, not adjacent label, or red with a weight that pairs to zero
-with the label), then it can be moved to the left end, and the idempotent of `M` lies in `A f A`
-(`KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`, in `KLRW/Minuscule/Vanishing.lean`).
-
-For `sl_{n+2}` and `ω₁` this applies to the objects with exactly one reversed edge
-(`KLRW.SlOmega1.idemMorph_mem_span_violatedIdem_of_card_eq_one`): these are the objects of the
-summands of homological degree one of the resolution of the cup module.
+Let `f` be the violated idempotent of the KLRW algebra `A` of `sl_{n+2}` and `ω₁`. The idempotent
+of an object with exactly one reversed edge lies in `A f A`
+(`KLRW.SlOmega1.idemMorph_mem_span_violatedIdem_of_card_eq_one`): either its last strand is black,
+or a black strand crosses freely to the left end
+(`KLRW.idemMorph_mem_span_violatedIdem_of_forall_lt`). These are the objects of the summands of
+homological degree one of the resolution of the cup module.
 -/
 
 @[expose] public section
@@ -90,7 +87,8 @@ lemma pathStrand_far_of_lt {a : Fin (n + 3)} {i : Fin (n + 1)} (h : a.val < i.va
       simp only [not_or]
       omega
 
-/-- If only the last edge is reversed, then the last black strand is at the right end. -/
+/-- If only the last edge is reversed, then `M` is right violated: its last strand is the black
+strand `n`. -/
 lemma isRightViolated_of_reversedEdges_eq_last {M : KLRWObject (structureA n)}
     (hM : reversedEdges M = {Fin.last (n + 1)}) : IsRightViolated M := by
   have hpos : 0 < (structureA n).numStrands := by rw [numStrands_structureA]; omega
@@ -103,8 +101,9 @@ lemma isRightViolated_of_reversedEdges_eq_last {M : KLRWObject (structureA n)}
   rw [← hlast, hp, ← Fin.succ_last, pathStrand_succ_castSucc]
   rfl
 
-/-- If only the edge `i`, which ends at the black strand `i`, is reversed, then this strand
-crosses freely to the left end. -/
+/-- If only the edge that ends at the black strand `i` is reversed, then the idempotent of `M` lies
+in the two-sided ideal of the violated idempotent: the strand `i` crosses freely to the left
+end. -/
 lemma idemMorph_mem_span_violatedIdem_of_reversedEdges_eq {M : KLRWObject (structureA n)}
     {i : Fin (n + 1)} (hM : reversedEdges M = {i.castSucc}) :
     idemMorph θ M ∈ TwoSidedIdeal.span {violatedIdem θ (structureA n)} := by

@@ -452,7 +452,8 @@ def main():
     ap.add_argument('--case', help='write the data and the Lean module of a case with this name')
     ap.add_argument('--cone', help='with --case: the name of the case of the cone of cubes')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
-    ap.add_argument('--params', help='with --case: the Lean term of the parameters')
+    ap.add_argument('--params', help='with --case: the Lean term of the parameters, which must '
+                                     'all be 1: "KLRWParams.one ℤ GRAPH"')
     ap.add_argument('--graph', help='with --case: the Lean term of the diagram')
     ap.add_argument('--imports', default='',
                     help='with --case: modules to import, the first one is also opened')

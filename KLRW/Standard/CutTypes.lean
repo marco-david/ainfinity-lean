@@ -268,8 +268,8 @@ section Violated
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {θ : KLRWParams S Γ}
 variable {X : KLRWObject P} {ℓ : Fin P.numStrands} [DecidableRel Γ.Adj]
 
-/-- For a minuscule state `X`, the ideal of the standard module lies in the ideal of the violated
-idempotent: the crossings of the exits lead to states whose idempotents lie in this ideal. -/
+/-- For a minuscule state `X` and unit parameters, the ideal of the standard module of `X` lies
+in the ideal of the violated idempotent. -/
 theorem KLRWObject.IsMinuscule.standardIdeal_le_span_violatedIdem (hX : X.IsMinuscule)
     (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
     standardIdeal θ X ≤ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal := by
@@ -295,8 +295,9 @@ section ViolatedTwoBlocks
 
 variable {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ} {Y : KLRWObject P}
 
-/-- **The ideals of the standard modules lie in the ideal of the violated idempotent.** If the last
-strand of `Y` is black, this ideal contains the idempotent of `Y`. -/
+/-- **The ideals of the standard modules lie in the ideal of the violated idempotent.** Let `Y`
+be a state with two red strands whose blocks are minuscule words. If the parameters are units,
+the ideal of the standard module of `Y` lies in the ideal of the violated idempotent. -/
 theorem KLRWObject.IsBlockMinuscule.standardIdeal_le_asIdeal_span_violatedIdem
     [DecidableRel Γ.Adj] (hY : Y.IsBlockMinuscule) (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :

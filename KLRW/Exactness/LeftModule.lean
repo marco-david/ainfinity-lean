@@ -343,9 +343,7 @@ theorem exists_leftD_eq_of_forall_homFrom {n : ℕ}
   exact exists_leftD_eq_idemMorph_smul hx hn hw hwx
 
 /-- **Degree `0` at one object.** If the complex of morphisms from `Y` is exact in degree `0`,
-that is every family `z` of degree `0` in the image of `homIdem` is `homD` of a family of degree
-`1` in the image, then every `x ∈ P_0` with `e_Y x = x` is the boundary of an element of
-`P_1`. -/
+then every `x ∈ P_0` with `e_Y x = x` is the boundary of an element of `P_1`. -/
 theorem exists_leftD_eq_of_homFrom_zero (h : T.IsExactInDegree S (KLRWCat.of θ Y) 0)
     {x : T.ι → KLRWAlg θ P} (hx : x ∈ leftModule T 0) (hY : idemMorph θ Y • x = x) :
     ∃ w ∈ leftModule T 1, leftD T w = x := by

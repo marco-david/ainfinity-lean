@@ -10,11 +10,10 @@ public import KLRW.Certificate.Cone
 
 /-! # Checking a cone of cubes in chunks
 
-Let `Ys` be a list of named states. This file proves the two facts `RawCertificate.check` and
-`checkCone` for a certificate whose components are given in chunks
-(`KLRW/Certificate/Chunks.lean`), from tests that load only a few chunks each. So a cone of cubes
-that is too large for one process can still give a projective resolution
-(`KLRW.Certificate.coneCertificateResolution`).
+Let `Ys` be a list of named states. This file shows that a certificate in chunks
+(`KLRW/Certificate/Chunks.lean`) passes `RawCertificate.check` and `checkCone`, from tests that
+load only a few chunks each. So a cone of cubes that is too large for one process still gives a
+projective resolution (`KLRW.Certificate.coneCertificateResolution`).
 
 ## The chunks
 
@@ -248,7 +247,7 @@ lemma dElt_singleChunk_inr {a b k : ℕ} (ha : coneBlock Ys a = k) (hb : coneBlo
   refine RawCertificate.dElt_ofChunks_filter hk fun k' hk' _ => decide_eq_true ?_
   rwa [conePairKeys, ite_eq_right fun h => hb (h.symm.trans ha), List.mem_singleton, ha] at hk'
 
-/-- `checkConeMaps`, block by block, with one chunk for each block. -/
+/-- `checkConeMaps`, block by block, with only the chunks inside each block. -/
 theorem checkConeMaps_ofChunks
     (h : ∀ k < Ys.length, checkConeMapsAt θ P s keys comps Ys k = true) :
     checkConeMaps θ P (.ofChunks s keys comps) Ys = true := by
@@ -270,9 +269,9 @@ theorem checkConeMoves_ofChunks [LinearOrder V]
   rw [Bool.or_eq_true, decide_eq_true_eq] at hm ⊢
   refine or_iff_not_imp_left.2 fun hd => ?_
   have hkl : (l : ℕ) ≠ k := fun h => hd (by simp [Fin.ext h])
-  have hd := hm.resolve_left hd
+  have he := hm.resolve_left hd
   rwa [checkMoveElt, dElt_singleChunk_inr hk (coneBlock_coneOffset k.isLt)
-    ((coneBlock_coneOffset l.isLt).trans_ne hkl)] at hd
+    ((coneBlock_coneOffset l.isLt).trans_ne hkl)] at he
 
 end Soundness
 

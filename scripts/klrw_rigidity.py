@@ -266,10 +266,12 @@ def main():
     tokens = args.state.split()
     case = '%s%d_w%d' % (args.type, args.rank, args.weight)
     ok = True
+    done = 0
     for step, (label, reds, env) in enumerate(envelopes(args.type, args.rank, args.weight,
                                                         tokens)):
         if args.envelope is not None and step != args.envelope:
             continue
+        done += 1
         t0 = time.time()
         if not env.square_is_zero():
             raise SystemExit('envelope %d: the square of d_0 is not zero' % step)
@@ -295,6 +297,8 @@ def main():
                 with open(os.path.join(args.out, name), 'w') as f:
                     json.dump(obj, f, sort_keys=True, separators=(',', ':'))
                     f.write('\n')
+    if args.envelope is not None and not done:
+        sys.exit('klrw_rigidity: there is no envelope %d' % args.envelope)
     return 0 if ok else 1
 
 

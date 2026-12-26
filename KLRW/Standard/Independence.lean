@@ -67,7 +67,8 @@ def KLRWObject.standardIndexSet (Y : KLRWObject P) :
   {c | c.2 ∈ shuffleSet Y.redBlock c.1 ∧ (shuffleSource c.1 c.2).IsFarReachable Y}
 
 variable {Y Y₁ Z : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)} in
-/-- Two states with a common cut `(Z, σ)` are in one far class. -/
+/-- If `(Z, σ)` is a cut for `Y` and for `Y₁`, that is, an element of both index sets, then `Y` and
+`Y₁` are in one far class. -/
 lemma KLRWObject.isFarReachable_of_mem_standardIndexSet (h : (Z, σ) ∈ Y.standardIndexSet)
     (h₁ : (Z, σ) ∈ Y₁.standardIndexSet) : Y.IsFarReachable Y₁ :=
   h.2.symm.trans h₁.2
@@ -85,7 +86,7 @@ lemma standardMorph_mem_klrwHom (Y : KLRWObject P)
   mul_mem_klrwHom (farMorph_mem_klrwHom θ _ Y) (shuffleMorph_mem_klrwHom θ c.1 c.2)
 
 variable {S : Type*} [CommRing S] {numRed : ℕ} {P : KLRWStructure Γ numRed} in
-/-- The basis element of the cut `(Z, 1)` is the far morphism. -/
+/-- The morphism of the cut `(Z, 1)` is the far morphism from `Y` to `Z`. -/
 theorem standardMorph_mk_one (θ : KLRWParams S Γ) (Y Z : KLRWObject P) :
     standardMorph θ Y (Z, 1) = farMorph θ Z Y := by
   rw [standardMorph, shuffleMorph_one, shuffleSource, normalWord_one, List.map_nil,

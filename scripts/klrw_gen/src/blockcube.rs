@@ -854,10 +854,12 @@ impl<'a> BlockCube<'a> {
     /// from the largest rank to the smallest.  The unknowns of a leaf are the components to the
     /// vertices `c + e_i` for the digits `i` after the last 1 of `c`.  Their only component to
     /// `c` is an uncorrected one, a diagram, and their other components go to later leaves.
-    /// Every `c + e_i` belongs to one leaf only.  Every leaf has a solution, since the partial
-    /// cubes are resolutions.
+    /// Every `c + e_i` belongs to one leaf only.  With `use_lead` every leaf has a solution,
+    /// since the partial cubes are resolutions.
     ///
-    /// The word `lead` is not an unknown: its coefficient in the component to `low` is fixed.
+    /// With `use_lead` the word `lead` is an unknown too, so the component to `low` can change
+    /// and `BlockCube::normalize` has to follow; without it the coefficient of `lead` is fixed,
+    /// and a leaf can have no solution.
     fn lift(
         &self,
         alg: &mut Algebra,

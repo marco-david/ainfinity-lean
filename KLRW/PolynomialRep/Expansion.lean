@@ -48,9 +48,9 @@ section Discr
 
 variable [Fintype σ]
 
-/-- The discriminant: the product of `X_p - X_q` over all ordered pairs `(p, q)` of distinct
-variables. It is invariant under all permutations of the variables, and every `X_p - X_q`
-divides it. -/
+/-- The discriminant, up to sign: the product of `X_p - X_q` over all ordered pairs `(p, q)` of
+distinct variables. It is invariant under all permutations of the variables, and every
+`X_p - X_q` divides it. -/
 noncomputable def discr : MvPolynomial σ S :=
   ∏ x ∈ (Finset.univ : Finset σ).offDiag, (X x.1 - X x.2)
 

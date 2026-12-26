@@ -13,20 +13,21 @@ public import KLRW.Grading.BaseChange
 
 /-! # Uniqueness of the corrected differential over a polynomial ring
 
-Let `A` be the KLRW algebra with coefficients in a polynomial ring `R = k[x_i]` and any
-parameters `θ` in `R`, and let `A₀` be the KLRW algebra over `k` with the parameters at the origin
-`x = 0`. Base change along the evaluation at the origin is a homomorphism `π : A → A₀`. A
-differential over `A` that specializes to a given one over `A₀` differs from it by corrections of
-positive order in the variables. This file shows that the corrections are unique up to gauge
-equivalence, to every order, if the first cohomology group of the graded endomorphisms at the
-origin vanishes.
+Let `k` be a commutative ring, let `A` be the KLRW algebra with coefficients in a polynomial
+ring `R = k[x_i]`, in any set of variables, and any parameters `θ` in `R`, and let `A₀` be the
+KLRW algebra over `k` with the parameters at the origin `x = 0`. Base change along the evaluation
+at the origin is a homomorphism `π : A → A₀`. A differential over `A` that specializes to a
+given one over `A₀` differs from it by corrections of positive order in the variables. This file
+shows that the corrections are unique up to gauge equivalence, to every order, if the first
+cohomology group of the graded endomorphisms at the origin vanishes.
 
-Precisely, let `D` and `D'` be two differentials on the same graded projective module `⊕ₐ A g_a`,
+Precisely, let `D` and `D'` be two differentials on the same graded projective module `⊕ₐ g_a A`,
 in the sense of `KLRW/Deformation/GradedEnd.lean`, with `π D = π D'`, and suppose that the summands
 are rigid for `π D` (`KLRW.IsRigid`). Then for every `N` there is a graded endomorphism `H` of
 homological degree `0` with `π H = 0` and `D' * (1 + H) ≡ (1 + H) * D` modulo `I ^ N`, where `I` is
 the ideal of the variables (`KLRW.exists_gauge_of_isRigid`). The statement is about each finite
-order `N`: `H` depends on `N`, and no convergence is claimed.
+order `N`: `H` depends on `N`, and no convergence is claimed. The variables have degree `0` in
+the grading of `A`, so the grading does not bound the order of the corrections.
 
 ## Proof
 
@@ -70,7 +71,7 @@ variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] (𝒜 : ℤ → Su
   [GradedAlgebra 𝒜] (g : ι → A) (deg : ι → ℕ) (s : ι → ℤ)
 
 /-- The projection of the matrices over `A` onto the graded endomorphisms of homological degree
-`-k` of the module `⊕ₐ A g_a`: the entry at `(b, a)` is replaced by `g_b * y * g_a`, where `y` is
+`-k` of the module `⊕ₐ g_a A`: the entry at `(b, a)` is replaced by `g_b * y * g_a`, where `y` is
 its component of degree `s a - s b`, and by zero unless `deg a = deg b + k`. -/
 def gradedEndProj (k : ℕ) : Matrix ι ι A →ₗ[S] Matrix ι ι A where
   toFun x := .of fun b a =>
@@ -225,9 +226,9 @@ lemma exists_eq_sum_monomial_smul_gradedEnd (hgi : ∀ a, IsIdempotentElem (g a)
     fun m => gradedEndProj_mem hgi hg0 _, ?_⟩
   simp only [← map_smul, ← map_sum, ← hz, gradedEndProj_eq_self hx]
 
-/-- If the summands are rigid at the origin, a graded
-endomorphism `z` that anticommutes with `D` at the origin is, at the origin, the commutator
-of `D` with a graded endomorphism over the polynomial ring. -/
+/-- The case `n = 0` of the inductive step: if the summands are rigid at the origin, a graded
+endomorphism `z` that anticommutes with `D` modulo `I` is a commutator of `D` with a graded
+endomorphism, modulo `I`. -/
 lemma IsRigid.exists_sub_mem_smul_top (hgi : ∀ a, IsIdempotentElem (g a))
     (hg0 : ∀ a, g a ∈ KLRWAlg.grading θ P 0)
     (hrig : IsRigid (KLRWAlg.grading (θ.map constantCoeff) P)
@@ -284,7 +285,7 @@ lemma IsRigid.exists_add_sub_mem_smul_top (hgi : ∀ a, IsIdempotentElem (g a))
     abel
 
 /-- **Uniqueness of the corrected differential, to every order in the parameters.**
-Let `D` and `D'` be graded differentials on the same graded projective module `⊕ₐ A g_a` over the
+Let `D` and `D'` be graded differentials on the same graded projective module `⊕ₐ g_a A` over the
 KLRW algebra `A` with coefficients in a polynomial ring `R = k[x_i]`, with any parameters `θ`. If
 `D` and `D'` agree at the origin `x = 0`, and the summands are rigid for the common value of `D`
 and `D'` there, then for every `N` there is a gauge transformation `1 + H` that carries `D` to

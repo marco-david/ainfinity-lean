@@ -41,10 +41,10 @@ variable {α : Type*} [PartialOrder α] {blk : Fin P.numStrands → α}
 variable (X Y : KLRWObject P) (hblk : Monotone blk)
 
 /-- **The block form of the reflected basis.** For a decomposition of the positions of `Y` into
-consecutive blocks, the basis of the morphisms from `Y` to `X` of the diagrams
-$ψ_{\bar s} ψ_{\bar b}\, y^a e_Y$: the dots at `Y`, then the normal word `b` of the block factor
-of the permutation of `v`, which only crosses strands inside the blocks, then the normal word `s`
-of its shuffle factor. -/
+consecutive blocks, the basis of the morphisms from `Y` to `X` whose element with the index
+`(a, v)` is $ψ_{\bar s} ψ_{\bar b}\, y^a e_Y$: the dots at `Y`, then the crossings of `b`, inside
+the blocks, then those of `s`. Here `b` and `s` are the normal words of the block factor and the
+shuffle factor of the permutation of `v`. -/
 noncomputable def blockBasis : Module.Basis (normalIndexSet X Y) S (klrwHom θ Y X) :=
   coreducedBasis θ X Y (fun i => normalWord (blockFactor hblk (wordPerm i.1.2)) ++
       normalWord (shuffleFactor hblk (wordPerm i.1.2)))

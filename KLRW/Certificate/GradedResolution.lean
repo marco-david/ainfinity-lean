@@ -34,19 +34,12 @@ there is a component from `a` to `b`, the components then have degree
 
 **Linearity.** If all offsets are `0`, the generators of `P_n` are in degree `n`: the resolution
 is linear in the classical sense (`RawCertificate.isGradedComplex_deg`). With repeated colours the
-offsets are not `0`. In the certificates of the linear strand of `scripts/klrw_complex.py` the
-summand at a state `Y` is `A g_Y`, where `g_Y` is the product, over the pairs of neighbouring
-black strands of the same colour of `Y`, of the idempotents "a dot on the first strand, then the
-crossing" of the nilHecke algebra on two strands. The export does not record offsets; the reader
-(`KLRW.Certificate.certificateOfExport`) sets the offset of a summand to `stateOffset` of its
-state, the sum over the maximal runs of `k` equal neighbouring black strands of `k (k - 1) / 2`,
-which is the number of pairs when no run is longer than `2`. This is the shift that makes `A g_Y`
-self-dual: `g_Y` has a dot of degree `2` and a crossing of degree `-2` for every pair. The
-resolution is then linear in the sense that `P_n` is generated in the degrees `n + o_a`, with
-these intrinsic shifts (`RawCertificate.isGradedComplex_stateOffset`). The command
-`klrw_resolution` (`KLRW/Certificate/Command.lean`) checks for every case, by a compiled
-evaluation, whether the offsets are `0` and whether they are the values of `stateOffset`, and
-states the theorems that hold.
+offsets need not be `0`. If the offset of every summand is `stateOffset` of its state, the sum of
+`k (k - 1) / 2` over the maximal runs of `k` equal neighbouring black strands, then `P_n` is
+generated in the degrees `n + o_a` with these shifts
+(`RawCertificate.isGradedComplex_stateOffset`). They are meant to be the shifts for which the
+summands are self-dual; this is not proved here. The offsets are data of the certificate: see
+`KLRW/Certificate/Export.lean` for how they are read.
 -/
 
 @[expose] public section
@@ -165,7 +158,7 @@ variable {S : Type*} {V : Type} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ :
 variable [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] {θ : KLRWParams S Γ}
 variable {P : KLRWStructure Γ numRed} {cert : RawCertificate S V numRed}
 
-/-- **Linearity with the self-dual shifts.** If the offset of every summand of a checked
+/-- **Linearity with the shifts `stateOffset`.** If the offset of every summand of a checked
 certificate is `stateOffset` of its state, its complex is graded with the generator of the
 summand `a` in degree `h_a + stateOffset`: the projective left module `P_n` is generated in the
 degrees `n + stateOffset`, and the differential has degree `0`. -/

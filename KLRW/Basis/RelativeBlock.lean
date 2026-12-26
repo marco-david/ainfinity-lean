@@ -110,8 +110,7 @@ lemma exists_unop_flip_normalMorph_append_eq (hblk' : Monotone blk') {X Y : KLRW
       (KLRWAlg.flip θ (normalMorph θ X i.1 (normalWord (blockFactor hblk' (wordPerm i.2)) ++
         normalWord (shuffleFactor hblk' (wordPerm i.2))))).unop =
           shuffleMorph θ X (shuffleFactor hblk' (wordPerm i.2)) * u := by
-  set ds := (List.finRange P.numStrands).flatMap fun p => List.replicate (i.1 p) p
-  have hds : (fun p => ds.count p) = i.1 := funext (count_flatMap_finRange_replicate i.1)
+  obtain ⟨ds, hds⟩ := exists_count_eq i.1
   have hb := mem_blockIndexSet_blockFactor hblk' hi
   refine ⟨conormalMorph θ Y ds (normalWord (blockFactor hblk' (wordPerm i.2))),
     conormalMorph_mem_blockHom hblk' (by rwa [hds]), ?_⟩

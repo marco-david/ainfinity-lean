@@ -124,8 +124,9 @@ def leftModuleOn (lo hi n : ℕ) : Submodule (KLRWAlg θ P) (T.ι → KLRWAlg θ
   leftModule T n ⊓
     Submodule.pi {a | ¬(lo ≤ rank a ∧ rank a < hi)} fun _ => (⊥ : Submodule (KLRWAlg θ P) _)
 
-/-- The differential of the subquotient complex on the interval `[lo, hi)`: the differential of `T`
-followed by the projection onto the interval. -/
+/-- The differential of `T` followed by the projection onto the interval `[lo, hi)`. On the tuples
+of the interval it is the differential of the subquotient complex; on the tuples of an interval
+above, it is the part of the differential that goes into `[lo, hi)`. -/
 noncomputable def leftDOn (lo hi : ℕ) :
     (T.ι → KLRWAlg θ P) →ₗ[KLRWAlg θ P] (T.ι → KLRWAlg θ P) :=
   rankProj rank lo hi ∘ₗ leftD T
@@ -265,7 +266,8 @@ lemma leftDOn_rankProj_eq_zero (x : T.ι → KLRWAlg θ P) :
     leftDOn T rank mid hi (rankProj rank lo mid x) = 0 :=
   hT.leftDOn_eq_zero fun _ ha => rankProj_apply_of_notMem x (by omega)
 
-/-- The differential of an interval only depends on the part of rank at least `lo`. -/
+/-- On the tuples of rank less than `hi`, the differential of `[lo, hi)` only depends on the
+projection onto `[lo, hi)`. -/
 lemma leftDOn_rankProj (hx : ∀ a, hi ≤ rank a → x a = 0) :
     leftDOn T rank lo hi (rankProj rank lo hi x) = leftDOn T rank lo hi x := by
   refine (sub_eq_zero.1 ?_).symm
@@ -275,7 +277,7 @@ lemma leftDOn_rankProj (hx : ∀ a, hi ≤ rank a → x a = 0) :
   · rw [Pi.sub_apply, rankProj_apply_of_mem x ⟨ha, h⟩, sub_self]
   · rw [Pi.sub_apply, rankProj_apply_of_notMem x (by omega), hx a (by omega), sub_self]
 
-/-- The differential of an interval squares to zero. -/
+/-- The differential of `[lo, hi)` squares to zero on the tuples of rank less than `hi`. -/
 theorem leftDOn_leftDOn (hx : ∀ a, hi ≤ rank a → x a = 0) :
     leftDOn T rank lo hi (leftDOn T rank lo hi x) = 0 := by
   rw [leftDOn_apply x, hT.leftDOn_rankProj fun b hb => hT.leftD_apply_eq_zero hx (by omega),
@@ -405,7 +407,7 @@ theorem cone (hT : IsTriangular T rank) (h₁ : lo ≤ mid) (h₂ : mid ≤ hi)
 /-- **Direct sums.** Suppose that the intervals `[lo, mid)` and `[mid, hi)` are resolutions in the
 degrees `≥ k`, and that there are no components from `[mid, hi)` to `[lo, mid)`. Then the complex on
 `[lo, hi)` is the direct sum of the two complexes. It is a resolution in the degrees `≥ k`, and a
-tuple is a boundary if its two projections are. -/
+tuple is a boundary if and only if its two projections are. -/
 theorem directSum (hT : IsTriangular T rank) (h₁ : lo ≤ mid) (h₂ : mid ≤ hi)
     (hs : IsResolutionOn T rank lo mid k Ns) (ht : IsResolutionOn T rank mid hi k Nt)
     (h : ∀ a b, mid ≤ rank a → rank a < hi → lo ≤ rank b → rank b < mid →

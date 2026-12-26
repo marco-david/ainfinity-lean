@@ -165,7 +165,8 @@ lemma strandGenSeqDegree_braid {k : Fin (P.numStrands - 2)}
     and_true, and_false, ↓reduceIte, not_false_eq_true, not_true_eq_false, crossDegree_black_red,
     crossDegree_red_black, crossDegree_red_red, add_zero, zero_add] at h ⊢ <;> ring
 
-/-- The word `[ψ_k, ψ_{k+1}, ψ_k]` of a braid whose outer strands are black. -/
+/-- If the outer strands of a braid are black, the word `[ψ_k, ψ_{k+1}, ψ_k]` has the sum of the
+degrees of the crossings of its three pairs of strands as its degree. -/
 lemma strandGenSeqDegree_braid_of_black {k : Fin (P.numStrands - 2)} {i j : V}
     {d : StrandData V numRed} (h : M.AtBraid k (.black i) d (.black j)) :
     strandGenSeqDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),

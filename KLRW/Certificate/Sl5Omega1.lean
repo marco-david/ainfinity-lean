@@ -10,44 +10,28 @@ public import KLRW.Certificate.TypeA
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.TypeA
 
-/-! # The cup module for `sl₅`, `ω₁`: a projective resolution computed in this repository
+/-! # The cup module for `sl₅`, `ω₁`: a projective resolution
 
-The KLRW algebra `A` of type `A₄` (the Dynkin diagram `SimpleGraph.pathGraph 4`, with the vertices
-`0, 1, 2, 3` for the colours `1, 2, 3, 4` of the data), with black strands `α₁ + α₂ + α₃ + α₄` and
-two red strands, labeled by the fundamental weight `ω₁` and its dual `ω₄`, over `ℤ` with all
-parameters equal to `1`. Let `X` be the state `cupState` and `f` the violated idempotent. The
-theorem `exists_projectiveResolution` of this file says: there is a projective resolution of the
-left module `A e_X / A f A e_X` whose complex is the complex of projective left modules of the
-certificate `cert`. The theorem `exists_projectiveResolution_baseChange` says the same over every
-commutative ring.
+The KLRW algebra `A` of type `A₄` (the vertices `0, 1, 2, 3` of `SimpleGraph.pathGraph 4` are the
+colours `1, 2, 3, 4` of the data), with black strands `α₁ + α₂ + α₃ + α₄` and red strands labeled
+`ω₁` and `ω₄`, over `ℤ` with all parameters equal to `1`. Let `X` be the state `cupState` and `f`
+the violated idempotent. `exists_projectiveResolution`: the complex of projective left modules of
+the certificate `cert` is a projective resolution of `A e_X / A f A e_X`.
+`klrw_resolve` also states this over other rings and for all parameters that are units, and that the
+resolution is linear and minimal (see `klrw_resolution` in `KLRW/Certificate/Command.lean`).
 
-Everything is done by the commands of `KLRW/Certificate/Command.lean`, from the type and the state
-alone; no file of `klrw_project` is used.
+* The complex (`scripts/klrw_complex.py`, the linear strand) has 80 summands,
+  `1, 5, 11, 15, 16, 15, 11, 5, 1` in the degrees `0` to `8`, and 320 components of the
+  differential.
+* The witnesses (`scripts/klrw_homotopy.py`) are given at 31 of the 360 states; the other 329
+  are reduced to these.
 
-* `klrw_complex` computes the complex, the file `Sl5Omega1/complex.json`, if it is missing
-  (`scripts/klrw_complex.py`: the linear strand, 80 summands, `1, 5, 11, 15, 16, 15, 11, 5, 1` in
-  the degrees `0` to `8`, and 320 components of the differential).
-* `klrw_certificate` reads this file and checks that it is a complex of projective modules.
-* `klrw_resolve` reads the other files of `Sl5Omega1/` and proves the theorems. These files are
-  written by the solver `scripts/klrw_homotopy.py` if they are missing: witnesses of exactness at 31
-  base states, reductions of the other 329 of the 360 states to these, and the factorizations in
-  degree `0` (none is needed here: every summand of degree `1` sits at a violated state).
+The scripts are not trusted: the theorems are about the data that Lean read and checked. That the
+complex is the linear strand is a property of the script, which Lean does not check.
 
-The contracting homotopies are stored modulo the dots: only the terms without dots of their
-images and boundaries, which the check lifts to contracting homotopies
-(`KLRW/Certificate/HomotopyModDots.lean`). This is the form in which `klrw_resolve` has this
-solver write them; `with reductions` chooses this solver, in place of the solver of family
-witnesses (`KLRW/Certificate/Family.lean`).
-
-The definitions of the structure and of the state are the ones that `klrw_case?`
-(`KLRW/Certificate/CaseCommand.lean`) suggests for the complex. Neither script is trusted: all
-theorems are about the data that Lean read and checked. That the complex is the linear strand is a
-property of the script, which Lean does not check.
-
-**The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert`,
-`complex`, `isExactAt_cert`, `projectiveResolution`, `exists_projectiveResolution` and their
-versions over other rings depend on the axioms that `native_decide` adds for these evaluations, that
-is, on the correctness of the Lean compiler.
+**The checks are compiled evaluations** (`native_decide`): `complex`, `projectiveResolution` and
+every theorem that the commands of this file state, except `isValid_cupState`, depend on the
+axioms that `native_decide` adds, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `states_001.json`,

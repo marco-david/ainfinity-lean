@@ -254,8 +254,9 @@ rows, and the module `Resolution` concludes: the complex of `cert` is a projecti
 the standard module of `base`.
 
 The certificates of the blocks are checked here by the command `klrw_certificate`, in compiled
-code (`native_decide`), so `Last.check_cert` and `First.check_cert` depend on the axioms that
-`native_decide` adds. Nothing else depends on these two checks.
+code (`native_decide`). So `cert_summands_length`, `check_cert` and `complex` in the namespaces
+`Last` and `First` depend on the axioms that `native_decide` adds. The definition `cert`, and so
+the modules `Rows00`, ... and `Resolution`, use only the data of the blocks, not these checks.
 
 Lake does not track the data files. The SHA-256 hashes of the files `last.json` and `first.json`
 of the folder of this case at the time of generation are recorded here, so that this module is
@@ -337,9 +338,9 @@ state `base`, with {total} summands. Here it passes `RawCertificate.check`
 standard module of `base` (`KLRW.Certificate.cubeCertificateResolution`): `resolution`. No
 witness of exactness is needed.
 
-All checks are evaluated by compiled code (`native_decide`). **So `check_cert`, `check_cube`,
-`resolution` and `resolution_complex` depend on the axioms that `native_decide` adds for these
-evaluations**, that is, on the correctness of the Lean compiler.
+All checks are evaluated by compiled code (`native_decide`). **So all theorems of this module,
+and `resolution`, depend on the axioms that `native_decide` adds for these evaluations**, that
+is, on the correctness of the Lean compiler.
 -/
 
 @[expose] public section
@@ -391,7 +392,8 @@ noncomputable def resolution :
   cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
     check_cert isBlockMinuscule_base check_cube
 
-/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+/-- The complex of `resolution` is the complex of projective left modules of the product. It
+depends on the `native_decide` axioms of `check_cert` and `check_cube`. -/
 theorem resolution_complex : resolution.complex =
     leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ {structure} check_cert) := rfl
 
@@ -481,7 +483,8 @@ def main():
                          'and PREFIX_first.json (another generator wrote them; not checked '
                          'here) in place of computing them')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
-    ap.add_argument('--params', help='with --case: the Lean term of the parameters')
+    ap.add_argument('--params', help='with --case: the Lean term of the parameters, which must '
+                                     'all be 1: "KLRWParams.one ℤ GRAPH"')
     ap.add_argument('--imports', default='',
                     help='with --case: modules to import, the first one is also opened')
     ap.add_argument('--row-modules', type=int, default=16,
@@ -493,6 +496,8 @@ def main():
     args = ap.parse_args()
     if args.case and not (args.structure and args.params and args.weight is not None):
         sys.exit('--case needs --weight, --structure and --params')
+    if args.parts and not args.case:
+        sys.exit('klrw_cube: --parts needs --case')
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
         seqs = kb.sequences(wt, seq)

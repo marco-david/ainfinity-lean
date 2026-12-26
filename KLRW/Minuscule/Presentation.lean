@@ -19,17 +19,12 @@ must be red. A minuscule state with one red strand and a black strand is itself 
 `A e_X / A f A e_X` is zero for it, and only the statements about boundaries and exactness have
 content.
 
-Not all exits are necessary. A family `g` of exits *generates* if the morphism of every exit is
-the morphism of a member of the family times an element of `A`. The presentation holds for every
-family that generates. Two exits that cross the same pair of strands of `X` have the same
-morphism up to a morphism between their targets, so a family with one exit for each pair
-generates. Hence the cup module `A e_X / A f A e_X` has the generator `e_X` and one relation for
-each pair of strands of `X` that are neighbours, at a crossing that is not far, in some state of
-the far class.
-
-These pairs are the covering pairs of the heap of `X`, in which the red strands count as elements
-that commute with nothing (`KLRW.KLRWObject.Exit.mem_range_pair_iff` in
-`KLRW/Minuscule/Heap.lean`).
+A family `g` of exits *generates* if the morphism of every exit is the morphism of a member of
+the family times an element of `A`. The presentation holds for every such family, in particular
+for a family with one exit for each pair of strands that some exit crosses
+(`KLRW/Minuscule/Exit.lean`). So `A e_X / A f A e_X` has the generator `e_X` and one relation for
+each such pair. These pairs are the covering pairs of the heap of `X`
+(`KLRW.KLRWObject.Exit.mem_range_pair_iff` in `KLRW/Minuscule/Heap.lean`).
 
 ## Main definitions
 
@@ -203,14 +198,9 @@ lemma IsFarCross.wordMorph_dot_adjRight (hk : Y.IsFarCross k) :
     wordMorph θ Y [.dot (adjRight k)] =
       wordMorph θ (Y.afterCross k) [.cross k] *
         wordMorph θ (Y.afterCross k) [.dot (adjLeft k)] * wordMorph θ Y [.cross k] := by
-  obtain ⟨i, j, hij, hne, hadj⟩ := id hk
-  have hslide := wordMorph_dot_slide_right θ hk.afterCross.not_sameBlack
-  have hbigon := wordMorph_bigon_far θ hij hne hadj
-  rw [wordMorph_cons, wordMorph_cons θ _ (.cross k) [.dot _]] at hslide
-  rw [wordMorph_cons, wordMorph_nil] at hbigon
-  simp only [strandGenSeqEnd_cons, strandGenSeqEnd_nil, StrandGenOp.apply_cross,
-    StrandGenOp.apply_dot, afterCross_afterCross] at hslide hbigon
-  rw [← hslide, mul_assoc, hbigon, wordMorph_mul_idemMorph]
+  rw [wordMorph_dot_adjRight_eq_of_isFarCross hk, wordMorph_cons,
+    wordMorph_cons θ Y (.dot (adjLeft k)), ← mul_assoc]
+  rfl
 
 /-- The dot to the right of a far crossing, reduced to the dot on the left in another state of the
 class. -/
@@ -377,7 +367,8 @@ lemma farMorph_mul_wordMorph_eq_zero {M : KLRWObject P} {op : StrandGenOp P}
     wordMorph_mul_wordMorph_of_ne θ _ _ (ops₂ := [op]) h, mul_zero]
 
 variable (θ X g) in
-/-- The idempotent `e_X` is a far morphism. -/
+/-- The idempotent `e_X` is a far morphism, so it lies in the span of the far morphisms and the
+boundaries. -/
 lemma idemMorph_mem_span_farMorph_sup_boundarySpan :
     idemMorph θ X ∈
       Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ X Y.1) ⊔
@@ -388,8 +379,8 @@ namespace IsMinuscule
 
 variable [DecidableRel Γ.Adj]
 
-/-- The span of the far morphisms and the boundaries is stable under right multiplication by the
-generators. -/
+/-- The product of a far morphism with a generator is a combination of far morphisms plus a
+boundary. -/
 lemma farMorph_mul_wordMorph_mem (hX : X.IsMinuscule) (ht : ∀ d, IsUnit (θ.t d))
     (hu : ∀ i, IsUnit (θ.u i)) (hg : ∀ e : X.Exit, ∃ c z, e.morph θ = (g c).morph θ * z)
     (h : X.IsFarReachable Y) (M : KLRWObject P) (op : StrandGenOp P) :

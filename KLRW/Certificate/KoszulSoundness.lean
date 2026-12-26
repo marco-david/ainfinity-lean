@@ -36,10 +36,8 @@ passes the check shows that `Q` is exact in positive degrees, on the image of th
 
 Let `h` and `r` be the maps of the homotopy of the comparison, so that `D h + h D + r = G`
 (`KLRW.Certificate.homotopy_dotsExtension`). The check gives `r = g ∘ p`, and that `g` and `p`
-are chain maps; `p` maps the degree `n` to the sets with `n` elements. A cycle `z` of degree
-`n + 1` in the image of `G` is then `z = D (h z) + g (p z)`, and `p z` is a Koszul cycle that
-vanishes at `∅`, hence a Koszul boundary `koszulD y` (`MvPolynomial.exists_koszulD_eq`). So
-`z = D (h z + g y)`.
+are chain maps; `p` maps the degree `n` to the sets with `n` elements. Exactness follows by
+`CategoryTheory.IdempotentSumComplex.HasKoszulComparison.isExactInDegree_succ`.
 -/
 
 @[expose] public section
@@ -208,18 +206,13 @@ lemma koszulLift_toKoszul (hY : Y.toList = c.hom.state) {x : RawKoszulVec S}
     (hx : x.isValid Y.toList = true) :
     koszulLift hcert Y c (RawKoszulVec.toKoszul Y x) =
       RawVec.toHomFrom hcert Y (c.applyLift x) := by
-  induction x with
-  | nil =>
-    rw [RawKoszulVec.toKoszul_nil, map_zero, RawKoszulComparison.applyLift, List.flatMap_nil,
-      RawVec.toHomFrom_nil]
-  | cons t x ih =>
-    rw [RawKoszulVec.isValid_iff, List.forall_mem_cons] at hx
-    have he : c.applyLift (t :: x) =
-        RawVec.precomp (t.2.toElt c.hom.state) (c.liftAt t.1) ++ c.applyLift x :=
-      List.flatMap_cons
-    rw [RawKoszulVec.toKoszul_cons, map_add, ih (RawKoszulVec.isValid_iff.2 hx.2), he,
-      RawVec.toHomFrom_append, koszulLift_single, positionsOf_finsetOfPositions hx.1.1 hx.1.2.1,
-      ← hY, RawVec.toHomFrom_precomp_toElt hx.1.2.2]
+  rw [RawKoszulVec.isValid_iff] at hx
+  rw [RawKoszulComparison.applyLift, RawVec.toHomFrom_flatMap, RawKoszulVec.toKoszul,
+    map_list_sum, List.map_map]
+  refine congrArg List.sum (List.map_congr_left fun t ht => ?_)
+  obtain ⟨hJ, hb, hf⟩ := hx t ht
+  rw [Function.comp_apply, koszulLift_single, positionsOf_finsetOfPositions hJ hb, ← hY,
+    RawVec.toHomFrom_precomp_toElt hf]
 
 lemma koszulProj_homBasis (a : (𝕋).ι) (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     koszulProj hcert Y c (homBasis Y (𝕋) ⟨a, i⟩) = dotMono S Y i.1.1 •
@@ -285,7 +278,7 @@ lemma RawVec.toHomFrom_precomp_dot {st : List (StrandData V numRed)} (hY : Y.toL
   rw [RawPoly.toPoly_cons, RawPoly.toPoly_nil, add_zero, List.map_singleton, List.prod_singleton,
     dotVar_val, C_mul', map_smul, LinearMap.smul_apply]
 
-/-- The check of `g` at $e_F$: the differential of `g (e_F)`. -/
+/-- `g` is a chain map at $e_F$: $D\, g(e_F) = \sum_{q ∈ F} ± y_q\, g(e_{F ∖ \{q\}})$. -/
 lemma homD_toHomFrom_liftAt (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P cert c = true) (F : Finset 𝔹) :
     (𝕋).homD S _ (RawVec.toHomFrom hcert Y (c.liftAt (positionsOf F))) =
@@ -314,7 +307,8 @@ theorem homD_koszulLift (hY : Y.toList = c.hom.state)
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [map_zsmul, map_zsmul, koszulLift_single, mul_comm, dotPolyAct_mul]
 
-/-- `p` on a checked term of a boundary. -/
+/-- `p` maps a checked term of a boundary to the image of its basis element without dots,
+multiplied by the coefficient and the dots of the term. -/
 lemma koszulProj_toHomFrom_boundaryTerm (hY : Y.toList = c.hom.state) {t : RawBoundaryTerm S}
     (ht : checkBoundaryTerm cert c.hom.state t = true) :
     koszulProj hcert Y c
@@ -344,7 +338,7 @@ lemma koszulProj_toHomFrom_boundaryVec (hY : Y.toList = c.hom.state)
   | cons t bd ih =>
     have he : c.applyProj (t :: bd) = (c.projAt t.tgt t.word).map (fun u =>
         (u.1, u.2.mulMonomial t.coeff t.dots)) ++ c.applyProj bd := List.flatMap_cons
-    rw [boundaryVec, List.map_cons, RawVec.toHomFrom_cons, map_add, ← boundaryVec,
+    rw [boundaryVec_cons, RawVec.toHomFrom_cons, map_add,
       ih fun s hs => hbd s (List.mem_cons_of_mem t hs),
       koszulProj_toHomFrom_boundaryTerm hY (hbd t List.mem_cons_self), he,
       RawKoszulVec.toKoszul_append]

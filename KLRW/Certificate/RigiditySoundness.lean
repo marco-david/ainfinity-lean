@@ -55,6 +55,11 @@ namespace KLRW.Certificate
 
 open KLRW.Straightening KLRWAlg
 
+/-- An entry of the differential of a certificate is an entry of the list of its components. -/
+lemma RawCertificate.dElt_eq_entry {S V : Type*} {numRed : ℕ} (cert : RawCertificate S V numRed)
+    (a b : ℕ) : cert.dElt a b = RawMatrix.entry cert.components a b := by
+  simp only [dElt, outgoing, List.filter_filter, RawMatrix.entry, Bool.and_comm, Bool.decide_and]
+
 /-! ## Homogeneous elements of a span -/
 
 /-- An element of degree `d` that is a combination of homogeneous elements `v i` of degrees `e i`
@@ -622,10 +627,7 @@ omit hX in
 list of its components. -/
 lemma RawCertificate.dMatrix_eq_interp (hc : cert.check θ P = true) :
     dMatrix (cert.toIdempotentSumComplexOfCheck θ P hc) = 𝔻 :=
-  Matrix.ext fun b a => by
-    change RawElt.interp θ P (cert.dElt a.1 b.1) = RawElt.interp θ P (RawMatrix.entry _ a.1 b.1)
-    rw [dElt, outgoing, List.filter_filter, RawMatrix.entry]
-    simp only [Bool.and_comm, Bool.decide_and]
+  Matrix.ext fun b a => congrArg (RawElt.interp θ P) (cert.dElt_eq_entry a.1 b.1)
 
 omit hX in
 /-- **Soundness of the check of rigidity.** Let `S` be a domain. If a checked certificate has a

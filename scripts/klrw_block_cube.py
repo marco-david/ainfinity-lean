@@ -31,8 +31,9 @@ strands.
     python3 scripts/klrw_block_cube.py A 3 2 --right 2132 --compare
     python3 scripts/klrw_block_cube.py E 6 1 --all --sample 300
 
-Nothing here is trusted and nothing is written.  `scripts/klrw_cube.py --blocks` writes the cubes
-of the two blocks of a state as certificates for Lean.
+Nothing here is trusted.  The only output file is that of `--dump`, the tables for the comparison
+with `scripts/klrw_gen`.  `scripts/klrw_cube.py --blocks` writes the cubes of the two blocks of a
+state as certificates for Lean.
 """
 import argparse
 import itertools
@@ -372,7 +373,7 @@ def main():
     ap.add_argument('--show', type=int, default=6,
                     help='print this many solutions of the last stage')
     ap.add_argument('--compare', action='store_true',
-                    help='compare the number of components with `correct`')
+                    help='also print the number of components of `correct`')
     ap.add_argument('--dump', help='write the tables of all blocks to this JSON file')
     args = ap.parse_args()
     random.seed(0)
@@ -396,6 +397,7 @@ def main():
         blocks = sorted({(tuple(le), tuple(ri)) for le, ri in blocks if le or ri},
                         key=lambda b: (len(b[0]) + len(b[1]), b))
     t_all = time.time()
+    failed = 0
     for left, right in blocks:
         if len(left) + len(right) > args.max:
             continue
@@ -414,6 +416,7 @@ def main():
             nonzero, k = cube.square_row(ind)
             bad += len(nonzero)
             prods += k
+        failed += bad
         total, other = cube.count()
         line = ('%s | %s: %d vertices, %d components, %d not edges; %d new vertices solved, '
                 '%d so far by all matchings, %d with at most one dot, %d by the last stage '
@@ -433,7 +436,8 @@ def main():
             json.dump(dump_tables(), f, indent=0, sort_keys=True)
     for found in BlockCube.general[:args.show]:
         print(describe(*found))
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

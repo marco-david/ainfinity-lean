@@ -114,7 +114,7 @@ def presentationStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command
           ≃ₗ[KLRWAlg $θ $P] $(← ctx.cupIdeal) :=
       RawCertificate.cokernelEquivAt $hc $hdz $hw $(mkIdent `spanWitness_not_violated) $hX
 
-    /-- **The cup module is spanned by the spanning morphisms.** Every element of `e_X A`, for
+    /-- **The spanning morphisms span `e_X A` modulo `A f A`.** Every element of `e_X A`, for
     the object `X = cupObject`, is a combination of the spanning morphisms of `spanWitness`
     modulo the two-sided ideal `A f A` of the violated idempotent. There are
     `spanWitness_spanning_length` of them. This depends on the `native_decide` axioms of
@@ -129,7 +129,7 @@ def presentationStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command
       idemMorph_mul_mem_span_sup_of_checkSpanWitness $hdz $hw
         (head?_map_state_eq_of_toList_eq _ $hX) x
 
-    /-- **The cup module vanishes outside the spanning states.** A morphism to the object
+    /-- **Morphisms from outside the spanning states lie in `A f A`.** A morphism to the object
     `X = cupObject` from an object `Z` whose state is not the source of a spanning morphism of
     `spanWitness` lies in the two-sided ideal `A f A` of the violated idempotent. This depends
     on the same axioms as `exists_sub_mem_span_violatedIdem`. -/

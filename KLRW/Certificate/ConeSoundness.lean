@@ -39,14 +39,6 @@ namespace KLRW.Certificate
 
 open CategoryTheory KLRW.Straightening KLRWObject
 
-/-- If the certificate has no component from the summand `a` to the summand `b`, the entry of its
-differential is the empty sum. -/
-lemma RawCertificate.dElt_eq_nil {S V : Type*} {numRed : ℕ} {cert : RawCertificate S V numRed}
-    {a b : ℕ} (h : ∀ x ∈ cert.components, x.src = a → x.tgt ≠ b) : cert.dElt a b = [] := by
-  rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => ?_, List.flatMap_nil]
-  obtain ⟨hmem, ha, hb⟩ := RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
-  exact h x hmem ha hb
-
 section Soundness
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]

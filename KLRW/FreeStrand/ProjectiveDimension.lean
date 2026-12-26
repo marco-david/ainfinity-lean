@@ -67,8 +67,8 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {Y : KLRWObject P}
 
 /-- **The quotients by the cyclotomic ideals have finite projective dimension.** Let the blocks of
 the set `B` of glued crossings be minuscule words of `Y`, and let the parameters be units. Then the
-quotient of `A e_Y` by the cyclotomic ideal of these blocks has projective dimension less than
-`B.card + 1`: one more than the number of black strands that are not free. -/
+quotient of `A e_Y` by the cyclotomic ideal of these blocks has projective dimension at most the
+number `B.card` of glued crossings. -/
 theorem KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient
     {B : Finset (Fin (P.numStrands - 1))} (h : Y.IsGluedMinuscule B) :
     HasProjectiveDimensionLT (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)

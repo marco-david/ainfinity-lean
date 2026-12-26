@@ -24,8 +24,8 @@ cube of `Y` can be given as the product of two smaller cubes, as for a tensor pr
 This file defines the certificate of the product. Nothing is proved about it here: a case applies
 `RawCertificate.check` and `checkCube` to the product itself, so the result does not depend on the
 two factors being cubes. The product only makes the data smaller: the factors have
-`2 ^ m + 2 ^ n` summands, and their components are the components of the product up to the choice
-of the idle summand.
+`2 ^ m + 2 ^ n` summands, and the components of the product are theirs, up to a sign, once for
+every summand of the other factor.
 
 ## Main definitions
 

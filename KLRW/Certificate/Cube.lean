@@ -12,11 +12,11 @@ public import KLRW.FreeStrand.Cube
 /-! # The check that a certificate is a cube
 
 Let `Y` be a state, and let `B` be a set of glued crossings of `Y` whose blocks are minuscule
-words. A complex with a triangular differential, the shape of the cube of `(Y, B)` and the leading
-maps of the cube is a projective resolution (`KLRW/FreeStrand/CubeResolution.lean`). This file
-defines computable tests of these three properties for a raw certificate. They are sound by
-`KLRW/Certificate/CubeSoundness.lean`. So a certificate that passes `RawCertificate.check` and
-`checkCube` is a projective resolution, and it needs no witness of exactness.
+words. If the parameters are units, a complex with a triangular differential, the shape of the
+cube of `(Y, B)` and the leading maps of the cube is a projective resolution
+(`KLRW/FreeStrand/CubeResolution.lean`). This file defines computable tests of these three
+properties of a raw certificate; `KLRW/Certificate/CubeSoundness.lean` proves them sound. So no
+witness of exactness is needed.
 
 ## Main definitions
 
@@ -115,8 +115,9 @@ lemma checkCubeMapsWith_dElt (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.n
   | case2 lo Y B hB => rw [checkCubeMapsWith, dite_eq_right hB]
 
 /-- **The check that a certificate is the cube of `(Y, B)`**: its summands are those of the cube,
-its differential is triangular, and it has the leading maps of the cube. Together with
-`RawCertificate.check`, this shows that the certificate is a projective resolution.
+its differential is triangular, and it has the leading maps of the cube. With
+`RawCertificate.check`, minuscule blocks and parameters that are units, it gives a projective
+resolution of the standard module of `Y` if `B = Y.blackCrossings` (`cubeCertificateResolution`).
 
 Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]

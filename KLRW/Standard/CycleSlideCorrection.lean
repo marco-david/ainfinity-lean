@@ -16,7 +16,8 @@ moves crossings and dots from the top of this diagram to its bottom in the cases
 relations of the KLRW algebra have a correction term. In every correction term, the moving strand
 stops early, and another strand with the same label moves right to `q` in its place. So the
 correction terms are left multiples of the diagrams
-`conormalMorph θ (W.pullLeft a q) [] (cycleWord s q)` with `a < s`.
+`conormalMorph θ (W.pullLeft a q) [] (cycleWord s q)` with `a < s`. For a red strand, only the
+pairing `1` is treated; this is the case that standard states need.
 
 ## Main statements
 
@@ -24,7 +25,8 @@ correction terms are left multiples of the diagrams
   `KLRW.wordMorph_cross_mul_pushRightMorph_sub_of_red`: the correction term for a crossing of two
   strands that the moving strand has passed, as an exact identity.
 * `KLRW.wordMorph_cross_mul_pushRightMorph_sub_mem_span`: this correction term is a left multiple
-  of the diagram in which the strand at `k + 2` moves right to `q`.
+  of the diagram in which the strand at the position `k + 2` of `W.pullLeft a q` moves right to
+  `q`.
 * `KLRW.wordMorph_dot_mul_pushRightMorph_sub_mem_span`: a dot on the moving strand slides to the
   bottom, up to left multiples of the diagrams in which another strand with the same label moves
   right to `q`.
@@ -71,9 +73,10 @@ lemma wordMorph_cross_mul_pushRightMorph_sub_of_braid {q : ℕ} {b : Fin (P.numS
     conormalMorph_nil_eq_wordMorph, List.reverse_append, List.map_append]
 
 /-- **The correction term for a black strand with an adjacent label.** The moving strand and the
-strand at `k + 1` have the label `i`, and the strand at `k` has a label `j` that is adjacent to
-`i`. In the correction term, the moving strand stops at the position `k`, and the strand at `k + 2`
-moves right to `q` in its place. -/
+strand at the position `k + 1` of `W` have the label `i`, and the strand at `k` has a label `j`
+that is adjacent to `i`. In the correction term, the moving strand stops at the position `k`, and
+the strand at `k + 1`, which is at the position `k + 2` of `W.pullLeft a q`, moves right to `q` in
+its place. -/
 theorem wordMorph_cross_mul_pushRightMorph_sub_of_adj {i j : V} (hij : Γ.Adj i j)
     (hq : W.strandSeq q = .black i) (hkR : W.strandSeq (adjRight k) = .black i)
     (hkL : W.strandSeq (adjLeft k) = .black j) (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
@@ -89,10 +92,11 @@ theorem wordMorph_cross_mul_pushRightMorph_sub_of_adj {i j : V} (hij : Γ.Adj i 
   exact wordMorph_cross_mul_pushRightMorph_sub_of_braid θ hak hkq
     (KLRWObject.afterCross_braid_eq_self _ hb) (wordMorph_braid_adjacent' θ ⟨hij, hb⟩)
 
-/-- **The correction term for a red strand.** The moving strand and the strand at `k + 1` have the
-label `i`, and the strand at `k` is a red strand whose label has pairing `1` with `i`. In the
-correction term, the moving strand stops at the position `k`, and the strand at `k + 2` moves
-right to `q` in its place. -/
+/-- **The correction term for a red strand.** The moving strand and the strand at the position
+`k + 1` of `W` have the label `i`, and the strand at `k` is a red strand whose label has pairing
+`1` with `i`. In the correction term, the moving strand stops at the position `k`, and the strand
+at `k + 1`, which is at the position `k + 2` of `W.pullLeft a q`, moves right to `q` in its
+place. -/
 theorem wordMorph_cross_mul_pushRightMorph_sub_of_red {i : V} {m : Fin numRed}
     (hm : P.redStrands m i = 1)
     (hq : W.strandSeq q = .black i) (hkR : W.strandSeq (adjRight k) = .black i)
@@ -113,9 +117,10 @@ theorem wordMorph_cross_mul_pushRightMorph_sub_of_red {i : V} {m : Fin numRed}
     (KLRWObject.afterCross_braid_eq_self _ hb) hbraid
 
 /-- **A crossing of two strands that the moving strand has passed, with correction.** The moving
-strand and the strand at `k + 1` have the label `i`, and the strand at `k` is black with an adjacent
-label, or red with pairing `1`. Moving the crossing to the bottom gives a correction term that is a
-left multiple of the diagram in which the strand at `k + 2` moves right to `q`. -/
+strand and the strand at the position `k + 1` of `W` have the label `i`, and the strand at `k` is
+black with an adjacent label, or red with pairing `1`. Moving the crossing to the bottom gives a
+correction term that is a left multiple of the diagram in which the strand at `k + 1`, which is at
+the position `k + 2` of `W.pullLeft a q`, moves right to `q`. -/
 theorem wordMorph_cross_mul_pushRightMorph_sub_mem_span {i : V}
     (hq : W.strandSeq q = .black i) (hkR : W.strandSeq (adjRight k) = .black i)
     (hkL : (∃ j, W.strandSeq (adjLeft k) = .black j ∧ Γ.Adj i j) ∨
@@ -168,7 +173,8 @@ lemma conormalMorph_mul_cross_mem_span {k : Fin (P.numStrands - 1)} {q s : ℕ} 
 
 variable {W}
 
-/-- Moving a dot through the word `x ψ_k`, in two steps: through `x`, and through `ψ_k`. -/
+/-- The difference between `d` above `x * ψ` and a dot below it, for the crossing `ψ` at `k`, is
+the sum of the difference for `x` and the difference for `ψ`. -/
 lemma mul_cross_sub_eq {M N : KLRWObject P} {k : Fin (P.numStrands - 1)} (h : M.afterCross k = N)
     (d x : KLRWAlg θ P) (p p' : Fin P.numStrands) :
     d * (x * wordMorph θ M [.cross k]) - x * wordMorph θ M [.cross k] * wordMorph θ M [.dot p'] =

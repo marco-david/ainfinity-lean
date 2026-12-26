@@ -10,9 +10,10 @@ public import KLRW.Minuscule.Presentation
 
 /-! # The rank of the cup module of a minuscule state
 
-Let `X` be a minuscule state of a structure of weight zero. The left module
-`A e_X / A f A e_X` is free over the ring of coefficients, and the canonical morphisms from `X`
-to the states of its far class are a basis. So its rank is the number of states of the far class.
+Let `X` be a minuscule state of a structure of weight zero, and let the parameters be units.
+The left module `A e_X / A f A e_X` is free over the ring of coefficients, and the canonical
+morphisms from `X` to the states of its far class are a basis. So its rank is the number of
+states of the far class.
 
 That these morphisms span is the theorem of `KLRW/Minuscule/Presentation.lean`, reflected by the
 anti-involution of the algebra; it needs parameters that are units. That they are linearly
@@ -117,8 +118,7 @@ theorem redStrands_eq_one_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight 
     StrandData.pairing_black_self, StrandData.pairing_red, BasisSpan.zero_apply] at hsum
   omega
 
-/-- The last strand of a minuscule state of weight zero is red: after a black last strand with
-label `i`, the pairing with the coroot of `i` would be `-1`. -/
+/-- The last strand of a minuscule state of weight zero is red. -/
 lemma not_isRightViolated_of_weight_eq_zero (hX : X.IsMinuscule) (hw : P.weight = 0) :
     ¬ IsRightViolated X := by
   refine not_isRightViolated_iff.2 fun p hp => ?_
@@ -151,12 +151,8 @@ lemma redStrands_eq_one_of_black_red (hX : X.IsMinuscule) (hP : P.weight = 0 ∨
 /-- In a minuscule state, a black strand to the right of a red strand pairs to `1` with its
 label. -/
 lemma redStrands_eq_one_of_red_black (hX : X.IsMinuscule) {k : Fin (P.numStrands - 1)} {i : V}
-    {m : Fin numRed} (h : X.AtCross k (.red m) (.black i)) : P.redStrands m i = 1 := by
-  have hfirst := hX.val_eq_zero_or_of_color_eq_red (adjLeft k) (by rw [h.1]; rfl)
-  rw [val_adjLeft] at hfirst
-  have hpair := hX.pairingBefore_eq_one _ i h.2
-  rw [X.pairingBefore_adjRight_of_val_eq_zero (by omega), h.1, StrandData.pairing_red] at hpair
-  exact_mod_cast hpair
+    {m : Fin numRed} (h : X.AtCross k (.red m) (.black i)) : P.redStrands m i = 1 :=
+  hX.redStrands_eq_one h
 
 /-- A minuscule state has no neighbouring black strands labeled `i`, `j`, `i` with `i` and `j`
 adjacent. -/
@@ -257,7 +253,7 @@ lemma unop_flip_mem_span_farMorph {u : KLRWAlg θ P}
 
 variable {θ}
 
-/-- The canonical morphisms from `X` span `A e_X` modulo `A f A`. -/
+/-- The canonical morphisms from `X` span `A e_X` modulo `A f A`, if the parameters are units. -/
 lemma exists_mul_idemMorph_sub_mem_span_violatedIdem (hX : X.IsMinuscule)
     (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (a : KLRWAlg θ P) :
@@ -278,9 +274,9 @@ lemma mk_farMorph_mem_span_mk_idemMorph (Y : KLRWObject P) :
   rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
     mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ Y X)]
 
-/-- **The canonical morphisms span.** Let `X` be a minuscule state. The canonical morphisms from
-`X` to the states of its far class span the left module `A e_X / A f A e_X` over the ring of
-coefficients. -/
+/-- **The canonical morphisms span.** Let `X` be a minuscule state and let the parameters be
+units. The canonical morphisms from `X` to the states of its far class span the left module
+`A e_X / A f A e_X` over the ring of coefficients. -/
 theorem span_mk_farMorph (hX : X.IsMinuscule) (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
     Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} =>
@@ -300,9 +296,9 @@ theorem span_mk_farMorph (hX : X.IsMinuscule) (hr : ∀ i, IsUnit (θ.r i))
     (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal).restrictScalars S) hv
   rwa [Submodule.map_span, ← Set.range_comp] at hmap
 
-/-- **A basis of `A e_X / A f A e_X`.** Let `X` be a minuscule state of weight zero. The left
-module `A e_X / A f A e_X` is free over the ring of coefficients, with the canonical morphisms
-from `X` to the states of its far class as a basis. -/
+/-- **A basis of `A e_X / A f A e_X`.** Let `X` be a minuscule state of weight zero and let the
+parameters be units. The canonical morphisms from `X` to the states of its far class are a basis
+of the left module `A e_X / A f A e_X` over the ring of coefficients. -/
 noncomputable def farMorphBasis (hX : X.IsMinuscule) (hr : ∀ i, IsUnit (θ.r i))
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (hw : P.weight = 0) :
     Module.Basis {Y // X.IsFarReachable Y} S
@@ -324,9 +320,9 @@ theorem coe_farMorphBasis_apply (hX : X.IsMinuscule) (hr : ∀ i, IsUnit (θ.r i
       Submodule.Quotient.mk (farMorph θ Y.1 X) :=
   congrArg Subtype.val (Module.Basis.span_apply (hX.linearIndependent_mk_farMorph θ hw) Y)
 
-/-- **The rank of `A e_X / A f A e_X`.** Let `X` be a minuscule state of weight zero. The rank
-of the left module `A e_X / A f A e_X` over the ring of coefficients is the number of states of
-the far class of `X`. -/
+/-- **The rank of `A e_X / A f A e_X`.** Let `X` be a minuscule state of weight zero and let the
+parameters be units. The rank of the left module `A e_X / A f A e_X` over the ring of
+coefficients is the number of states of the far class of `X`. -/
 theorem finrank_span_mk_idemMorph [Nontrivial S] (hX : X.IsMinuscule)
     (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (hw : P.weight = 0) :

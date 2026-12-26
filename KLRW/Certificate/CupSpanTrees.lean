@@ -18,8 +18,9 @@ occur, not the number of rows (`KLRW.Certificate.RawSpanTrees`):
 * a tree of the spanning states, with the state of the first summand as root: every other
   state is its parent after one crossing. The spanning morphism of a state is the word of
   crossings along the path to the root;
-* the known boundaries, which are read as they are. For a cup state the `p`-th one is the dot
-  on the strand `p` of the first summand;
+* the known boundaries, which are read as they are. For a cup state there is one for every
+  strand `p` of the first summand, red strands included: the dot on the strand `p`, or zero if
+  the strand is red;
 * for some summands `a` of degree `1`, a tree of states with the state of `a` as root.
 
 The rows (`KLRW.Certificate.RawSpanTrees.toWitness`):
@@ -31,6 +32,10 @@ The rows (`KLRW.Certificate.RawSpanTrees.toWitness`):
   word of crossings from `Z` to the root of that tree with the component of the differential
   from `a`.
 
+The rows of the crossings between spanning states are right if these crossings are of strands that
+commute, and no two neighbouring strands of a spanning state are equal black strands or both red, as
+for a cup state. A state `Z` that is in no tree gets an empty row. The check rejects a wrong row.
+
 Nothing is proved about this computation. The rows that it returns are checked by
 `KLRW.Certificate.checkSpanWitness`, like rows that are stored.
 
@@ -38,17 +43,13 @@ Nothing is proved about this computation. The rows that it returns are checked b
 
 The reader `spanTreesOfString` reads an object with the fields
 
-* `"spanning"`: a tree, that is a list of pairs `[parent, k]`: the state number `j + 1` is the
-  state number `parent` after the crossing at the position `k`, for the `j`-th pair. The state
-  number `0` is the root;
+* `"spanning"`: a tree, as a list of pairs `[parent, k]` (see `RawSpanTrees`);
 * `"known"`: a list of pairs `[elt, [[a, elt], ...]]`: a known boundary and the pairs of a
   summand and a morphism of its expression. Raw elements are in the format of the
   factorizations (`KLRW/Certificate/Json.lean`);
 * `"exits"`: a list of pairs `[a, tree]` of a summand and a tree.
 
-The file is written by `scripts/klrw_presentation.py`. A file that cannot be read gives the
-data without trees and known boundaries, whose witness fails the check for a state with a
-black strand.
+The file is written by `scripts/klrw_presentation.py`.
 -/
 
 @[expose] public section

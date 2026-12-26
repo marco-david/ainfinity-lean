@@ -21,7 +21,7 @@ things of the family `J` (`KLRW.IsBlockIdealFamily`): right multiplication by a 
 has a red strand that is not the first strand of its block of `blk`.
 
 Let `M` be a state with a red strand at the position `a`, followed by black strands up to the
-position `p`, all in one block of `blk`. The pairing of a black strand is now the pairing
+position `p`, all in one block of `blk`. The pairing of a black strand is the pairing
 `KLRW.KLRWObject.blockPairingBefore` of its simple coroot with the weight of the strands between `a`
 and this strand, with `a` included.
 

@@ -40,7 +40,7 @@ independence half of the basis theorem to the universal KLRW algebra.
 The specialization is proved with coordinate functionals: the coordinates over `T` are
 base changed to `S` and composed with `KLRWAlg.toTensor θ`. This needs no basis of the whole
 algebra and no flatness. The ring homomorphism `f` is turned into an algebra `Algebra T S` only
-inside the proof of the main theorem.
+inside the proofs of the statements about `f`.
 -/
 
 @[expose] public section
@@ -197,6 +197,15 @@ lemma homProj_of_mem {y : KLRWAlg θ P} (hy : y ∈ klrwHom θ X Y) :
     homProj θ X Y y = ⟨y, hy⟩ :=
   Subtype.ext ((mul_assoc _ _ _).symm.trans ((mem_klrwHom_iff y).1 hy))
 
+/-- The projection onto the morphisms from `X` to `Y` only depends on the part that ends at
+`Y`. -/
+@[simp]
+lemma homProj_idemMorph_mul (y : KLRWAlg θ P) :
+    homProj θ X Y (idemMorph θ Y * y) = homProj θ X Y y := by
+  refine Subtype.ext ?_
+  change idemMorph θ Y * (idemMorph θ Y * y * idemMorph θ X) = idemMorph θ Y * (y * idemMorph θ X)
+  rw [mul_assoc, ← mul_assoc, (isIdempotentElem_idemMorph Y).eq]
+
 variable (θ X Y) in
 /-- The `T`-linear projection `a ↦ e_Y a e_X` onto the span of the normal diagrams. -/
 def projNormalSpan : KLRWAlg θ P →ₗ[T]
@@ -212,7 +221,7 @@ noncomputable def normalCoord
     KLRWAlg θ P →ₗ[T] normalIndexSet X Y →₀ T :=
   h.repr ∘ₗ projNormalSpan θ X Y
 
-/-- The normal diagrams are the coordinate vectors for `normalCoord`. -/
+/-- The coordinates of the normal diagram with index `j` are the unit vector at `j`. -/
 lemma normalCoord_normalMorph
     (h : LinearIndependent T fun i : normalIndexSet X Y => normalMorph θ X i.1.1 i.1.2)
     (j : normalIndexSet X Y) :

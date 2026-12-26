@@ -446,15 +446,12 @@ lemma RawKoszulVec.toKoszul_applyD_singleton {J : List ℕ} (hJ : J.Pairwise (·
 differential of its element. -/
 theorem RawKoszulVec.toKoszul_applyD {x : RawKoszulVec S} (hx : x.isValid Y.toList = true) :
     RawKoszulVec.toKoszul Y x.applyD = koszulD (RawKoszulVec.toKoszul Y x) := by
-  induction x with
-  | nil => rw [RawKoszulVec.applyD, List.flatMap_nil, RawKoszulVec.toKoszul_nil, map_zero]
-  | cons t x ih =>
-    rw [RawKoszulVec.isValid_iff, List.forall_mem_cons] at hx
-    have he : RawKoszulVec.applyD (t :: x) =
-        RawKoszulVec.applyD [t] ++ RawKoszulVec.applyD x := by
-      simp [RawKoszulVec.applyD]
-    rw [he, RawKoszulVec.toKoszul_append, ih (RawKoszulVec.isValid_iff.2 hx.2),
-      RawKoszulVec.toKoszul_cons, map_add, RawKoszulVec.toKoszul_applyD_singleton hx.1.1 hx.1.2.1]
+  rw [RawKoszulVec.isValid_iff] at hx
+  rw [RawKoszulVec.applyD, RawKoszulVec.toKoszul_flatMap, RawKoszulVec.toKoszul, map_list_sum,
+    List.map_map]
+  refine congrArg List.sum (List.map_congr_left fun t ht => ?_)
+  have h := RawKoszulVec.toKoszul_applyD_singleton (hx t ht).1 (hx t ht).2.1 t.2
+  rwa [RawKoszulVec.applyD, List.flatMap_singleton] at h
 
 variable (θ : KLRWParams S Γ) [DecidableRel Γ.Adj] [DecidableEq S]
 
@@ -579,6 +576,14 @@ lemma dotMono_single {p : Fin P.numStrands} (hp : (Y.strandSeq p).color = .black
   · simp
   · rw [ite_eq_right fun h => hq (Subtype.ext h), pow_zero]
 
+/-- The counting function of `p :: ds` is the indicator of `p` plus that of `ds`. -/
+private lemma count_cons_eq_ite_add {α : Type*} [DecidableEq α] (p : α) (ds : List α) :
+    (fun q => (p :: ds).count q) = (fun q => if q = p then 1 else 0) + fun q => ds.count q := by
+  funext q
+  by_cases h : q = p
+  · simp [h, add_comm]
+  · simp [h, Ne.symm h]
+
 /-- The monomial of the numbers of black dots in a list is the product of their variables. -/
 lemma dotMono_count {ds : List (Fin P.numStrands)}
     (hds : ∀ p ∈ ds, (Y.strandSeq p).color ≠ .red) :
@@ -587,14 +592,9 @@ lemma dotMono_count {ds : List (Fin P.numStrands)}
   | nil => simp [dotMono]
   | cons p ds ih =>
     have hp := (strandColor_ne_red_iff _).1 (hds p List.mem_cons_self)
-    have he : (fun q => (p :: ds).count q) =
-        (fun q => if q = p then 1 else 0) + fun q => ds.count q := by
-      funext q
-      by_cases h : q = p
-      · simp [h, add_comm]
-      · simp [h, Ne.symm h]
-    rw [he, dotMono_add, dotMono_single hp, ih fun q hq => hds q (List.mem_cons_of_mem _ hq),
-      List.map_cons, List.map_cons, List.prod_cons]
+    rw [count_cons_eq_ite_add, dotMono_add, dotMono_single hp,
+      ih fun q hq => hds q (List.mem_cons_of_mem _ hq), List.map_cons, List.map_cons,
+      List.prod_cons]
     exact congrArg (· * _) (dotVar_val ⟨p, hp⟩).symm
 
 /-- **Dots as polynomials.** The dots `ds` at black positions of `Y` are the endomorphism of `Y`

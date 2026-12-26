@@ -28,21 +28,14 @@ The data (`RawSpanWitness`) are
   `h ≫ d_a` and of composites `h ≫ b_i`. The rows are a function of `j` and of the position of
   the generator, so that a witness may store them or compute them.
 
-The general argument is in `KLRW/Exactness/SpanningFamily.lean`: if the span of the `φ_j` and of
-the boundaries contains `e_X` and the products of the `φ_j` with the generators, then every
-morphism into `X` is a combination of the `φ_j` and of composites `h ≫ d_a`, and the `φ_j` do not
-contribute to the morphisms from an object `Z` that is none of the `Y_j`. This file defines the
-data and its check, proves that checked data satisfies these hypotheses, and states the
-conclusions for certificates. The states `Y_j` of a witness are raw lists of strands; a `φ_j`
-whose state is not the state of an object is zero and is left out of the family to which the
-general argument applies.
+Checked data satisfies the hypotheses of `KLRW/Exactness/SpanningFamily.lean`. So every morphism
+into `X` is a combination of the `φ_j` and of composites `h ≫ d_a`, and the `φ_j` do not contribute
+to the morphisms from an object that is none of the `Y_j`.
 
-For a cup state the `φ_j` are the isomorphisms from the states of the cup class, which are not
-violated, and the components are the crossings that leave the class
-(`scripts/klrw_presentation.py`). The known boundaries are the dots on the strands of the first
-summand: a dot on a strand of another state of the class slides through the isomorphism `φ_j` to
-a dot of the first summand, so its row is a composite with a known boundary. The result is a
-presentation of the cup module, for instance in type `E`, where the states cannot be listed.
+For a cup state the `φ_j` are the isomorphisms from the states of the cup class, the components
+`d_a` are the crossings that leave the class, and the known boundaries are the dots on the strands
+of the first summand (`KLRW/Certificate/CupSpanTrees.lean`). The result is a presentation of the
+cup module, for instance in type `E`, where the states cannot be listed.
 
 ## Main definitions
 
@@ -126,7 +119,7 @@ def RawSpanRow.elt (cert : RawCertificate S V numRed)
     boundaryElt cert row.boundary ++
     row.known.flatMap fun t => RawElt.comp t.2 ((known[t.1]?.map (·.1)).getD [])
 
-/-- The summands of a list of pairs `(a, h)` have degree `1`. -/
+/-- Whether every pair `(a, h)` of a list names a summand `a` of the certificate of degree `1`. -/
 def isBoundaryList (cert : RawCertificate S V numRed) (l : List (ℕ × RawElt S V numRed)) :
     Bool :=
   l.all fun t => cert.summands[t.1]?.any fun s => decide (s.hdeg = 1)
@@ -532,10 +525,9 @@ lemma RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan {b : KLRWAlg θ P
     ((hv a (List.getElem?_eq_some_iff.1 hs).1).resolve_left fun h => h s hs h1))
 
 include hdz hw in
-/-- The same with the two-sided ideal `A f A` of the violated idempotent in place of the
-boundaries, which lie in it: `e_X A` is spanned by the spanning morphisms modulo `A f A`. So the
-cup module of `X` is generated, over the ring of coefficients, by as many elements as there are
-spanning morphisms. -/
+/-- **The spanning morphisms span modulo `A f A`.** Every element of `e_X A` is a combination of
+the spanning morphisms plus an element of the two-sided ideal `A f A` of the violated
+idempotent. -/
 theorem idemMorph_mul_mem_span_sup_of_checkSpanWitness {X : KLRWObject P}
     (hX : cert.summands.head?.map (·.state) = some X.toList) (x : KLRWAlg θ P) :
     ∃ u ∈ Submodule.span S (Set.range fun j : Fin w.spanning.length =>
@@ -585,9 +577,8 @@ theorem isExactInDegree_zero_of_checkSpanWitness {Z : KLRWObject P}
     (hdeg_eq_zero_iff_of_checkDegreeZero hdz) (snd_ne_of_forall_mem_spanning_ne hZ)
 
 include hdz hw in
-/-- The cup module vanishes away from the spanning states: a morphism from an object `Z` that is
-not the source of a spanning morphism to the object `X` of the first summand lies in the
-two-sided ideal `A f A` of the violated idempotent. -/
+/-- A morphism to the object `X` of the first summand from an object `Z` that is not the source of
+a spanning morphism lies in the two-sided ideal `A f A` of the violated idempotent. -/
 theorem mem_span_violatedIdem_of_checkSpanWitness {X Z : KLRWObject P}
     (hX : cert.summands.head?.map (·.state) = some X.toList)
     (hZ : ∀ t ∈ w.spanning, t.1 ≠ Z.toList) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Z X) :

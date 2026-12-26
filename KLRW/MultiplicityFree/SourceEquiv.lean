@@ -12,11 +12,11 @@ public import KLRW.MultiplicityFree.OrientedRep
 
 Let `P` be a KLRW structure in which every label occurs on exactly one black strand, and `Y` an
 object. The order of the strands of `Y` is an orientation (`KLRWObject.isOrientation_before`),
-and in its representation `sourceRep θ hP Y` a crossing of two strands that are in the order of
-`Y` acts by `1`. A diagram from `Y` in which no two strands cross twice only has such crossings.
-With the basis theorem (`KLRW.normalBasis`) this shows that the matrix entry at `(M, Y)` is a
-linear equivalence between the morphisms from `Y` to `M` and the polynomials in the variables
-`X i`, one for each label.
+and in its representation `sourceRep θ hP Y` a crossing of two strands, not both red, that are
+in the order of `Y` acts by `1`. A diagram from `Y` in which no two strands cross twice only has
+such crossings. With the basis theorem (`KLRW.normalBasis`) this shows that the matrix entry at
+`(M, Y)` is a linear equivalence between the morphisms from `Y` to `M` and the polynomials in the
+variables `X i`, one for each label.
 
 ## Main definitions
 
@@ -122,7 +122,7 @@ end KLRWObject
 /-! ## The representation for the order of an object -/
 
 /-- The oriented representation for the order of the strands of the object `Y`: a crossing of two
-strands in the order of `Y` acts by `1`. -/
+strands in the order of `Y`, not both red, acts by `1`. -/
 noncomputable def sourceRep (hP : ∀ i, P.blackStrands i ≤ 1) (Y : KLRWObject P) :
     KLRWAlg θ P →ₐ[S] Matrix (KLRWObject P) (KLRWObject P) (MvPolynomial V S) :=
   orientedRep θ hP (Y.isOrientation_before hP)

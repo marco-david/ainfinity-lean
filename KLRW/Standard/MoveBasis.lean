@@ -29,9 +29,9 @@ that moves from the position `a` of a red strand of `Y` to its right.
   weight of the second block determines at the end of which block the last strand is. The converse
   statements are `KLRW.KLRWObject.apply_last_eq_of_blockPairing_two` and
   `KLRW.KLRWObject.val_apply_last_add_one_of_blockPairing_two`.
-* `KLRW.klrwHom_le_standardIdeal_of_blockPairing_two_ne`: if the last block of `Y` does not have
-  pairing `1` or `-1` with the label of the last strand of `Z`, there is no cut of `Z` for `Y`, and
-  every morphism from `Y` to `Z` lies in the ideal of `Y`.
+* `KLRW.klrwHom_le_standardIdeal_of_blockPairing_two_ne`: for two blocks and weight zero, if the
+  blocks of `Y` are minuscule words and its last block does not have pairing `1` or `-1` with the
+  label of the last strand of `Z`, every morphism from `Y` to `Z` lies in the ideal of `Y`.
 * `KLRW.standardMorph_mul_pushRightMorph`: the moving strand sends the basis element of `(Z, σ)`
   with `σ ℓ = ℓ` to the basis element of `(Z, cyclePerm a ℓ * σ)`.
 * `KLRW.KLRWObject.cyclePerm_inv_mul_mem_standardIndexSet`: conversely, if `(Z, π)` is a cut, then
@@ -196,7 +196,8 @@ lemma isRightFree_shuffleSource_last (hℓ : ℓ.val + 1 = P.numStrands)
     omega⟩
 
 /-- If a cut of `Z` for `Y` keeps the last strand, which is black with label `i`, at the last
-position, then `Y` has a free position with the label `i` to the right of every red strand. -/
+position, then `Y` has a free position with the label `i` to the right of the red strand at
+`a`. -/
 lemma KLRWObject.exists_isRightFree_of_mem_standardIndexSet {numRed : ℕ}
     {P : KLRWStructure Γ numRed} {Y Z : KLRWObject P} {ℓ a : Fin P.numStrands}
     {σ : Equiv.Perm (Fin P.numStrands)} (hℓ : ℓ.val + 1 = P.numStrands)
@@ -249,9 +250,10 @@ section NoCuts
 variable {S : Type*} [CommRing S] [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ}
 variable {W Y₂ : KLRWObject P} {i : V} {ℓ : Fin P.numStrands}
 
-/-- **States without cuts.** Let the last strand of `W` be black with the label `i`. If the last
-block of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, then `W` has no
-cut for `Y₂`, so every morphism from `Y₂` to `W` lies in the ideal of `Y₂`. -/
+/-- **States without cuts.** Let `P` have two red strands and weight zero, let the blocks of `Y₂`
+be minuscule words, and let the last strand of `W` be black with the label `i`. If the last block
+of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, then every morphism
+from `Y₂` to `W` lies in the ideal of `Y₂` (the parameters `t` and `u` are units). -/
 theorem klrwHom_le_standardIdeal_of_blockPairing_two_ne (hY₂ : Y₂.IsBlockMinuscule)
     (hw : P.weight = 0) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (hℓ : ℓ.val + 1 = P.numStrands) (hW : W.strandSeq ℓ = .black i)

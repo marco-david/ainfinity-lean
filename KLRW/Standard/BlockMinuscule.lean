@@ -52,8 +52,8 @@ variable {X Y : KLRWObject P} {k : Fin (P.numStrands - 1)}
 /-! ## The weight of a block to the left of a position -/
 
 /-- The pairing `⟨αⱼ^∨, μ⟩` of the simple coroot of `j` with the weight `μ` of the strands of the
-block of `p` to the left of `p`: the label of the red strand of the block minus the simple roots
-of the black strands between it and `p`. -/
+block of `p` to the left of `p`: the label of the red strand of the block, if it is to the left
+of `p`, minus the simple roots of the black strands of the block to the left of `p`. -/
 def blockPairingBefore (Y : KLRWObject P) (p : Fin P.numStrands) (j : V) : ℤ :=
   ∑ q ∈ (Finset.Iio p).filter (fun q => Y.redBlock q = Y.redBlock p), (Y.strandSeq q).pairing P j
 

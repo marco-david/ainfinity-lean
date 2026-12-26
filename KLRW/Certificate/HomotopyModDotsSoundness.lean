@@ -20,17 +20,11 @@ of the certificate.
 
 ## Main definitions
 
-* `KLRW.Certificate.dotsSpan`: the span `𝔪M` of the basis elements $ψ_{\bar v}\, y^e$ with at
-  least one dot. It contains every family with a dot at `Y` in front
-  (`homPrecomp_dotsHom_mem_dotsSpan`).
-* `KLRW.Certificate.CommutesWithDots`: an endomorphism of `M` that commutes with the dots at `Y`.
-  It preserves `𝔪M`, and maps `M` into `𝔪M` if it maps the basis elements without dots there.
-* `KLRW.Certificate.weightSpan`: the families of weight `n`, whose component at each summand `a`
-  is homogeneous of degree `n - weightShift a`. The differential, the idempotent and the
-  homotopy of a checked entry preserve the weight; a basis element has the weight
-  `basisWeight`, its weight without dots (`dotlessWeight`) plus twice its number of dots.
-* `KLRW.Certificate.weightProj`: the part of weight `n` of a family. It shows that a family of
-  weight `n` is a combination of basis elements of weight `n` (`mem_span_inter_of_mem_weightSpan`).
+* `KLRW.Certificate.dotsSpan`: the span `𝔪M` of the basis elements with at least one dot.
+* `KLRW.Certificate.CommutesWithDots`: endomorphisms of `M` that commute with the dots at `Y`.
+* `KLRW.Certificate.weightSpan`: the families of weight `n`; `basisWeight` is the weight of a
+  basis element, and `dotlessWeight` its weight without dots.
+* `KLRW.Certificate.weightProj`: the part of weight `n` of a family.
 
 ## Main statements
 
@@ -103,7 +97,7 @@ lemma apply_mem_of_forall_homBasis {N : Type*} [AddCommMonoid N] [Module S N]
     {f : T.HomFrom (KLRWCat.of θ Y) →ₗ[S] N} {p : Submodule S N}
     (h : ∀ β, f (homBasis Y T β) ∈ p) (z : T.HomFrom (KLRWCat.of θ Y)) : f z ∈ p :=
   LinearMap.apply_mem_of_mem_span_image (s := Set.univ) (fun β _ => h β)
-    (by rw [Set.image_univ, (homBasis Y T).span_eq]; trivial)
+    (by rw [Set.image_univ]; exact (homBasis Y T).mem_span z)
 
 /-- The dots `ds` at black positions, with `ds` not empty, in front of a basis element give a
 basis element with a dot. -/
@@ -427,7 +421,7 @@ lemma apply_mem_weightSpan_of_homBasis {f : Module.End S ((𝕋).HomFrom (KLRWCa
     {z : (𝕋).HomFrom (KLRWCat.of θ Y)} (hz : z ∈ weightSpan hcert Y n) :
     f z ∈ weightSpan hcert Y n :=
   LinearMap.apply_mem_of_mem_span_image (fun β hβ => hβ.2 ▸ hf β) (mem_span_inter_of_mem_weightSpan
-    (s := Set.univ) (by rw [Set.image_univ, (homBasis Y (𝕋)).span_eq]; trivial) hz)
+    (s := Set.univ) (by rw [Set.image_univ]; exact (homBasis Y (𝕋)).mem_span z) hz)
 
 end Projection
 

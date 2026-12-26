@@ -18,9 +18,9 @@ $$ h : \operatorname{Hom}(Y, T) \to \operatorname{Hom}(Y, T), \qquad
    g : K \to \operatorname{Hom}(Y, T), \qquad p : \operatorname{Hom}(Y, T) \to K, $$
 
 where `g` and `p` are chain maps, `p` maps the degree `n` to the exterior degree `n`, and `h` is
-a homotopy from the idempotent to `g ∘ p`: `D h + h D + g p = G`. The Koszul complex is exact
-away from the constants (`MvPolynomial.exists_koszulD_eq`), so the complex of morphisms is exact
-in positive degrees.
+a homotopy from the idempotent to `g ∘ p`: `D h + h D + g p = G`. A cycle of the Koszul complex
+without component in exterior degree `0` is a boundary (`MvPolynomial.exists_koszulD_eq`), so the
+complex of morphisms is exact in positive degrees.
 
 As for contracting homotopies (`KLRW/Exactness/BaseChange.lean`), a comparison over `R` gives a
 comparison over every `S` with a semilinear functor that carries a basis of the families of
@@ -89,7 +89,8 @@ variable (R T Y σ) in
 comparison with the Koszul complex of the variables `σ`: linear maps `h` on the families of
 morphisms, `g` from the Koszul complex and `p` to the Koszul complex, such that `g` and `p`
 commute with the differentials, `p` maps the families of degree `n` to the exterior degree `n`,
-and `homD ∘ h + h ∘ homD + g ∘ p = homIdem`. -/
+and `homD ∘ h + h ∘ homD + g ∘ p = homIdem`. Nothing is asked of `p ∘ g`, so this shows exactness
+in positive degrees but does not compute the homology in degree `0`. -/
 def HasKoszulComparison : Prop :=
   ∃ (h : T.HomFrom Y →ₗ[R] T.HomFrom Y) (g : (Finset σ → MvPolynomial σ R) →ₗ[R] T.HomFrom Y)
     (p : T.HomFrom Y →ₗ[R] (Finset σ → MvPolynomial σ R)),
@@ -98,9 +99,7 @@ def HasKoszulComparison : Prop :=
     ∀ (n : ℕ) (J : Finset σ), J.card ≠ n → ∀ z, p (T.homRestrict R Y n z) J = 0
 
 /-- **Exactness from a comparison with a Koszul complex.** A complex of morphisms with a
-comparison with a Koszul complex is exact in positive degrees: a cycle `z` of degree `n + 1` in
-the image of the idempotent has `p z` a cycle of the Koszul complex without constant part, so
-`p z = d y`, and `z = D (h z + g y)`. -/
+comparison with a Koszul complex is exact in positive degrees. -/
 theorem HasKoszulComparison.isExactInDegree_succ (h : T.HasKoszulComparison R Y σ) (n : ℕ) :
     T.IsExactInDegree R Y (n + 1) := by
   obtain ⟨h, g, p, hK, hp, hg, hdeg⟩ := h

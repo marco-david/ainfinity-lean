@@ -374,7 +374,8 @@ def main():
                                    'JSON file (the output of another generator); not checked here')
     ap.add_argument('--case', help='write the data and the Lean module of a case with this name')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
-    ap.add_argument('--params', help='with --case: the Lean term of the parameters')
+    ap.add_argument('--params', help='with --case: the Lean term of the parameters, which must '
+                                     'all be 1: "KLRWParams.one ℤ GRAPH"')
     ap.add_argument('--imports', default='',
                     help='with --case: modules to import, the first one is also opened')
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(

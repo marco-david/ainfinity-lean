@@ -43,12 +43,14 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) (Y : KLRWObject P)
 
-/-- A word of dots on the straight strands of `Y` is the basis element with these dots. -/
+/-- A word of dots on the straight strands of `Y` is the diagram `normalMorph` with these dots
+and no crossings. -/
 lemma wordMorph_map_dot_eq_normalMorph (ds : List (Fin P.numStrands)) :
     wordMorph θ Y (ds.map .dot) = normalMorph θ Y (fun p => ds.count p) [] := by
   simpa using wordMorph_map_dot_append_eq_normalMorph (θ := θ) Y ds []
 
-/-- The basis element with `a p` dots on the strand at position `p` is a word of dots. -/
+/-- The diagram with `a p` dots on the strand at position `p` and no crossings is a word of
+dots. -/
 lemma normalMorph_nil_eq_wordMorph (a : Fin P.numStrands → ℕ) :
     normalMorph θ Y a [] = wordMorph θ Y
       (((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot) := by

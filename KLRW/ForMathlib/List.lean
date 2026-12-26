@@ -6,7 +6,12 @@ Authors: Marco David
 module
 
 public import Mathlib.Data.List.Dedup
+public import Mathlib.Data.List.FinRange
+public import Mathlib.Data.List.OfFn
+public import Mathlib.Data.List.Perm.Subperm
+public import Mathlib.Data.List.Range
 public import Mathlib.Data.List.ReduceOption
+public import Mathlib.Data.List.Sort
 public import Mathlib.Data.List.TakeDrop
 
 /-! # General lemmas on lists
@@ -20,6 +25,8 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
 * `List.reverse_range'_eq_append_of_le`: splitting a reversed range.
 * Boolean tests of all elements: `List.foldl_and_eq_and_all`, `List.all_and`,
   `List.all_any_eq_all_isSome_and_all_reduceOption`, `List.all_dedup_map_filter`.
+* Cuts, ranges and `List.ofFn`: `List.take_drop_append_of_length_eq`,
+  `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`.
 -/
 
 @[expose] public section
@@ -62,7 +69,7 @@ lemma drop_add_sub_one_eq_cons {l A : List α} {a : α} {pos len : ℕ}
   simp only [length_take, length_drop, length_append, length_singleton] at hl
   conv_lhs => rw [← take_append_take_drop_append_drop l pos len, hs, append_assoc,
     append_assoc, singleton_append, ← append_assoc]
-  exact drop_left' (by simp; omega)
+  exact drop_left' (by simp only [length_append, length_take]; omega)
 
 /-- Two elements at the position `i` of the reverse of a list are the sub-list of length `2` at
 the position `l.length - i - 2` of the list, in the other order. -/
@@ -74,7 +81,7 @@ lemma take_drop_eq_of_drop_reverse_eq_cons_cons {l rest : List α} {i : ℕ} {x 
   have ht : (l.take (l.length - i)).drop (l.length - i - 2) =
       (l.drop (l.length - i - 2)).take 2 := by
     rw [drop_take, show l.length - i - (l.length - i - 2) = 2 by omega]
-  rw [← ht, h, show l.length - i - 2 = rest.reverse.length by simp; omega]
+  rw [← ht, h, show l.length - i - 2 = rest.reverse.length by simp only [length_reverse]; omega]
   simp
 
 /-- A list with the position `k + 2` is `L ++ x :: y :: z :: R` with `L` of length `k`. -/
@@ -83,8 +90,11 @@ lemma exists_eq_append_cons_cons_cons {l : List α} {k : ℕ} (h : k + 2 < l.len
   obtain ⟨x, y, z, R, hR⟩ : ∃ x y z R, l.drop k = x :: y :: z :: R := by
     match hd : l.drop k with
     | x :: y :: z :: R => exact ⟨x, y, z, R, rfl⟩
-    | [] | [_] | [_, _] => have := congrArg length hd; simp at this; omega
-  exact ⟨l.take k, x, y, z, R, by rw [← hR, take_append_drop], by simp; omega⟩
+    | [] | [_] | [_, _] =>
+      have := congrArg length hd
+      simp only [length_drop, length_cons, length_nil, Nat.zero_add, Nat.reduceAdd] at this
+      omega
+  exact ⟨l.take k, x, y, z, R, by rw [← hR, take_append_drop], by simp only [length_take]; omega⟩
 
 /-! ## Ranges -/
 
@@ -127,5 +137,41 @@ lemma all_dedup_map_filter {κ : Type*} [DecidableEq κ] (key : α → κ) (p : 
   rw [Bool.eq_iff_iff]
   simp only [all_eq_true, mem_dedup, mem_map, mem_filter, decide_eq_true_eq]
   exact ⟨fun h x hx => h _ ⟨x, hx, rfl⟩ x ⟨hx, rfl⟩, fun h _ _ x hx => h x hx.1⟩
+
+/-! ## Cuts, ranges and `List.ofFn` -/
+
+/-- If `A` and `R` have the lengths of the two parts of `l` cut after `b` entries, then cutting
+`A ++ R` after `b` entries gives back `A` and `R`. -/
+lemma take_drop_append_of_length_eq {A R l : List α} {b : ℕ} (hA : A.length = (l.take b).length)
+    (hR : R.length = (l.drop b).length) : (A ++ R).take b = A ∧ (A ++ R).drop b = R := by
+  by_cases hb : b ≤ l.length
+  · rw [List.length_take, min_eq_left hb] at hA
+    exact ⟨List.take_left' hA, List.drop_left' hA⟩
+  · rw [List.length_drop, show l.length - b = 0 by omega, List.length_eq_zero_iff] at hR
+    subst hR
+    rw [List.length_take, min_eq_right (by omega)] at hA
+    simp [List.take_of_length_le (show A.length ≤ b by omega),
+      List.drop_eq_nil_of_le (show A.length ≤ b by omega)]
+
+/-- A strictly increasing list of numbers below `N` is a sublist of `List.range N`. -/
+lemma Pairwise.sublist_range {l : List ℕ} {N : ℕ} (hl : l.Pairwise (· < ·))
+    (hN : ∀ x ∈ l, x < N) : l.Sublist (List.range N) :=
+  List.sublist_of_subperm_of_pairwise
+    (hl.nodup.subperm fun x hx => List.mem_range.2 (hN x hx)) hl List.pairwise_lt_range
+
+lemma drop_range (b m : ℕ) : (List.range m).drop b = (List.range (m - b)).map (b + ·) := by
+  rw [List.range_eq_range', List.drop_range', List.range_eq_range', List.map_add_range']
+  simp
+
+lemma range_eq_ofFn_val (n : ℕ) : List.range n = List.ofFn fun p : Fin n => p.val := by
+  rw [List.ofFn_eq_map, List.map_coe_finRange_eq_range]
+
+lemma getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {p : ℕ} (hp : p < n) :
+    (List.ofFn f).getD p d = f ⟨p, hp⟩ := by
+  simp [List.getD_eq_getElem?_getD, hp]
+
+lemma map_some_eq_map_range_getElem? (l : List α) :
+    l.map some = (List.range l.length).map (l[·]?) :=
+  List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
 
 end List

@@ -94,9 +94,9 @@ noncomputable def normalFormBasis : Module.Basis (normalIndexSet Y X) S (klrwHom
   coreducedBasis θ Y X (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
     (fun _ => (isReducedWord_normalWord _).reverse) (fun _ => by simp)
 
-/-- The raw word of the element of index `i` of `normalFormBasis` (in list order): the crossings
-of the normal word `u` of the inverse of the permutation of `i`, after the dots of `i`, sorted
-by decreasing position. -/
+/-- The raw word of the element of index `i` of `normalFormBasis`: in list order, the crossings
+of the normal word of the inverse of the permutation of `i`, then the dots of `i` by decreasing
+position. (The dots are applied first.) -/
 noncomputable def normalFormGens (i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))) :
     List RawGen :=
   ((normalWord (wordPerm i.2)⁻¹).map (·.val)).map RawGen.cross ++
@@ -126,9 +126,8 @@ theorem normalFormGens_injOn : Set.InjOn normalFormGens (normalIndexSet Y X) := 
 variable [DecidableRel Γ.Adj]
 
 /-- **The normal forms are the raw words of the basis.** A raw word from `X` to `Y` on which the
-planner has nothing left to do is the raw word `normalFormGens i` of an element of
-`normalFormBasis θ X Y` (`interp_normalFormGens`); different words give different indices
-(`normalFormGens_injOn`). -/
+planner has nothing left to do is `normalFormGens i` for an index `i` of `normalFormBasis θ X Y`.
+The index is unique (`normalFormGens_injOn`). -/
 theorem exists_normalFormGens_eq_of_plan_eq_none {w : RawWord V numRed} (hX : w.src = X.toList)
     (hY : w.target? = some Y.toList) (h : plan (Γ := Γ) w = none) :
     ∃ i ∈ normalIndexSet Y X, w.gens = normalFormGens i := by

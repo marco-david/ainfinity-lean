@@ -121,10 +121,8 @@ never crosses two red strands, also goes from `X` to `Y`. -/
 lemma strandGenSeqEnd_map_cross_eq_of_wordPerm_eq {X Y : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y)
     {w : List (Fin (P.numStrands - 1))} (hc : X.IsCrossable w)
-    (hw : wordPerm w = wordPerm i.2) : strandGenSeqEnd X (w.map .cross) = Y := by
-  rw [← hi.2.2.1]
-  ext1
-  rw [strandSeq_strandGenSeqEnd_map_cross hc, strandSeq_strandGenSeqEnd_map_cross hi.2.1, hw]
+    (hw : wordPerm w = wordPerm i.2) : strandGenSeqEnd X (w.map .cross) = Y :=
+  (strandGenSeqEnd_map_cross_congr hc hi.2.1 hw).trans hi.2.2.1
 
 variable {θ} in
 /-- The diagram $y^a ψ_w e_X$ of a word `w` with the permutation of the word `v` of a basis
@@ -234,9 +232,8 @@ noncomputable def reducedBasis (X Y : KLRWObject P)
     (reducedBasis θ X Y w hw hperm i : KLRWAlg θ P) = normalMorph θ X i.1.1 (w i) := by
   rw [reducedBasis, Module.Basis.unitriangular_apply]
 
-/-- **A reduced word with the permutation of a basis element never crosses two red strands.**
-The two reduced words cross the same pairs of strands, the inversions of their permutation, and
-the normal word of the basis element never crosses two red strands. -/
+/-- A reduced word with the permutation of the word of a basis element from `X` to `Y` never
+crosses two red strands of `X`. -/
 theorem isCrossable_of_isReducedWord {X Y : KLRWObject P}
     {i : (Fin P.numStrands → ℕ) × List (Fin (P.numStrands - 1))} (hi : i ∈ normalIndexSet X Y)
     {w : List (Fin (P.numStrands - 1))} (hw : IsReducedWord w)
@@ -245,7 +242,9 @@ theorem isCrossable_of_isReducedWord {X Y : KLRWObject P}
 
 /-! ## Reversed normal words -/
 
-/-- The end of the reverse of a normal word from `X` to `Y`, written as a normal word. -/
+/-- Let `v` be a normal word that takes `X` to `Y` and never crosses two red strands. The normal
+word with the permutation of the reversed word `v.reverse` takes `Y` to `X`, and it never crosses
+two red strands either. -/
 lemma strandGenSeqEnd_normalWord_wordPerm_reverse (X Y : KLRWObject P)
     {v : List (Fin (P.numStrands - 1))}
     (hn : IsNormalWord P.numStrands v) (hc : X.IsCrossable v)
@@ -256,13 +255,8 @@ lemma strandGenSeqEnd_normalWord_wordPerm_reverse (X Y : KLRWObject P)
     he ▸ isCrossable_reverse_of_isReducedWord hn.isReducedWord hc
   have hc'' := (isCrossable_iff_of_wordPerm_eq (isReducedWord_normalWord _)
     hn.isReducedWord.reverse (wordPerm_normalWord _)).2 hc'
-  refine ⟨hc'', ?_⟩
-  have h₁ : strandGenSeqEnd Y (v.reverse.map StrandGenOp.cross) = X := by
-    rw [← he, List.map_reverse, strandGenSeqEnd_reverse]
-  rw [← h₁]
-  ext1
-  rw [strandSeq_strandGenSeqEnd_map_cross hc'', strandSeq_strandGenSeqEnd_map_cross hc',
-    wordPerm_normalWord]
+  refine ⟨hc'', (strandGenSeqEnd_map_cross_congr hc'' hc' (wordPerm_normalWord _)).trans ?_⟩
+  rw [← he, List.map_reverse, strandGenSeqEnd_reverse]
 
 /-! ## The reflected basis -/
 

@@ -34,11 +34,12 @@ presentation of the cup module `L = A e_X / A f A e_X`:
   is not stated here.)
 * `mem_span_violatedIdem_of_forall_ne`: a morphism to `X` from any other state lies in `A f A`.
 
-This is the first statement about type `E` in this project that is checked in Lean. It is
-exactness of a resolution at `P_0` only. The algebra has about `4.6 * 10^11` states, so the
-methods for the whole resolution, which need a witness of exactness for every state or family
-of states, are out of reach (`docs/plan-type-e.md`); the argument here needs no list of states
-(`KLRW/Certificate/CupSpan.lean`). The file does not prove that `L` is free of rank 78.
+This is exactness of a resolution at `P_0` only. The algebra has about `4.6 * 10^11` states, too
+many for a witness of exactness at every state; the argument here needs no list of states
+(`KLRW/Certificate/CupSpan.lean`). Without data, and for all parameters that are units,
+`KLRW/Minuscule/Presentation.lean` proves a presentation for minuscule states,
+`KLRW/Minuscule/TypeE.lean` that `X` is minuscule and that `L` has rank 78, and
+`KLRW/FreeStrand/Cases.lean` that `L` has an explicit projective resolution.
 
 The three data files of `E6Omega1Presentation/` are written by
 `python3 -I scripts/klrw_presentation.py E 6 1 --out KLRW/Certificate/E6Omega1Presentation`.

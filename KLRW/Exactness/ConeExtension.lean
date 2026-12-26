@@ -57,7 +57,7 @@ variable (T : IdempotentSumComplex (KLRWCat θ P))
 summands of `T`: its entries are morphisms between the objects of the summands that lower the degree
 by one and are compatible with the idempotents, and its square is zero. -/
 structure IsLeftDifferential (c : T.ι → T.ι → KLRWAlg θ P) : Prop where
-  /-- The entry at `(a, b)` is a morphism between the objects of `b` and `a`. -/
+  /-- The entry at `(a, b)` is a morphism from the object of `b` to the object of `a`. -/
   mem : ∀ a b, c a b ∈ klrwHom θ (T.obj b).toKLRWObject (T.obj a).toKLRWObject
   /-- The differential lowers the degree by one. -/
   eq_zero : ∀ a b, T.deg a ≠ T.deg b + 1 → c a b = 0
@@ -255,8 +255,9 @@ structure IsConeLift (lo mid hi k : ℕ) (m F : T.ι → T.ι → KLRWAlg θ P) 
   leftDOn_eq : ∀ a, T.deg a ≤ n → leftDOn T rank lo mid (F a) =
     -Fintype.linearCombination (KLRWAlg θ P) F (leftComponent T a)
 
-/-- If the interval `[mid, hi)` has no components into its complement, the row of a summand `a` of
-degree `k + 2` of the interval in the matrix of left components is a boundary of the interval. -/
+/-- Let `a` be a summand of degree `k + 2` of the interval `[mid, hi)` without components into
+the complement of the interval. Then its row in the matrix of left components is a boundary of the
+interval. -/
 lemma IsResolutionOn.leftComponent_mem (ht : IsResolutionOn T rank mid hi (k + 1) Nt)
     {a : T.ι} (ha : mid ≤ rank a ∧ rank a < hi) (hdeg : T.deg a = k + 2)
     (h : ∀ b, ¬(mid ≤ rank b ∧ rank b < hi) → leftComponent T a b = 0) :
@@ -352,8 +353,8 @@ lemma exists_leftDOn_eq (hn : k + 1 ≤ n)
   · exact hs.exact j hj _ hr (by rw [map_neg, hF.leftDOn_linearCombination_eq_zero hdeg, neg_zero])
 
 open Classical in
-/-- Replacing the rows of degree `n + 1` by solutions of the equation of a chain map extends the
-lift by one degree. -/
+/-- Replacing the rows `a` of degree `n + 1` by `ĝ_a • w a`, where the `w a` solve the equation
+of a chain map, extends the lift by one degree. -/
 lemma succ (hn : k + 1 ≤ n) {w : T.ι → T.ι → KLRWAlg θ P}
     (hw : ∀ a, mid ≤ rank a ∧ rank a < hi → T.deg a = n + 1 → w a ∈ leftModuleOn T rank lo mid n ∧
       leftDOn T rank lo mid (w a) = -Fintype.linearCombination (KLRWAlg θ P) F (leftComponent T a))

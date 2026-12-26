@@ -93,7 +93,9 @@ def findDotBack (st : ℕ → List (StrandData V numRed)) (j : ℕ) :
   | _ :: ops => findDotBack st (j + 1) ops
   | [] => none
 
-/-- The time index of the first pair of consecutive dots that are not sorted by position. -/
+/-- The time index of the first two consecutive dots that are not sorted by position, among the
+dots at the start of the word; `j` is the time index of the head of the list. (`plan` uses it when
+all dots come first.) -/
 def findDotDot (j : ℕ) : List RawGen → Option ℕ
   | .dot a :: .dot b :: ops => if b < a then some j else findDotDot (j + 1) (.dot b :: ops)
   | _ => none
@@ -114,8 +116,8 @@ def braidRule (st : List (StrandData V numRed)) (k : ℕ) : LocalRule :=
   | some (.black i, .red _, .black i') => if i = i' then .braidRed else .braid
   | _ => .braid
 
-/-- The length of the longest prefix of `ops` of the form `cross (c - 1), cross (c - 2), …`
-(stopping before `0` would be passed). -/
+/-- The length of the longest prefix of `ops` of the form `cross (c - 1), cross (c - 2), …`, which
+ends with `cross 0` at the latest. -/
 def descRunLength : ℕ → List RawGen → ℕ
   | c + 1, .cross b :: ops => if b = c then descRunLength c ops + 1 else 0
   | _, _ => 0
@@ -172,8 +174,8 @@ variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {S : Type*} [CommRing S]
 
 /-- Apply the steps `steps` one after the other to the term `t`: each step is applied to the main
-term (the first term of the previous result) and the corrections are kept. `none` if some step
-fails. -/
+term (the first term of the previous result) and the corrections are kept. If a step gives `0`,
+there is no main term left and the result is `0`. `none` if some step fails. -/
 def applySteps (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) :
     List (ℕ × ℕ × LocalRule) → S × RawWord V numRed → Option (RawElt S V numRed)
   | [], t => some [t]
@@ -291,7 +293,7 @@ lemma findRed_eq_some_spec : ∀ (ops : List RawGen) {s : List (StrandData V num
       refine ⟨[], .dot p, ops, rfl, rfl, ?_⟩
       simp [LocalRule.rhs, (hr p).1 (by simpa using hp)]
     · obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec ops hr h
-      exact ⟨.dot p :: pre, g, rest, rfl, by simp; omega, hg⟩
+      exact ⟨.dot p :: pre, g, rest, rfl, by simp only [List.length_cons]; omega, hg⟩
   | .cross k :: ops, s, reds, j, i, r, hr, h => by
     by_cases hk : k ∈ reds ∧ k + 1 ∈ reds
     · simp only [findRed, List.contains, List.elem_eq_mem, hk.1, hk.2, decide_true,
@@ -302,7 +304,7 @@ lemma findRed_eq_some_spec : ∀ (ops : List RawGen) {s : List (StrandData V num
     · obtain ⟨reds', hr', he⟩ := findRed_cross_eq (j := j) (ops := ops) hr hk
       rw [he, ← RawGen.length_apply (.cross k) s] at h
       obtain ⟨pre, g, rest, rfl, rfl, hg⟩ := findRed_eq_some_spec ops hr' h
-      exact ⟨.cross k :: pre, g, rest, rfl, by simp; omega, hg⟩
+      exact ⟨.cross k :: pre, g, rest, rfl, by simp only [List.length_cons]; omega, hg⟩
 
 /-- **The plans of `findCross`**, at the time index `j` of the head of `ops`: a bigon, a
 commutation `a b` with `b + 1 < a`, or a braid plan `(b+1) b D (b+1)` with crossings `D` below
@@ -331,12 +333,13 @@ lemma findCross_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ}
   | case4 j a b ops _ _ _ _ ih =>
     obtain ⟨pre, hp⟩ := ih h
     refine ⟨.cross a :: pre, ?_⟩
-    rw [show j + (RawGen.cross a :: pre).length = j + 1 + pre.length by simp; omega]
+    rw [show j + (RawGen.cross a :: pre).length = j + 1 + pre.length by
+      simp only [List.length_cons]; omega]
     simpa using hp
   | case5 j g ops _ ih =>
     obtain ⟨pre, hp⟩ := ih h
     refine ⟨g :: pre, ?_⟩
-    rw [show j + (g :: pre).length = j + 1 + pre.length by simp; omega]
+    rw [show j + (g :: pre).length = j + 1 + pre.length by simp only [List.length_cons]; omega]
     simpa using hp
   | case6 => simp at h
 

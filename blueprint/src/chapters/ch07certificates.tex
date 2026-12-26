@@ -72,11 +72,11 @@ that $v$ ends at $N$,
 \[
   u \, w \, v = \sum_i c_i \, u \, w_i \, v .
 \]
-Every defining relation of the KLRW algebra is of this form: a dot on a red strand and a crossing
-of two red strands vanish; distant generators commute; a dot slides through a crossing, with a
-correction $\pm r_i$ if the two strands are black with the same label; a double crossing is $0$,
-the identity, $t_{ij} y_1 + t_{ji} y_2$ or $u_i^n y^n$; and the braid relation holds up to a
-correction when the outer strands are black with the same label.
+Every defining relation of the KLRW algebra other than those for idempotents is of this form: a dot
+on a red strand and a crossing of two red strands vanish; distant generators commute; a dot slides
+through a crossing, with a correction $\pm r_i$ if the two strands are black with the same label; a
+double crossing is $0$, the identity, $t_{ij} y_1 + t_{ji} y_2$ or $u_i^n y^n$; and the braid
+relation holds up to a correction when the outer strands are black with the same label.
 \end{proposition}
 
 \section{Raw words and straightening}
@@ -131,10 +131,11 @@ interpretation of a raw element. In particular, if a raw element straightens to 
 whose coefficients are $0$, then its interpretation in $A$ is $0$.
 \end{theorem}
 
-The planner moves dots to the start of a word and reduces the word of crossings. The theorem
-holds for every planner. Three things are proved about the planner: straightening ends, no step
-of a plan fails, and the words that it leaves alone are the elements of a basis of
-Chapter~8. So straightening computes coordinates in a basis, and the test for zero is complete.
+The planner moves dots to the start of a word and reduces the word of crossings. The proof uses
+nothing about the planner: any list of steps that applies preserves the interpretation
+(\texttt{applySteps\_sound}). Three things are proved about the planner: straightening ends, no step
+of a plan fails, and the words that it leaves alone are the elements of a basis of Chapter~8. So
+straightening computes coordinates in a basis, and the test for zero is complete.
 
 \begin{theorem}[Straightening terminates]
 \lean{KLRW.Straightening.wellFounded_straightenLT,
@@ -303,8 +304,9 @@ gives a complex over every commutative ring.
 \label{KLRW.Certificate.NilHecke.complexOver}
 \leanok
 \uses{KLRW.Certificate.RawCertificate.map_baseChange_d_val}
-The KLRW algebra of type $A_1$ with two black strands and no red strand is the nilHecke algebra
-$NH_2$, with dots $y_1, y_2$ and crossing $\psi$. The element $e = \psi y_1$ is an idempotent, and
+The KLRW algebra of type $A_1$ with two black strands, no red strand and all parameters equal
+to $1$ is the nilHecke algebra $NH_2$, with dots $y_1, y_2$ and crossing $\psi$.
+The element $e = \psi y_1$ is an idempotent, and
 $e_1 = y_1 + y_2$ and $e_2 = y_1 y_2$ are central. The Koszul complex
 \[
   NH_2 \, e \xrightarrow{(-e_2,\; e_1)} NH_2 \, e \oplus NH_2 \, e
@@ -498,5 +500,8 @@ to check exactness directly, case by case, by a finite computation; it needs the
 and modules, but no input from the literature. The basis theorem is proved in the next chapter,
 and the second route is carried out in Chapter~9, where the complexes for $\mathfrak{sl}_4$
 with $\omega_2$ and for $\mathfrak{sl}_n$ with $\omega_1$, $n \le 5$, are shown to be
-projective resolutions. The first route is not formalized; a plan is
+projective resolutions. Chapter~9 also has resolutions that need no witness of exactness: for
+$\mathfrak{sl}_n$ with $\omega_1$ and all $n$, and for the complexes built from resolutions of
+standard modules.
+The first route is not formalized; a plan is
 in \texttt{docs/plan-structure-theorem.md}.

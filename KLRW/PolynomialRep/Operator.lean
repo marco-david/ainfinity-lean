@@ -31,7 +31,7 @@ operators; that they satisfy the relations of the algebra is proved in
   `ψ² = t_{ij} y_left + t_{ji} y_right` has a linear polynomial on the right, which only one of
   the two crossings can produce: here the crossing in which the *larger* label starts on the left
   multiplies by it, and the other one only swaps the variables. Any orientation of the edges of
-  `Γ` would do; different orientations give isomorphic representations.
+  `Γ` would do; different orientations give representations that are in general not isomorphic.
 * A red strand has a variable too, on which nothing depends: a dot on a red strand acts by zero.
   A crossing of a black strand `i` (left) with a red strand `m` (right) multiplies by
   `(u_i X)ⁿ`, `n = ⟨αᵢ^∨, λₘ⟩`, where `X` is the variable of the black strand; the crossing in the

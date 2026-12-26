@@ -14,10 +14,10 @@ public import KLRW.Standard.NamedStates
 Let `P` have two red strands, and let `Ys` be a list of named states of `P`. A complex whose
 summands are the cubes of the named states, one after the other, and whose leading components are
 those of the cubes and of the complex of standard modules, is an iterated cone
-(`KLRW.IsNamedCone`), so it is a projective resolution of a cup module. This file defines computable
-tests of these properties for a raw certificate. They are sound by
-`KLRW/Certificate/ConeSoundness.lean`. So a certificate that passes `RawCertificate.check` and
-`checkCone` is a projective resolution, and it needs no witness of exactness.
+(`KLRW.IsNamedCone`) if the parameters are units. If moreover `P` has weight zero and a named
+state ends with a red strand, it is a projective resolution of the cup module of this state
+(`coneCertificateResolution` in `KLRW/Certificate/ConeSoundness.lean`), with no witness of
+exactness. This file defines computable tests of these properties for a raw certificate.
 
 ## The layout of the certificate
 
@@ -204,8 +204,9 @@ def checkConeMoves [LinearOrder V] : Bool :=
 /-- **The check that a certificate is an iterated cone over the named states `Ys`**: the named
 states represent every far class of states whose blocks are minuscule words exactly once, the
 summands are the cubes of the named states, the differential is triangular, and its leading
-components are those of the cubes and of the complex of standard modules. Together with
-`RawCertificate.check`, this shows that the certificate is a projective resolution.
+components are those of the cubes and of the complex of standard modules. For unit parameters
+and weight zero, a certificate that also passes `RawCertificate.check` is a projective resolution
+of a cup module (`coneCertificateResolution`).
 
 Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
@@ -225,10 +226,9 @@ lemma checkCone_iff [LinearOrder V] : checkCone θ P cert Ys = true ↔
 variable (θ P cert Ys)
 
 /-- The check of `checkCone`, as compiled code runs it (`checkCone_eq_checkConeImpl`): the
-components are sorted by their source once (`RawCertificate.outgoingTable`), and the entries of
-the differential that `checkConeMaps` and `checkConeMoves` test are read from this table. With
-`cert.dElt`, each of these entries, `2 ^ card - 1` for every named state, is found by a pass
-over all components. Not specialized, like `RawCertificate.check`. -/
+entries of the differential that `checkConeMaps` and `checkConeMoves` test are read from a table
+of the components by source (`RawCertificate.outgoingTable`), not found by a pass over all
+components for each entry. Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkConeImpl [LinearOrder V] : Bool :=
   let table := cert.outgoingTable

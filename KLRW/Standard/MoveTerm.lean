@@ -55,12 +55,11 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
 variable {W Y Y₂ Y₃ : KLRWObject P} {i j : V} {a q : Fin P.numStrands}
 
 open Classical in
-/-- The term of the label `i` in the differential from the standard module of `Y` to the standard
-module of `Y₂`. If the last block of `Y` has a black strand with the label `i`, at the position `q`,
-that is far from all strands to its right, this is the far morphism from `Y₂` to the state in
-which this strand has moved to the left of the last red strand, followed by the diagram that moves
-the strand back to `q`. Otherwise it is `0`. It is also `0` if the state after the move is not in
-the far class of `Y₂`. The sum has at most one term that is not zero (`KLRW.moveTerm_eq`). -/
+/-- The term of the label `i` in the differential from the standard module of `Y` to the one of
+`Y₂`. Let `a` be the position of the last red strand of `Y`, and `q > a` the free position with
+the label `i`. The term is the far morphism from `Y₂` to `Y.pullLeft a q`, followed by the diagram
+that moves the strand back to `q` (`KLRW.moveTerm_eq`). It is `0` if there is no such `q`, or if
+`Y.pullLeft a q` is not in the far class of `Y₂`. -/
 noncomputable def moveTerm (Y : KLRWObject P) (i : V) (Y₂ : KLRWObject P) : KLRWAlg θ P :=
   ∑ a : Fin P.numStrands, ∑ q : Fin P.numStrands,
     if Y.IsLastRed a ∧ a < q ∧ Y.IsRightFree i q then
@@ -158,8 +157,8 @@ lemma exists_units_smul_eq_moveSign_smul (S : Type*) [CommRing S] (M : Type*)
   rw [← hv, Units.smul_def]
   exact Int.cast_smul_eq_zsmul S _ x
 
-/-- The number of strands of the last block with a label smaller than `j`, before and after the
-move of a strand with the label `i`. -/
+/-- If a strand with the label `i` leaves the last block, the number of strands of this block
+with a label smaller than `j` drops by one if `i < j`, and does not change otherwise. -/
 lemma IsLastRed.card_filter_pullLeft (ha : Y.IsLastRed a) (haq : a < q)
     (hq : Y.strandSeq q = .black i) (j : V) :
     (Finset.univ.filter fun p =>

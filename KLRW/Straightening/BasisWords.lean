@@ -35,9 +35,9 @@ that the kernel can evaluate. Words are lists of crossing positions in the list 
 
 namespace KLRW.Straightening
 
-/-- All normal words on the first `m` strands: a normal word on the first `m` strands, followed
-by a cycle word `[j, j + 1, …, m - 1]` with `j ≤ m`, which moves the strand at position `m` to
-position `j`. -/
+/-- All normal words on the first `m` strands. Those on the first `m + 1` strands are the lists
+`[j, …, m - 1] ++ v` with `j ≤ m` and `v` a normal word on the first `m` strands: first `v`, then
+the cycle that moves the strand at position `m` to position `j`. -/
 def normalWordsNat : ℕ → List (List ℕ)
   | 0 => [[]]
   | m + 1 => (List.range (m + 1)).flatMap fun j =>
@@ -100,10 +100,10 @@ lemma succ_lt_of_mem_of_mem_normalWordsNat :
       omega
 
 /-- The normal words on the first `m` strands that take the state `X` to the state `Y` without
-crossing two red strands, found without listing all normal words. Such a word is a cycle word
-`[j, …, m - 2]` followed by a normal word on the first `m - 1` strands. The latter does not move
-the strand at the position `m - 1` of `X`, so the cycle word, undone from `Y`, must put that
-strand back: only these `j` are searched further. -/
+crossing two red strands, found without listing all normal words. On `m + 1` strands such a word
+is `[j, …, m - 1] ++ v`, with `v` a normal word on the first `m` strands. As `v` does not move the
+strand at position `m` of `X`, undoing the cycle word from `Y` must put that strand back: only
+these `j` are searched further. -/
 def normalWordsTo (X : List (StrandData V numRed)) :
     ℕ → List (StrandData V numRed) → List (List ℕ)
   | 0, Y => if X = Y then [[]] else []

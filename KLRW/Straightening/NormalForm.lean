@@ -25,16 +25,12 @@ crossing words of the indices `KLRW.normalIndexSet` of the basis theorem.
   `findRed` finds no pattern never crosses two red strands.
 * `exists_eq_normalForm_of_plan_eq_none`: **the normal forms of the planner**. A word from `X`
   to `Y` without a plan is `u.map .cross ++ ds.map .dot` with `isBasisWord X Y u` and sorted dots
-  `ds` on black strands.
+  `ds`, none of them on a red strand.
 * `normalize_spec`: the words of the output of `normalize` are pairwise distinct, and each of
   them has no plan or a plan whose steps fail.
-* `exists_eq_normalForm_of_mem_normalize`: hence a word of the output on which no step fails is
-  in normal form.
 
-No step fails on a word with a target (`applySteps_plan_ne_none` in
-`KLRW/Straightening/Progress.lean`), so the words of the output of normalization of a raw element
-from `X` to `Y` are in normal form (`plan_eq_none_of_mem_normalize`), and
-`KLRW/Straightening/Completeness.lean` identifies them with the elements of a basis.
+By `plan_eq_none_of_mem_normalize` (`KLRW/Straightening/Progress.lean`) the second case does not
+occur for a raw element from `X` to `Y`.
 
 ## Proof
 
@@ -156,8 +152,8 @@ lemma ne_of_findCross_run_eq_none {j e d x : ℕ} {tail : List RawGen} (hx : x +
   rw [hr] at h
   simp at h
 
-/-- The run that ends a pattern-free crossing word is followed by a letter that continues it or
-lies above its top. -/
+/-- If a pattern-free word starts with the descending run `t, …, e`, the next letter continues
+the run or lies above its top `t`. -/
 lemma succ_eq_or_lt_of_findCross_eq_none {j e t x : ℕ} {tail : List RawGen} (het : e ≤ t)
     (h : findCross (Γ := Γ) st j
       ((List.range' e (t + 1 - e)).reverse.map .cross ++ .cross x :: tail) = none) :
@@ -211,7 +207,9 @@ theorem isNormalWordNat_reverse_of_findCross_eq_none {j n : ℕ} {cs : List ℕ}
   rcases exists_eq_append_run cs [] (by simpa using h) with rfl | ⟨rest, t, e, het, rfl, hr⟩
   · exact isNormalWordNat_nil n
   rw [List.reverse_append, List.reverse_reverse]
-  exact isNormalWordNat_mono (hn t (by simp; omega)) (isNormalWordNat_range'_append het hr)
+  refine isNormalWordNat_mono (hn t ?_) (isNormalWordNat_range'_append het hr)
+  simp only [List.mem_append, List.mem_reverse, List.mem_range'_1]
+  omega
 
 end FindCross
 
@@ -340,8 +338,9 @@ variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 
 /-- **The normal forms of the planner.** A raw word from `w.src` to `Y` on which the planner has
 nothing left to do is a crossing word `u` of the basis (normal, never crossing two red strands,
-from `w.src` to `Y`) after dots, which are on black strands and applied in increasing order of
-position (in list order: decreasing). -/
+from `w.src` to `Y`) after dots, none of them on a red strand (their positions exist by
+`lt_length_of_runGens_append_map_dot`), applied in increasing order of position (in list order:
+decreasing). -/
 theorem exists_eq_normalForm_of_plan_eq_none {w : RawWord V numRed}
     {Y : List (StrandData V numRed)} (hY : w.target? = some Y) (h : plan (Γ := Γ) w = none) :
     ∃ u ds : List ℕ, w.gens = u.map .cross ++ ds.map .dot ∧ ds.Pairwise (· ≥ ·) ∧
@@ -412,7 +411,9 @@ theorem normalize_spec (x : RawElt S V numRed) :
   normalizeLoop_spec θ P x [] .nil (by simp)
 
 /-- A word in the output of normalization, on which the steps of the plan do not fail, is a
-crossing word of the basis after sorted dots on black strands. -/
+crossing word of the basis after sorted dots, none of them on a red strand. The hypothesis `hs`
+always holds for a word with a target (`applySteps_plan_ne_none`). For a raw element from `X` to
+`Y`, use `plan_eq_none_of_mem_normalize` and `exists_eq_normalForm_of_plan_eq_none` instead. -/
 theorem exists_eq_normalForm_of_mem_normalize {x : RawElt S V numRed}
     {t : S × RawWord V numRed} (ht : t ∈ normalize θ P x) {Y : List (StrandData V numRed)}
     (hY : t.2.target? = some Y) (hs : ∀ (c : S) steps, plan (Γ := Γ) t.2 = some steps →

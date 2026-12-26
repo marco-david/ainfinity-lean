@@ -12,7 +12,9 @@ Usage:
     python3 -I scripts/klrw_complex.py --case A2_w1 --state "W1 V1 V2 W2" --out FILE.json
 
 `--case` is the Dynkin diagram and a name for the weight, as in the exports: `A2_w1` is type
-`A`, rank 2 (types `A`, `D` and `E`, Bourbaki labels; only the letter and the rank are used).
+`A`, rank 2 (types `A`, `D` and `E`, Bourbaki labels).  The general method requires the weight,
+if the name has the form `_wK`, to be the label of the first red strand; the linear strand does
+not look at it.
 `--state` is the state `X` of the summand in degree 0, in the syntax of the exports: `Wc` is a
 red strand labeled by the fundamental weight `c`, and `Vc` a black strand of colour `c`.
 Standard library only; the algebra is the reference implementation

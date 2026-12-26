@@ -11,7 +11,7 @@ limits the method.  Here `f` is built locally instead.  The cone of `f` is a com
 for every summand `a` of the envelope.  With `f` known on the summands below `a`, this is one
 linear system for `f(a)`: the right side is a cycle of the brane so far, which is exact in the
 positive degrees.  The unknowns are the basis elements from `a` to the summands that have a
-component into the support of the right side (and, if that fails, one step further).
+component into the support of the right side (and, if that fails, up to five steps further).
 
 The choice of the solution matters: the solutions of the later summands depend on it.  With
 `reduce` (the default) the solution is made small with the kernel of the system; with `plain`

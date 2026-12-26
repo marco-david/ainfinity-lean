@@ -348,7 +348,8 @@ lemma polyRepFree_cross_dot_far_comm {k : Fin (P.numStrands - 1)} {p : Fin P.num
     StrandGenOp.apply_dot, StrandGenOp.apply_cross, wordAction_pair, opAction_dot, opAction_cross,
     strandSeq_afterCross_of_ne hl hr, crossOp_dotOp_of_ne _ hl hr]
 
-/-- A dot slides from the right to the left strand (`dot_slide_left`). -/
+/-- Unless the strands are black with the same label, a dot slides from the right to the left
+strand (`dot_slide_left`). -/
 lemma polyRepFree_dot_slide_left {k : Fin (P.numStrands - 1)} (h : ∀ i, ¬ M.SameBlack k i) :
     polyRepFree θ (strandGenSeq S M [.dot (adjLeft k), .cross k]) =
       polyRepFree θ (strandGenSeq S M [.cross k, .dot (adjRight k)]) := by
@@ -360,7 +361,8 @@ lemma polyRepFree_dot_slide_left {k : Fin (P.numStrands - 1)} (h : ∀ i, ¬ M.S
   rw [opAction_dot, opAction_dot, opAction_cross, strandSeq_afterCross_adjLeft hr,
     dotOp_crossOp_left (strandSeq_adjLeft_ne h hr)]
 
-/-- A dot slides from the left to the right strand (`dot_slide_right`). -/
+/-- Unless the strands are black with the same label, a dot slides from the left to the right
+strand (`dot_slide_right`). -/
 lemma polyRepFree_dot_slide_right {k : Fin (P.numStrands - 1)} (h : ∀ i, ¬ M.SameBlack k i) :
     polyRepFree θ (strandGenSeq S M [.dot (adjRight k), .cross k]) =
       polyRepFree θ (strandGenSeq S M [.cross k, .dot (adjLeft k)]) := by
@@ -486,7 +488,8 @@ lemma polyRepFree_bigon_red_right {k : Fin (P.numStrands - 1)} {m : Fin numRed} 
     crossOp_crossOp_of_ne (by simp), crossFactor_mul_crossFactor_black_red, ← Pi.single_smul',
     smul_eq_C_mul, ← mul_assoc, map_pow, strandGenSeqEnd_cross_cross]
 
-/-- A dot passing a crossing of black strands with the same label (`dot_cross_left`). -/
+/-- For two black strands with the same label `i`, `[y_left, ψ] - [ψ, y_right]` acts by `r_i`
+(`dot_cross_left`). -/
 lemma polyRepFree_dot_cross_left {k : Fin (P.numStrands - 1)} {i : V} (h : M.SameBlack k i) :
     polyRepFree θ (strandGenSeq S M [.dot (adjLeft k), .cross k] -
         strandGenSeq S M [.cross k, .dot (adjRight k)]) =
@@ -498,7 +501,8 @@ lemma polyRepFree_dot_cross_left {k : Fin (P.numStrands - 1)} {i : V} (h : M.Sam
     opAction_cross, h.1, h.2, dotOp_black, ← Pi.single_sub, ← Pi.single_smul',
     X_mul_crossOp_sub_crossOp_X_mul i (adjLeft_ne_adjRight k)]
 
-/-- A dot passing a crossing of black strands with the same label (`dot_cross_right`). -/
+/-- For two black strands with the same label `i`, `[ψ, y_left] - [y_right, ψ]` acts by `r_i`
+(`dot_cross_right`). -/
 lemma polyRepFree_dot_cross_right {k : Fin (P.numStrands - 1)} {i : V} (h : M.SameBlack k i) :
     polyRepFree θ (strandGenSeq S M [.cross k, .dot (adjLeft k)] -
         strandGenSeq S M [.dot (adjRight k), .cross k]) =

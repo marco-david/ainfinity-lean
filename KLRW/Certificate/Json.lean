@@ -10,22 +10,18 @@ public import KLRW.Certificate.Rigidity
 public import KLRW.Certificate.StateReduction
 public import Lean.Data.Json
 
-/-! # Reading witnesses of exactness from JSON
+/-! # Reading witnesses from JSON
 
-The witnesses of exactness at the states (`KLRW.Certificate.RawStateWitness`: a contracting
-homotopy, a contracting homotopy modulo the dots or a comparison with the Koszul complex), the
-witnesses for families of states (`KLRW.Certificate.RawFamilyWitness`), the reductions of the
-other states (`KLRW.Certificate.RawStateReduction`) and the factorizations through violated
-states (`KLRW.Certificate.isViolatedElt`) are computed outside Lean, by
-`scripts/klrw_homotopy.py`, and written as JSON. This file reads them. The reader is not trusted
-and nothing is proved about it: the data it returns is checked by
-`KLRW.Certificate.checkStateWitness`, `KLRW.Certificate.checkFamilyWitness`,
-`KLRW.Certificate.checkStateReductionChain` and `KLRW.Certificate.checkDegreeZero`, and the
-states of the data that was read have to cover all states. Each reader has a form that returns an
-error message (`witnessesOfString?`) and a total form (`witnessesOfString`), in which data that
-cannot be read gives the empty list, which fails these checks. The commands of
-`KLRW/Certificate/Command.lean` report a file that is not JSON, or lacks the list of its data,
-before they use the total form.
+The witnesses of exactness at states (`RawStateWitness`) and for families of states
+(`RawFamilyWitness`), the reductions of states (`RawStateReduction`), the factorizations through
+violated states (`isViolatedElt`) and the witnesses of rigidity (`RawRigidityWitness`) are
+computed by the scripts `scripts/klrw_*.py` and written as JSON. This file reads them.
+
+The readers are not trusted: the theorems are about the data that was read. Each reader has a form
+that returns an error message (`witnessesOfString?`) and a total form (`witnessesOfString`), which
+gives the empty list for data that cannot be read. An empty list proves nothing: the states of the
+witnesses and reductions still have to cover all states. The commands report a file that is not
+JSON or lacks its main list; other faults show as a check that fails.
 
 ## Format of the witnesses
 
@@ -260,7 +256,7 @@ file that cannot be read gives no data. -/
 def familiesOfString (decV : ℕ → Option V) (s : String) : List (RawFamilyWitness S V numRed) :=
   (familiesOfString? decV s).toOption.getD []
 
-/-- The vertex `i` of `Fin n`, for reading the vertex labels of the strands. -/
+/-- The vertex `i` of `Fin n`, or `none` if `i ≥ n`, for reading the labels of black strands. -/
 def finOfNat? (n i : ℕ) : Option (Fin n) :=
   if h : i < n then some ⟨i, h⟩ else none
 

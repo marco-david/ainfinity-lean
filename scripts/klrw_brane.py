@@ -69,7 +69,7 @@ crossings.  This is used throughout: all products are computed at the parameters
 the reference normalizer works over `Z`) and the parameter monomial of every term is recovered
 from the multidegree (`Multigrading.monomial`).  The products of the "geometric part"
 (parameters `0`) are computed with the normalizer at parameters `0`.  `check_generic` checks
-`delta^2 = 0` with Laurent polynomial coefficients.
+`delta^2 = 0` with Laurent polynomial coefficients; it is a debugging aid that no script calls.
 
 Output: the complex at the parameters `1`, its summands the projectives `A e_X` of states
 (trivial idempotents), in the export format, with the parameter monomials in the field
@@ -729,7 +729,12 @@ def correct(alg, grad, cx, log, label):
             a, b, ops = labels[j]
             for o, c in alg.nf(alg.one, cx.state(a), ops).items():
                 added[(a, b)][o] += v * c
+        # `delta_old ; X` first: `incoming` returns the components themselves, not copies, and
+        # the next loop changes them.
         old_inc = cx.incoming()
+        for (a, b), x in added.items():
+            for a2, y in old_inc[a]:
+                alg.mul(alg.one, cx.state(a2), y, x, sq.setdefault((a2, b), {}))
         for (a, b), x in added.items():
             y = cx.comps.setdefault((a, b), {})
             for o, c in x.items():
@@ -742,8 +747,6 @@ def correct(alg, grad, cx, log, label):
         for (a, b), x in added.items():
             for c, y in new_out[b]:
                 alg.mul(alg.one, cx.state(a), x, y, sq.setdefault((a, c), {}))
-            for a2, y in old_inc[a]:
-                alg.mul(alg.one, cx.state(a2), y, x, sq.setdefault((a2, b), {}))
         for k in list(sq):
             z = {o: v for o, v in sq[k].items() if v}
             if z:

@@ -25,11 +25,10 @@ acts by zero on `L`, that is `d̂_ab y e_X ∈ A f A` for every `y ∈ A`; in th
 says that the composite of the component `d_ab` with every morphism from the object of `b` to `X`
 lies in `A f A`.
 
-If the complex of morphisms from an object `Y` into `T` is exact in degree `0`, every morphism
-from `Y` to `X` is a combination of the components of the differential from degree `1` to
-degree `0`, which lie in `A f A`. So the condition holds for the component `d_ab` as soon as the
-complex of morphisms from the object of `a` or from the object of `b` is exact in degree `0`;
-only the components between two summands at objects where this fails need a check.
+Suppose that the components from degree `1` to degree `0` lie in `A f A`. If the complex of
+morphisms from `Y` into `T` is exact in degree `0`, every morphism from `Y` to `X` is a
+combination of these components. So the condition holds for `d_ab` if the complex of morphisms
+from the object of `a` or of `b` is exact in degree `0`; only the other components need a check.
 
 ## Main statements
 
@@ -42,8 +41,9 @@ only the components between two summands at objects where this fails need a chec
   of morphisms from the object of `a` or from the object of `b` is exact in degree `0`, or the
   component `d_ab` lies in `A f A`; here `X` is the object of a summand of degree `0` with the
   identity as idempotent.
-* `KLRW.leftChainComplex_d_comp_eq_zero`: the same as a statement in `ModuleCat A`: the
-  differential of the chain complex `P_•` followed by any morphism to `L` is zero.
+* `KLRW.leftChainComplex_d_comp_eq_zero`: the criterion `comp_leftDRestrict_eq_zero_of_mul_mem`
+  in `ModuleCat A`: if `d̂_ab y e_X ∈ A f A` for all `a`, `b`, `y`, the differential of `P_•`
+  followed by any morphism to `L` is zero.
 
 With `CategoryTheory.ProjectiveResolution.extMk_bijective_of_d_comp_eq_zero`
 (`KLRW/ForMathlib/ProjectiveResolutionExt.lean`), the last statement identifies `Ext^n_A(L, L)` with

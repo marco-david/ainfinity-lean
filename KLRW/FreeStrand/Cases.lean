@@ -10,31 +10,24 @@ public import KLRW.FreeStrand.CupResolution
 public import KLRW.FreeStrand.ProjectiveDimension
 public import KLRW.Standard.Cases
 
-/-! # The cup modules of `E₆` and `E₇` have finite projective dimension
+/-! # Projective resolutions of the cup modules of `E₆` and `E₇`
 
-The theorem `KLRW.KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph` holds for
-every structure with two red strands and weight zero. This file states it for the cup states of `E₆`
-with `ω₁` and of `E₇` with `ω₇`: the cup module `A e_X / A f A e_X` has a finite projective
-resolution, over every commutative ring and for all parameters that are units. Nothing here is a
-compiled evaluation, and nothing is read from a data file: the only computations are the weight and
-the number of strands of the structure, which the kernel evaluates.
+This file states the general theorems of `KLRW/FreeStrand/` for the cup states of `E₆` with `ω₁` and
+of `E₇` with `ω₇`, over every commutative ring and for all parameters that are units:
 
-The statements on the cup modules give a bound for the length of a projective resolution. They do
-not give a resolution, and the bound is not sharp.
+* a bound for the projective dimension of the cup module `A e_X / A f A e_X`, which is not sharp;
+* the resolution of the standard module of the cup state by its cube
+  (`KLRW.KLRWObject.cubeStates`), with `2 ^ 16` summands for `E₆` and `2 ^ 27` for `E₇`, of which
+  `Nat.choose 16 i`, respectively `Nat.choose 27 i`, are in the degree `i`;
+* the resolution of the cup modules of all far classes of states whose blocks are minuscule words,
+  by the cubes of these classes (`KLRW.cupStates`). The class of the cup state is the only one of
+  degree zero (`KLRW.BlockRep.eq_of_lastBlockLength_eq_zero`), and the cup modules of the other
+  classes are zero, so this complex is a projective resolution of the cup module of the cup state.
 
-For the standard module of the cup state, the file also states the explicit resolution of
-`KLRW.exists_projectiveResolution_standardModule`: its summands are the entries of the cube of the
-cup state (`KLRW.KLRWObject.cubeStates`), `2 ^ 16` of them for `E₆` and `2 ^ 27` for `E₇`, and
-`Nat.choose 16 i`, respectively `Nat.choose 27 i`, in the degree `i`. The summands and the leading
-components of the differential are explicit. The other components exist, by a lifting argument,
-and are not computed.
-
-The file also states the explicit resolution `KLRW.exists_projectiveResolution_cupModules` for the
-two structures. It resolves the product of the cup modules of all far classes of states whose blocks
-are minuscule words, and the cup state lies in one of these classes. Only the classes with a red
-last strand have a cup module that is not zero, and the class of the cup state is the only one of
-them (`KLRW.BlockRep.eq_of_lastBlockLength_eq_zero`). So the same complex is a projective resolution
-of the cup module of the cup state itself.
+The summands and the leading components of the differentials are explicit. The other components
+exist, by lifting arguments, and are not computed. Nothing here is a compiled evaluation, and
+nothing is read from a data file: the kernel evaluates the weight, the number of strands and the
+number of crossings with a black right strand.
 
 ## Main statements
 

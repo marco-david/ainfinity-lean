@@ -37,6 +37,14 @@ namespace KLRW.Certificate
 
 open CategoryTheory KLRW.Straightening KLRWObject
 
+/-- If the certificate has no component from the summand `a` to the summand `b`, the entry of its
+differential is the empty sum. -/
+lemma RawCertificate.dElt_eq_nil {S V : Type*} {numRed : ℕ} {cert : RawCertificate S V numRed}
+    {a b : ℕ} (h : ∀ x ∈ cert.components, x.src = a → x.tgt ≠ b) : cert.dElt a b = [] := by
+  rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => ?_, List.flatMap_nil]
+  obtain ⟨hmem, ha, hb⟩ := RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
+  exact h x hmem ha hb
+
 section Soundness
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
@@ -68,11 +76,10 @@ the differential is triangular. -/
 theorem isTriangular_of_checkTriangular (h : checkTriangular cert = true) :
     IsTriangular (𝕋) (Fin.val (n := cert.summands.length)) := fun a b hab => by
   have hnil : cert.dElt (Fin.val (n := cert.summands.length) a)
-      (Fin.val (n := cert.summands.length) b) = [] := by
-    rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => ?_, List.flatMap_nil]
-    obtain ⟨hmem, ha, hb⟩ := RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
-    have := of_decide_eq_true (List.all_eq_true.1 h x hmem)
-    omega
+      (Fin.val (n := cert.summands.length) b) = [] :=
+    RawCertificate.dElt_eq_nil fun x hx ha hb => by
+      have := of_decide_eq_true (List.all_eq_true.1 h x hx)
+      omega
   rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, hnil, RawElt.interp_nil, map_zero,
     MulOpposite.unop_zero]
 

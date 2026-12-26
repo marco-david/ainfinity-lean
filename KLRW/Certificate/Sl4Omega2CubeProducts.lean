@@ -31,22 +31,20 @@ left modules is a projective resolution of the standard module of the state
 (`KLRW.Certificate.cubeCertificateResolution`). The checks are applied to the product, not to the
 factors; they need no witness of exactness.
 
-The same construction gives the cubes of larger cases from small data: a cube of `2 ^ (m + n)`
-summands from two cubes of `2 ^ m` and `2 ^ n` summands.
+**The checks are compiled evaluations** (`native_decide`): in every namespace `WeightN`, the
+declarations `check_cert`, `check_cube`, `resolution` and `resolution_complex`, and
+`cert_summands_length`, `check_cert` and `complex` of `Last` and `First`, depend on the axioms that
+`native_decide` adds for these evaluations, that is, on the correctness of the Lean compiler. The
+kernel cannot evaluate the straightening, which is defined by well-founded recursion. The
+resolutions do not depend on the checks of the blocks.
 
-## Compiled evaluation
+The data files are written by `python3 scripts/klrw_cube.py A 3 2 "W2 V2 V1 V3 V2 W2" --weight N
+--blocks --out KLRW/Certificate/Sl4Omega2CubeProducts/weightN`, for `N = 1, 2, 3, 4`. The script is
+not trusted: the theorems are about the data that Lean read and checked.
 
-The checks are evaluated by compiled code (`native_decide`). Each of the theorems `check_cert` and
-`check_cube` below depends on an axiom that `native_decide` adds for this evaluation, and so do the
-definitions `resolution` and the theorems `resolution_complex`. The certificates of the blocks are
-also checked by the command `klrw_certificate` (`Last.check_cert`, `First.check_cert`); the
-resolutions do not depend on these checks.
-
-## Data
-
-The files `Sl4Omega2CubeProducts/weightN_last.json` and `weightN_first.json` are written by
-`scripts/klrw_cube.py` with the option `--blocks`, for the weights `N = 1, 2, 3, 4` of the case
-`A 3 2`. Their SHA-256 hashes, in this order (`weight1_last`, `weight1_first`, `weight2_last`, …):
+Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
+rebuilt when the data is regenerated (`weight1_last.json`, `weight1_first.json`,
+`weight2_last.json`, ...):
 
 `e6a91bcfa9a3dceffb91c1b271a98a46a132ad9e23466747facaf691c75a7b68`
 `ebbf293579ccef409b264cde4875a8ad42eb1e39f617fb520c57b7aff57744bb`
@@ -114,7 +112,8 @@ noncomputable def resolution :
   cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
     check_cert isBlockMinuscule_base check_cube
 
-/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+/-- The complex of `resolution` is the complex of projective left modules of the product. It
+depends on the `native_decide` axioms of `check_cert` and `check_cube`. -/
 theorem resolution_complex : resolution.complex =
     leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ structureA3 check_cert) := rfl
 
@@ -167,7 +166,8 @@ noncomputable def resolution :
   cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
     check_cert isBlockMinuscule_base check_cube
 
-/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+/-- The complex of `resolution` is the complex of projective left modules of the product. It
+depends on the `native_decide` axioms of `check_cert` and `check_cube`. -/
 theorem resolution_complex : resolution.complex =
     leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ structureA3 check_cert) := rfl
 
@@ -220,7 +220,8 @@ noncomputable def resolution :
   cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
     check_cert isBlockMinuscule_base check_cube
 
-/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+/-- The complex of `resolution` is the complex of projective left modules of the product. It
+depends on the `native_decide` axioms of `check_cert` and `check_cube`. -/
 theorem resolution_complex : resolution.complex =
     leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ structureA3 check_cert) := rfl
 
@@ -273,7 +274,8 @@ noncomputable def resolution :
   cubeCertificateResolution (fun _ => isUnit_one) (fun _ => isUnit_one) (fun _ => isUnit_one)
     check_cert isBlockMinuscule_base check_cube
 
-/-- The complex of `resolution` is the complex of projective left modules of the product. -/
+/-- The complex of `resolution` is the complex of projective left modules of the product. It
+depends on the `native_decide` axioms of `check_cert` and `check_cube`. -/
 theorem resolution_complex : resolution.complex =
     leftChainComplex (cert.toIdempotentSumComplexOfCheck θ₁ structureA3 check_cert) := rfl
 

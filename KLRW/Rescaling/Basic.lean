@@ -215,7 +215,7 @@ section AfterCross
 
 variable (M : KLRWObject P)
 
-/-- A crossing of two red strands has scalar `0`, in either order. -/
+/-- A crossing of two red strands has scalar `0`. -/
 lemma crossScale_of_bothRed {k : Fin (P.numStrands - 1)} (h : M.BothRed k) :
     ρ.crossScale P (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) = 0 := by
   obtain ⟨h₁, h₂⟩ := h
@@ -300,7 +300,8 @@ lemma seqScale_braid (k : Fin (P.numStrands - 2)) :
     and_false, ↓reduceIte, crossScale_black_black, crossScale_black_red, crossScale_red_black,
     crossScale_red_red, mul_one, one_mul, mul_zero, zero_mul] <;> ring
 
-/-- The word `[ψ_k, ψ_{k+1}, ψ_k]` of a braid whose outer strands are black. -/
+/-- The scalar of the word `[ψ_k, ψ_{k+1}, ψ_k]` of a braid whose outer strands are black: the
+product of the scalars of its three crossings. -/
 lemma seqScale_braid_of_black {k : Fin (P.numStrands - 2)} {i j : V} {d : StrandData V numRed}
     (h : M.AtBraid k (.black i) d (.black j)) :
     ρ.seqScale M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
@@ -396,54 +397,37 @@ lemma klrwRel_freeMap_of_implicit
     (hfar : ∀ i j, i ≠ j → ¬ Γ.Adj i j → ρ.cross i j * ρ.cross j i = 1)
     (h : KLRWImplicitConRel x y) :
     klrwRel θ P (ρ.freeMap x) (ρ.freeMap y) := by
+  have h' : klrwRel θ P x y := klrwRel_of_implicit h
   cases h with
-  | dot_on_red M p hp =>
-    exact ρ.klrwRel_freeMap_strandGenSeq_zero (klrwRel_of_implicit (.dot_on_red M p hp))
-  | cross_two_red M k hk =>
-    exact ρ.klrwRel_freeMap_strandGenSeq_zero (klrwRel_of_implicit (.cross_two_red M k hk))
-  | bad_comp f g hfg =>
-    exact klrwRel_of_eq_smul _ (klrwRel_of_implicit (.bad_comp f g hfg))
-      (by rw [map_mul, freeMap_ι, freeMap_ι, smul_mul_smul_comm]) (by rw [map_zero, smul_zero])
-  | idem_left M f hf =>
-    exact klrwRel_of_eq_smul _ (klrwRel_of_implicit (.idem_left M f hf))
+  | dot_on_red | cross_two_red => exact ρ.klrwRel_freeMap_strandGenSeq_zero h'
+  | bad_comp f g =>
+    exact klrwRel_of_eq_smul _ h' (by rw [map_mul, freeMap_ι, freeMap_ι, smul_mul_smul_comm])
+      (by rw [map_zero, smul_zero])
+  | idem_left M f =>
+    exact klrwRel_of_eq_smul _ h'
       (by rw [map_mul, freeMap_ι, freeMap_ι, opScale_idem, one_smul, mul_smul_comm])
       (freeMap_ι ρ f)
-  | idem_right M f hf =>
-    exact klrwRel_of_eq_smul _ (klrwRel_of_implicit (.idem_right M f hf))
+  | idem_right M f =>
+    exact klrwRel_of_eq_smul _ h'
       (by rw [map_mul, freeMap_ι, freeMap_ι, opScale_idem, one_smul, smul_mul_assoc])
       (freeMap_ι ρ f)
   | id_sum =>
-    exact klrwRel_of_eq_smul 1 (klrwRel_of_implicit .id_sum)
-      (by simp only [map_sum, freeMap_ι, opScale_idem, one_smul])
+    exact klrwRel_of_eq_smul 1 h' (by simp only [map_sum, freeMap_ι, opScale_idem, one_smul])
       (by rw [map_one, one_smul])
   | cross_cross_comm M k l hkl =>
     exact ρ.klrwRel_freeMap_strandGenSeq
       (by simp [crossScale_afterCross_of_far ρ M hkl,
-        crossScale_afterCross_of_far ρ M hkl.symm, mul_comm])
-      (klrwRel_of_implicit (.cross_cross_comm M k l hkl))
-  | dot_dot_comm M p q =>
-    exact ρ.klrwRel_freeMap_strandGenSeq (by simp [mul_comm])
-      (klrwRel_of_implicit (.dot_dot_comm M p q))
+        crossScale_afterCross_of_far ρ M hkl.symm, mul_comm]) h'
+  | dot_dot_comm | dot_slide_left | dot_slide_right =>
+    exact ρ.klrwRel_freeMap_strandGenSeq (by simp [mul_comm]) h'
   | cross_dot_far_comm M k p h₁ h₂ =>
     exact ρ.klrwRel_freeMap_strandGenSeq
-      (by simp [dotScale_afterCross_of_ne ρ M h₁ h₂, mul_comm])
-      (klrwRel_of_implicit (.cross_dot_far_comm M k p h₁ h₂))
-  | dot_slide_left M k hk =>
-    exact ρ.klrwRel_freeMap_strandGenSeq
-      (by simp [mul_comm])
-      (klrwRel_of_implicit (.dot_slide_left M k hk))
-  | dot_slide_right M k hk =>
-    exact ρ.klrwRel_freeMap_strandGenSeq
-      (by simp [mul_comm])
-      (klrwRel_of_implicit (.dot_slide_right M k hk))
+      (by simp [dotScale_afterCross_of_ne ρ M h₁ h₂, mul_comm]) h'
   | bigon_far M k i j h hij hadj =>
     exact ρ.klrwRel_freeMap_strandGenSeq
       (by rw [seqScale_bigon, h.1, h.2, crossScale_black_black, crossScale_black_black,
-        mul_comm, hfar i j hij hadj, seqScale_nil])
-      (klrwRel_of_implicit (.bigon_far M k i j h hij hadj))
-  | braid M k hk =>
-    exact ρ.klrwRel_freeMap_strandGenSeq (ρ.seqScale_braid M k)
-      (klrwRel_of_implicit (.braid M k hk))
+        mul_comm, hfar i j hij hadj, seqScale_nil]) h'
+  | braid M k => exact ρ.klrwRel_freeMap_strandGenSeq (ρ.seqScale_braid M k) h'
 
 /-- If the dots on the strands `p` and `q` have the same scalar `b`, the rescaling multiplies the
 sum `Σ_{a < n} y_p^a y_q^(n-1-a)` by `b ^ (n - 1)`. -/
@@ -464,6 +448,71 @@ lemma freeMap_strandGenSeq_sub {M : KLRWObject P} {ops ops' : List (StrandGenOp 
       ρ.seqScale M ops • (strandGenSeq S M ops - strandGenSeq S M ops') := by
   rw [map_sub, freeMap_strandGenSeq, freeMap_strandGenSeq, hs, smul_sub]
 
+/-- The rescaling multiplies the difference of two words with the same scalar `c` by `c`. -/
+lemma freeMap_strandGenSeq_sub_of_eq {M : KLRWObject P} {ops ops' : List (StrandGenOp P)} {c : S}
+    (hs : ρ.seqScale M ops = c) (hs' : ρ.seqScale M ops' = c) :
+    ρ.freeMap (strandGenSeq S M ops - strandGenSeq S M ops') =
+      c • (strandGenSeq S M ops - strandGenSeq S M ops') := by
+  rw [freeMap_strandGenSeq_sub ρ (hs.trans hs'.symm), hs]
+
+/-- The rescaling of the right-hand side `r_i e_M` of the relations of a dot and a crossing. -/
+lemma freeMap_r_smul_idem (hρ : ρ.IsCompatible θ θ') (M : KLRWObject P) (i : V) :
+    ρ.freeMap (θ.r i • strandGenSeq S M []) =
+      (ρ.dot i * ρ.cross i i) • θ'.r i • strandGenSeq S M [] := by
+  rw [map_smul, freeMap_strandGenSeq, seqScale_nil, one_smul, smul_smul, hρ.r_eq]
+
+/-- The rescaling of the right-hand side `(u i)ⁿ yⁿ` of a bigon with a red strand. -/
+lemma freeMap_u_pow_smul_dotPow (hρ : ρ.IsCompatible θ θ') {M : KLRWObject P}
+    {p : Fin P.numStrands} {i : V} (hp : M.strandSeq p = .black i) (n : ℕ) :
+    ρ.freeMap (θ.u i ^ n • dotPow S M p n) = ρ.red i ^ n • θ'.u i ^ n • dotPow S M p n := by
+  rw [map_smul, freeMap_dotPow, hp, dotScale_black, smul_smul, smul_smul, ← mul_pow,
+    ← mul_pow, mul_comm (θ.u i), hρ.u_eq]
+
+/-- The rescaling of the right-hand side of the bigon of two strands with adjacent labels. -/
+lemma freeMap_bigon_adjacent (hρ : ρ.IsCompatible θ θ') {M : KLRWObject P}
+    {p q : Fin P.numStrands} {i j : V} (hij : Γ.Adj i j) (hp : M.strandSeq p = .black i)
+    (hq : M.strandSeq q = .black j) :
+    ρ.freeMap (θ.t ⟨(i, j), hij⟩ • strandGenSeq S M [.dot p] +
+        θ.t ⟨(j, i), hij.symm⟩ • strandGenSeq S M [.dot q]) =
+      (ρ.cross j i * ρ.cross i j) • (θ'.t ⟨(i, j), hij⟩ • strandGenSeq S M [.dot p] +
+        θ'.t ⟨(j, i), hij.symm⟩ • strandGenSeq S M [.dot q]) := by
+  simp only [map_add, map_smul, freeMap_strandGenSeq, seqScale_cons, seqScale_nil,
+    strandGenSeqEnd_nil, opScale_dot, hp, hq, dotScale_black, mul_one, smul_add, smul_smul]
+  congr 2
+  · linear_combination hρ.t_eq ⟨(i, j), hij⟩
+  · linear_combination hρ.t_eq ⟨(j, i), hij.symm⟩
+
+/-- The rescaling of the defect `r_i t_{ij}` of the braid relation with adjacent labels. -/
+lemma freeMap_braid_adjacent (hρ : ρ.IsCompatible θ θ') {M : KLRWObject P}
+    {k : Fin (P.numStrands - 2)} {i j : V} (h : M.BraidAdjacent k i j) :
+    ρ.freeMap ((θ.r i * θ.t ⟨(i, j), h.1⟩) • strandGenSeq S M []) =
+      ρ.seqScale M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+        .cross (braidCrossLeft k)] • (θ'.r i * θ'.t ⟨(i, j), h.1⟩) • strandGenSeq S M [] := by
+  rw [map_smul, freeMap_strandGenSeq, seqScale_nil, one_smul, smul_smul,
+    seqScale_braid_of_black ρ M h.2, crossScale_black_black, crossScale_black_black]
+  congr 1
+  linear_combination θ.t ⟨(i, j), h.1⟩ * hρ.r_eq i + ρ.cross i i * θ'.r i * hρ.t_eq ⟨(i, j), h.1⟩
+
+/-- The rescaling of the defect of the braid relation at a red strand. -/
+lemma freeMap_braid_red (hρ : ρ.IsCompatible θ θ') {M : KLRWObject P}
+    {k : Fin (P.numStrands - 2)} {m : Fin numRed} {i : V} (h : M.BraidRed k m i) :
+    ρ.freeMap ((θ.r i * θ.u i ^ P.redStrands m i) • ∑ a ∈ Finset.range (P.redStrands m i),
+        dotMonomial S M (braidLeft k) a (braidRight k) (P.redStrands m i - 1 - a)) =
+      ρ.seqScale M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+        .cross (braidCrossLeft k)] • (θ'.r i * θ'.u i ^ P.redStrands m i) •
+          ∑ a ∈ Finset.range (P.redStrands m i),
+            dotMonomial S M (braidLeft k) a (braidRight k) (P.redStrands m i - 1 - a) := by
+  rw [map_smul, ρ.freeMap_sum_dotMonomial M (by rw [h.1, h.2.2]), smul_smul, smul_smul,
+    seqScale_braid_of_black ρ M h, h.1, dotScale_black, crossScale_red_black,
+    crossScale_black_red, mul_one]
+  rcases P.redStrands m i with _ | n
+  · simp
+  · have e : (ρ.dot i * θ.u i) ^ (n + 1) = (ρ.red i * θ'.u i) ^ (n + 1) := by rw [hρ.u_eq]
+    rw [Nat.add_sub_cancel]
+    rw [mul_pow, mul_pow] at e
+    congr 1
+    linear_combination θ.u i ^ (n + 1) * ρ.dot i ^ n * hρ.r_eq i + ρ.cross i i * θ'.r i * e
+
 /-- If `ρ` is compatible with `θ` and `θ'`, the rescaling sends the KLRW relations with parameters
 `θ` into the KLRW congruence with parameters `θ'`. -/
 lemma klrwRel_freeMap_of_explicit (hρ : ρ.IsCompatible θ θ') (h : KLRWExplicitConRel θ x y) :
@@ -472,61 +521,31 @@ lemma klrwRel_freeMap_of_explicit (hρ : ρ.IsCompatible θ θ') (h : KLRWExplic
   | bigon_same M k i h =>
     exact ρ.klrwRel_freeMap_strandGenSeq_zero (klrwRel_of_explicit (.bigon_same M k i h))
   | bigon_adjacent M k i j hij h =>
-    refine klrwRel_of_eq_smul (ρ.cross j i * ρ.cross i j)
-      (klrwRel_of_explicit (.bigon_adjacent M k i j hij h))
-      (by rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2]; rfl) ?_
-    simp only [map_add, map_smul, freeMap_strandGenSeq, seqScale_cons, seqScale_nil,
-      strandGenSeqEnd_nil, opScale_dot, h.1, h.2, dotScale_black, mul_one,
-      smul_add, smul_smul]
-    congr 2
-    · linear_combination hρ.t_eq ⟨(i, j), hij⟩
-    · linear_combination hρ.t_eq ⟨(j, i), hij.symm⟩
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.bigon_adjacent M k i j hij h))
+      (by rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2]; rfl)
+      (ρ.freeMap_bigon_adjacent hρ hij h.1 h.2)
   | bigon_red_left M k m i h =>
-    refine klrwRel_of_eq_smul (ρ.red i ^ P.redStrands m i)
-      (klrwRel_of_explicit (.bigon_red_left M k m i h)) ?_ ?_
-    · rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2, crossScale_black_red, one_mul]
-      rfl
-    · rw [map_smul, freeMap_dotPow, h.2, dotScale_black, smul_smul, smul_smul, ← mul_pow,
-        ← mul_pow, mul_comm (θ.u i), hρ.u_eq]
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.bigon_red_left M k m i h))
+      (by rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2, crossScale_black_red, one_mul]; rfl)
+      (ρ.freeMap_u_pow_smul_dotPow hρ h.2 _)
   | bigon_red_right M k m i h =>
-    refine klrwRel_of_eq_smul (ρ.red i ^ P.redStrands m i)
-      (klrwRel_of_explicit (.bigon_red_right M k m i h)) ?_ ?_
-    · rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2, crossScale_black_red, mul_one]
-      rfl
-    · rw [map_smul, freeMap_dotPow, h.1, dotScale_black, smul_smul, smul_smul, ← mul_pow,
-        ← mul_pow, mul_comm (θ.u i), hρ.u_eq]
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.bigon_red_right M k m i h))
+      (by rw [freeMap_strandGenSeq, seqScale_bigon, h.1, h.2, crossScale_black_red, mul_one]; rfl)
+      (ρ.freeMap_u_pow_smul_dotPow hρ h.1 _)
   | braid_adjacent M k i j h =>
-    refine klrwRel_of_eq_smul _ (klrwRel_of_explicit (.braid_adjacent M k i j h))
-      (ρ.freeMap_strandGenSeq_sub (ρ.seqScale_braid M k)) ?_
-    rw [map_smul, freeMap_strandGenSeq, seqScale_nil, one_smul, smul_smul,
-      seqScale_braid_of_black ρ M h.2, crossScale_black_black, crossScale_black_black]
-    congr 1
-    linear_combination θ.t ⟨(i, j), h.1⟩ * hρ.r_eq i + ρ.cross i i * θ'.r i * hρ.t_eq ⟨(i, j), h.1⟩
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.braid_adjacent M k i j h))
+      (ρ.freeMap_strandGenSeq_sub (ρ.seqScale_braid M k)) (ρ.freeMap_braid_adjacent hρ h)
   | braid_red M k m i h =>
-    refine klrwRel_of_eq_smul _ (klrwRel_of_explicit (.braid_red M k m i h))
-      (ρ.freeMap_strandGenSeq_sub (ρ.seqScale_braid M k)) ?_
-    rw [map_smul, ρ.freeMap_sum_dotMonomial M (by rw [h.1, h.2.2]), smul_smul, smul_smul,
-      seqScale_braid_of_black ρ M h, h.1, dotScale_black, crossScale_red_black,
-      crossScale_black_red, mul_one]
-    rcases P.redStrands m i with _ | n
-    · simp
-    · have e : (ρ.dot i * θ.u i) ^ (n + 1) = (ρ.red i * θ'.u i) ^ (n + 1) := by rw [hρ.u_eq]
-      rw [Nat.add_sub_cancel]
-      rw [mul_pow, mul_pow] at e
-      congr 1
-      linear_combination θ.u i ^ (n + 1) * ρ.dot i ^ n * hρ.r_eq i + ρ.cross i i * θ'.r i * e
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.braid_red M k m i h))
+      (ρ.freeMap_strandGenSeq_sub (ρ.seqScale_braid M k)) (ρ.freeMap_braid_red hρ h)
   | dot_cross_left M k i h =>
-    refine klrwRel_of_eq_smul _ (klrwRel_of_explicit (.dot_cross_left M k i h))
-      (ρ.freeMap_strandGenSeq_sub ((ρ.seqScale_dot_cross_of_sameBlack M _ h (.inl rfl)).trans
-        (ρ.seqScale_cross_dot_of_sameBlack M _ h (.inr rfl)).symm)) ?_
-    rw [map_smul, freeMap_strandGenSeq, seqScale_nil, one_smul, smul_smul, hρ.r_eq,
-      ρ.seqScale_dot_cross_of_sameBlack M _ h (.inl rfl), mul_comm]
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.dot_cross_left M k i h))
+      (ρ.freeMap_strandGenSeq_sub_of_eq (ρ.seqScale_dot_cross_of_sameBlack M _ h (.inl rfl))
+        (ρ.seqScale_cross_dot_of_sameBlack M _ h (.inr rfl))) (ρ.freeMap_r_smul_idem hρ M i)
   | dot_cross_right M k i h =>
-    refine klrwRel_of_eq_smul _ (klrwRel_of_explicit (.dot_cross_right M k i h))
-      (ρ.freeMap_strandGenSeq_sub ((ρ.seqScale_cross_dot_of_sameBlack M _ h (.inl rfl)).trans
-        (ρ.seqScale_dot_cross_of_sameBlack M _ h (.inr rfl)).symm)) ?_
-    rw [map_smul, freeMap_strandGenSeq, seqScale_nil, one_smul, smul_smul, hρ.r_eq,
-      ρ.seqScale_cross_dot_of_sameBlack M _ h (.inl rfl), mul_comm]
+    exact klrwRel_of_eq_smul _ (klrwRel_of_explicit (.dot_cross_right M k i h))
+      (ρ.freeMap_strandGenSeq_sub_of_eq (ρ.seqScale_cross_dot_of_sameBlack M _ h (.inl rfl))
+        (ρ.seqScale_dot_cross_of_sameBlack M _ h (.inr rfl))) (ρ.freeMap_r_smul_idem hρ M i)
 
 /-- If `ρ` is compatible with `θ` and `θ'`, the rescaling carries the KLRW congruence with
 parameters `θ` into the one with parameters `θ'`. -/
@@ -535,7 +554,8 @@ lemma klrwRel_le_comap_freeMap (hρ : ρ.IsCompatible θ θ') :
   RingCon.ringConGen_le.2 fun _ _ h => h.elim (ρ.klrwRel_freeMap_of_implicit hρ.cross_mul_cross)
     (ρ.klrwRel_freeMap_of_explicit hρ)
 
-/-- If `ρ` is compatible with `θ` and `θ'`, the rescaling of related elements are related. -/
+/-- If `ρ` is compatible with `θ` and `θ'`, the rescaling maps elements related for `θ` to
+elements related for `θ'`. -/
 lemma klrwRel_freeMap (hρ : ρ.IsCompatible θ θ') (h : klrwRel θ P x y) :
     klrwRel θ' P (ρ.freeMap x) (ρ.freeMap y) :=
   ρ.klrwRel_le_comap_freeMap hρ h

@@ -24,8 +24,8 @@ decided by evaluating them.
 namespace KLRW.Certificate
 
 /-- The Dynkin diagram of type `Dₙ` on the vertices `0, 1, …, n - 1`: the edges are `i — i + 1`
-for `i + 1 ≤ n - 2`, and `n - 3 — n - 1`. (For `n ≤ 3` this is a degenerate graph, which is not
-a Dynkin diagram of type `D`.) -/
+for `i + 1 ≤ n - 2`, and `n - 3 — n - 1`. (This is a Dynkin diagram of type `D` for `n ≥ 4`;
+for `n = 3` it is `D₃ = A₃`.) -/
 def dynkinD (n : ℕ) : SimpleGraph (Fin n) where
   Adj i j := (i.val + 1 = j.val ∧ j.val + 2 ≤ n) ∨ (j.val + 1 = i.val ∧ i.val + 2 ≤ n) ∨
     (i.val + 3 = n ∧ j.val + 1 = n) ∨ (j.val + 3 = n ∧ i.val + 1 = n)

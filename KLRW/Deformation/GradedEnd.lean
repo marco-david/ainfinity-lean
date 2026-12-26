@@ -13,12 +13,15 @@ public import Mathlib.Data.Matrix.Mul
 
 Let `A` be a ring with a grading `𝒜 : ℤ → σ`, and let `g a`, for `a` in a finite type `ι`, be
 idempotents of degree `0`, each with a homological degree `deg a` and a grading shift `s a`:
-the data of the graded module `⊕ₐ A g_a`, without a differential. An endomorphism of this
+the data of the graded right module `⊕ₐ g_a A`, without a differential. An endomorphism of this
 module that lowers the homological degree by `k` and has degree `0` for the grading is a matrix
 `x` over `A` whose entry `x b a`, the component from the summand `a` to the summand `b`, lies in
 `g_b A g_a`, has degree `s a - s b`, and vanishes unless `deg a = deg b + k`. These matrices
 form the additive group `KLRW.gradedEnd 𝒜 g deg s k`, and the product of matrices is the
-composition. A differential is an element `D` of `gradedEnd 𝒜 g deg s 1` with `D * D = 0`.
+composition. For the KLRW algebra the anti-involution `KLRWAlg.flip` turns these into the
+endomorphisms of the left module `⊕ₐ A ĝ_a` of `KLRW/Grading/LeftModule.lean`, where `ĝ_a` is the
+reflection of `g_a`. A differential is an element `D` of `gradedEnd 𝒜 g deg s 1` with
+`D * D = 0`.
 
 The summands are *rigid* for the differential `D` (`KLRW.IsRigid`) if every `x` in
 `gradedEnd 𝒜 g deg s 1` that anticommutes with `D` is a commutator `D * h - h * D` with `h` in
@@ -55,10 +58,10 @@ section Ring
 variable {ι : Type*} [Fintype ι] {A σ : Type*} [Ring A] [SetLike σ A] [AddSubgroupClass σ A]
 variable (𝒜 : ℤ → σ) (g : ι → A) (deg : ι → ℕ) (s : ι → ℤ)
 
-/-- The graded endomorphisms of homological degree `-k` of the module `⊕ₐ A g_a`, whose summand
-`a` has the homological degree `deg a` and the grading shift `s a`: the matrices `x` whose entry
-`x b a`, the component from the summand `a` to the summand `b`, lies in `g_b A g_a`, has degree
-`s a - s b`, and vanishes unless `deg a = deg b + k`. -/
+/-- The graded endomorphisms of homological degree `-k` of the right module `⊕ₐ g_a A`, whose
+summand `a` has the homological degree `deg a` and a generator of degree `s a`: the matrices `x`
+whose entry `x b a`, the component from the summand `a` to the summand `b`, lies in `g_b A g_a`,
+has degree `s a - s b`, and vanishes unless `deg a = deg b + k`. -/
 def gradedEnd (k : ℕ) : AddSubgroup (Matrix ι ι A) where
   carrier := {x | ∀ b a, (deg a ≠ deg b + k → x b a = 0) ∧ g b * x b a = x b a ∧
     x b a * g a = x b a ∧ x b a ∈ 𝒜 (s a - s b)}
@@ -116,11 +119,12 @@ lemma single_mem_gradedEnd [DecidableEq ι] {k : ℕ} {a b : ι} {y : A} (hdeg :
   · exact ⟨fun _ => rfl, mul_zero _, zero_mul _, zero_mem _⟩
 
 variable (𝒜 g deg s) in
-/-- The summands `⊕ₐ A g_a` are rigid for the differential `D`: every graded endomorphism `x` of
-homological degree `-1` with `D * x + x * D = 0` is of the form `D * h - h * D` for a graded
-endomorphism `h` of homological degree `0`. In other words the first cohomology group of the
-complex of graded endomorphisms vanishes, so `D` has no deformations of the first order other
-than those of the gauge transformations `1 + h`. -/
+/-- The summands are rigid for the matrix `D`: every graded endomorphism `x` of homological degree
+`-1` with `D * x + x * D = 0` is of the form `D * h - h * D` for a graded endomorphism `h` of
+homological degree `0`. If `D` is a differential, that is `D ∈ gradedEnd 𝒜 g deg s 1` and
+`D * D = 0`, this says that the first cohomology group of the complex of graded endomorphisms
+vanishes, so `D` has no deformations of the first order other than those of the gauge
+transformations `1 + h`. -/
 def IsRigid (D : Matrix ι ι A) : Prop :=
   ∀ x ∈ gradedEnd 𝒜 g deg s 1, D * x + x * D = 0 → ∃ h ∈ gradedEnd 𝒜 g deg s 0, x = D * h - h * D
 

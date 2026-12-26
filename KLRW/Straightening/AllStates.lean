@@ -15,9 +15,9 @@ keep their order. `allStates P st` lists them as raw states, starting from one o
 list of the rearrangements of `st` that are valid. A statement about all objects, such as the
 exactness of a complex at every object, can then be checked state by state.
 
-`coversAllStates P st ss` tests whether a list `ss` of raw states contains all of them. It does
-not compute `allStates`, and it puts `ss` in a table (`Std.HashSet`), so it is fast also for
-thousands of states.
+`coversAllStates P st ss` tests whether a list `ss` of raw states contains all of them. It looks
+the states up in a table (`Std.HashSet`), but it runs through all `n!` rearrangements of the `n`
+strands of `st`.
 
 ## Main statements
 
@@ -75,10 +75,10 @@ instance [Hashable V] : Hashable (StrandData V numRed) where
     | .black i => mixHash 1 (hash i)
     | .red m => mixHash 2 (hash m)
 
-/-- Whether the list `ss` contains all valid raw states of the KLRW structure `P`, computed from
-the raw state `st`: every rearrangement of `st` that is valid is in `ss`. Not specialized
-(`@[nospecialize]`), so that a case file that evaluates it with `native_decide` runs it as this
-library is compiled. -/
+/-- Whether every valid rearrangement of the raw state `st` is in the list `ss`. If `st` is
+valid, this says that `ss` contains all valid raw states of `P` (`mem_of_coversAllStates`). It is
+marked `@[nospecialize]` so that a case file that evaluates it with `native_decide` runs the code
+compiled with this library. -/
 @[nospecialize]
 def coversAllStates [Hashable V] (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed))
     (ss : List (List (StrandData V numRed))) : Bool :=

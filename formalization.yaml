@@ -188,8 +188,8 @@ status:
     `klrw_cup_case` computes the cup state of a minuscule fundamental weight of type A or
     D and runs all of these, so that a case is one command with the type and the weight
     as its input (`KLRW/Certificate/Sl2Omega1.lean`); for E₆ and E₇ the cup state is
-    computed and shown (`klrw_cup_case?`), and no more: these cases are out of reach (the
-    general method does not finish for them). This
+    computed and shown (`klrw_cup_case?`), and no more: these cases are out of reach of these
+    commands (the general method does not finish for them). This
     gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
     `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
     Example: the complex for sl₄ and ω₂ is the complex
@@ -256,7 +256,7 @@ status:
     `KLRW/Certificate/E6Omega1Presentation.lean`, data from `scripts/klrw_presentation.py`).
     The same for E₇ with ω₇ (29 strands, 38 summands in degree 1, 13 110 states in the cup
     class) was checked with compiled modules outside the build, and is stored as
-    `data/e7_omega7_presentation.tar.xz`.
+    `data/e7_omega7_presentation.tar.xz`. A presentation gives exactness at P_0 only.
     The same presentation without data (`KLRW/Minuscule/`): for every simple graph, every
     commutative ring and all parameters that are units, if X is a minuscule state (its first
     strand is red, a red strand is the first or the last strand, and every black strand has
@@ -351,7 +351,6 @@ status:
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
     enters the build when that branch is in master).
-    This is exactness at P_0 only; nothing is proved about the higher degrees in type E.
     Without any data, for all n at once (`KLRW/SlOmega1/`, built on `KLRW/MultiplicityFree/`):
     for sl_{n+2} with ω₁, every commutative ring and all parameters t, u that are units, an
     explicit complex with (n + 2) 2^{n+1} summands is a projective resolution of
@@ -400,7 +399,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.NilHecke, KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -1034,7 +1033,9 @@ alignment:
         Also `exists_sub_mem_span_violatedIdem` (78 spanning elements modulo A f A) and
         `mem_span_violatedIdem_of_forall_ne`. The data is computed by
         `scripts/klrw_presentation.py` and checked by compiled evaluation (`native_decide`).
-        Not proved: that the 78 elements are independent, and anything about ker ∂.
+        The data does not show that the 78 elements are independent, and says nothing about
+        ker ∂; that the cup module has rank 78 is proved without data
+        (`finrank_span_mk_idemMorph_cupObject`).
     - source: "Blueprint, Theorem (The presentation of the cup module of a minuscule state)"
       lean: "KLRW.KLRWObject.IsMinuscule.pairCokernelEquiv"
       module: "KLRW.Minuscule.Presentation"
@@ -1082,7 +1083,8 @@ alignment:
         morphisms slide through the moving strand (`KLRW.farMorph_mul_pushRightMorph`);
         the diagram identities are in `KLRW/Standard/CycleSlide.lean` and
         `CycleSlideCorrection.lean`, the correction terms in `KLRW/Standard/FarCycle.lean`.
-        The maps are not yet assembled into a complex. For that:
+        Signed sums of these maps, composed with far morphisms (`KLRW.moveElt`), are the
+        components of the complex of `KLRW.standardComplex_exact` (next entry). Its ingredients:
         `KLRW/Standard/BlockWeight.lean` (weights of the blocks),
         `KLRW/Standard/ShuffleLast.lean` (`KLRW.shuffleMorph_cyclePerm_mul`),
         `KLRW/Standard/BlockMove.lean` (`KLRW.KLRWObject.IsBlockMinuscule`: a move keeps
@@ -1272,7 +1274,7 @@ alignment:
     - source: "Blueprint, Definition (The product of two cube certificates)"
       lean: "KLRW.Certificate.RawCertificate.cubeProduct"
       module: "KLRW.Certificate.CubeProduct"
-      status: "proved"
+      status: "defined"
       note: >-
         A construction, with no theorem about it: the checks of a cube certificate are
         applied to the product. Four standard modules of sl₄ with ω₂ from the cubes of

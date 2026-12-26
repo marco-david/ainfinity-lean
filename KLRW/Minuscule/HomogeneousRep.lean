@@ -9,17 +9,20 @@ public import KLRW.Minuscule.FarClass
 
 /-! # Homogeneous representations of the KLRW algebra
 
-Let `C` be a set of states that far crossings do not leave. The free module on `C` is a
-representation of the KLRW algebra in which every dot acts by zero, a far crossing of a state of
-`C` takes the basis vector of the state to the basis vector of the crossed state, and every other
-crossing acts by zero, provided no state of `C` has one of the local configurations at which a
-relation of the algebra has a constant term: two neighbouring black strands with the same label,
-three neighbouring black strands labeled `i`, `j`, `i` with `i` and `j` adjacent, a red strand
-between two black strands whose label has pairing `1` with it, or a red strand next to a black
-strand whose label pairs to zero with it. Such a set is called *homogeneous* here. A red strand
-between two black strands with the same label is allowed if the pairing is at least `2`: then
-every term of the correction of the braid relation has a dot. Without red strands these are the
-homogeneous representations of Kleshchev and Ram.
+A set `C` of states is *homogeneous* if far crossings do not leave it and no state of `C`
+contains
+
+* two neighbouring black strands with the same label,
+* three neighbouring black strands labeled `i`, `j`, `i` with `i` and `j` adjacent,
+* a red strand between two black strands with the same label, if the pairing is `1`,
+* a red strand next to a black strand, if the pairing is `0`.
+
+The free module on `C` is then a representation of the KLRW algebra: dots act by zero, a far
+crossing of a state of `C` takes its basis vector to the basis vector of the crossed state, and
+every other crossing acts by zero. In the excluded configurations a relation would force a
+constant to act by zero. A red strand between two black strands with the same label is allowed if
+the pairing is at least `2`: then every term of the correction of the braid relation has a dot.
+Without red strands these are the homogeneous representations of Kleshchev and Ram.
 
 No assumption on the ring of coefficients or on the parameters is needed.
 
@@ -59,8 +62,9 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
 
 /-- A set `C` of states is *homogeneous* if far crossings do not leave it and no state of `C` has
-a local configuration at which a relation of the KLRW algebra has a constant term. On the free
-module on such a set the KLRW algebra acts by `KLRW.homogeneousRep`. -/
+a local configuration at which a relation other than the one for the square of a far crossing
+has a constant term. On the free module on such a set the KLRW algebra acts by
+`KLRW.homogeneousRep`. -/
 structure IsHomogeneousClass (C : Set (KLRWObject P)) : Prop where
   /-- A far crossing of a state of `C` leads to a state of `C`. -/
   afterCross_mem : ∀ {M : KLRWObject P} {k : Fin (P.numStrands - 1)},

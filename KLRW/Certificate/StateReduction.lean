@@ -21,7 +21,7 @@ identity,
 $$ e_Y = \sum_i c_i \, u_i v_i, \qquad v_i : Y \to Z_i, \quad u_i : Z_i \to Y, $$
 
 through states `Z_i` at which exactness is known
-(`IdempotentSumComplex.IsExactInDegree.of_sum_comp_eq_id`). Such a factorization is a raw
+(`KLRW.Certificate.isExactInDegree_of_all_passesThrough`). Such a factorization is a raw
 element, each of whose words passes through such a state, and the check is one straightening.
 
 The reductions form a *chain*: the states `Z_i` are base states or states of earlier reductions
@@ -44,11 +44,13 @@ through arbitrary earlier states, for a state that is not violated (where exactn
   at which exactness is known are kept in tables (`Std.HashSet`).
 * `KLRW.Certificate.acyclicStatesOfChain`, `KLRW.Certificate.nonAcyclicStates`: the states at
   which a chain of reductions shows exactness in every degree, and the other states of a
-  covering, the *non-acyclic states* (for the cup modules: the cup state and the states reduced
-  to it).
+  covering, at which exactness in degree `0` is not shown (for the cup modules: the cup state and
+  the states reduced to it).
 
 ## Main statements
 
+* `KLRW.Certificate.isExactInDegree_of_all_passesThrough`: exactness in one degree from a raw
+  factorization of the identity, for any complex of formal direct summands.
 * `KLRW.Certificate.isExactAt_of_checkStateReduction`: soundness of the check of a reduction.
 * `KLRW.Certificate.isExactAt_of_checkStateReductionChain`: soundness of the check of a chain.
   The stronger `KLRW.Certificate.isExactAt_and_isExactInDegree_of_checkStateReductionChain` also
@@ -98,7 +100,8 @@ def acyclicStates (ws : List (RawStateWitness S V numRed)) : List (List (StrandD
     | .comparison _ => none
 
 /-- Whether a raw word passes through a state that satisfies the test `base`: the state reached
-after some of its first generators (none, or all of them, included) does. -/
+after some final segment of `w.gens` (the generators that are applied first; none or all of them
+included) does. -/
 def passesThrough (base : List (StrandData V numRed) → Bool) (w : RawWord V numRed) : Bool :=
   w.gens.tails.any fun g => base (endState w.src g)
 
@@ -296,13 +299,12 @@ def acyclicStatesOfChain (acyclic : Std.HashSet (List (StrandData V numRed))) :
       acyclicStatesOfChain (acyclic.insert r.state) rs
     else acyclicStatesOfChain acyclic rs
 
-/-- The *non-acyclic states* of a covering by the base states `base` and the states of the chain
-of reductions `reds`: those that are not in the table `acyclicStatesOfChain`, starting from the
-base states `acyclic` with a contracting homotopy. At every other state with the same strands the
-complex of morphisms is exact in every degree, degree `0` included
-(`isExactInDegree_of_not_mem_nonAcyclicStates`). For the cup modules these are the cup state and
-the states reduced to it. The table is bound by a `let`, so that compiled code computes it
-once. -/
+/-- The states of the covering `base ++ reds` at which the reductions do not show exactness in
+degree `0`: those outside the table `acyclicStatesOfChain` that starts from `acyclic`. The name is
+short for "not shown to be acyclic". If the checks pass, the complex of morphisms is exact in every
+degree at all other states (`isExactInDegree_of_not_mem_nonAcyclicStates`). For the cup modules
+these are the cup state and the states reduced to it. The `let` makes compiled code compute the
+table once. -/
 def nonAcyclicStates (base acyclic : List (List (StrandData V numRed)))
     (reds : List (RawStateReduction S V numRed)) : List (List (StrandData V numRed)) :=
   let table := acyclicStatesOfChain (Std.HashSet.ofList acyclic) reds
@@ -431,15 +433,9 @@ local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 section States
 
 variable (cert) in
-/-- Witnesses of exactness at the states of two lists. Every object `Y` with a state in `states`
-has a witness of exactness for the complex of the certificate (`KLRW.HasExactnessWitness`): a
-contracting homotopy of the complex of morphisms from `Y`, or a comparison with the Koszul
-complex of the black dots of `Y`, which is then not violated. From every object with a state in
-`acyclic`, the complex of morphisms has a contracting homotopy.
-
-So the complexes of morphisms are exact at the states of `states` (`KLRW.IsExactAt`), and in
-every degree at the states of `acyclic`. The structure keeps the witnesses, not only exactness,
-because they have a base change along a homomorphism of the rings of coefficients
+/-- Witnesses of exactness for the complex of the certificate: a `KLRW.HasExactnessWitness` at
+every object with a state in `states`, and a contracting homotopy at every object with a state in
+`acyclic`. The witnesses are kept, not only exactness, because they have a base change
 (`KLRW/Certificate/ResolutionBaseChange.lean`). -/
 structure RawCertificate.HasWitnessesAtStates
     (states acyclic : List (List (StrandData V numRed))) : Prop where

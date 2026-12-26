@@ -38,6 +38,7 @@ multiplication by `m`. This file uses no relations of the KLRW algebra.
   the last module from the bounds for the other two.
 * `KLRW.projective_idemQuotient_bot`, `KLRW.hasProjectiveDimensionLT_idemQuotient_bot`: for the zero
   ideal, the module is projective.
+* `KLRW.hasProjectiveDimensionLT_idemQuotient_of_mul_eq`: the bound passes to a retract.
 -/
 
 @[expose] public section
@@ -169,9 +170,9 @@ theorem hasProjectiveDimensionLT_idemQuotient_bot (Y : KLRWObject P) :
   have := projective_idemQuotient_bot θ Y
   exact projective_iff_hasProjectiveDimensionLT_one.1 ((IsProjective.iff_projective _).1 this)
 
-/-! ## Isomorphic idempotents -/
+/-! ## Retracts -/
 
-/-- **Transport along a morphism with a left inverse.** Let `m` be a morphism from `Y` to `Y'` and
+/-- **Transport along a morphism with a right inverse.** Let `m` be a morphism from `Y` to `Y'` and
 `m'` a morphism from `Y'` to `Y` with `m * m' = e_{Y'}`, and let the right multiplications by `m`
 and `m'` map the left ideals `I` and `J` into each other. Then `A e_{Y'} / I` is a retract of
 `A e_Y / J`, so a bound for the projective dimension of the second module holds for the first. -/

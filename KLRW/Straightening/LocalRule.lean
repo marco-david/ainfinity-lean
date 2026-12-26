@@ -16,9 +16,10 @@ short sub-word, applied at a given local state, is replaced by a linear combinat
 `LocalRule.rhs` computes the replacement, with the coefficients and side conditions taken from
 the parameters `θ` and the structure `P`, and returns `none` when the side conditions fail.
 
-`applyAt` applies a rule inside a word `pre ++ sub ++ post` (list order: `post` is applied first).
-It computes the local state by running `post` from the source, and checks at run time that every
-replacement word starts and ends where `sub` does, so it is self-checking.
+`applyAt` applies a rule inside a word `pre ++ sub ++ post` (list order: `post` is applied first),
+at the state that `post` reaches from the source. It also checks that every replacement word ends
+where `sub` does; the value of the word does not depend on this check (`applyAt_sound`), only the
+preservation of its target does.
 
 All words are in the list order of `KLRW.strandGenSeq` (the head is applied last); see
 `KLRW.Straightening.RawWord`.
@@ -38,58 +39,56 @@ namespace KLRW.Straightening
 variable {V : Type*} {numRed : ℕ}
 
 /-- The local rules. Each is named after the relation constructor it comes from, and rewrites a
-sub-word (in list order, head applied last) as follows (`k` is a crossing position):
-
-* `dotOnRed`: `[dot p]` → `0` if strand `p` is red;
-* `crossTwoRed`: `[cross k]` → `0` if both strands are red;
-* `dotDotComm`: `[dot q, dot p]` → `[dot p, dot q]`;
-* `crossCrossComm`: `[cross l, cross k]` → `[cross k, cross l]` if `|k - l| ≥ 2`;
-* `crossDotFarComm`: `[dot p, cross k]` → `[cross k, dot p]` if `p ∉ {k, k + 1}`;
-* `dotSlideLeft`: `[dot k, cross k]` → `[cross k, dot (k + 1)]` unless the strands are black
-  with the same label;
-* `dotSlideRight`: `[dot (k + 1), cross k]` → `[cross k, dot k]`, same condition;
-* `dotCrossLeft`: `[dot k, cross k]` → `[cross k, dot (k + 1)] + r_i []` if both strands are
-  black `i`;
-* `dotCrossRight`: `[dot (k + 1), cross k]` → `[cross k, dot k] - r_i []`, same condition;
-* `bigonFar`, `bigonSame`, `bigonAdjacent`, `bigonRedLeft`, `bigonRedRight`: `[cross k, cross k]`
-  → `[]`, `0`, `t_ij [dot k] + t_ji [dot (k + 1)]`, `u_i^n [dot (k + 1)]^n`, `u_i^n [dot k]^n`;
-* `braid`, `braidAdjacent`, `braidRed`: `[cross (k + 1), cross k, cross (k + 1)]` →
-  `[cross k, cross (k + 1), cross k]` minus the correction (`0`, `r_i t_ij []`,
-  `r_i u_i^n Σ_{a < n} [dot k]^a [dot (k + 2)]^(n - 1 - a)`). -/
+sub-word (in list order, head applied last); `k` is a crossing position. -/
 inductive LocalRule where
-  /-- From `KLRWImplicitConRel.dot_on_red`. -/
+  /-- `[dot p]` → `0` if strand `p` is red (`KLRWImplicitConRel.dot_on_red`). -/
   | dotOnRed
-  /-- From `KLRWImplicitConRel.cross_two_red`. -/
+  /-- `[cross k]` → `0` if both strands are red (`KLRWImplicitConRel.cross_two_red`). -/
   | crossTwoRed
-  /-- From `KLRWImplicitConRel.dot_dot_comm`. -/
+  /-- `[dot q, dot p]` → `[dot p, dot q]` (`KLRWImplicitConRel.dot_dot_comm`). -/
   | dotDotComm
-  /-- From `KLRWImplicitConRel.cross_cross_comm`. -/
+  /-- `[cross l, cross k]` → `[cross k, cross l]` if `|k - l| ≥ 2`
+  (`KLRWImplicitConRel.cross_cross_comm`). -/
   | crossCrossComm
-  /-- From `KLRWImplicitConRel.cross_dot_far_comm`. -/
+  /-- `[dot p, cross k]` → `[cross k, dot p]` if `p ∉ {k, k + 1}`
+  (`KLRWImplicitConRel.cross_dot_far_comm`). -/
   | crossDotFarComm
-  /-- From `KLRWImplicitConRel.dot_slide_left`. -/
+  /-- `[dot k, cross k]` → `[cross k, dot (k + 1)]` unless the strands are black with the same
+  label (`KLRWImplicitConRel.dot_slide_left`). -/
   | dotSlideLeft
-  /-- From `KLRWImplicitConRel.dot_slide_right`. -/
+  /-- `[dot (k + 1), cross k]` → `[cross k, dot k]` unless the strands are black with the same
+  label (`KLRWImplicitConRel.dot_slide_right`). -/
   | dotSlideRight
-  /-- From `KLRWExplicitConRel.dot_cross_left`. -/
+  /-- `[dot k, cross k]` → `[cross k, dot (k + 1)] + r_i []` if both strands are black `i`
+  (`KLRWExplicitConRel.dot_cross_left`). -/
   | dotCrossLeft
-  /-- From `KLRWExplicitConRel.dot_cross_right`. -/
+  /-- `[dot (k + 1), cross k]` → `[cross k, dot k] - r_i []` if both strands are black `i`
+  (`KLRWExplicitConRel.dot_cross_right`). -/
   | dotCrossRight
-  /-- From `KLRWImplicitConRel.bigon_far`. -/
+  /-- `[cross k, cross k]` → `[]` for black strands with distinct, non-adjacent labels
+  (`KLRWImplicitConRel.bigon_far`). -/
   | bigonFar
-  /-- From `KLRWExplicitConRel.bigon_same`. -/
+  /-- `[cross k, cross k]` → `0` for black strands with the same label
+  (`KLRWExplicitConRel.bigon_same`). -/
   | bigonSame
-  /-- From `KLRWExplicitConRel.bigon_adjacent`. -/
+  /-- `[cross k, cross k]` → `t_ij [dot k] + t_ji [dot (k + 1)]` for black strands with adjacent
+  labels (`KLRWExplicitConRel.bigon_adjacent`). -/
   | bigonAdjacent
-  /-- From `KLRWExplicitConRel.bigon_red_left`. -/
+  /-- `[cross k, cross k]` → `u_i^n [dot (k + 1)]^n` for a red strand `m` on the left of a black
+  strand `i`, with `n = P.redStrands m i` (`KLRWExplicitConRel.bigon_red_left`). -/
   | bigonRedLeft
-  /-- From `KLRWExplicitConRel.bigon_red_right`. -/
+  /-- `[cross k, cross k]` → `u_i^n [dot k]^n` for a red strand `m` on the right of a black
+  strand `i`, with `n = P.redStrands m i` (`KLRWExplicitConRel.bigon_red_right`). -/
   | bigonRedRight
-  /-- From `KLRWImplicitConRel.braid`. -/
+  /-- `[cross (k + 1), cross k, cross (k + 1)]` → `[cross k, cross (k + 1), cross k]` if the braid
+  has no correction, see `braidHasCorrection` (`KLRWImplicitConRel.braid`). -/
   | braid
-  /-- From `KLRWExplicitConRel.braid_adjacent`. -/
+  /-- The move of `braid`, minus `r_i t_ij []`, for black strands `i`, `j`, `i` with `i` and `j`
+  adjacent (`KLRWExplicitConRel.braid_adjacent`). -/
   | braidAdjacent
-  /-- From `KLRWExplicitConRel.braid_red`. -/
+  /-- The move of `braid`, minus `r_i u_i^n Σ_{a < n} [dot k]^a [dot (k + 2)]^(n - 1 - a)`, for
+  strands black `i`, red `m`, black `i`, with `n = P.redStrands m i`
+  (`KLRWExplicitConRel.braid_red`). -/
   | braidRed
   deriving DecidableEq, Repr
 

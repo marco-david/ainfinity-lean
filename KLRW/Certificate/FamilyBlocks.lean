@@ -7,16 +7,16 @@ module
 
 public import KLRW.Certificate.Family
 public import KLRW.Basis.ReducedWord
+public import KLRW.ForMathlib.List
 public import KLRW.Straightening.Interpretation
-public import Mathlib.Data.List.Sort
 
 /-! # Lists cut into blocks
 
 The combinatorics of lists behind the check of a family witness
 (`KLRW/Certificate/Family.lean`): the consecutive blocks of positions (`blockOf`), the test
 `blocksPerm` of having the same entries in each block, the enumeration `blockCandidates`, and the
-list `invPermList` of the inverse of the permutation of a crossing word. It begins with general
-lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, …).
+list `invPermList` of the inverse of the permutation of a crossing word. The general lemmas
+about lists that it uses are in `KLRW/ForMathlib/List.lean`.
 
 ## Main results
 
@@ -31,45 +31,6 @@ lemmas about lists (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD
 -/
 
 @[expose] public section
-
-namespace List
-
-variable {α : Type*}
-
-/-- A list cut after `b` entries, with both parts replaced by lists of the same lengths. -/
-lemma take_drop_append_of_length_eq {A R l : List α} {b : ℕ} (hA : A.length = (l.take b).length)
-    (hR : R.length = (l.drop b).length) : (A ++ R).take b = A ∧ (A ++ R).drop b = R := by
-  by_cases hb : b ≤ l.length
-  · rw [List.length_take, min_eq_left hb] at hA
-    exact ⟨List.take_left' hA, List.drop_left' hA⟩
-  · rw [List.length_drop, show l.length - b = 0 by omega, List.length_eq_zero_iff] at hR
-    subst hR
-    rw [List.length_take, min_eq_right (by omega)] at hA
-    simp [List.take_of_length_le (show A.length ≤ b by omega),
-      List.drop_eq_nil_of_le (show A.length ≤ b by omega)]
-
-/-- A strictly increasing list of numbers below `N` is a sublist of `List.range N`. -/
-lemma Pairwise.sublist_range {l : List ℕ} {N : ℕ} (hl : l.Pairwise (· < ·))
-    (hN : ∀ x ∈ l, x < N) : l.Sublist (List.range N) :=
-  List.sublist_of_subperm_of_pairwise
-    (hl.nodup.subperm fun x hx => List.mem_range.2 (hN x hx)) hl List.pairwise_lt_range
-
-lemma drop_range (b m : ℕ) : (List.range m).drop b = (List.range (m - b)).map (b + ·) := by
-  rw [List.range_eq_range', List.drop_range', List.range_eq_range', List.map_add_range']
-  simp
-
-lemma range_eq_ofFn_val (n : ℕ) : List.range n = List.ofFn fun p : Fin n => p.val := by
-  rw [List.ofFn_eq_map, List.map_coe_finRange_eq_range]
-
-lemma getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {p : ℕ} (hp : p < n) :
-    (List.ofFn f).getD p d = f ⟨p, hp⟩ := by
-  simp [List.getD_eq_getElem?_getD, hp]
-
-lemma map_some_eq_map_range_getElem? (l : List α) :
-    l.map some = (List.range l.length).map (l[·]?) :=
-  List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
-
-end List
 
 namespace KLRW.Certificate
 
@@ -95,7 +56,6 @@ theorem blockOf_mono : ∀ blocks : List ℕ, Monotone (blockOf blocks)
     · exact Nat.zero_le _
     · omega
     · exact Nat.succ_le_succ (blockOf_mono bs (Nat.sub_le_sub_right hpq b))
-
 
 /-! ## The same entries in each block -/
 

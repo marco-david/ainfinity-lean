@@ -16,9 +16,9 @@ coroots. They are the same for all states of a far class, and the weights of all
 the weight of the structure.
 
 If the blocks of `Y` are minuscule words and the last strand of a block is black with label `i`,
-then the weight of the block has pairing `-1` with the simple coroot of `i`. So in a structure of
-weight zero with two red strands, the two blocks do not both end with a black strand of the same
-label, in any two states of the far class.
+the weight of the block has pairing `-1` with the simple coroot of `i`. So if the first of two red
+strands is the first strand and the structure has weight zero, the two blocks cannot end with
+black strands of the same label, not even in two different states of the far class.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ variable {X Y : KLRWObject P}
 variable [DecidableRel Γ.Adj]
 
 /-- The pairing `⟨αⱼ^∨, μ⟩` of the simple coroot of `j` with the weight `μ` of the block `b` of
-`Y`: the label of its red strand minus the simple roots of its black strands. -/
+`Y`: the label of its red strand, if it has one, minus the simple roots of its black strands. -/
 def blockPairing (Y : KLRWObject P) (b : ℕ) (j : V) : ℤ :=
   ∑ q ∈ Finset.univ.filter (fun q => Y.redBlock q = b), (Y.strandSeq q).pairing P j
 

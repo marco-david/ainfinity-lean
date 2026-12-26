@@ -13,8 +13,8 @@ Let `Y'` and `Y₂` be two states of one far class. The right multiplication wit
 `KLRW.farMorph θ Y' Y₂` from `Y₂` to `Y'` maps the left ideal `KLRW.standardIdeal θ Y'` into the
 left ideal `KLRW.standardIdeal θ Y₂`, and the morphism `KLRW.standardMorph θ Y' c` to
 `KLRW.standardMorph θ Y₂ c`. The far morphism in the other direction gives the inverse
-(`KLRW.farMorph_mul_farMorph_symm`). So the standard modules of `Y'` and `Y₂` are isomorphic, and
-the isomorphism identifies their bases.
+(`KLRW.farMorph_mul_farMorph_symm`). These are the ingredients of an isomorphism of the two
+standard modules that identifies their bases; the isomorphism itself is not stated.
 
 ## Main statements
 

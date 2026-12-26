@@ -33,8 +33,8 @@ above `p`.
 
 ## Main statements
 
-* `KLRW.KLRWObject.mem_above_toList_iff`: the list `above` consists of the positions above `p` in
-  the heap.
+* `KLRW.KLRWObject.mem_above_toList_iff`: the list `above Γ X.toList p q` consists of the
+  positions to the left of `q` that are above `p` in the heap.
 * `KLRW.KLRWObject.isCoveringPair_iff_rawState`: a pair of positions of an object is a covering
   pair if and only if it passes the test on the list of strands.
 * `KLRW.KLRWObject.Exit.card_range_pair`: the number of pairs of exits of the far class of an
@@ -153,8 +153,8 @@ lemma isRedPair_toList_iff (p q : Fin P.numStrands) :
   rw [RawState.isRedPair, X.getElem?_toList_fin, X.getElem?_toList_fin]
   cases X.strandSeq p <;> cases X.strandSeq q <;> simp
 
-/-- The list `above` for the list of strands of an object consists of the positions above `p` in
-the heap. -/
+/-- The list `above Γ X.toList p q` consists of the positions to the left of `q` that are above
+`p` in the heap. -/
 theorem mem_above_toList_iff {p r : Fin P.numStrands} {q : ℕ} :
     r.val ∈ RawState.above Γ X.toList p.val q ↔ r.val < q ∧ X.HeapLT p r := by
   induction r using WellFoundedLT.induction generalizing q with

@@ -20,12 +20,10 @@ that were read. A file that cannot be read gives no components.
 ## Format of a chunk
 
 An object with the field `"differential"`, a list of components as in
-`KLRW/Certificate/Export.lean`. The fields `"src"` and `"tgt"` are the indices of the summands in
-the complex, counted from `0`, not identifiers. The state of the source is not looked up in the
-summands. It is computed from the first term of a component, as the right state with the word
-undone.
-Consecutive components with the same source share this state, so a file should list the components
-with the same source together.
+`KLRW/Certificate/Export.lean`, but `"src"` and `"tgt"` are the indices of the summands, counted
+from `0`, not identifiers. The state of the source is computed from the first term of a
+component: it is the right state with the word undone. Consecutive components with the same
+source share this state, so a file should list them together.
 -/
 
 public section
@@ -34,6 +32,7 @@ namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
 
+/- The types live in `Type`, as in `KLRW/Certificate/Export.lean`. -/
 variable {S V : Type} [FromJson S] [DecidableEq V] {numRed : ℕ}
 
 /-- The left state of an element of an export: the right state of its first term, with the word of

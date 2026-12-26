@@ -12,12 +12,15 @@ public import KLRW.Standard.Spanning
 /-! # The cyclotomic ideal of the red blocks is the ideal of the standard module
 
 The red blocks of a state `Y` consist of a red strand and the black strands to its right, up to the
-next red strand. If the blocks of `Y` are minuscule words, the cyclotomic ideal of `Y` for its red
-blocks is the left ideal that defines the standard module of `Y`. So the modules
-`A e_Y / cyclotomicIdeal θ blk Y` interpolate between the projective module `A e_Y`, where every
-position is a block, and the standard module, where the blocks are the red blocks.
+next red strand. If the blocks of `Y` are minuscule words and the parameters are units, the
+cyclotomic ideal of `Y` for its red blocks is the left ideal that defines the standard module of
+`Y`. So the modules `A e_Y / cyclotomicIdeal θ blk Y` interpolate between the projective module
+`A e_Y`, where every position is a block, and the standard module, where the blocks are the red
+blocks.
 
 ## Main statements
+
+In all three statements the parameters are units.
 
 * `KLRW.cyclotomicIdeal_redBlock_le_standardIdeal`: for a standard state the cyclotomic ideal of the
   red blocks lies in the ideal of the standard module.

@@ -28,33 +28,18 @@ All composites are in diagrammatic order: `RawElt.comp x y` is "first `x`, then 
 
 ## Implementation notes
 
-The summands and the components of a certificate are lists, and the checks are stated with
-lookups in these lists: `cert.summands[a]?` and `cert.outgoing a`, a pass over all components.
-For a certificate with 10⁵ components these lookups would be most of the time of a check. So
-compiled code runs `checkComponents` and `checkRows` in the forms `checkComponentsImpl` and
-`checkRowsImpl`, which read the summands from an array and the components with a given source
-from a table (`RawCertificate.outgoingTable`). The theorems
-`checkComponents_eq_checkComponentsImpl` and `checkRows_eq_checkRowsImpl` (`csimp` lemmas) say
-that these are the same functions, so no statement refers to the implementations.
+Lookups in the lists of summands and components would dominate the checks of a large
+certificate. So compiled code runs `checkComponentsImpl`, which reads the summands from an array,
+and `checkRowsImpl`, which reads the components with a given source from a table
+(`RawCertificate.outgoingTable`). The `csimp` lemmas `checkComponents_eq_checkComponentsImpl` and
+`checkRows_eq_checkRowsImpl` prove that these are the same functions, so no statement refers to
+the implementations.
 
 ## Soundness
 
-`KLRW/Certificate/Soundness.lean` proves what the checks mean. Write `interp` for the
-interpretation of raw elements in `KLRWAlg θ P` and `e_a` for `interp g_a`.
-
-* `checkSummand θ P s = true` → the state of `s` is a `KLRWObject P` `M`, the idempotent
-  `g` lies in `klrwHom θ M M`, and `interp g * interp g = interp g`.
-* `checkComponent θ P cert x = true` → the indices of `x` are in range, `x` lies in
-  `klrwHom θ M_a M_b`, `h_a = h_b + 1`, and `e_b * interp x * e_a = interp x`.
-* `checkRow θ P cert a = true` → for every `c`, the composite `d ≫ d` from `a` to `c`
-  vanishes.
-
-Hence a certificate that passes the check is a chain complex of formal direct summands of the
-KLRW category (`RawCertificate.toChainComplex`).
-
-The checks also test that idempotents are homogeneous of degree `0` and components of degree
-`1 + offset_a - offset_b`, on raw words. `KLRW/Certificate/Grading.lean` shows that these are
-then homogeneous elements of these degrees for the `q`-grading `KLRW.KLRWAlg.grading`.
+A certificate that passes the check is a chain complex of formal direct summands of the KLRW
+category (`RawCertificate.toChainComplex`, `KLRW/Certificate/Soundness.lean`), graded by the
+`q`-grading (`KLRW/Certificate/Grading.lean`).
 -/
 
 @[expose] public section
@@ -199,9 +184,8 @@ def checkComponentBetween (x : RawComponent S V numRed) :
       (normalize θ P (((a.idem.comp x.elt).comp b.idem).sub x.elt)).isZero
   | _, _ => false
 
-/-- The check of a component `x : a → b`: the summands `a` and `b` exist, `h_a = h_b + 1`, every
-word of `x` goes from the state of `a` to the state of `b` and uses only positions in range, `x`
-is homogeneous of degree `1 + offset_a - offset_b`, and `g_a ; x ; g_b = x`. -/
+/-- The check of a component `x` of `cert`: `checkComponentBetween` for the summands at its
+indices `src` and `tgt`, which have to exist. -/
 def checkComponent (cert : RawCertificate S V numRed) (x : RawComponent S V numRed) : Bool :=
   checkComponentBetween θ P x cert.summands[x.src]? cert.summands[x.tgt]?
 
@@ -222,10 +206,9 @@ def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) :
   ((cert.twoStepPaths a).map (·.2.tgt)).dedup
 
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
-`cert.twoStep a c` straightens to zero. The paths of two steps from `a` are computed once for
-the row, not once for every `c`: finding them reads all components of the certificate. The
-composites are straightened one generator at a time, with one table for the row
-(`allZeroStepwise`): their words start at the state of the summand `a`. -/
+`cert.twoStep a c` straightens to zero (`checkRow_eq`). The paths of two steps from `a` are
+computed once for the row, and the row shares one table of straightened words
+(`allZeroStepwise`): the words of its composites start at the state of the summand `a`. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
   let paths := cert.twoStepPaths a
   allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
@@ -265,9 +248,9 @@ theorem checkComponents_eq_checkComponentsImpl : @checkComponents = @checkCompon
   simp only [checkComponentsImpl, List.getElem?_toArray]
   rfl
 
-/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`. The rows are checked one
-after the other, not as parallel tasks (`allAsync`): a row reads all components of the
-certificate several times, and threads that share the certificate slow each other down. -/
+/-- The check of the rows `lo, lo + 1, …, lo + n - 1` of `d ≫ d = 0`, one after the other:
+parallel tasks would share the certificate and slow each other down
+(`KLRW/Certificate/Parallel.lean`). -/
 def checkRows (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
   (List.range' lo n).all (checkRow θ P cert)
 
@@ -294,7 +277,7 @@ theorem checkRows_eq_checkRowsImpl : @checkRows = @checkRowsImpl := by
   rfl
 
 omit [Fintype V] in
-/-- The rows can be checked in consecutive blocks (for instance in separate kernel checks). -/
+/-- The rows can be checked in consecutive blocks (for instance in separate modules). -/
 lemma checkRows_add (cert : RawCertificate S V numRed) (lo m n : ℕ) :
     checkRows θ P cert lo (m + n) =
       (checkRows θ P cert lo m && checkRows θ P cert (lo + m) n) := by

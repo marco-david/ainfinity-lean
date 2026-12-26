@@ -13,13 +13,13 @@ Two strands of a state are *far* if they are black with distinct labels that are
 far crossing exchanges two far strands that are neighbours, so the words of far crossings never
 change the order of two strands that are not far. The *heap* of a state `X` is the partial order
 on its positions that these pairs generate: `p` is below `q` if there is a chain of positions
-from `p` to `q`, increasing from left to right, in which consecutive strands are not far. The
-states of the far class of `X` are the linear extensions of the heap.
+from `p` to `q`, increasing from left to right, in which consecutive strands are not far. (The
+states of the far class of `X` correspond to the linear extensions of the heap; this is not
+proved and not used here.)
 
-A *covering pair* is a pair of positions `p < q` whose strands are not far, with no position
-between them in the heap. This file proves that the covering pairs are exactly the pairs of the
-exits of the far class (`KLRW/Minuscule/Exit.lean`): the pairs of strands that are neighbours in
-some state of the class.
+A *covering pair* is a pair of positions `p < q` whose strands are not far and not both red, with
+no position between them in the heap. This file proves that the covering pairs are exactly the
+pairs of the exits of the far class (`KLRW/Minuscule/Exit.lean`).
 
 ## Main definitions
 
@@ -38,6 +38,8 @@ some state of the class.
   covering pairs.
 * `KLRW.KLRWObject.IsCoveringPair.exists_isFarWord`: a word of far crossings moves the two
   strands of a covering pair to neighbouring positions.
+* `KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff`: the cycle that moves a strand to the right is
+  a far word if and only if the strand is far from the strands that it crosses.
 
 ## Proof
 

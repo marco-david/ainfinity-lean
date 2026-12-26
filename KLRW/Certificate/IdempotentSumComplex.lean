@@ -97,12 +97,9 @@ lemma diagonal_comp_comp_diagonal {M N : Mat_ C} (e : ∀ i, M.X i ⟶ M.X i) (f
 end Mat_
 
 variable (C) in
-/-- Finite data describing a bounded-below chain complex of formal direct summands of objects
-of `C`: a finite type `ι` of summands, each with a homological degree `deg a`, an object
-`obj a` and an idempotent `idem a` on it (standing for the summand "image of `idem a`"), and a
-matrix of components `d a b : obj a ⟶ obj b` of the differential. The components lower the
-degree by one (`d a b = 0` unless `deg a = deg b + 1`), are compatible with the idempotents
-(`idem a ≫ d a b = d a b = d a b ≫ idem b`), and the matrix squares to zero. -/
+/-- Finite data describing a bounded chain complex of formal direct summands of objects of `C`:
+finitely many summands, each the image of an idempotent `idem a` on an object `obj a` in a
+homological degree `deg a`, and a matrix `d` of components of the differential. -/
 structure IdempotentSumComplex where
   /-- The (finite) type of summands. -/
   ι : Type
@@ -168,7 +165,8 @@ def diff (h : ℕ) : S.term (h + 1) ⟶ S.term h where
 lemma diff_f_apply (h : ℕ) (a : {a // S.deg a = h + 1}) (b : {b // S.deg b = h}) :
     (S.diff h).f a b = S.d a.1 b.1 := rfl
 
-/-- In the sum `∑ b, d a b ≫ d b c` only summands of degree `deg a - 1` contribute. -/
+/-- For a summand `a` of degree `h + 2`, the sum of `d a b ≫ d b c` over the summands `b` of
+degree `h + 1` is zero: the other summands do not contribute to `sum_d_comp_d`. -/
 lemma sum_subtype_d_comp_d (h : ℕ) (a c : S.ι) (ha : S.deg a = h + 2) :
     ∑ b : {b // S.deg b = h + 1}, S.d a b.1 ≫ S.d b.1 c = 0 := by
   rw [← S.sum_d_comp_d a c, ← Finset.sum_subtype ({b | S.deg b = h + 1} : Finset S.ι)

@@ -241,7 +241,8 @@ instance decidableIsLastRed (Y : KLRWObject P) (a : Fin P.numStrands) :
 def lastRedPos? (Y : KLRWObject P) : Option (Fin P.numStrands) :=
   (List.finRange P.numStrands).find? fun a => Y.IsLastRed a
 
-/-- The word of `pushRightWord`: the strand at the position `a` moves right to the position `q`. -/
+/-- The generators of `pushRightWord Y a q`, which do not depend on `Y`: the strand at the
+position `a` moves right to the position `q`. -/
 def pushRightGens (P : KLRWStructure Γ numRed) (a q : ℕ) : List RawGen :=
   ((cycleWord a q : List (Fin (P.numStrands - 1))).reverse.map (·.val)).map .cross
 
@@ -401,7 +402,8 @@ end Sum
 section Reflection
 
 omit [DecidableEq V] in
-/-- Generators and then the same generators in the reversed order lead back to the first state. -/
+/-- Generators and then the same generators in the reversed order lead back to the first state.
+The case of a word of crossings is `KLRW.Straightening.endState_reverse_endState`. -/
 lemma endState_endState_reverse (st : List (StrandData V numRed)) (gens : List RawGen) :
     endState (endState st gens) gens.reverse = st := by
   induction gens with

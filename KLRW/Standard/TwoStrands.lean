@@ -161,9 +161,10 @@ theorem IsRightFree.isFarReachable_pullLeft (hp : Y.IsRightFree i p) (hq : Y.IsR
   exact h ▸ (IsFarReachable.refl _).afterCross hk
 
 variable {a a' q q' : Fin P.numStrands} in
-/-- **Free positions before a move.** Let the strand at the free position `q`, with the label `i`,
-leave the last block. If the last block has a free position with a label `j` that is far from `i`
-after the move, it has one before the move. -/
+/-- **Free positions before a move.** Let the strand at the free position `q > a`, with the label
+`i`, move to `a`, and let `j` be a label that is not `i` and not adjacent to it. If a position to
+the right of `a + 1` is free with the label `j` after the move, then a position to the right of
+`a` is free with the label `j` before it. -/
 theorem IsRightFree.exists_isRightFree_of_pullLeft (hq : Y.IsRightFree i q) (haq : a < q)
     (ha' : a'.val = a.val + 1) (haq' : a' < q') (hq' : (Y.pullLeft a q).IsRightFree j q')
     (hij : i ≠ j) (hadj : ¬ Γ.Adj i j) : ∃ p, a < p ∧ Y.IsRightFree j p := by

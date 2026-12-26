@@ -10,13 +10,14 @@ public import KLRW.Exactness.Koszul
 /-! # The commutative model of the resolution of the cup module for `sl_{n+2}` and `ω₁`
 
 Let `E` be a finite linearly ordered set (the edges of a path), `R` a commutative ring and
-`a`, `b`, `c : E → R`. This file studies a complex of free `R`-modules that describes, at every
-object `Y`, the morphisms from `Y` into the resolution of the cup module of
-`KLRW/SlOmega1/Complex.lean`. It is pure commutative algebra and does not mention KLRW algebras.
+`a`, `b`, `c : E → R`. This file studies a differential on the functions `x` on the pairs `(J, j)`
+of a set `J` of edges and a number `j`. The functions that vanish at the pairs with
+`|E| ≤ |J| + j` (`Model.IsTruncated`) describe the morphisms from an object into the resolution of
+the cup module (`KLRW/SlOmega1/Complex.lean`), and the differential and the contraction preserve
+them. The file is pure commutative algebra and does not mention KLRW algebras.
 
-The elements are the functions `x` on the pairs `(J, j)` of a set `J` of edges and a number
-`j`. The differential `Model.diff a b c` is the sum of the Koszul differential of `a` in the
-variable `J` and of the exterior multiplication with `∑ e, c e * b e * ε_e`, which lowers `j`:
+The differential `Model.diff a b c` is the sum of the Koszul differential of `a` in the variable
+`J` and of the exterior multiplication with `∑ e, c e * b e * ε_e`, which lowers `j`:
 
 `(D x) (J, j) = ∑_{e ∉ J} ± a e * x (J ∪ {e}, j) + ∑_{e ∈ J} ± c e * b e * x (J ∖ {e}, j + 1)`.
 
@@ -26,24 +27,15 @@ It squares to zero if `∑ e, c e * (a e * b e) = 0` (`Model.diff_diff`).
 
 * `Model.diff a b c`: the differential.
 * `Model.contractEdge e`, `Model.wedgeEdge e`: the contraction and the exterior multiplication at
-  a single edge. They satisfy the Clifford relations, which contain all cancellations of signs.
-* `Model.shift`, `Model.unshift`: the shift of the variable `j` and its right inverse.
-* `Model.koszulPart a`, `Model.wedgePart w`: the Koszul differential of `a` and the exterior
-  multiplication with `∑ e, w e * ε_e`. The differential is
-  `koszulPart a x + wedgePart (c * b) (shift x)` (`Model.diff_eq_koszulPart_add_wedgePart`).
-* `Model.homotopy f u`: the homotopy that inverts the component `c f * b f` of the exterior
-  multiplication, for an edge `f` with `c f * b f * u = 1`.
-* `Model.projection a b c f u`: `1 - D H - H D`. It is a chain map onto the functions that vanish
-  outside the pairs `(J, 0)` with `f ∉ J`, where the differential is the Koszul differential of
-  `a` on the edges other than `f`.
-* `Model.wedgeHomotopy f g`: the exterior multiplication with `ε_g` on these functions. It is a
-  contracting homotopy there if `a g = 1`.
-* `Model.contraction a b c f u g`: the resulting contracting homotopy of the whole complex.
+  one edge. All cancellations of signs are in their Clifford relations.
 * `Model.IsTruncated m x`, `Model.IsConcentrated k x`, `Model.IsReduced f x`: `x` vanishes
   at the pairs with `m < |J| + j`, with `|J| + 2 j ≠ k`, and outside the pairs `(J, 0)` with
   `f ∉ J`.
-* `Model.koszulRestrict emb`, `Model.koszulExtend emb f`: the passage between the functions on
-  the sets of edges other than `f` and the functions on the pairs.
+* `Model.projection a b c f u`: the map `1 - D H - H D` for `H = Model.homotopy f u`, where
+  `c f * b f * u = 1`. Its values are reduced functions.
+* `Model.contraction a b c f u g`: the contracting homotopy of the model.
+* `Model.koszulRestrict emb`, `Model.koszulExtend emb f`: the passage between the reduced
+  functions and the functions on the sets of edges other than `f`.
 
 ## Main statements
 
@@ -470,7 +462,8 @@ lemma homotopy_apply_eq_zero_of_isConcentrated (f : E) (u : R) {k : ℕ}
   rw [Finset.card_insert_of_notMem hf]
   omega
 
-/-- The projection `1 - D H - H D` of the model onto the reduced functions. -/
+/-- The map `1 - D H - H D` of the model, for the homotopy `H = homotopy f u`. If
+`c f * b f * u = 1`, its values are reduced functions (`isReduced_projection`). -/
 def projection (a b c : E → R) (f : E) (u : R) : (Finset E × ℕ → R) →ₗ[R] (Finset E × ℕ → R) :=
   LinearMap.id - diff a b c ∘ₗ homotopy f u - homotopy f u ∘ₗ diff a b c
 
@@ -578,7 +571,8 @@ lemma wedgeHomotopy_apply (f g : E) (x : Finset E × ℕ → R) (p : Finset E ×
   rfl
 
 omit [LinearOrder E] in
-/-- A reduced function is truncated: its sets of edges do not contain `f`. -/
+/-- A reduced function is truncated at `m` if `|E| ≤ m + 1`, because its sets of edges do not
+contain `f`. -/
 lemma IsReduced.isTruncated {f : E} {x : Finset E × ℕ → R} (hx : IsReduced f x) {m : ℕ}
     (hm : Fintype.card E ≤ m + 1) : IsTruncated m x := by
   intro p hp
@@ -601,8 +595,7 @@ lemma wedgeHomotopy_eq_wedgeEdge {f g : E} (hgf : g ≠ f) {x : Finset E × ℕ 
   · rw [ite_eq_right fun h' => h ⟨h'.1, h'.2.2⟩, hx _ (by simpa [hgf.symm] using h), smul_zero,
       ite_self]
 
-/-- A function in the image of the second homotopy is truncated: its sets of edges do not
-contain `f`. -/
+/-- The values of the second homotopy are truncated at `m` if `|E| ≤ m + 1`. -/
 lemma isTruncated_wedgeHomotopy (f g : E) {m : ℕ} (hm : Fintype.card E ≤ m + 1)
     (x : Finset E × ℕ → R) : IsTruncated m (wedgeHomotopy f g x) :=
   (isReduced_wedgeHomotopy f g x).isTruncated hm
@@ -745,7 +738,7 @@ theorem diff_koszulExtend (a b c : E → R) (hf : ∀ k, emb k ≠ f)
   funext J
   rw [koszulRestrict_diff a b c hf hemb hy, koszulRestrict_koszulExtend hf]
 
-/-- An extension is truncated: its sets of edges do not contain `f`. -/
+/-- An extension is truncated at `m` if `|E| ≤ m + 1`. -/
 lemma isTruncated_koszulExtend (f : E) {m : ℕ} (hm : Fintype.card E ≤ m + 1)
     (y : Finset σ → R) : IsTruncated m (koszulExtend emb f y) :=
   (isReduced_koszulExtend f y).isTruncated hm

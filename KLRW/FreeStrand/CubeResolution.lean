@@ -172,8 +172,8 @@ lemma KLRWObject.IsGluedMinuscule.mem_cyclotomicIdeal_of_mul_mem (h : Y.IsGluedM
     hF hB' hmin (hblack _ hρq le_rfl) hx hmem
 
 /-- **The cube is a resolution.** Let the blocks of `B` be minuscule words of `Y`, and let the
-parameters be units. Let `T` have a triangular differential, and let its summands with ranks from
-`lo` to `lo + 2 ^ B.card` have the shape and the leading maps of the cube of `(Y, B)`. Then this
+parameters be units. Let `T` have a triangular differential, and let its summands with ranks in
+`[lo, lo + 2 ^ B.card)` have the shape and the leading maps of the cube of `(Y, B)`. Then this
 part of `T` is a resolution that starts in degree `k`. Its boundaries of degree `k` are the tuples
 whose component at the first summand `v` is in the cyclotomic ideal of the blocks of `B`, so it
 resolves `A e_Y / J_B(Y)`. -/

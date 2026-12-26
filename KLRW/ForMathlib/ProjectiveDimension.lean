@@ -79,7 +79,8 @@ lemma hasProjectiveDimensionLT_map (g : M₂ →ₗ[A] M₃) (P : Submodule A M�
   rintro ⟨y, rfl⟩
   exact y.2.2
 
-/-- The range of an idempotent endomorphism is a retract. -/
+/-- If `M₁` has projective dimension less than `n`, so has the range of an idempotent endomorphism
+of `M₁`. -/
 lemma hasProjectiveDimensionLT_range {p : M₁ →ₗ[A] M₁} (hp : p ∘ₗ p = p)
     (h : HasProjectiveDimensionLT (ModuleCat.of A M₁) n) :
     HasProjectiveDimensionLT (ModuleCat.of A (LinearMap.range p)) n := by
@@ -116,7 +117,7 @@ theorem hasProjectiveDimensionLT_pi
     Abelian.Ext.comp_zero]
 
 omit [Finite ι] in
-/-- The factors of a product are retracts of the product. -/
+/-- If a product of modules has projective dimension less than `n`, so has every factor. -/
 lemma hasProjectiveDimensionLT_of_pi
     (h : HasProjectiveDimensionLT (ModuleCat.of A ((i : ι) → M i)) n) (i : ι) :
     HasProjectiveDimensionLT (ModuleCat.of A (M i)) n := by
