@@ -413,12 +413,30 @@ automation:
         Coding agents running on the repository. `AGENTS.md` gives them the project
         context and the Mathlib conventions to follow.
       prompting_notes: >-
-        Agents were given scoped tasks such as finishing or repairing proofs after
-        definition changes, refactors, and repository maintenance. Their output was
-        submitted as pull requests and reviewed like human contributions.
+        Two kinds of use. (1) For the foundations, agents were given scoped tasks such
+        as finishing or repairing proofs after definition changes, refactors, and
+        repository maintenance. Their output was submitted as pull requests and
+        reviewed like human contributions. (2) The certificate interface and the
+        structure theory of the KLRW algebras built on it were written by Claude Code
+        in one long session. The maintainer set the goals and decided the questions of
+        design and of scope. A lead agent split the work into tasks for subagents and
+        accepted a patch only after reading it, building the whole library without new
+        warnings, checking the axioms of the main theorems, and comparing the public
+        declarations before and after. Reviewer agents then reviewed this code in 101
+        sections (1103 findings, no soundness bug in the Lean code). The fixes are
+        applied in batches, and each batch goes back to its reviewer.
   notes: >-
-    Mostly manual. Coding agents assisted on selected tasks, and every
-    agent-produced change went through the same PR review as human changes.
+    The foundations are mostly manual: `Util/`, `ComputableCochainComplex/`,
+    `AInfinity/` and the base theory in `KLRW/` (objects, strand generators, the
+    algebra and the category, the root lattice, one black strand, violated
+    idempotents). Coding agents assisted there on selected tasks, and every
+    agent-produced change went through the same PR review as human changes. The rest
+    of `KLRW/` (certificates and their checkers, the basis theorem, straightening,
+    standard modules, resolutions), with `scripts/`, `data/`, the plans in `docs/` and
+    blueprint chapters 7 to 9, is agent-written as described under (2), and is most of
+    the code. Lean checks its proofs, with `native_decide` for the certificate checks
+    listed under `axioms`. This part has not yet been reviewed by a human in a pull
+    request.
 
 fidelity:
   divergences: >-
