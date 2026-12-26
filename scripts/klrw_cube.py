@@ -62,6 +62,7 @@ import hashlib
 import itertools
 import json
 import os
+import re
 import sys
 
 import klrw_block_cube as kbc
@@ -451,6 +452,11 @@ def write_case(args, wt, base, reds, parts):
     count = -(-total // args.row_modules)
     ranges = [(lo, min(count, total - lo)) for lo in range(0, total, count)]
     modules = ['%s.Rows%02d' % (case, i) for i in range(len(ranges))]
+    for old in sorted(os.listdir(folder)):      # of an earlier run with more row modules
+        m = re.fullmatch(r'Rows(\d{2,})\.lean', old)
+        if m and int(m.group(1)) >= len(ranges):
+            os.remove(os.path.join(folder, old))
+            print('removed stale %s' % old)
     for i, (lo, n) in enumerate(ranges):
         before = [modules[i - args.jobs]] if i >= args.jobs else []
         with open(os.path.join(folder, 'Rows%02d.lean' % i), 'w') as f:

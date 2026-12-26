@@ -36,8 +36,10 @@ the format read by `KLRW/Certificate/Json.lean`: `{"source", "states": [...]}`, 
 `"error"`), `"entries"` `[src, word, image, boundary]` (terms `[tgt, coeff, dots, word]`), and
 for a comparison `"lift"` (`[J, terms]` for every set J of black positions) and `"proj"`
 (`[src, word, [[J, [[coeff, dots], ...]], ...]]`).  These files are deterministic (sorted keys,
-no timings).  `--summary` writes everything except the data.  A coefficient `coeff` (here, and in
-`factorizations.json` and `reductions.json` below) is a JSON integer if it is an integer, and
+no timings).  If a witness or a factorization is missing, the script names it and ends with a
+non-zero exit code, and writes no data folder.  `reductions.json`, the mark of a complete folder,
+is written last.  `--summary` writes everything except the data.  A coefficient `coeff` (here, and
+in `factorizations.json` and `reductions.json` below) is a JSON integer if it is an integer, and
 otherwise the array `[p, q]` for the rational number `p / q` in lowest terms, `q > 1`.
 
 `--mod-dots` writes a contracting homotopy modulo the dots: kind `"homotopy_mod_dots"`, with
@@ -1438,9 +1440,10 @@ def factorizations(cert, force_general=False):
     """For every summand of hdeg 1 at a non-violated state: (a, element, method) or
     (a, None, failure).  Tried in this order: a double crossing through a violated state that
     is the identity, a factorization of the identity of the state through violated states
-    nearby, and a general solve (which is only feasible for few strands).  Every element is
-    verified: same normal form as the entry of the
-    differential to summand 0, and every word passes through a violated state."""
+    nearby, the entry itself if its words pass through violated states already, and a general
+    solve (which is only feasible for few strands).  Every element is verified: same normal form
+    as the entry of the differential to summand 0, and every word passes through a violated
+    state."""
     out = []
     for a in range(cert.size):
         if cert.hdeg[a] != 1 or is_violated(cert.states[a]):
@@ -1458,6 +1461,8 @@ def factorizations(cert, force_general=False):
         if found is None:
             if not x:
                 found = ({}, 'zero entry')
+            elif not force_general and all(passes_violated(s, ops) for (s, ops) in x):
+                found = elt_to_int(x, cert.rational), 'the entry itself'
             else:
                 found = factor_general(cert, a, x, degs.pop())
         y, method = found
@@ -1477,14 +1482,20 @@ def lean_gens(ops):
 def factorizations_json(facs):
     return [[[coeff_json(t[0])] + t[1:] for t in
              sorted([c, strands_json(s), lean_gens(ops)] for (s, ops), c in y.items())]
-            for _, y, _ in facs if y is not None]
+            for _, y, _ in facs]
+
+
+def check_factorizations(facs):
+    """Stop with an error that names the summands without a factorization, if there are any:
+    the Lean check needs all of them."""
+    bad = ['summand %d: %s' % (a, why) for a, y, why in facs if y is None]
+    if bad:
+        raise SystemExit('no factorization through violated states:\n' + '\n'.join(bad))
 
 
 def write_factorizations(path, facs):
-    for a, y, why in facs:
-        if y is None:
-            print('warning: summand %d has no factorization through violated states: %s'
-                  % (a, why), flush=True)
+    """Write `factorizations.json`; stop before that if a factorization is missing."""
+    check_factorizations(facs)
     with open(path, 'w') as f:
         json.dump(dict(factorizations=factorizations_json(facs)), f, separators=(',', ':'),
                   sort_keys=True)
@@ -1705,7 +1716,8 @@ class Selection:
 
     def add_base(self, y):
         k = self.kind_of(y)
-        assert k in ('homotopy', 'comparison'), ('no witness at a base state', y)
+        if k not in ('homotopy', 'comparison'):
+            raise SystemExit('no witness at the base state %s' % state_str(y))
         self.base[y] = k
         self.steps.pop(y, None)
         if k == 'homotopy':
@@ -2068,6 +2080,34 @@ def write_json(path, source, results, mod_dots=None):
         f.write('\n')
 
 
+def write_data_folder(directory, source, chunks, facs, reds, mod_dots=None):
+    """Write the data files of a case.  `chunks` gives the lists of the state objects, one list
+    for each file `states_NNN.json`; `facs` and `reds` are the factorizations and the reductions.
+    The file `reductions.json` marks complete data: the one of an earlier run is removed first,
+    and the new one is written last, under another name, and then renamed.  Files
+    `states_NNN.json` of an earlier run with more chunks are removed.  With `reds` None (a run
+    for one state) the data is not complete: no such file is written, and none is removed."""
+    check_factorizations(facs)
+    os.makedirs(directory, exist_ok=True)
+    mark = os.path.join(directory, 'reductions.json')
+    if reds is not None and os.path.exists(mark):
+        os.remove(mark)
+    write_factorizations(os.path.join(directory, 'factorizations.json'), facs)
+    count = 0
+    for states in chunks:
+        write_json(os.path.join(directory, 'states_%03d.json' % count), source, states, mod_dots)
+        count += 1
+    if reds is None:
+        return
+    for name in sorted(os.listdir(directory)):
+        m = re.fullmatch(r'states_(\d{3,})\.json', name)
+        if m and int(m.group(1)) >= count:
+            os.remove(os.path.join(directory, name))
+            print('removed stale %s' % name)
+    write_reductions(mark + '.tmp', reds)
+    os.replace(mark + '.tmp', mark)
+
+
 # ---------------------------------------------------------------------------------------------
 # Lean modules that check the data (`--lean-prefix`)
 # ---------------------------------------------------------------------------------------------
@@ -2214,11 +2254,12 @@ end {prefix}
 
 def write_lean_modules(directory, prefix, title, nverts, cert, nchunks, nstates, nbase):
     """Write `StatesNNN.lean` for every chunk and `Resolution.lean` into `directory`, which
-    already holds the data files. Chunk files of an earlier run with more chunks are removed."""
+    already holds the data files. Modules of an earlier run with more chunks are removed; the
+    data files are never touched here."""
     nred = sum(1 for d in cert.states[0] if d[0] == 'r')
     for name in sorted(os.listdir(directory)):
-        m = re.fullmatch(r'(?:states_(\d{3})\.json|States(\d{3})\.lean)', name)
-        if m and int(m.group(1) or m.group(2)) >= nchunks:
+        m = re.fullmatch(r'States(\d{3})\.lean', name)
+        if m and int(m.group(1)) >= nchunks:
             os.remove(os.path.join(directory, name))
             print('removed stale %s' % name)
     texts = {'States%03d.lean' % j: lean_states_module(
@@ -2250,12 +2291,24 @@ def lean_modules_only(ap, args, cert):
     if not (args.json_dir and args.lean_prefix):
         ap.error('--modules-only needs --json-dir and --lean-prefix')
     names = sorted(n for n in os.listdir(args.json_dir) if re.fullmatch(r'states_\d{3}\.json', n))
+    missing = sorted({'states_%03d.json' % j for j in range(int(names[-1][7:10]) + 1)}
+                     - set(names)) if names else ['states_000.json']
+    missing += [n for n in ('factorizations.json', 'reductions.json')
+                if not os.path.exists(os.path.join(args.json_dir, n))]
+    if missing:
+        raise SystemExit('missing data files in %s: %s' % (args.json_dir, ', '.join(missing)))
     if args.mod_dots:
         for n in names:
-            d = ref.read_json(os.path.join(args.json_dir, n))
-            write_json(os.path.join(args.json_dir, n), d['source'], d['states'], args.mod_dots)
+            path = os.path.join(args.json_dir, n)
+            d = ref.read_json(path)
+            write_json(path + '.tmp', d['source'], d['states'], args.mod_dots)
+            os.replace(path + '.tmp', path)
     nbase = sum(len(ref.read_json(os.path.join(args.json_dir, n))['states']) for n in names)
     reds = ref.read_json(os.path.join(args.json_dir, 'reductions.json'))['reductions']
+    nstates = len(all_states(cert.states[0]))
+    if nbase + len(reds) != nstates:
+        raise SystemExit('incomplete data in %s: %d witnesses and %d reductions for %d states'
+                         % (args.json_dir, nbase, len(reds), nstates))
     nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
     write_lean_modules(args.json_dir, args.lean_prefix,
                        args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
@@ -2374,6 +2427,10 @@ def reduce_main(ap, args, cert):
     alg = Algebra(args.json)
     states = all_states(cert.states[0])
     large_case_options(args, states)
+    if args.json_dir:
+        # first, so that a case without them fails before the long computation
+        facs = factorizations(cert)
+        check_factorizations(facs)
     # the data of a witness is large (megabytes at 8 strands): it is kept on disk
     spill = tempfile.mkdtemp(prefix='klrw_homotopy_')
     results = {}
@@ -2409,16 +2466,16 @@ def reduce_main(ap, args, cert):
         raise SystemExit('no ordering finished')
     base = [y for y in states if y in sel.base]
     if args.jobs > 1:
-        from multiprocessing import Pool
         tasks = [(args.json, y, args.homology, args.echelon, cert.rational,
                   os.path.join(spill, '%d.json' % j)) for j, y in enumerate(base)]
-        with Pool(args.jobs) as pool:
-            for y, task, res in zip(base, tasks, pool.imap(_spill_worker, tasks, chunksize=1)):
-                results[y] = (res, task[5])
-                note(y)
-                if res['kind'] != sel.base[y]:
-                    raise SystemExit('the witness at %s is not a %s as predicted: run again '
-                                     'with --jobs 1' % (res['state'], sel.base[y]))
+        for y, task, res in zip(base, tasks, run_tasks(_spill_worker, tasks, args.jobs)):
+            results[y] = (res, task[5])
+            note(y)
+            if res['kind'] == 'error':
+                raise SystemExit('no witness at the state %s: %s' % (res['state'], res['status']))
+            if res['kind'] != sel.base[y]:
+                raise SystemExit('the witness at %s is not a %s as predicted: run again '
+                                 'with --jobs 1' % (res['state'], sel.base[y]))
     print('base (%d states):' % len(base))
     for y in base:
         print('  %-55s %s' % (state_str(y), sel.base[y]))
@@ -2434,13 +2491,9 @@ def reduce_main(ap, args, cert):
     if args.json_out:
         write_json(args.json_out, source, [data(y) for y in base], args.mod_dots)
     if args.json_dir:
-        os.makedirs(args.json_dir, exist_ok=True)
-        write_factorizations(os.path.join(args.json_dir, 'factorizations.json'),
-                             factorizations(cert))
-        write_reductions(os.path.join(args.json_dir, 'reductions.json'), reds)
-        for j in range(0, len(base), args.chunk):
-            write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
-                       source, [data(y) for y in base[j:j + args.chunk]], args.mod_dots)
+        chunks = ([data(y) for y in base[j:j + args.chunk]]
+                  for j in range(0, len(base), args.chunk))
+        write_data_folder(args.json_dir, source, chunks, facs, reds, args.mod_dots)
     if args.lean_prefix:
         lean_modules_from_args(ap, args, cert, len(base), len(states))
     if args.summary:
@@ -2513,6 +2566,8 @@ def main():
                     help='processes for the witnesses (with --reduce: see the module '
                     'docstring)')
     args = ap.parse_args()
+    if args.chunk < 1:
+        ap.error('--chunk must be positive')
     if args.reduce_estimate:
         return reduce_estimate(args)
     cert = Certificate(args.json, True if args.rational else None)
@@ -2527,10 +2582,10 @@ def main():
         for a, y, method in facs:
             print('summand %d: %s' % (a, ('%d terms, %s' % (len(y), method)) if y is not None
                                       else 'NO factorization over Z: %s' % method))
-        for path in ([args.factorizations] if args.factorizations else []) + \
-                ([os.path.join(args.json_dir, 'factorizations.json')] if args.json_dir else []):
-            os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-            write_factorizations(path, facs)
+        check_factorizations(facs)
+        if args.factorizations:
+            os.makedirs(os.path.dirname(os.path.abspath(args.factorizations)), exist_ok=True)
+            write_factorizations(args.factorizations, facs)
     if args.all:
         states = all_states(cert.states[0])
     elif args.state:
@@ -2540,16 +2595,16 @@ def main():
                 [d for d in x if d[0] == 'r'] != [d for d in y if d[0] == 'r']:
             ap.error('--state: [%s] does not have the strands of the complex, [%s]'
                      % (state_str(y), state_str(x)))
+        if args.json_dir and os.path.exists(os.path.join(args.json_dir, 'reductions.json')):
+            ap.error('--state: %s holds the data of a complete run' % args.json_dir)
     elif args.factorizations:
         return
     else:
         ap.error('give --state or --all')
     t0 = time.time()
     if args.jobs > 1:
-        from multiprocessing import Pool
-        with Pool(args.jobs) as pool:
-            results = pool.map(_worker, [(args.json, y, args.homology, args.echelon,
-                                          cert.rational) for y in states], chunksize=1)
+        results = list(run_tasks(_worker, [(args.json, y, args.homology, args.echelon,
+                                            cert.rational) for y in states], args.jobs))
     else:
         results = [run_state(cert, y, validate=args.validate, homology=args.homology,
                              echelon=args.echelon)[0] for y in states]
@@ -2569,20 +2624,22 @@ def main():
     source = os.path.basename(args.json)
     if args.json_out:
         write_json(args.json_out, source, results, args.mod_dots)
-    if args.json_dir:
-        os.makedirs(args.json_dir, exist_ok=True)
-        for j in range(0, len(results), args.chunk):
-            write_json(os.path.join(args.json_dir, 'states_%03d.json' % (j // args.chunk)),
-                       source, results[j:j + args.chunk], args.mod_dots)
-        if args.all:
-            write_reductions(os.path.join(args.json_dir, 'reductions.json'), {})
-        if args.lean_prefix:
-            if not args.all or any(r['kind'] == 'error' for r in results):
-                ap.error('--lean-prefix needs --all and witnesses at all states')
-            lean_modules_from_args(ap, args, cert, len(results), len(results))
     if args.summary:
         summ = [{k: v for k, v in r.items() if k not in DATA_KEYS} for r in results]
         json.dump(summ, open(args.summary, 'w'), indent=1)
+    bad = ['%s: %s' % (r['state'], r['status']) for r in results if r['kind'] == 'error']
+    if bad:
+        # `--json-out` and `--summary` hold what was found, but no data folder is written
+        raise SystemExit('no witness at %d of %d states:\n%s'
+                         % (len(bad), len(results), '\n'.join(bad)))
+    if args.json_dir:
+        chunks = [results[j:j + args.chunk] for j in range(0, len(results), args.chunk)]
+        write_data_folder(args.json_dir, source, chunks, facs, {} if args.all else None,
+                          args.mod_dots)
+        if args.lean_prefix:
+            if not args.all:
+                ap.error('--lean-prefix needs --all')
+            lean_modules_from_args(ap, args, cert, len(results), len(results))
 
 
 if __name__ == '__main__':

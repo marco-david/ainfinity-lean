@@ -1231,8 +1231,13 @@ guard against a wrong formulation).
 | `sl₄ ω₂` | 6 | all 180 | 0 |
 | `sl₅ ω₂`, `D₄ ω₁` | 10, 8 | all 5 040 | 0 |
 | `sl₆ ω₂`, `D₅ ω₁` | 15, 10 | all 226 800 | 0 |
-| `D₅ ω₅`, `sl₆ ω₃`, `D₆ ω₆` | 16, 20, 32 | samples of 9 982, 9 938, 2 833 | 0 |
-| `E₆ ω₁` | 27 | 100 271: the 78 states of the cup class and random shuffles | 0 |
+| `D₅ ω₅`, `sl₆ ω₃`, `D₆ ω₆` | 16, 20, 32 | samples of 3 281, 3 543, 2 816 distinct states | 0 |
+| `E₆ ω₁` | 27 | 84 358 distinct: the 78 states of the cup class and random shuffles | 0 |
+
+The samples are random shuffles, and a state can be drawn more than once. The script used to
+count the draws (9 982, 9 938, 2 833 and 100 271) and tested a repeated state again; it now
+tests each state once. The three smaller samples were run again with this count; for `E₆` only
+the states were counted again, and its test is the earlier run on the same states.
 
 ### 10.4 The argument for exactness (on paper, mine, not refereed)
 

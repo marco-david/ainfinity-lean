@@ -448,6 +448,7 @@ class FamilySolver:
         self.bprod = {}
         self.block_slices = {}
         self.dot_slices = {}
+        self.max_slice = 0          # the largest number of unknowns of a system
         self.degrees = {}
         self.convs = {}
 
@@ -575,7 +576,7 @@ class FamilySolver:
             unk.sort(key=lambda t: (-sum(t[3]), len(t[2]), t))
             cols = [self.apply_gens(y, {t: 1}, self.boundary_of) for t in unk]
             self.block_slices[key] = (unk, self.cert.Solver(cols))
-            self.max_slice = max(getattr(self, 'max_slice', 0), len(unk))
+            self.max_slice = max(self.max_slice, len(unk))
         return self.block_slices[key]
 
     def dot_slice(self, y, hd, d):
@@ -592,6 +593,7 @@ class FamilySolver:
                       for b, S, u in unk]
             cols = [{k[:3]: c for k, c in im.items() if not any(k[3])} for im in images]
             self.dot_slices[key] = (unk, images, self.cert.Solver(cols))
+            self.max_slice = max(self.max_slice, len(unk))
         return self.dot_slices[key]
 
     def solve_by_dots(self, y, hd, deg, rhs):
@@ -737,7 +739,7 @@ class FamilySolver:
                     print('slice: state %s hdeg %d degree %d unknowns %d' % (
                         state_name(ys), cert.hdeg[a] + 1, deg, nunk), file=sys.stderr, flush=True)
             unk, solver, _ = sc.slice(cert.hdeg[a] + 1, deg)
-            self.max_slice = max(getattr(self, 'max_slice', 0), len(unk))
+            self.max_slice = max(self.max_slice, len(unk))
             sol = solver.solve(rhs)
             if sol is None:
                 rat = solver.solve(rhs, rational=True) is not None
@@ -765,7 +767,7 @@ class FamilySolver:
                 for b, elt in by_b.items():
                     tot += len(self.fam.coords(ys, cert.states[b], A.normalize(dict(elt))))
             out['h_terms_B'] = tot
-        out['max_slice'] = getattr(self, 'max_slice', 0)
+        out['max_slice'] = self.max_slice
         return out
 
     # ---- validation -----------------------------------------------------------------------
@@ -1157,6 +1159,9 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False, kee
     t0 = time.time()
     cert, allst, cup, fams = _case(path)
     source = os.path.basename(path)
+    # first, so that a case without them fails before the long computation
+    facs = hm.factorizations(cert)
+    hm.check_factorizations(facs)
     if states_only:
         solved = solved_families(directory, fams)
         print('%d of %d families in the files of %s' % (len(solved), len(fams), directory),
@@ -1186,8 +1191,7 @@ def write_case(path, directory, jobs=1, chunk=4, limit=0, states_only=False, kee
     for j in range(0, len(results), 15):
         hm.write_json(os.path.join(directory, 'states_%03d.json' % (j // 15)), source,
                       results[j:j + 15], 'boundaries')
-    hm.write_factorizations(os.path.join(directory, 'factorizations.json'),
-                            hm.factorizations(cert))
+    hm.write_factorizations(os.path.join(directory, 'factorizations.json'), facs)
     hm.write_reductions(os.path.join(directory, 'reductions.json'), reds)
     print('total %.1fs' % (time.time() - t0), flush=True)
 
@@ -1374,13 +1378,41 @@ end {namespace}
            cert=cert, check=check, of_cert=of_cert)
 
 
+def short_title(title):
+    """The title for the headings of the generated modules, which have room for 22 characters."""
+    return title if len(title) <= 22 else 'this case'
+
+
+def check_line_lengths(texts):
+    """Stop if a generated module (`texts`: name -> text) has a line of more than 100 characters:
+    the `import` and `namespace` lines grow with the names and cannot be broken."""
+    for name, text in texts.items():
+        for ln in text.split('\n'):
+            if len(ln) > 100:
+                raise SystemExit('%s would have a line of more than 100 characters, use shorter '
+                                 'names: %s' % (name, ln))
+
+
+def check_module_names(prefix, title, nverts, cert, cert_module=None, namespace=None,
+                       check=None, state=None):
+    """Stop if the names of `--lean-prefix` and of the options after it are too long for the
+    generated modules.  This runs before the solve; the modules are made up, with no data."""
+    title, where, digest = short_title(title), (cert_module, namespace, check), '0' * 64
+    nred = sum(1 for d in cert.states[0] if d[0] == 'r')
+    check_line_lengths({
+        'Families000.lean': lean_families_module(prefix, title, 0, digest, *where),
+        'States000.lean': hm.lean_states_module(prefix, title, 0, digest, *where),
+        'Resolution.lean': lean_resolution_module(
+            prefix, title, nverts, nred, cert.states[0], ['Families000', 'States000'],
+            (0, 0, 0, 0), (digest, digest), *where, state=state)})
+
+
 def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None,
                        namespace=None, check=None, state=None):
     """`--lean-prefix`: write `FamiliesNNN.lean` and `StatesNNN.lean` for the data files of
     `directory`, and `Resolution.lean`, so that Lake checks the files in parallel."""
     import re
-    if len(title) > 22:            # the headings have room for 22 characters
-        title = 'this case'
+    title = short_title(title)
     where = (cert_module, namespace, check)
     texts, names, nfam, nsingle = {}, [], 0, 0
     for name in sorted(os.listdir(directory)):
@@ -1411,9 +1443,8 @@ def write_lean_modules(directory, prefix, title, nverts, cert, cert_module=None,
         prefix, title, nverts, nred, cert.states[0], names,
         (len(hm.all_states(cert.states[0])), nfam, nsingle, nreduced), digests, *where,
         state=state)
+    check_line_lengths(texts)
     for name, text in texts.items():
-        for ln in text.split('\n'):
-            assert len(ln) <= 100, 'line too long: ' + ln
         with open(os.path.join(directory, name), 'w') as f:
             f.write(text)
     print('modules for %d files of family witnesses and of witnesses (%d families, %d states)'
@@ -1485,16 +1516,18 @@ def main():
     if (args.lean_prefix or args.modules_only) and not (args.json_dir and args.lean_prefix):
         ap.error('--lean-prefix and --modules-only need --json-dir and --lean-prefix')
     if args.json_dir:
+        if args.lean_prefix:
+            cert = hm.Certificate(args.complex)
+            nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
+            modules = (args.lean_prefix, args.lean_title or args.lean_prefix.split('.')[-1],
+                       nverts, cert, args.lean_cert, args.lean_namespace, args.lean_check,
+                       args.lean_state)
+            check_module_names(*modules)
         if not args.modules_only:
             write_case(args.complex, args.json_dir, args.jobs, args.chunk,
                        args.family_time_limit, args.states_only, args.keep_families)
         if args.lean_prefix:
-            cert = hm.Certificate(args.complex)
-            nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
-            write_lean_modules(args.json_dir, args.lean_prefix,
-                               args.lean_title or args.lean_prefix.split('.')[-1], nverts, cert,
-                               args.lean_cert, args.lean_namespace, args.lean_check,
-                               args.lean_state)
+            write_lean_modules(args.json_dir, *modules)
         return
     out = open(args.out, 'a') if args.out else None
 

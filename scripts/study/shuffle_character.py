@@ -146,8 +146,10 @@ def main(case, sample):
                     yield perm
         else:
             # The far class, then random shuffles of a left word and a right word of a random
-            # weight: states at which at least one induced module is not zero.
+            # weight: states at which at least one induced module is not zero.  Each state is
+            # tested once, so there are fewer states than shuffles.
             rng = random.Random(0)
+            seen = set(far)
             yield from far
             for _ in range(sample):
                 _, lefts, rights = rng.choice(pieces)
@@ -155,7 +157,8 @@ def main(case, sample):
                 marks = [0] * len(u) + [1] * len(v)
                 rng.shuffle(marks)
                 s = tuple(u.pop(0) if m == 0 else v.pop(0) for m in marks)
-                if s.index("f") < s.index("g"):
+                if s.index("f") < s.index("g") and s not in seen:
+                    seen.add(s)
                     yield s
 
     count, bad, ranks = 0, [], Counter()
