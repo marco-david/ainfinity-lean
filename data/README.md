@@ -950,7 +950,8 @@ finds it. The default build has no native code for the modules of this project, 
 the checks are interpreted; that is fine up to 7 strands and slow from 8 on. The file
 `lakefile.compiled.toml` at the root of the repository is the same package with
 `precompileModules = true` for the library `KLRW` and a build directory of its own,
-`.lake/build-compiled`, so it does not disturb the default build, and CI does not read it:
+`.lake/build-compiled`, so it does not disturb the default build. The CI build does not read
+it; the workflow "Archived cases" does:
 
 ```
 lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase
@@ -1026,7 +1027,9 @@ For each archive it
 `--list` only names the module that would be built, and `--lakefile ''` uses the default
 build, where the checks are interpreted (for small cases only). The exit status is 0 if every
 archive was accepted. The script proves nothing and nothing in it is trusted: Lean reads and
-checks every file again, as in the commands of the sections above.
+checks the files, as in the commands of the sections above. Lake reuses modules that are
+already built and does not see a change of the data alone, so delete `.lake/build-compiled/`
+for a check from scratch.
 
 **On GitHub.** The workflow `.github/workflows/archives.yml` ("Archived cases") runs the
 script: from the Actions tab with a list of archives, every Monday, on pull requests into

@@ -853,7 +853,7 @@ state of a minuscule weight is of this kind (§8.3). For a minuscule state `X`
 | `KLRW/Minuscule/FarWord.lean` | 232 | two words of far crossings with the same endpoints are equal in the algebra, for every ring and all parameters (through the polynomial representation, which is faithful for the universal parameters) |
 | `KLRW/Exactness/SpanningFamily.lean` | 344 | the argument of §7.2 without a certificate: morphisms that span modulo the boundaries give exactness in degree 0 and the cokernel; `KLRW/Certificate/CupSpan.lean` now derives its theorems from it |
 | `KLRW/Minuscule/FarClass.lean` | 139 | the far class and its canonical isomorphisms |
-| `KLRW/Minuscule/Exit.lean` | 450 | the exits of the class (the crossings that are not far), the pair of strands of an exit, and: two exits with the same pair have the same morphism up to an isomorphism of their sources (commutation of distant crossings, the braid relation without correction, induction on inversions) |
+| `KLRW/Minuscule/Exit.lean` | 450 | the exits of the class (the crossings that are not far), the pair of strands of an exit, and: two exits `e`, `e'` with the same pair have morphisms with `e' = e z` for an element `z` (commutation of distant crossings, the braid relation without correction, induction on inversions) |
 | `KLRW/Minuscule/Presentation.lean` | 445 | dots are boundaries; the presentation |
 | `KLRW/Minuscule/Heap.lean` | 267 | the heap of a state and its covering pairs; far words are isomorphisms of heaps; the two strands of a covering pair become neighbours in some state of the class |
 | `KLRW/Minuscule/HeapCheck.lean` | 221 | the covering pairs computed from the list of strands, with one pass for each position |
@@ -1795,8 +1795,9 @@ structure with two red strands and weight zero, for instance those of `D₄ ω�
   modules to projective modules) is not in Lean, and its differential is not explicit.
 * `L` is the sum of the cup modules of all far classes of minuscule states of the structure.
   The cup state of `E₆` and of `E₇` gives one of them
-  (`existsUnique_blockRep_cupObject`); that there is no other class is not proved. For the
-  theorem it does not matter.
+  (`existsUnique_blockRep_cupObject`). That there is no other class was not proved at this
+  point; it was proved later (`KLRW.KLRWObject.IsMinuscule.isFarReachable`,
+  `KLRW/Minuscule/FarUnique.lean`), so `L` is one cup module.
 * The cup module is `A e_X / A f A e_X`, not yet the team's `L_λ` (§8.6, waits for master).
 * The parameters are units. The degree is not part of the data: `C` is one module with one
   endomorphism, not a `ChainComplex`.

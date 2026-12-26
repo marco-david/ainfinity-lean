@@ -11,6 +11,11 @@ public import KLRW.Minuscule.Rank
 
 /-! # Cup objects are minuscule states
 
+**Not part of the build.** This file imports `KLRW.CupModule`, which is on the branch `L_lambda`
+and not in `master`. When that branch is merged, move this file to
+`KLRW/Minuscule/CupObject.lean` and add it to `KLRW.lean` (`docs/plan-type-e.md`, §8.6). It was
+last checked on a merge of `L_lambda` into the branch of this work; nothing checks it since.
+
 A cup object of a dominant weight `λ` (`KLRW.IsCupObject` in `KLRW/CupModule.lean`) is an object
 with two red strands at its ends whose black strands spell a complete minuscule word for `λ`. A
 minuscule state (`KLRW.KLRWObject.IsMinuscule` in `KLRW/Minuscule/Basic.lean`) is an object whose

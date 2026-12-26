@@ -1270,9 +1270,9 @@ case again, and the general theorems use no axiom beyond the three standard ones
   certificate and a graph that it knows to be acyclic (a path, `dynkinD n`, `dynkinE n`).
 
 *Not covered:* parameters that are not units. Two of the three proofs with a case analysis
-over the relations (`klrwRel_freeMap_of_implicit`, 52 lines, and `klrwRel_freeMap_of_explicit`,
-61 lines) are longer than the 30 lines of `AGENTS.md`: one short branch for each of the 13 and
-8 relations.
+over the relations (`klrwRel_freeMap_of_implicit` and `klrwRel_freeMap_of_explicit`) were
+longer than the 30 lines of `AGENTS.md`, with one short branch for each of the 13 and 8
+relations; since the review of 2026-12-26 (§13) they have 31 and 29 lines.
 
 **Graded and linear.** `KLRW/ForMathlib/GradedModule.lean`, `KLRW/Grading/Flip.lean`,
 `KLRW/Grading/LeftModule.lean`, `KLRW/Certificate/GradedResolution.lean`.
@@ -1830,9 +1830,9 @@ changes) went through the code written on 2026-12-18 with the same three questio
   example a file of the wrong kind, by its name: `checkDataField` in
   `KLRW/Certificate/Command.lean`. A fault inside one entry is still found by the checks only.)
 * *Smaller ones.* `familyHomotopy_homPrecomp_term` (20 lines) and `blocksPerm_swapAdj` could
-  be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines; the
-  docstring of `BlockSpan.lean` says "in exactly one way" for a statement that is two
-  theorems (spanning there, independence in `BlockIndex.lean`); one lemma "two linear maps
+  be split further; `HomotopyModDotsSoundness.lean` has `have`s of more than three lines
+  (the docstring of `BlockSpan.lean` that said "in exactly one way" for a statement that is
+  two theorems was corrected in the review of 2026-12-26); one lemma "two linear maps
   on a submodule agree if they agree on a spanning set" would serve both
   `linearMap_ext_of_shuffles` and `linearMap_apply_eq_of_mem_blockHom`.
 
@@ -1877,3 +1877,75 @@ of `foldrM`: the definition is used everywhere, so it was left. The checks at si
 their own table of straightened words (a hash map with a lemma about it, `straightAt` in
 `KLRW/Certificate/Homotopy.lean`), next to `NormalTable`, which carries its invariant; one
 mechanism would do for both. Nothing in Tau Ceti matched these lemmas.
+
+## 13. Review of the whole branch (2026-12-26)
+
+A review of everything this work added to the repository: 92 708 lines in 101 sections of about
+900 lines (Lean by folder, scripts, the Rust crate, blueprint, documents), one reviewer per
+section, who had not seen the code, and a lead reviewer who checked every finding, applied what
+could be applied without changing a name or a statement, and gave each section's changes back
+to its reviewer. Eight further sections cover the files that were written during the review
+(§13.3).
+
+### 13.1 Findings
+
+1103 findings: 25 rated as bugs, 226 major, 631 minor, 221 nits.
+
+* **No finding concerns the soundness of the Lean code.** The reviewers read each Boolean check
+  against its soundness theorem; no theorem states more than its checks give.
+* *Of the 25 rated as bugs, in Lean:* the reader of an export did not compare the field
+  `"right_state"` of a term with the summands, so that a file whose terms do not fit was read
+  as other elements. It affects no theorem (a theorem is about the data that was read) and no
+  file in `data/`; the reader now refuses such a file (`checkExportEltStates`).
+* *In the documents:* one sentence of the blueprint lacked a hypothesis that the Lean theorem
+  has, and `formalization.yaml` omitted two modules from its list of the modules that use
+  `native_decide` and had a stray sentence that contradicted the text above it. Corrected.
+* *In the scripts and the Rust crate* (20 of the 25): `klrw_brane.py` used the changed
+  components where a correction step needed the old differential; four scripts ended with
+  exit status `0` after a failure; the reference check drew the cone of types `D` and `E` with
+  the diagram of type `A`; `klrw_check_archive.py` left files behind when unpacking failed.
+  These are fixed and tested on small cases. Seven more are confirmed and are being fixed: a
+  missing factorization ends the family solver with exit status `0`, `--modules-only` can
+  delete data, `reductions.json` is written before the data is complete, a dead worker
+  process hangs the pool, and three smaller ones. None of them can make Lean accept a false
+  statement: the scripts are not trusted, and Lean checks what they write.
+* *Left and right.* The docstrings of `KLRW/Deformation/` called the matrices of endomorphisms
+  endomorphisms of a left module; with the product of the algebra they act on the right
+  module `⊕ₐ g_a A`. The statements were right and the text is corrected.
+
+### 13.2 What was done with them
+
+| Decision | Findings |
+| --- | --- |
+| applied (279 as proposed, 33 in another way, 22 the docstring part, 2 earlier) | 336 |
+| recommendation, open | 673 |
+| would change a name, a statement or a folder that archives use | 81 |
+| superseded or rejected | 13 |
+
+The applied part is one commit (`2e39423`): 192 files, 169 of them Lean, in 134 of which only
+comments and docstrings change. It was verified by a full build and by comparing all 7395
+public declarations of `KLRW` before and after: none removed, one statement changed (the order
+of the implicit arguments of `RawElt.interp_one_nil`, which moved to the file of `interp`), and
+four bodies of definitions changed (the reader above and the docstrings that two commands give
+to the declarations they generate). In the second look the reviewers objected to 37 of the
+changes, in 26 sections; all 37 were corrected as they wrote.
+
+The 673 open recommendations are mostly of four kinds: files of more than 500 lines to split
+(the old module then re-exports the parts), proofs of more than 30 lines with a proposed
+lemma, arguments that exist twice, and lemmas that sit in the first file that needed them.
+They are being applied area by area, each change with a module build, a full build here, the
+comparison of declarations, and a second look by a reviewer.
+
+The 81 findings that need a decision are about names and layout: `KLRW/Certificate/` holds
+four kinds of files (checkers, soundness proofs, commands, cases); general mathematics
+(`IdempotentSumComplex`, the Koszul complex, graded endomorphisms) is outside `ForMathlib`;
+some public names do not follow Mathlib's conventions. Changing them breaks the archives in
+`data/`, which import modules and declarations by name, unless the archives are rebuilt.
+
+### 13.3 The files written during the review
+
+The uniqueness of corrections with exact conjugation, the cubes at parameters zero, and the
+row test by insertion were reviewed in the same way (sections XA to XD, 16 + 5 files): no bug.
+One long proof is gone: the induction over a normal word in `KLRW/Basis/WordChange.lean`
+repeated the one that `IsNormalWord.exists_rel_cross` states for an abstract relation; it is
+now an instance of that lemma for the congruence `CrossCongr` (`918c22b`).
