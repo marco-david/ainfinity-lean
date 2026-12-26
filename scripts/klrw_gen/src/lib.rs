@@ -7,7 +7,7 @@
 //!
 //! This is a port of parts of `scripts/klrw_brane.py`, `scripts/klrw_reference_check.py`,
 //! `scripts/klrw_homotopy.py`, `scripts/klrw_block_cube.py`, `scripts/klrw_cube.py`,
-//! `scripts/klrw_cone.py` and `scripts/study/local_cone.py`.  The functions of the core return
+//! `scripts/klrw_cone.py` and `scripts/klrw_lift.py`.  The functions of the core return
 //! exactly what the Python functions named in their documentation return
 //! (`tests/make_fixtures.py` and `klrw_gen selftest` compare them).  The cubes and the cone,
 //! compared by `tests/compare.py`, can differ from Python where the triangular lifting is

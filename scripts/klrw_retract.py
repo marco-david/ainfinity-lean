@@ -29,7 +29,7 @@ writes a case of the Lean build: the data `KLRW/Certificate/NAME/minimal.json` a
 against the cone of the existing case `CONE` (written by `scripts/klrw_cone.py --case CONE`)
 and states that the minimal complex is a projective resolution of the cup module, and that it
 is minimal.  The script stops if its cone is not the one stored in
-`KLRW/Certificate/CONE/cone.json`.  Then add `import KLRW.Certificate.NAME` to `KLRW.lean`.
+`KLRW/Certificate/CONE/cone.json`.  Then run `lake exe mk_all`.
 
     python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Retract \
         --cone D4Omega1Cone --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
@@ -44,12 +44,11 @@ import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'study'))
 import klrw_brane as kb  # noqa: E402
 import klrw_complex as kc  # noqa: E402
 import klrw_cone as kn  # noqa: E402
 import klrw_lean_module as lm  # noqa: E402
-import local_cone as lc  # noqa: E402
+import klrw_lift as kl  # noqa: E402
 
 hm = kb.hm
 
@@ -66,25 +65,33 @@ class Summed:
         self.level = defaultdict(list)
         for a, h in enumerate(hs):
             self.level[h].append(a)
-        self.shift = {0: 0}
-        todo = True
+        self.shift = self.shifts(halg)
+
+    def shifts(self, halg):
+        """The degree shift of every summand, spread from the summand 0 along the components."""
+        degree = {}
+        for (a, b), x in self.comps.items():
+            degs = {word_degree(halg, self.states[a], ops) for ops in x}
+            if len(degs) != 1:
+                raise kb.BraneError('a component is not homogeneous')
+            degree[(a, b)] = degs.pop()
+        shift, todo = {0: 0}, True
         while todo:
             todo = False
-            for (a, b), x in comps.items():
-                degs = {word_degree(halg, states[a], ops) for ops in x}
-                if len(degs) != 1:
-                    sys.exit('a component is not homogeneous')
-                d = degs.pop()
-                if a in self.shift and b in self.shift:
-                    if self.shift[a] != self.shift[b] + d:
-                        sys.exit('the degrees of the components do not fit')
-                elif b in self.shift:
-                    self.shift[a], todo = self.shift[b] + d, True
-                elif a in self.shift:
-                    self.shift[b], todo = self.shift[a] - d, True
+            for (a, b), d in degree.items():
+                if a not in shift and b in shift:
+                    shift[a], todo = shift[b] + d, True
+                elif a in shift and b not in shift:
+                    shift[b], todo = shift[a] - d, True
+        if len(shift) != len(self.states):
+            raise kb.BraneError('the complex is not connected')
+        if any(shift[a] != shift[b] + d for (a, b), d in degree.items()):
+            raise kb.BraneError('the degrees of the components do not fit')
+        return shift
 
 
 def word_degree(halg, st, ops):
+    """The degree of the word `ops` from the state `st`."""
     deg = 0
     for kind, k in ops:
         if kind == 'd':
@@ -93,6 +100,28 @@ def word_degree(halg, st, ops):
             deg += halg.cross_degree(st, k)
             st = hm.cross_state(st, k)
     return deg
+
+
+def candidates(alg, halg, src, tgt, a):
+    """The unknowns of the lift at the summand `a` of `src`: the elements `(b, x)` for the basis
+    elements from `a` to the summands `b` of `tgt` of the same degree, and for each the column
+    `x ; d`."""
+    st, cands, columns = src.states[a], [], []
+    for b in tgt.level[src.hs[a]]:
+        deg = src.shift[a] - tgt.shift[b]
+        for ops in kc.basis_of_degree(halg, st, tgt.states[b], deg):
+            x = alg.nf(alg.one, st, ops)
+            if tgt.idems[b] is not None:
+                x = alg.mul(alg.one, st, x, tgt.idems[b])
+            col = defaultdict(int)
+            for c, y in tgt.out[b]:
+                for o, v in alg.mul(alg.one, st, x, y).items():
+                    col[(c, o)] += v
+            col = {key: v for key, v in col.items() if v}
+            if x and col:
+                cands.append((b, x))
+                columns.append(col)
+    return cands, columns
 
 
 def lift(alg, halg, src, tgt, seed, stat):
@@ -112,36 +141,13 @@ def lift(alg, halg, src, tgt, seed, stat):
         f[a] = {}
         if not flat:
             continue
-        cands, columns = [], []
-        for b in tgt.level[src.hs[a]]:
-            deg = src.shift[a] - tgt.shift[b]
-            for ops in kc.basis_of_degree(halg, st, tgt.states[b], deg):
-                x = alg.nf(alg.one, st, ops)
-                if tgt.idems[b] is not None:
-                    x = alg.mul(alg.one, st, x, tgt.idems[b])
-                col = defaultdict(int)
-                for c, y in tgt.out[b]:
-                    for o, v in alg.mul(alg.one, st, x, y).items():
-                        col[(c, o)] += v
-                col = {key: v for key, v in col.items() if v}
-                if x and col:
-                    cands.append((b, x))
-                    columns.append(col)
-        sol = lc.solve(columns, dict(flat), True) if columns else None
+        cands, columns = candidates(alg, halg, src, tgt, a)
+        sol = kl.solve(columns, flat, True) if columns else None
         if sol is None:
-            sys.exit('no lift at the summand %d of degree %d' % (a, src.hs[a]))
+            raise kb.BraneError('no lift at the summand %d of degree %d' % (a, src.hs[a]))
         stat['largest system'] = max(stat['largest system'], len(columns))
-        acc = defaultdict(lambda: defaultdict(int))
-        for k, v in sol.items():
-            stat['coefficient %d' % abs(v)] += 1
-            for o, c in cands[k][1].items():
-                acc[cands[k][0]][o] += v * c
-        for b, x in acc.items():
-            x = {o: v for o, v in x.items() if v}
-            if src.idems[a] is not None:
-                x = alg.mul(alg.one, st, src.idems[a], x)
-            if x:
-                f[a][b] = x
+        for b, x in kl.combination(cands, sol, stat).items():
+            f[a][b] = x if src.idems[a] is None else alg.mul(alg.one, st, src.idems[a], x)
     return {(a, b): x for a, z in f.items() for b, x in z.items() if x}
 
 
@@ -408,10 +414,15 @@ def same_cone(r, path):
     return all(new[k] == old.get(k) for k in new if k != 'case') and set(new) == set(old)
 
 
+def cone_path(args):
+    """The file of the cone of the case `--cone`."""
+    return os.path.join(args.root, 'KLRW', 'Certificate', args.cone, 'cone.json')
+
+
 def write_case(args, r):
     """Write the data and the Lean module of a case (see the docstring of this script)."""
     name, base = args.case, lm.check_case(args.root, args.case)
-    if not same_cone(r, os.path.join(base, args.cone, 'cone.json')):
+    if not same_cone(r, cone_path(args)):
         sys.exit('klrw_retract: the cone of the case %s is not the cone of this script'
                  % args.cone)
     folder = os.path.join(base, name)
@@ -467,9 +478,15 @@ def main():
     args = ap.parse_args()
     if args.case and not (args.cone and args.structure and args.params and args.graph):
         sys.exit('--case needs --cone, --structure, --params and --graph')
+    if args.out and args.case:
+        ap.error('--out and --case exclude each other')
     if args.case:
         lm.check_case(args.root, args.case)
         lm.check_name(args.cone)
+        if args.case == args.cone:
+            sys.exit('--case and --cone must be different')
+        if not os.path.isfile(cone_path(args)):
+            sys.exit('there is no cone %s: write it with klrw_cone.py --case' % cone_path(args))
     args.label = '%s%d_w%d' % (args.type, args.rank, args.minuscule)
     args.title = '%s%d, w%d' % (args.type, args.rank, args.minuscule)
     t0 = time.time()
@@ -487,5 +504,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except kb.BraneError as err:
+    except (kb.BraneError, kn.kq.kbc.NoSolution) as err:
         sys.exit('klrw_retract: %s' % err)

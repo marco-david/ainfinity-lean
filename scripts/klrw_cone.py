@@ -16,14 +16,15 @@ writes the glued complex with all its components, in the conventions of Lean:
 * a cube has no components to the cubes of its own degree;
 * all other components between the cubes are found one summand at a time, in the order of the
   degree, from `d ; d = 0`: a linear system for each summand, solved over the integers and made
-  small with the kernel (`scripts/study/local_cone.py`, docs/plan-type-e.md §11.10).
+  small with the kernel (`scripts/klrw_lift.py`, docs/plan-type-e.md §11.10).
 
 The cubes are the mirror images of the corrected stable envelopes (`scripts/klrw_cube.py`), so
 the Lean structure has the red strands `W_k*`, `W_k`.  With `--product` each cube is the product
 of the cubes of its two blocks, generated vertex by vertex (`product_cube` of that script): the
 only form that is feasible for large cubes.  Before it writes, the script checks with
 the reference normalizer that the complex squares to zero and lowers the position.  Nothing here
-is trusted: Lean checks the file.
+is trusted: Lean checks the file.  Without `--out` and `--case` the script only computes and
+checks the cone.
 
     python3 scripts/klrw_cone.py A 2 1 "W1 V1 V2 W2" --out cone.json
     python3 scripts/klrw_cone.py A 3 2 "W2 V2 V1 V3 V2 W2" --out cone.json
@@ -40,8 +41,8 @@ the projective resolution of the cup module (`KLRW.Certificate.coneCertificateRe
 The script stops if `NAME.lean` is there and was written by hand (no `GENERATED FILE` in it).
 
 With `--data FILE` and `--case` the cone is not computed: the case is written for the data of
-the file, which another generator wrote in the format of `--out`.  This script does not check
-such data; Lean does.
+the file, which another generator wrote in the format of `--out`.  This script only compares the
+cubes in the file with those of the command line (`read_cone`); Lean checks the data.
 """
 import argparse
 import json
@@ -51,15 +52,15 @@ import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'study'))
 import klrw_brane as kb  # noqa: E402
 import klrw_complex as kc  # noqa: E402
 import klrw_cube as kq  # noqa: E402
 import klrw_lean_module as lm  # noqa: E402
-import local_cone as lc  # noqa: E402
+import klrw_lift as kl  # noqa: E402
 
 
 def last_red(st):
+    """The position of the last red strand."""
     return max(p for p, s in enumerate(st) if s[0] == 'r')
 
 
@@ -128,89 +129,70 @@ class Cone:
             make = kq.product_cube if product else kq.cube
             cubes.append((len(left), tag, make(wt, left, right, tag)))
         for level in sorted({c[0] for c in cubes}):
-            new = [self.attach(cube, level, tag) for lv, tag, cube in cubes if lv == level]
+            new = [(cube, *self.attach(cube, level), tag) for lv, tag, cube in cubes
+                   if lv == level]
             for cube, shift, comps, tag in new:
                 self.add(cube, level, shift, comps, tag)
 
-    def lower_out(self):
-        out = defaultdict(list)
-        for (a, b), x in self.cx.comps.items():
-            out[a].append((b, x))
-        return out
-
-    def attach(self, cube, level, tag):
-        """The components from the summands of `cube` to the complex so far, by the position in
-        the cube and the target; and the shift of the first summand of the cube."""
-        alg, grad, cx = self.alg, self.grad, self.cx
-        first = cube.state(0)
-        if not self.blocks:
-            return cube, cube.shift(0), {}, tag
-        tout, tinc = self.lower_out(), cx.incoming()
-        base, f = None, {0: {}}
+    def leading(self, first, level):
+        """The components from the first summand of a cube of the degree `level`, whose state is
+        `first`, to the first summands of the cubes of the degree below (`move_elt`), and the
+        shift that they give to this summand."""
+        base, out = None, {}
         for lo, _, lv, st in self.blocks:
-            x = move_elt(self.wt, alg, first, st) if lv == level - 1 else {}
+            x = move_elt(self.wt, self.alg, first, st) if lv == level - 1 else {}
             if x:
-                f[0][lo] = x
-                deg = grad.ops(first, next(iter(x)))
-                shift = kb.vsub(cx.shift(lo), deg)
-                assert base in (None, shift), 'the leading components are not homogeneous'
+                out[lo] = x
+                deg = self.grad.ops(first, next(iter(x)))
+                shift = kb.vsub(self.cx.shift(lo), deg)
+                if base not in (None, shift):
+                    raise kb.BraneError('the leading components are not homogeneous')
                 base = shift
         if base is None:
             raise kb.BraneError('the cube of %s has no component to the degree below' % (first,))
-        cout = cube.outgoing()
-        h0 = cube.h(0)
+        return base, out
+
+    def right_side(self, st, inside, f, row, tout):
+        """The right side `{(target, word): integer}` of the system for a summand with the state
+        `st`: minus the composites of its components `inside` in the cube with the components `f`
+        found so far, and of its known components `row` to the complex with the differential."""
+        alg, rhs = self.alg, defaultdict(lambda: defaultdict(int))
+        for a, x in inside:
+            for b, y in f[a].items():
+                alg.mul(alg.one, st, x, y, rhs[b], -1)
+        for b, x in row.items():
+            for c, y in tout[b]:
+                alg.mul(alg.one, st, x, y, rhs[c], -1)
+        return {(c, o): v for c, z in rhs.items() for o, v in z.items() if v}
+
+    def attach(self, cube, level):
+        """The shift of the first summand of `cube`, and the components from the summands of the
+        cube to the complex so far, by the position in the cube and the target."""
+        cx, first = self.cx, cube.state(0)
+        if not self.blocks:
+            return cube.shift(0), {}
+        base, row = self.leading(first, level)
+        # Lean requires the component of a pair of first summands to be `move_elt`, also if zero
+        fixed = {lo for lo, _, _, _ in self.blocks}
+        cout, tout, tinc, f = cube.outgoing(), cx.outgoing(), cx.incoming(), {0: row}
         for a in sorted(range(len(cube.summands)), key=cube.h):
-            st = cube.state(a)
-            sh = kb.vadd(base, kb.vsub(cube.shift(a), cube.shift(0)))
-            rhs = defaultdict(lambda: defaultdict(int))
-            for a2, x in cout[a]:
-                for b, y in f[a2].items():
-                    alg.mul(alg.one, st, x, y, rhs[b], -1)
-            f.setdefault(a, {})
-            for b, x in f[a].items():
-                for c, y in tout[b]:
-                    alg.mul(alg.one, st, x, y, rhs[c], -1)
-            flat = {(c, o): v for c, z in rhs.items() for o, v in z.items() if v}
+            st, h = cube.state(a), level + cube.h(a) - cube.h(0)
+            flat = self.right_side(st, cout[a], f, f.setdefault(a, {}), tout)
             if not flat:
                 continue
-            h = level + cube.h(a) - h0
-            fixed = set(f[a])
-            cands, columns, seen, sol = [], [], set(), None
-            frontier = {c for c, _ in flat}
-            for attempt in range(6):
-                new = {b for c in frontier for b, _ in tinc[c]} - seen
-                for b in sorted(new):
-                    if cx.h(b) != h - 1 or b in fixed:
-                        continue
-                    deg = kb.vsub(cx.shift(b), sh)
-                    for ops, _ in kb.hom_basis(grad, st, cx.state(b), deg):
-                        x = alg.nf(alg.one, st, ops)
-                        col = defaultdict(int)
-                        for c2, y in tout[b]:
-                            for o, v in alg.mul(alg.one, st, x, y).items():
-                                col[(c2, o)] += v
-                        cands.append((b, x))
-                        columns.append({key: v for key, v in col.items() if v})
-                seen |= new
-                sol = lc.solve(columns, dict(flat), True) if columns else None
-                if sol is not None or not new:
-                    break
-                frontier = {c for col in columns for c, _ in col}
-            if sol is None:
+            shift = kb.vadd(base, kb.vsub(cube.shift(a), cube.shift(0)))
+            new = kl.solve_locally(
+                self.alg, self.grad, st, shift, cx, tout, tinc, flat, True, self.stat,
+                lambda b: cx.h(b) == h - 1 and not (a == 0 and b in fixed))
+            if new is None:
                 raise kb.BraneError('no components found for the summand %d of the cube of %s'
                                     % (a, first))
-            self.stat['second step' if attempt else 'first step'] += 1
-            self.stat['largest system'] = max(self.stat['largest system'], len(columns))
-            for k, v in sol.items():
-                self.stat['coefficient %d' % abs(v)] += 1
-                acc = f[a].setdefault(cands[k][0], {})
-                for o, c in cands[k][1].items():
-                    acc[o] = acc.get(o, 0) + v * c
-        comps = {(a, b): {o: v for o, v in x.items() if v} for a, z in f.items()
-                 for b, x in z.items()}
-        return cube, base, {key: x for key, x in comps.items() if x}, tag
+            f[a].update(new)
+        return base, {(a, b): x for a, z in f.items() for b, x in z.items() if x}
 
     def add(self, cube, level, shift, comps, tag):
+        """Add the summands of `cube` to the complex, the first one with the shift `shift`, and
+        the components `comps` that `attach` found."""
         cx, lo, h0 = self.cx, len(self.cx.summands), cube.h(0)
         for a, (st, h, sh, _) in enumerate(cube.summands):
             cx.add(st, level + h - h0, kb.vadd(shift, kb.vsub(sh, cube.shift(0))), tag)
@@ -223,6 +205,8 @@ class Cone:
                  % (tag, level, lo, len(cube.summands), len(comps)))
 
     def check(self):
+        """Raise `BraneError` unless the complex squares to zero and every component lowers the
+        position, and the degree by one."""
         cx = self.cx
         if any(b >= a for a, b in cx.comps):
             raise kb.BraneError('the differential does not lower the position')
@@ -322,6 +306,30 @@ def parse_state(reds, text):
     return tuple(st)
 
 
+def read_cone(path, wt, seq, reds):
+    """The cone that another generator wrote (the format of `export`), with the tests that make
+    a wrong file fail here and not in Lean: it has the cubes of the cup state with the colours
+    `seq`, one for each weight in the order of `Cone`, and they contain all its summands."""
+    try:
+        with open(path, encoding='utf8') as f:
+            data = json.load(f)
+    except (OSError, ValueError) as err:
+        sys.exit('klrw_cone: cannot read %s: %s' % (path, err))
+    seqs = kb.sequences(wt, seq)
+    cubes = sorted((seqs[mu] for mu in wt.linear_extension()), key=lambda s: len(s[0]))
+    states = [kc.state_str(reds, [('r', 0)] + [('b', c) for c in reversed(right)] + [('r', 1)] +
+                           [('b', c) for c in left]) for left, right in cubes]
+    try:
+        same = [blk['state'] for blk in data['blocks']] == states and \
+            sum(blk['size'] for blk in data['blocks']) == len(data['summands']) and \
+            isinstance(data['differential'], list)
+    except (KeyError, TypeError):
+        same = False
+    if not same:
+        sys.exit('klrw_cone: %s is not the cone of this case' % path)
+    return data
+
+
 def write_case(args, reds, data):
     """Write the data `data` (as `export` returns it) and the Lean module of a case (see the
     docstring of this script)."""
@@ -366,7 +374,8 @@ def main():
                     help='the cubes as products of the cubes of their two blocks, generated '
                          'vertex by vertex: no linear system over all vertices of a cube')
     ap.add_argument('--data', help='with --case: do not compute the cone, take it from this '
-                                   'JSON file (the output of another generator); not checked here')
+                                   'JSON file (the output of another generator); this script '
+                                   'compares only its cubes with the case')
     ap.add_argument('--case', help='write the data and the Lean module of a case with this name')
     ap.add_argument('--structure', help='with --case: the Lean name of the structure')
     ap.add_argument('--params', help='with --case: the Lean term of the parameters, which must '
@@ -380,25 +389,28 @@ def main():
         sys.exit('--case needs --structure and --params')
     if args.data and not args.case:
         sys.exit('--data needs --case')
+    if args.out and args.case:
+        ap.error('--out and --case exclude each other')
+    if args.product and args.data:
+        ap.error('--product has no effect with --data')
     if args.case:
         lm.check_case(args.root, args.case)
     t0 = time.time()
     args.label = '%s%d, w%d, cone of cubes' % (args.type, args.rank, args.minuscule)
     try:
         wt, seq = kb.cup_data(args.type, args.rank, args.minuscule, args.state.split())
+        reds = ['W%d' % wt.dual, 'W%d' % wt.k]
         if args.data:
-            with open(args.data) as f:
-                data = json.load(f)
+            data = read_cone(args.data, wt, seq, reds)
             print('%s: %d cubes, %d summands, %d components, read from %s and not checked by '
                   'this script' % (args.label, len(data['blocks']), len(data['summands']),
                                    len(data['differential']), args.data))
-            write_case(args, ['W%d' % wt.dual, 'W%d' % wt.k], dict(data, case=args.label))
+            write_case(args, reds, dict(data, case=args.label))
             return
         cone = Cone(wt, seq, print, args.product)
         cone.check()
     except (kb.BraneError, kq.kbc.NoSolution) as err:
         sys.exit('klrw_cone: %s' % err)
-    reds = ['W%d' % wt.dual, 'W%d' % wt.k]
     cx = cone.cx
     between = sum(1 for (a, b) in cx.comps
                   if not any(lo <= a < lo + n and lo <= b < lo + n for lo, n, _, _ in cone.blocks))

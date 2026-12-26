@@ -1,19 +1,43 @@
-"""Reference straightening for the KLRW algebra, written against the relations of
-KLRW/KLRWAlgebra.lean (not against the klrw Sage package).
+#!/usr/bin/env python3
+"""Reference arithmetic of the KLRW algebra, written from the relations of
+`KLRW/KLRWAlgebra.lean`, and a check of an exported complex.
 
-Words are in TIME order (first generator applied first), positions 0-based and relative to
-the state at the moment the generator is applied.  ops: ('d', p) dot on strand p, ('c', k)
-crossing of positions k, k+1.
+A word is a tuple of generators in TIME order (the first one is applied first): `('d', p)` is a
+dot on the strand `p`, `('c', k)` a crossing of the strands `k` and `k + 1`, counted from 0 in the
+state at that moment.  `Alg.plan` picks the next rule and `Alg.rule` applies it; every rule is a
+relation in context.  An element is a dictionary `{(source state, word): coefficient}`.
 
-Architecture mirrors the planned Lean one: a small set of local rules (each one a relation
-constructor in context) and an unverified planner that picks which rule to apply where.
+    python3 scripts/klrw_reference_check.py EXPORT.json[.gz] [one]
+
+checks the idempotents, the components and `d ; d = 0`, at random parameters or, with `one`, at
+the parameters 1.  The exit status is 0 if all checks pass.  Exports that are only valid at the
+parameters 1 (those without parameter monomials) need `one`.  Standard library only; the other
+scripts import the arithmetic from here.
 """
-import gzip, json, re, sys, random, itertools
-from fractions import Fraction
+import argparse
+import gzip
+import json
+import random
+import re
+import sys
 from collections import defaultdict
+from fractions import Fraction
+
+
+class ExportError(ValueError):
+    """The export is not in the expected format."""
+
+
+def require(cond, message):
+    """Raise `ExportError` unless `cond` holds."""
+    if not cond:
+        raise ExportError(message)
 
 
 class Alg:
+    """The KLRW algebra with the edges `adj` of its diagram, the labels `red_labels` of its red
+    strands and the parameters `r`, `t` and `u`; `steps` counts the applications of rules."""
+
     def __init__(self, adj, red_labels, r, t, u):
         self.adj = adj            # set of frozenset({i,j})
         self.red = red_labels     # list of dict colour -> n
@@ -22,10 +46,12 @@ class Alg:
         self.reds = {}            # state -> positions of its red strands (for `plan`)
 
     def is_adj(self, i, j):
+        """Whether the colours `i` and `j` are joined in the diagram."""
         return frozenset((i, j)) in self.adj
 
     # ---- states -------------------------------------------------------------------------
     def after(self, st, op):
+        """The state after the generator `op`."""
         if op[0] == 'd':
             return st
         k = op[1]
@@ -36,35 +62,39 @@ class Alg:
         return tuple(st)
 
     def state_before(self, src, ops, j):
+        """The state in front of the generator `j` of the word `ops` from the state `src`."""
         st = src
         for op in ops[:j]:
             st = self.after(st, op)
         return st
 
     def end(self, src, ops):
+        """The state after the word `ops` from the state `src`."""
         return self.state_before(src, ops, len(ops))
 
     # ---- local rules: (state before sub-word, sub-word) -> list of (coeff, replacement) ----
-    def rule(self, name, st, sub):
+    def rule(self, name, st, part):
+        """The terms `(coefficient, word)` that replace the part `part` of a word by the relation
+        `name`; `st` is the state in front of it."""
         self.steps += 1
         if name == 'dot_on_red':
-            (_, p), = sub
+            (_, p), = part
             assert st[p][0] == 'r'
             return []
         if name == 'cross_two_red':
-            (_, k), = sub
+            (_, k), = part
             assert st[k][0] == 'r' and st[k + 1][0] == 'r'
             return []
         if name == 'dot_dot':
-            a, b = sub
+            a, b = part
             assert a[0] == 'd' and b[0] == 'd'
             return [(1, [b, a])]
         if name == 'cross_cross':
-            (_, k), (_, l) = sub
+            (_, k), (_, l) = part
             assert abs(k - l) >= 2
             return [(1, [('c', l), ('c', k)])]
         if name == 'dot_back':            # cross k, then dot p  ->  dot p', then cross k (+ corr)
-            (c, k), (d, p) = sub
+            (c, k), (d, p) = part
             assert c == 'c' and d == 'd'
             if p != k and p != k + 1:
                 return [(1, [('d', p), ('c', k)])]
@@ -80,14 +110,15 @@ class Alg:
                     out.append((self.r[a[1]], []))
             return out
         if name == 'bigon':
-            (_, k), (_, k2) = sub
+            (_, k), (_, k2) = part
             assert k == k2
             a, b = st[k], st[k + 1]
             if a[0] == 'b' and b[0] == 'b':
                 if a == b:
                     return []
                 if self.is_adj(a[1], b[1]):
-                    return [(self.t[(a[1], b[1])], [('d', k)]), (self.t[(b[1], a[1])], [('d', k + 1)])]
+                    return [(self.t[(a[1], b[1])], [('d', k)]),
+                            (self.t[(b[1], a[1])], [('d', k + 1)])]
                 return [(1, [])]
             if a[0] == 'r' and b[0] == 'b':
                 n = self.red[a[1]].get(b[1], 0)
@@ -97,7 +128,7 @@ class Alg:
                 return [(self.u[a[1]] ** n, [('d', k)] * n)]
             raise AssertionError('bigon of two reds')
         if name == 'braid':               # (k+1, k, k+1) -> (k, k+1, k) - C
-            (_, k1), (_, k), (_, k1b) = sub
+            (_, k1), (_, k), (_, k1b) = part
             assert k1 == k + 1 == k1b
             a, b, c = st[k], st[k + 1], st[k + 2]
             out = [(1, [('c', k), ('c', k + 1), ('c', k)])]
@@ -113,7 +144,7 @@ class Alg:
             return out
         raise KeyError(name)
 
-    # ---- planner (unverified in the Lean design) --------------------------------------------
+    # ---- planner ----------------------------------------------------------------------------
     def plan(self, src, ops):
         """Return a list of (index, length, rule) to apply successively to the main term,
         or None if the word is in normal form."""
@@ -166,6 +197,8 @@ class Alg:
         return None
 
     def normalize_word(self, src, ops, out, coeff):
+        """Add `coeff` times the normal form of the word `ops` from the state `src` to `out`
+        (`{word: coefficient}`)."""
         stack = [(coeff, list(ops))]
         while stack:
             c, ops = stack.pop()
@@ -221,6 +254,7 @@ class Alg:
 
 
 def sub(x, y):
+    """The difference `x - y` of two elements."""
     out = defaultdict(Fraction)
     for k, v in x.items():
         out[k] += v
@@ -230,13 +264,17 @@ def sub(x, y):
 
 
 def parse_state(s):
+    """The strands of a state `"W2 V1 ..."`: `('r', m)` for the red strand `m`, counted from the
+    left, and `('b', c)` for a black strand of the colour `c`."""
     st, m = [], 0
     for tok in s.split():
         if tok[0] == 'W':
             st.append(('r', m))
             m += 1
-        else:
+        elif tok[0] == 'V':
             st.append(('b', int(tok[1:])))
+        else:
+            raise ExportError('bad strand token %r' % tok)
     return tuple(st)
 
 
@@ -256,25 +294,64 @@ def dynkin_edges(typ, n):
 
 def read_json(path):
     """The JSON data of `path`, gzip-compressed if the name ends in `.gz`."""
-    with (gzip.open(path, 'rt') if path.endswith('.gz') else open(path)) as f:
+    with (gzip.open(path, 'rt', encoding='utf8') if path.endswith('.gz')
+          else open(path, encoding='utf8')) as f:
         return json.load(f)
 
 
+def case_type(d):
+    """The letter of the type and the rank of the Dynkin diagram of an export: from its field
+    `case` (e.g. `A3_w2`, `D4_w1`, `E6_w1`), else type A on the colours that occur."""
+    n = max((int(tok[1:]) for s in d['summands'] for tok in s['state'].split()
+             if tok[0] == 'V'), default=0)
+    case = re.fullmatch(r'([ADE])([1-9][0-9]*)([_, ].*)?', d.get('case', ''))
+    if not case:
+        return 'A', n
+    rank = int(case.group(2))
+    require(n <= rank, 'the colour %d is not a vertex of the diagram of %s' % (n, d.get('case')))
+    return case.group(1), rank
+
+
+def crossings(tm, right):
+    """The word of a term of an export, counted from 0, and the state in front of it, which is
+    found by undoing the word from the right state `right`."""
+    st, word = list(right), []
+    for k in reversed(tm['word']):
+        require(1 <= k < len(st), 'the crossing %r of %r is not from 1 to %d'
+                % (k, tm, len(st) - 1))
+        st[k - 1], st[k] = st[k], st[k - 1]
+        word.append(k - 1)
+    return word[::-1], st
+
+
+def dot_position(st, name):
+    """The position in the state `st` of the strand that a dot `x_c_n` of an export names: the
+    strand `n` of the colour `c`, counted from 1."""
+    _, col, idx = name.split('_')
+    at = [p for p, s in enumerate(st) if s == ('b', int(col))]
+    require(1 <= int(idx) <= len(at), 'the dot %s is on no strand of the state' % name)
+    return at[int(idx) - 1]
+
+
+def distinct_ids(d):
+    """Raise `ExportError` if two summands of an export have the same id."""
+    ids = [s['id'] for s in d['summands']]
+    require(len(set(ids)) == len(ids), 'two summands have the same id')
+
+
 def load(path, params_one=False, seed=1):
+    """The algebra, the summands `{id: {state, g, h, type}}` and the components
+    `{(src, tgt): element}` of an export; the parameters are 1 or random fractions."""
     d = read_json(path)
     rnd = random.Random(seed)
-    colours = sorted({int(tok[1:]) for s in d['summands'] for tok in s['state'].split() if tok[0] == 'V'})
-    # the Dynkin diagram: the letter of the type and the rank in the field `case` (e.g.
-    # `A3_w2`, `D4_w1`, `E6_w1`), else type A on the colours that occur
-    typ, n = 'A', max(colours)
-    case = re.fullmatch(r'([ADE])([1-9][0-9]*)([_, ].*)?', d.get('case', ''))
-    if case:
-        typ, rank = case.group(1), int(case.group(2))
-        if rank < n:
-            raise ValueError('the colour %d is not a vertex of the diagram of %s' % (n, d['case']))
-        n = rank
+    distinct_ids(d)
+    typ, n = case_type(d)
     adj = dynkin_edges(typ, n)
-    val = (lambda: Fraction(1)) if params_one else (lambda: Fraction(rnd.choice([2, 3, 5, 7, -2, -3, 11, 13]), rnd.choice([1, 3, 5, 7])))
+
+    def val():
+        if params_one:
+            return Fraction(1)
+        return Fraction(rnd.choice([2, 3, 5, 7, -2, -3, 11, 13]), rnd.choice([1, 3, 5, 7]))
     r = {i: val() for i in range(1, n + 1)}
     u = {i: val() for i in range(1, n + 1)}
     t = {}
@@ -287,6 +364,7 @@ def load(path, params_one=False, seed=1):
     A = Alg(adj, red_labels, r, t, u)
 
     def pval(name):
+        """The value of a parameter from its name in the export."""
         p = name.split('_')
         if p[0] == 'r':
             return r[int(p[1])]
@@ -295,20 +373,13 @@ def load(path, params_one=False, seed=1):
         return t[(int(p[1]), int(p[2]))]
 
     def elt(terms):
+        """The element with the given terms of the export."""
         out = {}
         for tm in terms:
-            right = parse_state(tm['right_state'])
-            word = [k - 1 for k in tm['word']]
-            # left state: undo the word from the right state
-            st = list(right)
-            for k in reversed(word):
-                st[k], st[k + 1] = st[k + 1], st[k]
-            left = tuple(st)
-            ops = []
+            word, st = crossings(tm, parse_state(tm['right_state']))
+            left, ops = tuple(st), []
             for name, e in sorted(tm['dots'].items()):
-                _, col, idx = name.split('_')
-                pos = [p for p, s in enumerate(left) if s == ('b', int(col))][int(idx) - 1]
-                ops += [('d', pos)] * e
+                ops += [('d', dot_position(left, name))] * e
             ops += [('c', k) for k in word]
             c = Fraction(tm['coeff'])
             for name, e in tm['laurent'].items():
@@ -317,72 +388,76 @@ def load(path, params_one=False, seed=1):
             out[key] = out.get(key, 0) + c
         return out
 
-    summ = {s['id']: dict(state=parse_state(s['state']), g=elt(s['idempotent']), h=s['h'], type=s['type']) for s in d['summands']}
+    summ = {s['id']: dict(state=parse_state(s['state']), g=elt(s['idempotent']), h=s['h'],
+                          type=s['type']) for s in d['summands']}
     comp = {(c['src'], c['tgt']): elt(c['element']) for c in d['differential']}
     return A, summ, comp
 
 
-if __name__ == '__main__':
-    path = sys.argv[1]
-    one = len(sys.argv) > 2 and sys.argv[2] == 'one'
-    A, summ, comp = load(path, params_one=one)
+def check_ends(A, x, src, tgt, what):
+    """Raise `ExportError` unless every word of `x` goes from the state `src` to `tgt`."""
+    for st, ops in x:
+        require(st == src and A.end(st, ops) == tgt, 'a term of %s has the wrong states' % what)
+
+
+def squares(A, summ, comp):
+    """The normal form of `d ; d` for every pair of summands that a path of two components
+    joins."""
+    out = defaultdict(list)
+    for a, b in comp:
+        out[a].append(b)
+    for a in summ:
+        acc = defaultdict(dict)
+        for b in out[a]:
+            for c in out[b]:
+                for k, v in A.mul(comp[(a, b)], comp[(b, c)]).items():
+                    acc[c][k] = acc[c].get(k, 0) + v
+        for z in acc.values():
+            yield A.normalize(z)
+
+
+def check(A, summ, comp):
+    """Print the results of the checks of a complex as `load` returns it; the result is the
+    number of failures."""
     bad = 0
-    # 1. idempotents
     for i, s in summ.items():
         g = s['g']
-        for (src, ops) in g:
-            assert src == s['state'] and A.end(src, ops) == s['state'], i
-        if sub(A.normalize(A.mul(g, g)), A.normalize(g)):
-            bad += 1
-    print('idempotents not idempotent:', bad, 'of', len(summ), ' rule applications so far', A.steps)
-    failed = bad
-    # 2. components in g_src A g_tgt
-    bad = 0
+        check_ends(A, g, s['state'], s['state'], 'the idempotent of the summand %s' % i)
+        bad += bool(sub(A.normalize(A.mul(g, g)), A.normalize(g)))
+    print('idempotents not idempotent:', bad, 'of', len(summ), ' rule applications so far',
+          A.steps)
+    failed, bad = bad, 0
     for (a, b), x in comp.items():
-        for (src, ops) in x:
-            assert src == summ[a]['state'] and A.end(src, ops) == summ[b]['state'], (a, b)
+        check_ends(A, x, summ[a]['state'], summ[b]['state'], 'the component %s -> %s' % (a, b))
         y = A.mul(A.mul(summ[a]['g'], x), summ[b]['g'])
-        if sub(A.normalize(y), A.normalize(x)):
-            bad += 1
+        bad += bool(sub(A.normalize(y), A.normalize(x)))
     print('components not in g A g:', bad, 'of', len(comp), ' rule applications so far', A.steps)
     failed += bad
-    # 3. d^2 = 0
-    out = defaultdict(list)
-    for (a, b) in comp:
-        out[a].append(b)
-    bad = 0
-    pairs = 0
-    maxterms = 0
-    for a in summ:
-        acc = defaultdict(dict)
-        for b in out[a]:
-            for c in out[b]:
-                z = A.mul(comp[(a, b)], comp[(b, c)])
-                for k, v in z.items():
-                    acc[c][k] = acc[c].get(k, 0) + v
-        for c, z in acc.items():
-            pairs += 1
-            nz = A.normalize(z)
-            maxterms = max(maxterms, len(nz))
-            if nz:
-                bad += 1
-    print('d^2 nonzero at', bad, 'of', pairs, 'pairs;  total rule applications', A.steps)
-    failed += bad
-    if not comp:
-        sys.exit(1 if failed else 0)
-    # negative control: double one component (printed as information; it does not count)
-    k0 = sorted(comp)[len(comp) // 3]
-    comp[k0] = {k: 2 * v for k, v in comp[k0].items()}
-    bad = 0
-    for a in summ:
-        acc = defaultdict(dict)
-        for b in out[a]:
-            for c in out[b]:
-                z = A.mul(comp[(a, b)], comp[(b, c)])
-                for k, v in z.items():
-                    acc[c][k] = acc[c].get(k, 0) + v
-        for c, z in acc.items():
-            if A.normalize(z):
-                bad += 1
-    print('negative control (one component doubled): d^2 nonzero at', bad, 'pairs')
-    sys.exit(1 if failed else 0)
+    nonzero = [bool(z) for z in squares(A, summ, comp)]
+    print('d^2 nonzero at', sum(nonzero), 'of', len(nonzero), 'pairs;  total rule applications',
+          A.steps)
+    failed += sum(nonzero)
+    if comp:
+        # negative control: double one component (printed as information; it does not count)
+        k0 = sorted(comp)[len(comp) // 3]
+        doubled = {**comp, k0: {k: 2 * v for k, v in comp[k0].items()}}
+        bad = sum(1 for z in squares(A, summ, doubled) if z)
+        print('negative control (one component doubled): d^2 nonzero at', bad, 'pairs')
+    return failed
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Check an exported complex: the idempotents, the '
+                                             'components and d ; d = 0.')
+    ap.add_argument('path', help='the export, EXPORT.json or EXPORT.json.gz')
+    ap.add_argument('one', nargs='?', choices=('one',),
+                    help='check at the parameters 1, not at random ones')
+    args = ap.parse_args()
+    try:
+        return 1 if check(*load(args.path, params_one=args.one is not None)) else 0
+    except (OSError, ValueError) as err:
+        sys.exit('klrw_reference_check: %s' % err)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

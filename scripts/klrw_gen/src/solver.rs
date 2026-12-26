@@ -492,7 +492,7 @@ pub fn solve(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
 }
 
 /// A small integer solution of `A x = rhs`; `solve(columns, rhs, True)` of
-/// `scripts/study/local_cone.py`.
+/// `scripts/klrw_lift.py`.
 pub fn solve_reduced(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
     IntSolver::new(columns).solve_reduced(rhs)
 }

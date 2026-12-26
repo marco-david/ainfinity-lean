@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fixtures for the differential tests of the Rust crate `klrw_gen`: random inputs with the
 answers of the Python reference (`scripts/klrw_brane.py`, `scripts/klrw_homotopy.py`,
-`scripts/study/local_cone.py`).
+`scripts/klrw_lift.py`).
 
     python3 make_fixtures.py OUTDIR [CASE ...]
 
@@ -28,9 +28,8 @@ from collections import defaultdict
 sys.dont_write_bytecode = True
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, SCRIPTS)
-sys.path.insert(0, os.path.join(SCRIPTS, 'study'))
 import klrw_brane as kb  # noqa: E402
-import local_cone  # noqa: E402
+import klrw_lift  # noqa: E402
 
 CASES = [('A', 3, 2), ('A', 4, 2), ('A', 5, 2), ('A', 5, 3), ('D', 4, 1), ('D', 5, 1),
          ('D', 5, 5), ('E', 6, 1), ('E', 6, 6), ('E', 7, 7)]
@@ -355,7 +354,7 @@ def solver_fixture():
         rhs = {r: v for r, v in rhs.items() if v}
         solver = kb.hm.IntSolver(columns)
         x = solver.solve(rhs)
-        y = local_cone.solve(columns, rhs, True)
+        y = klrw_lift.solve(columns, rhs, True)
         kernel = solver.kernel()
         if (any(abs(v) >> 62 for z in kernel + [x or {}] for v in z.values())
                 or any(abs(v) >> 100 for z in solver.L + solver.U + [solver.coords(rhs) or {}]

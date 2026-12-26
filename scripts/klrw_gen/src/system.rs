@@ -53,7 +53,7 @@ impl System {
     }
 
     /// The solution that Python finds for the right side `rhs`, or `None`: `IntSolver.solve`, or
-    /// with `reduced` the function `solve` of `scripts/study/local_cone.py`.
+    /// with `reduced` the function `solve` of `scripts/klrw_lift.py`.
     pub fn solve(&self, rhs: &[(u32, Elt)], reduced: bool) -> Option<Sparse> {
         // a row of the right side in which all columns are zero: no solution
         let mut right = Sparse::new();

@@ -62,8 +62,10 @@ together, as the reader of Lean expects (`KLRW/Certificate/ExportChunks.lean`).
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
+import textwrap
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -504,7 +506,7 @@ the {count} named states `states`, one after the other, and the components betwe
 first named state is
 
 `{state}`.
-
+{mirror}
 The components are given in {chunks} chunks (`KLRW/Certificate/ConeChunks.lean`), and no evaluation
 reads all of them. The modules of the folder of this case run the checks in {parts_count} parts.
 This module puts them together by lemmas and evaluates nothing.
@@ -629,12 +631,27 @@ theorem check_blockParts{block:02d} : ∀ r ∈ blockParts{block:02d},
 end KLRW.Certificate.{name}
 """
 
+# A paragraph of `CASE` for a weight that is not self-dual.
+MIRROR = ('The label names the weight of the last red strand: this state is the mirror image of '
+          'the cup state of that weight.')
+
 # The modules of a folder that depend on the options: those of an earlier run are removed.
 STALE_MODULES = (r'(Data\d{2,}((In|Out|From)\d{4,})?|Part\d{3,}(To\d{3,})?|Setup\d{2,}|'
                  r'Checks\d{2,}|Parts|Comps)\.lean')
 
 # The number of parts in one list of Lean: longer lists reach the recursion limit of Lean.
 GROUP_SIZE = 40
+
+
+def with_short_heading(text):
+    """The text of a module with the label of the case in a sentence of its own if the heading
+    `The case LABEL in chunks: ...` would be longer than a line of Lean."""
+    first, rest = text.split('\n', 1)
+    long = re.fullmatch(r'/-! # The case (`.*`) in chunks: (.*)', first)
+    if len(first) <= lm.WIDTH or not long:
+        return text
+    return '/-! # A case in chunks: %s\n\nThis module belongs to the case %s.\n%s' % (
+        long.group(2), long.group(1), rest)
 
 
 class Modules:
@@ -650,6 +667,7 @@ class Modules:
 
     def add(self, name, public, meta, text):
         """The module `name` of the folder, or for `None` the module of the case itself."""
+        text = with_short_heading(text)
         path = '%s/%s' % (self.name, name) if name else self.name
         self.texts[path + '.lean'] = lm.HEADER + lm.imports(public, meta) + text
 
@@ -819,6 +837,8 @@ def write_case(args, cone):
         deg=cone.lean_label(), zero=num.number(0),
         label_text='its homological degree' if cone.bits is None else
         'its number divided by %d' % 2 ** cone.bits)
+    reds = cone.reds()
+    fields['mirror'] = '\n%s\n' % textwrap.fill(MIRROR, 97) if reds[0] != reds[-1] else ''
     fields['notation'] = NOTATION.format(**fields)
 
     def modules(digest):

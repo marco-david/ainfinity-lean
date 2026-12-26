@@ -8,14 +8,11 @@ a module `Case/Resolution.lean` that imports a case file of the repository). Thi
 1. unpacks the archive into `KLRW/Certificate/` (it refuses to overwrite a file that differs),
 2. builds the case, `KLRW.Certificate.Case.Resolution` if the folder has that module and
    `KLRW.Certificate.Case` otherwise, with the compiled Lake file `lakefile.compiled.toml`,
-3. asks Lean for the axioms of `exists_projectiveResolution` and of
-   `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
-   resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
-   `mem_span_violatedIdem_of_forall_ne`; for the cube of a standard module, written by
-   `klrw_cube.py --case`: of `resolution` and `resolution_complex`) and accepts `propext`,
-   `Classical.choice`,
-   `Quot.sound` and the axioms that `native_decide` adds for certificate checks, that is
-   for declarations of the namespace `KLRW.Certificate`,
+3. asks Lean for the axioms of the main theorems of the case (`THEOREMS` for a resolution,
+   `PRESENTATION` for a case of `klrw_presentation`, `CUBE` for a cube or a cone of cubes),
+   which must all be there, and accepts `propext`, `Classical.choice`, `Quot.sound` and the
+   axioms that `native_decide` adds for certificate checks, that is for declarations of the
+   namespace `KLRW.Certificate`,
 4. removes the files that it unpacked (unless `--keep`).
 
 It exits with status 0 if every archive passes. The script proves nothing: it starts the build
@@ -29,6 +26,7 @@ See `data/README.md` for the archives, their sizes and the times of their checks
 """
 import argparse
 import filecmp
+import lzma
 import os
 import re
 import shutil
@@ -148,7 +146,7 @@ def axioms(module, case, lakefile):
 
     Returns `{theorem: [axioms]}` and the name of the main theorem of the case: the first of
     `THEOREMS`, or the first of `PRESENTATION` for a case that has no resolution, or the first
-    of `CUBE` for the cube of a standard module."""
+    of `CUBE` for a cube or a cone of cubes. The other theorems of this group must exist too."""
     names = ', '.join(f'`KLRW.Certificate.{case}.{t}' for t in THEOREMS + PRESENTATION + CUBE)
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'Axioms.lean')
@@ -163,15 +161,18 @@ def axioms(module, case, lakefile):
         words = line.split()
         if words[:1] == ['AXIOMS']:
             found[words[1].split('.')[-1]] = words[2:]
-    main = next((t for t in (THEOREMS[0], PRESENTATION[0], CUBE[0]) if t in found), None)
-    if main is None:
+    group = next((g for g in (THEOREMS, PRESENTATION, CUBE) if g[0] in found), None)
+    if group is None:
         raise CheckError(f'{case}.{THEOREMS[0]}, {case}.{PRESENTATION[0]} and {case}.{CUBE[0]} '
                          f'are missing:\n{result.stdout}')
+    missing = [t for t in group if t not in found]
+    if missing:
+        raise CheckError(f'{case}: the theorems {missing} are missing')
     for theorem, used in found.items():
         bad = [a for a in used if not allowed(a)]
         if bad:
             raise CheckError(f'{case}.{theorem} depends on {bad}')
-    return found, main
+    return found, group[0]
 
 
 def check(path, args):
@@ -210,7 +211,7 @@ def main():
     for path in args.archives:
         try:
             lines.append(check(path, args))
-        except (CheckError, OSError, tarfile.TarError) as error:
+        except (CheckError, OSError, EOFError, lzma.LZMAError, tarfile.TarError) as error:
             failed = True
             lines.append(f'{os.path.basename(path)}: FAILED: {error}')
         print(lines[-1], flush=True)

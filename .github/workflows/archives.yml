@@ -10,8 +10,11 @@ name: Archived cases
 #   * by hand, from the Actions tab, with a list of archives;
 #   * every Monday, on `master`;
 #   * on pull requests into `master` that change the toolchain or the Mathlib release (the
-#     pull requests of `update.yml`), this file or the script;
-#   * on a push that changes this file or the script.
+#     pull requests of `update.yml`), a Lake file, this file or the script;
+#   * on a push that changes `lakefile.compiled.toml`, this file or the script.
+#
+# A newer push or pull-request run of a branch replaces the older one; runs started by hand or
+# by the schedule are never cancelled.
 #
 # The first step after the Mathlib cache compiles the C code of Mathlib and of this project
 # (about 15 minutes on 4 cores). The default list holds the archives of family witnesses that
@@ -34,10 +37,13 @@ on:
     paths:
       - lean-toolchain
       - lake-manifest.json
+      - lakefile.toml
+      - lakefile.compiled.toml
       - .github/workflows/archives.yml
       - scripts/klrw_check_archive.py
   push:
     paths:
+      - lakefile.compiled.toml
       - .github/workflows/archives.yml
       - scripts/klrw_check_archive.py
 
@@ -45,8 +51,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: archives-${{ github.ref }}
-  cancel-in-progress: true
+  group: archives-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   check-archives:

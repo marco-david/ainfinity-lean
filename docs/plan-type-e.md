@@ -269,7 +269,7 @@ project's code (extrapolated by its authors), not done**.
 | --- | --- | --- |
 | Witnesses at single states | T | Any multiplicity is accepted (the summands may carry any idempotent). But the basis at a state is summands × 6 912 words for `E₆`: 50 604 base states × 6 912 = 3.5 × 10⁸ rows per summand (counted; `plan-ten-strands.md` §6.2). Hopeless. |
 | Family witnesses: multiplicity | none | The Mackey generators are `∏ binom(m_c, p_c) · (m_a − p_a)` for any multiplicities; the solve by the number of dots and in block coordinates does not depend on them. |
-| Family witnesses: the list of all states | A | `klrw_families.py` builds the list of all states of the certificate (`_case`: `allst`) to test the covering and to validate. At 4.6 × 10¹¹ this must go; the covering can be tested on contents (as `count.py` does). |
+| Family witnesses: the list of all states | A | `klrw_families.py` builds the list of all states of the certificate (`family_case`) to test the covering and to validate. At 4.6 × 10¹¹ this must go; the covering can be tested on contents (as `count.py` does). |
 | One family in one process | A | The largest family of `E₆` has 864 rows per summand, 1.5 × 10⁹ rows on 1.77 million summands (counted × counted). At 10 strands a family of 33 000 rows took up to 4.8 GB. The solve of a family goes by homological degree, and in one degree the generators are independent given the lower degrees, so it can be split by degree and by blocks of generators. Not built. |
 | Python | T | 0.03 to 0.07 s per row at 10 strands (measured: 3.1 CPU-hours for the 171 240 rows of `D₅ ω₁`), growing with the strands. At `E₆` scale a compiled solver is not optional. |
 | Comparison at the cup state | T, and possibly A | It is one witness at one state: `summands × 6 912` rows, 1.2 to 2.2 × 10¹⁰ for `E₆`, as many as all the families. At 10 strands it already took 5.9 to 7.9 GB in one Lean process (measured). It must be split, or replaced by a family version (§5.4 (c)), which needs a new soundness proof. |
@@ -3121,7 +3121,7 @@ two more. If this has no solution, the same is done for the words of the columns
 the right side, up to four rounds; only then all basis words are tried, by their number of dots.
 
 *Small solutions.* Among the solutions of a target the generator takes a size-reduced one
-(`solve` of `scripts/study/local_cone.py`): a solution with more terms leaves a larger right
+(`solve` of `scripts/klrw_lift.py`): a solution with more terms leaves a larger right
 side to all later targets. At degree 6 of the second cube of `E₆` the first solution that the
 elimination finds gives 489 482 components with 8 645 781 terms in 333 s, the size-reduced one
 282 876 components with 2 078 328 terms in 88 s (both measured while other work was running).
