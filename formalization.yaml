@@ -227,12 +227,23 @@ status:
     power of the ideal of the variables, if the summands are rigid at the origin
     (`KLRW.exists_gauge_of_isRigid`); rigidity has a finite witness with a sound check
     (`RawCertificate.isRigid_of_checkRigidity`), which the command `klrw_rigidity` evaluates.
-    Checked for all stable envelopes of the cup states of sl₂ with ω₁, sl₃ with ω₁ and sl₄
-    with ω₂ at the parameters 0 over ℤ (`KLRW/Certificate/Sl2Omega1Envelopes.lean`,
-    `Sl3Omega1Envelopes.lean`, `Sl4Omega2Envelopes.lean`; data from
-    `scripts/klrw_rigidity.py`). Not formalized there: that a corrected differential exists,
-    an exact conjugation (it needs a grading in which the parameters have positive degrees),
-    and the cones that build the complex of the cup state from the stable envelopes.
+    Checked for all stable envelopes of the cup states of sl₂ with ω₁, sl₃ with ω₁, sl₄
+    with ω₂ and sl₅ with ω₁ at the parameters 0 over ℤ
+    (`KLRW/Certificate/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean`,
+    `Sl4Omega2Envelopes.lean`, `Sl5Omega1Envelopes.lean`; data from
+    `scripts/klrw_rigidity.py`). With a second grading in which the parameters have positive
+    degrees (`KLRW/Grading/ParameterDegree.lean`, `GradedCoefficients.lean`,
+    `TotalGrading.lean`, `TotalGradingBasis.lean`; the gradings of LePage–Shende), the
+    conjugation is exact for differentials that are homogeneous for it: one invertible
+    `1 + H` with `D' (1 + H) = (1 + H) D` (`KLRW.exists_gauge_eq_of_isRigid`,
+    `KLRW/Deformation/Exact.lean`, `KLRW/Certificate/DeformationExact.lean`). For the cube of
+    a state at parameters zero, rigidity is proved for every graph and every state, without
+    a witness (`KLRW.isRigid_cubeMatrix`, `KLRW/ZeroParams/`, from the criterion
+    `KLRW.isRigid_of_isExactBelow` of `KLRW/Deformation/RigidOfExact.lean`). Not formalized
+    there: that a corrected differential exists, a test that a concrete corrected
+    differential is homogeneous for the second grading, the identification of the stable
+    envelopes of the certificates with the cubes of `KLRW/ZeroParams/`, and the cones that
+    build the complex of the cup state from the stable envelopes.
     A presentation of the cup module without a list of states
     (`KLRW/Certificate/CupSpan.lean`, `CupSpanTrees.lean`, the command `klrw_presentation`):
     if the isomorphisms from the states of the cup class span the morphisms into the cup
@@ -384,7 +395,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -963,15 +974,45 @@ alignment:
       lean: "KLRW.Certificate.RawCertificate.isRigid_of_checkRigidity"
       module: "KLRW.Certificate.RigiditySoundness"
       status: "proved"
-    - source: "Blueprint, Proposition (The stable envelopes of the three smallest cases)"
+    - source: "Blueprint, Proposition (The stable envelopes of four small cases)"
       lean: "KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge"
       module: "KLRW.Certificate.Sl4Omega2Envelopes"
       status: "proved"
       note: >-
         Also `Envelope1` to `Envelope5`, and the envelopes of
-        `KLRW.Certificate.Sl2Omega1Envelopes` and `KLRW.Certificate.Sl3Omega1Envelopes`.
+        `KLRW.Certificate.Sl2Omega1Envelopes`, `KLRW.Certificate.Sl3Omega1Envelopes` and
+        `KLRW.Certificate.Sl5Omega1Envelopes`.
         The complexes and the witnesses of rigidity are computed by
         `scripts/klrw_rigidity.py` and checked by compiled evaluation (`native_decide`).
+    - source: "Blueprint, Theorem (The total grading)"
+      lean: "KLRW.KLRWAlg.totalGradedRing"
+      module: "KLRW.Grading.TotalGrading"
+      status: "proved"
+      note: >-
+        The KLRW algebra over a polynomial ring with weighted variables is a graded ring for
+        the total degree, if the parameters are weighted homogeneous of the degrees
+        `GeneratorWeights.paramDegree`. The universal parameters are
+        (`KLRW.univParams_isHomogeneous`).
+    - source: "Blueprint, Theorem (Exact conjugation)"
+      lean: "KLRW.exists_gauge_eq_of_isRigid"
+      module: "KLRW.Deformation.Exact"
+      status: "proved"
+      note: >-
+        For differentials that are homogeneous for a total grading with variables of
+        positive degrees: one invertible gauge transformation, an equality. The homogeneity
+        of a concrete corrected differential is a hypothesis; no Lean check tests it.
+    - source: "Blueprint, Theorem (Rigidity from exactness)"
+      lean: "KLRW.isRigid_of_isExactBelow"
+      module: "KLRW.Deformation.RigidOfExact"
+      status: "proved"
+    - source: "Blueprint, Theorem (The cube of a state is rigid at the parameters zero)"
+      lean: "KLRW.isRigid_cubeMatrix"
+      module: "KLRW.ZeroParams.CubeRigid"
+      status: "proved"
+      note: >-
+        For every graph and every state, over every commutative ring, with all parameters
+        zero. Also for the reflected cube (`KLRW.isRigid_flipMatrix_cubeMatrix`). No theorem
+        identifies the stable envelopes of the certificates with these cubes.
     - source: "Blueprint, Theorem (A presentation of the cup module)"
       lean: "KLRW.Certificate.RawCertificate.cokernelEquiv"
       module: "KLRW.Certificate.CupSpan"
