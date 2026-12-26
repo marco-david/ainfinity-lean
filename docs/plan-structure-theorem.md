@@ -1791,8 +1791,9 @@ changes) went through the code written on 2026-12-18 with the same three questio
   `List` (`List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`, ...); the long
   proofs of `FamilySoundness.lean` are split into named steps (`interp_shuffleWord`,
   `familyImage_eq_of_entry?`, `familyHomotopy_identity_single_of_entry`, ...), and the
-  extension from the shuffles uses `LinearMap.eqLocus`; the lemmas about vectors modulo the
-  dots are in the namespace `RawVec`; the docstrings number the tests as the check does, and
+  extension from the shuffles uses `KLRW.linearMap_apply_eq_of_mem_span`; the lemmas about
+  vectors modulo the dots are in the namespace `RawVec`; the docstrings number the tests as
+  the check does, and
   the blueprint's definition of "zero modulo the dots" allows terms with coefficient zero, as
   `RawVec.isZeroModDots` does.
 * *Afterwards.* `RawFamilyWitness.states` listed a state once for every ordering of equal

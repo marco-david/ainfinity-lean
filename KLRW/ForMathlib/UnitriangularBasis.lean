@@ -18,13 +18,13 @@ for the filtration by levels. The index set may be infinite.
 
 ## Main definitions
 
-* `Module.Basis.unitriangular b ℓ v h`: the basis given by such a family `v`.
+* `Module.Basis.unitriangular b ℓ h`: the basis given by such a family `v`.
 
 ## Main results
 
 * `Module.Basis.linearIndependent_of_sub_mem_span_image`: such a family is linearly independent.
 * `Module.Basis.span_eq_top_of_sub_mem_span_image`: such a family spans.
-* `Module.Basis.unitriangular_apply`: the vectors of `Module.Basis.unitriangular b ℓ v h` are
+* `Module.Basis.unitriangular_apply`: the vectors of `Module.Basis.unitriangular b ℓ h` are
   those of `v`.
 
 ## Proof

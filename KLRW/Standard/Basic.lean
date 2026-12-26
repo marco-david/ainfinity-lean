@@ -240,12 +240,12 @@ lemma exists_le_color_eq_red_and_forall_black (Y : KLRWObject P) {p q : Fin P.nu
 
 /-- If there are red strands, there is a last one. -/
 lemma exists_isLastRed (Y : KLRWObject P) (h : 0 < numRed) : ∃ a, Y.IsLastRed a := by
-  obtain ⟨a, ha, hmax⟩ := Finset.exists_max_image
-    (Finset.univ.filter fun p => (Y.strandSeq p).color = .red) id
-    (Finset.card_pos.1 (Y.card_red.symm ▸ h))
-  refine ⟨a, (Finset.mem_filter.1 ha).2, fun p hp => ?_⟩
-  refine (StrandColor.eq_black_or_eq_red _).resolve_right fun hr => hp.not_ge ?_
-  exact hmax p (Finset.mem_filter.2 ⟨Finset.mem_univ p, hr⟩)
+  obtain ⟨q, hq⟩ := Finset.card_pos.1 (Y.card_red.symm ▸ h)
+  have hle (r : Fin P.numStrands) : r ≤ ⟨P.numStrands - 1, by have := q.pos; omega⟩ :=
+    Fin.le_def.2 (Nat.le_sub_one_of_lt r.isLt)
+  obtain ⟨a, -, ha, hblack⟩ :=
+    Y.exists_le_color_eq_red_and_forall_black (hle q) (Finset.mem_filter.1 hq).2
+  exact ⟨a, ha, fun p hp => hblack p hp (hle p)⟩
 
 /-- A structure with red strands has a last position. -/
 lemma exists_val_add_one_eq (Y : KLRWObject P) (h : 0 < numRed) :

@@ -162,7 +162,7 @@ lemma IsFarReachable.isFarCross_of_lt {X Y Y' : KLRWObject P} (h : X.IsFarReacha
     (hl : ((farPerm X Y')⁻¹ * farPerm X Y) (adjRight l) <
       ((farPerm X Y')⁻¹ * farPerm X Y) (adjLeft l)) : Y.IsFarCross l := by
   obtain ⟨w, hw, -, hσ⟩ := h.exists_wordPerm_eq h'
-  exact hw.exists_black_of_wordPerm_lt (Fin.lt_def.2 (by simp)) (hσ ▸ hl)
+  exact hw.exists_black_of_wordPerm_lt (adjLeft_lt_adjRight l) (hσ ▸ hl)
 
 /-- A far crossing of two strands of `Y` that are in the opposite order in `Y'` brings `Y` closer to
 `Y'`. -/

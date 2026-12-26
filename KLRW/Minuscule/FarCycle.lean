@@ -66,7 +66,7 @@ lemma isFarWord_reverse_cycleWord_succ_iff {k : Fin (P.numStrands - 1)} (hsk : s
   rw [reverse_cycleWord_succ hsk, isFarWord_cons, isFarCross_iff_isFar]
   refine and_congr_right fun hw => ?_
   rw [← strandSeq_reverse_cycleWord_right hsk hw,
-    ← strandSeq_reverse_cycleWord_of_gt (Fin.lt_def.2 (by simp) : adjLeft k < adjRight k) hw]
+    ← strandSeq_reverse_cycleWord_of_gt (adjLeft_lt_adjRight k) hw]
   rfl
 
 /-- **When the cycle to the right is a far word.** The word that moves the strand at the position
