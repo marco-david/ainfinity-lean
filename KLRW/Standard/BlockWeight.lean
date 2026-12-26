@@ -50,18 +50,6 @@ variable {X Y : KLRWObject P}
 
 /-! ## The weight of a block -/
 
-/-- The positions of a block are its last position `p` and the positions of the block to the left
-of `p`. -/
-lemma filter_redBlock_eq_insert {p : Fin P.numStrands}
-    (hp : ∀ q, p < q → Y.redBlock q ≠ Y.redBlock p) :
-    Finset.univ.filter (fun q => Y.redBlock q = Y.redBlock p) =
-      insert p ((Finset.Iio p).filter fun q => Y.redBlock q = Y.redBlock p) := by
-  ext q
-  rcases lt_trichotomy q p with h | rfl | h
-  · simp [h, h.ne]
-  · simp
-  · simp [hp q h, h.ne']
-
 variable [DecidableRel Γ.Adj]
 
 /-- The pairing `⟨αⱼ^∨, μ⟩` of the simple coroot of `j` with the weight `μ` of the block `b` of
@@ -86,14 +74,25 @@ theorem IsFarReachable.blockPairing_eq (h : X.IsFarReachable Y) :
   h.of_forall_afterCross (C := fun Z => Z.blockPairing = Y.blockPairing)
     (fun _ _ hk hZ => (blockPairing_afterCross hk.color_adjLeft hk.color_adjRight).trans hZ) rfl
 
+/-- The weight of the block of `p` is the weight of its strands to the left of `p`, plus the weight
+of the strand at `p`, plus the weight of its strands to the right of `p`. -/
+lemma blockPairing_redBlock_eq_add_sum (Y : KLRWObject P) (p : Fin P.numStrands) (j : V) :
+    Y.blockPairing (Y.redBlock p) j = Y.blockPairingBefore p j + (Y.strandSeq p).pairing P j +
+      ∑ q ∈ (Finset.Ioi p).filter (fun q => Y.redBlock q = Y.redBlock p),
+        (Y.strandSeq q).pairing P j := by
+  have hc : (Finset.Iic p)ᶜ = Finset.Ioi p := by ext; simp
+  simp only [blockPairing, blockPairingBefore, Finset.sum_filter]
+  rw [← Finset.sum_add_sum_compl (Finset.Iic p), hc, ← Finset.Iio_insert,
+    Finset.sum_insert (by simp), ite_eq_left rfl, add_comm ((Y.strandSeq p).pairing P j)]
+
 /-- The weight of a block is the weight of the strands to the left of its last strand plus the
 weight of this strand. -/
 lemma blockPairing_redBlock {p : Fin P.numStrands}
     (hp : ∀ q, p < q → Y.redBlock q ≠ Y.redBlock p) (j : V) :
     Y.blockPairing (Y.redBlock p) j =
       Y.blockPairingBefore p j + (Y.strandSeq p).pairing P j := by
-  rw [blockPairing, filter_redBlock_eq_insert hp, Finset.sum_insert (by simp), add_comm,
-    blockPairingBefore]
+  rw [blockPairing_redBlock_eq_add_sum, Finset.filter_eq_empty_iff.2, Finset.sum_empty, add_zero]
+  exact fun q hq => hp q (Finset.mem_Ioi.1 hq)
 
 /-- If the last strand of a block is black with label `i` and pairs to `1` with the weight of its
 block to its left, the weight of the block has pairing `-1` with the simple coroot of `i`. -/

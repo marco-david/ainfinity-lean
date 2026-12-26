@@ -34,8 +34,10 @@ that the kernel can evaluate. Words are lists of crossing positions in the list 
 * `runGens_braid`: the two sides of a braid that crosses no two red strands end at the same state.
 * `filter_normalWordsNat_eq_normalWordsTo`: the search `normalWordsTo` finds the words of
   `basisWords`, in the same order.
+* `KLRW.isNormalWordNat_iff_mem`: the test `isNormalWordNat` is membership in `normalWordsNat`.
+* `KLRW.isBasisWord_iff_mem`: the test `isBasisWord` is membership in `basisWords`.
 
-`KLRW/Basis/Enumeration.lean` proves that these agree with `KLRW.IsNormalWord`,
+`KLRW/Basis/Enumeration.lean` proves that these definitions agree with `KLRW.IsNormalWord`,
 `KLRW.KLRWObject.IsCrossable` and `KLRW.normalIndexSet`.
 -/
 
@@ -233,3 +235,33 @@ theorem basisWords_eq_basisWordsImpl : @basisWords = @basisWordsImpl := by
   exact filter_normalWordsNat_eq_normalWordsTo X X.length Y
 
 end KLRW.Straightening
+
+/-! ## The membership tests -/
+
+namespace KLRW
+
+open Straightening
+
+/-- The test `isNormalWordNat` is membership in `normalWordsNat`. -/
+theorem isNormalWordNat_iff_mem (m : ℕ) (w : List ℕ) :
+    isNormalWordNat m w = true ↔ w ∈ normalWordsNat m := by
+  induction m generalizing w with
+  | zero => cases w <;> simp [isNormalWordNat, normalWordsNat]
+  | succ m ih =>
+    simp only [isNormalWordNat, normalWordsNat, List.any_eq_true, List.mem_range,
+      Bool.and_eq_true, List.isPrefixOf_iff_prefix, ih, List.mem_flatMap, List.mem_map]
+    refine exists_congr fun j => and_congr_right fun _ => ⟨fun ⟨hp, hd⟩ => ?_, ?_⟩
+    · have he := List.prefix_iff_eq_append.1 hp
+      rw [List.length_range'] at he
+      exact ⟨_, hd, he⟩
+    · rintro ⟨v, hv, rfl⟩
+      simpa using hv
+
+/-- The test `isBasisWord` is membership in `basisWords`. -/
+theorem isBasisWord_iff_mem {V : Type*} [DecidableEq V] {numRed : ℕ}
+    (X Y : List (StrandData V numRed)) (w : List ℕ) :
+    isBasisWord X Y w = true ↔ w ∈ basisWords X Y := by
+  simp only [isBasisWord, basisWords, List.mem_filter, Bool.and_eq_true, isNormalWordNat_iff_mem,
+    and_assoc]
+
+end KLRW

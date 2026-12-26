@@ -376,6 +376,24 @@ theorem isExactAt_of_checkStateReductionChain {reds : List (RawStateReduction S 
     Y hY
 
 include hθ in
+/-- `isExactAt_and_isExactInDegree_of_checkStateReductionChain` for tables made from lists of
+states. -/
+lemma isExactAt_and_isExactInDegree_of_checkStateReductionChain_ofList
+    {base acyclic : List (List (StrandData V numRed))}
+    (hbase : ∀ Y : KLRWObject P, Y.toList ∈ base → IsExactAt 𝕋' Y)
+    (hacyclic : ∀ Y : KLRWObject P, Y.toList ∈ acyclic →
+      ∀ n, 𝕋'.IsExactInDegree T (KLRWCat.of θ' Y) n)
+    {reds : List (RawStateReduction S V numRed)}
+    (hreds : checkStateReductionChain θ P (Std.HashSet.ofList acyclic)
+      (Std.HashSet.ofList base) reds = true) :
+    (∀ r ∈ reds, ∀ Y : KLRWObject P, Y.toList = r.state → IsExactAt 𝕋' Y) ∧
+      ∀ Z : KLRWObject P, Z.toList ∈ acyclicStatesOfChain (Std.HashSet.ofList acyclic) reds →
+        ∀ n, 𝕋'.IsExactInDegree T (KLRWCat.of θ' Z) n :=
+  isExactAt_and_isExactInDegree_of_checkStateReductionChain hθ 𝕋' hreds
+    (fun Z hZ => hacyclic Z (Std.HashSet.mem_of_mem_ofList hZ))
+    fun Z hZ => (hbase Z (Std.HashSet.mem_of_mem_ofList hZ)).1
+
+include hθ in
 /-- **Exactness at every object, from a chain of reductions.** Let the complexes of morphisms
 from the states of the list `base` be exact (`KLRW.IsExactAt`), and those from the states of the
 list `acyclic` in every degree. Let the chain of reductions `reds` pass
@@ -395,9 +413,8 @@ theorem isExactAt_of_coversAllStates {base acyclic : List (List (StrandData V nu
   rcases List.mem_append.1 (Y.toList_mem_of_coversAllStates hst hcover) with hY | hY
   · exact hbase Y hY
   · obtain ⟨r, hr, hrY⟩ := List.mem_map.1 hY
-    exact isExactAt_of_checkStateReductionChain hθ 𝕋' hreds
-      (fun Z hZ => hacyclic Z (Std.HashSet.mem_of_mem_ofList hZ))
-      (fun Z hZ => (hbase Z (Std.HashSet.mem_of_mem_ofList hZ)).1) hr hrY.symm
+    exact (isExactAt_and_isExactInDegree_of_checkStateReductionChain_ofList hθ 𝕋' hbase hacyclic
+      hreds).1 r hr Y hrY.symm
 
 include hθ in
 /-- **Exactness in every degree outside the non-acyclic states.** Under the hypotheses of
@@ -415,9 +432,8 @@ theorem isExactInDegree_of_not_mem_nonAcyclicStates
     (hcover : coversAllStates P st (base ++ reds.map (·.state)) = true)
     {Y : KLRWObject P} (hY : Y.toList ∉ nonAcyclicStates base acyclic reds) (n : ℕ) :
     𝕋'.IsExactInDegree T (KLRWCat.of θ' Y) n := by
-  refine (isExactAt_and_isExactInDegree_of_checkStateReductionChain hθ 𝕋' hreds
-    (fun Z hZ => hacyclic Z (Std.HashSet.mem_of_mem_ofList hZ))
-    (fun Z hZ => (hbase Z (Std.HashSet.mem_of_mem_ofList hZ)).1)).2 Y ?_ n
+  refine (isExactAt_and_isExactInDegree_of_checkStateReductionChain_ofList hθ 𝕋' hbase hacyclic
+    hreds).2 Y ?_ n
   by_contra h
   refine hY (List.mem_filter.2 ⟨Y.toList_mem_of_coversAllStates hst hcover, ?_⟩)
   rwa [Bool.not_eq_true', Bool.eq_false_iff, ne_eq, ← Std.HashSet.mem_iff_contains]

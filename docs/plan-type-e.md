@@ -849,21 +849,22 @@ state of a minuscule weight is of this kind (§8.3). For a minuscule state `X`
 
 | File | Lines | Content |
 | --- | --- | --- |
-| `KLRW/Minuscule/Basic.lean` | 453 | the pairing, minuscule states, far crossings and far words |
-| `KLRW/Minuscule/Crossing.lean` | 184 | positions and strands at a crossing: the strands after one crossing, after a word, and after the crossings of a braid |
+| `KLRW/Minuscule/Basic.lean` | 465 | the pairing, minuscule states, far crossings and far words |
+| `KLRW/Minuscule/Crossing.lean` | 205 | positions and strands at a crossing: the strands after one crossing, after a word, and after the crossings of a braid |
 | `KLRW/Minuscule/Transfer.lean` | 336 | left and two-sided ideals, and the relations at one crossing that move an idempotent or a dot into the ideal |
 | `KLRW/Minuscule/PairingCross.lean` | 243 | the pairings and the minuscule states after a crossing |
 | `KLRW/Minuscule/Weight.lean` | 98 | the pairings of all strands of a state add up to the pairing with the weight of the structure |
 | `KLRW/Minuscule/Vanishing.lean` | 298 | `e_M ∈ A f A` if a strand after a minuscule prefix has pairing `≤ 0`, and `y e_M ∈ A f A` if it has pairing `1`: the induction that is usual for cyclotomic quotients (nilHecke relations, the bigons, the braid relation with its correction term) |
 | `KLRW/Minuscule/FarWord.lean` | 215 | two words of far crossings with the same endpoints are equal in the algebra, for every ring and all parameters (through the polynomial representation, which is faithful for the universal parameters) |
-| `KLRW/Minuscule/FarCycle.lean` | 137 | the cycles that move one strand: when they are words of far crossings, and the strands after a far cycle to the right |
-| `KLRW/Exactness/SpanningFamily.lean` | 338 | the argument of §7.2 without a certificate: morphisms that span modulo the boundaries give exactness in degree 0 and the cokernel; `KLRW/Certificate/CupSpan.lean` now derives its theorems from it |
-| `KLRW/Minuscule/FarClass.lean` | 281 | the far class and its canonical isomorphisms |
+| `KLRW/Minuscule/FarCycle.lean` | 149 | the cycles that move one strand: when they are words of far crossings, and the strands after a far cycle to the right |
+| `KLRW/Exactness/SpanningFamily.lean` | 209 | the argument of §7.2 without a certificate: morphisms that span modulo the boundaries give exactness in degree 0 and the cokernel; `KLRW/Certificate/CupSpan.lean` now derives its theorems from it |
+| `KLRW/Basis/RightIdeal.lean` | 154 | right ideals of the KLRW algebra, and morphisms that span modulo a right ideal (the general part of the spanning argument, in its own file since the review of 2026-12-26) |
+| `KLRW/Minuscule/FarClass.lean` | 289 | the far class and its canonical isomorphisms |
 | `KLRW/Minuscule/Exit.lean` | 340 | the exits of the class (the crossings that are not far), the pair of strands of an exit, and: two exits `e`, `e'` with the same pair have morphisms with `e' = e z` for an element `z` (commutation of distant crossings, the braid relation without correction, induction on inversions) |
 | `KLRW/Minuscule/Presentation.lean` | 519 | dots are boundaries; the presentation |
 | `KLRW/Minuscule/Heap.lean` | 271 | the heap of a state and its covering pairs; far words are isomorphisms of heaps; the two strands of a covering pair become neighbours in some state of the class |
 | `KLRW/Minuscule/HeapCheck.lean` | 210 | the covering pairs computed from the list of strands, with one pass for each position |
-| `KLRW/Minuscule/HomogeneousRep.lean` | 592 | §8.5: the representation on the free module on a homogeneous set of states (dots act by zero, far crossings by matrix units), with all relations checked |
+| `KLRW/Minuscule/HomogeneousRep.lean` | 614 | §8.5: the representation on the free module on a homogeneous set of states (dots act by zero, far crossings by matrix units), with all relations checked |
 | `KLRW/Minuscule/Rank.lean` | 242 | §8.5: the far class of a minuscule state of weight zero is homogeneous; independence, the basis, the rank |
 | `KLRW/Minuscule/FarClassCheck.lean` | 339 | §8.5: the far class computed from the list of strands (by the strands that can move to the front), so that the kernel counts its states |
 | `KLRW/Minuscule/Check.lean`, `TypeE.lean` | 124, 149 | a list check of minuscule states that the kernel evaluates; the cup states of `E₆ ω₁` and `E₇ ω₇` |

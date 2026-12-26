@@ -166,7 +166,7 @@ theorem IsRightFree.exists_isRightFree_of_pullLeft (hq : Y.IsRightFree i q) (haq
   obtain h | h := lt_or_ge q q'
   · exact ⟨q', haq.trans h, (isRightFree_pullLeft_iff_of_lt hq.color_eq h).1 hq'⟩
   have hj : StrandData.IsFar Γ (.black j) (Y.strandSeq q) :=
-    ⟨j, i, ⟨rfl, hq.1⟩, hij.symm, fun h => hadj h.symm⟩
+    ⟨j, i, ⟨rfl, hq.1⟩, hij.symm, fun hji => hadj hji.symm⟩
   have hap : a < (⟨q'.val - 1, by omega⟩ : Fin P.numStrands) := Fin.lt_def.2 (by grind)
   exact ⟨_, hap, (isRightFree_pullLeft_succ_iff hap.le (Fin.lt_def.2 (by grind)) (by grind) hj).1
     hq'⟩

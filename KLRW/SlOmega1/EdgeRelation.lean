@@ -29,6 +29,9 @@ The first `n + 1` edge polynomials are a triangular change of the variables: if 
 
 ## Main statements
 
+* `KLRW.SlOmega1.constantCoeff_edgePoly`, `KLRW.SlOmega1.constantCoeff_transitionPoly_cupObject`:
+  the edge polynomials, and the transition polynomials from the cup object to itself through
+  another object, have no constant term.
 * `KLRW.SlOmega1.sum_edgeCoeff_mul_edgePoly`: the linear relation.
 * `KLRW.SlOmega1.isUnit_edgeCoeff`: its coefficients are units if the parameters are.
 -/

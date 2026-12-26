@@ -14,9 +14,9 @@ public import KLRW.Standard.ShuffleLast
 Let `Y` be a state whose last red strand is at the position `a`, and let `q > a` be the position of
 a black strand. In the state `Y.pullLeft a q` this strand is at the position `a` and the red strand
 is at `a + 1`: the strand has moved from the last block to the end of the block before. This file
-computes the blocks, their weights and the pairings `KLRW.KLRWObject.blockPairingBefore` of
-`Y.pullLeft a q`. It then studies the move for the states whose blocks are minuscule words, in a
-structure with two red strands and weight zero (`KLRW.KLRWObject.IsBlockMinuscule`).
+computes the weights of the blocks and the pairings `KLRW.KLRWObject.blockPairingBefore` of
+`Y.pullLeft a q`. It then studies the move for the states whose blocks are minuscule words
+(`KLRW.KLRWObject.IsBlockMinuscule`), in a structure with two red strands and weight zero.
 
 All statements about `Y.pullLeft a q` come from two statements about the strand of `Y` at the
 position `r`, which is at the position `cyclePerm a q r` of `Y.pullLeft a q`: the strands other than
@@ -48,45 +48,7 @@ namespace KLRWObject
 
 section Blocks
 
-variable {P : KLRWStructure Γ numRed} {X Y : KLRWObject P} {a a' p p' q ℓ : Fin P.numStrands}
-
-/-! ## The blocks after the move -/
-
-/-- The strand of `Y.pullLeft a q` at the position `a + 1` is the strand of `Y` at `a`. -/
-lemma color_pullLeft_eq_red (ha : (Y.strandSeq a).color = .red)
-    (hq : (Y.strandSeq q).color = .black) (haq : a < q) (hp : p.val = a.val + 1) :
-    ((Y.pullLeft a q).strandSeq p).color = .red := by
-  rwa [strandSeq_pullLeft_of_mem hq le_rfl haq hp]
-
-/-- If the last red strand of `Y` is at the position `a`, the strands of `Y.pullLeft a q` to the
-right of `a + 1` are black. -/
-lemma color_pullLeft_eq_black (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black)
-    (haq : a < q) (hp : a.val + 1 < p.val) :
-    ((Y.pullLeft a q).strandSeq p).color = .black := by
-  obtain ⟨r, rfl⟩ := (cyclePerm a.val q.val).surjective p
-  rw [strandSeq_pullLeft_cyclePerm (hblack q haq)]
-  refine hblack r ?_
-  rw [val_cyclePerm_apply_eq_ite haq.le] at hp
-  split_ifs at hp <;> omega
-
-/-- After a black strand has moved to the left of the last red strand, the last red strand is one
-step further to the right. -/
-lemma IsLastRed.pullLeft (ha : Y.IsLastRed a) (haq : a < q) (ha' : a'.val = a.val + 1) :
-    (Y.pullLeft a q).IsLastRed a' :=
-  ⟨color_pullLeft_eq_red ha.1 (ha.2 q haq) haq ha',
-    fun _ hp => color_pullLeft_eq_black ha.2 haq (ha' ▸ hp)⟩
-
-/-- After the move the last red strand is at the position `a + 1`. -/
-lemma IsLastRed.pullLeft_add_one (ha : Y.IsLastRed a) (haq : a < q) :
-    (Y.pullLeft a q).IsLastRed ⟨a.val + 1, (Nat.succ_le_of_lt haq).trans_lt q.isLt⟩ :=
-  ha.pullLeft haq rfl
-
-/-- The moved strand is not in the last block. -/
-lemma IsLastRed.redBlock_pullLeft_self_ne (ha : Y.IsLastRed a) (haq : a < q) :
-    (Y.pullLeft a q).redBlock a ≠ numRed := by
-  have := redBlock_pullLeft_self_add_one ha.1 (ha.2 q haq) haq
-  have := redBlock_eq_numRed ha.2
-  omega
+variable {P : KLRWStructure Γ numRed} {X Y : KLRWObject P} {a p p' q ℓ : Fin P.numStrands}
 
 variable [DecidableRel Γ.Adj]
 
@@ -246,17 +208,6 @@ theorem IsBlockMinuscule.isMinuscule_of_color_last_eq_red (hX : X.IsBlockMinuscu
 /-! ### A black strand that is far from all strands to its right -/
 
 variable {i j : V}
-
-/-- The weight of a block is the weight of the strands to the left of `p`, of the strand at `p`, and
-of the strands to the right of `p`, for a position `p` of the block. -/
-lemma blockPairing_redBlock_eq_add_sum (Y : KLRWObject P) (p : Fin P.numStrands) (j : V) :
-    Y.blockPairing (Y.redBlock p) j = Y.blockPairingBefore p j + (Y.strandSeq p).pairing P j +
-      ∑ q ∈ (Finset.Ioi p).filter (fun q => Y.redBlock q = Y.redBlock p),
-        (Y.strandSeq q).pairing P j := by
-  have hc : (Finset.Iic p)ᶜ = Finset.Ioi p := by ext; simp
-  simp only [blockPairing, blockPairingBefore, Finset.sum_filter]
-  rw [← Finset.sum_add_sum_compl (Finset.Iic p), hc, ← Finset.Iio_insert,
-    Finset.sum_insert (by simp), ite_eq_left rfl, add_comm ((Y.strandSeq p).pairing P j)]
 
 /-- If the black strand at `q` with label `i` is far from all strands to its right, the pairing of
 its block with the simple coroot of `i` is the pairing to the left of `q` minus `2`. -/

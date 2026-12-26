@@ -44,7 +44,7 @@ lemma linearCombination_linearCombination_apply [Fintype κ] (f : ι → κ → 
 /-- A linear combination only depends on the vectors at the nonzero coefficients. -/
 lemma linearCombination_congr_of_ne_zero {F G : ι → M} {x : ι → A}
     (h : ∀ a, x a ≠ 0 → F a = G a) :
-      Fintype.linearCombination A F x = Fintype.linearCombination A G x := by
+    Fintype.linearCombination A F x = Fintype.linearCombination A G x := by
   rw [linearCombination_apply, linearCombination_apply]
   refine Finset.sum_congr rfl fun a _ => ?_
   by_cases ha : x a = 0

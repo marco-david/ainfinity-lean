@@ -128,6 +128,11 @@ variable {K : Set (Fin (P.numStrands - 1))}
 lemma crossingsIn_univ (ops : List (StrandGenOp P)) : CrossingsIn Set.univ ops :=
   fun _ _ => Set.mem_univ _
 
+/-- A word that only crosses at positions in `K` only crosses at positions in every larger set. -/
+lemma CrossingsIn.mono {K' : Set (Fin (P.numStrands - 1))} (hK : K ⊆ K')
+    {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) : CrossingsIn K' ops :=
+  fun k hk => hK (h k hk)
+
 end CrossingsIn
 
 variable [DecidableEq V] {S : Type*} [CommRing S]
@@ -246,14 +251,9 @@ lemma wordSum_mem_lowerSpan {pre post : List (StrandGenOp P)} (hpre : CrossingsI
     {rhs : List (S × List (StrandGenOp P))} (h : ∀ t ∈ rhs, crossCount t.2 = 0) :
     wordSum θ X (rhs.map fun t => (t.1, pre ++ t.2 ++ post)) ∈
       lowerSpan θ X K (crossCount pre + crossCount post + 1) := by
-  induction rhs with
-  | nil => exact zero_mem _
-  | cons t rhs ih =>
-    rw [List.map_cons, wordSum_cons]
-    refine add_mem (Submodule.smul_mem _ _ (wordMorph_mem_lowerSpan ?_
-      (crossingsIn_append_append hpre hpost (h t List.mem_cons_self))))
-      (ih fun s hs => h s (List.mem_cons_of_mem _ hs))
-    simp [h t List.mem_cons_self]
+  refine wordSum_mem θ X (List.forall_mem_map.2 fun t ht => wordMorph_mem_lowerSpan ?_
+    (crossingsIn_append_append hpre hpost (h t ht)))
+  simp [h t ht]
 
 /-- A rule all of whose terms have no crossings, applied inside a word, gives words with at most
 as many crossings as the context. -/

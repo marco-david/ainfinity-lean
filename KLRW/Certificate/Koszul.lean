@@ -63,6 +63,10 @@ lemma mem_blackPositions {st : List (StrandData V numRed)} {p : ℕ} :
     p ∈ blackPositions st ↔ p < st.length ∧ isRedAt st p = false := by
   simp [blackPositions]
 
+lemma pairwise_blackPositions (st : List (StrandData V numRed)) :
+    (blackPositions st).Pairwise (· < ·) :=
+  List.pairwise_lt_range.filter _
+
 variable (S) in
 /-- A raw polynomial in the dots on the strands of a state: a list of monomials, each a
 coefficient and the list of the positions of its dots. -/

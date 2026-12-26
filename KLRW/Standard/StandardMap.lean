@@ -14,7 +14,9 @@ Let `A` be the KLRW algebra and `N_Y` the left ideal `KLRW.standardIdeal θ Y`. 
 of a state `Y` is `A e_Y / N_Y` (`KLRW.standardModule`). Let `m` be a morphism from `Y₂` to `Y`
 such that the right multiplication with `m` maps `N_Y` into `N_{Y₂}`. Then `m` gives an `A`-linear
 map from the standard module of `Y` to the standard module of `Y₂`. It sends the class of `x` to the
-class of `x * m`. Both maps of this file are cases of the maps of `KLRW/Basis/IdemQuotient.lean`.
+class of `x * m`. If a left ideal `I` contains `N_X`, the class of `x` in `A / N_X` maps to its
+class in `A / I`; this is the *augmentation* of the standard module of `X`. Both maps of this file
+are cases of the maps of `KLRW/Basis/IdemQuotient.lean`.
 
 ## Main definitions
 

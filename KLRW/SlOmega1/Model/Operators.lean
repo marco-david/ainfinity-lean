@@ -42,7 +42,7 @@ variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E]
 
 The differential and the homotopies are combinations of the contractions and the exterior
 multiplications at the single edges, which satisfy the relations of a Clifford algebra, and of the
-shifts of the second variable. All cancellations of signs take place in these relations. -/
+shifts of the second variable. -/
 
 /-- The contraction at the edge `e`: `(ι_e x) (J, j) = ± x (J ∪ {e}, j)` if `e ∉ J`, and `0`
 otherwise. -/

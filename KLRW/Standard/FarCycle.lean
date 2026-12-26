@@ -26,8 +26,6 @@ them.
 
 * `KLRW.wordMorph_mul_farMorph_mem_standardIdeal_of_not_isFarWord`: a word of crossings inside the
   blocks that is not far, after a far morphism from `Y`, lies in `N_Y`.
-* `KLRW.KLRWObject.exists_isFarReachable_strandSeq_eq`: a strand moves to the right by far crossings
-  across strands that are far from it.
 * `KLRW.KLRWObject.IsStandard.exists_not_isFar_between`,
   `KLRW.KLRWObject.IsStandard.exists_not_isFar_between_of_adj`: two strands with the same label are
   separated by a strand that is not far from them. If the strand directly to the left of the
@@ -72,16 +70,6 @@ namespace KLRWObject
 variable {p q : Fin P.numStrands}
 
 /-! ## Two strands with the same label -/
-
-/-- A strand that is far from the strands at the positions `s + 1, …, m` can move to the position
-`m` by far crossings. The strands to the right of `m` do not change. -/
-lemma exists_isFarReachable_strandSeq_eq {s m : Fin P.numStrands} (hsm : s ≤ m)
-    (h : ∀ r, s < r → r ≤ m → StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq r)) :
-    ∃ W' : KLRWObject P, W'.IsFarReachable W ∧ W'.strandSeq m = W.strandSeq s ∧
-      ∀ r, m < r → W'.strandSeq r = W.strandSeq r :=
-  have hw := (isFarWord_reverse_cycleWord_iff hsm).2 h
-  ⟨_, ⟨_, hw, rfl⟩, strandSeq_reverse_cycleWord_right hsm hw,
-    fun _ hr => strandSeq_reverse_cycleWord_of_gt hr hw⟩
 
 /-- **Two strands with the same label are separated.** In a state of the far class of a standard
 state, there is a strand between two black strands with the label `i` that is not far from

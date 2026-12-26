@@ -35,7 +35,7 @@ lemma blockHom_mono (hfine : ∀ p q, blk' p = blk' q → blk p = blk q) (Y Z : 
     blockHom θ blk' Y Z ≤ blockHom θ blk Y Z := by
   refine Submodule.span_mono ?_
   rintro _ ⟨ops, h, hZ, rfl⟩
-  exact ⟨ops, fun k hk => hfine _ _ (h k hk), hZ, rfl⟩
+  exact ⟨ops, h.mono fun _ => hfine _ _, hZ, rfl⟩
 
 end Mono
 

@@ -10,10 +10,10 @@ public import KLRW.SlOmega1.Model.Operators
 /-! # The differential of the commutative model, and its contraction
 
 This file defines the differential `Model.diff a b c` of the commutative model of
-`KLRW/SlOmega1/Model.lean` and proves that it squares to zero. A first homotopy, which exists if
-`c f * b f` is invertible, retracts the model onto the reduced functions, those that vanish outside
-the pairs `(J, 0)` with `f ∉ J`. If moreover `a g = 1` for an edge `g ≠ f`, the reduced functions
-are contractible by a second homotopy, and so is the model.
+`KLRW/SlOmega1/Model.lean` and proves that it squares to zero. For a homotopy `H` built from an
+inverse `u` of `c f * b f`, the chain map `1 - D H - H D` takes values in the reduced functions,
+those that vanish outside the pairs `(J, 0)` with `f ∉ J`. If moreover `a g = 1` for an edge
+`g ≠ f`, the reduced functions are contractible by a second homotopy, and so is the model.
 
 ## Main definitions
 

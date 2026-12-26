@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.RawMatrix
+public import KLRW.Certificate.RawMatrixEntries
 public import KLRW.Certificate.Soundness
 public import KLRW.Exactness.LeftModule
 
@@ -23,11 +23,9 @@ the differential and the idempotents of a raw certificate in this form.
 
 ## Main statements
 
-* `RawMatrix.interp_entry_mul_eq_sum`: **the entries of a product** of raw matrices are those of
-  the product of matrices. `RawMatrix.interp_mul` states it for `RawMatrix.interp`.
+* `RawMatrix.interp_mul`: the product of raw matrices is the product of matrices. Its entrywise
+  form is `RawMatrix.interp_entry_mul_eq_sum` (`KLRW/Certificate/RawMatrixEntries.lean`).
 * `RawMatrix.interp_eq_zero_of_isZero`: the soundness of the zero test.
-* `RawCertificate.dElt_eq_entry`: the entries of the differential are those of the raw matrix of
-  the components.
 * `RawCertificate.idem_val_eq_idemMorph`: an idempotent that passes `checkIdemEqOne` is the
   identity.
 -/
@@ -38,54 +36,12 @@ namespace KLRW.Certificate
 
 open KLRW.Straightening
 
-/-! ## The entries of raw matrices -/
+/-! ## The matrix that acts on left modules -/
 
-section Entries
+section LeftInterp
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
 variable [CommRing S] (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
-
-/-- The value of an entry is the sum of the values of its components. -/
-lemma RawMatrix.interp_entry (x : RawMatrix S V numRed) (a b : ℕ) :
-    RawElt.interp θ P (x.entry a b) =
-      (((x.filter fun u => u.src = a).filter fun u => u.tgt = b).map
-        fun u => RawElt.interp θ P u.elt).sum := by
-  rw [entry, RawElt.interp_flatMap, List.filter_filter]
-  simp only [Bool.and_comm, Bool.decide_and]
-
-/-- The entry from `a` to `c` of "first `x`, then `y`" as a sum over the components of `x`, if all
-of them have the source `a`. -/
-lemma RawMatrix.interp_entry_mul (y : RawMatrix S V numRed) {x : RawMatrix S V numRed} {a : ℕ}
-    (hx : ∀ u ∈ x, u.src = a) (c : ℕ) : RawElt.interp θ P ((y.mul x).entry a c) =
-      (x.map fun u => RawElt.interp θ P (y.entry u.tgt c) * RawElt.interp θ P u.elt).sum := by
-  induction x with
-  | nil => rfl
-  | cons u x ih =>
-    rw [List.map_cons, List.sum_cons, ← ih fun v hv => hx v (List.mem_cons_of_mem u hv),
-      interp_entry θ P y, ← List.sum_map_mul_right, mul, List.flatMap_cons, entry,
-      List.filter_append, List.flatMap_append, RawElt.interp_append]
-    simp [RawElt.interp_flatMap, RawElt.interp_comp, List.filter_map, List.flatMap_map,
-      Function.comp_def, entry, mul, hx u List.mem_cons_self]
-
-/-- **The row of a composite.** The entry from `a` to `c` of "first `x`, then `y`" is the sum of the
-products of the entries, if the targets of `x` are below `n`. -/
-lemma RawMatrix.interp_entry_rowComp {x : RawMatrix S V numRed} {n : ℕ} (hx : ∀ u ∈ x, u.tgt < n)
-    (y : RawMatrix S V numRed) (a c : ℕ) : RawElt.interp θ P ((x.rowComp y a).entry a c) =
-      ∑ b : Fin n, RawElt.interp θ P (y.entry b c) * RawElt.interp θ P (x.entry a b) := by
-  rw [rowComp, interp_entry_mul θ P y fun u hu => of_decide_eq_true (List.mem_filter.1 hu).2,
-    ← sum_fin_sum_map_filter (·.tgt) _ fun u hu => hx u (List.mem_filter.1 hu).1]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [interp_entry θ P x, ← List.sum_map_mul_left]
-  exact congrArg List.sum (List.map_congr_left fun u hu =>
-    by rw [of_decide_eq_true (List.mem_filter.1 hu).2])
-
-/-- **The entries of a product.** The entry from `a` to `c` of "first `x`, then `y`" is the sum of
-the products of the entries, if the targets of `x` are below `n`. -/
-lemma RawMatrix.interp_entry_mul_eq_sum {x : RawMatrix S V numRed} {n : ℕ}
-    (hx : ∀ u ∈ x, u.tgt < n) (y : RawMatrix S V numRed) (a c : ℕ) :
-    RawElt.interp θ P ((y.mul x).entry a c) =
-      ∑ b : Fin n, RawElt.interp θ P (y.entry b c) * RawElt.interp θ P (x.entry a b) := by
-  rw [← entry_rowComp, interp_entry_rowComp θ P hx]
 
 /-- The matrix of a raw matrix that acts on the complexes of left modules, for `m` rows and `n`
 columns: the entry from `a` to `b` is the reflection of the raw entry, as for the components of the
@@ -102,14 +58,9 @@ lemma RawMatrix.sum_leftInterp_mul_leftInterp {x : RawMatrix S V numRed} {l m n 
       (KLRWAlg.flip θ (RawElt.interp θ P ((x.rowComp y a).entry a c))).unop := by
   simp only [interp_entry_rowComp θ P hx, map_sum, Finset.unop_sum, unop_flip_mul, leftInterp]
 
-end Entries
+end LeftInterp
 
 /-! ## The components of a certificate -/
-
-/-- An entry of the differential of a certificate is an entry of the list of its components. -/
-lemma RawCertificate.dElt_eq_entry {S V : Type*} {numRed : ℕ} (cert : RawCertificate S V numRed)
-    (a b : ℕ) : cert.dElt a b = RawMatrix.entry cert.components a b := by
-  simp only [dElt, outgoing, List.filter_filter, RawMatrix.entry, Bool.and_comm, Bool.decide_and]
 
 section Components
 

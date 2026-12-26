@@ -17,12 +17,11 @@ In particular, over a nontrivial ring a word of far crossings inside the blocks 
 of the words inside the blocks with the same ends that have a dot or a crossing that is not far.
 
 The functional comes from a homogeneous representation of the KLRW algebra for *other* red labels
-`R`: it is enough that `Y` belongs to a homogeneous set of states for the labels `R`.
+`R`: it is enough that `Y` belongs to a homogeneous set of states for the labels `R`. For these
+labels it is the functional `KLRW.exists_linearMap_wordMorph_eq_ite`.
 
 ## Main results
 
-* `KLRW.exists_linearMap_wordMorph_eq_ite`: the functional for a state of a homogeneous set, on
-  all words that start at this state.
 * `KLRW.exists_linearMap_blockWord_eq_ite`: the functional on the words inside the blocks, for
   every commutative ring, all parameters and all red labels.
 
@@ -39,26 +38,6 @@ namespace KLRW
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {P : KLRWStructure Γ numRed}
-
-open Classical in
-/-- For a state `Y` of a homogeneous set, there is a linear functional on the KLRW algebra with
-the value `1` on the homogeneous words that start at `Y` and `0` on all other words that start at
-`Y`. -/
-theorem exists_linearMap_wordMorph_eq_ite {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
-    {C : Set (KLRWObject P)} (hC : IsHomogeneousClass C) {Y : KLRWObject P} (hY : Y ∈ C) :
-    ∃ χ : KLRWAlg θ P →ₗ[S] S, ∀ ops : List (StrandGenOp P),
-      χ (wordMorph θ Y ops) = if Y.IsHomogeneousWord ops then 1 else 0 := by
-  -- the sum of the coordinates of the image of the basis vector of `Y`
-  refine ⟨(∑ Z : C, LinearMap.proj Z) ∘ₗ LinearMap.applyₗ (Pi.single ⟨Y, hY⟩ 1) ∘ₗ
-    (homogeneousRep θ hC).toLinearMap, fun ops => ?_⟩
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.applyₗ_apply_apply,
-    LinearMap.sum_apply, LinearMap.proj_apply, homogeneousRep_wordMorph,
-    homogeneousRepFree_strandGenSeq S hC, extend_val_of_mem S hY, Pi.single_eq_same]
-  by_cases h : Y.IsHomogeneousWord ops
-  · rw [Finset.sum_eq_single_of_mem ⟨_, hC.strandGenSeqEnd_mem hY h⟩ (Finset.mem_univ _)]
-    · simp [h]
-    · exact fun Z _ hZ => ite_eq_right fun hZ' => hZ (Subtype.ext hZ'.2)
-  · simp [h]
 
 open Classical in
 /-- **A functional that recognizes the homogeneous words inside the blocks.** Let every red strand

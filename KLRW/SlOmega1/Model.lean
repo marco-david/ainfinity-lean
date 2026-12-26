@@ -12,11 +12,11 @@ public import KLRW.SlOmega1.Model.Operators
 /-! # The commutative model of the resolution of the cup module for `sl_{n+2}` and `ω₁`
 
 Let `E` be a finite linearly ordered set (the edges of a path), `R` a commutative ring and
-`a`, `b`, `c : E → R`. This file studies a differential on the functions `x` on the pairs `(J, j)`
-of a set `J` of edges and a number `j`. The functions that vanish at the pairs with
+`a`, `b`, `c : E → R`. The files collected here study a differential on the functions `x` on the
+pairs `(J, j)` of a set `J` of edges and a number `j`. The functions that vanish at the pairs with
 `|E| ≤ |J| + j` (`Model.IsTruncated`) describe the morphisms from an object into the resolution of
 the cup module (`KLRW/SlOmega1/Complex.lean`), and the differential and the contraction preserve
-them. The file is pure commutative algebra and does not mention KLRW algebras.
+them. The files are pure commutative algebra and do not mention KLRW algebras.
 
 The differential `Model.diff a b c` is the sum of the Koszul differential of `a` in the variable
 `J` and of the exterior multiplication with `∑ e, c e * b e * ε_e`, which lowers `j`:

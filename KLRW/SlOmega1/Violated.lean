@@ -24,7 +24,7 @@ namespace KLRW.SlOmega1
 
 variable {n : ℕ} {S : Type*} [CommRing S] {θ : KLRWParams S (SimpleGraph.pathGraph (n + 1))}
 
-/-! ## The order of the strands along edges that are not reversed -/
+/-! ## The order of the strands at the only reversed edge -/
 
 /-- If `e` is the only reversed edge, then only vertices before `e` are left of the vertex
 `e + 1`. -/

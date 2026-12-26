@@ -55,60 +55,6 @@ variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGr
 variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {cert : RawCertificate S V numRed}
 
-/-! ## Raw families from different states -/
-
-section Interp
-
-/-- The summands of the complex of a checked certificate have decidable equality: they are the
-indices of the summands of the certificate. -/
-instance (hcert : cert.check θ P = true) :
-    DecidableEq (cert.toIdempotentSumComplexOfCheck θ P hcert).ι :=
-  inferInstanceAs (DecidableEq (Fin cert.summands.length))
-
-variable {hcert : cert.check θ P = true}
-
-/-- The complex of the checked certificate. -/
-local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
-
-/-- Composing a raw family after a raw element `u` from `Z` to `Z'` is precomposition with the
-morphism given by `u`. -/
-lemma RawVec.toHomFrom_precomp_of_val {Z Z' : KLRWObject P} {u : RawElt S V numRed}
-    {U : KLRWCat.of θ Z ⟶ KLRWCat.of θ Z'} (hU : U.val = RawElt.interp θ P u)
-    (x : RawVec S V numRed) :
-    RawVec.toHomFrom hcert Z (RawVec.precomp u x) =
-      homPrecomp S U (RawVec.toHomFrom hcert Z' x) := by
-  induction x with
-  | nil => rw [RawVec.precomp, List.map_nil, RawVec.toHomFrom_nil, RawVec.toHomFrom_nil, map_zero]
-  | cons t x ih =>
-    rw [RawVec.precomp, List.map_cons, RawVec.toHomFrom_cons, ← RawVec.precomp, ih,
-      RawVec.toHomFrom_cons t x, map_add]
-    congr 1
-    refine RawVec.homFrom_ext fun a => ?_
-    rw [homPrecomp_apply, KLRWCat.comp_val, RawVec.toHomFrom_singleton_apply_val,
-      RawVec.toHomFrom_singleton_apply_val, RawElt.interp_comp, ← hU]
-    split_ifs
-    · rw [mul_assoc _ (idemMorph θ Z'), idemMorph_mul_of_mem _ U.2, mul_assoc, mul_assoc,
-        mul_assoc, mul_idemMorph_of_mem _ U.2]
-    · rw [zero_mul]
-
-/-- A raw family with one element, which is a morphism into the summand `a`, is a family with one
-nonzero entry. -/
-lemma RawVec.toHomFrom_singleton_eq_single {Z : KLRWObject P} (a : (𝕋).ι)
-    {r : RawElt S V numRed} {m : KLRWAlg θ P} (hm : m ∈ klrwHom θ Z ((𝕋).obj a).toKLRWObject)
-    (hr : RawElt.interp θ P r = m) :
-    RawVec.toHomFrom hcert Z [(Fin.val (n := cert.summands.length) a, r)] =
-      Pi.single (M := fun b => KLRWCat.of θ Z ⟶ (𝕋).obj b) a ⟨m, hm⟩ := by
-  refine RawVec.homFrom_ext fun b => ?_
-  rw [RawVec.toHomFrom_singleton_apply_val]
-  by_cases h : a = b
-  · subst h
-    rw [ite_eq_left rfl, Pi.single_eq_same, hr, idemMorph_mul_of_mem _ hm,
-      mul_idemMorph_of_mem _ hm]
-  · rw [ite_eq_right fun e => h (Fin.ext e), Pi.single_eq_of_ne (Ne.symm h)]
-    rfl
-
-end Interp
-
 /-! ## Reading off the check -/
 
 section Check

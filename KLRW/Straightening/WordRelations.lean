@@ -17,6 +17,7 @@ This file proves the defining relations of the KLRW algebra as rewriting rules o
   `rhs` ends where `lhs` ends.
 * `WordRule.context`: a rule may be applied inside a longer word `pre ++ lhs ++ post`. For a word
   equal to zero, `wordMorph_append_append_eq_zero` needs no condition on end objects.
+* `WordRule.context_single`: the same for a rule with one term of coefficient `1`.
 * `wordMorph_dot_on_red`, ..., `wordMorph_dot_cross_right`: the defining relations as equalities,
   except those about idempotents (`bad_comp`, `idem_left`, `idem_right`, `id_sum`).
 * `wordRule_dot_on_red`, ..., `wordRule_dot_cross_right`: the same relations as rules.

@@ -46,6 +46,8 @@ No assumption on the ring of coefficients or on the parameters is needed.
   in one far class takes the basis vector of `Y` to the basis vector of `X`.
 * `KLRW.homogeneousRep_eq_zero_of_mem_span_violatedIdem`: if no state of `C` is violated, the
   two-sided ideal `A f A` acts by zero.
+* `KLRW.exists_linearMap_wordMorph_eq_ite`: a linear functional with the value `1` on the
+  homogeneous words that start at a state of `C` and `0` on all other words that start at it.
 
 ## References
 
@@ -588,5 +590,25 @@ theorem homogeneousRep_eq_zero_of_mem_span_violatedIdem (hviol : ∀ M ∈ C, ¬
       hviol M h (Finset.mem_filter.1 hM).2
   refine (TwoSidedIdeal.mem_ker (homogeneousRep θ hC)).1 (TwoSidedIdeal.span_le.2 ?_ hx)
   simpa [TwoSidedIdeal.mem_ker] using hf
+
+open Classical in
+/-- For a state `Y` of a homogeneous set, there is a linear functional on the KLRW algebra with
+the value `1` on the homogeneous words that start at `Y` and `0` on all other words that start at
+`Y`. -/
+theorem exists_linearMap_wordMorph_eq_ite {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
+    {C : Set (KLRWObject P)} (hC : IsHomogeneousClass C) {Y : KLRWObject P} (hY : Y ∈ C) :
+    ∃ χ : KLRWAlg θ P →ₗ[S] S, ∀ ops : List (StrandGenOp P),
+      χ (wordMorph θ Y ops) = if Y.IsHomogeneousWord ops then 1 else 0 := by
+  -- the sum of the coordinates of the image of the basis vector of `Y`
+  refine ⟨(∑ Z : C, LinearMap.proj Z) ∘ₗ LinearMap.applyₗ (Pi.single ⟨Y, hY⟩ 1) ∘ₗ
+    (homogeneousRep θ hC).toLinearMap, fun ops => ?_⟩
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.applyₗ_apply_apply,
+    LinearMap.sum_apply, LinearMap.proj_apply, homogeneousRep_wordMorph,
+    homogeneousRepFree_strandGenSeq S hC, extend_val_of_mem S hY, Pi.single_eq_same]
+  by_cases h : Y.IsHomogeneousWord ops
+  · rw [Finset.sum_eq_single_of_mem ⟨_, hC.strandGenSeqEnd_mem hY h⟩ (Finset.mem_univ _)]
+    · simp [h]
+    · exact fun Z _ hZ => ite_eq_right fun hZ' => hZ (Subtype.ext hZ'.2)
+  · simp [h]
 
 end KLRW

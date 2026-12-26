@@ -6,10 +6,9 @@ Authors: Marco David
 module
 
 public import KLRW.FreeStrand.BindStrandExact
-public import KLRW.FreeStrand.BindStrandInjective
-public import KLRW.FreeStrand.GluedBlock
-public import KLRW.FreeStrand.StandardIdeal
+public import KLRW.FreeStrand.GluedBlockIdeal
 public import KLRW.Standard.ProjectiveDimension
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-! # The projective dimension of the standard modules and of the cup modules
 
@@ -26,9 +25,8 @@ sequence
 
 `0 → A e_Ȳ / J_{B - k₁}(Ȳ) → A e_Y / J_{B - k₀}(Y) → A e_Y / J_B(Y) → 0`
 
-of Kang and Kashiwara (`KLRW/FreeStrand/BindStrand.lean`, `BindStrandInjective.lean`,
-`BindStrandExact.lean`). So the projective dimension of `A e_Y / J_B(Y)` is at most the number of
-glued crossings, by induction.
+of Kang and Kashiwara (`KLRW/FreeStrand/GluedBlockIdeal.lean`). So the projective dimension of
+`A e_Y / J_B(Y)` is at most the number of glued crossings, by induction.
 
 ## Main statements
 
@@ -80,19 +78,12 @@ theorem KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient
     rw [cyclotomicIdeal_gluedBlock_empty]
     exact hasProjectiveDimensionLT_idemQuotient_bot θ Y
   | succ n ih =>
-    obtain ⟨k₁, hk₁, k₀, hk₀, ρ, q, hρq, hblock, hF, hB, hred, hblack, hmin, h₀, h₁⟩ :=
-      h.exists_lastBlock (Finset.card_pos.1 (by omega))
-    have mB := gluedBlock_monotone B
-    have mF := gluedBlock_monotone (B.erase k₀)
-    have mB' := gluedBlock_monotone (B.erase k₁)
-    have hq := hblack q hρq le_rfl
-    have := ih h₀ (by rw [Finset.card_erase_of_mem hk₀]; omega)
-    exact hasProjectiveDimensionLT_idemQuotient_of_exact (blockHom_le_klrwHom θ _ _ _
-        (pullLeftMorph_mem_blockHom θ mB Y ((hblock ρ).2 ⟨le_rfl, hρq.le⟩)))
-      (fun x hx => mul_pullLeftMorph_mem_cyclotomicIdeal mB mF hρq hblock hF hB hq hx)
-      (cyclotomicIdeal_eq_sup_span_pullLeftMorph mB mF mB' hρq hblock hF hB hred hblack)
-      (fun x => mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem hr ht hu mB' hρq hblock hF hB hmin hq)
-      (ih h₁ (by rw [Finset.card_erase_of_mem hk₁]; omega))
+    have hB : B.Nonempty := Finset.card_pos.1 (by omega)
+    have := ih (h.erase_max' hB) (by rw [card_erase_max' hB]; omega)
+    exact hasProjectiveDimensionLT_idemQuotient_of_exact (pullLeftMorph_mem_klrwHom θ Y _ _)
+      (fun _ => h.mul_pullLeftMorph_mem hB) (h.cyclotomicIdeal_eq_sup_span hB)
+      (fun _ => h.mem_cyclotomicIdeal_of_mul_mem hr ht hu hB)
+      (ih (h.pullLeft_erase_lastBlockFirst hB) (by rw [card_erase_lastBlockFirst hB]; omega))
       (hasProjectiveDimensionLT_of_ge _ (n + 1) _ (by omega))
 
 /-- **A standard module has finite projective dimension.** Let the blocks of `Y` be minuscule
@@ -103,8 +94,7 @@ theorem KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_standardModule
     HasProjectiveDimensionLT (ModuleCat.of (KLRWAlg θ P) (standardModule θ Y))
       (P.numStrands - numRed + 1) := by
   have h := hY.isGluedMinuscule.hasProjectiveDimensionLT_idemQuotient hr ht hu
-  rw [cyclotomicIdeal_congr θ Y.gluedBlock_blackCrossings_eq_iff Y,
-    cyclotomicIdeal_redBlock_eq_standardIdeal hY hr ht hu] at h
+  rw [cyclotomicIdeal_gluedBlock_blackCrossings hr ht hu hY] at h
   have := Y.card_blackCrossings_add_le
   exact hasProjectiveDimensionLT_of_ge _ (Y.blackCrossings.card + 1) _ (by omega)
 
@@ -131,11 +121,9 @@ theorem KLRWObject.IsBlockMinuscule.hasProjectiveDimensionLT_span_mk_idemMorph
   have := KLRW.hasProjectiveDimensionLT_span_mk_idemMorph hr ht hu hw
     (fun j => j.2.2.hasProjectiveDimensionLT_standardModule hr ht hu) i
   have h2 : 2 ≤ P.numStrands := Nat.le_add_left 2 _
-  have hI (m x : KLRWAlg θ P) (hx : x ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) :
-      x * m ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal :=
-    TwoSidedIdeal.mem_asIdeal.2 (TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mem_asIdeal.1 hx))
   exact hasProjectiveDimensionLT_idemQuotient_of_mul_eq (farMorph_mem_klrwHom θ X i.1)
-    (farMorph_mem_klrwHom θ i.1 X) (hI _) (hI _) (farMorph_mul_farMorph_symm θ hi.symm)
+    (farMorph_mem_klrwHom θ i.1 X) (fun _ => Ideal.mul_mem_right _ _)
+    (fun _ => Ideal.mul_mem_right _ _) (farMorph_mul_farMorph_symm θ hi.symm)
     (hasProjectiveDimensionLT_of_ge _ (P.numStrands - 2 + 1 + P.numStrands + 1) _ (by omega))
 
 end Cup

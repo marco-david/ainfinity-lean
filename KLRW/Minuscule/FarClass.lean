@@ -29,6 +29,8 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
 * `KLRW.KLRWObject.IsFarReachable.refl`, `KLRW.KLRWObject.IsFarReachable.symm`,
   `KLRW.KLRWObject.IsFarReachable.trans`, `KLRW.KLRWObject.IsFarReachable.afterCross`: the relation
   is reflexive, symmetric, transitive and stable under far crossings.
+* `KLRW.KLRWObject.IsFarReachable.of_forall_afterCross`: a property that far crossings preserve
+  passes to all states of a far class.
 * `KLRW.KLRWObject.IsFarReachable.isMinuscule`: the class of a minuscule state consists of
   minuscule states.
 * `KLRW.KLRWObject.IsFarReachable.isRightViolated_iff`: the last strand is red for all states of a
@@ -99,6 +101,14 @@ lemma IsFarReachable.afterCross (h : X.IsFarReachable Y) {k : Fin (P.numStrands 
   obtain ⟨w, hw, rfl⟩ := h
   exact ⟨w ++ [k], hw.append_singleton hk, by simp⟩
 
+/-- A property that far crossings preserve passes from a state to all states of its far class. -/
+lemma IsFarReachable.of_forall_afterCross {C : KLRWObject P → Prop} (h : X.IsFarReachable Y)
+    (hC : ∀ Z k, Z.IsFarCross k → C Z → C (Z.afterCross k)) (hY : C Y) : C X := by
+  obtain ⟨w, hw, rfl⟩ := h
+  induction w with
+  | nil => exact hY
+  | cons k w ih => exact hC _ k hw.2 (ih hw.1)
+
 /-- The objects of the class of a minuscule state are minuscule. -/
 lemma IsFarReachable.isMinuscule [DecidableRel Γ.Adj] (h : X.IsFarReachable Y)
     (hX : X.IsMinuscule) : Y.IsMinuscule := by
@@ -107,11 +117,9 @@ lemma IsFarReachable.isMinuscule [DecidableRel Γ.Adj] (h : X.IsFarReachable Y)
 
 /-- The last strand of the objects of a far class is red for all of them or for none. -/
 lemma IsFarReachable.isRightViolated_iff (h : X.IsFarReachable Y) :
-    IsRightViolated X ↔ IsRightViolated Y := by
-  obtain ⟨w, hw, rfl⟩ := h
-  induction w with
-  | nil => rfl
-  | cons k w ih => exact hw.2.isRightViolated_afterCross_iff.trans (ih hw.1)
+    IsRightViolated X ↔ IsRightViolated Y :=
+  h.of_forall_afterCross (C := fun Z => IsRightViolated Z ↔ IsRightViolated Y)
+    (fun _ _ hk hZ => hk.isRightViolated_afterCross_iff.trans hZ) Iff.rfl
 
 /-! ### Representatives of the far classes -/
 

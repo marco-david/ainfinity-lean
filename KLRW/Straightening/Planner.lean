@@ -194,9 +194,10 @@ end Steps
 
 /-! ## The patterns that the planner finds
 
-The patterns that the planner finds, as splits of the word in time order. They are used for the
-termination of straightening (`KLRW.Straightening.Termination`) and to show that the steps of a
-plan apply (`KLRW.Straightening.Progress`). -/
+The patterns that the planner finds, as splits of the word in time order, and what the absence of a
+red pattern means. This is used for the termination of straightening
+(`KLRW.Straightening.Termination`), for the normal forms (`KLRW.Straightening.NormalForm`) and to
+show that the steps of a plan apply (`KLRW.Straightening.Progress`). -/
 
 /-- The positions in `redPositions j s` are those of the red strands of `s`, counted from `j`. -/
 lemma mem_redPositions {j p : ℕ} {s : List (StrandData V numRed)} :

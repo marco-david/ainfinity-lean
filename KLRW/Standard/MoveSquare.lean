@@ -289,16 +289,6 @@ theorem sum_moveElt_mul_moveElt_mem_standardIdeal (hY : Y.IsBlockMinuscule) (hw 
     rw [sum_moveTerm_mul_moveTerm_add_eq_zero θ hs' (Ne.symm hij.1) hij.2]
     exact zero_mem _
 
-omit [LinearOrder V] in
-/-- The far class of a state whose blocks are minuscule words contains exactly one chosen state, and
-the blocks of the chosen state are minuscule words as well. -/
-lemma KLRWObject.IsBlockMinuscule.existsUnique_farRep {numRed : ℕ} {P : KLRWStructure Γ numRed}
-    {Z : KLRWObject P} (hZ : Z.IsBlockMinuscule) :
-    ∃! Y : KLRWObject P, (Y.farRep = Y ∧ Y.IsBlockMinuscule) ∧ Y.IsFarReachable Z :=
-  have h := Z.isFarReachable_farRep
-  ⟨Z.farRep, ⟨⟨Z.farRep_farRep, h.isBlockMinuscule hZ⟩, h⟩,
-    fun _ hY => hY.1.1.symm.trans hY.2.farRep_eq⟩
-
 open Classical in
 /-- **The square of the differential is zero**, for the sum over the chosen states of the far
 classes of the states whose blocks are minuscule words. -/
@@ -306,8 +296,8 @@ theorem sum_farRep_moveElt_mul_moveElt_mem_standardIdeal (hY : Y.IsBlockMinuscul
     (hw : P.weight = 0) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
     (Y₂ : KLRWObject P) :
     ∑ Y₁ : KLRWObject P with Y₁.farRep = Y₁ ∧ Y₁.IsBlockMinuscule,
-      moveElt θ Y Y₁ * moveElt θ Y₁ Y₂ ∈ standardIdeal θ Y₂ := by
-  exact sum_moveElt_mul_moveElt_mem_standardIdeal hY hw ht hu
+      moveElt θ Y Y₁ * moveElt θ Y₁ Y₂ ∈ standardIdeal θ Y₂ :=
+  sum_moveElt_mul_moveElt_mem_standardIdeal hY hw ht hu
     (fun Z hZ => by simpa using hZ.existsUnique_farRep) Y₂
 
 end SquareIdeal

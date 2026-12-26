@@ -18,6 +18,7 @@ a word, or after the crossings of a braid. They hold for every object of a KLRW 
 * `KLRW.KLRWObject.AtCross.afterCross`: the strands after a crossing whose right strand is black.
 * `KLRW.KLRWObject.strandSeq_strandGenSeqEnd_of_forall`: a word whose crossings are away from a
   position keeps the strand at this position.
+* `KLRW.KLRWObject.AtBraid.not_braidHasCorrection`: a braid without a correction term.
 * `KLRW.KLRWObject.atBraid_afterCross_afterCross_of_black`: the strands after the black strand at
   the left of a braid has crossed the other two.
 -/
@@ -140,6 +141,18 @@ lemma not_braidHasCorrection_of_ne {b : Fin (P.numStrands - 2)}
     (h : M.strandSeq (braidLeft b) ≠ M.strandSeq (braidRight b)) : ¬ M.BraidHasCorrection b := by
   rintro (⟨i, j, -, h₁, -, h₂⟩ | ⟨m, i, h₁, -, h₂⟩) <;> exact h (h₁.trans h₂.symm)
 
+/-- A braid has no correction term if, whenever its outer strands have the same label `i`, its
+middle strand is black with a label that is not adjacent to `i`. -/
+lemma AtBraid.not_braidHasCorrection {N : KLRWObject P} {b : Fin (P.numStrands - 2)}
+    {d₁ d₂ d₃ : StrandData V numRed} (hN : N.AtBraid b d₁ d₂ d₃)
+    (h : ∀ i, d₃ = .black i → d₁ = .black i → ∃ j, d₂ = .black j ∧ ¬ Γ.Adj i j) :
+    ¬ N.BraidHasCorrection b := by
+  obtain ⟨rfl, rfl, rfl⟩ := hN
+  rintro (⟨i, j, hij, h₁, h₂, h₃⟩ | ⟨m, i, h₁, h₂, h₃⟩) <;>
+    obtain ⟨j', hj', hn⟩ := h i h₃ h₁
+  · exact hn (StrandData.black.inj (hj'.symm.trans h₂) ▸ hij)
+  · simp [h₂] at hj'
+
 /-- The object after the three crossings of a braid, for two adjacent crossings `k` and `l` in
 either order. -/
 lemma afterCross_braid_of_adjacent (M : KLRWObject P)
@@ -180,5 +193,13 @@ lemma atBraid_afterCross_afterCross_of_black
 end BlackAtBraid
 
 end KLRWObject
+
+/-- The three crossings of a braid lead to the same state in both orders. -/
+lemma strandGenSeqEnd_braid (M : KLRWObject P) (b : Fin (P.numStrands - 2)) :
+    strandGenSeqEnd M [.cross (braidCrossRight b), .cross (braidCrossLeft b),
+        .cross (braidCrossRight b)] =
+      strandGenSeqEnd M [.cross (braidCrossLeft b), .cross (braidCrossRight b),
+        .cross (braidCrossLeft b)] :=
+  (M.afterCross_braid b).symm
 
 end KLRW

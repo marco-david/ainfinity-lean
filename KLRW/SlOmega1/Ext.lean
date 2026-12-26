@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.HomExt
 public import KLRW.Exactness.HomLeftModule
+public import KLRW.ForMathlib.ProjectiveResolutionExt
 public import KLRW.SlOmega1.Minimal
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 

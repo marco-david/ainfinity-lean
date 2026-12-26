@@ -146,22 +146,6 @@ end KLRWObject
 
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {Y U W : KLRWObject P}
 
-omit [DecidableEq V] in
-/-- A word that only crosses at positions in `K` only crosses at positions in every larger set. -/
-lemma CrossingsIn.mono {K K' : Set (Fin (P.numStrands - 1))} (hK : K ⊆ K')
-    {ops : List (StrandGenOp P)} (h : CrossingsIn K ops) : CrossingsIn K' ops :=
-  fun k hk => hK (h k hk)
-
-/-- If there is a nonzero diagram inside the blocks from `U` to `W`, there is a word inside the
-blocks from `U` to `W`. -/
-lemma exists_isBlockWord_of_mem_blockHom {α : Type*} {blk : Fin P.numStrands → α}
-    {u : KLRWAlg θ P} (hu : u ∈ blockHom θ blk U W) (h0 : u ≠ 0) :
-    ∃ ops : List (StrandGenOp P), IsBlockWord blk ops ∧ strandGenSeqEnd U ops = W := by
-  by_contra! he
-  refine h0 ((Submodule.mem_bot S).1 (Submodule.span_le.2 ?_ hu))
-  rintro _ ⟨ops, h, hW, -⟩
-  exact absurd hW (he ops h)
-
 /-- If there is a nonzero diagram inside the fine blocks of `Y` from `U` to `W`, then `U` has the
 colors of `Y` if and only if `W` has. -/
 lemma color_eq_iff_of_mem_blockHom_fineBlock {u : KLRWAlg θ P}

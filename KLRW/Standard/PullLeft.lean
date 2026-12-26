@@ -42,33 +42,6 @@ namespace KLRW
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
-/-! ## The crossings of a braid -/
-
-/-- The three crossings of a braid lead to the same state in both orders. -/
-lemma strandGenSeqEnd_braid (M : KLRWObject P) (b : Fin (P.numStrands - 2)) :
-    strandGenSeqEnd M [.cross (braidCrossRight b), .cross (braidCrossLeft b),
-        .cross (braidCrossRight b)] =
-      strandGenSeqEnd M [.cross (braidCrossLeft b), .cross (braidCrossRight b),
-        .cross (braidCrossLeft b)] :=
-  (M.afterCross_braid b).symm
-
-/-- Two crossings at consecutive positions are the two crossings of a braid. -/
-lemma exists_eq_braidCross {n : ℕ} {k k' : Fin (n - 1)} (hk : k'.val = k.val + 1) :
-    ∃ b : Fin (n - 2), k = braidCrossLeft b ∧ k' = braidCrossRight b :=
-  (exists_braidCross_eq hk.symm).imp fun _ h => ⟨h.1.symm, h.2.symm⟩
-
-/-- A braid has no correction term if, whenever its outer strands have the same label `i`, its
-middle strand is black with a label that is not adjacent to `i`. -/
-lemma KLRWObject.AtBraid.not_braidHasCorrection {N : KLRWObject P} {b : Fin (P.numStrands - 2)}
-    {d₁ d₂ d₃ : StrandData V numRed} (hN : N.AtBraid b d₁ d₂ d₃)
-    (h : ∀ i, d₃ = .black i → d₁ = .black i → ∃ j, d₂ = .black j ∧ ¬ Γ.Adj i j) :
-    ¬ N.BraidHasCorrection b := by
-  obtain ⟨rfl, rfl, rfl⟩ := hN
-  rintro (⟨i, j, hij, h₁, h₂, h₃⟩ | ⟨m, i, h₁, h₂, h₃⟩) <;>
-    obtain ⟨j', hj', hn⟩ := h i h₃ h₁
-  · exact hn (StrandData.black.inj (hj'.symm.trans h₂) ▸ hij)
-  · simp [h₂] at hj'
-
 /-! ## Moving a strand to the left -/
 
 namespace KLRWObject
@@ -157,6 +130,15 @@ lemma strandSeq_pullLeft_adj {k k' : Fin (P.numStrands - 1)}
   ⟨strandSeq_pullLeft_of_mem hq hak (by rw [val_adjLeft]; omega) hk,
     strandSeq_pullLeft_of_mem hq (by rw [val_adjRight]; omega) hkq
       (by rw [val_adjRight, val_adjRight, hk])⟩
+
+/-- The three strands of the braid at `b`, when the moving strand is at the position `b`. -/
+lemma atBraid_pullLeft {b : Fin (P.numStrands - 2)}
+    (hq : (W.strandSeq q).color = .black) (hbq : b.val + 1 < q.val) :
+    (W.pullLeft b.val q.val).AtBraid b (W.strandSeq q) (W.strandSeq (braidLeft b))
+      (W.strandSeq (braidMid b)) :=
+  ⟨strandSeq_pullLeft_of_eq hq (by omega) rfl,
+    strandSeq_pullLeft_of_mem hq le_rfl (by simp only [val_braidLeft]; omega) rfl,
+    strandSeq_pullLeft_of_mem hq (Nat.le_succ _) hbq rfl⟩
 
 /-- A crossing away from the path of the moving strand is far before the move if and only if it is
 far after it. -/

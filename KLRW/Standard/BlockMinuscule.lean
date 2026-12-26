@@ -38,6 +38,8 @@ the left in `KLRW.KLRWObject.IsMinuscule`, which allows a red strand only at the
   words is standard. `KLRW.KLRWObject.IsBlockMinuscule.isStandard` is the form for the predicate.
 * `KLRW.KLRWObject.IsFarReachable.isBlockMinuscule`: the states of the far class of a state whose
   blocks are minuscule words have the same property.
+* `KLRW.KLRWObject.IsBlockMinuscule.existsUnique_farRep`: the far class of such a state contains
+  exactly one chosen state.
 * `KLRW.KLRWObject.IsMinuscule.blockPairingBefore_eq_one`: the blocks of a minuscule state are
   minuscule words (`KLRW.KLRWObject.IsMinuscule.isBlockMinuscule`).
 -/
@@ -257,6 +259,14 @@ lemma IsFarReachable.isBlockMinuscule (h : X.IsFarReachable Y) (hY : Y.IsBlockMi
 lemma IsFarReachable.isBlockMinuscule_iff (h : X.IsFarReachable Y) :
     X.IsBlockMinuscule ↔ Y.IsBlockMinuscule :=
   ⟨h.symm.isBlockMinuscule, h.isBlockMinuscule⟩
+
+/-- The far class of a state whose blocks are minuscule words contains exactly one chosen state, and
+the blocks of the chosen state are minuscule words as well. -/
+lemma IsBlockMinuscule.existsUnique_farRep (hY : Y.IsBlockMinuscule) :
+    ∃! X : KLRWObject P, (X.farRep = X ∧ X.IsBlockMinuscule) ∧ X.IsFarReachable Y :=
+  have h := Y.isFarReachable_farRep
+  ⟨Y.farRep, ⟨⟨Y.farRep_farRep, h.isBlockMinuscule hY⟩, h⟩,
+    fun _ hX => hX.1.1.symm.trans hX.2.farRep_eq⟩
 
 /-- The blocks of a minuscule state are minuscule words. -/
 lemma IsMinuscule.isBlockMinuscule (hY : Y.IsMinuscule) : Y.IsBlockMinuscule :=

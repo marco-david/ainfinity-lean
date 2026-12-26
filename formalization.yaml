@@ -1326,7 +1326,7 @@ alignment:
         `KLRW.map_totalAugmentation_standardDegreePart_zero` for the degree zero.
     - source: "Blueprint, Theorem (A cone of resolutions of the standard modules)"
       lean: "KLRW.IsStandardCone.projectiveResolution"
-      module: "KLRW.FreeStrand.StandardCone"
+      module: "KLRW.FreeStrand.StandardConeSoundness"
       status: "proved"
       note: >-
         Two red strands, weight zero, unit parameters: a complex whose summands are divided

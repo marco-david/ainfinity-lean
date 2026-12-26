@@ -30,10 +30,10 @@ All words are in the list order of `KLRW.strandGenSeq` (the head is applied last
 
 ## Soundness
 
-`KLRW/Straightening/Soundness.lean` proves that every rule is an instance of the relation it is
-named after (`LocalRule.exists_wordRule`) and that `applyAt` preserves the value of a word in
-`KLRWAlg θ P` (`applyAt_sound`), for the interpretation `RawWord.interp` of
-`KLRW/Straightening/Interpretation.lean`.
+`KLRW/Straightening/RuleSoundness.lean` proves that every rule is an instance of the relation it is
+named after (`LocalRule.exists_wordRule`), and `KLRW/Straightening/Soundness.lean` that `applyAt`
+preserves the value of a word in `KLRWAlg θ P` (`applyAt_sound`), for the interpretation
+`RawWord.interp` of `KLRW/Straightening/Interpretation.lean`.
 -/
 
 @[expose] public section

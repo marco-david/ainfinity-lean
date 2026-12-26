@@ -82,11 +82,6 @@ lemma mem_blackPositions_toList {p : ℕ} :
 lemma val_mem_blackPositions_toList (q : 𝔹) : q.1.1 ∈ blackPositions Y.toList :=
   mem_blackPositions_toList.2 ⟨q.1.2, q.2⟩
 
-omit [DecidableEq V] [Fintype V] in
-lemma pairwise_blackPositions (st : List (StrandData V numRed)) :
-    (blackPositions st).Pairwise (· < ·) :=
-  List.pairwise_lt_range.filter _
-
 /-- A list of black positions of `Y` is the list of positions of a list of black positions. -/
 lemma exists_map_eq_of_mem_blackPositions {l : List ℕ}
     (hl : ∀ p ∈ l, p ∈ blackPositions Y.toList) : ∃ l' : List 𝔹, l'.map (·.1.1) = l :=

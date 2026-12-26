@@ -21,8 +21,8 @@ strands of `st`.
 
 ## Main statements
 
-* `KLRW.Straightening.mem_allStates_iff`, `KLRW.Straightening.nodup_allStates`: the list contains
-  exactly the valid raw states, without repetitions.
+* `KLRW.Straightening.mem_allStates_iff`, `KLRW.Straightening.nodup_allStates`: if `st` is valid,
+  the list contains exactly the valid raw states; it has no repetitions.
 * `KLRW.KLRWObject.toList_mem_allStates`: the strands of every object are in the list.
 * `KLRW.KLRWObject.toList_mem_of_coversAllStates`: the strands of every object are in a list
   that passes `coversAllStates`.

@@ -73,6 +73,13 @@ def RawCertificate.weightShift (cert : RawCertificate S V numRed) (c : ℕ) : �
   | some s => s.offset + s.hdeg
   | none => 0
 
+/-- The weight shift of a summand of a certificate is its grading shift plus its homological
+degree. -/
+lemma RawCertificate.weightShift_of_lt {cert : RawCertificate S V numRed} {c : ℕ}
+    (hc : c < cert.summands.length) :
+    cert.weightShift c = cert.summands[c].offset + cert.summands[c].hdeg := by
+  rw [RawCertificate.weightShift, List.getElem?_eq_getElem hc]
+
 section Check
 
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]

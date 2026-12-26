@@ -16,13 +16,11 @@ functions. This file proves that these lists are the ones of the basis theorem.
 
 ## Main statements
 
-* `KLRW.isNormalWordNat_iff_mem`: the test `isNormalWordNat` is membership in `normalWordsNat`.
 * `KLRW.map_val_mem_normalWordsNat_iff`: the words of `normalWordsNat m` are the normal words on
   the first `m` strands (`KLRW.IsNormalWord`), with positions as natural numbers.
 * `KLRW.isCrossableRaw_toList_iff`: `isCrossableRaw` is `KLRW.KLRWObject.IsCrossable`.
 * `KLRW.mem_basisWords_toList_iff`: the words of `basisWords X Y` are the crossing words of the
   indices of the basis of the morphisms from `X` to `Y` (`KLRW.normalIndexSet`).
-* `KLRW.isBasisWord_iff_mem`: the test `isBasisWord` is membership in `basisWords`.
 -/
 
 @[expose] public section
@@ -44,21 +42,6 @@ lemma map_val_cycleWord {n j m : ℕ} (hm : m < n) :
       omega
     · intro hk
       exact ⟨⟨k, by omega⟩, by simp only; omega, rfl⟩
-
-/-- The test `isNormalWordNat` is membership in `normalWordsNat`. -/
-theorem isNormalWordNat_iff_mem (m : ℕ) (w : List ℕ) :
-    isNormalWordNat m w = true ↔ w ∈ normalWordsNat m := by
-  induction m generalizing w with
-  | zero => cases w <;> simp [isNormalWordNat, normalWordsNat]
-  | succ m ih =>
-    simp only [isNormalWordNat, normalWordsNat, List.any_eq_true, List.mem_range,
-      Bool.and_eq_true, List.isPrefixOf_iff_prefix, ih, List.mem_flatMap, List.mem_map]
-    refine exists_congr fun j => and_congr_right fun _ => ⟨fun ⟨hp, hd⟩ => ?_, ?_⟩
-    · have he := List.prefix_iff_eq_append.1 hp
-      rw [List.length_range'] at he
-      exact ⟨_, hd, he⟩
-    · rintro ⟨v, hv, rfl⟩
-      simpa using hv
 
 lemma map_val_injective {n : ℕ} :
     Function.Injective (List.map (·.val) : List (Fin n) → List ℕ) :=
@@ -126,12 +109,5 @@ theorem mem_basisWords_toList_iff (X Y : KLRWObject P) (w : List ℕ) :
   · rintro ⟨v, rfl, hn, hc, he⟩
     exact ⟨(map_val_mem_normalWordsNat_iff le_rfl v).2 hn, (isCrossableRaw_toList_iff X v).2 hc,
       by rw [endState_map_cross_toList, he]⟩
-
-omit [Fintype V] in
-/-- The test `isBasisWord` is membership in `basisWords`. -/
-theorem isBasisWord_iff_mem (X Y : List (StrandData V numRed)) (w : List ℕ) :
-    isBasisWord X Y w = true ↔ w ∈ basisWords X Y := by
-  simp only [isBasisWord, basisWords, List.mem_filter, Bool.and_eq_true, isNormalWordNat_iff_mem,
-    and_assoc]
 
 end KLRW

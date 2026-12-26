@@ -5,8 +5,9 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Minuscule.FarCycle
 public import KLRW.Standard.CycleSlide
-public import KLRW.Standard.FarCycle
+public import KLRW.Standard.Spanning
 
 /-! # Far morphisms and a strand that moves to the right
 

@@ -78,12 +78,29 @@ abbrev RawVec (S V : Type*) (numRed : ℕ) := List (ℕ × RawElt S V numRed)
 
 namespace RawVec
 
-variable [CommRing S]
-
 /-- The component of a raw family at the summand `c`: the sum of the elements listed with the
 index `c`. -/
 def component (x : RawVec S V numRed) (c : ℕ) : RawElt S V numRed :=
   x.flatMap fun t => if t.1 = c then t.2 else []
+
+@[simp]
+lemma component_nil (c : ℕ) : component ([] : RawVec S V numRed) c = [] := rfl
+
+lemma component_cons (t : ℕ × RawElt S V numRed) (x : RawVec S V numRed) (c : ℕ) :
+    component (t :: x) c = (if t.1 = c then t.2 else []) ++ component x c :=
+  List.flatMap_cons
+
+lemma component_append (x y : RawVec S V numRed) (c : ℕ) :
+    component (x ++ y) c = component x c ++ component y c :=
+  List.flatMap_append
+
+/-- The component of a raw family at an index that does not occur in it is empty. -/
+lemma component_eq_nil {x : RawVec S V numRed} {c : ℕ} (h : c ∉ x.map (·.1)) :
+    component x c = [] := by
+  refine List.flatMap_eq_nil_iff.2 fun t ht => ite_eq_right fun e => h ?_
+  exact List.mem_map.2 ⟨t, ht, e⟩
+
+variable [CommRing S]
 
 /-- The difference `x - y` of raw families. -/
 def sub (x y : RawVec S V numRed) : RawVec S V numRed :=
@@ -101,10 +118,18 @@ component of the certificate with source `a`. -/
 def applyD (cert : RawCertificate S V numRed) (x : RawVec S V numRed) : RawVec S V numRed :=
   x.flatMap fun t => (cert.outgoing t.1).map fun y => (y.tgt, t.2.comp y.elt)
 
+lemma applyD_append (cert : RawCertificate S V numRed) (x y : RawVec S V numRed) :
+    applyD cert (x ++ y) = applyD cert x ++ applyD cert y :=
+  List.flatMap_append
+
 /-- The raw family `x` composed with the idempotents of the summands. Elements at indices that
 are not summands are dropped. -/
 def applyIdem (cert : RawCertificate S V numRed) (x : RawVec S V numRed) : RawVec S V numRed :=
   x.filterMap fun t => cert.summands[t.1]?.map fun s => (t.1, t.2.comp s.idem)
+
+lemma applyIdem_append (cert : RawCertificate S V numRed) (x y : RawVec S V numRed) :
+    applyIdem cert (x ++ y) = applyIdem cert x ++ applyIdem cert y :=
+  List.filterMap_append
 
 /-- Whether every element of the raw family goes from the state `st` to the state of its
 summand, using only positions in range. -/

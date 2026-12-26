@@ -22,6 +22,8 @@ strand has moved to the position `a`.
   goes to the block before the block of `a`.
 * `KLRW.KLRWObject.redBlock_pullLeft_lt`: in this case, the moved strand is the last strand of its
   block.
+* `KLRW.KLRWObject.IsLastRed.pullLeft`: if the last red strand is at the position `a`, it is at the
+  position `a + 1` after the move.
 -/
 
 @[expose] public section
@@ -35,7 +37,7 @@ namespace KLRWObject
 
 section Blocks
 
-variable {Y : KLRWObject P} {a q : Fin P.numStrands}
+variable {Y : KLRWObject P} {a a' p q : Fin P.numStrands}
 
 /-- The strands other than the moved strand stay in their blocks. -/
 lemma redBlock_pullLeft_cyclePerm (hq : (Y.strandSeq q).color = .black) (haq : a ≤ q)
@@ -57,6 +59,42 @@ lemma redBlock_pullLeft_self_add_one (ha : (Y.strandSeq a).color = .red)
   have h := (Y.pullLeft a q).redBlock_adjRight ⟨a.val, by omega⟩
   rwa [hc, redBlock_pullLeft_cyclePerm hq haq.le haq.ne, strandSeq_pullLeft_cyclePerm hq, ha,
     ite_eq_left rfl, eq_comm] at h
+
+/-- The strand of `Y.pullLeft a q` at the position `a + 1` is the strand of `Y` at `a`. -/
+lemma color_pullLeft_eq_red (ha : (Y.strandSeq a).color = .red)
+    (hq : (Y.strandSeq q).color = .black) (haq : a < q) (hp : p.val = a.val + 1) :
+    ((Y.pullLeft a q).strandSeq p).color = .red := by
+  rwa [strandSeq_pullLeft_of_mem hq le_rfl haq hp]
+
+/-- If the last red strand of `Y` is at the position `a`, the strands of `Y.pullLeft a q` to the
+right of `a + 1` are black. -/
+lemma color_pullLeft_eq_black (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black)
+    (haq : a < q) (hp : a.val + 1 < p.val) :
+    ((Y.pullLeft a q).strandSeq p).color = .black := by
+  obtain ⟨r, rfl⟩ := (cyclePerm a.val q.val).surjective p
+  rw [strandSeq_pullLeft_cyclePerm (hblack q haq)]
+  refine hblack r ?_
+  rw [val_cyclePerm_apply_eq_ite haq.le] at hp
+  split_ifs at hp <;> omega
+
+/-- After a black strand has moved to the left of the last red strand, the last red strand is one
+step further to the right. -/
+lemma IsLastRed.pullLeft (ha : Y.IsLastRed a) (haq : a < q) (ha' : a'.val = a.val + 1) :
+    (Y.pullLeft a q).IsLastRed a' :=
+  ⟨color_pullLeft_eq_red ha.1 (ha.2 q haq) haq ha',
+    fun _ hp => color_pullLeft_eq_black ha.2 haq (ha' ▸ hp)⟩
+
+/-- After the move the last red strand is at the position `a + 1`. -/
+lemma IsLastRed.pullLeft_add_one (ha : Y.IsLastRed a) (haq : a < q) :
+    (Y.pullLeft a q).IsLastRed ⟨a.val + 1, (Nat.succ_le_of_lt haq).trans_lt q.isLt⟩ :=
+  ha.pullLeft haq rfl
+
+/-- The moved strand is not in the last block. -/
+lemma IsLastRed.redBlock_pullLeft_self_ne (ha : Y.IsLastRed a) (haq : a < q) :
+    (Y.pullLeft a q).redBlock a ≠ numRed := by
+  have := redBlock_pullLeft_self_add_one ha.1 (ha.2 q haq) haq
+  have := redBlock_eq_numRed ha.2
+  omega
 
 end Blocks
 

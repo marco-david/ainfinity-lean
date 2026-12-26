@@ -29,8 +29,8 @@ open KLRWObject
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] [Fintype V]
 
-/-- The element of the KLRW algebra of a raw generator: the sum of its diagrams at all
-objects. -/
+/-- The element of the KLRW algebra of a raw generator: the sum of its diagrams at all objects,
+or `0` if its position is out of range. -/
 noncomputable def interpGen (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (g : RawGen) :
     KLRWAlg θ P :=
   ∑ N : KLRWObject P, interpGens θ N [g]

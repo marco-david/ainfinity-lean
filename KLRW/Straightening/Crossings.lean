@@ -9,9 +9,9 @@ public import KLRW.KLRWStrandGens
 
 /-! # Objects reached by crossings
 
-The objects reached from an object by the crossings of the defining relations of the KLRW algebra
-end at the same object. This file proves the underlying facts on positions (`adjSwap`) and on
-objects (`KLRWObject.afterCross`). It does not mention the algebra.
+The two sides of a defining relation of the KLRW algebra are words that lead from an object to the
+same object. This file proves the underlying facts on positions (`adjSwap`) and on objects
+(`KLRWObject.afterCross`). It does not mention the algebra.
 
 ## Main statements
 
@@ -20,6 +20,7 @@ objects (`KLRWObject.afterCross`). It does not mention the algebra.
 * `KLRWObject.afterCross_afterCross`: crossing twice at the same position returns to the object.
 * `KLRWObject.afterCross_comm`: crossings at distant positions commute.
 * `KLRWObject.afterCross_braid`: the two sides of a braid reach the same object.
+* `strandGenSeqEnd_replicate_dot`: a word of dots on one strand does not move the strands.
 -/
 
 @[expose] public section

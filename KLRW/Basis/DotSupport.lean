@@ -54,13 +54,13 @@ lemma wordMorph_cons_dot_cons_comm {S : Type*} [CommRing S] (θ : KLRWParams S �
     (h : ∀ k, op = .cross k → p ≠ adjLeft k ∧ p ≠ adjRight k) :
     wordMorph θ M (.dot p :: op :: ops) = wordMorph θ M (op :: .dot p :: ops) := by
   cases op with
-  | dot q => simpa using (wordRule_dot_dot_comm θ (strandGenSeqEnd M ops) q p).context []
+  | dot q => simpa using (wordRule_dot_dot_comm θ (strandGenSeqEnd M ops) q p).context_single []
   | idem =>
     rw [wordMorph_cons_idem, wordMorph_cons, wordMorph_cons_idem, wordMorph_cons θ M _ ops]
     rfl
   | cross k =>
     obtain ⟨hl, hr⟩ := h k rfl
-    simpa using (wordRule_cross_dot_far_comm θ hl hr).context (M := M) (post := ops) []
+    simpa using (wordRule_cross_dot_far_comm θ hl hr).context_single (M := M) (post := ops) []
 
 /-- **A dot commutes with a word that does not cross its strand.** -/
 lemma wordMorph_cons_dot_eq_append {S : Type*} [CommRing S] (θ : KLRWParams S Γ)

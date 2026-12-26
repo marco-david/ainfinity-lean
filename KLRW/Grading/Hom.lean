@@ -39,13 +39,8 @@ namespace KLRWAlg
 
 /-- A combination of words is homogeneous of degree `n` if each of its words has degree `n`. -/
 theorem wordSum_mem_grading (M : KLRWObject P) {n : ℤ} {x : List (S × List (StrandGenOp P))}
-    (hx : ∀ t ∈ x, strandGenSeqDegree M t.2 = n) : wordSum θ M x ∈ grading θ P n := by
-  induction x with
-  | nil => exact zero_mem _
-  | cons t x ih =>
-    rw [wordSum_cons]
-    refine add_mem (Submodule.smul_mem _ _ ?_) (ih fun s hs => hx s (List.mem_cons_of_mem _ hs))
-    exact hx t List.mem_cons_self ▸ wordMorph_mem_grading θ M t.2
+    (hx : ∀ t ∈ x, strandGenSeqDegree M t.2 = n) : wordSum θ M x ∈ grading θ P n :=
+  wordSum_mem θ M fun t ht => hx t ht ▸ wordMorph_mem_grading θ M t.2
 
 /-- Multiplying by idempotents commutes with taking homogeneous components, because the
 idempotents have degree `0`: the component of degree `n` of `e_Y * a * e_X` is

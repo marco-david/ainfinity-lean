@@ -228,6 +228,34 @@ theorem reversedEdges_ne_univ (M : KLRWObject (structureA n)) :
   rw [pathStrand_zero, pathStrand_last, Function.swap, M.before_red_red_iff] at hlast
   exact absurd hlast (by decide)
 
+/-- If no edge between the vertices `a < b` of the path is reversed, then `a` is left of `b`. -/
+lemma before_pathStrand_of_forall_notMem {M : KLRWObject (structureA n)} {a b : Fin (n + 3)}
+    (hab : a < b) (h : ∀ e : Fin (n + 2), a ≤ e.castSucc → e.succ ≤ b → e ∉ reversedEdges M) :
+    M.Before (pathStrand n a) (pathStrand n b) := by
+  induction b using Fin.induction with
+  | zero => exact absurd hab (Fin.not_lt_zero a)
+  | succ c ih =>
+    have hc := notMem_reversedEdges.1 (h c (Fin.le_castSucc_iff.2 hab) le_rfl)
+    rcases (Fin.le_castSucc_iff.2 hab).eq_or_lt with rfl | hac
+    · exact hc
+    · exact (ih hac fun e h₁ h₂ => h e h₁ (h₂.trans c.castSucc_lt_succ.le)).trans
+        (blackStrands_structureA_le_one n) hc
+
+/-- If `e` is the only reversed edge, two vertices on the same side of `e` are in their order. -/
+lemma before_of_reversedEdges_eq_singleton {M : KLRWObject (structureA n)} {e : Fin (n + 2)}
+    (hM : reversedEdges M = {e}) {a b : Fin (n + 3)} (hab : a < b)
+    (h : b ≤ e.castSucc ∨ e.succ ≤ a) : M.Before (pathStrand n a) (pathStrand n b) := by
+  refine before_pathStrand_of_forall_notMem hab fun f hf hfb hfe => ?_
+  obtain rfl := Finset.mem_singleton.1 (hM ▸ hfe)
+  rcases h with h | h
+  · exact (hfb.trans h).not_gt f.castSucc_lt_succ
+  · exact (h.trans hf).not_gt f.castSucc_lt_succ
+
+/-- If no edge is reversed, the vertices of the path are in their order. -/
+lemma before_of_reversedEdges_eq_empty {M : KLRWObject (structureA n)} (h : reversedEdges M = ∅)
+    {k l : Fin (n + 3)} (hkl : k < l) : M.Before (pathStrand n k) (pathStrand n l) :=
+  before_pathStrand_of_forall_notMem hkl fun e _ _ => h ▸ Finset.notMem_empty e
+
 /-! ### The object with given reversed edges
 
 The vertices are sorted by the number of edges before them that are not in `R`, and in the
@@ -283,34 +311,6 @@ theorem exists_reversedEdges_eq {R : Finset (Fin (n + 2))} (hR : R ≠ Finset.un
   · ext e
     rw [mem_reversedEdges, before_objectOfPerm_iff, Tuple.sort_symm_lt_sort_symm_iff hinj,
       vertexKey_succ_lt_iff]
-
-/-- If no edge between the vertices `a < b` of the path is reversed, then `a` is left of `b`. -/
-lemma before_pathStrand_of_forall_notMem {M : KLRWObject (structureA n)} {a b : Fin (n + 3)}
-    (hab : a < b) (h : ∀ e : Fin (n + 2), a ≤ e.castSucc → e.succ ≤ b → e ∉ reversedEdges M) :
-    M.Before (pathStrand n a) (pathStrand n b) := by
-  induction b using Fin.induction with
-  | zero => exact absurd hab (Fin.not_lt_zero a)
-  | succ c ih =>
-    have hc := notMem_reversedEdges.1 (h c (Fin.le_castSucc_iff.2 hab) le_rfl)
-    rcases (Fin.le_castSucc_iff.2 hab).eq_or_lt with rfl | hac
-    · exact hc
-    · exact (ih hac fun e h₁ h₂ => h e h₁ (h₂.trans c.castSucc_lt_succ.le)).trans
-        (blackStrands_structureA_le_one n) hc
-
-/-- If `e` is the only reversed edge, two vertices on the same side of `e` are in their order. -/
-lemma before_of_reversedEdges_eq_singleton {M : KLRWObject (structureA n)} {e : Fin (n + 2)}
-    (hM : reversedEdges M = {e}) {a b : Fin (n + 3)} (hab : a < b)
-    (h : b ≤ e.castSucc ∨ e.succ ≤ a) : M.Before (pathStrand n a) (pathStrand n b) := by
-  refine before_pathStrand_of_forall_notMem hab fun f hf hfb hfe => ?_
-  obtain rfl := Finset.mem_singleton.1 (hM ▸ hfe)
-  rcases h with h | h
-  · exact (hfb.trans h).not_gt f.castSucc_lt_succ
-  · exact (h.trans hf).not_gt f.castSucc_lt_succ
-
-/-- If no edge is reversed, the vertices of the path are in their order. -/
-lemma before_of_reversedEdges_eq_empty {M : KLRWObject (structureA n)} (h : reversedEdges M = ∅)
-    {k l : Fin (n + 3)} (hkl : k < l) : M.Before (pathStrand n k) (pathStrand n l) :=
-  before_pathStrand_of_forall_notMem hkl fun e _ _ => h ▸ Finset.notMem_empty e
 
 /-- **Only the cup object has no reversed edge.** -/
 theorem reversedEdges_eq_empty_iff (M : KLRWObject (structureA n)) :

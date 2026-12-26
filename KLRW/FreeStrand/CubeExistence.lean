@@ -5,7 +5,6 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.ConeExtension
 public import KLRW.FreeStrand.CubeResolution
 
 /-! # The cube exists
@@ -29,7 +28,8 @@ be filled in one after the other.
 
 ## Main statements
 
-* `KLRW.exists_hasCubeMaps`: the components of a cube can be filled in.
+* `KLRW.exists_hasCubeMaps`, `KLRW.exists_forall_hasCubeMaps`: the components of a cube, and of a
+  finite family of disjoint cubes, can be filled in.
 * `KLRW.isCubeShape_blankComplex`: if a part of a list is the list of the states of a cube, its
   summands in `blankComplex` have the shape of the cube.
 * `KLRW.exists_projectiveResolution_cubeStates`,
@@ -42,7 +42,7 @@ be filled in one after the other.
 The components are filled in by induction on the cube. The two halves are filled in first. By
 `KLRW.HasCubeMaps.isResolutionOn` they are resolutions. The map of the short exact sequence of the
 last block maps the boundaries of the second half to boundaries of the first half
-(`KLRW.mul_pullLeftMorph_mem_cyclotomicIdeal`), so it extends to a chain map
+(`KLRW.KLRWObject.IsGluedMinuscule.mul_pullLeftMorph_mem`), so it extends to a chain map
 (`KLRW.exists_isLeftDifferential`), whose components are the components between the halves.
 -/
 
@@ -64,12 +64,6 @@ variable {c : T.ι → T.ι → KLRWAlg θ P} (hc : IsLeftDifferential T c)
 
 /-! ## Changing the components of a cube -/
 
-/-- Which matrices are differentials on the summands of `T` does not depend on the differential of
-`T`. -/
-lemma IsLeftDifferential.of_withLeftComponents {c' : T.ι → T.ι → KLRWAlg θ P}
-    (hc' : IsLeftDifferential (withLeftComponents T c hc) c') : IsLeftDifferential T c' :=
-  ⟨hc'.mem, hc'.eq_zero, hc'.idem_mul, hc'.mul_idem, hc'.sum_mul⟩
-
 /-- The shape of a cube does not depend on the differential. -/
 lemma IsCubeShape.withLeftComponents (h : IsCubeShape T rank lo k Y B) :
     IsCubeShape (withLeftComponents T c hc) rank lo k Y B :=
@@ -84,51 +78,23 @@ lemma HasCubeMaps.withLeftComponents (h : HasCubeMaps T rank lo Y B)
   HasCubeMaps.of_comap (T := T) id h (fun _ => rfl) fun a b ha hb =>
     (leftComponent_withLeftComponents hc a b).trans (hcT a b ha hb)
 
-/-! ## A matrix with one entry -/
-
-section Single
-
-variable [DecidableEq T.ι] {x : KLRWAlg θ P}
-
-/-- The matrix with the single entry `x` at `(w, v)` consists of components of the lowest degree, if
-`w` and `v` are summands of the lowest degrees of the two intervals and `x` is compatible with their
-idempotents. -/
-lemma isLowestComponentMatrix_single (hw : mid ≤ rank w ∧ rank w < hi ∧ T.deg w = k + 1)
-    (hv : lo ≤ rank v ∧ rank v < mid ∧ T.deg v = k) (hwx : leftIdem T w * x = x)
-    (hxv : x * leftIdem T v = x) :
-    IsLowestComponentMatrix T rank lo mid hi k (Pi.single w (Pi.single v x)) := by
-  constructor <;> intro a b <;> by_cases ha : a = w <;> by_cases hb : b = v <;>
-    try subst ha
-  all_goals try subst hb
-  all_goals simp_all
-
-/-- The product of a tuple `y` with the matrix with the single entry `x` at `(w, v)` has the
-component `y w * x` at `v`. -/
-lemma linearCombination_single_single_apply (y : T.ι → KLRWAlg θ P) :
-    Fintype.linearCombination (KLRWAlg θ P)
-      (Pi.single w (Pi.single v x) : T.ι → T.ι → KLRWAlg θ P) y v = y w * x := by
-  rw [linearCombination_apply_apply, Finset.sum_eq_single w (fun a _ ha => ?_) (by simp),
-    Pi.single_eq_same, Pi.single_eq_same]
-  rw [Pi.single_eq_of_ne ha, Pi.zero_apply, mul_zero]
-
-end Single
-
 /-! ## Filling in the components of a cube -/
 
+/-- The matrix whose single entry is `pullLeftMorph`, the map of a short exact sequence, between the
+first summands of the two halves of a cube, consists of components of the lowest degree. -/
+lemma isLowestComponentMatrix_pullLeftMorph [DecidableEq T.ι] {ρ q : Fin P.numStrands}
+    {B₀ B₁ : Finset (Fin (P.numStrands - 1))} (hs₀ : IsCubeShape T rank lo k Y B₀)
+    (hs₁ : IsCubeShape T rank mid (k + 1) (Y.pullLeft ρ q) B₁) (hv : rank v = lo)
+    (hw : rank w = mid) (h₁ : lo < mid) (h₂ : mid < hi) :
+    IsLowestComponentMatrix T rank lo mid hi k
+      (Pi.single w (Pi.single v (pullLeftMorph θ Y ρ q))) := by
+  have hp := pullLeftMorph_mem_klrwHom θ Y ρ q
+  refine isLowestComponentMatrix_single ⟨hw.ge, hw.trans_lt h₂, hs₁.deg_of_rank_eq hw⟩
+    ⟨hv.ge, hv.trans_lt h₁, hs₀.deg_of_rank_eq hv⟩ ?_ ?_
+  · rw [hs₁.leftIdem_of_rank_eq hw, idemMorph_mul_of_mem _ hp]
+  · rw [hs₀.leftIdem_of_rank_eq hv, mul_idemMorph_of_mem _ hp]
+
 variable [DecidableRel Γ.Adj]
-
-/-- Right multiplication by the map of the short exact sequence of the last block maps the
-cyclotomic ideal of the second half of the cube to that of the first half. -/
-lemma KLRWObject.IsGluedMinuscule.mul_pullLeftMorph_mem (h : Y.IsGluedMinuscule B)
-    (hB : B.Nonempty) {x : KLRWAlg θ P}
-    (hx : x ∈ cyclotomicIdeal θ (gluedBlock (B.erase (lastBlockFirst B hB)))
-      (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))) :
-    x * pullLeftMorph θ Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)) ∈
-      cyclotomicIdeal θ (gluedBlock (B.erase (B.max' hB))) Y := by
-  obtain ⟨hρq, hblock, hF, hB', -, hblack, -⟩ := h.lastBlock hB rfl rfl
-  exact mul_pullLeftMorph_mem_cyclotomicIdeal (gluedBlock_monotone _) (gluedBlock_monotone _) hρq
-    hblock hF hB' (hblack _ hρq le_rfl) hx
-
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
 include hr ht hu
@@ -173,18 +139,14 @@ lemma exists_isLeftDifferential_of_halves :
   have hr₁ := h₁.isResolutionOn hr ht hu hT (h.pullLeft_erase_lastBlockFirst hB) hs₁ hw
   rw [card_erase_max', ← hmid] at hr₀
   rw [card_erase_lastBlockFirst, show mid + 2 ^ (B.card - 1) = hi by omega] at hr₁
-  have hp := pullLeftMorph_mem_klrwHom θ Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))
-  have hdw := hs₁.deg_of_rank_eq hw
+  have hm := isLowestComponentMatrix_pullLeftMorph (hi := hi) hs₀ hs₁ hv hw (by omega) (by omega)
   obtain ⟨c, hc, hcT, hcm, hT'⟩ := exists_isLeftDifferential hT (by omega) (by omega) hiso hts
-    hr₀ hr₁ (isLowestComponentMatrix_single (w := w) (v := v) ⟨hw.ge, by omega, hdw⟩
-      ⟨hv.ge, by omega, hs₀.deg_of_rank_eq hv⟩
-      (by rw [hs₁.leftIdem_of_rank_eq hw, idemMorph_mul_of_mem _ hp])
-      (by rw [hs₀.leftIdem_of_rank_eq hv, mul_idemMorph_of_mem _ hp])) fun y _ hy => by
-        rw [Submodule.mem_comap, LinearMap.proj_apply, linearCombination_single_single_apply]
-        exact h.mul_pullLeftMorph_mem hB hy
+    hr₀ hr₁ hm fun y _ hy => by
+      rw [Submodule.mem_comap, LinearMap.proj_apply, linearCombination_single_single_apply]
+      exact h.mul_pullLeftMorph_mem hB hy
   refine ⟨c, hc, hcT, fun a b ha hb => ?_, hT'⟩
-  rw [hv' a ha, hw' b hb, hcm w v (by omega) (by omega) hdw (by omega) (by omega),
-    Pi.single_eq_same, Pi.single_eq_same]
+  rw [hv' a ha, hw' b hb, hcm w v (by omega) (by omega) (hs₁.deg_of_rank_eq hw) (by omega)
+    (by omega), Pi.single_eq_same, Pi.single_eq_same]
 
 /-- **Filling in the components between the halves of a cube.** In the situation of
 `exists_isLeftDifferential_of_halves`, the new differential has the leading maps of the cube. -/
@@ -254,6 +216,76 @@ theorem exists_hasCubeMaps (h : Y.IsGluedMinuscule B) (hT : IsTriangular T rank)
 
 end Existence
 
+/-! ## Filling in several cubes -/
+
+section Family
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ}
+variable {κ : Type*} {lo k : κ → ℕ} {Y : κ → KLRWObject P}
+variable {B : κ → Finset (Fin (P.numStrands - 1))}
+variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+
+include hr ht hu
+
+/-- The components of the cubes of a finite part `s` of a family of disjoint cubes can be filled
+in, one cube after the other, and all components outside these cubes stay zero. -/
+lemma exists_forall_mem_hasCubeMaps (h : ∀ i, (Y i).IsGluedMinuscule (B i))
+    (hs : ∀ i, IsCubeShape T rank (lo i) (k i) (Y i) (B i))
+    (hdisj : ∀ i j, i ≠ j → lo i + 2 ^ (B i).card ≤ lo j ∨ lo j + 2 ^ (B j).card ≤ lo i)
+    (h0 : ∀ a b, leftComponent T a b = 0) (s : Finset κ) :
+    ∃ (c : T.ι → T.ι → KLRWAlg θ P) (hc : IsLeftDifferential T c),
+      IsTriangular (withLeftComponents T c hc) rank ∧
+      (∀ i ∈ s, HasCubeMaps (withLeftComponents T c hc) rank (lo i) (Y i) (B i)) ∧
+      ∀ a b, (∀ i ∈ s, ¬((lo i ≤ rank a ∧ rank a < lo i + 2 ^ (B i).card) ∧
+        (lo i ≤ rank b ∧ rank b < lo i + 2 ^ (B i).card))) → c a b = 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    have hc := isLeftDifferential_leftComponent T
+    exact ⟨_, hc, fun a b _ => (leftComponent_withLeftComponents hc a b).trans (h0 a b), by simp,
+      fun a b _ => h0 a b⟩
+  | insert i s hi ih =>
+    obtain ⟨c, hc, hT, hm, hz⟩ := ih
+    have hij (j) (hj : j ∈ s) := hdisj i j fun h => hi (h ▸ hj)
+    obtain ⟨c', hc', hcT', hT', hm'⟩ := exists_hasCubeMaps hr ht hu (h i) hT
+      ((hs i).withLeftComponents hc) fun a b hab => (leftComponent_withLeftComponents hc a b).trans
+        (hz a b fun j hj => by have := hij j hj; omega)
+    simp only [leftComponent_withLeftComponents] at hcT'
+    refine ⟨c', .of_withLeftComponents hc hc', hT', fun j hj => ?_, fun a b hab => ?_⟩
+    · obtain rfl | hj := Finset.mem_insert.1 hj
+      · exact hm'
+      · refine (hm j hj).withLeftComponents hc' fun a b ha hb =>
+          (hcT' a b ?_).trans (leftComponent_withLeftComponents hc a b).symm
+        have := hij j hj
+        omega
+    · exact (hcT' a b (hab i (Finset.mem_insert_self i s))).trans
+        (hz a b fun j hj => hab j (Finset.mem_insert_of_mem hj))
+
+/-- **The components of several cubes can be filled in.** Let the summands of `T` in the disjoint
+intervals of a finite family have the shapes of cubes, and let all components of `T` be zero. Then
+there is a triangular differential on the summands of `T` that has the leading maps of all cubes,
+and no components between different cubes. -/
+theorem exists_forall_hasCubeMaps [Finite κ] (h : ∀ i, (Y i).IsGluedMinuscule (B i))
+    (hs : ∀ i, IsCubeShape T rank (lo i) (k i) (Y i) (B i))
+    (hdisj : ∀ i j, i ≠ j → lo i + 2 ^ (B i).card ≤ lo j ∨ lo j + 2 ^ (B j).card ≤ lo i)
+    (h0 : ∀ a b, leftComponent T a b = 0) :
+    ∃ (c : T.ι → T.ι → KLRWAlg θ P) (hc : IsLeftDifferential T c),
+      IsTriangular (withLeftComponents T c hc) rank ∧
+      (∀ i, HasCubeMaps (withLeftComponents T c hc) rank (lo i) (Y i) (B i)) ∧
+      ∀ i j, i ≠ j → ∀ a b, lo i ≤ rank a → rank a < lo i + 2 ^ (B i).card →
+        lo j ≤ rank b → rank b < lo j + 2 ^ (B j).card → c a b = 0 := by
+  have := Fintype.ofFinite κ
+  obtain ⟨c, hc, hT, hm, hz⟩ := exists_forall_mem_hasCubeMaps hr ht hu h hs hdisj h0 Finset.univ
+  refine ⟨c, hc, hT, fun i => hm i (Finset.mem_univ i), fun i j hij a b h₁ h₂ h₃ h₄ =>
+    hz a b fun l _ hl => hij ?_⟩
+  have hli : l = i := by_contra fun h => by have := hdisj l i h; omega
+  have hlj : l = j := by_contra fun h => by have := hdisj l j h; omega
+  exact hli.symm.trans hlj
+
+end Family
+
 /-! ## The complex without components of a list of states -/
 
 section BlankComplex
@@ -282,7 +314,7 @@ variable {l : List (KLRWObject P × ℕ)}
 
 @[simp] lemma leftComponent_blankComplex (a b : Fin l.length) :
     leftComponent (blankComplex θ l) a b = 0 :=
-  congrArg MulOpposite.unop (map_zero (KLRWAlg.flip θ))
+  unop_flip_zero
 
 /-- A zero differential is triangular. -/
 lemma isTriangular_blankComplex : IsTriangular (blankComplex θ l) Fin.val :=

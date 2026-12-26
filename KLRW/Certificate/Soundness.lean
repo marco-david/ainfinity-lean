@@ -6,7 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Basic
-public import KLRW.Certificate.IdempotentSumComplex
+public import KLRW.Certificate.RawMatrixEntries
+public import KLRW.Exactness.IdempotentSumComplex
 public import KLRW.Straightening.Soundness
 
 /-! # Soundness of the certificate check
@@ -50,25 +51,6 @@ variable {S V : Type*} {numRed : ℕ}
 
 section Lists
 
-lemma sum_map_filter_cons_eq {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
-    (f : α → M) (y : α) (l : List α) (hy : t y < n) (b : Fin n) :
-    (((y :: l).filter fun x => t x = b).map f).sum =
-      (if (⟨t y, hy⟩ : Fin n) = b then f y else 0) +
-        ((l.filter fun x => t x = b).map f).sum := by
-  by_cases hb : t y = b <;> simp [hb, Fin.ext_iff]
-
-/-- Splitting a sum over a list according to the value `t x < n` of each element, and summing
-the pieces over `b : Fin n`, gives back the sum over the whole list. -/
-lemma sum_fin_sum_map_filter {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
-    (f : α → M) {l : List α} (ht : ∀ x ∈ l, t x < n) :
-    ∑ b : Fin n, ((l.filter fun x => t x = b).map f).sum = (l.map f).sum := by
-  induction l with
-  | nil => simp
-  | cons y l ih =>
-    simp only [sum_map_filter_cons_eq t f y l (ht y List.mem_cons_self),
-      Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, List.map_cons,
-      ih fun x hx => ht x (List.mem_cons_of_mem y hx), List.sum_cons]
-
 /-- If `f * g a * e = g a` for every element `a` of a list, the same holds for the sum of the
 `g a`. -/
 lemma mul_sum_map_mul_eq {α R : Type*} [NonUnitalSemiring R] {e f : R} (g : α → R) {l : List α}
@@ -103,6 +85,18 @@ lemma RawCertificate.mem_filter_outgoing {cert : RawCertificate S V numRed} {a b
   simp only [RawCertificate.outgoing, List.mem_filter, decide_eq_true_eq]
   tauto
 
+/-- An entry of the differential of a certificate is an entry of the list of its components. -/
+lemma RawCertificate.dElt_eq_entry (cert : RawCertificate S V numRed) (a b : ℕ) :
+    cert.dElt a b = RawMatrix.entry cert.components a b := by
+  simp only [dElt, outgoing, List.filter_filter, RawMatrix.entry, Bool.and_comm, Bool.decide_and]
+
+/-- An entry of the differential of a certificate is an entry of the list of the components that
+leave its source. -/
+lemma RawCertificate.entry_outgoing (cert : RawCertificate S V numRed) (a b : ℕ) :
+    RawMatrix.entry (cert.outgoing a) a b = cert.dElt a b := by
+  simp only [dElt_eq_entry, RawMatrix.entry, outgoing, List.filter_filter]
+  exact congrArg (List.flatMap _) (List.filter_congr fun x _ => by simp; tauto)
+
 variable [DecidableEq V] [CommRing S]
 
 /-- The composite `d ≫ d` from `a` to `c` is the empty sum unless `c` is reachable from `a` in
@@ -123,6 +117,16 @@ lemma RawCertificate.twoStep_eq_flatMap (cert : RawCertificate S V numRed) (a c 
       ((cert.outgoing x.tgt).filter fun y => y.tgt = c).flatMap fun y => x.elt.comp y.elt := by
   simp [RawCertificate.twoStep, RawCertificate.twoStepPaths, List.filter_flatMap,
     List.filter_map, List.flatMap_assoc, List.flatMap_map, Function.comp_def]
+
+/-- The composite `d ≫ d` from `a` to `c` is an entry of the product of the raw matrix of all
+components with that of the components leaving `a`. -/
+lemma RawCertificate.twoStep_eq_entry_mul (cert : RawCertificate S V numRed) (a c : ℕ) :
+    cert.twoStep a c = (RawMatrix.mul cert.components (cert.outgoing a)).entry a c := by
+  rw [twoStep_eq_flatMap]
+  simp only [RawMatrix.mul, RawMatrix.entry, List.filter_flatMap, List.flatMap_assoc,
+    List.filter_map, List.flatMap_map]
+  refine List.flatMap_congr fun x hx => ?_
+  simp [outgoing, of_decide_eq_true (List.mem_filter.1 hx).2, Function.comp_def]
 
 end Entries
 
@@ -145,8 +149,9 @@ entry of the differential from the target of `x` to `c`, after `x`. -/
 lemma RawCertificate.interp_twoStep (cert : RawCertificate S V numRed) (a c : ℕ) :
     RawElt.interp θ P (cert.twoStep a c) = ((cert.outgoing a).map fun x =>
       RawElt.interp θ P (cert.dElt x.tgt c) * RawElt.interp θ P x.elt).sum := by
-  simp only [RawCertificate.twoStep_eq_flatMap, RawElt.interp_flatMap, RawElt.interp_comp,
-    RawCertificate.interp_dElt, List.sum_map_mul_right]
+  rw [cert.twoStep_eq_entry_mul, RawMatrix.interp_entry_mul θ P _ (x := cert.outgoing a)
+    fun x hx => of_decide_eq_true (List.mem_filter.1 hx).2]
+  simp only [RawCertificate.dElt_eq_entry]
 
 /-- The sum over `b < n` of the products of the entries from `a` to `b` and from `b` to `c` is
 the composite `cert.twoStep a c`, if every component leaving `a` has its target below `n`. -/
@@ -154,11 +159,8 @@ lemma RawCertificate.sum_interp_dElt_mul_interp_dElt (cert : RawCertificate S V 
     {n a : ℕ} (c : ℕ) (ht : ∀ x ∈ cert.outgoing a, x.tgt < n) :
     ∑ b : Fin n, RawElt.interp θ P (cert.dElt b c) * RawElt.interp θ P (cert.dElt a b) =
       RawElt.interp θ P (cert.twoStep a c) := by
-  rw [cert.interp_twoStep, ← sum_fin_sum_map_filter (·.tgt) _ ht]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [cert.interp_dElt θ P a, ← List.sum_map_mul_left]
-  refine congrArg List.sum (List.map_congr_left fun x hx => ?_)
-  rw [(RawCertificate.mem_filter_outgoing.1 hx).2.2]
+  simp only [cert.twoStep_eq_entry_mul, RawMatrix.interp_entry_mul_eq_sum θ P ht,
+    RawCertificate.entry_outgoing, RawCertificate.dElt_eq_entry]
 
 end Interp
 
@@ -360,6 +362,15 @@ lemma RawCertificate.check_eq_true_iff : cert.check θ P = true ↔
     checkSummands θ P cert = true ∧ checkComponents θ P cert = true ∧
       checkRows θ P cert 0 cert.summands.length = true := by
   simp only [RawCertificate.check, Bool.and_eq_true, and_assoc]
+
+/-- A checked certificate has no components with source `c` out of range. -/
+lemma outgoing_eq_nil_of_check (hcert : cert.check θ P = true) {c : ℕ}
+    (hc : cert.summands.length ≤ c) : cert.outgoing c = [] :=
+  List.filter_eq_nil_iff.2 fun x hx hxc => by
+    have := src_lt_of_checkComponent
+      (checkComponent_of_mem (RawCertificate.check_eq_true_iff.1 hcert).2.1 hx)
+    simp only [decide_eq_true_eq] at hxc
+    omega
 
 lemma checkSummand_getElem (hs : checkSummands θ P cert = true)
     (a : Fin cert.summands.length) : checkSummand θ P cert.summands[a.1] = true :=

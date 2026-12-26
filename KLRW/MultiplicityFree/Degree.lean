@@ -50,6 +50,15 @@ lemma inversionDegree_self (hP : ∀ i, P.blackStrands i ≤ 1) (Y : KLRWObject 
   obtain ⟨h, h'⟩ := (Finset.mem_filter.mp hx).2
   exact absurd h' (h.asymm hP)
 
+/-- The diagram without double crossings between two objects has the same degree in both
+directions. -/
+lemma inversionDegree_comm (Y M : KLRWObject P) : inversionDegree Y M = inversionDegree M Y := by
+  classical
+  refine Finset.sum_equiv (Equiv.prodComm _ _) (fun x => ?_) fun x _ => crossDegree_comm P _ _
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.prodComm_apply, Prod.fst_swap,
+    Prod.snd_swap]
+  exact and_comm
+
 omit [DecidableRel Γ.Adj] in
 /-- A crossing of two strands that are in the order of `Y` adds this pair to the pairs of strands
 that are in the order of `Y` and in the other order in the object. -/

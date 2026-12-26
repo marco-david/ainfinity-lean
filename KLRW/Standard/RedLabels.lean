@@ -218,8 +218,8 @@ theorem wordAction_withRedStrands
       exact congrArg (· ∘ₗ _) (crossOp_withRedStrands R θ _ (color_ne_red_of_blk_eq
         (eq_of_blk_eq_of_color_strandGenSeqEnd_eq_red hred h) hk).2 _ _)
 
-/-- The operator of a word from `Y` to `W` inside the blocks is the same for all red labels, in
-terms of the polynomial representation of the morphisms from `Y` to `W`. -/
+/-- If every red strand of `Y` is alone in its block, the operator of a word from `Y` to `W` inside
+the blocks is the same for all red labels. This is `wordAction_withRedStrands` for `polyRepHom`. -/
 lemma polyRepHom_wordMorph_withRedStrands {Y W : KLRWObject P}
     (hred : ∀ p q, (Y.strandSeq p).color = .red → blk p = blk q → p = q)
     {ops : List (StrandGenOp P)} (h : IsBlockWord blk ops) (hW : strandGenSeqEnd Y ops = W) :

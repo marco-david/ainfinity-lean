@@ -35,7 +35,6 @@ variable (cert : RawCertificate S V numRed) (f : S →+* T) (h : cert.check θ P
 
 /-- After base change, the summands of the complex of a checked certificate have the same
 states. -/
-@[simp]
 lemma RawCertificate.map_baseChange_obj_toList (a : Fin cert.summands.length) :
     (((cert.toIdempotentSumComplexOfCheck θ P h).map (KLRWCat.baseChange f θ)).obj
       a).toKLRWObject.toList = cert.summands[a.1].state := by

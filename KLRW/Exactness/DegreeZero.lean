@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Exactness.ExactAt
-public import KLRW.Exactness.IdemQuotient
+public import KLRW.Exactness.IdemQuotientEval
 public import KLRW.Exactness.ModuleComplex
 public import KLRW.ViolatedIdempotents
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations

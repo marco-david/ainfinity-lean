@@ -48,7 +48,7 @@ lemma wordMorph_append_braid_of_r_eq_zero (hr : ∀ i, θ.r i = 0) (pre post : L
     wordMorph θ X (pre ++ .cross (braidCrossLeft b) :: .cross (braidCrossRight b) ::
       .cross (braidCrossLeft b) :: post) := by
   have h := (WordRule.single (wordMorph_braid_of_r_eq_zero hr (N := strandGenSeqEnd X post) b)
-    (by simpa using (KLRWObject.afterCross_braid _ b))).context pre
+    (by simpa using (KLRWObject.afterCross_braid _ b))).context_single pre
   simpa using h
 
 /-- If `r = 0`, a crossing inside a cycle word passes it with one braid relation. -/

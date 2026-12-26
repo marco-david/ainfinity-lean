@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Exactness.LeftModule
-public import KLRW.Exactness.ProjectiveResolutionIso
+public import KLRW.ForMathlib.ProjectiveResolutionIso
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
@@ -180,9 +180,8 @@ lemma ofHom_leftDRestrict_comp_mkQ :
 
 /-- The first differential followed by the quotient map onto its cokernel is zero. -/
 lemma leftChainComplex_d_comp_mkQ :
-    (leftChainComplex T).d 1 0 ≫ ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 := by
-  rw [leftChainComplex_d]
-  exact ofHom_leftDRestrict_comp_mkQ T
+    (leftChainComplex T).d 1 0 ≫ ModuleCat.ofHom (LinearMap.range (leftDRestrict T 0)).mkQ = 0 :=
+  leftChainComplex_d_comp_ofHom T _ (Submodule.ker_mkQ _)
 
 /-- The sequence `P_1 → P_0 → P_0 ⧸ ∂ P_1 → 0` is exact. -/
 lemma exact_leftDRestrict_and_epi_mkQ :

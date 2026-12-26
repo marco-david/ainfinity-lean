@@ -16,6 +16,11 @@ complex `Hom(R.complex, Y)` has zero differential, so its cohomology in degree `
 a bijection from `Hom(R.complex.X n, Y)` onto `Ext X Y n`, in every degree `n`. It does not
 mention anything specific to KLRW algebras and is a candidate for Mathlib.
 
+## Main definitions
+
+* `CategoryTheory.ProjectiveResolution.homAddEquivExt`: the class map as an additive equivalence,
+  if the `Hom` complex has zero differential.
+
 ## Main statements
 
 * `CategoryTheory.ProjectiveResolution.eq_zero_of_extMk_eq_zero`: in degree `0`, a morphism
@@ -60,5 +65,18 @@ theorem extMk_bijective_of_d_comp_eq_zero
       rw [← hg', h]
   · obtain ⟨f, -, rfl⟩ := R.extMk_surjective α (n + 1) rfl
     exact ⟨f, rfl⟩
+
+/-- If the differential of `R.complex`, followed by any morphism to `Y`, is zero, the class map is
+an additive equivalence of `R.complex.X n ⟶ Y` and `Ext X Y n`. -/
+noncomputable def homAddEquivExt
+    (h : ∀ (i j : ℕ) (f : R.complex.X j ⟶ Y), R.complex.d i j ≫ f = 0) (n : ℕ) :
+    (R.complex.X n ⟶ Y) ≃+ Ext X Y n :=
+  AddEquiv.ofBijective (AddMonoidHom.mk' (fun f => R.extMk f (n + 1) rfl (h _ _ f))
+    fun _ _ => (R.add_extMk _ _ _ rfl _ _).symm) (R.extMk_bijective_of_d_comp_eq_zero h n)
+
+lemma homAddEquivExt_apply
+    (h : ∀ (i j : ℕ) (f : R.complex.X j ⟶ Y), R.complex.d i j ≫ f = 0) (n : ℕ)
+    (f : R.complex.X n ⟶ Y) : R.homAddEquivExt h n f = R.extMk f (n + 1) rfl (h _ _ f) :=
+  rfl
 
 end CategoryTheory.ProjectiveResolution

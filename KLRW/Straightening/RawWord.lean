@@ -228,6 +228,26 @@ lemma lt_length_of_runGens_append_map_dot {st tgt : List (StrandData V numRed)} 
   obtain ⟨t, ht, -⟩ := h
   exact lt_length_of_runGens_map_dot ht
 
+/-! ### Crossing words after dots -/
+
+/-- A crossing word after dots determines the crossings and the dots. -/
+lemma map_cross_append_map_dot_inj {u u' ds ds' : List ℕ} :
+    u.map RawGen.cross ++ ds.map RawGen.dot = u'.map RawGen.cross ++ ds'.map RawGen.dot ↔
+      u = u' ∧ ds = ds' := by
+  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  induction u generalizing u' with
+  | nil =>
+    cases u' with
+    | nil => exact ⟨rfl, List.map_injective_iff.2 (fun _ _ => RawGen.dot.inj) h⟩
+    | cons => cases ds <;> simp at h
+  | cons k u ih =>
+    cases u' with
+    | nil => cases ds' <;> simp at h
+    | cons k' u' =>
+      simp only [List.map_cons, List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h
+      obtain ⟨rfl, h⟩ := h
+      exact (ih h).imp (congrArg _) id
+
 /-! ### Generators that run from the same state to the same state -/
 
 /-- Dots that run also run in the other order, to the same state. -/
@@ -243,8 +263,8 @@ lemma runGens_cross_comm {st tgt : List (StrandData V numRed)} {k l : ℕ}
   obtain ⟨hk, hl, rfl⟩ := runGens_pair_eq_some_iff.1 hr
   exact runGens_pair_eq_some_iff.2 ⟨hl, hk, (RawGen.apply_cross_comm_of_or h st).symm⟩
 
-/-- A dot after a crossing can be replaced by a dot before it, on the same strand position or on
-one of the two crossed strands. -/
+/-- If a dot after the crossing `k` runs, then the crossing after a dot runs to the same state, for
+a dot at the same position or on one of the two crossed strands. -/
 lemma runGens_cross_dot {st tgt : List (StrandData V numRed)} {k p q : ℕ}
     (hq : q = p ∨ q = k ∨ q = k + 1) (hr : runGens st [.dot p, .cross k] = some tgt) :
     runGens st [.cross k, .dot q] = some tgt := by
@@ -271,25 +291,6 @@ lemma runGens_replicate_dot_append {st : List (StrandData V numRed)} {k : ℕ}
     (h : k + 2 < st.length) (a b : ℕ) :
     runGens st (List.replicate a (.dot k) ++ List.replicate b (.dot (k + 2))) = some st := by
   rw [runGens_append, runGens_replicate_dot h, Option.bind_some, runGens_replicate_dot (by omega)]
-
-/-- A crossing word after dots determines the crossings and the dots. -/
-lemma map_cross_append_map_dot_inj {u u' ds ds' : List ℕ} :
-    u.map RawGen.cross ++ ds.map RawGen.dot = u'.map RawGen.cross ++ ds'.map RawGen.dot ↔
-      u = u' ∧ ds = ds' := by
-  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
-  induction u generalizing u' with
-  | nil =>
-    cases u' with
-    | nil => exact ⟨rfl, List.map_injective_iff.2 (fun _ _ => RawGen.dot.inj) h⟩
-    | cons => cases ds <;> simp at h
-  | cons k u ih =>
-    cases u' with
-    | nil => cases ds' <;> simp at h
-    | cons k' u' =>
-      simp only [List.map_cons, List.cons_append, List.cons.injEq, RawGen.cross.injEq] at h
-      obtain ⟨rfl, h⟩ := h
-      exact (ih h).imp (congrArg _) id
-
 
 /-! ## Raw words and elements -/
 

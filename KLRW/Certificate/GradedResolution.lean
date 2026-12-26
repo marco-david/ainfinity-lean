@@ -18,7 +18,8 @@ A summand `a` of a raw certificate has a homological degree `h_a` and a grading 
 the summand `a` in degree `h_a + o_a` (`RawCertificate.shift`). Since `h_a = h_b + 1` whenever
 there is a component from `a` to `b`, the components then have degree
 `shift a - shift b`, so the complex of a checked certificate is graded with these shifts
-(`RawCertificate.isGradedComplex`), and by `KLRW/Grading/LeftModule.lean`:
+(`RawCertificate.isGradedComplex`), and by `KLRW/Grading/LeftModule.lean` (with
+`KLRW.leftModule_eq_span` from `KLRW/Exactness/LeftModule.lean`):
 
 * every projective left module `P_n` of the complex is a graded module over the graded KLRW
   algebra `A`, with the grading `KLRW.leftGrading _ cert.shift n` (the instance

@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.NormalWord
+public import KLRW.Basis.StrandCount
 public import KLRW.Basis.WordSpan
 public import KLRW.PolynomialRep.Operator
 
@@ -56,13 +57,6 @@ variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
 section Distinct
 
 variable {P : KLRWStructure Γ numRed}
-
-/-- The number of black strands labeled `i` of an object is `P.blackStrands i`. -/
-lemma KLRWObject.card_filter_strandSeq_eq_black (M : KLRWObject P) (i : V) :
-    (Finset.univ.filter fun p => M.strandSeq p = .black i).card = P.blackStrands i := by
-  rw [← M.content_eq, content, BasisSpan.sum_apply, Finset.card_filter]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  cases M.strandSeq p <;> simp [simpleRoot, Pi.single_apply, eq_comm]
 
 /-- If every label occurs on at most one black strand, the strands of an object are distinct. -/
 theorem KLRWObject.strandSeq_injective (hP : ∀ i, P.blackStrands i ≤ 1) (M : KLRWObject P) :

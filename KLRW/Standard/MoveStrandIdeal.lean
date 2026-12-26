@@ -101,8 +101,9 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_far (h : (W.pullLeft a q).IsF
 
 variable {k' : Fin (P.numStrands - 1)}
 
-/-- The main term for a crossing of two strands that the moving strand has passed: left multiples of
-the crossing at the bottom, one step further to the right, lie in the ideal after a far morphism. -/
+/-- The main term for a crossing of two strands that the moving strand has passed, if it is not far:
+left multiples of the crossing at the bottom, one step further to the right, lie in the ideal after
+a far morphism. -/
 lemma mul_cross_mul_farMorph_mem_of_mem (h : (W.pullLeft a q).IsFarReachable Z)
     (hq : (W.strandSeq q).color = .black) (hb : (W.strandSeq (adjRight k)).color = .black)
     (hfar : ¬ W.IsFarCross k) (hk : k'.val = k.val + 1) (hak : a ≤ k.val) (hkq : k.val + 1 < q.val)

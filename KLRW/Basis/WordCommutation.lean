@@ -76,10 +76,9 @@ lemma wordMorph_cross_map_cross_comm (pre post : List (StrandGenOp P))
   | nil => simp
   | cons l u ih =>
     have h := (wordRule_cross_cross_comm θ (N := strandGenSeqEnd X (u.map .cross ++ post))
-      (hu l List.mem_cons_self).symm).context pre
+      (hu l List.mem_cons_self).symm).context_single pre
     have h' := ih (pre ++ [.cross l]) fun l' hl' => hu l' (List.mem_cons_of_mem _ hl')
-    simp only [List.map_cons, List.map_nil, wordSum_singleton, one_smul, List.append_assoc,
-      List.cons_append, List.nil_append] at h h' ⊢
+    simp only [List.map_cons, List.append_assoc, List.cons_append, List.nil_append] at h h' ⊢
     rw [h, h']
 
 end FarCrossing
@@ -145,10 +144,9 @@ lemma wordMorph_dot_map_cross_comm (θ : KLRWParams S Γ) (M : KLRWObject P) {p 
   | cons l v ih =>
     have hl := h l List.mem_cons_self
     have hc := (wordRule_cross_dot_far_comm θ (N := strandGenSeqEnd M (v.map .cross))
-      hl.1 hl.2).context []
+      hl.1 hl.2).context_single []
     have h' := ih fun l' hl' => h l' (List.mem_cons_of_mem _ hl')
-    simp only [List.map_cons, List.map_nil, wordSum_singleton, one_smul, List.nil_append,
-      List.cons_append] at hc ⊢
+    simp only [List.map_cons, List.nil_append, List.cons_append] at hc ⊢
     rw [hc, wordMorph_cons, h', wordMorph_cons θ M _ (_ ++ _), strandGenSeqEnd_cons,
       strandGenSeqEnd_append_singleton]
     rfl
@@ -162,16 +160,6 @@ section Dots
 variable {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable [DecidableEq V] {S : Type*} [CommRing S] {θ : KLRWParams S Γ} (X : KLRWObject P)
 
-/-- The word with one idempotent generator is the idempotent. -/
-lemma wordMorph_idem : wordMorph θ X [.idem] = idemMorph θ X := by
-  rw [wordMorph, strandGenSeq, strandGenSeq, map_mul]
-  exact (isIdempotentElem_idemMorph X).eq
-
-/-- The idempotent generator in a word can be left out. -/
-@[simp] lemma wordMorph_cons_idem (ops : List (StrandGenOp P)) :
-    wordMorph θ X (.idem :: ops) = wordMorph θ X ops := by
-  rw [wordMorph_cons, wordMorph_idem, idemMorph_mul_wordMorph]
-
 /-- Dots commute: permuting the dots on top of a word does not change it. -/
 lemma wordMorph_map_dot_append_of_perm {ds ds' : List (Fin P.numStrands)} (h : ds.Perm ds')
     (w : List (StrandGenOp P)) :
@@ -182,7 +170,8 @@ lemma wordMorph_map_dot_append_of_perm {ds ds' : List (Fin P.numStrands)} (h : d
     simp only [List.map_cons, List.cons_append, wordMorph_cons θ X (.dot p), ih,
       strandGenSeqEnd_map_dot_append]
   | swap p q l =>
-    simpa using (wordRule_dot_dot_comm θ (strandGenSeqEnd X (l.map .dot ++ w)) p q).context []
+    simpa using
+      (wordRule_dot_dot_comm θ (strandGenSeqEnd X (l.map .dot ++ w)) p q).context_single []
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
 /-- A word of dots on top of a word of crossings is a `normalMorph`: the dots commute, so only

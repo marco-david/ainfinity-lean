@@ -120,16 +120,27 @@ lemma exists_checkProj (hY : Y.toList = c.hom.state)
   exact exists_entry_of_all_basisWords (test := fun s e => c.checkProj θ P s.hdeg e) hY
     hc.2 a i
 
+/-- The image under `p` of a basis element without dots at the summand `a` is valid, and is a
+combination of the $e_J$ with `|J|` the degree of `a`. -/
+lemma projAt_spec (hY : Y.toList = c.hom.state)
+    (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
+    (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
+    (c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))).isValid Y.toList = true ∧
+      ∀ t ∈ c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)),
+        t.1.length = (𝕋).deg a := by
+  obtain ⟨e, he, hchk⟩ := exists_checkProj hY hc a i
+  obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec he
+  obtain ⟨hv, hdeg, -⟩ := RawKoszulComparison.checkProj_spec hchk
+  rw [← hsrc, ← hword, hY]
+  exact ⟨hv, hdeg⟩
+
 /-- The image under `p` of a basis element without dots is valid. -/
 lemma isValid_projAt (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     (c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val))).isValid Y.toList =
-      true := by
-  obtain ⟨e, he, hchk⟩ := exists_checkProj hY hc a i
-  obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec he
-  rw [← hsrc, ← hword, hY]
-  exact (RawKoszulComparison.checkProj_spec hchk).1
+      true :=
+  (projAt_spec hY hc a i).1
 
 /-- The image under `p` of a basis element without dots at the summand `a` is a combination of
 the $e_J$ with `|J|` the degree of `a`. -/
@@ -137,11 +148,8 @@ lemma length_of_mem_projAt (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P cert c = true) (a : (𝕋).ι)
     (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     ∀ t ∈ c.projAt (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)),
-      t.1.length = (𝕋).deg a := by
-  obtain ⟨e, he, hchk⟩ := exists_checkProj hY hc a i
-  obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec he
-  rw [← hsrc, ← hword]
-  exact (RawKoszulComparison.checkProj_spec hchk).2.1
+      t.1.length = (𝕋).deg a :=
+  (projAt_spec hY hc a i).2
 
 end Check
 
@@ -317,10 +325,7 @@ lemma koszulProj_toHomFrom_boundaryTerm (hY : Y.toList = c.hom.state) {t : RawBo
         (u.1, u.2.mulMonomial t.coeff t.dots)) := by
   obtain ⟨a, j, ds, ha, hj, hds, hcnt⟩ :=
     exists_homBasis_of_checkBoundaryTerm (hcert := hcert) hY ht
-  have hblack : ∀ p ∈ ds, (Y.strandSeq p).color ≠ .red := fun p hp hr => by
-    have h := List.count_pos_iff.2 hp
-    rw [hcnt, j.2.2.2.2 p hr] at h
-    exact Nat.lt_irrefl 0 h
+  have hblack := color_ne_red_of_count_eq Y hcnt j.2.2.2.2
   rw [← ha, ← hj, ← hds, ← hY, RawVec.toHomFrom_conormalWord a j hcnt, map_smul,
     koszulProj_homBasis, RawKoszulVec.toKoszul_map_mulMonomial, ← dotMono_count hblack,
     show (fun p => ds.count p) = j.1.1 from funext hcnt, mul_smul, ← algebraMap_eq,

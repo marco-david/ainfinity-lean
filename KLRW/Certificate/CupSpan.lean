@@ -537,31 +537,6 @@ theorem idemMorph_mul_mem_span_sup_of_checkSpanWitness {X : KLRWObject P}
     (fun _ => RawCertificate.mem_span_violatedIdem_of_mem_boundarySpan hdz)
     (idemMorph_mul_mem_span_sup_boundarySpan_of_checkSpanWitness hw hX x)
 
-omit [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- An object with the state of the first summand of a certificate, in the form of the hypothesis
-of `idemMorph_mul_mem_span_sup_of_checkSpanWitness`. -/
-lemma head?_map_state_eq_of_toList_eq {X : KLRWObject P} (h : 0 < cert.summands.length)
-    (hX : X.toList = (cert.summands[0]'h).state) :
-    cert.summands.head?.map (·.state) = some X.toList := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h, Option.map_some, hX]
-
-/-- The state of the first summand of a checked certificate is the state of the object of the
-first summand of its complex. -/
-lemma head?_map_state_eq_obj_zero : cert.summands.head?.map (·.state) =
-    some ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject.toList :=
-  head?_map_state_eq_of_toList_eq _ (cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert _)
-
-/-- All components of the differential into the first summand lie in the two-sided ideal `A f A`:
-those from the summands of degree `1` by the check, and the others are zero. -/
-lemma d_zero_val_mem_span_violatedIdem (a : (𝕋).ι) :
-    ((𝕋).d a ⟨0, length_pos_of_checkDegreeZero hdz⟩).val ∈
-      TwoSidedIdeal.span {violatedIdem θ P} := by
-  have h0 := (hdeg_eq_zero_iff_of_checkDegreeZero hdz _).2 rfl
-  by_cases ha : (𝕋).deg a = 1
-  · exact d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a _ ha h0
-  · rw [(𝕋).d_eq_zero a _ fun h => ha (h.trans (congrArg (· + 1) h0))]
-    exact zero_mem _
-
 include hdz hw in
 /-- **Exactness in degree `0` without a witness at the state.** For a certificate that passes
 the checks, the complex of morphisms from an object `Z` that is not the source of a spanning

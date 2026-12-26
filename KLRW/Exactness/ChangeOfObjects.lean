@@ -5,7 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.ConeResolution
+public import KLRW.Exactness.IntervalResolution
+public import KLRW.Exactness.ModuleComplex
 
 /-! # Replacing the objects of a complex by isomorphic objects
 
@@ -29,11 +30,15 @@ only if the other one is, also on the intervals of a rank function (`IsResolutio
   objects of the summands of `T` and the objects `X`.
 * `KLRW.withObjects`: the complex with the objects `X`.
 * `KLRW.tupleMulRight`: the right multiplication of a tuple by a tuple, component by component.
+* `KLRW.leftModuleEquivWithObjects`: the isomorphism of the projective left modules of the two
+  complexes, right multiplication by `q`.
 
 ## Main statements
 
 * `KLRW.leftD_withObjects_tupleMulRight`, `KLRW.leftD_tupleMulRight`: right multiplication by `q`
   and by `p` commutes with the differentials.
+* `KLRW.comap_range_leftDRestrict_withObjects`: the isomorphism of the projective modules identifies
+  the boundaries of the two complexes.
 * `KLRW.isTriangular_withObjects_iff`: the new complex is triangular if and only if `T` is.
 * `KLRW.IsResolutionOn.comap`: transfer of resolutions along a chain map with a section.
 * `KLRW.isResolutionOn_withObjects_iff`: an interval of the new complex is a resolution if and only
@@ -254,6 +259,36 @@ theorem leftD_tupleMulRight (x : T.ι → KLRWAlg θ P) :
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [mul_assoc (x a) _ (p b), h.mul_right_mul_left
     (mul_mem_klrwHom (leftComponent_mem_klrwHom T a b) (h.left_mem a)), mul_assoc]
+
+/-- **The isomorphism of the projective modules** of `T` and of the complex with the new objects:
+right multiplication by the isomorphisms `q`. Its inverse is right multiplication by `p`. -/
+noncomputable def leftModuleEquivWithObjects (n : ℕ) :
+    leftModule T n ≃ₗ[KLRWAlg θ P] leftModule (withObjects T X p q h) n :=
+  { (tupleMulRight q).restrict fun _ hx => tupleMulRight_mem_leftModule_withObjects h hx with
+    invFun := (tupleMulRight p).restrict fun _ hx => tupleMulRight_mem_leftModule h hx
+    left_inv := fun x => Subtype.ext (tupleMulRight_tupleMulRight_of_mem_leftModule h x.2)
+    right_inv := fun x =>
+      Subtype.ext (tupleMulRight_tupleMulRight_of_mem_leftModule_withObjects h x.2) }
+
+/-- The isomorphism multiplies the component at `a` by `q a` on the right. -/
+lemma coe_leftModuleEquivWithObjects_apply {n : ℕ} (h : IsObjectChange T X p q)
+    (x : leftModule T n) (a : T.ι) :
+    (leftModuleEquivWithObjects h n x).1 a = x.1 a * q a := rfl
+
+/-- The isomorphisms of the projective modules commute with the differentials. -/
+lemma leftDRestrict_comp_leftModuleEquivWithObjects (n : ℕ) :
+    leftDRestrict (withObjects T X p q h) n ∘ₗ (leftModuleEquivWithObjects h (n + 1)).toLinearMap =
+      (leftModuleEquivWithObjects h n).toLinearMap ∘ₗ leftDRestrict T n :=
+  LinearMap.ext fun x => Subtype.ext (leftD_withObjects_tupleMulRight h x.1)
+
+/-- The boundaries of `T` are the tuples that are sent to boundaries of the complex with the new
+objects. -/
+lemma comap_range_leftDRestrict_withObjects (n : ℕ) :
+    (LinearMap.range (leftDRestrict (withObjects T X p q h) n)).comap
+      (leftModuleEquivWithObjects h n).toLinearMap = LinearMap.range (leftDRestrict T n) := by
+  rw [← LinearEquiv.range_comp (leftModuleEquivWithObjects h (n + 1)),
+    leftDRestrict_comp_leftModuleEquivWithObjects, LinearMap.range_comp]
+  exact Submodule.comap_map_eq_of_injective (leftModuleEquivWithObjects h n).injective _
 
 /-- Right multiplication by `q` commutes with the differentials of an interval, on all tuples. -/
 lemma leftDOn_withObjects_tupleMulRight (x : T.ι → KLRWAlg θ P) :

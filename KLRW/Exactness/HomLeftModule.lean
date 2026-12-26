@@ -44,7 +44,7 @@ open Classical in
 /-- The generator `ĝ_a` of the summand `a` of `P_n`: the projection to `P_n` of the basis vector
 of the free module at `a`. It is zero if the degree of `a` is not `n`. For `n = deg a` it is
 `Pi.single a (leftIdem T a)` (`KLRW.leftGenerator_deg`), one of the elements that generate `P_n` by
-`KLRW.leftModule_eq_span` (`KLRW/Grading/LeftModule.lean`). -/
+`KLRW.leftModule_eq_span`. -/
 noncomputable def leftGenerator (a : T.ι) : leftModule T n :=
   ⟨leftProj T n (Pi.single a 1), leftProj_mem_leftModule n _⟩
 

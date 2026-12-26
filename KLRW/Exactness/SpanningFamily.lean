@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.RightIdeal
 public import KLRW.Exactness.DegreeZero
-public import KLRW.Exactness.RightIdeal
 
 /-! # A presentation of `A e_X / A f A e_X` from morphisms that span modulo boundaries
 
@@ -48,7 +48,7 @@ by hand.
 ## Proof
 
 `K` is a right ideal, because the words in the generators span `A`
-(`KLRW/Exactness/RightIdeal.lean`), so it contains `e_X A`. A morphism to `X` from an object that
+(`KLRW/Basis/RightIdeal.lean`), so it contains `e_X A`. A morphism to `X` from an object that
 is none of the `Y i` is therefore a boundary.
 -/
 

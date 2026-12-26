@@ -216,8 +216,8 @@ variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i
 variable {y : (i : BlockRep P) → standardModule θ i.1}
 
 omit [LinearOrder V] in
-/-- An element of positive degree has no component on the basis elements at a state with a red last
-strand: a state with such a cut has degree zero. -/
+/-- Let the last strand of `Z` be red. A combination of the basis elements at `Z` that has positive
+degree is zero: a state with a cut at `Z` has degree zero. -/
 lemma eq_zero_of_mem_standardDegreePart_succ_of_color_last_eq_red {Z : KLRWObject P}
     {ℓ : Fin P.numStrands} (hℓ : ℓ.val + 1 = P.numStrands) (hZ : (Z.strandSeq ℓ).color = .red)
     (hy : y ∈ standardDegreePart θ P (n + 1)) (hyZ : y ∈ Submodule.span S

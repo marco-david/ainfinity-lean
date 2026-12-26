@@ -47,6 +47,9 @@ degree `0` and the violated idempotent `f`.
 * `KLRW.Certificate.RawCertificate.nonempty_homotopyEquiv_leftChainComplex`: the complexes of
   two certificates that pass the checks, with the same object `X`, are homotopy equivalent.
 
+* `KLRW.Certificate.d_zero_val_mem_span_violatedIdem`: for a certificate that passes
+  `checkDegreeZero`, the differential into the first summand has its components in `A f A`.
+
 Exactness at every object, from checked witnesses at some of the states, is in
 `KLRW/Certificate/StateReduction.lean`.
 
@@ -380,5 +383,49 @@ theorem RawCertificate.nonempty_homotopyEquiv_leftChainComplex
       (leftChainComplex (cert₂.toIdempotentSumComplexOfCheck θ P h₂))) :=
   ⟨(cert₁.projectiveResolutionAt h₁ hdz₁ hex₁ hX₁).homotopyEquiv
     (cert₂.projectiveResolutionAt h₂ hdz₂ hex₂ hX₂)⟩
+
+end KLRW.Certificate
+
+/-! ## The differential into the first summand -/
+
+-- The namespace is reopened because the instance arguments of these public lemmas come in another
+-- order than those of the lemmas above.
+namespace KLRW.Certificate
+
+open CategoryTheory CategoryTheory.IdempotentSumComplex KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [CommRing S]
+variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable {cert : RawCertificate S V numRed} {facs : List (RawElt S V numRed)}
+variable (hcert : cert.check θ P = true) (hdz : checkDegreeZero θ P cert facs = true)
+
+/-- The complex of the checked certificate. -/
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
+
+omit [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- If an object has the state of the first summand of a certificate, then its state is the head
+of the list of the states of the summands. -/
+lemma head?_map_state_eq_of_toList_eq {X : KLRWObject P} (h : 0 < cert.summands.length)
+    (hX : X.toList = (cert.summands[0]'h).state) :
+    cert.summands.head?.map (·.state) = some X.toList := by
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h, Option.map_some, hX]
+
+/-- The state of the first summand of a checked certificate is the state of the object of the
+first summand of its complex. -/
+lemma head?_map_state_eq_obj_zero : cert.summands.head?.map (·.state) =
+    some ((𝕋).obj ⟨0, length_pos_of_checkDegreeZero hdz⟩).toKLRWObject.toList :=
+  head?_map_state_eq_of_toList_eq _ (cert.toIdempotentSumComplexOfCheck_obj_toList θ P hcert _)
+
+/-- All components of the differential into the first summand lie in the two-sided ideal `A f A`:
+those from the summands of degree `1` by the check, and the others are zero. -/
+lemma d_zero_val_mem_span_violatedIdem (a : (𝕋).ι) :
+    ((𝕋).d a ⟨0, length_pos_of_checkDegreeZero hdz⟩).val ∈
+      TwoSidedIdeal.span {violatedIdem θ P} := by
+  have h0 := (hdeg_eq_zero_iff_of_checkDegreeZero hdz _).2 rfl
+  by_cases ha : (𝕋).deg a = 1
+  · exact d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a _ ha h0
+  · rw [(𝕋).d_eq_zero a _ fun h => ha (h.trans (congrArg (· + 1) h0))]
+    exact zero_mem _
 
 end KLRW.Certificate

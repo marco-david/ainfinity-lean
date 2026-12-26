@@ -30,6 +30,8 @@ a state; `KLRW/Straightening/RawWord.lean` treats words of generators.
 
 * `RawGen.apply_cross_apply_cross`: a crossing, applied twice, gives back the state.
 * `RawGen.apply_cross_comm`: crossings at distant positions commute.
+* `RawState.isValid_iff`: the two conditions of `RawState.isValid`, as propositions.
+* `RawState.length_eq_of_isValid`: a valid raw state has `P.numStrands` strands.
 -/
 
 @[expose] public section
@@ -247,6 +249,11 @@ def redIndex? : StrandData V numRed → Option ℕ
   | .red m => some m.val
   | .black _ => none
 
+/-- The index of a strand is `b` exactly when it is the red strand with index `b`. -/
+lemma redIndex?_eq_some_iff {d : StrandData V numRed} {b : ℕ} :
+    redIndex? d = some b ↔ ∃ m : Fin numRed, d = .red m ∧ m.val = b := by
+  cases d <;> simp [redIndex?]
+
 /-- Whether the raw state `st` describes a `KLRWObject P`: for every label `i` it has exactly
 `P.blackStrands i` black strands labeled `i`, and its red strands are, from left to right, the red
 strands `0, 1, …, numRed - 1`. (Its length is then `P.numStrands`.) -/
@@ -254,5 +261,38 @@ def RawState.isValid [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
     (P : KLRWStructure Γ numRed) (st : List (StrandData V numRed)) : Bool :=
   decide (∀ i : V, st.count (.black i) = P.blackStrands i) &&
     st.filterMap redIndex? = List.range numRed
+
+end KLRW.Straightening
+
+/-! ### Lemmas on valid states -/
+
+namespace KLRW.Straightening
+
+variable {V : Type*} {Γ : SimpleGraph V} {numRed : ℕ} [DecidableEq V] [Fintype V]
+  {P : KLRWStructure Γ numRed}
+
+/-- The length of a raw state: its black strands, counted label by label, and its red strands. -/
+lemma length_eq_sum_count_add (st : List (StrandData V numRed)) :
+    st.length = ∑ i, st.count (.black i) + (st.filterMap redIndex?).length := by
+  induction st with
+  | nil => simp
+  | cons a st ih =>
+    cases a <;> simp [List.count_cons, List.filterMap_cons, Finset.sum_add_distrib, redIndex?, ih]
+      <;> omega
+
+/-- The two conditions of `RawState.isValid`, as propositions. -/
+lemma RawState.isValid_iff (st : List (StrandData V numRed)) :
+    RawState.isValid P st = true ↔
+      (∀ i, st.count (.black i) = P.blackStrands i) ∧
+        st.filterMap redIndex? = List.range numRed := by
+  simp [RawState.isValid]
+
+/-- A valid raw state has `P.numStrands` strands. -/
+lemma RawState.length_eq_of_isValid {st : List (StrandData V numRed)}
+    (h : RawState.isValid P st = true) : st.length = P.numStrands := by
+  obtain ⟨hc, hr⟩ := (RawState.isValid_iff st).1 h
+  rw [length_eq_sum_count_add, hr, List.length_range]
+  simp only [hc]
+  rfl
 
 end KLRW.Straightening

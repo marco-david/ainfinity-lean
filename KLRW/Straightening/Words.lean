@@ -20,8 +20,11 @@ read right to left: the last move of the list is applied first.
 
 ## Main statements
 
+* `mul_eq_zero_of_mem_klrwHom_of_ne`: morphisms that do not fit together multiply to zero.
 * `wordMorph_append`: splitting a word is a product in the algebra.
 * `wordMorph_mul_wordMorph`, `wordMorph_mul_wordMorph_of_ne`: products of words.
+* `wordMorph_cons_idem`: the idempotent generator in a word can be left out.
+* `wordSum_mem`: a combination of words that lie in a submodule lies in it.
 * `wordSum_map_append_append`: putting every word of a combination in a context.
 -/
 
@@ -29,14 +32,29 @@ read right to left: the last move of the list is applied first.
 
 namespace KLRW
 
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable {S : Type*} [CommRing S]
+/-! ## Morphisms that do not fit together -/
+
+section Morphisms
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- Two morphisms of the KLRW category that do not fit together multiply to zero. -/
+lemma mul_eq_zero_of_mem_klrwHom_of_ne {M N N' X : KLRWObject P} {x y : KLRWAlg θ P}
+    (hx : x ∈ klrwHom θ N' X) (hy : y ∈ klrwHom θ M N) (h : N' ≠ N) : x * y = 0 := by
+  rw [← mul_idemMorph_of_mem x hx, ← idemMorph_mul_of_mem y hy, mul_assoc,
+    ← mul_assoc (idemMorph θ N'), completeOrthogonalIdempotents_idemMorph.ortho h, zero_mul,
+    mul_zero]
+
+end Morphisms
 
 /-! ## Words and their values -/
 
 section Words
 
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable {S : Type*} [CommRing S]
 variable (θ : KLRWParams S Γ) (M N : KLRWObject P)
 
 /-- The element of the KLRW algebra given by the word `ops` started at `M`: the product of the
@@ -92,17 +110,38 @@ lemma wordMorph_mul_wordMorph {ops₁ ops₂ : List (StrandGenOp P)}
 
 /-- The product of two words that do not fit together is zero. -/
 lemma wordMorph_mul_wordMorph_of_ne {ops₁ ops₂ : List (StrandGenOp P)}
-    (h : strandGenSeqEnd M ops₂ ≠ N) : wordMorph θ N ops₁ * wordMorph θ M ops₂ = 0 := by
-  rw [← wordMorph_mul_idemMorph θ N ops₁, ← idemMorph_mul_wordMorph θ M ops₂, mul_assoc,
-    ← mul_assoc (idemMorph θ N), completeOrthogonalIdempotents_idemMorph.ortho h.symm, zero_mul,
-    mul_zero]
+    (h : strandGenSeqEnd M ops₂ ≠ N) : wordMorph θ N ops₁ * wordMorph θ M ops₂ = 0 :=
+  mul_eq_zero_of_mem_klrwHom_of_ne (wordMorph_mem_klrwHom θ N ops₁)
+    (wordMorph_mem_klrwHom θ M ops₂) h.symm
 
 end Words
+
+/-! ## The idempotent generator in a word -/
+
+section Idempotent
+
+variable {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable [DecidableEq V] {S : Type*} [CommRing S] {θ : KLRWParams S Γ} (X : KLRWObject P)
+
+/-- The word with one idempotent generator is the idempotent. -/
+lemma wordMorph_idem : wordMorph θ X [.idem] = idemMorph θ X := by
+  rw [wordMorph, strandGenSeq, strandGenSeq, map_mul]
+  exact (isIdempotentElem_idemMorph X).eq
+
+/-- The idempotent generator in a word can be left out. -/
+@[simp] lemma wordMorph_cons_idem (ops : List (StrandGenOp P)) :
+    wordMorph θ X (.idem :: ops) = wordMorph θ X ops := by
+  rw [wordMorph_cons, wordMorph_idem, idemMorph_mul_wordMorph]
+
+end Idempotent
 
 /-! ## Linear combinations of words -/
 
 section WordSums
 
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable {S : Type*} [CommRing S]
 variable (θ : KLRWParams S Γ) (M : KLRWObject P)
 
 /-- The value of a formal linear combination `x` of words started at `M`: the sum of

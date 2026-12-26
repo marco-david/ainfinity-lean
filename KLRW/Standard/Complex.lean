@@ -8,6 +8,7 @@ module
 public import KLRW.Standard.CutTypes
 public import KLRW.Standard.MoveSquare
 public import KLRW.Standard.TotalModule
+public import KLRW.Standard.ViolatedIdeal
 
 /-! # The complex of standard modules
 

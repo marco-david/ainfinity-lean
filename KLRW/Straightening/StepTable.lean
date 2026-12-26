@@ -50,8 +50,6 @@ For a raw element whose words all run from one object to another,
 
 namespace KLRW.Straightening
 
-open KLRWObject
-
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] {numRed : ℕ}
 variable {S : Type*}
 

@@ -85,18 +85,22 @@ theorem IsMinuscule.strandSeq_eq_red_iff (hX : X.IsMinuscule) (hY : Y.IsMinuscul
 
 /-! ## The strands up to a position where the states differ -/
 
+/-- Two functions with the same sum that agree to the right of `p` have the same sum up to `p`. -/
+lemma sum_Iic_eq_of_sum_eq {n : ℕ} {p : Fin n} {f g : Fin n → ℤ} (hs : ∑ r, f r = ∑ r, g r)
+    (h : ∀ r, p < r → f r = g r) : ∑ r ∈ Finset.Iic p, f r = ∑ r ∈ Finset.Iic p, g r := by
+  rw [← Finset.sum_add_sum_compl (Finset.Iic p) f, ← Finset.sum_add_sum_compl (Finset.Iic p) g]
+    at hs
+  refine add_right_cancel (hs.trans (congrArg _ (Finset.sum_congr rfl fun r hr => ?_)))
+  exact (h r (by simpa using hr)).symm
+
 omit [DecidableRel Γ.Adj] in
 /-- If two states agree to the right of `p`, a function with the same sum over all strands has the
 same sum over the strands up to `p`. -/
 lemma sum_Iic_eq_of_forall_lt (f : StrandData V numRed → ℤ)
     (hf : ∑ r, f (X.strandSeq r) = ∑ r, f (Y.strandSeq r))
     (h : ∀ r, p < r → Y.strandSeq r = X.strandSeq r) :
-    ∑ r ∈ Finset.Iic p, f (X.strandSeq r) = ∑ r ∈ Finset.Iic p, f (Y.strandSeq r) := by
-  have hc : ∑ r ∈ (Finset.Iic p)ᶜ, f (X.strandSeq r) = ∑ r ∈ (Finset.Iic p)ᶜ, f (Y.strandSeq r) :=
-    Finset.sum_congr rfl fun r hr => by rw [h r (by simpa using hr)]
-  rw [← Finset.sum_add_sum_compl (Finset.Iic p), hc,
-    ← Finset.sum_add_sum_compl (Finset.Iic p) fun r => f (Y.strandSeq r)] at hf
-  exact add_right_cancel hf
+    ∑ r ∈ Finset.Iic p, f (X.strandSeq r) = ∑ r ∈ Finset.Iic p, f (Y.strandSeq r) :=
+  sum_Iic_eq_of_sum_eq hf fun r hr => by rw [h r hr]
 
 omit [DecidableRel Γ.Adj] in
 /-- If two states agree to the right of `p`, and `X` has the label `i` at `p`, then `Y` has the
@@ -190,11 +194,11 @@ lemma exists_isFarReachable_forall_le_of_isFar (h : ∀ r, p < r → Y.strandSeq
     · exact h r hr
   | black i =>
     obtain ⟨q, hqp, hq, hfar⟩ := hblack i hp
-    have hw := (isFarWord_reverse_cycleWord_iff (W := Y) hqp).2 (hq ▸ hfar)
-    refine ⟨_, ⟨_, hw, rfl⟩, fun r hr => ?_⟩
+    obtain ⟨W, hW, hm, hgt⟩ := exists_isFarReachable_strandSeq_eq (W := Y) hqp (hq ▸ hfar)
+    refine ⟨W, hW, fun r hr => ?_⟩
     obtain rfl | hr := hr.eq_or_lt
-    · exact (strandSeq_reverse_cycleWord_right hqp hw).trans (hq.trans hp.symm)
-    · exact (strandSeq_reverse_cycleWord_of_gt hr hw).trans (h r hr)
+    · exact hm.trans (hq.trans hp.symm)
+    · exact (hgt r hr).trans (h r hr)
 
 section Condition
 

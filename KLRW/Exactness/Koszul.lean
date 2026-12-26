@@ -48,6 +48,8 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
 
 namespace MvPolynomial
 
+section Complex
+
 variable {σ : Type*} [LinearOrder σ] {S : Type*} [CommRing S]
 
 /-! ### The sign -/
@@ -385,6 +387,8 @@ theorem exists_koszulD_eq_of_card {k : ℕ} (x : Finset σ → MvPolynomial σ S
   ⟨koszulContraction x, koszulD_koszulContraction_of_koszulD_eq_zero hx
     (hk ∅ (by rw [Finset.card_empty]; omega)),
     fun _ hJ => koszulContraction_apply_eq_zero_of_card hk hJ⟩
+
+end Complex
 
 /-! ### Change of the coefficients -/
 

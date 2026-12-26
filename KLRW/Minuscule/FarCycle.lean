@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Minuscule.FarWord
+public import KLRW.Minuscule.FarClass
 
 /-! # Cycles of far crossings
 
@@ -18,6 +18,8 @@ of far crossings, and describes the strands after a far cycle to the right.
 * `KLRW.KLRWObject.isFarWord_cycleWord_iff`, `KLRW.KLRWObject.isFarWord_reverse_cycleWord_iff`: the
   cycle that moves a strand to the left, or to the right, is a far word if and only if the strand is
   far from the strands that it crosses.
+* `KLRW.KLRWObject.exists_isFarReachable_strandSeq_eq`: a strand moves to the right by far crossings
+  across strands that are far from it.
 -/
 
 @[expose] public section
@@ -88,6 +90,16 @@ theorem isFarWord_reverse_cycleWord_iff (hsm : s ≤ m) :
       · exact h r hsr (Nat.le_of_lt_succ hr)
     · exact hr.trans (Nat.le_succ m)
     · exact Nat.lt_succ_of_le hsm'
+
+/-- A strand that is far from the strands at the positions `s + 1, …, m` can move to the position
+`m` by far crossings. The strands to the right of `m` do not change. -/
+lemma exists_isFarReachable_strandSeq_eq (hsm : s ≤ m)
+    (h : ∀ r, s < r → r ≤ m → StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq r)) :
+    ∃ W' : KLRWObject P, W'.IsFarReachable W ∧ W'.strandSeq m = W.strandSeq s ∧
+      ∀ r, m < r → W'.strandSeq r = W.strandSeq r :=
+  have hw := (isFarWord_reverse_cycleWord_iff hsm).2 h
+  ⟨_, ⟨_, hw, rfl⟩, strandSeq_reverse_cycleWord_right hsm hw,
+    fun _ hr => strandSeq_reverse_cycleWord_of_gt hr hw⟩
 
 end ReverseCycle
 

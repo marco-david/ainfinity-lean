@@ -472,7 +472,7 @@ let `B` be nonempty. Then there are glued crossings `k₁`, `k₀` and positions
 * the blocks of `B` without `k₀` are minuscule words of `Y`, and the blocks of `B` without `k₁` are
   minuscule words of the state in which the strand at `q` has moved to `ρ`.
 
-`KLRW.KLRWObject.IsGluedMinuscule.lastBlock` (`KLRW/FreeStrand/Cube.lean`) is the version with
+`KLRW.KLRWObject.IsGluedMinuscule.lastBlock` (`KLRW/FreeStrand/LastBlock.lean`) is the version with
 explicit crossings. -/
 theorem exists_lastBlock (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) :
     ∃ k₁ ∈ B, ∃ k₀ ∈ B, ∃ ρ q : Fin P.numStrands, ρ < q ∧

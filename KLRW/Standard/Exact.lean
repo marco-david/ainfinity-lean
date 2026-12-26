@@ -198,8 +198,7 @@ theorem labelDifferential_totalBasis_eq (ha : k.1.1.IsLastRed a) (haq : a < q)
     (hq : k.1.1.IsRightFree l q) (hk' : (k.1.1.pullLeft a q).IsFarReachable k'.1.1)
     (h : standardMorph θ k.1.1 k.2.1 * pushRightMorph θ k.1.1 a q =
       standardMorph θ (k.1.1.pullLeft a q) k'.2.1) :
-    labelDifferential θ hw ht hu l (blockBasis ht hu k) =
-      blockBasis ht hu k' := by
+    labelDifferential θ hw ht hu l (blockBasis ht hu k) = blockBasis ht hu k' := by
   refine funext fun j => Subtype.ext ?_
   rw [coe_labelDifferential_totalBasis, coe_totalBasis_blockRep, moveTerm_eq θ ha haq hq,
     ← mul_assoc, h]

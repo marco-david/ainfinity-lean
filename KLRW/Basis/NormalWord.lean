@@ -128,6 +128,11 @@ lemma exists_braidCross_eq {n : ℕ} {k l : Fin (n - 1)} (h : l.val + 1 = k.val)
     ∃ b : Fin (n - 2), braidCrossLeft b = l ∧ braidCrossRight b = k :=
   ⟨⟨l.val, by omega⟩, rfl, Fin.ext h⟩
 
+/-- Two crossings at consecutive positions are the two crossings of a braid. -/
+lemma exists_eq_braidCross {n : ℕ} {k k' : Fin (n - 1)} (hk : k'.val = k.val + 1) :
+    ∃ b : Fin (n - 2), k = braidCrossLeft b ∧ k' = braidCrossRight b :=
+  (exists_braidCross_eq hk.symm).imp fun _ h => ⟨h.1.symm, h.2.symm⟩
+
 /-- Splitting a cycle word around the two crossings of a braid. -/
 lemma cycleWord_eq_append_braidCross {n a q : ℕ} (b : Fin (n - 2)) (hab : a ≤ b.val)
     (hbq : b.val + 1 < q) :

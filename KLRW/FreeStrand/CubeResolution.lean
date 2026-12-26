@@ -5,10 +5,9 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.ConeResolution
-public import KLRW.FreeStrand.BindStrandInjective
+public import KLRW.FreeStrand.ConeComponents
 public import KLRW.FreeStrand.Cube
-public import KLRW.FreeStrand.StandardIdeal
+public import KLRW.FreeStrand.GluedBlockIdeal
 public import KLRW.Standard.StandardMap
 
 /-! # The cube is a projective resolution
@@ -16,10 +15,10 @@ public import KLRW.Standard.StandardMap
 Let the blocks of a set `B` of glued crossings be minuscule words of a state `Y`, and let the
 parameters `r`, `t`, `u` be units. Let `T` be a complex with a triangular differential, whose
 summands have the shape of the cube of `(Y, B)` and whose leading components are the maps of the
-short exact sequences (`KLRW/FreeStrand/Cube.lean`). This file proves that `T` is a projective
-resolution of `A e_Y / J_B(Y)`, the quotient of `A e_Y` by the cyclotomic ideal of the blocks of
-`B`. If `B` is the set of all crossings with a black right strand, this is the standard module
-of `Y`.
+short exact sequences (`KLRW/FreeStrand/GluedBlockIdeal.lean`). This file proves that `T` is a
+projective resolution of `A e_Y / J_B(Y)`, the quotient of `A e_Y` by the cyclotomic ideal of the
+blocks of `B`. If `B` is the set of all crossings with a black right strand, this is the standard
+module of `Y`.
 
 So a finite check of the shape and of the leading components replaces a proof of exactness. The
 other components of `T` do not matter, as long as the differential is triangular and squares to
@@ -32,8 +31,6 @@ zero.
 
 ## Main statements
 
-* `KLRW.comap_proj_sup_map_leftDOn`: the boundaries of a cone, if each of its two parts has one
-  summand of lowest degree.
 * `KLRW.HasCubeMaps.isResolutionOn`: a complex with the shape and the leading maps of the cube is a
   resolution.
 
@@ -43,8 +40,8 @@ The proof is an induction on the cube. The two halves are resolutions of
 `A e_Y / J_{B - k₀}(Y)` and `A e_{Y'} / J_{B - k₁}(Y')`. Each of them has one summand of lowest
 degree, and the component between these two summands is the map of the short exact sequence. The
 cone lemma `KLRW.IsResolutionOn.cone` needs that this map is injective, which is
-`KLRW.mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem`. Its cokernel is `A e_Y / J_B(Y)`, by
-`KLRW.cyclotomicIdeal_eq_sup_span_pullLeftMorph`.
+`KLRW.KLRWObject.IsGluedMinuscule.mem_cyclotomicIdeal_of_mul_mem`. Its cokernel is
+`A e_Y / J_B(Y)`, by `KLRW.KLRWObject.IsGluedMinuscule.cyclotomicIdeal_eq_sup_span`.
 -/
 
 @[expose] public section
@@ -54,67 +51,6 @@ universe u v
 namespace KLRW
 
 open CategoryTheory KLRWObject
-
-/-! ## Cones whose parts have one summand of lowest degree -/
-
-section OneSummand
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ} {lo mid hi n : ℕ} {v w : T.ι}
-
-/-- If `w` is the only summand of degree `n` with a rank in `[mid, hi)`, the differential of a tuple
-of degree `n` on this interval is given by the component of `w`. -/
-lemma leftDOn_apply_eq_mul_leftComponent (hv : lo ≤ rank v ∧ rank v < mid)
-    (hw : ∀ a, mid ≤ rank a → rank a < hi → T.deg a = n → a = w) {y : T.ι → KLRWAlg θ P}
-    (hy : y ∈ leftModuleOn T rank mid hi n) :
-    leftDOn T rank lo mid y v = y w * leftComponent T w v := by
-  rw [leftDOn_apply, rankProj_apply_of_mem _ hv, leftD_apply]
-  refine Finset.sum_eq_single w (fun a _ ha => ?_) fun h => absurd (Finset.mem_univ w) h
-  by_cases hr : mid ≤ rank a ∧ rank a < hi
-  · rw [eq_zero_of_mem_leftModule hy.1 fun hd => ha (hw a hr.1 hr.2 hd), zero_mul]
-  · rw [apply_eq_zero_of_mem_leftModuleOn hy hr, zero_mul]
-
-/-- The multiples of the component from `w` to `v` are the components at `v` of the differentials of
-the tuples supported at `w`. -/
-lemma exists_leftDOn_apply_eq_mul_leftComponent (hv : lo ≤ rank v ∧ rank v < mid)
-    (hwr : mid ≤ rank w ∧ rank w < hi) (hwd : T.deg w = n)
-    (hw : ∀ a, mid ≤ rank a → rank a < hi → T.deg a = n → a = w) (c : KLRWAlg θ P) :
-    ∃ y ∈ leftModuleOn T rank mid hi n,
-      leftDOn T rank lo mid y v = c * leftComponent T w v := by
-  classical
-  have hs := single_mem_leftModule (T := T) (a := w) (c := c * leftIdem T w)
-    (by rw [mul_assoc, leftIdem_mul_leftIdem])
-  have hy : Pi.single w (c * leftIdem T w) ∈ leftModuleOn T rank mid hi n :=
-    ⟨hwd ▸ hs, fun a ha => Pi.single_eq_of_ne (by rintro rfl; exact ha hwr) _⟩
-  refine ⟨_, hy, ?_⟩
-  rw [leftDOn_apply_eq_mul_leftComponent hv hw hy, Pi.single_eq_same, mul_assoc,
-    leftIdem_mul_leftComponent]
-
-/-- **The boundaries of a cone.** Let `w` be the only summand of degree `n` with a rank in
-`[mid, hi)`, and let `v` be a summand with a rank in `[lo, mid)`. If the boundaries of the part on
-`[lo, mid)` are the tuples whose component at `v` is in the left ideal `I`, then those of the cone
-are the tuples whose component at `v` is in the left ideal generated by `I` and the component of the
-differential from `w` to `v`. -/
-theorem comap_proj_sup_map_leftDOn (hv : lo ≤ rank v ∧ rank v < mid)
-    (hwr : mid ≤ rank w ∧ rank w < hi) (hwd : T.deg w = n)
-    (hw : ∀ a, mid ≤ rank a → rank a < hi → T.deg a = n → a = w) (I : Ideal (KLRWAlg θ P)) :
-    Submodule.comap (LinearMap.proj v) I ⊔
-        (leftModuleOn T rank mid hi n).map (leftDOn T rank lo mid) =
-      Submodule.comap (LinearMap.proj v) (I ⊔ Ideal.span {leftComponent T w v}) := by
-  refine le_antisymm (sup_le (Submodule.comap_mono le_sup_left) ?_) fun x hx => ?_
-  · rintro _ ⟨y, hy, rfl⟩
-    rw [Submodule.mem_comap, LinearMap.proj_apply, leftDOn_apply_eq_mul_leftComponent hv hw hy]
-    exact Ideal.mem_sup_right (Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _))
-  · obtain ⟨j, hj, _, hc, hx⟩ := Submodule.mem_sup.1 hx
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.1 hc
-    obtain ⟨y, hy, hyv⟩ := exists_leftDOn_apply_eq_mul_leftComponent hv hwr hwd hw c
-    rw [← sub_add_cancel x (leftDOn T rank lo mid y)]
-    refine Submodule.add_mem_sup ?_ (Submodule.mem_map_of_mem hy)
-    rw [Submodule.mem_comap, LinearMap.proj_apply, Pi.sub_apply, hyv]
-    exact (eq_sub_of_add_eq hx : j = x v - _) ▸ hj
-
-end OneSummand
 
 /-! ## A complex with the shape and the maps of the cube is a resolution -/
 
@@ -147,30 +83,7 @@ lemma IsCubeShape.eq_of_deg_eq (hs : IsCubeShape T rank lo k Y B) (hw : rank w =
 variable [DecidableRel Γ.Adj]
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
-/-- The cyclotomic ideal of the blocks of `B` is generated by the one with the last glued crossing
-cut and the map of the short exact sequence of the last block. -/
-lemma KLRWObject.IsGluedMinuscule.cyclotomicIdeal_eq_sup_span (h : Y.IsGluedMinuscule B)
-    (hB : B.Nonempty) : cyclotomicIdeal θ (gluedBlock B) Y =
-      cyclotomicIdeal θ (gluedBlock (B.erase (B.max' hB))) Y ⊔ Ideal.span
-        {pullLeftMorph θ Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))} := by
-  obtain ⟨hρq, hblock, hF, hB', hred, hblack, -⟩ := h.lastBlock hB rfl rfl
-  exact cyclotomicIdeal_eq_sup_span_pullLeftMorph (gluedBlock_monotone _) (gluedBlock_monotone _)
-    (gluedBlock_monotone _) hρq hblock hF hB' hred hblack
-
-include hr ht hu
-
-/-- The map of the short exact sequence of the last block is injective. -/
-lemma KLRWObject.IsGluedMinuscule.mem_cyclotomicIdeal_of_mul_mem (h : Y.IsGluedMinuscule B)
-    (hB : B.Nonempty) {x : KLRWAlg θ P} (hx : x * idemMorph θ
-      (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))) = x)
-    (hmem : x * pullLeftMorph θ Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)) ∈
-      cyclotomicIdeal θ (gluedBlock (B.erase (B.max' hB))) Y) :
-    x ∈ cyclotomicIdeal θ (gluedBlock (B.erase (lastBlockFirst B hB)))
-      (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))) := by
-  obtain ⟨hρq, hblock, hF, hB', -, hblack, hmin⟩ := h.lastBlock hB rfl rfl
-  exact mem_cyclotomicIdeal_of_mul_pullLeftMorph_mem hr ht hu (gluedBlock_monotone _) hρq hblock
-    hF hB' hmin (hblack _ hρq le_rfl) hx hmem
-
+include hr ht hu in
 /-- **The cube is a resolution.** Let the blocks of `B` be minuscule words of `Y`, and let the
 parameters be units. Let `T` have a triangular differential, and let its summands with ranks in
 `[lo, lo + 2 ^ B.card)` have the shape and the leading maps of the cube of `(Y, B)`. Then this
@@ -244,14 +157,6 @@ end Cube
 variable (hY : Y.IsBlockMinuscule) (hT : IsTriangular T rank)
   (hs : IsCubeShape T rank 0 0 Y Y.blackCrossings) (hc : HasCubeMaps T rank 0 Y Y.blackCrossings)
   (hall : ∀ a, rank a < 2 ^ Y.blackCrossings.card)
-
-include hr ht hu hY in
-/-- If the blocks of `Y` are minuscule words, the cyclotomic ideal of all crossings with a black
-right strand is the ideal of the standard module. -/
-lemma cyclotomicIdeal_gluedBlock_blackCrossings :
-    cyclotomicIdeal θ (gluedBlock Y.blackCrossings) Y = standardIdeal θ Y :=
-  (cyclotomicIdeal_congr θ Y.gluedBlock_blackCrossings_eq_iff Y).trans
-    (cyclotomicIdeal_redBlock_eq_standardIdeal hY hr ht hu)
 
 /-- **The projective resolution of a standard module.** Let the blocks of `Y` be minuscule words,
 and let the parameters be units. If `T` has a triangular differential, and all its summands together

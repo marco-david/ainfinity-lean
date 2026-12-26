@@ -249,6 +249,17 @@ section NoCuts
 variable {S : Type*} [CommRing S] [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ}
 variable {W Y₂ : KLRWObject P} {i : V} {ℓ : Fin P.numStrands}
 
+/-- If the last block of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of the
+label of the last strand of `W`, then `W` has no cut for `Y₂`. -/
+lemma KLRWObject.IsBlockMinuscule.notMem_standardIndexSet_of_blockPairing_two_ne
+    (hY₂ : Y₂.IsBlockMinuscule) (hw : P.weight = 0) (hℓ : ℓ.val + 1 = P.numStrands)
+    (hW : W.strandSeq ℓ = .black i) (h1 : Y₂.blockPairing 2 i ≠ 1)
+    (h2 : Y₂.blockPairing 2 i ≠ -1) (σ : Equiv.Perm (Fin P.numStrands)) :
+    (W, σ) ∉ Y₂.standardIndexSet := fun h => by
+  by_cases hσ : σ ℓ = ℓ
+  · exact h2 (blockPairing_two_eq_neg_one_of_apply_last_eq hℓ hY₂.2 h hW hσ)
+  · exact h1 (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hY₂.1 hY₂.2 h hW hσ)
+
 /-- **States without cuts.** Let `P` have two red strands and weight zero, let the blocks of `Y₂`
 be minuscule words, and let the last strand of `W` be black with the label `i`. If the last block
 of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of `i`, then every morphism
@@ -261,10 +272,7 @@ theorem klrwHom_le_standardIdeal_of_blockPairing_two_ne (hY₂ : Y₂.IsBlockMin
   refine (klrwHom_le_span_shuffleMorph_mul_farMorph_sup hY₂.isStandard ht hu W).trans
     (sup_le (Submodule.span_le.2 ?_) le_rfl)
   rintro _ ⟨σ, hσ, hfar, -⟩
-  by_cases hσℓ : σ ℓ = ℓ
-  · exact absurd (blockPairing_two_eq_neg_one_of_apply_last_eq hℓ hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h2
-  · exact absurd
-      (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hY₂.1 hY₂.2 ⟨hσ, hfar⟩ hW hσℓ) h1
+  exact (hY₂.notMem_standardIndexSet_of_blockPairing_two_ne hw hℓ hW h1 h2 σ ⟨hσ, hfar⟩).elim
 
 end NoCuts
 

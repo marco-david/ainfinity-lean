@@ -8,7 +8,7 @@ module
 public import KLRW.FreeStrand.CubeExistence
 public import KLRW.FreeStrand.CupResolution
 public import KLRW.FreeStrand.ProjectiveDimension
-public import KLRW.Standard.Cases
+public import KLRW.Minuscule.TypeE
 
 /-! # Projective resolutions of the cup modules of `E₆` and `E₇`
 

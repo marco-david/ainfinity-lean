@@ -10,14 +10,14 @@ public import KLRW.Exactness.ConeResolution
 
 /-! # Filling in the components of a cone
 
-Let `T` be an `IdempotentSumComplex` in the KLRW category with a rank function. Suppose that two
-adjacent intervals `s = [lo, mid)` and `t = [mid, hi)` are resolutions (`IsResolutionOn`) that start
-in the degrees `k` and `k + 1`, and that `T` has no components from `t` to `s`. Suppose moreover
-that a matrix `m` of components from the summands of `t` of degree `k + 1` to the summands of `s` of
-degree `k` is given (`IsLowestComponentMatrix`), and that it maps the boundaries of `t` to
-boundaries of `s`. Then `m` extends to a chain map from `t` to `s`, by the usual lifting argument.
-The complex with this chain map as additional components is the cone. By the cone lemma, it is again
-a resolution, if `m` is injective on the homology of the lowest degree.
+Let `T` be an `IdempotentSumComplex` in the KLRW category, with algebra `A = KLRWAlg θ P` and a rank
+function. Suppose that two adjacent intervals `s = [lo, mid)` and `t = [mid, hi)` are resolutions
+(`IsResolutionOn`) that start in the degrees `k` and `k + 1`, and that `T` has no components from
+`t` to `s`. Suppose moreover that a matrix `m` of components from the summands of `t` of degree
+`k + 1` to the summands of `s` of degree `k` is given (`IsLowestComponentMatrix`), and that it maps
+the boundaries of `t` to boundaries of `s`. Then `m` extends to a chain map from `t` to `s`, by the
+usual lifting argument. The complex with this chain map as additional components is the cone. By the
+cone lemma, it is again a resolution, if `m` is injective on the homology of the lowest degree.
 
 The summands, their objects, degrees and idempotents stay fixed and only the differential changes.
 Differentials are described by their matrices of left components (`IsLeftDifferential`,

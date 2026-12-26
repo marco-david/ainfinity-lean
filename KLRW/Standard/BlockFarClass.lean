@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Basis.StrandCount
 public import KLRW.Minuscule.FarUnique
 public import KLRW.Standard.BlockMove
 public import KLRW.Standard.LastBlockLength
@@ -117,12 +118,8 @@ lemma blockCount_eq_of_forall_le (h : ∀ b ≤ numRed, ∀ i, X.blockCount b i 
 
 /-- The number of black strands with label `i` of a state is the one of the structure. -/
 lemma card_strandSeq_eq_black (Y : KLRWObject P) (i : V) :
-    (Finset.univ.filter fun p => Y.strandSeq p = .black i).card = P.blackStrands i := by
-  rw [← Nat.cast_inj (R := ℤ), ← Y.sum_content_apply i, Finset.card_filter, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  by_cases hp : Y.strandSeq p = .black i
-  · simp [hp, simpleRoot, BasisSpan.single_apply]
-  · simp [hp, StrandData.content_apply_eq_zero_of_ne hp]
+    (Finset.univ.filter fun p => Y.strandSeq p = .black i).card = P.blackStrands i :=
+  Y.card_filter_strandSeq_eq_black i
 
 /-- The contents of the blocks add up to the content of the structure. -/
 lemma sum_blockCount (Y : KLRWObject P) (i : V) :
@@ -138,35 +135,6 @@ lemma blockCount_le (Y : KLRWObject P) (b : ℕ) (i : V) : Y.blockCount b i ≤ 
     (Y.card_strandSeq_eq_black i)
 
 /-! ## The positions of the red strands -/
-
-/-- The red strand `m` is in the block `m + 1`. -/
-lemma redBlock_of_strandSeq_eq_red {m : Fin numRed} (hp : Y.strandSeq p = .red m) :
-    Y.redBlock p = m + 1 := by
-  choose f hf using Y.red_mem
-  have hinj : Function.Injective f := fun a b h =>
-    StrandData.red.inj ((hf a).symm.trans (h ▸ hf b))
-  rw [← Fin.card_Iic, ← Finset.card_image_of_injective _ hinj, redBlock]
-  refine congrArg Finset.card (Finset.ext fun q => ?_)
-  simp only [Finset.mem_filter, Finset.mem_Iic, Finset.mem_image]
-  constructor
-  · rintro ⟨hqp, hq⟩
-    have hq := StrandData.eq_red_redIndex _ hq
-    refine ⟨_, ?_, Y.eq_of_strandSeq_eq_red (hf _) hq⟩
-    obtain rfl | hlt := hqp.eq_or_lt
-    · exact (StrandData.red.inj (hq.symm.trans hp)).le
-    · exact (Y.red_ordered hq hp hlt).le
-  · rintro ⟨m', hm, rfl⟩
-    exact ⟨not_lt.1 fun h => (Y.red_ordered hp (hf m') h).not_ge hm, by rw [hf]; rfl⟩
-
-/-- If `p` is a black strand of the block of the red strand `m`, this red strand is to the left of
-`p`. -/
-lemma lt_of_redBlock_eq_add_one {m : Fin numRed} (hq : Y.strandSeq q = .red m)
-    (hp : (Y.strandSeq p).color = .black) (hb : Y.redBlock p = m + 1) : q < p := by
-  by_contra! h
-  obtain rfl | h := h.eq_or_lt
-  · simp [hq] at hp
-  · have := redBlock_lt_of_color_eq_red h (by rw [hq]; rfl)
-    exact this.ne (hb.trans (redBlock_of_strandSeq_eq_red hq).symm)
 
 /-- The strands up to a red strand are the red strands up to it and the black strands of the blocks
 before it. -/
@@ -249,10 +217,7 @@ lemma sum_Iic_redBlock_eq_of_forall_lt (h : ∀ b i, X.blockCount b i = Y.blockC
       ∑ r ∈ Finset.Iic p with Y.redBlock r = b, f (Y.strandSeq r) := by
   have hsum := sum_redBlock_eq_of_blockCount_eq h f b
   simp only [← redBlock_eq_of_blockCount_eq h, Finset.sum_filter] at hsum ⊢
-  rw [← Finset.sum_add_sum_compl (Finset.Iic p), ← Finset.sum_add_sum_compl (Finset.Iic p)
-    fun r => if X.redBlock r = b then f (Y.strandSeq r) else 0] at hsum
-  refine add_right_cancel (hsum.trans (congrArg _ (Finset.sum_congr rfl fun r hr => ?_)))
-  rw [hlt r (by simpa using hr)]
+  exact sum_Iic_eq_of_sum_eq hsum fun r hr => by rw [hlt r hr]
 
 /-- If two states have the same content in every block and agree to the right of `p`, and `X` has
 the label `i` at `p`, then `Y` has the label `i` at a last position up to `p`, and this position is
@@ -359,11 +324,12 @@ contents of its blocks.** The hypothesis is decidable, since only the blocks up 
 compared. -/
 theorem IsBlockMinuscule.isFarReachable_of_blockCount_eq (hX : X.IsBlockMinuscule)
     (hY : Y.IsBlockMinuscule) (h : ∀ b ≤ numRed, ∀ i, X.blockCount b i = Y.blockCount b i) :
-    X.IsFarReachable Y := by
-  obtain ⟨W, hW, hlt⟩ :=
-    hX.exists_isFarReachable_forall_le_add hY (blockCount_eq_of_forall_le h) P.numStrands
-  obtain rfl : W = X := KLRWObject.ext (funext fun r => hlt r (Nat.le_add_left _ _))
-  exact hW
+    X.IsFarReachable Y :=
+  isFarReachable_of_forall_exists
+    (C := fun W => W.IsBlockMinuscule ∧ X.blockCount = W.blockCount)
+    (fun _ _ hW hY => ⟨hW.isBlockMinuscule hY.1, hY.2.trans hW.blockCount_eq.symm⟩)
+    (fun _ hY _ => hX.exists_isFarReachable_forall_le hY.1 (congrFun₂ hY.2))
+    ⟨hY, funext₂ (blockCount_eq_of_forall_le h)⟩
 
 /-- Two states whose blocks are minuscule words are in one far class if and only if they have the
 same content in every block. -/

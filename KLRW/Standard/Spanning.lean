@@ -71,7 +71,8 @@ lemma wordMorph_cross_mul_farMorph_of_isFarCross {W : KLRWObject P} (Z : KLRWObj
       fun h' => h (((IsFarReachable.refl W).afterCross hk).trans h')]
 
 variable (θ) in
-/-- The reflection of a left ideal is a right ideal. -/
+/-- The reflection of a left ideal `I` is a right ideal: the elements whose reflection lies in `I`
+form a submodule `N` that is closed under right multiplication. -/
 lemma exists_submodule_mem_iff_unop_flip_mem (I : Ideal (KLRWAlg θ P)) :
     ∃ N : Submodule S (KLRWAlg θ P), (∀ x, x ∈ N ↔ (KLRWAlg.flip θ x).unop ∈ I) ∧
       ∀ x ∈ N, ∀ z, x * z ∈ N := by
@@ -89,8 +90,9 @@ theorem wordMorph_dot_mul_farMorph_mem_standardIdeal (hY : Y.IsStandard)
     (p : Fin P.numStrands) :
     wordMorph θ W [.dot p] * farMorph θ W Y ∈ standardIdeal θ Y := by
   obtain ⟨N, hN, hmul⟩ := exists_submodule_mem_iff_unop_flip_mem θ (standardIdeal θ Y)
-  have hdot := h.symm.farMorph_mul_wordMorph_dot_mem_of_exit_mem hmul
-    (fun e he => (hN _).2 (e.unop_flip_morph θ ▸ e.comorph_mem_standardIdeal he)) ht hu
+  have hexit (e : Y.Exit) (he : (e.state.strandSeq (adjRight e.crossing)).color = .black) :
+      e.morph θ ∈ N := (hN _).2 (e.unop_flip_morph θ ▸ e.comorph_mem_standardIdeal he)
+  have hdot := h.symm.farMorph_mul_wordMorph_dot_mem_of_exit_mem hmul hexit ht hu
     (fun _ hW => (hW.symm.isStandard hY).color_eq_red_of_val_eq_zero)
     (fun _ hW => hY.not_sameBlack hW.symm) (fun _ hW _ _ _ => hY.redStrands_eq_one hW.symm) p
   rwa [hN, unop_flip_mul, IsMinuscule.unop_flip_farMorph θ h.symm, KLRWAlg.flip_wordMorph] at hdot

@@ -111,7 +111,8 @@ theorem KLRWObject.IsStandard.isHomogeneousClass_image_withRedStrands (hY : Y.Is
 
 /-! ## The functional inside the blocks -/
 
-/-- Crossing back after an exit of a red strand and a black strand with pairing `1` gives a dot. -/
+/-- Crossing back after an exit of a red strand and a black strand with pairing `1`: the result is
+`u_i` times the far word to the state of the exit, followed by a dot on the black strand. -/
 lemma KLRWObject.Exit.wordMorph_cross_mul_comorph (e : Y.Exit) {m : Fin numRed} {i : V}
     (h : e.state.AtCross e.crossing (.red m) (.black i)) (h1 : P.redStrands m i = 1)
     {w : List (Fin (P.numStrands - 1))} (hw : Y.IsFarWord w)
@@ -175,8 +176,8 @@ lemma KLRWObject.Exit.apply_mul_comorph_eq_zero_of_red (hW : W.IsFarReachable Y)
   obtain ⟨w, hw, hwV⟩ := id hV
   rw [mul_assoc, e.wordMorph_cross_mul_comorph h h1 hw hwV, mul_smul_comm, map_smul,
     apply_mul_wordMorph_eq_zero hψ
-    ((crossingsIn_cons_dot _ _).2 hw.isBlockWord_fineBlock) (fun h => h.2)
-    (show z ∈ blockHom θ Y.fineBlock (strandGenSeqEnd Y (w.map .cross)) W from hwV ▸ hz),
+      ((crossingsIn_cons_dot _ _).2 hw.isBlockWord_fineBlock) (fun h => h.2)
+      (show z ∈ blockHom θ Y.fineBlock (strandGenSeqEnd Y (w.map .cross)) W from hwV ▸ hz),
     smul_zero]
 
 end Functional

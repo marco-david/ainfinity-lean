@@ -30,6 +30,7 @@ named states (`KLRW.IsNamedCone`) and deduces the projective resolution.
 
 ## Main statements
 
+* `KLRW.IsStandardCone.isNamedCone`: a cone over the chosen states is a cone over named states.
 * `KLRW.IsNamedCone.isStandardCone`: if `T` is a cone over named states, then `withFarReps T` is a
   cone over the chosen states.
 * `KLRW.IsNamedCone.exists_leftD_eq`: every cycle of `T` of positive degree is a boundary.
@@ -59,38 +60,7 @@ section ChangeOfObjects
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable {T : IdempotentSumComplex (KLRWCat θ P)} {X : T.ι → KLRWObject P}
-variable {p q : T.ι → KLRWAlg θ P} {n : ℕ}
-
-/-- **The isomorphism of the projective modules** of `T` and of the complex with the new objects:
-right multiplication by the isomorphisms `q`. Its inverse is right multiplication by `p`. -/
-noncomputable def leftModuleEquivWithObjects (h : IsObjectChange T X p q) (n : ℕ) :
-    leftModule T n ≃ₗ[KLRWAlg θ P] leftModule (withObjects T X p q h) n :=
-  { (tupleMulRight q).restrict fun _ hx => tupleMulRight_mem_leftModule_withObjects h hx with
-    invFun := (tupleMulRight p).restrict fun _ hx => tupleMulRight_mem_leftModule h hx
-    left_inv := fun x => Subtype.ext (tupleMulRight_tupleMulRight_of_mem_leftModule h x.2)
-    right_inv := fun x =>
-      Subtype.ext (tupleMulRight_tupleMulRight_of_mem_leftModule_withObjects h x.2) }
-
-/-- The isomorphism multiplies the component at `a` by `q a` on the right. -/
-lemma coe_leftModuleEquivWithObjects_apply (h : IsObjectChange T X p q)
-    (x : leftModule T n) (a : T.ι) :
-    (leftModuleEquivWithObjects h n x).1 a = x.1 a * q a := rfl
-
-/-- The isomorphisms of the projective modules commute with the differentials. -/
-lemma leftDRestrict_comp_leftModuleEquivWithObjects (h : IsObjectChange T X p q) (n : ℕ) :
-    leftDRestrict (withObjects T X p q h) n ∘ₗ (leftModuleEquivWithObjects h (n + 1)).toLinearMap =
-      (leftModuleEquivWithObjects h n).toLinearMap ∘ₗ leftDRestrict T n :=
-  LinearMap.ext fun x => Subtype.ext (leftD_withObjects_tupleMulRight h x.1)
-
-/-- The boundaries of `T` are the tuples that are sent to boundaries of the complex with the new
-objects. -/
-lemma comap_range_leftDRestrict_withObjects (h : IsObjectChange T X p q) (n : ℕ) :
-    (LinearMap.range (leftDRestrict (withObjects T X p q h) n)).comap
-      (leftModuleEquivWithObjects h n).toLinearMap = LinearMap.range (leftDRestrict T n) := by
-  rw [← LinearEquiv.range_comp (leftModuleEquivWithObjects h (n + 1)),
-    leftDRestrict_comp_leftModuleEquivWithObjects, LinearMap.range_comp]
-  exact Submodule.comap_map_eq_of_injective (leftModuleEquivWithObjects h n).injective _
+variable {T : IdempotentSumComplex (KLRWCat θ P)}
 
 variable (T) in
 /-- The far morphisms between the objects of `T` and the chosen states of their far classes are a
@@ -139,19 +109,6 @@ lemma KLRWObject.lastBlockLength_farRep {V : Type*} [DecidableEq V] [Fintype V]
     {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} (Y : KLRWObject P) :
     Y.farRep.lastBlockLength = Y.lastBlockLength :=
   Y.isFarReachable_farRep.lastBlockLength_eq
-
-/-- The isomorphism of the cup modules of two states `X` and `Y` of a far class sends the class of
-`y` to the class of `y * farMorph θ X Y`. -/
-lemma coe_cupModuleEquiv {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-    {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {X Y : KLRWObject P}
-    (h : X.IsFarReachable Y) {w : Submodule.span (KLRWAlg θ P)
-      {(Submodule.Quotient.mk (idemMorph θ X) :
-        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)}}
-    {y : KLRWAlg θ P} (hw : w.1 = Submodule.Quotient.mk y) :
-    (h.cupModuleEquiv θ w).1 = Submodule.Quotient.mk (y * farMorph θ X Y) := by
-  obtain ⟨w, hw'⟩ := w
-  obtain rfl : w = Submodule.Quotient.mk y := hw
-  rfl
 
 /-! ## Cones over named states -/
 
@@ -204,6 +161,16 @@ structure IsNamedCone (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι →
   /-- The components between the first summands of the blocks. -/
   leftComponent_eq_moveElt : ∀ k l, (Y k).lastBlockLength = (Y l).lastBlockLength + 1 →
     leftComponent T (v k) (v l) = moveElt θ (Y k) (Y l)
+
+/-- A cone over the chosen states of the far classes is a cone over named states, where the chosen
+states are their own names. -/
+lemma IsStandardCone.isNamedCone {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ}
+    {lo hi : BlockRep P → ℕ} {v : BlockRep P → T.ι} (hT : IsStandardCone T rank lo hi v) :
+    IsNamedCone T rank (fun i : BlockRep P => i.1) lo hi v where
+  __ := hT
+  isBlockMinuscule i := i.2.2
+  eq_of_isFarReachable _ _ := BlockRep.eq_of_isFarReachable
+  exists_isFarReachable _ hX := hX.existsUnique_blockRep.exists.imp fun _ h => h.symm
 
 namespace IsNamedCone
 

@@ -383,6 +383,18 @@ lemma IsFarCross.not_bothRed {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
   obtain ⟨i, j, hij, -⟩ := h
   simp [BothRed, hij.1]
 
+/-- The left strand of a far crossing is black. -/
+lemma IsFarCross.color_adjLeft {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
+    (M.strandSeq (adjLeft k)).color = .black := by
+  obtain ⟨i, j, hij, -⟩ := h
+  exact congrArg StrandData.color hij.1
+
+/-- The right strand of a far crossing is black. -/
+lemma IsFarCross.color_adjRight {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k) :
+    (M.strandSeq (adjRight k)).color = .black := by
+  obtain ⟨i, j, hij, -⟩ := h
+  exact congrArg StrandData.color hij.2
+
 /-- The strands after a far crossing, position by position. -/
 lemma IsFarCross.strandSeq_afterCross {k : Fin (P.numStrands - 1)} (h : M.IsFarCross k)
     (p : Fin P.numStrands) : (M.afterCross k).strandSeq p = M.strandSeq (adjSwap k p) :=

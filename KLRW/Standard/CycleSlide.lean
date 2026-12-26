@@ -230,15 +230,6 @@ lemma cross_mul_pushRightMorph_adjLeft (hak : a ≤ k.val) :
       pushRightMorph θ (W.afterCross k) a (adjRight k) := by
   exact wordMorph_cross_mul_pushRightMorph_of_eq θ W hak
 
-/-- The three strands of the braid at `b`, when the moving strand is at the position `b`. -/
-lemma KLRWObject.atBraid_pullLeft {q : Fin P.numStrands} {b : Fin (P.numStrands - 2)}
-    (hq : (W.strandSeq q).color = .black) (hbq : b.val + 1 < q.val) :
-    (W.pullLeft b.val q.val).AtBraid b (W.strandSeq q) (W.strandSeq (braidLeft b))
-      (W.strandSeq (braidMid b)) :=
-  ⟨strandSeq_pullLeft_of_eq hq (by omega) rfl,
-    strandSeq_pullLeft_of_mem hq le_rfl (by simp only [val_braidLeft]; omega) rfl,
-    strandSeq_pullLeft_of_mem hq (Nat.le_succ _) hbq rfl⟩
-
 /-- **A crossing of two strands that the moving strand has passed, without correction.** The
 crossing `k` at the top is the crossing `k' = k + 1` at the bottom, if the braid relation of the
 moving strand and the strands at `k`, `k + 1` has no correction term: if the strand at `k + 1`

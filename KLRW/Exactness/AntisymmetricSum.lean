@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Module.LinearMap.Defs
 A double sum of an antisymmetric function over the pairs of distinct elements of a finite set is
 zero, over any additive group. It follows that a linear combination of anticommuting operators of
 square zero has square zero. The Koszul differentials square to zero for this reason
-(`KLRW/Exactness/Koszul.lean`, `KLRW/SlOmega1/Model.lean`).
+(`KLRW/Exactness/Koszul.lean`, `KLRW/SlOmega1/Model/Operators.lean`).
 
 ## Main statements
 

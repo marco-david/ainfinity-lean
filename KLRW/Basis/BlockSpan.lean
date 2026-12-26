@@ -93,6 +93,17 @@ lemma wordMorph_mem_blockHom {Y Z : KLRWObject P} {ops : List (StrandGenOp P)}
   Submodule.subset_span ⟨ops, h, hZ, rfl⟩
 
 omit [PartialOrder α] in
+/-- If there is a nonzero diagram inside the blocks from `U` to `W`, there is a word inside the
+blocks from `U` to `W`. -/
+lemma exists_isBlockWord_of_mem_blockHom {U W : KLRWObject P}
+    {u : KLRWAlg θ P} (hu : u ∈ blockHom θ blk U W) (h0 : u ≠ 0) :
+    ∃ ops : List (StrandGenOp P), IsBlockWord blk ops ∧ strandGenSeqEnd U ops = W := by
+  by_contra! he
+  refine h0 ((Submodule.mem_bot S).1 (Submodule.span_le.2 ?_ hu))
+  rintro _ ⟨ops, h, hW, -⟩
+  exact absurd hW (he ops h)
+
+omit [PartialOrder α] in
 variable (θ blk) in
 lemma blockHom_le_klrwHom (Y Z : KLRWObject P) : blockHom θ blk Y Z ≤ klrwHom θ Y Z := by
   refine Submodule.span_le.mpr ?_

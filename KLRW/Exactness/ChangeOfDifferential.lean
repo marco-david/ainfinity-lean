@@ -9,11 +9,11 @@ public import KLRW.Exactness.IntervalResolution
 
 /-! # Changing the differential of a complex
 
-Let `T` be an `IdempotentSumComplex` in the KLRW category. This file changes its differential and
-keeps the summands, their objects, degrees and idempotents. A differential is described by its
-matrix of left components (`IsLeftDifferential`), and a matrix with these properties gives a new
-complex (`withLeftComponents`). Whether an interval of a rank function is a resolution
-(`IsResolutionOn`) only depends on the components inside the interval.
+Let `T` be an `IdempotentSumComplex` in the KLRW category, with algebra `A = KLRWAlg θ P`. This
+file changes its differential and keeps the summands, their objects, degrees and idempotents. A
+differential is described by its matrix of left components (`IsLeftDifferential`), and a matrix with
+these properties gives a new complex (`withLeftComponents`). Whether an interval of a rank function
+is a resolution (`IsResolutionOn`) only depends on the components inside the interval.
 
 The counterpart for the objects is `KLRW/Exactness/ChangeOfObjects.lean`.
 

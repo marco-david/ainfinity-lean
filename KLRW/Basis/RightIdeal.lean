@@ -45,13 +45,6 @@ lemma mul_wordMorph_mem_of_forall_mul_wordMorph_mem {K : Submodule S (KLRWAlg θ
     rw [wordMorph_cons, ← mul_assoc]
     exact ih (hgen x hx _ op)
 
-/-- Two morphisms of the KLRW category that do not fit together multiply to zero. -/
-lemma mul_eq_zero_of_mem_klrwHom_of_ne {M N N' X : KLRWObject P} {x y : KLRWAlg θ P}
-    (hx : x ∈ klrwHom θ N' X) (hy : y ∈ klrwHom θ M N) (h : N' ≠ N) : x * y = 0 := by
-  rw [← mul_idemMorph_of_mem x hx, ← idemMorph_mul_of_mem y hy, mul_assoc,
-    ← mul_assoc (idemMorph θ N'), completeOrthogonalIdempotents_idemMorph.ortho h, zero_mul,
-    mul_zero]
-
 /-- A submodule of the KLRW algebra that is stable under right multiplication by the idempotents
 `e_M` and by the generators is stable under right multiplication by every element. -/
 theorem mul_mem_of_forall_mul_wordMorph_mem {K : Submodule S (KLRWAlg θ P)}
