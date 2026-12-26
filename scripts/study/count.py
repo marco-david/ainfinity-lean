@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Counts for the type E study (standalone; reads nothing outside this folder).
+"""Counts for the type E study (reads no files).
 
 For a minuscule fundamental weight omega_k of a simply-laced type:
   * the weights of V(omega_k), the cup state (red, black strands along the chain that always
@@ -9,16 +9,20 @@ For a minuscule fundamental weight omega_k of a simply-laced type:
   * the cup class (states reached from the cup state by free crossings);
   * the covering by families of docs/plan-ten-strands.md section 6.2: number of families, rows
     per summand (sum of the generators), the largest family, and the number of states in the
-    largest family.  `leaves` is a copy of the function in scripts/klrw_families.py, so its
+    largest family.  The covering is `leaf_blocks` of scripts/klrw_families.py, so its
     agreement with that script is not an independent check (`verify_cover.py` tests the
     covering by listing states).
 
 Run: `python3 -I scripts/study/count.py E6w1 E7w7` (names: `CASES`; none: all cases).
 """
+import os
 import sys
 import math
 from collections import Counter
 from itertools import product
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import klrw_families as kf  # noqa: E402
 
 
 def edges(typ, n):
@@ -161,81 +165,11 @@ def cup_class(R, x0):
 
 
 def leaves(x0, cup):
-    """The covering: a copy of `leaves` of scripts/klrw_families.py that returns tuples (side,
-    content of the outer block, middle strand, units, labels, multiplicities) in place of
-    `Family` objects, and the number of nodes visited."""
-    n = len(x0)
-    labels = sorted(set(x0))
-    total = Counter(x0)
-    m = tuple(total[c] for c in labels)
-    key = lambda cnt: tuple(cnt[c] for c in labels)
-    front, back = {}, {}
-    for s in cup:
-        for k in range(n):
-            front.setdefault(key(Counter(s[:k])), set()).add(s[k])
-            back.setdefault(key(Counter(s[n - k:])), set()).add(s[n - k - 1])
-
-    def units(p, a):
-        i = labels.index(a)
-        return math.prod(math.comb(mc, pc) for mc, pc in zip(m, p)) * (m[i] - p[i])
-
-    def possible(p, a, side):
-        if a[0] != 'r':
-            return True
-        j = a[1]
-        other = [labels.index(r) for r in labels if r[0] == 'r' and
-                 (r[1] < j if side == 'front' else r[1] > j)]
-        return all(p[i] == m[i] for i in other)
-
-    memo = {}
-    sys.setrecursionlimit(100000)
-
-    def cost(p, s):
-        if (p, s) in memo:
-            return memo[(p, s)]
-        mid = tuple(mc - pc - sc for mc, pc, sc in zip(m, p, s))
-        if not any(mid):
-            return 0, 'none'
-        best = None
-        for side, here, table in (('front', p, front), ('back', s, back)):
-            u = 0
-            for i, a in enumerate(labels):
-                if not mid[i]:
-                    continue
-                if a in table.get(here, ()):
-                    nxt = tuple(x + (j == i) for j, x in enumerate(here))
-                    u += cost(nxt, s)[0] if side == 'front' else cost(p, nxt)[0]
-                elif possible(here, a, side):
-                    u += units(here, a)
-            if best is None or u < best[0]:
-                best = (u, side)
-        memo[(p, s)] = best
-        return best
-
-    zero = tuple(0 for _ in labels)
-    out, stack, visited = set(), [(zero, zero)], set()
-    while stack:
-        p, s = stack.pop()
-        if (p, s) in visited:
-            continue
-        visited.add((p, s))
-        mid = tuple(mc - pc - sc for mc, pc, sc in zip(m, p, s))
-        if not any(mid):
-            continue
-        side = cost(p, s)[1]
-        here, table = (p, front) if side == 'front' else (s, back)
-        for i, a in enumerate(labels):
-            if not mid[i]:
-                continue
-            if a in table.get(here, ()):
-                nxt = tuple(x + (j == i) for j, x in enumerate(here))
-                stack.append((nxt, s) if side == 'front' else (p, nxt))
-            elif possible(here, a, side):
-                out.add((side, here, a))
-    res = []
-    for side, here, a in sorted(out):
-        res.append((side, here, a, units(here, a), labels, m))
-    return res, len(visited)
+    """The covering of scripts/klrw_families.py (`leaf_blocks`), as tuples (side, content of the
+    outer block, middle strand, units, labels, multiplicities), and the number of nodes
+    visited."""
+    labels, m, blocks, nodes = kf.leaf_blocks(x0, cup)
+    return [b + (labels, m) for b in blocks], nodes
 
 
 def covering(typ, n, k):

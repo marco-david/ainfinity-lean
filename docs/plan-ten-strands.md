@@ -564,8 +564,8 @@ a state of the family as a combination of (diagram inside the blocks) ; (generat
 the differential, the idempotents and the homotopy as maps that are linear over the
 diagrams inside the blocks, given on the generators; it needs only products of diagrams
 inside the blocks. A family of `sl₅ ω₂` that took 94 s takes 27 s, and the family that did
-not finish before takes 8 minutes. The earlier solve is kept as `--conormal`, for
-cross-checks.
+not finish before takes 8 minutes. The earlier solve was kept as `--conormal` for
+cross-checks until 2026-12-26, when the review removed it as unused.
 
 *The two cases with 8 strands (2026-12-19).* Both were solved with two processes, and
 checked in Lean in the copy of the repository with compiled modules, on two cores.

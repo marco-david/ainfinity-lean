@@ -3,9 +3,9 @@
 Written on 2026-12-21 as a study, by a subagent, at your question about type `E`; I checked
 its counts for `D₅ ω₁`, `E₆ ω₁` and `E₇ ω₇` by running its script, and that the stored
 complexes it names exist, and nothing else. It changes no code. The counting scripts are in
-`scripts/study/` (`count.py`, `twoblock.py`, `verify_cover.py`); they read nothing outside
-that folder and run in seconds (`E₇` in 4 s, the coverings checked by listing states in 3
-minutes).
+`scripts/study/` (`count.py`, `twoblock.py`, `verify_cover.py`); they read no data file, import
+only the covering of `scripts/klrw_families.py`, and run in seconds (`E₇` in 4 s, the coverings
+checked by listing states in 3 minutes).
 
 **Status marks.** Every number carries one of three marks.
 
@@ -208,9 +208,9 @@ files by a script of this study), 22.6 for `sl₇ ω₃` (counted, stored file),
 
 ### 2.3 What the counting script reproduces
 
-`count.py` has a copy of the covering of `scripts/klrw_families.py` (`leaves`; copied, not
-imported) and the count of §3. Since `leaves` is a copy, the agreement of the family numbers is
-not an independent test of the covering; `verify_cover.py` tests the covering itself. The script
+`count.py` uses the covering of `scripts/klrw_families.py` (its `leaves` calls `leaf_blocks` of
+that script) and has the count of §3. So the agreement of the family numbers is not an
+independent test of the covering; `verify_cover.py` tests the covering itself. The script
 reproduces every number of the documents that it can, exactly:
 
 | Case | `N(ω)` | Families | Rows per summand | Largest | Source of the documented value |
@@ -3633,8 +3633,8 @@ for the blocks of 16 strands.
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
   the cup state (the chain that always takes the smallest colour); states, words, cup class
   (breadth-first by crossings of degree 0); `N(ω)` by a table of Kostant's partition function;
-  a copy of the covering of `scripts/klrw_families.py` (`leaves`). `python3 -I count.py
-  E7w7` takes 4 s.
+  the covering of `scripts/klrw_families.py` (`leaves`, which calls `leaf_blocks` of that
+  script). `python3 -I count.py E7w7` takes 4 s.
 * `twoblock.py`: the covering with two blocks, its rows per summand.
 * `verify_cover.py`: lists all states of a case and tests both coverings (`sl₆ ω₃`, 831 600
   states: 2 minutes).
