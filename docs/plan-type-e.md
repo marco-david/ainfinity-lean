@@ -208,9 +208,10 @@ files by a script of this study), 22.6 for `sl₇ ω₃` (counted, stored file),
 
 ### 2.3 What the counting script reproduces
 
-`count.py` re-implements the covering of `scripts/klrw_families.py` (`leaves`) from its
-description and source (read, not imported) and the count of §3. It reproduces every number of
-the documents that it can, exactly:
+`count.py` has a copy of the covering of `scripts/klrw_families.py` (`leaves`; copied, not
+imported) and the count of §3. Since `leaves` is a copy, the agreement of the family numbers is
+not an independent test of the covering; `verify_cover.py` tests the covering itself. The script
+reproduces every number of the documents that it can, exactly:
 
 | Case | `N(ω)` | Families | Rows per summand | Largest | Source of the documented value |
 | --- | --- | --- | --- | --- | --- |
@@ -2602,7 +2603,7 @@ the one summand of the lowest degree of each cube, was taken from the global sol
 | `sl₃ ω₁` | 12 | 12 | 12 | 0 s | 0 s | all 1 |
 | `sl₄ ω₂` | 96 | 252 | 259 | 0 s | 0.2 s | all 1 |
 | `sl₅ ω₂` | 640 | 4145 | 4164 | 2.5 s | 58 s | 1 (5202 times), 2 (96 times) |
-| `D₄ ω₁` | 512 | 3057 | 3280 | 1.6 s | 36 s | 1 (3557), 2 (92), 3 (5) |
+| `D₄ ω₁` | 512 | 3059 | 3286 | 1.9 s | 43 s | 1 (3576), 2 (94), 3 (5) |
 
 (The "global" numbers are for the maps into the complex built locally, so that the two columns
 answer the same question.) What I learned:
@@ -2616,8 +2617,9 @@ answer the same question.) What I learned:
   global ones.
 * **No special form.** Unlike the components inside a cube (§11.9), these have dots and sums
   of several diagrams, and they reach cubes two and more steps below (in `D₄ ω₁`, for the
-  global solution: 1360 components one step below, 868 two, 499 three, 67 four, 15 five).
-  These are the higher corrections of the iterated cone.
+  global solution: 1360 components one step below, 868 two, 499 three, 67 four, 15 five; this
+  split is of the first version of the script, whose totals for `D₄ ω₁` were 3057 and 3280, and
+  no script prints it now). These are the higher corrections of the iterated cone.
 
 Not done, and what a generator for `E₆` needs: the seed from the explicit leading maps in place
 of the global solution; the unknowns of a pair of summands without a pass over all matchings
@@ -3630,7 +3632,7 @@ for the blocks of 16 strands.
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
   the cup state (the chain that always takes the smallest colour); states, words, cup class
   (breadth-first by crossings of degree 0); `N(ω)` by a table of Kostant's partition function;
-  the covering of `scripts/klrw_families.py` (`leaves`), re-implemented. `python3 -I count.py
+  a copy of the covering of `scripts/klrw_families.py` (`leaves`). `python3 -I count.py
   E7w7` takes 4 s.
 * `twoblock.py`: the covering with two blocks, its rows per summand.
 * `verify_cover.py`: lists all states of a case and tests both coverings (`sl₆ ω₃`, 831 600

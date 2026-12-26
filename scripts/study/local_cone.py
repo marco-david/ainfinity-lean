@@ -27,6 +27,7 @@ here is trusted or used by Lean.
     python3 scripts/study/local_cone.py A 3 2 "W2 V2 V1 V3 V2 W2"
     python3 scripts/study/local_cone.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" plain
 """
+import argparse
 import os
 import sys
 import time
@@ -70,6 +71,50 @@ def solve(columns, rhs, reduce):
     return x
 
 
+def columns_at(alg, grad, st, deg, tgt, tout, b):
+    """The basis elements `x` of degree `deg` from the state `st` to the summand `b` of `tgt`,
+    each with the column `x ; d`."""
+    for ops, _ in kb.hom_basis(grad, st, tgt.state(b), deg):
+        x = alg.nf(alg.one, st, ops)
+        col = defaultdict(int)
+        for c, y in tout[b]:
+            for o, v in alg.mul(alg.one, st, x, y).items():
+                col[(c, o)] += v
+        yield x, {key: v for key, v in col.items() if v}
+
+
+def solve_locally(alg, grad, st, shift, tgt, tout, tinc, flat, reduce, stat):
+    """A solution `{b: element}` of `f ; d = flat` for a summand with the state `st` and the
+    shift `shift`, or `None`: first with the summands `b` that have a component into the
+    support of `flat`, then up to five steps further.  The solution depends on the order of the
+    unknowns."""
+    cands, columns, seen = [], [], set()
+    frontier = {c for c, _ in flat}
+    for attempt in range(6):
+        new = {b for c in frontier for b, _ in tinc[c]} - seen
+        for b in sorted(new):
+            for x, col in columns_at(alg, grad, st, kb.vsub(tgt.shift(b), shift), tgt, tout, b):
+                cands.append((b, x))
+                columns.append(col)
+        seen |= new
+        sol = solve(columns, dict(flat), reduce) if columns else None
+        if sol is not None or not new:
+            break
+        frontier = {c for col in columns for c, _ in col}
+    if sol is None:
+        return None
+    stat['second step' if attempt else 'first step'] += 1
+    stat['largest system'] = max(stat['largest system'], len(columns))
+    out = {}
+    for k, v in sol.items():
+        stat['coefficient %d' % abs(v)] += 1
+        b, x = cands[k]
+        acc = out.setdefault(b, defaultdict(int))
+        for o, c in x.items():
+            acc[o] += v * c
+    return {b: {o: v for o, v in x.items() if v} for b, x in out.items()}
+
+
 def local_map(alg, grad, src, tgt, seed, reduce, stat):
     """The chain map `src -> tgt` that extends `seed`, summand by summand."""
     sout, tout, tinc = src.outgoing(), tgt.outgoing(), tgt.incoming()
@@ -85,38 +130,10 @@ def local_map(alg, grad, src, tgt, seed, reduce, stat):
             for b, y in f[a2].items():
                 alg.mul(alg.one, st, x, y, rhs[b])
         flat = {(c, o): v for c, z in rhs.items() for o, v in z.items() if v}
-        f[a] = {}
-        if not flat:
-            continue
-        cands, columns, seen = [], [], set()
-        frontier = {c for c, _ in flat}
-        for attempt in range(6):
-            new = {b for c in frontier for b, _ in tinc[c]} - seen
-            for b in sorted(new):
-                deg = kb.vsub(tgt.shift(b), src.shift(a))
-                for ops, _ in kb.hom_basis(grad, st, tgt.state(b), deg):
-                    x = alg.nf(alg.one, st, ops)
-                    col = defaultdict(int)
-                    for c2, y in tout[b]:
-                        for o, v in alg.mul(alg.one, st, x, y).items():
-                            col[(c2, o)] += v
-                    cands.append((b, x))
-                    columns.append({key: v for key, v in col.items() if v})
-            seen |= new
-            sol = solve(columns, dict(flat), reduce) if columns else None
-            if sol is not None or not new:
-                break
-            frontier = {c for col in columns for c, _ in col}
-        if sol is None:
+        f[a] = solve_locally(alg, grad, st, src.shift(a), tgt, tout, tinc, flat, reduce,
+                             stat) if flat else {}
+        if f[a] is None:
             sys.exit('no solution at the summand %d of degree %d' % (a, src.h(a)))
-        stat['second step' if attempt else 'first step'] += 1
-        stat['largest system'] = max(stat['largest system'], len(columns))
-        for k, v in sol.items():
-            stat['coefficient %d' % abs(v)] += 1
-            acc = f[a].setdefault(cands[k][0], defaultdict(int))
-            for o, c in cands[k][1].items():
-                acc[o] += v * c
-        f[a] = {b: {o: v for o, v in x.items() if v} for b, x in f[a].items()}
     return {(a, b): x for a, z in f.items() for b, x in z.items() if x}
 
 
@@ -139,13 +156,7 @@ def run(letter, rank, k, state, reduce):
         if brane is None:
             brane = stab
             continue
-        deg = [0] * grad.size
-        for j in range(len(left)):
-            for i in range(j):
-                deg = kb.vadd(deg, kb.crossing_grading(grad, left[i], left[j]))
-        for i in range(len(left)):
-            deg = kb.vadd(deg, kb.crossing_grading(grad, left[i], 'L'))
-        src = kb.shifted(stab, len(left) - 1, tuple(-v for v in deg))
+        src = kb.cone_source(grad, stab, left)
         t1 = time.time()
         g = kb.ext_generator(alg, grad, src, brane, quiet)
         t2 = time.time()
@@ -158,7 +169,8 @@ def run(letter, rank, k, state, reduce):
         t_global, t_local = t_global + t2 - t1, t_local + time.time() - t2
         n_global, n_local = n_global + len(g), n_local + len(f)
         brane = kb.cone(src, brane, f)
-        assert not kb.square(alg, brane), 'the cone does not square to zero'
+        if kb.square(alg, brane):
+            sys.exit('the cone at step %d does not square to zero' % step)
     print('%s%d w%d: %d summands, every cone squares to zero; maps between the envelopes: '
           '%d components locally (%.1f s), %d globally (%.1f s); all %.0f s' %
           (letter, rank, k, len(brane.summands), n_local, t_local, n_global, t_global,
@@ -167,7 +179,12 @@ def run(letter, rank, k, state, reduce):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 5:
-        sys.exit(__doc__)
-    run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4],
-        len(sys.argv) < 6 or sys.argv[5] != 'plain')
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('type')
+    ap.add_argument('rank', type=int)
+    ap.add_argument('weight', type=int)
+    ap.add_argument('state', help='the cup state, e.g. "W2 V2 V1 V3 V2 W2"')
+    ap.add_argument('mode', nargs='?', choices=('reduce', 'plain'), default='reduce',
+                    help='make the solutions small (the default), or leave them')
+    args = ap.parse_args()
+    run(args.type, args.rank, args.weight, args.state, args.mode == 'reduce')

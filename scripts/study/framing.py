@@ -11,30 +11,13 @@ type), positive semidefinite (affine type) or indefinite.
 
 Run: `python3 -I framing.py`.  It reads no files.
 """
+import os
+import sys
+from collections import Counter
 from fractions import Fraction
 
-
-def diagram(kind, rank):
-    """The edges of the Dynkin diagram, vertices 1..rank, Bourbaki labels."""
-    if kind == "A":
-        return [(i, i + 1) for i in range(1, rank)]
-    if kind == "D":
-        return [(i, i + 1) for i in range(1, rank - 1)] + [(rank - 2, rank)]
-    edges = [(1, 3), (3, 4), (4, 5), (5, 6), (2, 4)]
-    return edges + [(i, i + 1) for i in range(6, rank)]
-
-
-def dual(kind, rank, k):
-    """The vertex of the dual of the fundamental weight `k`."""
-    if kind == "A":
-        return rank + 1 - k
-    if kind == "D":
-        if k in (rank - 1, rank) and rank % 2 == 1:
-            return 2 * rank - 1 - k
-        return k
-    if rank == 6:
-        return {1: 6, 6: 1}[k]
-    return k
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import klrw_brane as kb  # noqa: E402
 
 
 def cartan(vertices, edges):
@@ -45,20 +28,6 @@ def cartan(vertices, edges):
     for a, b in edges:
         c[a, b] = c[b, a] = Fraction(-1)
     return c
-
-
-def solve(vertices, c, rhs):
-    """Solve `c x = rhs` by Gauss elimination over the rationals."""
-    rows = [[c[a, b] for b in vertices] + [rhs[a]] for a in vertices]
-    size = len(vertices)
-    for col in range(size):
-        piv = next(r for r in range(col, size) if rows[r][col] != 0)
-        rows[col], rows[piv] = rows[piv], rows[col]
-        rows[col] = [x / rows[col][col] for x in rows[col]]
-        for r in range(size):
-            if r != col and rows[r][col] != 0:
-                rows[r] = [x - rows[r][col] * y for x, y in zip(rows[r], rows[col])]
-    return {a: rows[i][size] for i, a in enumerate(vertices)}
 
 
 def signature(vertices, c):
@@ -89,16 +58,12 @@ def signature(vertices, c):
 def case(kind, rank, k):
     """One line of the table for the diagram `kind_rank` and the weight `k`."""
     vertices = list(range(1, rank + 1))
-    edges = diagram(kind, rank)
-    c = cartan(vertices, edges)
-    kd = dual(kind, rank, k)
-    unit = lambda v: {a: Fraction(int(a == v)) for a in vertices}
-    w, wd = solve(vertices, c, unit(k)), solve(vertices, c, unit(kd))
-    black = {a: w[a] + wd[a] for a in vertices}
-    assert all(x.denominator == 1 for x in black.values())
+    wt = kb.MinusculeWeight(kind, rank, k)
+    # `w + w*` in the simple roots: the labels of a chain from the highest to the lowest weight
+    black = Counter(wt.chain_down(wt.top))
     ext = [0] + vertices + [rank + 1]
-    cext = cartan(ext, edges + [(0, k), (kd, rank + 1)])
-    beta = {a: black.get(a, Fraction(1)) for a in ext}
+    cext = cartan(ext, list(wt.edges) + [(0, k), (wt.dual, rank + 1)])
+    beta = {a: black.get(a, 1) for a in ext}
     norm = sum(beta[a] * cext[a, b] * beta[b] for a in ext for b in ext)
     null = all(sum(cext[a, b] * beta[b] for b in ext) == 0 for a in ext)
     pos, zero, neg = signature(ext, cext)

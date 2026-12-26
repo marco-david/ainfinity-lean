@@ -16,39 +16,32 @@ compares it with `P_V(t^2)`, where `P_V(t)` counts the weights of the minuscule 
 `P_V(t) (1 + t)^b` for the number `b` of black strands.
 
 Run: `python3 -I ext_shape.py FILE...`.  It reads the files as data and runs nothing from them.
-An argument that is not a file name, such as `E6_w1`, prints `P_V` for that case.
+An argument that is not a file name, such as `E6_w1`, prints `P_V` for that case.  The exit
+status is 1 if the second count is not `P_V(t^2)` for some file.
 """
 import json
+import os
 import sys
 from collections import Counter
 
-
-def edges(kind, rank):
-    """The edges of the Dynkin diagram, vertices 1..rank, Bourbaki labels."""
-    if kind == "A":
-        return {(i, i + 1) for i in range(1, rank)}
-    if kind == "D":
-        return {(i, i + 1) for i in range(1, rank - 1)} | {(rank - 2, rank)}
-    return {(1, 3), (3, 4), (4, 5), (5, 6), (2, 4)} | {(i, i + 1) for i in range(6, rank)}
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import klrw_brane as kb  # noqa: E402
+import shuffle_character as sc  # noqa: E402
 
 
-def depth_counts(kind, rank, k):
-    """The number of weights of the minuscule representation `k` at each depth."""
-    adj = edges(kind, rank)
-    cartan = lambda i, j: 2 if i == j else -1 if (i, j) in adj or (j, i) in adj else 0
-    top = tuple(int(i == k) for i in range(1, rank + 1))
-    depth, layer, counts = {top: 0}, [top], Counter({0: 1})
-    while layer:
-        nxt = []
-        for mu in layer:
-            for i in range(1, rank + 1):
-                if mu[i - 1] == 1:
-                    nu = tuple(mu[j - 1] - cartan(i, j) for j in range(1, rank + 1))
-                    if nu not in depth:
-                        depth[nu] = depth[mu] + 1
-                        counts[depth[nu]] += 1
-                        nxt.append(nu)
-        layer = nxt
+def minuscule_weight(case):
+    """The weights of the representation of a case `E6_w1`; stops if it is not minuscule."""
+    name, weight = case.split("_")
+    try:
+        return kb.MinusculeWeight(name[0], int(name[1:]), int(weight[1:]))
+    except (kb.BraneError, ValueError) as e:
+        sys.exit(f"{case}: {e}")
+
+
+def depth_counts(wt):
+    """The number of weights at each depth."""
+    counts = Counter(wt.weights.values())
     return [counts[d] for d in range(max(counts) + 1)]
 
 
@@ -61,7 +54,7 @@ def times(p, q):
     return out
 
 
-def far_class(state, adj):
+def far_class(state, edges):
     """The states reached from `state` by crossings of adjacent strands that cross freely."""
     def free(a, b):
         if a[0] == "W" and b[0] == "W":
@@ -69,29 +62,20 @@ def far_class(state, adj):
         i, j = int(a[1:]), int(b[1:])
         if a[0] == "W" or b[0] == "W":
             return i != j
-        return i != j and (i, j) not in adj and (j, i) not in adj
-    seen, todo = {state}, [state]
-    while todo:
-        s = todo.pop()
-        for p in range(len(s) - 1):
-            if free(s[p], s[p + 1]):
-                t = s[:p] + (s[p + 1], s[p]) + s[p + 2:]
-                if t not in seen:
-                    seen.add(t)
-                    todo.append(t)
-    return seen
+        return i != j and frozenset((i, j)) not in edges
+    return sc.crossing_class(state, free)
 
 
 def study(path):
-    """Print the two counts for one stored resolution."""
+    """Print the two counts for one stored resolution; returns whether the second is
+    `P_V(t^2)`."""
     data = json.load(open(path, encoding="utf8"))
-    name, weight = data["case"].split("_")
-    kind, rank, k = name[0], int(name[1:]), int(weight[1:])
+    wt = minuscule_weight(data["case"])
     summands = data["summands"]
     cup = tuple(next(s for s in summands if s["h"] == 0)["state"].split())
     assert sum(1 for s in summands if s["h"] == 0) == 1
     black = sum(1 for x in cup if x[0] == "V")
-    far = far_class(cup, edges(kind, rank))
+    far = far_class(cup, wt.edges)
     top = max(s["h"] for s in summands)
     by_h, far_h = [0] * (top + 1), [0] * (top + 1)
     for s in summands:
@@ -99,7 +83,7 @@ def study(path):
         if tuple(s["state"].split()) in far:
             assert len(s["idempotent"]) == 1 and s["idempotent"][0]["word"] == []
             far_h[s["h"]] += 1
-    weights = depth_counts(kind, rank, k)
+    weights = depth_counts(wt)
     doubled = [0] * (2 * len(weights) - 1)
     doubled[::2] = weights
     product = weights
@@ -113,13 +97,15 @@ def study(path):
     print(f"  summands at the far class     {far_h}")
     print(f"  P_V(t^2)                      {doubled}")
     print(f"  equal: {far_h == doubled}")
+    return far_h == doubled
 
 
 if __name__ == "__main__":
+    failed = False
     for arg in sys.argv[1:]:
         if arg.endswith(".json"):
-            study(arg)
+            failed |= not study(arg)
         else:
-            name, weight = arg.split("_")
-            counts = depth_counts(name[0], int(name[1:]), int(weight[1:]))
+            counts = depth_counts(minuscule_weight(arg))
             print(f"{arg}: dim V = {sum(counts)}, weights by depth {counts}")
+    sys.exit(1 if failed else 0)

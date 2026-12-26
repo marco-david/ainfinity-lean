@@ -12,7 +12,8 @@ and `2^|right|` vertices, and the differential
 on the `2^(|left| + |right|)` vertices squares to zero, because diagrams on disjoint strands
 commute.  This script builds the product for every weight of a case, checks that it squares to
 zero with the reference normalizer (all rows, or `--sample N` rows of each product), and compares
-its number of components with the envelope that is corrected as a whole.
+its number of components with the envelope that is corrected as a whole.  The exit status is 1
+if an entry of the square is not zero.
 
     python3 scripts/study/cube_product.py A 3 2 "W2 V2 V1 V3 V2 W2"
     python3 scripts/study/cube_product.py E 6 1 --weights 13 --sample 200 --no-direct
@@ -61,8 +62,8 @@ class Product:
         self.out_r, self.st_r, self.count_r = block_cube(alg, grad, [], right)
         for comps, bad in ((self.out_l, ('c', self.nl)), (self.out_r, ('c', 0))):
             for lst in comps.values():
-                for _, x in lst:
-                    assert all(bad not in ops for ops in x), 'a block word crosses the other red'
+                if any(bad in ops for _, x in lst for ops in x):
+                    sys.exit('a block word crosses the other red strand')
 
     def state(self, ind):
         """The state of the vertex `ind`: the left block without `R`, the right without `L`."""
@@ -114,7 +115,7 @@ def main():
     seqs = kb.sequences(wt, seq)
     order = list(wt.linear_extension())
     chosen = [int(s) for s in args.weights.split(',')] if args.weights else range(len(order))
-    n = len(seq)
+    n, failed = len(seq), False
     for step in chosen:
         left, right = seqs[order[step]]
         t0 = time.time()
@@ -122,13 +123,15 @@ def main():
         t1 = time.time()
         inds = list(itertools.product((0, 1), repeat=n))
         plain = kb.stable_envelope(alg, grad, left, right, 0)
-        assert all(prod.state(ind) == plain.state(a) for a, ind in enumerate(inds))
+        if any(prod.state(ind) != plain.state(a) for a, ind in enumerate(inds)):
+            sys.exit('weight %d: the states of the product are not those of the envelope' % step)
         rows = inds if args.sample is None else random.sample(inds, min(args.sample, len(inds)))
         bad = prods = 0
         for ind in rows:
             nonzero, k = prod.square_row(ind)
             bad += len(nonzero)
             prods += k
+        failed |= bad > 0
         t2 = time.time()
         line = ('weight %d, left %s, right %s: blocks of %d and %d vertices with %d and %d '
                 'components (%.1f s); product: %d vertices, %d components, %d edges; d^2: '
@@ -142,6 +145,7 @@ def main():
             line += '; corrected as a whole: %d components' % len(direct.comps)
         print(line)
         sys.stdout.flush()
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == '__main__':

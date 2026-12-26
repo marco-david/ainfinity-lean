@@ -1,7 +1,7 @@
 """A character identity for the cup module: an alternating sum of shuffle products.
 
 Setting.  A simply-laced Dynkin diagram, a minuscule weight `lam` with dual `lam*`, and the
-states with red strands `f` (label `lam`) and `f'` (label `lam*`), `f` left of `f'`, and the
+states with red strands `f` (label `lam`) and `g` (label `lam*`), `f` left of `g`, and the
 black strands of `lam + lam*`.  The cup module `L` is free of rank one at each state of the
 far class of the cup state and zero at every other state.
 
@@ -9,7 +9,7 @@ For a weight `mu` of the minuscule representation `V(lam)`, of depth `d(mu)` bel
 
 * a *left word* is `i_m ... i_1 f`, where `lam, lam - a_{i_1}, ..., mu` is a chain of weights
   of `V(lam)` (the black strands stand left of the red strand `f`);
-* a *right word* is `j_r ... j_1 f'`, where `lam*, lam* - a_{j_1}, ..., -mu` is a chain of
+* a *right word* is `j_r ... j_1 g`, where `lam*, lam* - a_{j_1}, ..., -mu` is a chain of
   weights of `V(lam*)`.
 
 `N_mu(Y)` is the number of ways to cut the state `Y` into a left word and a right word (a
@@ -19,19 +19,24 @@ the two blocks.  The script tests, state by state,
 
     sum over mu of (-1)^d(mu) N_mu(Y)  =  1 if Y is in the far class of the cup state, else 0,
 
-which is what an exact complex `... -> (+) Delta_mu -> ... -> Delta_lam -> L -> 0` of these
-induced modules would give.  It tests all states of a small case, or a sample of a large one
-(the far class of the cup state, and random shuffles of a left and a right word).
+the rank count of the complex `... -> (+) Delta_mu -> ... -> Delta_lam -> L -> 0` of these
+modules.  The identity has a short proof (docs/plan-type-e.md, §10.3), and the complex of
+standard modules is exact in Lean (`KLRW.standardComplex_exact`); the script guards the
+formulation.  It tests all states of a small case, or a sample of a large one (the far class
+of the cup state, and random shuffles of a left and a right word).
 
 Run: `python3 -I shuffle_character.py A3_w2`, `python3 -I shuffle_character.py E6_w1 2000`
-(the number is the size of the sample).  It reads no files.
+(the number is the size of the sample).  It reads no files.  The exit status is 1 if the
+identity fails at a state.
 
 `python3 -I shuffle_character.py A3_w2 heads` answers a second question.  For each weight, take
 the state `u f v g` of a left and a right word and close it under the crossings that are
 invertible: two black strands with distinct labels that are not adjacent, and a black strand
 with a red strand of another label.  Does some state of this class contain neighbouring strands
 `i i`, or `i j i` with `i` and `j` adjacent, or `i R i` with a red strand `R` of label `i`?  If
-it does, the class carries no homogeneous representation in the sense of Kleshchev and Ram.
+it does, the class carries no homogeneous representation in the sense of Kleshchev and Ram.  It
+does for 1 of the 6 weights of `A3_w2` and for 18 of the 27 of `E6_w1` (§10.6), so homogeneous
+representations do not give the linear independence of the cuts.
 """
 import itertools
 import random
@@ -102,12 +107,8 @@ def cuts(state, lefts, rights):
     return total
 
 
-def far_class(state, adj):
-    """The states reached from `state` by crossings of adjacent strands that cross freely."""
-    def free(a, b):
-        if isinstance(a, str) or isinstance(b, str):
-            return False
-        return a != b and (a, b) not in adj and (b, a) not in adj
+def crossing_class(state, free):
+    """The states reached from `state` by crossings of adjacent strands `a b` with `free(a, b)`."""
     seen, todo = {state}, [state]
     while todo:
         s = todo.pop()
@@ -118,6 +119,15 @@ def far_class(state, adj):
                     seen.add(t)
                     todo.append(t)
     return seen
+
+
+def far_class(state, adj):
+    """The states reached from `state` by crossings of black strands that cross freely."""
+    def free(a, b):
+        if isinstance(a, str) or isinstance(b, str):
+            return False
+        return a != b and (a, b) not in adj and (b, a) not in adj
+    return crossing_class(state, free)
 
 
 def main(case, sample):
@@ -176,6 +186,8 @@ def main(case, sample):
           f"{[ranks[d] for d in sorted(ranks)]}")
     for y, alt in bad[:5]:
         print("   fails at", " ".join(map(str, y)), "alternating sum", alt)
+    if bad:
+        sys.exit(1)
 
 
 def heads(case):
@@ -212,17 +224,9 @@ def heads(case):
     for mu, words in left_chains.items():
         v = right_chains[tuple(-x for x in mu)][0]
         y = tuple(reversed(words[0])) + ("f",) + tuple(reversed(v)) + ("g",)
-        seen, todo = {y}, [y]
-        while todo:
-            s = todo.pop()
-            for p in range(len(s) - 1):
-                if free(s[p], s[p + 1]):
-                    t = s[:p] + (s[p + 1], s[p]) + s[p + 2:]
-                    if t not in seen:
-                        seen.add(t)
-                        todo.append(t)
+        seen = crossing_class(y, free)
         largest = max(largest, len(seen))
-        hit = next((pattern(s) for s in seen if pattern(s)), None)
+        hit = min(filter(None, map(pattern, seen)), default=None)
         if hit:
             found.append((len(words[0]), hit))
     print(f"{case}: {len(left_chains)} weights, largest class {largest}, classes with a "
@@ -232,5 +236,7 @@ def heads(case):
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "heads":
         heads(sys.argv[1])
+    elif len(sys.argv) > 2 and not sys.argv[2].isdigit():
+        raise SystemExit(f"unknown second argument {sys.argv[2]}; known: heads, or a number")
     else:
         main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else None)

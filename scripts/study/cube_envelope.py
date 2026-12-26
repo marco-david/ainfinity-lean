@@ -23,7 +23,7 @@ For every stable envelope of a case this script reports
 and for the cones over the weights: the components of each connecting map from the lowest vertex
 of the new stable envelope into the stable envelopes one step lower (they must go to lowest
 vertices and be single braids with a sign), and whether a connecting map has components into a
-stable envelope of the same height.
+stable envelope of the same height.  The exit status is 1 if one of these claims fails.
 
 Nothing here is trusted.  Usage:
 
@@ -34,7 +34,8 @@ import itertools
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import klrw_brane as kb  # noqa: E402
 
 
@@ -84,6 +85,28 @@ def analyse_envelope(alg, grad, left, right, log):
     return cx, len(not_triangular), len(leading_changed)
 
 
+def analyse_cone(brane, f, height):
+    """The report for the connecting map `f` of a stable envelope of the height `height`; the
+    tags of the summands of `brane` are (weight, height, vertex).  Returns whether `f` has
+    components into the same height, and whether the lowest components into the height below
+    are missing or not single braids into lowest vertices."""
+    tag = [s[3] for s in brane.summands]
+    same_height = sorted({tag[b][0] for (_, b), x in f.items() if x and tag[b][1] == height})
+    lowest = {b: x for (a, b), x in f.items() if a == 0 and x}
+    below = {b: x for b, x in lowest.items() if tag[b][1] == height - 1}
+    desc = ', '.join('weight %d vertex %d: %d term%s' % (
+        tag[b][0], tag[b][2], len(x), '' if len(x) == 1 else 's')
+        for b, x in sorted(below.items()))
+    print('  cone: %d components; from the lowest vertex into the height below: %s; into '
+          'lower heights: %d' % (sum(1 for x in f.values() if x), desc or 'nothing',
+                                 len(lowest) - len(below)))
+    if same_height:
+        print('  components into stable envelopes of the same height: weights %s' % same_height)
+    single = all(tag[b][2] == 0 and len(x) == 1 and abs(next(iter(x.values()))) == 1
+                 for b, x in below.items())
+    return bool(same_height), not (below and single)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('type')
@@ -98,63 +121,33 @@ def main():
     grad = kb.Multigrading(wt, red_labels)
     alg = kb.Algebra(wt, red_labels)
     seqs = kb.sequences(wt, seq)
-    brane, owner, bad = None, [], [0, 0, 0, 0]
+    brane, not_triangular, leading_changed, same_height, not_single = None, 0, 0, 0, 0
     for step, mu in enumerate(wt.linear_extension()):
         left, right = seqs[mu]
         print('weight %d: left %s, right %s' % (step, ''.join(map(str, left)) or '-',
                                                  ''.join(map(str, right)) or '-'))
-        stab, nt, lc = analyse_envelope(alg, grad, left, right, print)
-        bad[0] += nt
-        bad[1] += lc
+        stab, nt, changed = analyse_envelope(alg, grad, left, right, print)
+        not_triangular += nt
+        leading_changed += changed
         if args.no_cones:
             continue
+        # `kb.shifted` and `kb.cone` carry the tags
+        stab.summands = [(st, h, sh, (step, len(left), a))
+                         for a, (st, h, sh, _) in enumerate(stab.summands)]
         if brane is None:
-            brane, owner = stab, [(step, len(left), a) for a in range(len(stab.summands))]
+            brane = stab
             continue
-        deg = [0] * grad.size
-        for j in range(len(left)):
-            for i in range(j):
-                deg = kb.vadd(deg, kb.crossing_grading(grad, left[i], left[j]))
-        for i in range(len(left)):
-            deg = kb.vadd(deg, kb.crossing_grading(grad, left[i], 'L'))
-        src = kb.shifted(stab, len(left) - 1, tuple(-v for v in deg))
+        src = kb.cone_source(grad, stab, left)
         f = kb.ext_generator(alg, grad, src, brane, lambda *a: None)
-        same_height = sorted({owner[b][0] for (a, b), x in f.items()
-                              if x and owner[b][1] == len(left)})
-        lowest = {b: x for (a, b), x in f.items() if a == 0 and x}
-        below = {b: x for b, x in lowest.items() if owner[b][1] == len(left) - 1}
-        desc = ', '.join('weight %d vertex %d: %d term%s' % (
-            owner[b][0], owner[b][2], len(x), '' if len(x) == 1 else 's')
-            for b, x in sorted(below.items()))
-        print('  cone: %d components; from the lowest vertex into the height below: %s; into '
-              'lower heights: %d' % (sum(1 for x in f.values() if x), desc or 'nothing',
-                                     len(lowest) - len(below)))
-        if same_height:
-            bad[2] += 1
-            print('  components into stable envelopes of the same height: weights %s' %
-                  same_height)
-        if any(owner[b][2] != 0 or len(x) != 1 or abs(next(iter(x.values()))) != 1
-               for b, x in below.items()):
-            bad[3] += 1
-        # `cone` lists, in each degree, the summands of the source before those of the target
-        new_owner = {}
-        cx = kb.cone(src, brane, f)
-        hs = sorted({src.h(a) + 1 for a in range(len(src.summands))} |
-                    {brane.h(b) for b in range(len(brane.summands))})
-        pos = 0
-        for h in hs:
-            for a in range(len(src.summands)):
-                if src.h(a) + 1 == h:
-                    new_owner[pos] = (step, len(left), a)
-                    pos += 1
-            for b in range(len(brane.summands)):
-                if brane.h(b) == h:
-                    new_owner[pos] = owner[b]
-                    pos += 1
-        brane, owner = cx, [new_owner[i] for i in range(pos)]
+        same, wrong = analyse_cone(brane, f, len(left))
+        same_height += same
+        not_single += wrong
+        brane = kb.cone(src, brane, f)
+    bad = (not_triangular, leading_changed, same_height, not_single)
     print('summary: %d components not triangular, %d leading components changed, %d cones with '
           'components into the same height, %d cones whose lowest components into the height '
-          'below are not single braids' % tuple(bad))
+          'below are missing or not single braids' % bad)
+    sys.exit(1 if any(bad) else 0)
 
 
 if __name__ == '__main__':

@@ -7,10 +7,13 @@ For a minuscule fundamental weight omega_k of a simply-laced type:
   * the number of states (reds keep their order), the words between two states;
   * N(omega) = sum over weights mu, nu with mu - nu >= 0 of Kostant's p(mu - nu);
   * the cup class (states reached from the cup state by free crossings);
-  * the covering by families of docs/plan-ten-strands.md section 6.2, re-implemented from the
-    description and from `leaves` of scripts/klrw_families.py (read, not imported):
-    number of families, rows per summand (sum of the generators), the largest family,
-    and the number of states in the largest family.
+  * the covering by families of docs/plan-ten-strands.md section 6.2: number of families, rows
+    per summand (sum of the generators), the largest family, and the number of states in the
+    largest family.  `leaves` is a copy of the function in scripts/klrw_families.py, so its
+    agreement with that script is not an independent check (`verify_cover.py` tests the
+    covering by listing states).
+
+Run: `python3 -I scripts/study/count.py E6w1 E7w7` (names: `CASES`; none: all cases).
 """
 import sys
 import math
@@ -158,7 +161,9 @@ def cup_class(R, x0):
 
 
 def leaves(x0, cup):
-    """re-implementation of the covering (side, prefix content, middle strand, units)"""
+    """The covering: a copy of `leaves` of scripts/klrw_families.py that returns tuples (side,
+    content of the outer block, middle strand, units, labels, multiplicities) in place of
+    `Family` objects, and the number of nodes visited."""
     n = len(x0)
     labels = sorted(set(x0))
     total = Counter(x0)
@@ -233,6 +238,21 @@ def leaves(x0, cup):
     return res, len(visited)
 
 
+def covering(typ, n, k):
+    """The cup state, its cup class, the families of `leaves` and the number of nodes."""
+    R = RootSystem(typ, n)
+    _, _, chain, kstar = cup_state(R, k)
+    x0 = (('r', 0, k),) + tuple(('b', c) for c in chain) + (('r', 1, kstar),)
+    cup = cup_class(R, x0)
+    return (x0, cup) + leaves(x0, cup)
+
+
+def two_block_contents(fams):
+    """The families with two blocks (P + a | rest) as pairs (side, content of P + a)."""
+    return {(side, tuple(x + (c == a) for c, x in zip(labels, here)))
+            for side, here, a, _, labels, _ in fams}
+
+
 def arrangements(cnt):
     """number of arrangements of a multiset of strands (reds distinct, cannot cross)"""
     nred = sum(v for c, v in cnt.items() if c[0] == 'r')
@@ -255,14 +275,12 @@ def family_states(labels, m, here, a):
 def run(name, typ, n, k):
     R = RootSystem(typ, n)
     lam, W, chain, kstar = cup_state(R, k)
-    x0 = (('r', 0, k),) + tuple(('b', c) for c in chain) + (('r', 1, kstar),)
+    x0, cup, fams, nodes = covering(typ, n, k)
     mult = Counter(chain)
     nstr = len(x0)
     states = arrangements(Counter(x0))
     words = math.prod(math.factorial(v) for v in mult.values())
     Nw = N_omega(R, W)
-    cup = cup_class(R, x0)
-    fams, nodes = leaves(x0, cup)
     rows = sum(f[3] for f in fams)
     big = max(fams, key=lambda f: f[3])
     maxstates = max(family_states(f[4], f[5], f[1], f[2]) for f in fams)
@@ -288,8 +306,19 @@ CASES = [
     ('D6w6', 'D', 6, 6), ('E6w1', 'E', 6, 1), ('E6w6', 'E', 6, 6), ('E7w7', 'E', 7, 7),
 ]
 
+
+def find_case(name):
+    """The entry of `CASES` with this name; stops if there is none."""
+    for c in CASES:
+        if c[0] == name:
+            return c
+    sys.exit('unknown case %s; known: %s' % (name, ' '.join(c[0] for c in CASES)))
+
+
 if __name__ == '__main__':
     sel = sys.argv[1:]
+    for case_name in sel:
+        find_case(case_name)
     for c in CASES:
         if not sel or c[0] in sel:
             run(*c)
