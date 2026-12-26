@@ -71,7 +71,7 @@ class Summed:
         """The degree shift of every summand, spread from the summand 0 along the components."""
         degree = {}
         for (a, b), x in self.comps.items():
-            degs = {word_degree(halg, self.states[a], ops) for ops in x}
+            degs = {halg.ops_degree(self.states[a], ops) for ops in x}
             if len(degs) != 1:
                 raise kb.BraneError('a component is not homogeneous')
             degree[(a, b)] = degs.pop()
@@ -88,18 +88,6 @@ class Summed:
         if any(shift[a] != shift[b] + d for (a, b), d in degree.items()):
             raise kb.BraneError('the degrees of the components do not fit')
         return shift
-
-
-def word_degree(halg, st, ops):
-    """The degree of the word `ops` from the state `st`."""
-    deg = 0
-    for kind, k in ops:
-        if kind == 'd':
-            deg += 2
-        else:
-            deg += halg.cross_degree(st, k)
-            st = hm.cross_state(st, k)
-    return deg
 
 
 def candidates(alg, halg, src, tgt, a):

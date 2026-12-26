@@ -417,7 +417,7 @@ fn checked<R>(x: Result<R, Overflow>) -> R {
 }
 
 /// The column echelon form of an integer matrix by integer column operations, with the pivot
-/// choices of `IntSolver` in `scripts/klrw_homotopy.py`.
+/// choices of `IntSolver` in `scripts/klrw_linalg.py`.
 pub struct IntSolver {
     narrow: Option<Core<i64>>,
     wide: OnceCell<Core<i128>>,

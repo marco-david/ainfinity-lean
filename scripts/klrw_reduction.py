@@ -13,10 +13,9 @@ from fractions import Fraction
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klrw_reference_check as ref  # noqa: E402
 from klrw_linalg import IntSolver, exact  # noqa: E402
-from klrw_state_complex import Degrees  # noqa: E402
 from klrw_words import (  # noqa: E402
-    FastWords, all_states, conormal_word, cross_state, is_free_crossing, is_violated, monomials,
-    passes_violated, state_str)
+    Degrees, FastWords, all_states, conormal_word, cross_state, is_free_crossing, is_violated,
+    monomials, passes_violated, state_str)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -146,15 +145,13 @@ def factorizations(cert, force_general=False):
 
 class Algebra(Degrees):
     """The KLRW algebra of a certificate file alone (parameters 1), without the complex: the
-    reference algebra with the Dynkin diagram of the `case` field (type A, D or E), the first
+    reference algebra with the Dynkin diagram of the export (`ref.case_type`), the first
     state, normal words and degrees.  Without a file: the same from a case name such as
     `A3_w2` and a first state in the syntax of the data (`scripts/klrw_complex.py`)."""
 
     def __init__(self, path, case=None, state=None):
         data = ref.read_json(path) if path else {'case': case, 'summands': [{'state': state}]}
-        if 'case' not in data:
-            raise SystemExit('%s has no field "case", the type and the rank' % path)
-        typ, rank = data['case'][0], int(data['case'][1:].split('_')[0])
+        typ, rank = ref.case_type(data)
         adj = ref.dynkin_edges(typ, rank)
         one = Fraction(1)
         tokens = data['summands'][0]['state'].split()

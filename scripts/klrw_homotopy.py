@@ -27,7 +27,8 @@ data files into DIR.
 the states (`Selection` in `klrw_reduction.py`).  With `--jobs 1` the witness of a base state is
 computed when the state is chosen.  With more jobs its kind is predicted as with
 `--reduce-estimate`, the witnesses are computed after the selection, and the script stops if a
-prediction was wrong; otherwise the files are the same.
+prediction was wrong; otherwise the files are the same.  With 1000 states or more, the default
+is `--orders non-violated-first --near-only --no-prune` (`large_case_options`).
 
 `--mod-dots` and `--mod-dots-images` write the homotopies modulo the dots, in smaller files
 (`mod_dots_state`).  With `--modules-only` they first rewrite the files that DIR holds.
@@ -425,7 +426,7 @@ def reduce_main(args, cert):
         facs = factorizations(cert)
         check_factorizations(facs)
         os.makedirs(args.json_dir, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='klrw_homotopy_', dir=args.json_dir,
+    with tempfile.TemporaryDirectory(prefix='.klrw-solver-', dir=args.json_dir,
                                      ignore_cleanup_errors=True) as folder:
         store = WitnessStore(args, cert, folder)
         # The selection needs the kind of the witness at each base state.  With several jobs
@@ -588,7 +589,8 @@ def build_parser():
                     'outside the free-crossing class of the first state counts as acyclic')
     ap.add_argument('--orders', help='comma-separated orderings for --reduce (default: all of '
                     'sorted, equal-adjacent-first, one-side-first, non-violated-first, '
-                    'random0, random1, random2)')
+                    'random0, random1, random2; with 1000 states or more: '
+                    'non-violated-first, with --near-only and --no-prune)')
     ap.add_argument('--near', type=int, default=2,
                     help='--reduce: first try base states within this crossing distance')
     ap.add_argument('--near-only', action='store_true',
@@ -645,6 +647,8 @@ def main():
     ap = build_parser()
     args = ap.parse_args()
     check_options(ap, args)
+    if not os.path.isfile(args.json):
+        ap.error('%s is not a file' % args.json)
     if args.reduce_estimate:
         return reduce_estimate(args)
     cert = Certificate(args.json, True if args.rational else None)

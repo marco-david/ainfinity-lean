@@ -100,11 +100,7 @@ def leading_table(labelled):
     differ."""
     tab = {}
     for label, length, terms in labelled:
-        top = max(len(t[1]) for t in terms)
-        lead = [t for t in terms if len(t[1]) == top]
-        assert len(lead) == 1 and top == length, ('leading term', label, lead)
-        e0, w0, c0 = lead[0]
-        assert c0 == 1 and not any(e0), ('leading term', label, lead)
+        w0 = hm.leading_term(terms, length)
         assert w0 not in tab, 'two words with the same leading term'
         tab[w0] = (label, terms)
     return tab
@@ -113,22 +109,12 @@ def leading_table(labelled):
 def triangular_coords(tab, nf, n, rational):
     """Coordinates `{(label, e): c}` of the normalized element `nf` in the basis of the table
     `tab` (`leading_table`): it is the sum of `c * y^e` times the elements of the labels."""
-    work = defaultdict(int)
-    for e, w, c in hm.normal_terms(nf, n, rational):
-        work[(e, w)] += c
-    res = defaultdict(int)
-    while True:
-        live = [k for k, c in work.items() if c]
-        if not live:
-            break
-        e, w = max(live, key=lambda k: len(k[1]))
-        c = work[(e, w)]
-        assert w in tab, 'the element is not a combination of the basis of the table'
-        label, terms = tab[w]
-        res[(label, e)] += c
-        for e2, w2, c2 in terms:
-            work[(hm.mono_add(e, e2), w2)] -= c * c2
-    return {k: c for k, c in res.items() if c}
+    try:
+        parts = hm.eliminate(hm.normal_terms(nf, n, rational), tab)
+    except KeyError as err:
+        raise AssertionError('the element is not a combination of the basis of the table: '
+                             'word %r' % (err.args[0],)) from None
+    return {(label, e): c for label, e, c in parts}
 
 
 class Family:

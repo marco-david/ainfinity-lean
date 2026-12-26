@@ -14,7 +14,7 @@ import klrw_reference_check as ref  # noqa: E402
 from klrw_linalg import (  # noqa: E402
     IntSolver, RatSolver, annihilator, exact, torsion_primes)
 from klrw_words import (  # noqa: E402
-    FastWords, conormal_word, cross_state, mono_add, monomials, state_str, unit)
+    Degrees, FastWords, conormal_word, cross_state, mono_add, monomials, state_str, unit)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -120,39 +120,6 @@ class Conormal:
 # The certificate
 # ---------------------------------------------------------------------------------------------
 
-class Degrees:
-    """The `q`-degrees of the generators, for a class with the reference algebra `A`."""
-
-    def cross_degree(self, st, k):
-        """The `q`-degree of the crossing of the strands `k`, `k + 1` of the state `st`."""
-        a, b = st[k], st[k + 1]
-        if a[0] == 'b' and b[0] == 'b':
-            return -2 if a == b else (1 if self.A.is_adj(a[1], b[1]) else 0)
-        if a[0] == 'r' and b[0] == 'r':
-            return 0
-        red, black = (a, b) if a[0] == 'r' else (b, a)
-        return self.A.red[red[1]].get(black[1], 0)
-
-    def word_degree(self, y, w):
-        """`q`-degree of the crossings `w` read in time order from `y`."""
-        deg, st = 0, y
-        for k in w:
-            deg += self.cross_degree(st, k)
-            st = cross_state(st, k)
-        return deg
-
-    def ops_degree(self, st, ops):
-        """`q`-degree of a time-order word `ops` from the state `st`."""
-        deg = 0
-        for kind, k in ops:
-            if kind == 'd':
-                deg += 2
-            else:
-                deg += self.cross_degree(st, k)
-                st = cross_state(st, k)
-        return deg
-
-
 class Certificate(Degrees):
     """Summands (in the order of the JSON = Lean `cert.summands`) and components.  `rational`
     (all linear algebra over Q instead of Z, `RatSolver` instead of `IntSolver`): None to decide
@@ -161,7 +128,7 @@ class Certificate(Degrees):
 
     def __init__(self, path, rational=None):
         data = ref.read_json(path)
-        self.A, summ, comp = ref.load(path, params_one=True)
+        self.A, summ, comp = ref.load(path, params_one=True, data=data)
         if rational is None:
             elts = [r['g'] for r in summ.values()] + list(comp.values())
             rational = any(Fraction(c).denominator != 1 for x in elts for c in x.values())

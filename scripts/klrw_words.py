@@ -1,4 +1,4 @@
-"""States, normal words and monomials of the KLRW algebra, for the solver of witnesses
+"""States, normal words, monomials and degrees of the KLRW algebra, for the solver of witnesses
 (`scripts/klrw_homotopy.py`) and the scripts that use it.  Mirrors
 `KLRW/Straightening/BasisWords.lean`.  Standard library only.
 
@@ -217,3 +217,36 @@ def unit(n, i):
 def conormal_word(w, e=()):
     """The time-order word of `y^e psi_w`: the dots of `e`, then the crossings `w`."""
     return tuple(('d', p) for p in mono_dots(e)) + tuple(('c', k) for k in w)
+
+
+class Degrees:
+    """The `q`-degrees of the generators, for a class with the reference algebra `A`."""
+
+    def cross_degree(self, st, k):
+        """The `q`-degree of the crossing of the strands `k`, `k + 1` of the state `st`."""
+        a, b = st[k], st[k + 1]
+        if a[0] == 'b' and b[0] == 'b':
+            return -2 if a == b else (1 if self.A.is_adj(a[1], b[1]) else 0)
+        if a[0] == 'r' and b[0] == 'r':
+            return 0
+        red, black = (a, b) if a[0] == 'r' else (b, a)
+        return self.A.red[red[1]].get(black[1], 0)
+
+    def word_degree(self, y, w):
+        """`q`-degree of the crossings `w` read in time order from `y`."""
+        deg, st = 0, y
+        for k in w:
+            deg += self.cross_degree(st, k)
+            st = cross_state(st, k)
+        return deg
+
+    def ops_degree(self, st, ops):
+        """`q`-degree of a time-order word `ops` from the state `st`."""
+        deg = 0
+        for kind, k in ops:
+            if kind == 'd':
+                deg += 2
+            else:
+                deg += self.cross_degree(st, k)
+                st = cross_state(st, k)
+        return deg

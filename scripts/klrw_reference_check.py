@@ -339,10 +339,11 @@ def distinct_ids(d):
     require(len(set(ids)) == len(ids), 'two summands have the same id')
 
 
-def load(path, params_one=False, seed=1):
+def load(path, params_one=False, seed=1, data=None):
     """The algebra, the summands `{id: {state, g, h, type}}` and the components
-    `{(src, tgt): element}` of an export; the parameters are 1 or random fractions."""
-    d = read_json(path)
+    `{(src, tgt): element}` of an export; the parameters are 1 or random fractions.  `data`:
+    the parsed file, if the caller has read it."""
+    d = read_json(path) if data is None else data
     rnd = random.Random(seed)
     distinct_ids(d)
     typ, n = case_type(d)

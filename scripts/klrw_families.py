@@ -590,7 +590,7 @@ def case_from_args(args):
     """`--json-dir`: write the data folder and, with `--lean-prefix`, the Lean modules."""
     if args.lean_prefix:
         cert = hm.Certificate(args.complex)
-        nverts = args.lean_vertices or max(d[1] for d in cert.states[0] if d[0] == 'b')
+        nverts = args.lean_vertices or cert.num_vertices
         modules = (args.lean_prefix, args.lean_title or args.lean_prefix.split('.')[-1],
                    nverts, cert, args.lean_cert, args.lean_namespace, args.lean_check,
                    args.lean_state)
