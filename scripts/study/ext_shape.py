@@ -34,7 +34,10 @@ def minuscule_weight(case):
     """The weights of the representation of a case `E6_w1`; stops if it is not minuscule."""
     name, weight = case.split("_")
     try:
-        return kb.MinusculeWeight(name[0], int(name[1:]), int(weight[1:]))
+        rank, k = int(name[1:]), int(weight[1:])
+        if not 1 <= k <= rank:
+            raise ValueError(f"no fundamental weight {k} of rank {rank}")
+        return kb.MinusculeWeight(name[0], rank, k)
     except (kb.BraneError, ValueError) as e:
         sys.exit(f"{case}: {e}")
 

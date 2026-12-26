@@ -2614,12 +2614,13 @@ answer the same question.) What I learned:
   homotopy), and later summands inherit the choice. With the solution as the solver returns
   it, `sl₅ ω₂` gets coefficients up to 14 and a fifth more components. The table is for a
   solution made small with the kernel of the system; then the local maps are as small as the
-  global ones.
+  global maps into the same complex (3059 against 3286 for `D₄ ω₁`). The complex that the
+  global maps alone build is smaller still: 2809 components for `D₄ ω₁`.
 * **No special form.** Unlike the components inside a cube (§11.9), these have dots and sums
   of several diagrams, and they reach cubes two and more steps below (in `D₄ ω₁`, for the
-  global solution: 1360 components one step below, 868 two, 499 three, 67 four, 15 five; this
-  split is of the first version of the script, whose totals for `D₄ ω₁` were 3057 and 3280, and
-  no script prints it now). These are the higher corrections of the iterated cone.
+  complex that `scripts/klrw_brane.py` builds with the global maps alone: 1360 components one
+  step below, 868 two, 499 three, 67 four, 15 five, in all 2809; no script prints this split).
+  These are the higher corrections of the iterated cone.
 
 Not done, and what a generator for `E₆` needs: the seed from the explicit leading maps in place
 of the global solution; the unknowns of a pair of summands without a pass over all matchings
