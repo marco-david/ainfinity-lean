@@ -413,7 +413,8 @@ klrw_retraction "Dir/maps.json" from cert to Cone.cert
 This command is not a step of the pipeline either. It is for a complex that is a retract of
 another one whose resolution is known, as the minimal complex is a retract of the cone of
 cubes. It is defined in `KLRW/Certificate/RetractCommand.lean`, and a module that uses it needs
-`meta import KLRW.Certificate.RetractCommand`.
+`meta import KLRW.Certificate.RetractCommand` and a `meta import` of the module of each
+certificate that it does not declare itself.
 
 * **Input.** The file of the maps and two certificates, `certM` and `certT`.
 * **Reads** the fields `"f"` and `"g"` of the file, two matrices of elements. The file is
