@@ -47,7 +47,7 @@ homotopy `G h̃ G (1 + ε + ε² + ⋯)`.
 
 namespace KLRW.Certificate
 
-open CategoryTheory IdempotentSumComplex KLRW.Straightening KLRWAlg
+open CategoryTheory IdempotentSumComplex KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
   [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
@@ -156,12 +156,6 @@ lemma commutesWithDots_error : CommutesWithDots Y (𝕋) (𝔼) :=
 lemma commutesWithDots_errorMap : CommutesWithDots Y (𝕋) (𝔾 * 𝔼 * 𝔾) :=
   ((commutesWithDots_homIdem Y _).mul commutesWithDots_error).mul (commutesWithDots_homIdem Y _)
 
-/-- The error `G - (D * k + k * D)` of `k` in terms of an approximation `B` of `D`. -/
-lemma sub_mul_add_mul_eq {A : Type*} [Ring A] (B D G k : A) :
-    G - (D * k + k * D) = -(B * k + k * B - G) - (D - B) * k - k * (D - B) := by
-  simp only [sub_mul, mul_sub]
-  abel
-
 /-- **The error is zero modulo the dots.** The error `E = G - (D h̃ + h̃ D)` maps everything into
 `𝔪M`. -/
 lemma error_mem_dotsSpan (hY : Y.toList = hom.state)
@@ -215,7 +209,7 @@ lemma errorMap_homBasis_mem_span (hY : Y.toList = hom.state)
 elements without dots. -/
 lemma exists_bounds_dotlessWeight (hY : Y.toList = hom.state) : ∃ L U : ℤ,
     ∀ β, L ≤ dotlessWeight hcert Y β ∧ dotlessWeight hcert Y β ≤ U := by
-  -- The bounds do not depend on the homotopy; `hY` is kept because the statement is public.
+  -- The bounds do not depend on the homotopy, so `hY` is not needed.
   have _ := hY
   obtain ⟨L, hL⟩ := (finite_range_dotlessWeight (hcert := hcert) (Y := Y)).bddBelow
   obtain ⟨U, hU⟩ := (finite_range_dotlessWeight (hcert := hcert) (Y := Y)).bddAbove

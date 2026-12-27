@@ -25,6 +25,7 @@ a state; `KLRW/Straightening/RawWord.lean` treats words of generators.
   change the state.
 * `RawGen.inRange st g`: whether the positions that `g` uses exist in the state `st`.
 * `RawState.isValid P st`: whether `st` is the list of the strands of an object of `P`.
+* `KLRW.Certificate.blackPositions`: the positions of the black strands of a state.
 
 ## Main statements
 
@@ -296,3 +297,25 @@ lemma RawState.length_eq_of_isValid {st : List (StrandData V numRed)}
   rfl
 
 end KLRW.Straightening
+
+/-! ### The black positions of a state -/
+
+namespace KLRW.Certificate
+
+open KLRW.Straightening
+
+variable {V : Type*} {numRed : ℕ}
+
+/-- The positions of the black strands of a raw state, in increasing order. -/
+def blackPositions (st : List (StrandData V numRed)) : List ℕ :=
+  (List.range st.length).filter fun p => !isRedAt st p
+
+lemma mem_blackPositions {st : List (StrandData V numRed)} {p : ℕ} :
+    p ∈ blackPositions st ↔ p < st.length ∧ isRedAt st p = false := by
+  simp [blackPositions]
+
+lemma pairwise_blackPositions (st : List (StrandData V numRed)) :
+    (blackPositions st).Pairwise (· < ·) :=
+  List.pairwise_lt_range.filter _
+
+end KLRW.Certificate

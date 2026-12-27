@@ -63,6 +63,11 @@ theorem IsFarReachable.lastBlockLength_eq (h : W.IsFarReachable Y) :
     W.lastBlockLength = Y.lastBlockLength := by
   simp only [lastBlockLength, h.color_eq, h.redBlock_eq]
 
+/-- The chosen state of a far class has the degree of the states of the class. -/
+lemma lastBlockLength_farRep (Y : KLRWObject P) :
+    Y.farRep.lastBlockLength = Y.lastBlockLength :=
+  Y.isFarReachable_farRep.lastBlockLength_eq
+
 /-- The degree is at most the number of black strands. -/
 lemma lastBlockLength_le (Y : KLRWObject P) :
     Y.lastBlockLength ≤ BasisSpan.height P.blackStrands := by

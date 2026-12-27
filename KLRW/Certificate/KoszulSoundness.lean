@@ -434,7 +434,6 @@ theorem koszulProj_homD (hY : Y.toList = c.hom.state)
 lemma homRestrict_homBasis (n : ℕ) (a : (𝕋).ι) (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
     (𝕋).homRestrict S _ n (homBasis Y (𝕋) ⟨a, i⟩) =
       if (𝕋).deg a = n then homBasis Y (𝕋) ⟨a, i⟩ else 0 := by
-  classical
   funext b
   rw [homRestrict_apply, homBasis_apply]
   by_cases hb : b = a

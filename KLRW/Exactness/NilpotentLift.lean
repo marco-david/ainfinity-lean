@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.Tactic.Abel
 
 /-! # Lifting a contracting homotopy up to a nilpotent error
 
@@ -58,6 +59,12 @@ lemma exists_mul_add_mul_eq_of_sub {h₁ ε : A} (hh : D * h₁ + h₁ * D = G -
 lemma commute_mul_add_mul (hDD : D * D = 0) (k : A) : Commute (D * k + k * D) D := by
   rw [Commute, SemiconjBy, add_mul, mul_add, mul_assoc k, hDD, ← mul_assoc D D, hDD, mul_zero,
     zero_mul, add_zero, zero_add, mul_assoc]
+
+/-- The error `G - (D * k + k * D)` of `k` in terms of an approximation `B` of `D`. -/
+lemma sub_mul_add_mul_eq (B D G k : A) :
+    G - (D * k + k * D) = -(B * k + k * B - G) - (D - B) * k - k * (D - B) := by
+  simp only [sub_mul, mul_sub]
+  abel
 
 variable (hDD : D * D = 0) (hGG : G * G = G) (hDG : D * G = D) (hGD : G * D = D)
 include hDD hGG hDG hGD

@@ -11,7 +11,8 @@ public import KLRW.Flip
 
 Small facts about the KLRW algebra, its reflection `KLRWAlg.flip` and the KLRW category that the
 complexes of left modules use (`KLRW/Exactness/LeftModule.lean`): the element `e_Y x e_X` is a
-morphism, the algebra elements of sums and of zero, and the reflections of products and of zero.
+morphism, a morphism moves the idempotent of its target to that of its source, the algebra elements
+of sums and of zero, and the reflections of products and of zero.
 -/
 
 @[expose] public section
@@ -26,6 +27,13 @@ lemma idemMorph_mul_mul_idemMorph_mem_klrwHom (X Y : KLRWObject P) (x : KLRWAlg 
     idemMorph θ Y * x * idemMorph θ X ∈ klrwHom θ X Y :=
   ⟨x, by simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
     mul_assoc]⟩
+
+/-- A morphism from `M` to `N` moves the idempotent of `N` to the idempotent of `M`. -/
+lemma _root_.KLRW.Certificate.idemMorph_mul_mul_of_mem {S V : Type*} {numRed : ℕ} [DecidableEq V]
+    [Fintype V] {Γ : SimpleGraph V} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+    {M N : KLRWObject P} {D : KLRWAlg θ P} (hD : D ∈ klrwHom θ M N) (f : KLRWAlg θ P) :
+    idemMorph θ N * (D * f) = D * (idemMorph θ M * f) := by
+  rw [← mul_assoc, idemMorph_mul_of_mem _ hD, ← mul_assoc, mul_idemMorph_of_mem _ hD]
 
 /-- The reflection reverses products. -/
 lemma unop_flip_mul (x y : KLRWAlg θ P) :

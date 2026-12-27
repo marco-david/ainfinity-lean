@@ -2020,11 +2020,11 @@ folders, the build of one agent overwrote files that another agent's tree was re
 
 | Area | Recommendations | State |
 | --- | --- | --- |
-| Lean: the rest of `FreeStrand/` (3 sections) | 23 | fixes in `742e797`; second look 30 "ok", 4 "not ok"; corrections in work |
-| Lean: `Certificate/`, base checks and homotopies (7 sections) | 27 | fixes in `742e797`; second look 54 "ok", 4 "not ok"; corrections in work |
+| Lean: the rest of `FreeStrand/` (3 sections) | 23 | fixes in `742e797`; second look 30 "ok", 4 "not ok"; corrections merged on 2026-12-27, with the reviewer |
+| Lean: `Certificate/`, base checks and homotopies (7 sections) | 27 | fixes in `742e797`; second look 54 "ok", 4 "not ok"; corrections merged on 2026-12-27, with the reviewer |
 | Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in work |
 | Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | not started |
-| Module boundaries (sections X1 and X2) | 16 | not started; five are settled by the work above |
+| Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are the last group |
 
 The eight "not ok" of the third row's second look are again lemmas in the wrong file.
 

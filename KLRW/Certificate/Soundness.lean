@@ -25,6 +25,8 @@ Write `e_a` for the interpretation of the idempotent of the summand `a`.
 * `interp_elt_mem_klrwHom`, `idem_mul_interp_elt_mul_idem`: a checked component `x : a → b` is a
   morphism, and `e_b * x * e_a = x`.
 * `interp_twoStep_eq_zero`: a checked row `a` gives `d ≫ d = 0` from `a` to every `c`.
+* `RawCertificate.dElt_eq_entry`, `RawCertificate.twoStep_eq_entry_mul`: the entries of the
+  differential `d` and of `d ≫ d` as entries of raw matrices (`KLRW/Certificate/RawMatrix.lean`).
 * `isHomogeneous_of_checkSummand`, `isHomogeneous_of_checkComponent`, `isHomogeneous_dElt`: the
   raw homogeneity tests passed by checked idempotents, components and entries of the
   differential. `KLRW/Certificate/Grading.lean` turns them into statements about the grading.
@@ -95,7 +97,10 @@ leave its source. -/
 lemma RawCertificate.entry_outgoing (cert : RawCertificate S V numRed) (a b : ℕ) :
     RawMatrix.entry (cert.outgoing a) a b = cert.dElt a b := by
   simp only [dElt_eq_entry, RawMatrix.entry, outgoing, List.filter_filter]
-  exact congrArg (List.flatMap _) (List.filter_congr fun x _ => by simp; tauto)
+  refine congrArg (List.flatMap _) (List.filter_congr fun x _ => ?_)
+  rw [Bool.eq_iff_iff]
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  tauto
 
 variable [DecidableEq V] [CommRing S]
 

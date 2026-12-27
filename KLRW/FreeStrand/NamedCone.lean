@@ -91,25 +91,6 @@ lemma idem_withFarReps {a : T.ι} (ha : T.idem a = 𝟙 _) : (withFarReps T).ide
 
 end ChangeOfObjects
 
-/-! ## The transport of the standard modules -/
-
-/-- An element `x` with `x * e_W = x` lies in the ideal of the standard module of `W` if and only if
-its product with the far morphism from `Y` to `W` lies in the ideal of `Y`. -/
-lemma mul_farMorph_mem_standardIdeal_iff {V : Type*} [DecidableEq V] [Fintype V]
-    {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S]
-    {θ : KLRWParams S Γ} {W Y : KLRWObject P} (h : W.IsFarReachable Y) {x : KLRWAlg θ P}
-    (hx : x * idemMorph θ W = x) :
-    x * farMorph θ W Y ∈ standardIdeal θ Y ↔ x ∈ standardIdeal θ W := by
-  refine ⟨fun hm => ?_, mul_farMorph_mem_standardIdeal h⟩
-  have := mul_farMorph_mem_standardIdeal h.symm hm
-  rwa [mul_assoc, farMorph_mul_farMorph_symm θ h, hx] at this
-
-/-- The chosen state of a far class has the degree of the states of the class. -/
-lemma KLRWObject.lastBlockLength_farRep {V : Type*} [DecidableEq V] [Fintype V]
-    {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} (Y : KLRWObject P) :
-    Y.farRep.lastBlockLength = Y.lastBlockLength :=
-  Y.isFarReachable_farRep.lastBlockLength_eq
-
 /-! ## Cones over named states -/
 
 variable {V : Type u} [DecidableEq V] [Fintype V] [LinearOrder V] {Γ : SimpleGraph V}

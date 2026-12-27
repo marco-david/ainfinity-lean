@@ -12,9 +12,9 @@ public import KLRW.Exactness.LeftModule
 /-! # The interpretation of raw matrices
 
 This file interprets the raw matrices of `KLRW/Certificate/RawMatrix.lean` as matrices over the
-KLRW algebra, and proves that the operations on raw matrices are those of matrices. It also reads
-the differential and the idempotents of a raw certificate in this form, and gives the components
-(`KLRW.leftComponent`) of the complex of a certificate.
+KLRW algebra, and proves that the operations on raw matrices are those of matrices. It also proves
+that the idempotents of a raw certificate that pass `checkIdemEqOne` are identities, and gives the
+components (`KLRW.leftComponent`) of the complex of a certificate.
 
 ## Main definitions
 

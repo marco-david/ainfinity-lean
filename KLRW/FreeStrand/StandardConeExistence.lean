@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.FreeStrand.ConeComponents
+public import KLRW.Exactness.ConeExtension
 public import KLRW.FreeStrand.StandardConeSoundness
 
 /-! # The iterated cone of resolutions of the standard modules exists
@@ -155,6 +155,16 @@ lemma leftComponent_eq_zero_of_blockStart_le
   exact (hD.blockStart_le_rank_iff hj.1 hj.2).2 (h ▸ (hD.blockStart_le_rank_iff hi.1 hi.2).1 ha)
 
 omit [LinearOrder V] in
+/-- If the summands `a` and `b` are in blocks of the same degree, it is impossible that the block of
+`a` has a degree greater than `k` and the block of `b` has the degree `k`. -/
+lemma not_blockStart_le_of_lastBlockLength_eq {i j : BlockRep P} {a b : T.ι}
+    (hij : i.1.lastBlockLength = j.1.lastBlockLength) (ha : lo i ≤ rank a) (ha' : rank a < hi i)
+    (hb : lo j ≤ rank b) (hb' : rank b < hi j) (k : ℕ) :
+    ¬(blockStart hi (k + 1) ≤ rank a ∧ blockStart hi k ≤ rank b ∧
+      rank b < blockStart hi (k + 1)) := fun h => h.2.2.not_ge <|
+  (hD.blockStart_le_rank_iff hb hb').2 (hij ▸ (hD.blockStart_le_rank_iff ha ha').1 h.1)
+
+omit [LinearOrder V] in
 /-- If the blocks of `T` are resolutions and `T` has no components between different blocks of the
 same degree, the blocks of degree `n` stay a resolution for a differential that agrees with the one
 of `T` on the summands before the blocks of degree `n + 1`. -/
@@ -236,15 +246,14 @@ theorem exists_isStandardCone :
       IsStandardCone (KLRW.withLeftComponents T c hc) rank lo hi v := by
   obtain ⟨c, hc, hcT, hcm, hT', -⟩ :=
     hD.exists_isLeftDifferential hw hr ht hu hT hres h0 (Nat.zero_le _)
-  have hsame (i j : BlockRep P) (hij : i.1.lastBlockLength = j.1.lastBlockLength) (a b)
-      (ha : lo i ≤ rank a) (ha' : rank a < hi i) (hb : lo j ≤ rank b) (hb' : rank b < hi j) :
-      c a b = leftComponent T a b := hcT a b fun k _ h => h.2.2.not_ge <|
-    (hD.blockStart_le_rank_iff hb hb').2 (hij ▸ (hD.blockStart_le_rank_iff ha ha').1 h.1)
-  refine ⟨c, hc, fun i => hsame i i rfl, hD.withLeftComponents hc, hT', fun i => ?_,
+  have hsame {i j a b} (hij : i.1.lastBlockLength = j.1.lastBlockLength) (ha : lo i ≤ rank a)
+      (ha' : rank a < hi i) (hb : lo j ≤ rank b) (hb' : rank b < hi j) := hcT a b fun k _ =>
+    hD.not_blockStart_le_of_lastBlockLength_eq hij ha ha' hb hb' k
+  refine ⟨c, hc, fun i _ _ => hsame (i := i) rfl, hD.withLeftComponents hc, hT', fun i => ?_,
     fun i j h hij a b ha ha' hb hb' => ?_, fun i j h => ?_⟩
   · exact (isResolutionOn_withLeftComponents_iff hc fun a b ha ha' hb hb' =>
-      hsame i i rfl a b ha ha' hb hb').2 (hres i)
-  · rw [leftComponent_withLeftComponents, hsame i j hij a b ha ha' hb hb',
+      hsame (i := i) rfl ha ha' hb hb').2 (hres i)
+  · rw [leftComponent_withLeftComponents, hsame hij ha ha' hb hb',
       h0 i j h a b ha ha' hb hb']
   · rw [leftComponent_withLeftComponents, hcm i j (Nat.zero_le _) h]
 

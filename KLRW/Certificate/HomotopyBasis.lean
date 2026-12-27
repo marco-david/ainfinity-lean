@@ -205,6 +205,12 @@ def CommutesWithDots (f : Module.End S (T.HomFrom (KLRWCat.of θ Y))) : Prop :=
 
 variable {Y T}
 
+/-- A linear map that maps every basis element into a submodule maps everything into it. -/
+lemma apply_mem_of_forall_homBasis {N : Type*} [AddCommMonoid N] [Module S N]
+    {f : T.HomFrom (KLRWCat.of θ Y) →ₗ[S] N} {p : Submodule S N}
+    (h : ∀ β, f (homBasis Y T β) ∈ p) (z : T.HomFrom (KLRWCat.of θ Y)) : f z ∈ p :=
+  (Submodule.span_le (p := p.comap f)).2 (Set.range_subset_iff.2 h) ((homBasis Y T).mem_span z)
+
 /-- An endomorphism that commutes with the dots, on a basis element: the dots of the basis
 element in front of its value on the basis element without dots. -/
 lemma CommutesWithDots.apply_homBasis {f : Module.End S (T.HomFrom (KLRWCat.of θ Y))}

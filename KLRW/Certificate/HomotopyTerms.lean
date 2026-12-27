@@ -52,18 +52,6 @@ lemma boundaryVec_append (st : List (StrandData V numRed)) (bd bd' : List (RawBo
     boundaryVec st (bd ++ bd') = boundaryVec st bd ++ boundaryVec st bd' :=
   List.map_append
 
-omit [DecidableEq V] [DecidableRel Γ.Adj] in
-lemma toOps?_map_dot_eq_none {ds : List ℕ} {p : ℕ} (hp : p ∈ ds) (hn : P.numStrands ≤ p) :
-    toOps? P (ds.map .dot) = none := by
-  induction ds with
-  | nil => simp at hp
-  | cons q ds ih =>
-    rw [List.map_cons, toOps?_cons]
-    rcases List.mem_cons.1 hp with rfl | hp
-    · simp [RawGen.toOp?, not_lt.2 hn]
-    · rw [ih hp]
-      cases (RawGen.dot q).toOp? P <;> rfl
-
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 /-- A raw word of dots only depends on the number of dots at each position. -/
 lemma interp_map_dot_of_perm (st : List (StrandData V numRed)) {ds ds' : List ℕ}

@@ -27,6 +27,8 @@ The counterpart for the objects is `KLRW/Exactness/ChangeOfObjects.lean`.
 
 * `KLRW.isResolutionOn_withLeftComponents_iff`: `IsResolutionOn` only depends on the components
   inside the interval.
+* `KLRW.IsLeftDifferential.of_withLeftComponents`: which matrices are differentials on the summands
+  of a complex does not depend on its differential.
 -/
 
 @[expose] public section
@@ -100,6 +102,12 @@ lemma leftComponent_withLeftComponents (a b : T.ι) :
 @[simp]
 lemma leftIdem_withLeftComponents (a : T.ι) :
     leftIdem (withLeftComponents T c hc) a = leftIdem T a := rfl
+
+/-- Which matrices are differentials on the summands of `T` does not depend on the differential of
+`T`. -/
+lemma IsLeftDifferential.of_withLeftComponents {c' : T.ι → T.ι → KLRWAlg θ P}
+    (hc' : IsLeftDifferential (withLeftComponents T c hc) c') : IsLeftDifferential T c' :=
+  ⟨hc'.mem, hc'.eq_zero, hc'.idem_mul, hc'.mul_idem, hc'.sum_mul⟩
 
 variable {rank : T.ι → ℕ} {lo hi n k : ℕ} {x : T.ι → KLRWAlg θ P}
 variable {N : Submodule (KLRWAlg θ P) (T.ι → KLRWAlg θ P)}

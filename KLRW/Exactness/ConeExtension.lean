@@ -295,6 +295,18 @@ theorem IsConeLift.isLeftDifferential (hF : IsConeLift T rank lo mid hi k m F n)
       hF.apply_mul_apply, sum_leftComponent_mul_leftComponent, add_zero, zero_add,
       neg_add_cancel]
 
+/-- If all ranks are less than `hi`, and there are no components from the summands with rank in
+`[lo, hi)` to those of rank less than `lo`, then there are none between `[lo, hi)` and its
+complement. -/
+lemma IsTriangular.leftComponent_eq_zero_of_not_iff (hT : IsTriangular T rank)
+    (hall : ∀ a, rank a < hi)
+    (h0 : ∀ a b, lo ≤ rank a → rank b < lo → leftComponent T a b = 0) {a b : T.ι}
+    (h : ¬((lo ≤ rank a ∧ rank a < hi) ↔ (lo ≤ rank b ∧ rank b < hi))) :
+    leftComponent T a b = 0 := by
+  have ha := hall a
+  have hb := hall b
+  exact (le_or_gt (rank a) (rank b)).elim (hT a b) fun _ => h0 a b (by omega) (by omega)
+
 /-- The vanishing components in the construction of the cone on `[lo, hi)`: those that raise the
 rank, those between `[lo, hi)` and its complement, and those from `[mid, hi)` to `[lo, mid)`. -/
 lemma IsTriangular.leftComponent_eq_zero_of_cone (hT : IsTriangular T rank)

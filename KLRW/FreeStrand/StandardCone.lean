@@ -12,8 +12,8 @@ public import KLRW.FreeStrand.StandardDecomposition
 /-! # Resolutions of the cup modules as iterated cones
 
 Let `P` have two red strands and weight zero, and let the parameters be units. The complex of
-standard modules resolves the cup modules (`KLRW/Standard/GradedExact.lean`). This file glues
-projective resolutions of the standard modules along the differential of this complex.
+standard modules resolves the cup modules (`KLRW/Standard/GradedExact.lean`). Projective
+resolutions of the standard modules can be glued along the differential of this complex.
 
 Let `T` be an `IdempotentSumComplex` whose summands are divided into blocks, one block for every
 class `i : BlockRep P`, such that the block of `i` is a resolution of the standard module of `i`,

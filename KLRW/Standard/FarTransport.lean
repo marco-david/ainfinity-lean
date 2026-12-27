@@ -22,7 +22,7 @@ standard modules that identifies their bases; the isomorphism itself is not stat
   index set.
 * `KLRW.standardMorph_mul_farMorph`: the transport of the morphisms `KLRW.standardMorph`.
 * `KLRW.mul_farMorph_mem_standardIdeal`, `KLRW.standardIdeal_le_comap_farMorph`: the transport of
-  the ideals.
+  the ideals. By `KLRW.mul_farMorph_mem_standardIdeal_iff`, it also reflects membership.
 
 ## Proof
 
@@ -83,5 +83,16 @@ theorem standardIdeal_le_comap_farMorph (h : Y'.IsFarReachable Y₂) :
 theorem mul_farMorph_mem_standardIdeal (h : Y'.IsFarReachable Y₂) {x : KLRWAlg θ P}
     (hx : x ∈ standardIdeal θ Y') : x * farMorph θ Y' Y₂ ∈ standardIdeal θ Y₂ :=
   standardIdeal_le_comap_farMorph h hx
+
+/-- An element `x` with `x * e_W = x` lies in the ideal of the standard module of `W` if and only if
+its product with the far morphism from `Y` to `W` lies in the ideal of `Y`. -/
+lemma mul_farMorph_mem_standardIdeal_iff {V : Type*} [DecidableEq V] [Fintype V]
+    {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S]
+    {θ : KLRWParams S Γ} {W Y : KLRWObject P} (h : W.IsFarReachable Y) {x : KLRWAlg θ P}
+    (hx : x * idemMorph θ W = x) :
+    x * farMorph θ W Y ∈ standardIdeal θ Y ↔ x ∈ standardIdeal θ W := by
+  refine ⟨fun hm => ?_, mul_farMorph_mem_standardIdeal h⟩
+  have := mul_farMorph_mem_standardIdeal h.symm hm
+  rwa [mul_assoc, farMorph_mul_farMorph_symm θ h, hx] at this
 
 end KLRW

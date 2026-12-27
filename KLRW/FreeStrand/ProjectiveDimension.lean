@@ -19,14 +19,15 @@ of the cup modules of a structure with two red strands and weight zero.
 A set `B` of glued crossings cuts the positions into blocks (`KLRW.gluedBlock`), and the module
 `A e_Y / J_B(Y)` is the quotient of `A e_Y` by the cyclotomic ideal of these blocks. Without glued
 crossings it is the projective module `A e_Y`. If the glued crossings are the crossings with a black
-right strand, it is the standard module of `Y`. Cutting the last glued crossing of the last block
-`[ρ, q]`, or moving the strand at `q` to `ρ` and cutting the first one, gives the short exact
-sequence
+right strand, it is the standard module of `Y`. If `B` is not empty, let `k₀` be the last and `k₁`
+the first glued crossing of the last block, and let `Y'` be the state in which the last strand of
+this block has moved to its first position. So the projective dimension of `A e_Y / J_B(Y)` is at
+most the number of glued crossings, by induction with the short exact sequence
 
-`0 → A e_Ȳ / J_{B - k₁}(Ȳ) → A e_Y / J_{B - k₀}(Y) → A e_Y / J_B(Y) → 0`
+`0 → A e_{Y'} / J_{B - k₁}(Y') → A e_Y / J_{B - k₀}(Y) → A e_Y / J_B(Y) → 0`
 
-of Kang and Kashiwara (`KLRW/FreeStrand/GluedBlockIdeal.lean`). So the projective dimension of
-`A e_Y / J_B(Y)` is at most the number of glued crossings, by induction.
+of Kang and Kashiwara (`KLRW/FreeStrand/GluedBlockIdeal.lean`,
+`KLRW/FreeStrand/BindStrandExact.lean`).
 
 ## Main statements
 

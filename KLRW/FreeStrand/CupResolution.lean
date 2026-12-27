@@ -20,11 +20,10 @@ projective resolution of the cup modules (`KLRW/FreeStrand/StandardCone.lean`).
 The summands of the resolution are explicit (`KLRW/FreeStrand/CupStates.lean`). For every class
 `i : BlockRep P` of states whose blocks are minuscule words, they are the modules `A e_Z` in the
 degree `d + n`, where `n` is the number of black strands of the last block of `i`, and `(Z, d)` is
-an entry of the cube of `i`
-(`KLRW.KLRWObject.cubeStates`). The leading components of the differential are explicit as well:
-inside a cube they are the maps `KLRW.pullLeftMorph`, and between the first summands of two cubes
-they are the elements `KLRW.moveElt` of the differential of the complex of standard modules. The
-other components exist, by lifting arguments, and are not computed.
+an entry of the cube of `i` (`KLRW.KLRWObject.cubeStates`). The leading components of the
+differential are explicit as well: inside a cube they are the maps `KLRW.pullLeftMorph`, and between
+the first summands of two cubes they are the elements `KLRW.moveElt` of the differential of the
+complex of standard modules. The other components exist, by lifting arguments, and are not computed.
 
 ## Main definitions
 

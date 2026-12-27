@@ -10,20 +10,16 @@ public import KLRW.Exactness.ConeExtension
 /-! # Components of cones with one summand of lowest degree
 
 This file supplements the cone lemma (`KLRW/Exactness/ConeResolution.lean`) and the construction of
-cones (`KLRW/Exactness/ConeExtension.lean`) for the case that the second part of the cone has only
-one summand of lowest degree. The cubes of `KLRW/FreeStrand/Cube.lean` are iterated cones of this
-form. Nothing here depends on the cubes.
+cones (`KLRW/Exactness/ConeExtension.lean`) for cones whose second part has only one summand of
+lowest degree. The cubes of `KLRW/FreeStrand/Cube.lean` are iterated cones of this form. Nothing
+here depends on the cubes.
 
 ## Main statements
 
-* `KLRW.comap_proj_sup_map_leftDOn`: the boundaries of a cone, if each of its two parts has one
-  summand of lowest degree.
+* `KLRW.comap_proj_sup_map_leftDOn`: the boundaries of a cone whose second part has one summand of
+  lowest degree.
 * `KLRW.isLowestComponentMatrix_single`: a matrix with one entry as the matrix of the components of
   lowest degree.
-* `KLRW.IsLeftDifferential.of_withLeftComponents`: which matrices are differentials on the summands
-  of a complex does not depend on its differential.
-* `KLRW.IsTriangular.leftComponent_eq_zero_of_not_iff`: an interval of ranks without components to
-  the smaller ranks has no components from or to its complement.
 -/
 
 @[expose] public section
@@ -32,7 +28,7 @@ namespace KLRW
 
 open CategoryTheory
 
-/-! ## Cones whose parts have one summand of lowest degree -/
+/-! ## Cones whose second part has one summand of lowest degree -/
 
 section OneSummand
 
@@ -93,37 +89,13 @@ theorem comap_proj_sup_map_leftDOn (hv : lo ≤ rank v ∧ rank v < mid)
 
 end OneSummand
 
-/-! ## Changing the components -/
-
-section Components
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
-variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ} {lo mid hi k : ℕ} {v w : T.ι}
-variable {c : T.ι → T.ι → KLRWAlg θ P} (hc : IsLeftDifferential T c)
-
-/-- Which matrices are differentials on the summands of `T` does not depend on the differential of
-`T`. -/
-lemma IsLeftDifferential.of_withLeftComponents {c' : T.ι → T.ι → KLRWAlg θ P}
-    (hc' : IsLeftDifferential (withLeftComponents T c hc) c') : IsLeftDifferential T c' :=
-  ⟨hc'.mem, hc'.eq_zero, hc'.idem_mul, hc'.mul_idem, hc'.sum_mul⟩
-
-/-- If all ranks are less than `hi`, and there are no components from the summands with rank in
-`[lo, hi)` to those of rank less than `lo`, then there are none between `[lo, hi)` and its
-complement. -/
-lemma IsTriangular.leftComponent_eq_zero_of_not_iff (hT : IsTriangular T rank)
-    (hall : ∀ a, rank a < hi)
-    (h0 : ∀ a b, lo ≤ rank a → rank b < lo → leftComponent T a b = 0) {a b : T.ι}
-    (h : ¬((lo ≤ rank a ∧ rank a < hi) ↔ (lo ≤ rank b ∧ rank b < hi))) :
-    leftComponent T a b = 0 := by
-  have ha := hall a
-  have hb := hall b
-  exact (le_or_gt (rank a) (rank b)).elim (hT a b) fun _ => h0 a b (by omega) (by omega)
-
 /-! ## A matrix with one entry -/
 
 section Single
 
+variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
+variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ} {lo mid hi k : ℕ} {v w : T.ι}
 variable [DecidableEq T.ι] {x : KLRWAlg θ P}
 
 /-- The matrix with the single entry `x` at `(w, v)` consists of components of the lowest degree, if
@@ -151,7 +123,5 @@ lemma linearCombination_single_single_apply (y : T.ι → KLRWAlg θ P) :
   rw [Pi.single_eq_of_ne ha, Pi.zero_apply, mul_zero]
 
 end Single
-
-end Components
 
 end KLRW

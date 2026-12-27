@@ -46,7 +46,6 @@ degree `0` and the violated idempotent `f`.
   `A e_X / A f A e_X`.
 * `KLRW.Certificate.RawCertificate.nonempty_homotopyEquiv_leftChainComplex`: the complexes of
   two certificates that pass the checks, with the same object `X`, are homotopy equivalent.
-
 * `KLRW.Certificate.d_zero_val_mem_span_violatedIdem`: for a certificate that passes
   `checkDegreeZero`, the differential into the first summand has its components in `A f A`.
 

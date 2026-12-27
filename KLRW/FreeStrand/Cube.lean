@@ -95,8 +95,8 @@ end KLRWObject
 /-- The number `2 ^ B.card` of states of a cube is the sum of the numbers of states of its two
 halves. -/
 lemma two_pow_card_eq {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
-    2 ^ B.card = 2 ^ (B.card - 1) + 2 ^ (B.card - 1) := by
-  rw [← two_mul, ← pow_succ', Nat.sub_add_cancel hB.card_pos]
+    2 ^ B.card = 2 ^ (B.card - 1) + 2 ^ (B.card - 1) :=
+  (Nat.two_pow_pred_add_two_pow_pred hB.card_pos).symm
 
 namespace KLRWObject
 

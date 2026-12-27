@@ -129,12 +129,6 @@ lemma RawVec.toHomFrom_apply_val (x : RawVec S V numRed) (a : (𝕋).ι) :
     (x.toHomFrom hcert Y a).val = idemMorph θ ((𝕋).obj a).toKLRWObject *
       RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) * idemMorph θ Y := rfl
 
-omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- A morphism from `M` to `N` moves the idempotent of `N` to the idempotent of `M`. -/
-lemma idemMorph_mul_mul_of_mem {M N : KLRWObject P} {D : KLRWAlg θ P} (hD : D ∈ klrwHom θ M N)
-    (f : KLRWAlg θ P) : idemMorph θ N * (D * f) = D * (idemMorph θ M * f) := by
-  rw [← mul_assoc, idemMorph_mul_of_mem _ hD, ← mul_assoc, mul_idemMorph_of_mem _ hD]
-
 lemma RawVec.homFrom_ext {z w : (𝕋).HomFrom (KLRWCat.of θ Y)}
     (h : ∀ a : (𝕋).ι, (z a).val = (w a).val) : z = w :=
   funext fun a => KLRWCat.hom_ext (h a)

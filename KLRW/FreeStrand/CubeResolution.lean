@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.FreeStrand.ConeComponents
+public import KLRW.Exactness.ConeComponents
 public import KLRW.FreeStrand.Cube
 public import KLRW.FreeStrand.GluedBlockIdeal
 public import KLRW.Standard.StandardMap

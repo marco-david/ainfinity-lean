@@ -249,8 +249,9 @@ section NoCuts
 variable {S : Type*} [CommRing S] [DecidableRel Γ.Adj] {P : KLRWStructure Γ 2} {θ : KLRWParams S Γ}
 variable {W Y₂ : KLRWObject P} {i : V} {ℓ : Fin P.numStrands}
 
-/-- If the last block of `Y₂` has a pairing other than `1` and `-1` with the simple coroot of the
-label of the last strand of `W`, then `W` has no cut for `Y₂`. -/
+/-- Let `P` have two red strands and weight zero, let the blocks of `Y₂` be minuscule words, and let
+the last strand of `W` be black with the label `i`. If the last block of `Y₂` has a pairing other
+than `1` and `-1` with the simple coroot of `i`, then `W` has no cut for `Y₂`. -/
 lemma KLRWObject.IsBlockMinuscule.notMem_standardIndexSet_of_blockPairing_two_ne
     (hY₂ : Y₂.IsBlockMinuscule) (hw : P.weight = 0) (hℓ : ℓ.val + 1 = P.numStrands)
     (hW : W.strandSeq ℓ = .black i) (h1 : Y₂.blockPairing 2 i ≠ 1)

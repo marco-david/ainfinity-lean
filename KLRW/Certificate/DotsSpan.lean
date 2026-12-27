@@ -56,13 +56,6 @@ noncomputable def dotsSpan : Submodule S (T.HomFrom (KLRWCat.of θ Y)) :=
 
 variable {Y T}
 
-/-- A linear map that maps every basis element into a submodule maps everything into it. -/
-lemma apply_mem_of_forall_homBasis {N : Type*} [AddCommMonoid N] [Module S N]
-    {f : T.HomFrom (KLRWCat.of θ Y) →ₗ[S] N} {p : Submodule S N}
-    (h : ∀ β, f (homBasis Y T β) ∈ p) (z : T.HomFrom (KLRWCat.of θ Y)) : f z ∈ p :=
-  LinearMap.apply_mem_of_mem_span_image (s := Set.univ) (fun β _ => h β)
-    (by rw [Set.image_univ]; exact (homBasis Y T).mem_span z)
-
 /-- The dots `ds` at black positions, with `ds` not empty, in front of a basis element give a
 basis element with a dot. -/
 lemma homPrecomp_dotsHom_homBasis_mem_dotsSpan {ds : List (Fin P.numStrands)} (hne : ds ≠ [])

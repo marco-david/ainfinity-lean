@@ -161,6 +161,7 @@ import KLRW.Exactness.BaseChange
 import KLRW.Exactness.BasisExtension
 import KLRW.Exactness.ChangeOfDifferential
 import KLRW.Exactness.ChangeOfObjects
+import KLRW.Exactness.ConeComponents
 import KLRW.Exactness.ConeExtension
 import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
@@ -211,7 +212,6 @@ import KLRW.FreeStrand.BindStrandInjective
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
-import KLRW.FreeStrand.ConeComponents
 import KLRW.FreeStrand.Cube
 import KLRW.FreeStrand.CubeExistence
 import KLRW.FreeStrand.CubeResolution

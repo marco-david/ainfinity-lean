@@ -19,7 +19,6 @@ interpretation of raw words in the algebra is `KLRW/Straightening/Interpretation
 * `KLRWObject.ofList st h`: the object of a valid raw state (`RawState.isValid`).
 * `RawGen.toOp? P g`, `toOps? P gens`: the move (moves) of `P` named by a raw generator (a list of
   raw generators), if every position used exists in an object of `P`.
-
 * `RawNames P x y`: the raw combination `x` names, term by term, the combination of words of moves
   `y`.
 
@@ -180,6 +179,19 @@ lemma _root_.KLRW.toOps?_map_dot {V : Type*} [Fintype V] {Γ : SimpleGraph V} {n
   | cons p ds ih =>
     simp only [List.map_cons, toOps?_cons, RawGen.toOp?_dot_val, ih]
     rfl
+
+/-- A word of dots with a dot out of range names no word of moves. -/
+lemma _root_.KLRW.Certificate.toOps?_map_dot_eq_none {V : Type*} {numRed : ℕ} [Fintype V]
+    {Γ : SimpleGraph V} {P : KLRWStructure Γ numRed} {ds : List ℕ} {p : ℕ} (hp : p ∈ ds)
+    (hn : P.numStrands ≤ p) : toOps? P (ds.map .dot) = none := by
+  induction ds with
+  | nil => simp at hp
+  | cons q ds ih =>
+    rw [List.map_cons, toOps?_cons]
+    rcases List.mem_cons.1 hp with rfl | hp
+    · simp [RawGen.toOp?, not_lt.2 hn]
+    · rw [ih hp]
+      cases (RawGen.dot q).toOp? P <;> rfl
 
 lemma toOps?_append_eq_some_iff {l₁ l₂ : List RawGen} {ops : List (StrandGenOp P)} :
     toOps? P (l₁ ++ l₂) = some ops ↔
