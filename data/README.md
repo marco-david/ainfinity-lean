@@ -1100,8 +1100,8 @@ finished build (13 s; the build itself is described in its section).
 
 **After the review of the library (2026-12-27, commit `eab2ecc`).** The review moved many
 lemmas between modules and split some modules, keeping the modules and the public names that
-existed before it (`docs/plan-structure-theorem.md`, §13.4). Seven archives, at least one of each kind, were
-checked again through the script, on 3 cores:
+existed before it (`docs/plan-structure-theorem.md`, §13.4). Seven archives, at least one of
+each kind, were checked again through the script, on 3 cores:
 
 | Archive | Result | Checks by `native_decide` | Elapsed | CPU |
 | --- | --- | --- | --- | --- |
