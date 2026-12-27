@@ -192,7 +192,8 @@ klrw_case? "../../data/kosz26_A3_w2.json" in "Sl4Omega2"
 
 Reads an export (of `klrw_project`, or of `klrw_complex`): the name of the case, the state of
 the first summand and whether the coefficients are integers. Suggests the text above without
-the line `klrw_complex`. Declares nothing and writes nothing.
+the line `klrw_complex`. Declares nothing and writes nothing. A rank for which there is no
+diagram is an error, as for `klrw_cup_case?`.
 
 ### `klrw_complex`
 
@@ -305,7 +306,10 @@ klrw_resolution for check_cert at cupState from [Families000, Families001, State
   * `isGradedComplex`: the complex is graded, with the generator of a summand in the degree
     "homological degree plus offset". No check is evaluated for it.
 * **Declares, if the statement holds for the certificate** (the command tries each one, and
-  leaves it out if its evaluation fails; a message says so, except for the first):
+  leaves it out if it has an error. If the error is the usual one, a compiled evaluation to
+  `false`, an info message gives the name, the reason and the error; the first statement has
+  no message then. Any other error, such as a missing `meta import`, gives a warning: the
+  statement may well hold):
   * `offset_eq_zero`, `isGradedComplex_deg`: all offsets are `0`, and `P_n` is generated in
     degree `n`. This fails for every state with a repeated colour;
   * `offset_eq_stateOffset`, `isGradedComplex_stateOffset`: the offset of a summand is
@@ -437,9 +441,10 @@ The examples are `KLRW/Certificate/Sl4Omega2Retract.lean` and `D4Omega1Retract.l
 
 The formats are described in `KLRW/Certificate/Json.lean`, `KLRW/Certificate/Export.lean` and
 `KLRW/Certificate/CupSpanTrees.lean`.
-A file that is not JSON, or lacks the list of its data, is an error of the command that reads
-it, by the name of the file. Lake does not track data files, so the generated modules record
-a hash of their data.
+A file that its reader refuses (it is not JSON, lacks the list of its data, or has an entry of
+the wrong shape) is an error of the command that reads it, with the name of the file. The
+entries are tested for the coefficient rings `ℤ` and `ℚ`. Lake does not track data files, so the
+generated modules record a hash of their data.
 
 ## 5. Three ways to write a case
 

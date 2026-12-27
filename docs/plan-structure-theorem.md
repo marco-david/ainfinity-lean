@@ -1764,8 +1764,7 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
 * *Commands, from the second review.* If Lean itself is killed while `klrw_resolve` runs the
   solver, the solver keeps running (it would have to watch its standard input). `klrw_case?`
   has no test of its printed text (`#guard_msgs`). The two readers of strand names (in
-  `Export.lean` and `CaseText.lean`) should be one; the reader of Dynkin types accepts `D2`,
-  `D3` and `A0`, for which the check then fails instead of the reader; two summands with the
+  `Export.lean` and `CaseText.lean`) should be one; two summands with the
   same id in an export are read without a warning (the check decides); the names that the
   commands generate (`cert`, `check_cert`, ...) are resolved in the current namespace, so a
   case belongs in a namespace of its own, as `klrw_case?` suggests.
@@ -1833,8 +1832,9 @@ changes) went through the code written on 2026-12-18 with the same three questio
   and not with the reader's message (the limitation of §10, in the new readers too). (Since
   2026-12-19 the commands report a file that is not JSON or lacks the list of its data, for
   example a file of the wrong kind, by its name: `checkDataField` in
-  `KLRW/Certificate/CommandSyntax.lean`. A fault inside one entry is still found by the
-  checks only.)
+  `KLRW/Certificate/CommandSyntax.lean`. Since `3b16871` a command also runs the reader with
+  error messages first (`checkReader`, over `ℤ` and `ℚ`), so a fault inside an entry is an
+  error that names the file.)
 * *Smaller ones.* Settled in the review of 2026-12-26: the `have`s of more than three lines
   in `HomotopyModDotsSoundness.lean` (its general parts are now `DotsSpan.lean` and
   `HomFromWeight.lean`), and the docstring of `BlockSpan.lean` that said "in exactly one
@@ -2033,7 +2033,7 @@ new, 15 in another module, no statement changed, and the same axioms for every d
 | --- | --- | --- |
 | Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in `c294467`: 9 applied, 1 was settled, 5 in the docstring only, 1 goes to the last group; second look 42 "ok", 3 "not ok", 19 "deferred" |
 | Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | fixes in `2f7f4fd`: 39 applied (7 of them differently), 1 in part, 3 were settled, 2 need a base file of the team; second look 73 "ok", 6 "not ok" (three of them moves across folders that the last group makes), 27 remarks; corrections follow |
-| The commands: error messages, long generators | (the 19 deferred above) | in work |
+| The commands: error messages, long generators | (the 19 deferred above) | fixes in `3b16871`: 20 items, of them 14 findings of the review and 6 points of the second looks (17 applied, 3 differently); second look running |
 | Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are in work as the last group, with the moves across areas that the second looks asked for |
 
 `c294467` splits `Command.lean` (1100 lines) into `CommandSyntax.lean`, `WitnessCommand.lean`,
@@ -2060,6 +2060,15 @@ ordinary instance instead of `MvPolynomial.instModuleSelf` (equal by definition;
 does not import the Mathlib file that declares it). No file of the archives names one of the
 fifteen. For both commits every declaration that the archives could see through their imports is
 still visible; no archive was built again.
+
+`3b16871` is the group on the commands. A corollary of `klrw_resolution` that fails is now
+reported with its error; if the error is not a compiled evaluation to `false`, the message is a
+warning, where before a missing import read like "the statement does not hold". Every command
+runs the reader with error messages on its data files first. The generators of `klrw_resolution`
+and `klrw_presentation` are split into parts of one purpose. Declarations: 7702 to 7728 (26 new,
+all of them code of the commands; no signature changed, also not of a declaration that a command
+generates in a case of the build), the same axioms. The readers themselves and the compiled
+checks are unchanged.
 
 *Not done, and why.* Three kinds of recommendation are left out on purpose. (1) Those that
 rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders by
