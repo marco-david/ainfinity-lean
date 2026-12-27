@@ -34,10 +34,10 @@ That the relations are homogeneous, and the grading of the algebra, are in
 non-zero parameters that occur; this is not formalized. Gradings in which `w.red i` would be
 half-integral are covered after doubling all degrees.
 
-The lemmas on the degrees of the two sides of the relations repeat those of
-`KLRW/Grading/Relations.lean` for the `q`-degrees. Those are the case of the weights `qWeights`,
-except that a dot on a red strand, which is zero in the algebra, has `q`-degree `2` and here
-degree `0` (`KLRW/Grading/QWeights.lean`).
+The lemmas on words of crossings give those of `KLRW/Grading/Relations.lean` on the `q`-degrees,
+which are the case of the weights `qWeights` (`KLRW/Grading/QWeightsDegree.lean`). The lemmas on
+dots are separate: a dot on a red strand, which is zero in the algebra, has `q`-degree `2` and here
+degree `0`.
 
 ## Main definitions
 
@@ -277,18 +277,29 @@ lemma wordDegree_braid {k : Fin (P.numStrands - 2)}
     and_true, and_false, ↓reduceIte, not_false_eq_true, not_true_eq_false, crossDegree_black_red,
     crossDegree_red_black, crossDegree_red_red, add_zero, zero_add] at h ⊢ <;> ring
 
+/-- If the outer strands of a braid are black, the word `[ψ_k, ψ_{k+1}, ψ_k]` has the sum of the
+degrees of the crossings of its three pairs of strands as its degree. -/
+lemma wordDegree_braid_of_black_black {k : Fin (P.numStrands - 2)} {i j : V}
+    {d : StrandData V numRed} (h : M.AtBraid k (.black i) d (.black j)) :
+    w.wordDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
+        .cross (braidCrossLeft k)] =
+      w.crossDegree P (.black i) d + w.crossDegree P (.black i) (.black j) +
+        w.crossDegree P d (.black j) := by
+  simp only [wordDegree_cons, wordDegree_nil, strandGenSeqEnd_cons,
+    strandGenSeqEnd_nil, StrandGenOp.apply_cross, moveDegree_cross,
+    KLRWObject.afterCross_strandSeq_apply, KLRWObject.BothRed, adjLeft_braidCrossLeft,
+    adjRight_braidCrossLeft, adjLeft_braidCrossRight, adjRight_braidCrossRight,
+    adjSwap_braid_apply, h.1, h.2.1, h.2.2, StrandData.color_black, reduceCtorEq, false_and,
+    and_false, ite_false]
+  ring
+
 /-- The word `[ψ_k, ψ_{k+1}, ψ_k]` of a braid whose outer strands are black `i`. -/
 lemma wordDegree_braid_of_black {k : Fin (P.numStrands - 2)} {i : V}
     {d : StrandData V numRed} (h : M.AtBraid k (.black i) d (.black i)) :
     w.wordDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
         .cross (braidCrossLeft k)] =
       2 * w.crossDegree P (.black i) d + w.cross i i := by
-  simp only [wordDegree_cons, wordDegree_nil, strandGenSeqEnd_cons,
-    strandGenSeqEnd_nil, StrandGenOp.apply_cross, moveDegree_cross,
-    KLRWObject.afterCross_strandSeq_apply, KLRWObject.BothRed, adjLeft_braidCrossLeft,
-    adjRight_braidCrossLeft, adjLeft_braidCrossRight, adjRight_braidCrossRight,
-    adjSwap_braid_apply, h.1, h.2.1, h.2.2, StrandData.color_black, reduceCtorEq, false_and,
-    and_false, ite_false, w.crossDegree_comm P d, crossDegree_black_self]
+  rw [w.wordDegree_braid_of_black_black M h, w.crossDegree_comm P d, crossDegree_black_self]
   ring
 
 /-- A dot on a strand labeled `i`, before a crossing of two black strands labeled `i`: the degree

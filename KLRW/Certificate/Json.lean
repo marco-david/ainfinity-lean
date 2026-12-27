@@ -20,8 +20,9 @@ computed by the scripts `scripts/klrw_*.py` and written as JSON. This file reads
 The readers are not trusted: the theorems are about the data that was read. Each reader has a form
 that returns an error message (`witnessesOfString?`) and a total form (`witnessesOfString`), which
 gives the empty list for data that cannot be read. An empty list proves nothing: the states of the
-witnesses and reductions still have to cover all states. The commands report a file that is not
-JSON or lacks its main list; other faults show as a check that fails.
+witnesses and reductions still have to cover all states. The commands run the first form before
+they state anything, over `ℤ` and `ℚ`, and report its error with the name of the file; over
+another ring they report only a file that is not JSON or lacks its main list.
 
 ## Format of the witnesses
 

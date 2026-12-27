@@ -40,11 +40,15 @@ where `s_{pq} = rename (Equiv.swap p q)` swaps the variables `X p` and `X q`. By
   `∂_{pq} ∂_{qr} = ∂_{pr} ∂_{pq} + ∂_{qr} ∂_{pr}`.
 * `MvPolynomial.divDiff_braid`: the braid relation
   `∂_{pq} ∂_{qr} ∂_{pq} = ∂_{qr} ∂_{pq} ∂_{qr}`.
+* `MvPolynomial.rename_swap_braid`, `MvPolynomial.divDiff_rename_swap_rename_swap_left`,
+  `MvPolynomial.divDiff_rename_swap_rename_swap_right`: the braid relations between swaps, and
+  between two swaps and a divided difference.
 
 ## Implementation notes
 
-The quotient is chosen with `Classical.choose`, so `divDiff` is noncomputable. All identities are
-proved by multiplying with regular elements `X a - X b` and cancelling.
+The quotient is chosen with `Classical.choose`, so `divDiff` is noncomputable. The basic identities
+are proved by multiplying with regular elements `X a - X b` and cancelling; others follow from the
+Leibniz rule and from the equivariance under renaming.
 -/
 
 @[expose] public section
@@ -356,7 +360,7 @@ end MvPolynomial
 
 namespace MvPolynomial
 
-/-! ### Three swaps and a divided difference -/
+/-! ### Braid relations with swaps -/
 
 variable {σ S : Type*} [CommRing S] [DecidableEq σ] {p q r : σ}
 
@@ -364,10 +368,8 @@ variable {σ S : Type*} [CommRing S] [DecidableEq σ] {p q r : σ}
 lemma rename_swap_braid (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) (f : MvPolynomial σ S) :
     rename (Equiv.swap p q) (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
       rename (Equiv.swap q r) (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) := by
-  simp only [rename_rename]
-  refine congrArg (fun e => rename e f) (_root_.funext fun z => ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
+  rw [rename_swap_rename_swap_left_eq (rename (Equiv.swap p q) f) hpq hpr hqr,
+    rename_swap_rename_swap_right_eq f hpq hqr, ← rename_swap_rename_swap_left_eq f hpq hpr hqr]
 
 /-- `∂_{qr} s_{pq} s_{qr} = s_{pq} s_{qr} ∂_{pq}`. -/
 lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)

@@ -244,20 +244,6 @@ every ring of coefficients. -/
 def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
   return joinCommands #[← resolutionOverRing ctx hc, ← resolutionBaseChange ctx hc]
 
-/-- Elaborate a command that holds only for some certificates. If the command has an error, it is
-undone, with its messages, and the result is the list of its error messages. Otherwise the result is
-empty. The command is elaborated in this thread, so that its errors are known when it returns. -/
-def elabCommandOrErrors (cmd : Command) : CommandElabM (List MessageData) := do
-  let saved ← get
-  modify fun s => { s with messages := {} }
-  withScope (fun scope => { scope with opts := Elab.async.set scope.opts false }) (elabCommand cmd)
-  let messages := (← get).messages
-  if messages.hasErrors then
-    set saved
-    return (messages.toList.filter (·.severity == .error)).map (·.data)
-  modify fun s => { s with messages := saved.messages ++ s.messages }
-  return []
-
 /-- Elaborate a command that holds only for some certificates. If the command has an error, it
 is undone, with its messages, and the result is `false`. This is so for every error, also for one
 that does not mean that the statement is false, such as a missing `meta import`:

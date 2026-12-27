@@ -24,8 +24,9 @@ An element has the format of an element of an export (`KLRW/Certificate/Export.l
 start at the state of the summand `"src"`. The monomial `"laurent"` in the parameters is not read,
 as for the components of the differential.
 
-A module that uses the command needs `meta import KLRW.Certificate.RetractCommand` and the
-`meta import`s that `klrw_certificate` needs.
+A module that uses the command needs `meta import KLRW.Certificate.RetractCommand`, the
+`meta import`s that `klrw_certificate` needs, and a `meta import` of the module of each
+certificate that it does not declare itself: the command evaluates both certificates.
 -/
 
 public section

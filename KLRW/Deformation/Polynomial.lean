@@ -8,7 +8,6 @@ module
 public import KLRW.Basis.Algebra
 public import KLRW.Deformation.GradedEnd
 public import KLRW.ForMathlib.SMulTopFiltration
-public import KLRW.ForMathlib.SMulTopIdeal
 public import KLRW.Grading.BaseChange
 
 /-! # Uniqueness of the corrected differential over a polynomial ring

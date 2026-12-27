@@ -178,7 +178,6 @@ lemma map_some_eq_map_range_getElem? (l : List α) :
 lemma exists_length_flatMap_take_le {β : Type*} {f : α → List β} {l : List α} {m : ℕ}
     (hm : m < (l.flatMap f).length) : ∃ n < l.length,
       ((l.take n).flatMap f).length ≤ m ∧ m < ((l.take (n + 1)).flatMap f).length := by
-  classical
   have hex : ∃ n, m < ((l.take n).flatMap f).length := ⟨l.length, by rwa [List.take_length]⟩
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero fun h : Nat.find hex = 0 =>
     Nat.not_lt_zero m (h ▸ Nat.find_spec hex :)

@@ -54,7 +54,7 @@ def letterAndNumber? (name : String) : Except String (Char × ℕ) := do
 
 /-- The letter of the Dynkin type and the rank in the name of a case, such as `A3_w2`. A name
 with other characters than letters, digits and `_` is an error, since the name is copied into the
-suggested text. A rank for which there is no diagram is an error too: the rank is at least `1` and
+suggested text. A rank that the commands do not treat is an error too: the rank is at least `1` and
 at most `30`, at least `4` in type `D` (`KLRW.Certificate.dynkinD` is the Dynkin diagram from there
 on), and `6`, `7` or `8` in type `E`. -/
 def exportTypeAndRank? (name : String) : Except String (Char × ℕ) := do

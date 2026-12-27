@@ -225,10 +225,7 @@ theorem leftModule_eq_span (n : ℕ) :
     refine sum_mem fun a _ => ?_
     by_cases ha : T.deg a = n
     · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨a, ha⟩, rfl⟩)
-    · have h0 : x a • Pi.single a (leftIdem T a) = 0 := by
-        ext b
-        simp [eq_zero_of_mem_leftModule hx ha]
-      rw [h0]
+    · rw [eq_zero_of_mem_leftModule hx ha, zero_smul]
       exact zero_mem _
   · rintro _ ⟨⟨a, rfl⟩, rfl⟩
     exact single_leftIdem_mem_leftModule a

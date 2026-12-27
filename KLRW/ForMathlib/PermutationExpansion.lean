@@ -123,8 +123,8 @@ lemma rename_sum_mul_rename (s : Equiv.Perm σ) (f : MvPolynomial σ S) :
   rw [map_mul, rename_rename]
   simp [← Equiv.Perm.coe_mul]
 
-/-- One more crossing: if `(X_p - X_q) ψ = a + b · swap p q` and `discr = (X_p - X_q) e`, an
-expansion of `φ` gives one of `ψ ∘ φ`. -/
+/-- Composition with an operator `ψ`: if `(X_p - X_q) ψ = a + b · swap p q` and
+`discr = (X_p - X_q) e`, an expansion of `φ` gives one of `ψ ∘ φ`. -/
 lemma HasExpansion.comp_of_X_sub_X_mul (h : HasExpansion φ N c) {p q : σ}
     {a b e : MvPolynomial σ S}
     (hψ : ∀ g, (X p - X q) * ψ g = a * g + b * rename (Equiv.swap p q) g)

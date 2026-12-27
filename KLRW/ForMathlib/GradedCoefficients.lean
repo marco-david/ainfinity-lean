@@ -16,10 +16,10 @@ the generators of `FreeAlgebra R X`. The *total degree* of a product `c • (x�
 `c ∈ ℛ i` is `i + deg x₁ + ... + deg xₗ`. This file shows that a quotient of the free algebra by
 relations between elements that are homogeneous of the same total degree is a graded ring.
 
-In `KLRW/Grading/Quotient.lean` the coefficients have degree `0`, the components are
-`R`-submodules, and the degrees need not commute. Here the relations may contain coefficients of
-non-zero degree, the components are only additive subgroups, and the degrees commute, because the
-coefficients are central. Neither file is a special case of the other.
+In `KLRW/ForMathlib/FreeAlgebraQuotientGrading.lean` the coefficients have degree `0`, the
+components are `R`-submodules, and the degrees need not commute. Here the relations may contain
+coefficients of non-zero degree, the components are only additive subgroups, and the degrees
+commute, because the coefficients are central. Neither file is a special case of the other.
 
 ## Main definitions
 

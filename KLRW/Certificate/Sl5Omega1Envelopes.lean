@@ -32,7 +32,7 @@ The last statement is about uniqueness: it does not say that a deformation exist
 stable envelopes, not the complex of the cup state that is built from them by cones.
 
 For two deformations over the universal parameters that are also homogeneous for a total degree in
-which all parameters have positive degrees, one `H` works exactly: apply
+which all parameters have positive degrees, the gauge equivalence is exact: apply
 `RawCertificate.exists_gauge_eq_univParams` (`KLRW/Certificate/DeformationExact.lean`) to
 `check_cert` and `check_rigidity`. That a deformation is homogeneous in this sense is a hypothesis,
 which Lean does not check for the data.

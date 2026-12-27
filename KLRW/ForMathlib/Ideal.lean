@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Span
 
-/-! # Left ideals: right multiplication, spans and cyclic submodules of the quotient
+/-! # Left ideals and quotients: right multiplication, spans, linear maps and cyclic submodules
 
 Let `T` be a set of generators of a left ideal of a ring and `J` another left ideal. The right
 multiplication with an element `x` maps the first ideal into `J` if it maps the elements of `T` into
@@ -67,12 +67,19 @@ def _root_.Submodule.liftQRestrictScalars {R A M X : Type*} [Ring R] [Ring A] [S
   (N.restrictScalars R).liftQ φ h ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R N).symm.toLinearMap
 
+@[simp]
+lemma _root_.Submodule.liftQRestrictScalars_mk {R A M X : Type*} [Ring R] [Ring A] [SMul R A]
+    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommGroup X] [Module R X]
+    (N : Submodule A M) (φ : M →ₗ[R] X) (h : ∀ x ∈ N, φ x = 0) (x : M) :
+    N.liftQRestrictScalars φ h (Submodule.Quotient.mk x) = φ x :=
+  rfl
+
 /-- A linear map over `R` that vanishes on an `A`-submodule factors through the quotient. -/
 lemma exists_linearMap_quotient_mk_eq {R A M X : Type*} [Ring R] [Ring A] [SMul R A]
     [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommGroup X] [Module R X]
     (N : Submodule A M) (φ : M →ₗ[R] X) (h : ∀ x ∈ N, φ x = 0) :
     ∃ f : (M ⧸ N) →ₗ[R] X, ∀ x, f (Submodule.Quotient.mk x) = φ x :=
-  ⟨N.liftQRestrictScalars φ h, fun _ => rfl⟩
+  ⟨N.liftQRestrictScalars φ h, N.liftQRestrictScalars_mk φ h⟩
 
 /-! ## Cyclic submodules of the quotient by a left ideal -/
 

@@ -11,15 +11,16 @@ public import KLRW.PolynomialRep.Operator
 /-! # Expansions of the operators of crossings in permutations
 
 Every operator of the polynomial representation has an expansion in the permutations of the
-variables, in the sense of `KLRW/ForMathlib/PermutationExpansion.lean`. This file proves it for
-one crossing. It is the tool that proves that the operators of the normal words are linearly
-independent (`KLRW/Basis/Independence.lean`).
+variables, in the sense of `KLRW/ForMathlib/PermutationExpansion.lean`. This file proves the local
+form of one crossing, from which `MvPolynomial.HasExpansion.comp_of_X_sub_X_mul` gives the
+expansions of words. This is the tool that proves that the operators of the normal words are
+linearly independent (`KLRW/Basis/Independence.lean`).
 
 ## Main results
 
 * `KLRW.exists_X_sub_X_mul_crossOp_eq`: `(X_p - X_q)` times the operator of a crossing is a
   combination of the identity and the swap of `p` and `q`, with a nonzero coefficient of the swap
-  unless both strands are red.
+  unless both strands are red (for nondegenerate parameters over a domain).
 -/
 
 @[expose] public section

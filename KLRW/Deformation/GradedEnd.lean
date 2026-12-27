@@ -56,6 +56,8 @@ namespace KLRW
 
 open CategoryTheory
 
+/-! ## Graded endomorphisms and rigidity -/
+
 section Ring
 
 variable {ι : Type*} [Fintype ι] {A σ : Type*} [Ring A] [SetLike σ A] [AddSubgroupClass σ A]
@@ -202,6 +204,8 @@ lemma gradedEndProj_mem (hgi : ∀ a, IsIdempotentElem (g a)) (hg0 : ∀ a, g a 
   · exact ⟨fun _ => rfl, mul_zero _, zero_mul _, zero_mem _⟩
 
 end Projection
+
+/-! ## The matrix of the differential of a complex -/
 
 section Complex
 

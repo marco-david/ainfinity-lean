@@ -84,7 +84,8 @@ lemma pairPoly_pathStrand_of_not_adjacent {k l : Fin (n + 3)} (hne : k ≠ l)
 
 open Classical in
 /-- The factor of the transition polynomial `transitionPoly θ Y M N` at the pair of the vertices
-`k` and `l` of the path. -/
+`k` and `l` of the path. It is the factor `gaugeFactor θ Y.Before M.Before N` at the strands of `k`
+and `l`. -/
 noncomputable def transitionFactor (Y M N : KLRWObject (structureA n)) (k l : Fin (n + 3)) :
     MvPolynomial (Fin (n + 1)) S :=
   if N.Before (pathStrand n k) (pathStrand n l) ∧ Y.Before (pathStrand n k) (pathStrand n l) ∧
@@ -95,7 +96,7 @@ noncomputable def transitionFactor (Y M N : KLRWObject (structureA n)) (k l : Fi
 lemma transitionPoly_eq_prod_prod (Y M N : KLRWObject (structureA n)) :
     transitionPoly θ Y M N = ∏ k, ∏ l, transitionFactor θ Y M N k l := by
   have hb : Function.Bijective (pathStrand n) := ⟨pathStrand_injective n, pathStrand_surjective n⟩
-  rw [transitionPoly, orderGauge, Finset.prod_filter, ← Fintype.prod_prod_type']
+  rw [transitionPoly, orderGauge_eq_prod_gaugeFactor, ← Fintype.prod_prod_type']
   exact (Fintype.prod_bijective _ (hb.prodMap hb) _ _ fun _ => rfl).symm
 
 /-- Two strands in the same order in `M` and `N` do not contribute to the transition

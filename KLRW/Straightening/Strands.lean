@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Straightening.WordRelations
+public import KLRW.Straightening.Crossings
 
 /-! # The strands at a crossing and at a braid
 
@@ -68,8 +68,8 @@ lemma strandSeq_adjLeft_ne (h : ∀ i, ¬ M.SameBlack k i) (hr : ¬ M.BothRed k)
   | red m => exact hr ⟨by rw [hd]; rfl, by rw [← e, hd]; rfl⟩
 
 /-- A crossing whose left strand is black is not red–red. -/
-lemma not_bothRed_of_atCross_black_left {k : Fin (P.numStrands - 1)} {i : V}
-    {d : StrandData V numRed} (h : M.AtCross k (.black i) d) : ¬ M.BothRed k := fun hr => by
+lemma not_bothRed_of_atCross_black_left {i : V} {d : StrandData V numRed}
+    (h : M.AtCross k (.black i) d) : ¬ M.BothRed k := fun hr => by
   simpa [h.1] using hr.1
 
 end Strands

@@ -27,7 +27,9 @@ take the names of data files or folders. This file has what they share:
 * `KLRW.Certificate.termOfExpr`: syntax for an expression, tested by elaborating it again;
 * `KLRW.Certificate.readDataFile`, `KLRW.Certificate.checkDataField`,
   `KLRW.Certificate.checkReader`: the text of a data file, the test that it has the list of its
-  data, and the test that its reader accepts it, with errors that name the file.
+  data, and the test that its reader accepts it, with errors that name the file;
+* `KLRW.Certificate.joinCommands`, `KLRW.Certificate.elabCommandOrErrors`: several commands as
+  one, and a command that may fail, with its errors as the result.
 
 It imports the theorems and the readers that the generated declarations use, for all commands.
 -/
@@ -100,7 +102,8 @@ partial def readsExport (value : Expr) : MetaM Bool :=
 
 /-- Whether the kernel can evaluate a certificate: it is a constant whose definition is visible
 and does not read an export, neither itself nor through the certificates that it names
-(`readsExport`). -/
+(`readsExport`). A certificate that is made from the chunks of `componentsOfExport` is not
+recognized. -/
 def isKernelCertificate (cert : Expr) : MetaM Bool := do
   let .const n _ := cert | return false
   let some value := (← getConstInfo n).value? | return false
@@ -141,6 +144,21 @@ def CheckSyntax.cupIdeal (ctx : CheckSyntax) : CommandElabM Term :=
 /-- Several commands as one, which elaborates them in order. -/
 def joinCommands (cmds : Array Command) : Command :=
   ⟨mkNullNode cmds⟩
+
+/-- Elaborate a command that may fail, such as a statement that holds only for some certificates. If
+the command has an error, it is undone, with its messages, and the result is the list of its error
+messages. Otherwise the result is empty. The command is elaborated in this thread, so that its
+errors are known when it returns. -/
+def elabCommandOrErrors (cmd : Command) : CommandElabM (List MessageData) := do
+  let saved ← get
+  modify fun s => { s with messages := {} }
+  withScope (fun scope => { scope with opts := Elab.async.set scope.opts false }) (elabCommand cmd)
+  let messages := (← get).messages
+  if messages.hasErrors then
+    set saved
+    return (messages.toList.filter (·.severity == .error)).map (·.data)
+  modify fun s => { s with messages := saved.messages ++ s.messages }
+  return []
 
 /-- The declarations `isValid_cupState` and `cupObject`: the object of the state `st` of the first
 summand of the certificate. -/

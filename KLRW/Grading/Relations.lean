@@ -166,13 +166,10 @@ lemma strandGenSeqDegree_braid_of_black {k : Fin (P.numStrands - 2)} {i j : V}
         .cross (braidCrossLeft k)] =
       crossDegree P (.black i) d + crossDegree P (.black i) (.black j) +
         crossDegree P d (.black j) := by
-  simp only [strandGenSeqDegree_cons, strandGenSeqDegree_nil, strandGenSeqEnd_cons,
-    strandGenSeqEnd_nil, StrandGenOp.apply_cross, StrandGenOp.degree_cross,
-    KLRWObject.afterCross_strandSeq_apply, KLRWObject.BothRed, adjLeft_braidCrossLeft,
-    adjRight_braidCrossLeft, adjLeft_braidCrossRight, adjRight_braidCrossRight,
-    adjSwap_braid_apply, h.1, h.2.1, h.2.2, StrandData.color_black, reduceCtorEq, false_and,
-    and_false, ite_false]
-  ring
+  have h' := (qWeights V).wordDegree_braid_of_black_black M h
+  simp only [crossDegree_qWeights] at h'
+  exact (wordDegree_qWeights_map_cross M
+    [braidCrossLeft k, braidCrossRight k, braidCrossLeft k]).symm.trans h'
 
 /-- The braid of black strands `i`, `j`, `i` with `i` and `j` adjacent has degree `0`. -/
 lemma strandGenSeqDegree_braid_adjacent {k : Fin (P.numStrands - 2)} {i j : V}

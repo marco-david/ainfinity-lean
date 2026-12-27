@@ -46,9 +46,8 @@ current namespace:
   deformations of the differential of the certificate (`RawCertificate.IsDeformation`) are
   gauge equivalent to every order in the variables.
 
-A file that cannot be read is an error. The theorem `check_rigidity`
-is a compiled evaluation: it and the two theorems after it depend on an axiom that
-`native_decide` adds for it. -/
+A file that cannot be read is an error. The theorem `check_rigidity` is a compiled evaluation:
+it and the two theorems after it depend on an axiom that `native_decide` adds for it. -/
 elab "klrw_rigidity " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   checkDataField "sigma" file

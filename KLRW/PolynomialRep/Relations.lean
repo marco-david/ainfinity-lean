@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.PolynomialRep.WordAction
+public import KLRW.Straightening.WordRelations
 
 /-! # The polynomial representation of the KLRW algebra
 
@@ -33,10 +34,10 @@ the defining relations of the KLRW algebra, and so define an algebra homomorphis
 ## Implementation notes
 
 Each relation between words is reduced to an equality of end objects (from
-`KLRW/Straightening/WordRelations.lean`) and an identity between the operators of the words
-(`polyRepFree_strandGenSeq_congr`), which follows from the operators of short words
-(`KLRW/PolynomialRep/WordAction.lean`) and the identities between the operators of dots and
-crossings (`KLRW/PolynomialRep/CrossIdentities.lean`). When an operator is zero (a dot on a
+`KLRW/Straightening/Crossings.lean` and `KLRW/Straightening/Strands.lean`) and an identity between
+the operators of the words (`polyRepFree_strandGenSeq_congr`), which follows from the operators of
+short words (`KLRW/PolynomialRep/WordAction.lean`) and the identities between the operators of dots
+and crossings (`KLRW/PolynomialRep/CrossIdentities.lean`). When an operator is zero (a dot on a
 red strand, a crossing of two red strands), the end object does not matter.
 -/
 

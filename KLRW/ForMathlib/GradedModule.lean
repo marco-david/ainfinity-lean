@@ -72,11 +72,18 @@ theorem map_coeAddMonoidHom_eq {G N Q σ : Type*} [DecidableEq G] [AddCommMonoid
     · rw [hne k h x x.2, of_eq_of_ne _ _ _ (Ne.symm h), ZeroMemClass.coe_zero, map_zero]
   | add y z hy hz => rw [map_add, map_add, hy, hz, add_apply, AddMemClass.coe_add, map_add]
 
-/-- The additive projection of `M` onto its component of degree `j`. -/
+/-- The additive projection of `M` onto its component of degree `j`. The version for modules over
+a ring is `DirectSum.decomposeProj`. -/
 def decomposeAddHom {G M σ : Type*} [DecidableEq G] [AddCommMonoid M] [SetLike σ M]
     [AddSubmonoidClass σ M] (ℳ : G → σ) [Decomposition ℳ] (j : G) : M →+ M :=
   (AddSubmonoidClass.subtype (ℳ j)).comp
     ((DFinsupp.evalAddMonoidHom j).comp (decomposeAddEquiv ℳ).toAddMonoidHom)
+
+@[simp]
+lemma decomposeAddHom_apply {G M σ : Type*} [DecidableEq G] [AddCommMonoid M] [SetLike σ M]
+    [AddSubmonoidClass σ M] (ℳ : G → σ) [Decomposition ℳ] (j : G) (x : M) :
+    decomposeAddHom ℳ j x = decompose ℳ x j :=
+  rfl
 
 /-- The components of a homogeneous element of a set that contains zero lie in the set. -/
 lemma coe_decompose_mem_of_mem {G M σ S : Type*} [DecidableEq G] [AddCommMonoid M] [SetLike σ M]
@@ -223,11 +230,11 @@ variable [DecidableEq G] [Decomposition ℳ]
 /-- The component of degree `j` of a sum of elements of the induced grading is its summand of
 degree `j`. -/
 theorem coe_decompose_coeAddMonoidHom_inducedGrading (y : ⨁ j, p.inducedGrading ℳ j) (j : G) :
-    (decompose ℳ (DirectSum.coeAddMonoidHom (p.inducedGrading ℳ) y : M) j : M) = (y j : M) := by
-  exact map_coeAddMonoidHom_eq (g := p.subtype.toAddMonoidHom)
+    (decompose ℳ (DirectSum.coeAddMonoidHom (p.inducedGrading ℳ) y : M) j : M) = (y j : M) :=
+  map_coeAddMonoidHom_eq (g := p.subtype.toAddMonoidHom)
     (f := (decomposeAddHom ℳ j).comp p.subtype.toAddMonoidHom)
-    (fun x hx => decompose_of_mem_same ℳ (mem_inducedGrading.1 hx))
-    (fun k hk x hx => decompose_of_mem_ne ℳ (mem_inducedGrading.1 hx) hk) y
+    (fun _ hx => decompose_of_mem_same ℳ (mem_inducedGrading.1 hx))
+    (fun _ hk _ hx => decompose_of_mem_ne ℳ (mem_inducedGrading.1 hx) hk) y
 
 /-- **A homogeneous submodule is graded.** If `p` is homogeneous, it is the internal direct sum
 of the `p ∩ ℳ j`. -/

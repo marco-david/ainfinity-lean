@@ -18,7 +18,9 @@ algebra `FreeAlgebra R X`. A product of generators has the sum of their degrees 
 These submodules contain `1` in degree `0` and are closed under multiplication
 (`FreeAlgebra.weightedHomogeneousSubmodule.gradedMonoid`). That they decompose the free algebra,
 and any quotient of it by relations between homogeneous elements of the same degree, is in
-`KLRW/ForMathlib/FreeAlgebraQuotientGrading.lean`.
+`KLRW/ForMathlib/FreeAlgebraQuotientGrading.lean`. Multiplying the generators by scalars preserves
+the homogeneous elements and their degrees
+(`FreeAlgebra.lift_smul_ι_mem_weightedHomogeneousSubmodule`).
 
 The name follows `MvPolynomial.weightedHomogeneousSubmodule`.
 -/
@@ -106,11 +108,7 @@ lemma iSup_weightedHomogeneousSubmodule :
     ⨆ n, weightedHomogeneousSubmodule R deg n = ⊤ :=
   top_unique fun a _ => mem_iSup_weightedHomogeneousSubmodule a
 
-end FreeAlgebra
-
 /-! ## Multiples of the generators -/
-
-namespace FreeAlgebra
 
 /-- A product of multiples of generators is homogeneous of degree the sum of their degrees. -/
 lemma prod_map_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
@@ -131,14 +129,10 @@ lemma lift_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
     (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
     lift R (fun g => c g • ι R g) x ∈
       weightedHomogeneousSubmodule R deg n := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl, rfl⟩ := hx
-    rw [map_list_prod, List.map_map]
-    simpa only [Function.comp_def, lift_ι_apply] using
-      prod_map_smul_ι_mem_weightedHomogeneousSubmodule c l
-  | zero => simp only [map_zero, zero_mem]
-  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-  | smul a x _ hx => simpa only [map_smul] using Submodule.smul_mem _ a hx
+  refine map_mem_of_forall_prod_mem (lift R fun g => c g • ι R g).toLinearMap ?_ hx
+  rintro l rfl
+  rw [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]
+  simpa only [Function.comp_def, lift_ι_apply] using
+    prod_map_smul_ι_mem_weightedHomogeneousSubmodule c l
 
 end FreeAlgebra

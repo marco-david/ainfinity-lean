@@ -298,7 +298,6 @@ import KLRW.PolynomialRep.DividedDifference
 import KLRW.PolynomialRep.Expansion
 import KLRW.PolynomialRep.Operator
 import KLRW.PolynomialRep.Relations
-import KLRW.PolynomialRep.Strands
 import KLRW.PolynomialRep.WordAction
 import KLRW.Rescaling.Algebra
 import KLRW.Rescaling.Basic
@@ -380,6 +379,7 @@ import KLRW.Straightening.RuleSoundness
 import KLRW.Straightening.SingleMoves
 import KLRW.Straightening.Soundness
 import KLRW.Straightening.StepTable
+import KLRW.Straightening.Strands
 import KLRW.Straightening.SwapAdj
 import KLRW.Straightening.Termination
 import KLRW.Straightening.WordRelations

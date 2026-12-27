@@ -6,7 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.PolynomialRep.CrossIdentities
-public import KLRW.PolynomialRep.Strands
+public import KLRW.Straightening.Strands
 
 /-! # The operators of the words in the relations
 
