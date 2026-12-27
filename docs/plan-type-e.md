@@ -3319,9 +3319,12 @@ it has its table since §11.17.
   accepted by Lean: 1.54 and 1.73 CPU-hours, a third of my estimate. The cube of the weight
   1 and that of the weight 25, each with a block of 15 strands, are accepted too: 4.69 and
   4.72 CPU-hours. The cube of the weight 0, one block of 16 strands, is accepted in 3.8
-  CPU-hours, without the checks of the single blocks, which no theorem uses (below). With
-  them 26 of the 27 cubes are accepted; the one that remains is the weight 26, the mirror
-  case of the weight 0.
+  CPU-hours, without the checks of the single blocks, which no theorem uses (below), and
+  its mirror case, the weight 26, in the same way (2.85 CPU-hours recorded, at most 3.6
+  with a first run that a restart of the machine cut off). With them **all 27 cubes are
+  accepted**: every standard module of `E₆ ω₁` has its resolution as a Lean term with all
+  components. This is not the resolution of the cup module: the maps between the cubes
+  (the cone) are checked for the first two cubes in parts only (next item).
 * The first two cubes of `E₆ ω₁` were written as a cone in 768 chunks, and single parts of it
   were given to Lean (below): a part of 256 rows of the second cube takes 5 s to 69 s in six
   parts, and the largest part tried was stopped without a result after 56 CPU-minutes. From
@@ -3675,6 +3678,28 @@ used 6.8 GB. With generation and archive check this is 3.8 CPU-hours, less than 
 with a block of 15 strands, because of the option. The archive
 `data/e6_omega1_cube00.tar.xz` (12.7 MB) was accepted by `scripts/klrw_check_archive.py`
 (2 theorems, 20 checks by `native_decide`).
+
+*The cube of the weight 26* (2026-12-27) is the mirror case: the state is
+`W1 W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1`, the first block is empty and the
+last block has all 16 black strands. The generator writes its cube in 99 s (65 536
+summands, 1 252 144 components; 2629 vertices come from the triangular lifting). The case
+was written with `--no-block-checks` and built with two jobs beside other builds. The
+machine restarted about 22 minutes into the build; the first module and the row modules
+0, 1, 2 and 4 were finished by then, and the second run did not build them again (the
+generator is deterministic, and a module records the hash of its data). The second run
+built the other twelve row modules in 318 to 2297 s each (sum 10 369 s) and the module of
+the theorems in 256 s: 9998 s of CPU in 7658 s; one Lean process used 7.1 GB. With
+generation and archive check the second run is 2.85 CPU-hours. The first run is not
+recorded; with two jobs for 22 minutes it is at most 0.75 CPU-hours, so the cube cost
+between 2.85 and 3.6 CPU-hours. The archive `data/e6_omega1_cube26.tar.xz` (12.5 MB) was
+accepted by `scripts/klrw_check_archive.py` (2 theorems, 20 checks by `native_decide`).
+
+*All 27 cubes.* The six cubes with a block of 14 to 16 strands took 19.3 CPU-hours
+together (1.54, 1.73, 4.69, 4.72, 3.84 and 2.85, the last without its first run); the 20
+cubes with blocks of at most 13 strands other than the weight 13 of §11.9 took 15.0
+CPU-hours. Every archive was checked against the library as it was when the cube was
+built. None has been checked again against the library as the review of §13 of
+`docs/plan-structure-theorem.md` has changed it since.
 
 ## Appendix: the scripts of this study
 
