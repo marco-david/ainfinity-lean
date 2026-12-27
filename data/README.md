@@ -83,7 +83,8 @@ no `sorry`, and `exists_projectiveResolution_baseChange` has the same axioms. Th
 axioms of `native_decide` are one for each module of witnesses (143 and 124) and five for the
 other checks. Other jobs were running on the machine, so the times are upper bounds: on 4
 free cores an earlier check of `sl₅` took 24 minutes (86 CPU-minutes). The commands of
-`KLRW/Certificate/Command.lean` that the modules use have not changed since that commit
+`KLRW/Certificate/Command.lean` (and of the four files that it re-exports) that the
+modules use have not changed since that commit
 (later commits changed how the commands start the scripts, and added `klrw_complex`). These
 checks are **not** part of the build or of CI, and they have not been run without compiled
 modules (estimated 5.5 CPU-hours for `sl₅`).
@@ -100,7 +101,8 @@ lake build KLRW.Certificate.Sl5Omega2.Resolution
 below); Lake then compiles the C code of all of Mathlib once. The unpacked files are ignored by
 git (`.gitignore`). Remove them before running `lake exe mk_all`, which would otherwise add
 the modules to `KLRW.lean` and so to the default build. If the commands of
-`KLRW/Certificate/Command.lean` have changed since, write the Lean modules again from the data:
+`KLRW/Certificate/Command.lean` (or of the four files that it re-exports) have changed since,
+write the Lean modules again from the data:
 the command above with `--modules-only` in place of `--all --reduce --jobs 3` and the options
 of the second line.
 

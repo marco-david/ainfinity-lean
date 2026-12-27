@@ -3,12 +3,11 @@
 This is an overview of the Lean commands of `KLRW/Certificate/Command.lean`,
 `KLRW/Certificate/CaseCommand.lean`, `KLRW/Certificate/RigidityCommand.lean`,
 `KLRW/Certificate/PresentationCommand.lean` and `KLRW/Certificate/RetractCommand.lean`: what one
-writes, which files each command reads
-and writes, which declarations it adds, and which command runs which. The docstrings of the
-commands are the reference; this page is the map. `Command.lean` re-exports the four files that
-define its commands (`CommandSyntax.lean`, `WitnessCommand.lean`, `ResolutionCommand.lean`,
-`SolverCommand.lean`), and `CaseCommand.lean` re-exports `CaseText.lean` and `CupState.lean`; a case
-imports `Command.lean` or `CaseCommand.lean` as before.
+writes, which files each command reads and writes, which declarations it adds, and which command
+runs which. The docstrings of the commands are the reference; this page is the map. `Command.lean`
+re-exports the four files that define its commands (`CommandSyntax.lean`, `WitnessCommand.lean`,
+`ResolutionCommand.lean`, `SolverCommand.lean`), and `CaseCommand.lean` re-exports `CaseText.lean`
+and `CupState.lean`; a case imports `Command.lean` or `CaseCommand.lean`.
 
 All file names in a command are relative to the Lean file that contains it. Every command
 declares its names in the current namespace, so each use needs a namespace of its own. The

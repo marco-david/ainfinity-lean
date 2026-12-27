@@ -890,7 +890,7 @@ How it is proved (about 600 lines, three new files; the general parts are not ab
 * `KLRW/Exactness/BaseChange.lean`. If a semilinear map `φ : M → M'` carries a basis to a
   basis, linear maps extend along it, and identities between the extensions can be tested on
   the image of `φ` (`Module.Basis.exists_linearMap_apply_eq`, `linearMap_ext_of_apply_eq`;
-  since the review these two are in `KLRW/Exactness/BasisExtension.lean`). A
+  since the review these two are in `KLRW/ForMathlib/BasisExtension.lean`). A
   semilinear functor maps the families of morphisms (`IdempotentSumComplex.homMap`), so a
   contracting homotopy `D h + h D = G` over `S` gives one over `T`
   (`HasContractingHomotopy.map`).
@@ -1764,7 +1764,7 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
 * *Commands, from the second review.* If Lean itself is killed while `klrw_resolve` runs the
   solver, the solver keeps running (it would have to watch its standard input). `klrw_case?`
   has no test of its printed text (`#guard_msgs`). The two readers of strand names (in
-  `Json.lean` and `CaseCommand.lean`) should be one; the reader of Dynkin types accepts `D2`,
+  `Export.lean` and `CaseText.lean`) should be one; the reader of Dynkin types accepts `D2`,
   `D3` and `A0`, for which the check then fails instead of the reader; two summands with the
   same id in an export are read without a warning (the check decides); the names that the
   commands generate (`cert`, `check_cert`, ...) are resolved in the current namespace, so a
@@ -1805,9 +1805,10 @@ changes) went through the code written on 2026-12-18 with the same three questio
 **Not applied, with the reason.**
 
 * *The team's base files, again.* `adjSwap_inv` and `adjSwap_mul_self` belong in
-  `KLRWStrandGens.lean`; `swapAdj` lemmas, `strandGenSeqDegree_map_dot` and
-  `idemMorph_mul_mul_idemMorph_mem_grading` are general facts that sit in
+  `KLRWStrandGens.lean`, and the `swapAdj` lemmas are general facts that sit in
   `KLRW/Certificate/`. They wait for the refactoring on `L_lambda`.
+  (`strandGenSeqDegree_map_dot` and `idemMorph_mul_mul_idemMorph_mem_grading`, named here
+  before, are in `KLRW/Grading/` since `2f7f4fd`.)
 * *A special case with a public name.* `weightProj` and `mem_span_inter_of_mem_weightSpan`
   (`KLRW/Certificate/HomFromWeight.lean`) are the case of `mem_span_of_mem_graded`
   (`KLRW/ForMathlib/GradedBasis.lean`) for a set of indices and the grading
@@ -1832,7 +1833,7 @@ changes) went through the code written on 2026-12-18 with the same three questio
   and not with the reader's message (the limitation of §10, in the new readers too). (Since
   2026-12-19 the commands report a file that is not JSON or lacks the list of its data, for
   example a file of the wrong kind, by its name: `checkDataField` in
-  `KLRW/Certificate/Command.lean`. A fault inside one entry is still found by the checks only.)
+  `KLRW/Certificate/CommandSyntax.lean`. A fault inside one entry is still found by the checks only.)
 * *Smaller ones.* Settled in the review of 2026-12-26: the `have`s of more than three lines
   in `HomotopyModDotsSoundness.lean` (its general parts are now `DotsSpan.lean` and
   `HomFromWeight.lean`), and the docstring of `BlockSpan.lean` that said "in exactly one
@@ -1979,8 +1980,10 @@ confirms the corrections.
 | Lean: `Exactness/`, `SlOmega1/` (9 sections) | 49 | `84e38d4`, `742e797` |
 | Lean: `Standard/` (9 sections) | 60 | `84e38d4`, `742e797` |
 | Lean: `Certificate/`, cubes, cones, families, retracts (8 sections) | 26 | `84e38d4`, `6d50f7c` |
+| Lean: the rest of `FreeStrand/` (3 sections) | 23 | `742e797`, `e910f2d` |
+| Lean: `Certificate/`, base checks and homotopies (7 sections) | 27 | `742e797`, `e910f2d` |
 
-These are 533 of the 673. The commits of the fourth row also hold the findings on the row
+These are 583 of the 673. The commits of the fourth row also hold the findings on the row
 test by insertion (sections XD1 to XD3 of 13.3), which are not among the 673.
 
 For the Lean areas the second look had 212 answers in 20 sections: 198 "ok" and 14 "not ok",
@@ -2016,22 +2019,52 @@ names one of them. No archive was built again after these commits.
 *A lesson.* The build folder of a work tree must be a copy. With hard links between build
 folders, the build of one agent overwrote files that another agent's tree was reading.
 
+For the last two rows the second look had 92 answers in ten sections: 84 "ok" and 8 "not ok",
+again general lemmas in the file of their first use. The corrections are `e910f2d`; with them
+`FreeStrand/ConeComponents.lean` (new in `742e797`) is `Exactness/ConeComponents.lean`. The
+reviewer confirmed all 22 points asked. The public declarations of `KLRW` went from 7664 to
+7665: one renamed (`sub_mul_add_mul_eq`, new in `742e797`, now in the namespace `KLRW`), one
+new, 15 in another module, no statement changed, and the same axioms for every declaration.
+
 *In work* (2026-12-27).
 
 | Area | Recommendations | State |
 | --- | --- | --- |
-| Lean: the rest of `FreeStrand/` (3 sections) | 23 | fixes in `742e797`; second look 30 "ok", 4 "not ok"; corrections merged on 2026-12-27, with the reviewer |
-| Lean: `Certificate/`, base checks and homotopies (7 sections) | 27 | fixes in `742e797`; second look 54 "ok", 4 "not ok"; corrections merged on 2026-12-27, with the reviewer |
-| Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in work |
-| Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | not started |
-| Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are the last group |
+| Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in `c294467`: 9 applied, 1 was settled, 5 in the docstring only, 1 goes to the last group; second look 42 "ok", 3 "not ok", 19 "deferred" |
+| Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | fixes in `2f7f4fd`: 39 applied (7 of them differently), 1 in part, 3 were settled, 2 need a base file of the team; second look 73 "ok", 6 "not ok" (three of them moves across folders that the last group makes), 27 remarks; corrections follow |
+| The commands: error messages, long generators | (the 19 deferred above) | in work |
+| Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are in work as the last group, with the moves across areas that the second looks asked for |
 
-The eight "not ok" of the third row's second look are again lemmas in the wrong file.
+`c294467` splits `Command.lean` (1100 lines) into `CommandSyntax.lean`, `WitnessCommand.lean`,
+`ResolutionCommand.lean` and `SolverCommand.lean`, and `CaseCommand.lean` into itself,
+`CupState.lean` and `CaseText.lean`. The code moved verbatim and the two old modules re-export
+the parts, so a case imports them as before. Declarations: 7665 to 7671 (six new lemmas, 128 in
+another module, no statement changed), the same axioms. The "deferred" findings change the body
+of a command, a generator or a reader. Those on the commands (an optional corollary that fails
+says "the statement does not hold" whatever the error was; generators of 50 to 90 lines with
+repeated parts) are in work as a group of their own, with one test: every declaration that a
+command generates in a case of the build must come out the same. Those on the readers that the
+statements of the cases mention wait with the compiled checks (below).
+
+`2f7f4fd` moves general material to `ForMathlib/` in files that import Mathlib only (free
+algebras and their gradings, permutation expansions of polynomial operators, two-sided ideals),
+splits `PolynomialRep/Relations.lean` and `MultiplicityFree/SourceEquiv.lean`, and puts the
+parameters of the algebra into `KLRW/Parameters.lean`. Declarations: 7671 to 7702 (34 new;
+`exists_length_flatMap_take_le`, newer than the archives, is now in `List`; 135 in another
+module), the same axioms. Fifteen older declarations elaborate to another signature, in two ways
+that change no meaning: `DirectSum.decomposeProj`, its `_apply` lemma and
+`strandGenSeqDegree_map_dot` take their instance arguments in another order, and twelve
+statements on `MvPolynomial.HasExpansion` name the module structure of polynomials by Mathlib's
+ordinary instance instead of `MvPolynomial.instModuleSelf` (equal by definition; the new file
+does not import the Mathlib file that declares it). No file of the archives names one of the
+fifteen. For both commits every declaration that the archives could see through their imports is
+still visible; no archive was built again.
 
 *Not done, and why.* Three kinds of recommendation are left out on purpose. (1) Those that
-rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders
-by kind of file: stored archives import modules and declarations by name. (2) Those that
-change the body of a compiled check (for example one loop for the three tests of a homotopy,
-or a shared table of two-step paths in the row checks): the checks are what `native_decide`
-runs, and a change there asks for the archives to be checked again. (3) A CI job for the
-compiled generator. All three wait for a decision.
+rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders by
+kind of file: stored archives import modules and declarations by name. (2) Those that change the
+body of a compiled check or of a reader that the statements mention (for example one loop for
+the three tests of a homotopy, a shared table of two-step paths in the row checks, readers that
+keep the error message): this is the code that `native_decide` runs, and a change there asks for
+the archives to be checked again. (3) A CI job for the compiled generator. All three wait for a
+decision.
