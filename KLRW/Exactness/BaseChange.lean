@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.BasisExtension
 public import KLRW.Exactness.HomFrom
+public import KLRW.ForMathlib.BasisExtension
 
 /-! # Base change of the complexes of morphisms
 
@@ -19,7 +19,7 @@ idempotents.
 
 If this map carries a basis to a basis, as for the KLRW categories over `R` and over `S`, then
 linear maps on the families over `R` extend to the families over `S`, and identities between
-them extend too (`KLRW/Exactness/BasisExtension.lean`). So a contracting homotopy of the complex
+them extend too (`KLRW/ForMathlib/BasisExtension.lean`). So a contracting homotopy of the complex
 of morphisms over `R` gives one over `S`: exactness that is shown by a contracting homotopy
 survives every base change. (Exactness alone does not.)
 

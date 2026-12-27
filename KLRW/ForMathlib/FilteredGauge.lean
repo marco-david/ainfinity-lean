@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.TwoSidedIdeal.Basic
-public import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.NoncommRing
 
 /-! # Gauge equivalence of square-zero elements, order by order
 
@@ -55,6 +55,14 @@ lemma mul_gaugeError_add_gaugeError_mul {d d' : E} (hdd : d * d = 0) (hdd' : d' 
   simp only [mul_sub, sub_mul, h1, h2]
   noncomm_ring
 
+/-- If the error of `h` lies in `F N`, it is a cocycle modulo `F (N + 1)`. -/
+lemma gaugeError_cocycle_mem (hF : ∀ ⦃j k x y⦄, x ∈ F j → y ∈ F k → x * y ∈ F (j + k))
+    {d d' h : E} (hdd : d * d = 0) (hdd' : d' * d' = 0) (h1 : d' - d ∈ F 1) {N : ℕ}
+    (hy : d' * (1 + h) - (1 + h) * d ∈ F N) :
+    d * (d' * (1 + h) - (1 + h) * d) + (d' * (1 + h) - (1 + h) * d) * d ∈ F (N + 1) := by
+  rw [mul_gaugeError_add_gaugeError_mul hdd hdd', add_comm N 1]
+  exact hF (by simpa using (F 1).neg_mem h1) hy
+
 /-- The error of the gauge transformation `(1 + h) * (1 + c)`, in terms of the error of
 `1 + h`. -/
 lemma gaugeError_mul (d d' h c : E) :
@@ -86,11 +94,8 @@ theorem exists_mul_one_add_sub_mem {E₀ E₁ : AddSubgroup E}
     have hyE : d' * (1 + h) - (1 + h) * d ∈ E₁ := by
       rw [mul_add, add_mul, mul_one, one_mul, add_sub_add_comm]
       exact E₁.add_mem (E₁.sub_mem hd' hd) (E₁.sub_mem (h10 hd' h0) (h01 h0 hd))
-    have hcoc : d * (d' * (1 + h) - (1 + h) * d) + (d' * (1 + h) - (1 + h) * d) * d ∈
-        F (N + 1) := by
-      rw [mul_gaugeError_add_gaugeError_mul hdd hdd', add_comm N 1]
-      exact hF (by simpa using (F 1).neg_mem h1) hy
-    obtain ⟨c, c0, hcN, hc⟩ := H N hN (Nat.lt_succ_self N) _ hyE hy hcoc
+    obtain ⟨c, c0, hcN, hc⟩ := H N hN (Nat.lt_succ_self N) _ hyE hy
+      (gaugeError_cocycle_mem hF hdd hdd' h1 hy)
     refine ⟨h + c + h * c, E₀.add_mem (E₀.add_mem h0 c0) (h00 h0 c0), ?_, ?_⟩
     · exact (F 1).add_mem ((F 1).add_mem hh1 (hanti hN hcN)) ((F 1).mul_mem_right _ _ hh1)
     · rw [gaugeError_mul]

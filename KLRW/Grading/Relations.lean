@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Grading.Degree
-public import KLRW.Grading.Quotient
+public import KLRW.ForMathlib.FreeAlgebraQuotientGrading
+public import KLRW.Grading.QWeightsDegree
 public import KLRW.Straightening.WordRelations
 
 /-! # The defining relations of the KLRW algebra are homogeneous
@@ -16,7 +16,8 @@ For the `q`-degrees of `KLRW/Grading/Degree.lean` (a dot has degree `2`, a cross
 (`KLRWImplicitConRel`, `KLRWExplicitConRel θ`) relates homogeneous elements `x` and `y` of the
 same degree, with one exception that does not matter: if `x` is zero in the KLRW algebra, the
 degrees may differ. This is the hypothesis under which the quotient of the free algebra by the
-relations inherits the grading.
+relations inherits the grading. The degrees of the words of crossings are those of
+`KLRW/Grading/ParameterDegree.lean` for the weights of the `q`-grading.
 
 ## The exception
 
@@ -42,7 +43,7 @@ have the same degree (`strandGenSeqDegree_braid`).
 
 namespace KLRW
 
-open FreeAlgebra
+open FreeAlgebra GeneratorWeights
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S]
@@ -66,8 +67,8 @@ variable (M : KLRWObject P)
 lemma StrandGenOp.degree_cross_afterCross_of_far {k l : Fin (P.numStrands - 1)}
     (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) :
     (StrandGenOp.cross l).degree (M.afterCross k) = (StrandGenOp.cross l).degree M := by
-  simp only [StrandGenOp.degree_cross, KLRWObject.afterCross_strandSeq_apply,
-    adjSwap_adjLeft_of_far h.symm, adjSwap_adjRight_of_far h.symm, ite_self]
+  simpa only [moveDegree_qWeights_cross] using
+    moveDegree_cross_afterCross_of_far (qWeights V) M h
 
 omit [DecidableRel Γ.Adj] in
 /-- If the left strand of a braid is black, then the middle crossing of the word
@@ -87,46 +88,46 @@ variable (M : KLRWObject P)
 
 /-- Crossing twice at `k` has twice the degree of the crossing. -/
 lemma strandGenSeqDegree_bigon (k : Fin (P.numStrands - 1)) :
-    strandGenSeqDegree M [.cross k, .cross k] = 2 * (StrandGenOp.cross k).degree M := by
-  simp only [strandGenSeqDegree_cons, strandGenSeqDegree_nil, strandGenSeqEnd_cons,
-    strandGenSeqEnd_nil, StrandGenOp.apply_cross, StrandGenOp.degree_cross_afterCross_self]
-  ring
+    strandGenSeqDegree M [.cross k, .cross k] = 2 * (StrandGenOp.cross k).degree M :=
+  moveDegree_qWeights_cross M k ▸
+    (wordDegree_qWeights_map_cross M [k, k]).symm.trans (wordDegree_bigon _ M k)
+
+/-- The bigon of the strands `a` and `b` has twice the degree of their crossing. -/
+lemma strandGenSeqDegree_bigon_of_atCross {k : Fin (P.numStrands - 1)} {a b : StrandData V numRed}
+    (h : M.AtCross k a b) : strandGenSeqDegree M [.cross k, .cross k] = 2 * crossDegree P a b := by
+  rw [strandGenSeqDegree_bigon, StrandGenOp.degree_cross, h.1, h.2]
 
 /-- The bigon of black strands with distinct, non-adjacent labels has degree `0`. -/
 lemma strandGenSeqDegree_bigon_far {k : Fin (P.numStrands - 1)} {i j : V}
     (h : M.AtCross k (.black i) (.black j)) (hij : i ≠ j) (hadj : ¬ Γ.Adj i j) :
     strandGenSeqDegree M [.cross k, .cross k] = 0 := by
-  rw [strandGenSeqDegree_bigon, StrandGenOp.degree_cross, h.1, h.2,
-    crossDegree_black_black_of_not_adj P hij hadj, mul_zero]
+  rw [strandGenSeqDegree_bigon_of_atCross M h, crossDegree_black_black_of_not_adj P hij hadj,
+    mul_zero]
 
 /-- The bigon of black strands with adjacent labels has degree `2`. -/
 lemma strandGenSeqDegree_bigon_adjacent {k : Fin (P.numStrands - 1)} {i j : V}
     (h : M.AtCross k (.black i) (.black j)) (hij : Γ.Adj i j) :
     strandGenSeqDegree M [.cross k, .cross k] = 2 := by
-  rw [strandGenSeqDegree_bigon, StrandGenOp.degree_cross, h.1, h.2,
-    crossDegree_black_black_of_adj P hij, mul_one]
+  rw [strandGenSeqDegree_bigon_of_atCross M h, crossDegree_black_black_of_adj P hij, mul_one]
 
 /-- The bigon of the red strand `m` (left) and a black strand `i` has degree `2 ⟨αᵢ^∨, λₘ⟩`. -/
 lemma strandGenSeqDegree_bigon_red_left {k : Fin (P.numStrands - 1)} {m : Fin numRed} {i : V}
     (h : M.AtCross k (.red m) (.black i)) :
-    strandGenSeqDegree M [.cross k, .cross k] = 2 * (P.redStrands m i : ℤ) := by
-  rw [strandGenSeqDegree_bigon, StrandGenOp.degree_cross, h.1, h.2, crossDegree_red_black]
+    strandGenSeqDegree M [.cross k, .cross k] = 2 * (P.redStrands m i : ℤ) :=
+  strandGenSeqDegree_bigon_of_atCross M h
 
 /-- The bigon of a black strand `i` and the red strand `m` (right) has degree `2 ⟨αᵢ^∨, λₘ⟩`. -/
 lemma strandGenSeqDegree_bigon_red_right {k : Fin (P.numStrands - 1)} {m : Fin numRed} {i : V}
     (h : M.AtCross k (.black i) (.red m)) :
-    strandGenSeqDegree M [.cross k, .cross k] = 2 * (P.redStrands m i : ℤ) := by
-  rw [strandGenSeqDegree_bigon, StrandGenOp.degree_cross, h.1, h.2, crossDegree_black_red]
+    strandGenSeqDegree M [.cross k, .cross k] = 2 * (P.redStrands m i : ℤ) :=
+  strandGenSeqDegree_bigon_of_atCross M h
 
 /-- Distant crossings commute, and so do their degrees. -/
 lemma strandGenSeqDegree_cross_cross_comm {k l : Fin (P.numStrands - 1)}
     (h : k.val + 1 < l.val ∨ l.val + 1 < k.val) :
-    strandGenSeqDegree M [.cross l, .cross k] = strandGenSeqDegree M [.cross k, .cross l] := by
-  simp only [strandGenSeqDegree_cons, strandGenSeqDegree_nil, strandGenSeqEnd_cons,
-    strandGenSeqEnd_nil, StrandGenOp.apply_cross,
-    StrandGenOp.degree_cross_afterCross_of_far M h,
-    StrandGenOp.degree_cross_afterCross_of_far M h.symm]
-  ring
+    strandGenSeqDegree M [.cross l, .cross k] = strandGenSeqDegree M [.cross k, .cross l] :=
+  (wordDegree_qWeights_map_cross M [l, k]).symm.trans
+    ((wordDegree_cross_cross_comm _ M h).trans (wordDegree_qWeights_map_cross M [k, l]))
 
 /-- A dot does not move the strands, so a dot before or after a crossing gives the same degree,
 whatever strands the dots are on. -/
@@ -152,18 +153,10 @@ lemma strandGenSeqDegree_braid {k : Fin (P.numStrands - 2)}
     strandGenSeqDegree M [.cross (braidCrossLeft k), .cross (braidCrossRight k),
         .cross (braidCrossLeft k)] =
       strandGenSeqDegree M [.cross (braidCrossRight k), .cross (braidCrossLeft k),
-        .cross (braidCrossRight k)] := by
-  simp only [strandGenSeqDegree_cons, strandGenSeqDegree_nil, strandGenSeqEnd_cons,
-    strandGenSeqEnd_nil, StrandGenOp.apply_cross, StrandGenOp.degree_cross,
-    KLRWObject.afterCross_strandSeq_apply, KLRWObject.BothRed, adjLeft_braidCrossLeft,
-    adjRight_braidCrossLeft, adjLeft_braidCrossRight, adjRight_braidCrossRight,
-    adjSwap_braid_apply] at h ⊢
-  rcases ha : M.strandSeq (braidLeft k) with i | m <;>
-  rcases hb : M.strandSeq (braidMid k) with j | m' <;>
-  rcases hc : M.strandSeq (braidRight k) with l | m'' <;>
-  simp only [ha, hb, hc, StrandData.color_black, StrandData.color_red, reduceCtorEq, and_self,
-    and_true, and_false, ↓reduceIte, not_false_eq_true, not_true_eq_false, crossDegree_black_red,
-    crossDegree_red_black, crossDegree_red_red, add_zero, zero_add] at h ⊢ <;> ring
+        .cross (braidCrossRight k)] :=
+  (wordDegree_qWeights_map_cross M [braidCrossLeft k, braidCrossRight k,
+    braidCrossLeft k]).symm.trans ((wordDegree_braid _ M h).trans
+      (wordDegree_qWeights_map_cross M [braidCrossRight k, braidCrossLeft k, braidCrossRight k]))
 
 /-- If the outer strands of a braid are black, the word `[ψ_k, ψ_{k+1}, ψ_k]` has the sum of the
 degrees of the crossings of its three pairs of strands as its degree. -/

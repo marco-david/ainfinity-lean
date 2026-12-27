@@ -27,7 +27,8 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
 * Boolean tests of all elements: `List.foldl_and_eq_and_all`, `List.all_and`,
   `List.all_any_eq_all_isSome_and_all_reduceOption`, `List.all_dedup_map_filter`.
 * Cuts, ranges and `List.ofFn`: `List.take_drop_append_of_length_eq`,
-  `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`.
+  `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`,
+  `List.exists_length_flatMap_take_le`.
 * `List.map_foldl_eq_sum_add`: the value of a fold whose steps add something to the value.
 * Filters and `List.flatMap`: `KLRW.Certificate.filter_flatMap_filter` and
   `KLRW.Certificate.flatMap_replicate_filter` leave out the keys that contribute nothing.
@@ -91,14 +92,9 @@ lemma take_drop_eq_of_drop_reverse_eq_cons_cons {l rest : List α} {i : ℕ} {x 
 /-- A list with the position `k + 2` is `L ++ x :: y :: z :: R` with `L` of length `k`. -/
 lemma exists_eq_append_cons_cons_cons {l : List α} {k : ℕ} (h : k + 2 < l.length) :
     ∃ L x y z R, l = L ++ x :: y :: z :: R ∧ L.length = k := by
-  obtain ⟨x, y, z, R, hR⟩ : ∃ x y z R, l.drop k = x :: y :: z :: R := by
-    match hd : l.drop k with
-    | x :: y :: z :: R => exact ⟨x, y, z, R, rfl⟩
-    | [] | [_] | [_, _] =>
-      have := congrArg length hd
-      simp only [length_drop, length_cons, length_nil, Nat.zero_add, Nat.reduceAdd] at this
-      omega
-  exact ⟨l.take k, x, y, z, R, by rw [← hR, take_append_drop], by simp only [length_take]; omega⟩
+  refine ⟨l.take k, l[k], l[k + 1], l[k + 2], l.drop (k + 3), ?_, by
+    simp only [length_take]; omega⟩
+  rw [← drop_eq_getElem_cons, ← drop_eq_getElem_cons, ← drop_eq_getElem_cons, take_append_drop]
 
 /-! ## Ranges -/
 
@@ -177,6 +173,20 @@ lemma getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {p : ℕ} (hp : p < n) :
 lemma map_some_eq_map_range_getElem? (l : List α) :
     l.map some = (List.range l.length).map (l[·]?) :=
   List.ext_getElem? fun p => by by_cases hp : p < l.length <;> simp [hp]
+
+/-- Every position in `l.flatMap f` lies in the part that comes from one element of `l`. -/
+lemma exists_length_flatMap_take_le {β : Type*} {f : α → List β} {l : List α} {m : ℕ}
+    (hm : m < (l.flatMap f).length) : ∃ n < l.length,
+      ((l.take n).flatMap f).length ≤ m ∧ m < ((l.take (n + 1)).flatMap f).length := by
+  classical
+  have hex : ∃ n, m < ((l.take n).flatMap f).length := ⟨l.length, by rwa [List.take_length]⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero fun h : Nat.find hex = 0 =>
+    Nat.not_lt_zero m (h ▸ Nat.find_spec hex :)
+  have h₁ := not_lt.1 (Nat.find_min hex (hn ▸ n.lt_succ_self))
+  have h₂ := hn ▸ Nat.find_spec hex
+  refine ⟨n, not_le.1 fun hle => ?_, h₁, h₂⟩
+  rw [List.take_of_length_le hle] at h₁
+  exact (h₁.trans_lt hm).false
 
 /-! ## Folds -/
 

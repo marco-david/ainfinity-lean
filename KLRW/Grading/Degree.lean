@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.WeightedFreeAlgebra
 public import KLRW.KLRWStrandGens
-public import KLRW.Grading.WeightedFreeAlgebra
 
 /-! # The `q`-degrees of the generators of the KLRW algebra
 
@@ -149,15 +149,20 @@ lemma strandGenSeqDegree_append (M : KLRWObject P) (ops₁ ops₂ : List (Strand
     rw [List.cons_append, strandGenSeqDegree_cons, strandGenSeqDegree_cons, ih,
       strandGenSeqEnd_append, add_assoc]
 
-/-- `n` dots have degree `2 * n`. -/
-@[simp] lemma strandGenSeqDegree_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
-    strandGenSeqDegree M (List.replicate n (.dot p)) = 2 * n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.replicate_succ, strandGenSeqDegree_cons, ih, StrandGenOp.degree_dot]
+/-- `n` dots have degree `2 * n`, on any strands. -/
+lemma strandGenSeqDegree_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
+    strandGenSeqDegree M (ds.map .dot) = 2 * ds.length := by
+  induction ds with
+  | nil => rfl
+  | cons p ds ih =>
+    rw [List.map_cons, strandGenSeqDegree_cons, ih, StrandGenOp.degree_dot, List.length_cons]
     push_cast
     ring
+
+/-- `n` dots on one strand have degree `2 * n`. -/
+@[simp] lemma strandGenSeqDegree_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
+    strandGenSeqDegree M (List.replicate n (.dot p)) = 2 * n := by
+  rw [← List.map_replicate, strandGenSeqDegree_map_dot, List.length_replicate]
 
 /-! ## Words are homogeneous -/
 
@@ -176,8 +181,8 @@ theorem strandGenSeq_mem_weightedHomogeneousSubmodule (M : KLRWObject P)
 
 /-- `y_pⁿ` is homogeneous of degree `2 * n`. -/
 lemma dotPow_mem_weightedHomogeneousSubmodule (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
-    dotPow S M p n ∈ weightedHomogeneousSubmodule S StrandGenerator.degree (2 * n : ℤ) := by
-  exact mem_weightedHomogeneousSubmodule_of_eq
+    dotPow S M p n ∈ weightedHomogeneousSubmodule S StrandGenerator.degree (2 * n : ℤ) :=
+  mem_weightedHomogeneousSubmodule_of_eq
     (strandGenSeq_mem_weightedHomogeneousSubmodule M _) (strandGenSeqDegree_replicate_dot M p n)
 
 /-- `y_p^a y_q^b` is homogeneous of degree `2 * (a + b)`. -/

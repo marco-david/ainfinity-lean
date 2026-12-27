@@ -8,6 +8,7 @@ module
 public import KLRW.Grading.LeftModule
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 
 /-! # Graded endomorphisms of a sum of projective modules, as matrices
 
@@ -32,6 +33,8 @@ equivalence (`KLRW/Deformation/Polynomial.lean`).
 ## Main definitions
 
 * `KLRW.gradedEnd 𝒜 g deg s k`: the graded endomorphisms of homological degree `-k`.
+* `KLRW.gradedEndProj 𝒜 g deg s k`: the projection of the matrices over a graded algebra onto the
+  graded endomorphisms of homological degree `-k`.
 * `KLRW.IsRigid 𝒜 g deg s D`: the first cohomology group of the graded endomorphisms, with the
   differential `x ↦ D * x ± x * D`, vanishes.
 * `KLRW.dMatrix T`: the matrix of the differential of a complex `T` of formal direct summands
@@ -147,6 +150,58 @@ lemma smul_mem_gradedEnd {k : ℕ} (c : S) {x : Matrix ι ι A} (hx : x ∈ grad
   · rw [Matrix.smul_apply, smul_mul_assoc, ha]
 
 end Algebra
+
+/-! ## The projection onto the graded endomorphisms -/
+
+section Projection
+
+variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] (𝒜 : ℤ → Submodule S A)
+  [GradedAlgebra 𝒜] (g : ι → A) (deg : ι → ℕ) (s : ι → ℤ)
+
+/-- The projection of the matrices over `A` onto the graded endomorphisms of homological degree
+`-k` of the module `⊕ₐ g_a A`: the entry at `(b, a)` is replaced by `g_b * y * g_a`, where `y` is
+its component of degree `s a - s b`, and by zero unless `deg a = deg b + k`. -/
+def gradedEndProj (k : ℕ) : Matrix ι ι A →ₗ[S] Matrix ι ι A where
+  toFun x := .of fun b a =>
+    if deg a = deg b + k then g b * GradedAlgebra.proj 𝒜 (s a - s b) (x b a) * g a else 0
+  map_add' x y := by
+    ext b a
+    by_cases h : deg a = deg b + k <;> simp [h, mul_add, add_mul]
+  map_smul' c x := by
+    ext b a
+    by_cases h : deg a = deg b + k <;> simp [h]
+
+variable {𝒜 g deg s} {k : ℕ}
+
+lemma gradedEndProj_apply (x : Matrix ι ι A) (b a : ι) :
+    gradedEndProj 𝒜 g deg s k x b a = if deg a = deg b + k then
+      g b * GradedAlgebra.proj 𝒜 (s a - s b) (x b a) * g a else 0 :=
+  rfl
+
+/-- The projection fixes the graded endomorphisms. -/
+lemma gradedEndProj_eq_self {x : Matrix ι ι A} (hx : x ∈ gradedEnd 𝒜 g deg s k) :
+    gradedEndProj 𝒜 g deg s k x = x := by
+  ext b a
+  obtain ⟨h0, hb, ha, hs⟩ := hx b a
+  rw [gradedEndProj_apply, GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hs, hb, ha]
+  exact ite_eq_left_iff.2 fun h => (h0 h).symm
+
+/-- The values of the projection are graded endomorphisms, if the `g_a` are idempotents of
+degree `0`. -/
+lemma gradedEndProj_mem (hgi : ∀ a, IsIdempotentElem (g a)) (hg0 : ∀ a, g a ∈ 𝒜 0)
+    (x : Matrix ι ι A) : gradedEndProj 𝒜 g deg s k x ∈ gradedEnd 𝒜 g deg s k := by
+  intro b a
+  rw [gradedEndProj_apply]
+  split_ifs with h
+  · refine ⟨fun h' => absurd h h', ?_, ?_, ?_⟩
+    · rw [← mul_assoc, ← mul_assoc, (hgi b).eq]
+    · rw [mul_assoc, (hgi a).eq]
+    · have := SetLike.mul_mem_graded (SetLike.mul_mem_graded (hg0 b)
+        (DirectSum.decompose 𝒜 (x b a) (s a - s b)).2) (hg0 a)
+      rwa [zero_add, add_zero] at this
+  · exact ⟨fun _ => rfl, mul_zero _, zero_mul _, zero_mem _⟩
+
+end Projection
 
 section Complex
 

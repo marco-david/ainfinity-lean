@@ -75,18 +75,10 @@ variable {θ}
 degree in the KLRW algebra. -/
 theorem unop_flip_mem_grading {n : ℤ} {x : KLRWFreeAlg S P}
     (hx : x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n) :
-    (KLRWFreeAlg.flip θ x).unop ∈ KLRWAlg.grading θ P n := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨l, rfl, rfl⟩ := hy
-    exact unop_flip_prod_map_ι_mem_grading θ l
-  | zero => simp
-  | add y z _ _ hy hz =>
-    rw [map_add, MulOpposite.unop_add]
-    exact add_mem hy hz
-  | smul c y _ hy =>
-    rw [map_smul, MulOpposite.unop_smul]
-    exact Submodule.smul_mem _ c hy
+    (KLRWFreeAlg.flip θ x).unop ∈ KLRWAlg.grading θ P n :=
+  map_mem_of_forall_prod_mem
+    ((MulOpposite.opLinearEquiv S).symm.toLinearMap ∘ₗ (KLRWFreeAlg.flip θ).toLinearMap)
+    (fun l hl => hl ▸ unop_flip_prod_map_ι_mem_grading θ l) hx
 
 end KLRWFreeAlg
 

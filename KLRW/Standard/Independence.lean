@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.Ideal
 public import KLRW.Standard.FineBlock
 public import KLRW.Standard.HomogeneousFunctional
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -272,14 +273,6 @@ theorem KLRWObject.IsStandard.exists_linearMap_standardMorph (hY : Y.IsStandard)
   · rw [← hφ, ← idemMorph_mul_of_mem _ (standardMorph_mem_klrwHom θ Y _), ← mul_assoc,
       completeOrthogonalIdempotents_idemMorph.ortho (Ne.symm hZ), zero_mul, map_zero]
     simp [hZ]
-
-/-- A linear map over `R` that vanishes on an `A`-submodule factors through the quotient. -/
-lemma exists_linearMap_quotient_mk_eq {R A M X : Type*} [Ring R] [Ring A] [SMul R A]
-    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommGroup X] [Module R X]
-    (N : Submodule A M) (φ : M →ₗ[R] X) (h : ∀ x ∈ N, φ x = 0) :
-    ∃ f : (M ⧸ N) →ₗ[R] X, ∀ x, f (Submodule.Quotient.mk x) = φ x :=
-  ⟨(N.restrictScalars R).liftQ φ h ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R N).symm.toLinearMap, fun _ => rfl⟩
 
 /-- **Linear independence.** Let `Y` be a standard state. The far morphisms from `Y` to the states
 of its far class, followed by the shuffles of the blocks of `Y`, are linearly independent in the

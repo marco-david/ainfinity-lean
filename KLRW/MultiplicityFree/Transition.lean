@@ -23,7 +23,8 @@ diagrams without double crossings.
 
 ## Main definitions
 
-* `KLRW.orderGauge θ o o' N`: the gauge between two orientations at the object `N`.
+* `KLRW.orderGauge θ o o' N`: the gauge between two orientations at the object `N`, the product
+  of the factors `KLRW.gaugeFactor θ o o' N x` at the pairs of strands `x`.
 * `KLRW.transitionPoly θ Y M N`: the transition polynomial.
 
 ## Main statements
@@ -44,52 +45,6 @@ open MvPolynomial
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ) {P : KLRWStructure Γ numRed}
 
-/-! ## The order of the strands after a crossing -/
-
-namespace KLRWObject
-
-variable {M : KLRWObject P} {k : Fin (P.numStrands - 1)} {d d' : StrandData V numRed}
-
-/-- A crossing keeps the order of every pair of strands other than the two crossed strands. -/
-lemma Before.afterCross (hb : ¬ M.BothRed k) (h : M.Before d d')
-    (hne : ¬ (d = M.strandSeq (adjLeft k) ∧ d' = M.strandSeq (adjRight k))) :
-    (M.afterCross k).Before d d' := by
-  obtain ⟨p, q, hpq, rfl, rfl⟩ := h
-  refine ⟨adjSwap k p, adjSwap k q, adjSwap_lt_adjSwap k hpq ?_, ?_, ?_⟩
-  · rintro ⟨rfl, rfl⟩
-    exact hne ⟨rfl, rfl⟩
-  all_goals simp [M.afterCross_strandSeq hb, adjSwap]
-
-/-- The order of a pair of strands after a crossing, other than the two crossed strands, is the
-order before the crossing. -/
-lemma Before.of_afterCross (hb : ¬ M.BothRed k) (h : (M.afterCross k).Before d d')
-    (hne : ¬ (d = M.strandSeq (adjRight k) ∧ d' = M.strandSeq (adjLeft k))) :
-    M.Before d d' := by
-  obtain ⟨p, q, hpq, rfl, rfl⟩ := h
-  rw [M.afterCross_strandSeq hb] at hne ⊢
-  refine ⟨adjSwap k p, adjSwap k q, adjSwap_lt_adjSwap k hpq ?_, rfl, rfl⟩
-  rintro ⟨rfl, rfl⟩
-  exact hne (by simp)
-
-/-- A crossing does not change the order of the pairs other than the two crossed strands. -/
-lemma before_afterCross_iff (hb : ¬ M.BothRed k)
-    (h₁ : (d, d') ≠ (M.strandSeq (adjLeft k), M.strandSeq (adjRight k)))
-    (h₂ : (d, d') ≠ (M.strandSeq (adjRight k), M.strandSeq (adjLeft k))) :
-    (M.afterCross k).Before d d' ↔ M.Before d d' :=
-  ⟨fun h => h.of_afterCross hb (by simpa using h₂), fun h => h.afterCross hb (by simpa using h₁)⟩
-
-/-- The strands crossed at `k` are in the order of their positions. -/
-lemma before_adjLeft_adjRight (M : KLRWObject P) (k : Fin (P.numStrands - 1)) :
-    M.Before (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) :=
-  ⟨_, _, by simp [Fin.lt_def], rfl, rfl⟩
-
-/-- After the crossing at `k`, the two crossed strands are in the other order. -/
-lemma afterCross_before (hb : ¬ M.BothRed k) :
-    (M.afterCross k).Before (M.strandSeq (adjRight k)) (M.strandSeq (adjLeft k)) := by
-  simpa [M.afterCross_strandSeq hb] using (M.afterCross k).before_adjLeft_adjRight k
-
-end KLRWObject
-
 /-! ## The gauge between two orientations -/
 
 section Gauge
@@ -104,6 +59,38 @@ noncomputable def orderGauge (N : KLRWObject P) : MvPolynomial V S :=
     N.Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2), pairPoly θ P x.1 x.2
 
 open Classical in
+/-- The factor of the gauge `orderGauge θ o o' N` at the pair of strands `x`. -/
+noncomputable def gaugeFactor (N : KLRWObject P) (x : StrandData V numRed × StrandData V numRed) :
+    MvPolynomial V S :=
+  if N.Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2 then pairPoly θ P x.1 x.2 else 1
+
+lemma orderGauge_eq_prod_gaugeFactor (N : KLRWObject P) :
+    orderGauge θ o o' N = ∏ x, gaugeFactor θ o o' N x := by
+  classical
+  exact Finset.prod_filter _ _
+
+/-- The factor at a pair of strands in the order of the object. -/
+lemma gaugeFactor_of_before {N : KLRWObject P} {d d' : StrandData V numRed} [Decidable (o d d')]
+    [Decidable (o' d d')] (h : N.Before d d') :
+    gaugeFactor θ o o' N (d, d') = if o d d' ∧ ¬ o' d d' then pairPoly θ P d d' else 1 := by
+  simp [gaugeFactor, h]
+
+/-- The factor at a pair of strands in the other order is `1`. -/
+lemma gaugeFactor_of_not_before {N : KLRWObject P} {d d' : StrandData V numRed}
+    (h : ¬ N.Before d d') : gaugeFactor θ o o' N (d, d') = 1 := by
+  simp [gaugeFactor, h]
+
+/-- A crossing changes only the factors at the two orders of the crossed strands. -/
+lemma gaugeFactor_afterCross {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
+    (hb : ¬ M.BothRed k) {x : StrandData V numRed × StrandData V numRed}
+    (h₁ : x ≠ (M.strandSeq (adjLeft k), M.strandSeq (adjRight k)))
+    (h₂ : x ≠ (M.strandSeq (adjRight k), M.strandSeq (adjLeft k))) :
+    gaugeFactor θ o o' M x = gaugeFactor θ o o' (M.afterCross k) x := by
+  obtain ⟨d, d'⟩ := x
+  classical
+  exact if_congr (and_congr_left' (KLRWObject.before_afterCross_iff hb h₁ h₂).symm) rfl rfl
+
+open Classical in
 /-- The gauges before and after a crossing have a common cofactor, the product over the pairs
 other than the two crossed strands `d` (left) and `d'` (right). -/
 lemma exists_orderGauge_afterCross (hP : ∀ i, P.blackStrands i ≤ 1) {M : KLRWObject P}
@@ -116,19 +103,13 @@ lemma exists_orderGauge_afterCross (hP : ∀ i, P.blackStrands i ≤ 1) {M : KLR
   have hne := (M.strandSeq_injective hP).ne (adjLeft_ne_adjRight k)
   have h₁ := M.before_adjLeft_adjRight k
   have h₂ := KLRWObject.afterCross_before hb
-  simp only [orderGauge, Finset.prod_filter]
-  obtain ⟨r, hr, hr'⟩ := Fintype.exists_prod_eq_mul_mul
-    (f := fun x => if M.Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2 then
-      pairPoly θ P x.1 x.2 else 1)
-    (g := fun x => if (M.afterCross k).Before x.1 x.2 ∧ o x.1 x.2 ∧ ¬ o' x.1 x.2 then
-      pairPoly θ P x.1 x.2 else 1)
-    (a := (M.strandSeq (adjLeft k), M.strandSeq (adjRight k)))
-    (b := (M.strandSeq (adjRight k), M.strandSeq (adjLeft k)))
-    (fun h => hne (congrArg Prod.fst h)) fun x ha hb' => by
-      simp only [KLRWObject.before_afterCross_iff hb ha hb']
-  refine ⟨r, hr.trans ?_, hr'.trans ?_⟩
-  · simp [h₁, h₁.asymm hP]
-  · simp [h₂, h₂.asymm hP]
+  obtain ⟨r, hr, hr'⟩ := Fintype.exists_prod_eq_mul_mul (fun h => hne (congrArg Prod.fst h))
+    fun x => gaugeFactor_afterCross θ o o' hb (x := x)
+  rw [← orderGauge_eq_prod_gaugeFactor, gaugeFactor_of_before θ o o' h₁,
+    gaugeFactor_of_not_before θ o o' (h₁.asymm hP), mul_one] at hr
+  rw [← orderGauge_eq_prod_gaugeFactor, gaugeFactor_of_not_before θ o o' (h₂.asymm hP),
+    gaugeFactor_of_before θ o o' h₂, one_mul] at hr'
+  exact ⟨r, hr, hr'⟩
 
 variable {o o'} (hP : ∀ i, P.blackStrands i ≤ 1) (ho : IsOrientation P o)
   (ho' : IsOrientation P o')

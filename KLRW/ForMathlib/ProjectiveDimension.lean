@@ -23,10 +23,13 @@ dimension. The resolution is given as one module `C` with an endomorphism `D` an
 * `ModuleCat.hasProjectiveDimensionLT_of_exact`: the bound for the quotient in a short exact
   sequence of linear maps.
 * `ModuleCat.hasProjectiveDimensionLT_pi`: the bound for finite products.
-* `ModuleCat.hasProjectiveDimensionLT_of_projections`: the bound for the target of the augmentation
-  of a graded exact complex, where the grading is given by the projections to the degrees.
-* `ModuleCat.hasProjectiveDimensionLT_of_exact_pi`: the same for a finite product of modules, each
-  of which has a degree.
+* `ModuleCat.hasProjectiveDimensionLT_of_projections_add_one`: the bound for the target of the
+  augmentation of a graded exact complex, where the grading is given by the projections to the
+  degrees.
+* `ModuleCat.hasProjectiveDimensionLT_of_exact_pi_add_one`: the same for a finite product of
+  modules, each of which has a degree.
+* `ModuleCat.hasProjectiveDimensionLT_of_projections`,
+  `ModuleCat.hasProjectiveDimensionLT_of_exact_pi`: the same with weaker bounds.
 
 ## Proof
 
@@ -152,16 +155,18 @@ lemma map_range_succ_eq_of_exact (hD : ∀ k, D ∘ₗ p (k + 1) = p k ∘ₗ D)
     exact congr($(hp k) x)
 
 /-- In a graded exact complex with degrees less than `d`, the module of the elements of degree `k`
-that `D` and `ε` kill has projective dimension less than `n + j` if `d ≤ k + j`. -/
-lemma hasProjectiveDimensionLT_range_inf_ker {d n : ℕ} (hp : ∀ k, p k ∘ₗ p k = p k)
+that `D` and `ε` kill has projective dimension less than `n + j` if `d ≤ k + j + 1` and the complex
+has projective dimension less than `n + 1`. -/
+lemma hasProjectiveDimensionLT_range_inf_ker_of_le_add_one {d n : ℕ} (hp : ∀ k, p k ∘ₗ p k = p k)
     (hpd : ∀ k, d ≤ k → p k = 0) (hD : ∀ k, D ∘ₗ p (k + 1) = p k ∘ₗ D)
     (hε : ∀ k, ε ∘ₗ p (k + 1) = 0) (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
-    (hC : HasProjectiveDimensionLT (ModuleCat.of A C) n) (j k : ℕ) (hjk : d ≤ k + j) :
+    (hC : HasProjectiveDimensionLT (ModuleCat.of A C) (n + 1)) (j k : ℕ) (hjk : d ≤ k + j + 1) :
     HasProjectiveDimensionLT (ModuleCat.of A
       ↥(LinearMap.range (p k) ⊓ (LinearMap.ker D ⊓ LinearMap.ker ε))) (n + j) := by
   induction j generalizing k with
   | zero =>
-    rw [hpd k hjk, LinearMap.range_zero, bot_inf_eq]
+    rw [← map_range_succ_eq_of_exact hD hex hp, hpd (k + 1) hjk, LinearMap.range_zero,
+      Submodule.map_bot]
     have := (isZero_of_subsingleton
       (ModuleCat.of A (⊥ : Submodule A C))).hasProjectiveDimensionLT_zero
     exact hasProjectiveDimensionLT_of_ge _ 0 _ (Nat.zero_le _)
@@ -170,25 +175,60 @@ lemma hasProjectiveDimensionLT_range_inf_ker {d n : ℕ} (hp : ∀ k, p k ∘ₗ
     rw [inf_left_comm, inf_eq_left.2 (LinearMap.range_le_ker_iff.2 (hε k)), inf_comm] at h
     have := hasProjectiveDimensionLT_range (hp (k + 1)) hC
     rw [← map_range_succ_eq_of_exact hD hex hp]
-    exact hasProjectiveDimensionLT_map D _ h (hasProjectiveDimensionLT_of_ge _ n _ (by lia))
+    exact hasProjectiveDimensionLT_map D _ h (hasProjectiveDimensionLT_of_ge _ (n + 1) _ (by lia))
+
+/-- In a graded exact complex with degrees less than `d`, the module of the elements of degree `k`
+that `D` and `ε` kill has projective dimension less than `n + j` if `d ≤ k + j`. -/
+lemma hasProjectiveDimensionLT_range_inf_ker {d n : ℕ} (hp : ∀ k, p k ∘ₗ p k = p k)
+    (hpd : ∀ k, d ≤ k → p k = 0) (hD : ∀ k, D ∘ₗ p (k + 1) = p k ∘ₗ D)
+    (hε : ∀ k, ε ∘ₗ p (k + 1) = 0) (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
+    (hC : HasProjectiveDimensionLT (ModuleCat.of A C) n) (j k : ℕ) (hjk : d ≤ k + j) :
+    HasProjectiveDimensionLT (ModuleCat.of A
+      ↥(LinearMap.range (p k) ⊓ (LinearMap.ker D ⊓ LinearMap.ker ε))) (n + j) :=
+  hasProjectiveDimensionLT_range_inf_ker_of_le_add_one hp hpd hD hε hex
+    (hasProjectiveDimensionLT_of_ge _ n _ n.le_succ) j k (hjk.trans (Nat.le_succ _))
 
 /-- **Graded exact complexes.** Let the module `C` with the endomorphism `D` and the surjective
 augmentation `ε : C → L` be an exact complex. Let `p k` be the projections to the parts of degree
 `k`, such that `D` lowers the degree by one, `ε` is zero in positive degrees and the degrees are
-less than `d`. If `C` has projective dimension less than `n`, then `L` has projective dimension less
-than `n + d + 1`. -/
+less than `d`. If `C` has projective dimension less than `n + 1`, then `L` has projective dimension
+less than `n + d`. So a resolution by projective modules in the degrees less than `d` gives a
+projective dimension less than `d`. -/
+theorem hasProjectiveDimensionLT_of_projections_add_one {d n : ℕ} (hp : ∀ k, p k ∘ₗ p k = p k)
+    (hpd : ∀ k, d ≤ k → p k = 0) (hD : ∀ k, D ∘ₗ p (k + 1) = p k ∘ₗ D) (hD₀ : D ∘ₗ p 0 = 0)
+    (hε : ∀ k, ε ∘ₗ p (k + 1) = 0) (hε₀ : ε ∘ₗ p 0 = ε) (hsurj : Function.Surjective ε)
+    (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
+    (hC : HasProjectiveDimensionLT (ModuleCat.of A C) (n + 1)) :
+    HasProjectiveDimensionLT (ModuleCat.of A L) (n + d) := by
+  cases d with
+  | zero =>
+    rw [hpd 0 le_rfl, LinearMap.comp_zero] at hε₀
+    have : Subsingleton L := subsingleton_of_forall_eq 0 fun y => by
+      obtain ⟨x, rfl⟩ := hsurj y
+      rw [← hε₀, LinearMap.zero_apply]
+    have := (isZero_of_subsingleton (ModuleCat.of A L)).hasProjectiveDimensionLT_zero
+    exact hasProjectiveDimensionLT_of_ge _ 0 _ (Nat.zero_le _)
+  | succ d =>
+    have h := hasProjectiveDimensionLT_range_inf_ker_of_le_add_one hp hpd hD hε hex hC d 0
+      (by omega)
+    rw [← inf_assoc, inf_eq_left.2 (LinearMap.range_le_ker_iff.2 hD₀)] at h
+    have := hasProjectiveDimensionLT_range (hp 0) hC
+    have h' := hasProjectiveDimensionLT_map ε _ h
+      (hasProjectiveDimensionLT_of_ge _ (n + 1) _ (by lia))
+    rw [← LinearMap.range_comp, hε₀, LinearMap.range_eq_top.2 hsurj] at h'
+    exact hasProjectiveDimensionLT_of_iso (LinearEquiv.toModuleIso Submodule.topEquiv) _
+
+/-- The weaker bound `n + d + 1` for a complex of projective dimension less than `n`. The bound is
+not sharp, see `ModuleCat.hasProjectiveDimensionLT_of_projections_add_one`. -/
 theorem hasProjectiveDimensionLT_of_projections {d n : ℕ} (hp : ∀ k, p k ∘ₗ p k = p k)
     (hpd : ∀ k, d ≤ k → p k = 0) (hD : ∀ k, D ∘ₗ p (k + 1) = p k ∘ₗ D) (hD₀ : D ∘ₗ p 0 = 0)
     (hε : ∀ k, ε ∘ₗ p (k + 1) = 0) (hε₀ : ε ∘ₗ p 0 = ε) (hsurj : Function.Surjective ε)
     (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
     (hC : HasProjectiveDimensionLT (ModuleCat.of A C) n) :
     HasProjectiveDimensionLT (ModuleCat.of A L) (n + d + 1) := by
-  have h := hasProjectiveDimensionLT_range_inf_ker hp hpd hD hε hex hC d 0 (by omega)
-  rw [← inf_assoc, inf_eq_left.2 (LinearMap.range_le_ker_iff.2 hD₀)] at h
-  have := hasProjectiveDimensionLT_range (hp 0) hC
-  have h' := hasProjectiveDimensionLT_map ε _ h (hasProjectiveDimensionLT_of_ge _ n _ (by lia))
-  rw [← LinearMap.range_comp, hε₀, LinearMap.range_eq_top.2 hsurj] at h'
-  exact hasProjectiveDimensionLT_of_iso (LinearEquiv.toModuleIso Submodule.topEquiv) _
+  have := hasProjectiveDimensionLT_of_projections_add_one hp hpd hD hD₀ hε hε₀ hsurj hex
+    (hasProjectiveDimensionLT_of_ge _ n _ n.le_succ)
+  exact hasProjectiveDimensionLT_of_ge _ (n + d) _ (Nat.le_succ _)
 
 end Projections
 
@@ -212,9 +252,9 @@ lemma comp_pi_ite_proj_single {N : Type*} [AddCommGroup N] [Module A N]
 /-- **Graded exact complexes on a finite product.** Let the finite product `C` of the modules `M i`
 with the endomorphism `D` and the surjective augmentation `ε : C → L` be an exact complex. Let every
 index have a degree less than `d`, such that `D` lowers the degree by one and `ε` is zero on the
-factors of positive degree. If every `M i` has projective dimension less than `n`, then `L` has
-projective dimension less than `n + d + 1`. -/
-theorem hasProjectiveDimensionLT_of_exact_pi [Finite ι]
+factors of positive degree. If every `M i` has projective dimension less than `n + 1`, then `L` has
+projective dimension less than `n + d`. -/
+theorem hasProjectiveDimensionLT_of_exact_pi_add_one [Finite ι]
     {L : Type (max w v)} [AddCommGroup L] [Module A L]
     (deg : ι → ℕ) {d : ℕ} (hdeg : ∀ i, deg i < d)
     (D : ((i : ι) → M i) →ₗ[A] (i : ι) → M i) (ε : ((i : ι) → M i) →ₗ[A] L)
@@ -222,12 +262,12 @@ theorem hasProjectiveDimensionLT_of_exact_pi [Finite ι]
     (hε : ∀ i (v : M i), ε (Pi.single i v) ≠ 0 → deg i = 0)
     (hsurj : Function.Surjective ε)
     (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
-    {n : ℕ} (hM : ∀ i, HasProjectiveDimensionLT (ModuleCat.of A (M i)) n) :
-    HasProjectiveDimensionLT (ModuleCat.of A L) (n + d + 1) := by
+    {n : ℕ} (hM : ∀ i, HasProjectiveDimensionLT (ModuleCat.of A (M i)) (n + 1)) :
+    HasProjectiveDimensionLT (ModuleCat.of A L) (n + d) := by
   have hD' (i) (v : M i) (j) (h : deg i ≠ deg j + 1) : D (Pi.single i v) j = 0 :=
     not_imp_comm.1 (hD i v j) h
   have hε' (i) (v : M i) (h : deg i ≠ 0) : ε (Pi.single i v) = 0 := not_imp_comm.1 (hε i v) h
-  refine hasProjectiveDimensionLT_of_projections (D := D) (ε := ε)
+  refine hasProjectiveDimensionLT_of_projections_add_one (D := D) (ε := ε)
     (p := fun k => LinearMap.pi fun i => if deg i = k then LinearMap.proj i else 0)
     (fun k => ?_) (fun k hk => ?_) (fun k => ?_) ?_ (fun k => ?_) ?_ hsurj hex
     (hasProjectiveDimensionLT_pi hM)
@@ -246,6 +286,22 @@ theorem hasProjectiveDimensionLT_of_exact_pi [Finite ι]
     exact ite_eq_right_iff.2 fun h => hε' i v (by omega)
   · refine LinearMap.pi_ext fun i v => (comp_pi_ite_proj_single ε deg 0 i v).trans ?_
     exact ite_eq_left_iff.2 fun h => (hε' i v h).symm
+
+/-- The weaker bound `n + d + 1` for modules `M i` of projective dimension less than `n`. The bound
+is not sharp, see `ModuleCat.hasProjectiveDimensionLT_of_exact_pi_add_one`. -/
+theorem hasProjectiveDimensionLT_of_exact_pi [Finite ι]
+    {L : Type (max w v)} [AddCommGroup L] [Module A L]
+    (deg : ι → ℕ) {d : ℕ} (hdeg : ∀ i, deg i < d)
+    (D : ((i : ι) → M i) →ₗ[A] (i : ι) → M i) (ε : ((i : ι) → M i) →ₗ[A] L)
+    (hD : ∀ i (v : M i) j, D (Pi.single i v) j ≠ 0 → deg i = deg j + 1)
+    (hε : ∀ i (v : M i), ε (Pi.single i v) ≠ 0 → deg i = 0)
+    (hsurj : Function.Surjective ε)
+    (hex : LinearMap.ker D ⊓ LinearMap.ker ε = LinearMap.range D)
+    {n : ℕ} (hM : ∀ i, HasProjectiveDimensionLT (ModuleCat.of A (M i)) n) :
+    HasProjectiveDimensionLT (ModuleCat.of A L) (n + d + 1) := by
+  have := hasProjectiveDimensionLT_of_exact_pi_add_one deg hdeg D ε hD hε hsurj hex
+    fun i => hasProjectiveDimensionLT_of_ge _ n _ n.le_succ
+  exact hasProjectiveDimensionLT_of_ge _ (n + d) _ (Nat.le_succ _)
 
 end Pi
 

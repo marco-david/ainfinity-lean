@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Resolution
+public import KLRW.ForMathlib.HashSet
 public import KLRW.Straightening.AllStates
 public import KLRW.Straightening.BaseChange
 
@@ -71,11 +72,6 @@ with `native_decide` must say so (see `AGENTS.md`).
 namespace KLRW.Certificate
 
 open CategoryTheory CategoryTheory.IdempotentSumComplex KLRW.Straightening
-
-/-- An element of the table made from a list is in the list. -/
-lemma _root_.Std.HashSet.mem_of_mem_ofList {α : Type*} [BEq α] [LawfulBEq α] [Hashable α]
-    {l : List α} {a : α} (h : a ∈ Std.HashSet.ofList l) : a ∈ l :=
-  List.contains_iff_mem.1 (Std.HashSet.mem_ofList.1 h)
 
 variable {S V : Type*} {numRed : ℕ}
 

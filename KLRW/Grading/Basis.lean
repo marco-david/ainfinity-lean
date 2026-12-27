@@ -61,16 +61,6 @@ lemma finite_setOf_isNormalWord (n : ℕ) : {v : List (Fin (n - 1)) | IsNormalWo
 
 variable [DecidableRel Γ.Adj]
 
-/-- A word of dots has twice its length as `q`-degree. -/
-lemma strandGenSeqDegree_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
-    strandGenSeqDegree M (ds.map .dot) = 2 * ds.length := by
-  induction ds with
-  | nil => rfl
-  | cons p ds ih =>
-    rw [List.map_cons, strandGenSeqDegree_cons, ih, StrandGenOp.degree_dot, List.length_cons]
-    push_cast
-    ring
-
 /-- Putting the dots `y^a` after a word raises its `q`-degree by twice the number of dots. -/
 lemma strandGenSeqDegree_dotsWord_append (X : KLRWObject P) (a : Fin P.numStrands → ℕ)
     (ops : List (StrandGenOp P)) :

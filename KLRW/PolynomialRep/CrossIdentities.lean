@@ -39,39 +39,6 @@ crossing or a braid.
 
 @[expose] public section
 
-/-! ## Renaming by swaps in three variables -/
-
-namespace MvPolynomial
-
-variable {σ S : Type*} [CommRing S] [DecidableEq σ] {p q r : σ}
-
-/-- The braid relation `s_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} s_{qr}` for swaps of variables. -/
-lemma rename_swap_braid (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) (f : MvPolynomial σ S) :
-    rename (Equiv.swap p q) (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
-      rename (Equiv.swap q r) (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) := by
-  simp only [rename_rename]
-  refine congrArg (fun e => rename e f) (_root_.funext fun z => ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
-
-/-- `∂_{qr} s_{pq} s_{qr} = s_{pq} s_{qr} ∂_{pq}`. -/
-lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
-    (f : MvPolynomial σ S) :
-    divDiff q r (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) =
-      rename (Equiv.swap p q) (rename (Equiv.swap q r) (divDiff p q f)) := by
-  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
-  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
-
-/-- `∂_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} ∂_{qr}`. -/
-lemma divDiff_rename_swap_rename_swap_right (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
-    (f : MvPolynomial σ S) :
-    divDiff p q (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
-      rename (Equiv.swap q r) (rename (Equiv.swap p q) (divDiff q r f)) := by
-  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
-  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
-
-end MvPolynomial
-
 namespace KLRW
 
 open MvPolynomial
@@ -86,12 +53,7 @@ section Bigon
 /-- A crossing of two red strands is zero. -/
 lemma crossOp_eq_zero_of_color {d d' : StrandData V numRed} (hd : d.color = .red)
     (hd' : d'.color = .red) (p q : σ) : crossOp θ P d d' p q = 0 := by
-  cases d with
-  | black => simp at hd
-  | red m =>
-    cases d' with
-    | black => simp at hd'
-    | red m' => exact crossOp_red_red m m' p q
+  rw [d.eq_red_redIndex hd, d'.eq_red_redIndex hd', crossOp_red_red]
 
 /-- A bigon of two distinct strands multiplies by the product of the two crossing factors. -/
 lemma crossOp_crossOp_of_ne {d d' : StrandData V numRed} (h : d ≠ d') (p q : σ)
@@ -274,6 +236,19 @@ section Braid
 
 variable {p q r : σ}
 
+/-- The product `Q_{d,d'}(p, q) Q_{d,d'}(p, r)` is symmetric in the variables `q` and `r`. -/
+lemma rename_swap_crossFactor_mul_left (hpq : p ≠ q) (hpr : p ≠ r) (d d' : StrandData V numRed) :
+    rename (Equiv.swap q r) (crossFactor θ P d d' p q * crossFactor θ P d d' p r) =
+      crossFactor θ P d d' p q * crossFactor θ P d d' p r := by
+  simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpq, hpr, mul_comm]
+
+/-- The product `Q_{d,d'}(q, r) Q_{d,d'}(p, r)` is symmetric in the variables `p` and `q`. -/
+lemma rename_swap_crossFactor_mul_right (hpr : p ≠ r) (hqr : q ≠ r)
+    (d d' : StrandData V numRed) :
+    rename (Equiv.swap p q) (crossFactor θ P d d' q r * crossFactor θ P d d' p r) =
+      crossFactor θ P d d' q r * crossFactor θ P d d' p r := by
+  simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpr.symm, hqr.symm, mul_comm]
+
 /-- The braid relation for three pairwise distinct strands: both sides multiply by
 `Q_{bc}(p, q) Q_{ac}(p, r) Q_{ab}(q, r)` after the same permutation of the variables. -/
 theorem crossOp_braid_of_ne_of_ne_of_ne (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
@@ -300,15 +275,11 @@ theorem crossOp_braid_of_left_eq (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
   cases a with
   | red m => simp
   | black i =>
-    have hsym : rename (Equiv.swap q r)
-        (crossFactor θ P (.black i) c p q * crossFactor θ P (.black i) c p r) =
-          crossFactor θ P (.black i) c p q * crossFactor θ P (.black i) c p r := by
-      simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpq, hpr, mul_comm]
     simp only [crossOp_black_self, crossOp_of_ne hac, map_mul, map_smul, rename_crossFactor,
       Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpr.symm, hqr.symm,
       not_false_eq_true]
     rw [← mul_assoc _ _ (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)),
-      divDiff_mul_of_rename_swap_eq _ hsym,
+      divDiff_mul_of_rename_swap_eq _ (rename_swap_crossFactor_mul_left hpq hpr _ c),
       divDiff_rename_swap_rename_swap_left hpq hpr hqr]
     simp only [smul_eq_C_mul]
     ring
@@ -324,13 +295,10 @@ theorem crossOp_braid_of_right_eq (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r
   cases b with
   | red m => simp
   | black i =>
-    have hsym : rename (Equiv.swap p q)
-        (crossFactor θ P a (.black i) q r * crossFactor θ P a (.black i) p r) =
-          crossFactor θ P a (.black i) q r * crossFactor θ P a (.black i) p r := by
-      simp [rename_crossFactor, Equiv.swap_apply_of_ne_of_ne, hpr.symm, hqr.symm, mul_comm]
     simp only [crossOp_black_self, crossOp_of_ne hab, map_mul, map_smul, rename_crossFactor,
       Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne, ne_eq, hpq, hpr, not_false_eq_true]
-    rw [← mul_assoc, divDiff_mul_of_rename_swap_eq _ hsym,
+    rw [← mul_assoc,
+      divDiff_mul_of_rename_swap_eq _ (rename_swap_crossFactor_mul_right hpr hqr a _),
       divDiff_rename_swap_rename_swap_right hpq hpr hqr]
     simp only [smul_eq_C_mul]
     ring

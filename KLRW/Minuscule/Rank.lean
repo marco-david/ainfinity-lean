@@ -134,12 +134,11 @@ lemma homogeneousRep_eq_zero_of_mem (hX : X.IsMinuscule) (hw : P.weight = 0) {a 
 noncomputable def homogeneousEval (hX : X.IsMinuscule) (hw : P.weight = 0) :
     (KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) →ₗ[S]
       ({Y | X.IsFarReachable Y} → S) :=
-  (((TwoSidedIdeal.span {violatedIdem θ P}).asIdeal.restrictScalars S).liftQ
+  Submodule.liftQRestrictScalars _
     ((LinearMap.applyₗ (Pi.single ⟨X, .refl X⟩ 1)).comp
       (homogeneousRep θ (hX.isHomogeneousClass (.inl hw))).toLinearMap)
     fun a ha => by
-      simp [hX.homogeneousRep_eq_zero_of_mem θ hw (TwoSidedIdeal.mem_asIdeal.1 ha)]).comp
-    (Submodule.Quotient.restrictScalarsEquiv S _).symm.toLinearMap
+      simp [hX.homogeneousRep_eq_zero_of_mem θ hw (TwoSidedIdeal.mem_asIdeal.1 ha)]
 
 /-- The canonical morphism from `X` to `Y` takes the basis vector of `X` to that of `Y`. -/
 lemma homogeneousEval_mk_farMorph (hX : X.IsMinuscule) (hw : P.weight = 0)

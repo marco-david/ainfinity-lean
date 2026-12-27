@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.HomotopyBasis
 public import KLRW.Certificate.HomotopyModDots
+public import KLRW.ForMathlib.Span
 
 /-! # Families of morphisms modulo the dots
 

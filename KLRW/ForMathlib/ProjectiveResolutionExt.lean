@@ -26,7 +26,9 @@ mention anything specific to KLRW algebras and is a candidate for Mathlib.
 * `CategoryTheory.ProjectiveResolution.eq_zero_of_extMk_eq_zero`: in degree `0`, a morphism
   whose class in `Ext X Y 0` is zero is zero.
 * `CategoryTheory.ProjectiveResolution.extMk_bijective_of_d_comp_eq_zero`: the class map is a
-  bijection if the `Hom` complex has zero differential.
+  bijection if the `Hom` complex has zero differential. The version
+  `CategoryTheory.ProjectiveResolution.extMk_bijective_of_d_comp_eq_zero_of_degree` needs the
+  hypothesis only at the degree in question.
 -/
 
 @[expose] public section
@@ -48,23 +50,33 @@ lemma eq_zero_of_extMk_eq_zero (f : R.complex.X 0 ⟶ Y) (hf : R.complex.d 1 0 �
   rw [(isZero_of_isStrictlyLE R.cochainComplex 0 1).eq_of_src g 0, Limits.comp_zero] at hg
   rw [← cancel_epi (R.cochainComplexXIso (-(0 : ℕ)) 0 rfl).hom, ← hg, Limits.comp_zero]
 
+/-- **`Ext` from a resolution, in one degree.** If the differentials of the complex of a projective
+resolution `R` of `X` into and out of degree `n`, followed by any morphism to `Y`, are zero, then
+the class map `ProjectiveResolution.extMk` is a bijection from `R.complex.X n ⟶ Y` onto
+`Ext X Y n`. -/
+theorem extMk_bijective_of_d_comp_eq_zero_of_degree (n : ℕ)
+    (h : ∀ f : R.complex.X n ⟶ Y, R.complex.d (n + 1) n ≫ f = 0)
+    (h' : ∀ (m : ℕ) (g : R.complex.X m ⟶ Y), m + 1 = n → R.complex.d n m ≫ g = 0) :
+    Function.Bijective fun f : R.complex.X n ⟶ Y => R.extMk f (n + 1) rfl (h f) := by
+  refine ⟨fun f g hfg => ?_, fun α => ?_⟩
+  · have h0 := (R.sub_extMk f g _ rfl (h f) (h g)).symm.trans (sub_eq_zero.2 hfg)
+    rw [← sub_eq_zero]
+    cases n with
+    | zero => exact R.eq_zero_of_extMk_eq_zero _ _ h0
+    | succ p =>
+      obtain ⟨g', hg'⟩ := (R.extMk_eq_zero_iff (f - g) _ rfl _ p rfl).1 h0
+      rw [← hg', h' p g' rfl]
+  · obtain ⟨f, -, rfl⟩ := R.extMk_surjective α (n + 1) rfl
+    exact ⟨f, rfl⟩
+
 /-- **`Ext` from a resolution whose `Hom` complex has zero differential.** If the differential
 of the complex of a projective resolution `R` of `X`, followed by any morphism to `Y`, is zero,
 then every morphism `R.complex.X n ⟶ Y` is a cocycle, and the class map
 `ProjectiveResolution.extMk` is a bijection from `R.complex.X n ⟶ Y` onto `Ext X Y n`. -/
 theorem extMk_bijective_of_d_comp_eq_zero
     (h : ∀ (i j : ℕ) (f : R.complex.X j ⟶ Y), R.complex.d i j ≫ f = 0) (n : ℕ) :
-    Function.Bijective fun f : R.complex.X n ⟶ Y => R.extMk f (n + 1) rfl (h _ _ f) := by
-  refine ⟨fun f g hfg => ?_, fun α => ?_⟩
-  · have h0 := (R.sub_extMk f g _ rfl (h _ _ f) (h _ _ g)).symm.trans (sub_eq_zero.2 hfg)
-    rw [← sub_eq_zero]
-    cases n with
-    | zero => exact R.eq_zero_of_extMk_eq_zero _ _ h0
-    | succ p =>
-      obtain ⟨g', hg'⟩ := (R.extMk_eq_zero_iff (f - g) _ rfl _ p rfl).1 h0
-      rw [← hg', h]
-  · obtain ⟨f, -, rfl⟩ := R.extMk_surjective α (n + 1) rfl
-    exact ⟨f, rfl⟩
+    Function.Bijective fun f : R.complex.X n ⟶ Y => R.extMk f (n + 1) rfl (h _ _ f) :=
+  R.extMk_bijective_of_d_comp_eq_zero_of_degree n (h _ _) fun _ g _ => h _ _ g
 
 /-- If the differential of `R.complex`, followed by any morphism to `Y`, is zero, the class map is
 an additive equivalence of `R.complex.X n ⟶ Y` and `Ext X Y n`. -/

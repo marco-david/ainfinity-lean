@@ -5,6 +5,9 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.FreeAlgebra
+public import KLRW.ForMathlib.TwoSidedIdeal
+public import KLRW.Parameters
 public import KLRW.Straightening.WordRelations
 public import KLRW.ViolatedIdempotents
 
@@ -16,12 +19,14 @@ the parameters `θ.map f`. That the target is `T ⊗[S] KLRWAlg θ P` is not pro
 
 ## Main definitions
 
-* `FreeAlgebra.map f`: the ring homomorphism `FreeAlgebra R X →+* FreeAlgebra S X` that applies
-  `f : R →+* S` to the coefficients and fixes the generators.
 * `KLRWAlg.baseChange f θ : KLRWAlg θ P →+* KLRWAlg (θ.map f) P`: the induced map of KLRW
   algebras. It is `f`-semilinear (`KLRWAlg.baseChange_smul`).
 * `KLRWCat.baseChange f θ : KLRWCat θ P ⥤ KLRWCat (θ.map f) P`: the induced additive functor,
   the identity on objects.
+
+The change of coefficients `FreeAlgebra.map f` of a free algebra is in
+`KLRW/ForMathlib/FreeAlgebra.lean`, and the specialization `θ.map f` of the parameters in
+`KLRW/Parameters.lean`.
 
 ## Main statements
 
@@ -43,61 +48,6 @@ specialization of the universal ones (`KLRW.exists_map_univParams`, `KLRW/Basis/
 
 @[expose] public section
 
-/-! ## Change of coefficients of a free algebra -/
-
-namespace FreeAlgebra
-
-variable {R S T X : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] (f : R →+* S)
-
-/-- The change of coefficients of the free algebra on `X` along `f : R →+* S`: the ring
-homomorphism `FreeAlgebra R X →+* FreeAlgebra S X` that applies `f` to the coefficients and fixes
-the generators. It is the lift of the generators to `FreeAlgebra S X`, regarded as an `R`-algebra
-through `f`. -/
-def map : FreeAlgebra R X →+* FreeAlgebra S X :=
-  letI : Algebra R (FreeAlgebra S X) := Algebra.compHom _ f
-  (lift R (ι S)).toRingHom
-
-@[simp] lemma map_ι (x : X) : map f (ι R x) = ι S x :=
-  letI : Algebra R (FreeAlgebra S X) := Algebra.compHom _ f
-  lift_ι_apply (ι S) x
-
-@[simp] lemma map_algebraMap (c : R) :
-    map f (algebraMap R (FreeAlgebra R X) c) = algebraMap S (FreeAlgebra S X) (f c) :=
-  letI : Algebra R (FreeAlgebra S X) := Algebra.compHom _ f
-  (lift R (ι S)).commutes c
-
-/-- Change of coefficients is `f`-semilinear. -/
-@[simp] lemma map_smul (c : R) (x : FreeAlgebra R X) : map f (c • x) = f c • map f x := by
-  rw [Algebra.smul_def, _root_.map_mul, map_algebraMap, ← Algebra.smul_def]
-
-/-- Two ring homomorphisms out of the free algebra agree if they agree on scalars and on the
-generators. -/
-lemma ringHom_ext {A : Type*} [Semiring A] {F G : FreeAlgebra R X →+* A}
-    (h₀ : ∀ c, F (algebraMap R _ c) = G (algebraMap R _ c)) (h₁ : ∀ x, F (ι R x) = G (ι R x)) :
-    F = G := by
-  ext x
-  induction x using FreeAlgebra.induction with
-  | grade0 c => exact h₀ c
-  | grade1 x => exact h₁ x
-  | mul a b ha hb => rw [_root_.map_mul, _root_.map_mul, ha, hb]
-  | add a b ha hb => rw [_root_.map_add, _root_.map_add, ha, hb]
-
-@[simp] lemma map_id : map (X := X) (RingHom.id R) = RingHom.id _ :=
-  ringHom_ext (fun c => by simp) (fun x => by simp)
-
-lemma map_comp (g : S →+* T) : map (X := X) (g.comp f) = (map g).comp (map f) :=
-  ringHom_ext (fun c => by simp) (fun x => by simp)
-
-end FreeAlgebra
-
-/-- A ring homomorphism maps the two-sided ideal spanned by a set into the two-sided ideal
-spanned by the image of the set. -/
-lemma TwoSidedIdeal.apply_mem_span_image_of_mem_span {R S F : Type*} [NonUnitalNonAssocRing R]
-    [NonUnitalNonAssocRing S] [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F) {s : Set R}
-    {x : R} (hx : x ∈ span s) : f x ∈ span (f '' s) :=
-  (mem_comap f).1 (span_le.2
-    (fun _ hy => (mem_comap f).2 (subset_span (Set.mem_image_of_mem f hy))) hx)
-
 namespace KLRW
 
 open CategoryTheory
@@ -105,66 +55,6 @@ open FreeAlgebra (ι)
 
 variable {V : Type*} {Γ : SimpleGraph V}
 variable {S T U : Type*}
-
-/-! ## Parameters -/
-
-namespace KLRWParams
-
-@[ext]
-lemma ext {θ θ' : KLRWParams S Γ} (hr : θ.r = θ'.r) (ht : θ.t = θ'.t) (hu : θ.u = θ'.u) :
-    θ = θ' := by
-  cases θ
-  cases θ'
-  congr
-
-/-- The parameters that are all equal to `1`. -/
-def one (S : Type*) [One S] (Γ : SimpleGraph V) : KLRWParams S Γ where
-  r _ := 1
-  t _ := 1
-  u _ := 1
-
-@[simp] lemma one_r [One S] (i : V) : (one S Γ).r i = 1 := rfl
-
-@[simp] lemma one_t [One S] (d : Γ.Dart) : (one S Γ).t d = 1 := rfl
-
-@[simp] lemma one_u [One S] (i : V) : (one S Γ).u i = 1 := rfl
-
-/-- The parameters that are all equal to `0`: the origin of the space of parameters. -/
-def zero (S : Type*) [Zero S] (Γ : SimpleGraph V) : KLRWParams S Γ where
-  r _ := 0
-  t _ := 0
-  u _ := 0
-
-@[simp] lemma zero_r [Zero S] (i : V) : (zero S Γ).r i = 0 := rfl
-
-@[simp] lemma zero_t [Zero S] (d : Γ.Dart) : (zero S Γ).t d = 0 := rfl
-
-@[simp] lemma zero_u [Zero S] (i : V) : (zero S Γ).u i = 0 := rfl
-
-variable [CommRing S] [CommRing T] [CommRing U] (f : S →+* T) (θ : KLRWParams S Γ)
-
-/-- Specializing the parameters `1` gives the parameters `1`. -/
-@[simp] lemma one_map : (one S Γ).map f = one T Γ := by
-  ext <;> simp [map]
-
-/-- Specializing the parameters `0` gives the parameters `0`. -/
-@[simp] lemma zero_map : (zero S Γ).map f = zero T Γ := by
-  ext <;> simp [map]
-
-@[simp] lemma map_r (i : V) : (θ.map f).r i = f (θ.r i) := rfl
-
-@[simp] lemma map_t (d : Γ.Dart) : (θ.map f).t d = f (θ.t d) := rfl
-
-@[simp] lemma map_u (i : V) : (θ.map f).u i = f (θ.u i) := rfl
-
-/-- Specializing along the identity does not change the parameters. -/
-@[simp] lemma map_id : θ.map (RingHom.id S) = θ := rfl
-
-/-- Specializing along a composite is specializing twice. -/
-lemma map_comp (g : T →+* U) : θ.map (g.comp f) = (θ.map f).map g := rfl
-
-end KLRWParams
-
 variable [CommRing S] [CommRing T] [CommRing U]
 variable [DecidableEq V] [Fintype V] {numRed : ℕ} {P : KLRWStructure Γ numRed}
 

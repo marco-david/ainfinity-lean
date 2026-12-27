@@ -8,6 +8,7 @@ module
 public import KLRW.Certificate.Grading
 public import KLRW.Certificate.HomotopyModDots
 public import KLRW.Certificate.HomotopyTerms
+public import KLRW.ForMathlib.Span
 public import KLRW.Grading.Hom
 
 /-! # The weight of a family of morphisms into the complex of a certificate
@@ -52,20 +53,8 @@ section Weight
 omit [CommRing S] [DecidableEq S] in
 /-- `n` dots have degree `2 n`. -/
 lemma strandGenSeqDegree_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
-    strandGenSeqDegree M (ds.map .dot) = 2 * ds.length := by
-  induction ds with
-  | nil => rfl
-  | cons p ds ih =>
-    rw [List.map_cons, strandGenSeqDegree_cons, ih, StrandGenOp.degree_dot, List.length_cons]
-    push_cast
-    ring
-
-omit [DecidableEq S] in
-/-- Idempotents on both sides do not change the degree. -/
-lemma idemMorph_mul_mul_idemMorph_mem_grading (X Y : KLRWObject P) {x : KLRWAlg θ P} {d : ℤ}
-    (hx : x ∈ grading θ P d) : idemMorph θ X * x * idemMorph θ Y ∈ grading θ P d := by
-  simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded (idemMorph_mem_grading θ X) hx)
-    (idemMorph_mem_grading θ Y)
+    strandGenSeqDegree M (ds.map .dot) = 2 * ds.length :=
+  KLRW.strandGenSeqDegree_map_dot M ds
 
 variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 

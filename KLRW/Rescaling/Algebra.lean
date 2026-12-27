@@ -107,35 +107,6 @@ lemma algHom_mem_span_violatedIdem {x : KLRWAlg θ P}
 
 section Grading
 
-/-- A product of multiples of generators is homogeneous of degree the sum of their degrees. -/
-lemma _root_.FreeAlgebra.prod_map_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
-    [CommSemiring R] [AddMonoid M] {deg : X → M} (c : X → R) (l : List X) :
-    (l.map fun g => c g • FreeAlgebra.ι R g).prod ∈
-      FreeAlgebra.weightedHomogeneousSubmodule R deg (l.map deg).sum := by
-  induction l with
-  | nil => simpa using FreeAlgebra.one_mem_weightedHomogeneousSubmodule
-  | cons g l ih =>
-    simp only [List.map_cons, List.prod_cons, List.sum_cons]
-    exact FreeAlgebra.mul_mem_weightedHomogeneousSubmodule
-      (Submodule.smul_mem _ _ (FreeAlgebra.ι_mem_weightedHomogeneousSubmodule g)) ih
-
-/-- Multiplying the generators of a free algebra by scalars preserves weighted homogeneous
-elements and their degrees. -/
-lemma _root_.FreeAlgebra.lift_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
-    [CommSemiring R] [AddMonoid M] {deg : X → M} (c : X → R) {n : M} {x : FreeAlgebra R X}
-    (hx : x ∈ FreeAlgebra.weightedHomogeneousSubmodule R deg n) :
-    FreeAlgebra.lift R (fun g => c g • FreeAlgebra.ι R g) x ∈
-      FreeAlgebra.weightedHomogeneousSubmodule R deg n := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl, rfl⟩ := hx
-    rw [map_list_prod, List.map_map]
-    simpa only [Function.comp_def, FreeAlgebra.lift_ι_apply] using
-      FreeAlgebra.prod_map_smul_ι_mem_weightedHomogeneousSubmodule c l
-  | zero => simp only [map_zero, zero_mem]
-  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-  | smul a x _ hx => simpa only [map_smul] using Submodule.smul_mem _ a hx
-
 variable [DecidableRel Γ.Adj]
 
 /-- The rescaling preserves homogeneous elements and their degrees. -/

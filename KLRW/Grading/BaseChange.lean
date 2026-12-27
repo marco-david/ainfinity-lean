@@ -31,23 +31,12 @@ namespace FreeAlgebra
 variable {R S X M : Type*} [CommSemiring R] [CommSemiring S] [AddMonoid M] (f : R →+* S)
   {deg : X → M}
 
-/-- Change of coefficients sends a product of generators to the same product of generators. -/
-lemma map_prod_map_ι (l : List X) : map f (l.map (ι R)).prod = (l.map (ι S)).prod := by
-  rw [map_list_prod, List.map_map]
-  exact congrArg List.prod (List.map_congr_left fun x _ => map_ι f x)
-
 /-- Change of coefficients preserves weighted homogeneous elements and their degrees. -/
 lemma map_mem_weightedHomogeneousSubmodule {n : M} {x : FreeAlgebra R X}
     (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
-    map f x ∈ weightedHomogeneousSubmodule S deg n := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl, rfl⟩ := hx
-    rw [map_prod_map_ι]
-    exact prod_map_ι_mem_weightedHomogeneousSubmodule l
-  | zero => simp only [_root_.map_zero, zero_mem]
-  | add x y _ _ hx hy => simpa only [_root_.map_add] using add_mem hx hy
-  | smul c x _ hx => simpa only [map_smul] using Submodule.smul_mem _ (f c) hx
+    map f x ∈ weightedHomogeneousSubmodule S deg n :=
+  map_mem_of_forall_prod_mem { map f with map_smul' := map_smul f } (fun l hl =>
+    hl ▸ map_prod_map_ι f l ▸ prod_map_ι_mem_weightedHomogeneousSubmodule l) hx
 
 end FreeAlgebra
 

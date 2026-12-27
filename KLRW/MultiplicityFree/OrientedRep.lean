@@ -6,8 +6,8 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.NormalWord
-public import KLRW.Basis.StrandCount
 public import KLRW.Basis.WordSpan
+public import KLRW.MultiplicityFree.StrandOrder
 public import KLRW.PolynomialRep.Operator
 
 /-! # Oriented polynomial representations of a KLRW algebra without repeated strands
@@ -38,7 +38,6 @@ indexed by the objects: a generator from `M` to `N` goes to its weight in the en
 
 ## Main statements
 
-* `KLRW.KLRWObject.strandSeq_injective`: the strands of an object are distinct.
 * `KLRW.orientedRep_wordMorph`: a word from `M` acts by its weight in the entry of its end
   and `M`.
 -/
@@ -51,42 +50,6 @@ open MvPolynomial
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
 variable {S : Type*} [CommRing S] (θ : KLRWParams S Γ)
-
-/-! ## Objects without repeated strands -/
-
-section Distinct
-
-variable {P : KLRWStructure Γ numRed}
-
-/-- If every label occurs on at most one black strand, the strands of an object are distinct. -/
-theorem KLRWObject.strandSeq_injective (hP : ∀ i, P.blackStrands i ≤ 1) (M : KLRWObject P) :
-    Function.Injective M.strandSeq := by
-  intro p q hpq
-  cases hq : M.strandSeq q with
-  | red m => exact M.eq_of_strandSeq_eq_red (hpq.trans hq) hq
-  | black i =>
-    exact Finset.card_le_one.1 ((M.card_filter_strandSeq_eq_black i).trans_le (hP i)) p
-      (by simp [hpq, hq]) q (by simp [hq])
-
-/-- If every label occurs on at most one black strand, no object has two neighbouring black
-strands with the same label. -/
-lemma KLRWObject.not_sameBlack (hP : ∀ i, P.blackStrands i ≤ 1) (M : KLRWObject P)
-    (k : Fin (P.numStrands - 1)) (i : V) : ¬ M.SameBlack k i :=
-  fun h => adjLeft_ne_adjRight k (M.strandSeq_injective hP (h.1.trans h.2.symm))
-
-/-- The strand at a position of an object occurs in every other object. -/
-lemma KLRWObject.exists_strandSeq_eq (M N : KLRWObject P) (p : Fin P.numStrands) :
-    ∃ q, N.strandSeq q = M.strandSeq p := by
-  cases hp : M.strandSeq p with
-  | red m => exact N.red_mem m
-  | black i =>
-    have h : 0 < (Finset.univ.filter fun p => M.strandSeq p = .black i).card :=
-      Finset.card_pos.2 ⟨p, by simp [hp]⟩
-    rw [M.card_filter_strandSeq_eq_black, ← N.card_filter_strandSeq_eq_black] at h
-    obtain ⟨q, hq⟩ := Finset.card_pos.1 h
-    exact ⟨q, (Finset.mem_filter.1 hq).2⟩
-
-end Distinct
 
 /-! ## The bigon polynomial -/
 
@@ -181,13 +144,6 @@ lemma wordWeight_append (M : KLRWObject P) (ops₁ ops₂ : List (StrandGenOp P)
 
 @[simp] lemma genWeight_idem (M : KLRWObject P) : genWeight θ o ⟨M, .idem⟩ = 1 := rfl
 
-/-- The word of `n` dots on the strand at `p` acts by the `n`-th power of the weight of a dot. -/
-lemma wordWeight_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
-    wordWeight θ o M (List.replicate n (.dot p)) = dotWeight (M.strandSeq p) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.replicate_succ, ih, pow_succ']
-
 /-- A word of dots acts by the product of the weights of its dots. -/
 lemma wordWeight_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
     wordWeight θ o M (ds.map .dot) = (ds.map fun p => dotWeight (M.strandSeq p)).prod := by
@@ -196,6 +152,11 @@ lemma wordWeight_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
   | cons p ds ih =>
     rw [List.map_cons, wordWeight_cons, ih, strandGenSeqEnd_map_dot, List.map_cons,
       List.prod_cons, genWeight]
+
+/-- The word of `n` dots on the strand at `p` acts by the `n`-th power of the weight of a dot. -/
+lemma wordWeight_replicate_dot (M : KLRWObject P) (p : Fin P.numStrands) (n : ℕ) :
+    wordWeight θ o M (List.replicate n (.dot p)) = dotWeight (M.strandSeq p) ^ n := by
+  rw [← List.map_replicate, wordWeight_map_dot, List.map_replicate, List.prod_replicate]
 
 /-- The word with `a p` dots at each position `p` acts by the product of the powers of the
 weights of the dots. -/

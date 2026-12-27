@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.AntisymmetricSum
+public import KLRW.ForMathlib.AntisymmetricSum
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.MvPolynomial.Basic
 

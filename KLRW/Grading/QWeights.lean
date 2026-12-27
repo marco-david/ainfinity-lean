@@ -11,9 +11,9 @@ public import KLRW.Grading.TotalGrading
 /-! # The `q`-grading as a total grading
 
 The weights `GeneratorWeights.qWeights V` of the `q`-grading give every parameter the degree `0`.
-This file compares the degrees for these weights with the `q`-degrees of `KLRW/Grading/Degree.lean`
-and shows that, for coefficients of degree `0`, the total grading
-(`KLRW/Grading/TotalGrading.lean`) is the `q`-grading (`KLRW/Grading/Basic.lean`).
+The degrees of words of crossings for these weights are the `q`-degrees
+(`KLRW/Grading/QWeightsDegree.lean`). This file shows that, for coefficients of degree `0`, the
+total grading (`KLRW/Grading/TotalGrading.lean`) is the `q`-grading (`KLRW/Grading/Basic.lean`).
 
 On the free algebra the two degrees differ: a dot on a red strand has the `q`-degree `2`, but the
 degree `0` for the weights. Such a dot is zero in the KLRW algebra, so the gradings of the algebra
@@ -22,8 +22,6 @@ special cases of each other.
 
 ## Main statements
 
-* `KLRW.GeneratorWeights.wordDegree_qWeights_map_cross`: the two degrees of a word of crossings
-  agree.
 * `KLRW.KLRWAlg.mem_totalGrading_qWeights_iff`: the total grading for the weights `qWeights` is the
   `q`-grading, if all coefficients have degree `0`.
 -/
@@ -35,31 +33,6 @@ namespace KLRW
 open FreeAlgebra
 
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] {numRed : ℕ}
-
-/-! ## The degrees -/
-
-namespace GeneratorWeights
-
-lemma crossDegree_qWeights (P : KLRWStructure Γ numRed) (a b : StrandData V numRed) :
-    (qWeights V).crossDegree P a b = KLRW.crossDegree P a b := by
-  rcases a with i | m <;> rcases b with j | m'
-  · by_cases h : i = j <;> simp [crossDegree, KLRW.crossDegree, qWeights, h]
-  all_goals simp [qWeights]
-
-variable [Fintype V] {P : KLRWStructure Γ numRed}
-
-/-- The two degrees of a word of crossings agree. -/
-lemma wordDegree_qWeights_map_cross (M : KLRWObject P) (v : List (Fin (P.numStrands - 1))) :
-    (qWeights V).wordDegree M (v.map .cross) = strandGenSeqDegree M (v.map .cross) := by
-  induction v with
-  | nil => rfl
-  | cons k v ih =>
-    rw [List.map_cons, wordDegree_cons, strandGenSeqDegree_cons, ih, moveDegree_cross,
-      crossDegree_qWeights, StrandGenOp.degree_cross]
-
-end GeneratorWeights
-
-/-! ## The gradings -/
 
 namespace KLRWAlg
 

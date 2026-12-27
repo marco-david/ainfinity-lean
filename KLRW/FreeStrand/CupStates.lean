@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.List
 public import KLRW.FreeStrand.Cube
 public import KLRW.Standard.GradedExact
 
@@ -36,20 +37,6 @@ each degree. No ring and no parameters are involved.
 namespace KLRW
 
 open KLRWObject
-
-/-- Every position in `l.flatMap f` lies in the part that comes from one element of `l`. -/
-lemma exists_length_flatMap_take_le {α β : Type*} {f : α → List β} {l : List α} {m : ℕ}
-    (hm : m < (l.flatMap f).length) : ∃ n < l.length,
-      ((l.take n).flatMap f).length ≤ m ∧ m < ((l.take (n + 1)).flatMap f).length := by
-  classical
-  have hex : ∃ n, m < ((l.take n).flatMap f).length := ⟨l.length, by rwa [List.take_length]⟩
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero fun h : Nat.find hex = 0 =>
-    Nat.not_lt_zero m (h ▸ Nat.find_spec hex :)
-  have h₁ := not_lt.1 (Nat.find_min hex (hn ▸ n.lt_succ_self))
-  have h₂ := hn ▸ Nat.find_spec hex
-  refine ⟨n, not_le.1 fun hle => ?_, h₁, h₂⟩
-  rw [List.take_of_length_le hle] at h₁
-  exact (h₁.trans_lt hm).false
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
@@ -168,7 +155,7 @@ lemma BlockRep.index_lt_index {i j : BlockRep P}
 /-- Every position in the list of the summands lies in the cube of a class. -/
 lemma exists_cupStart_le {m : ℕ} (hm : m < (cupStates P).length) :
     ∃ i : BlockRep P, cupStart i ≤ m ∧ m < cupStart i + 2 ^ i.1.blackCrossings.card := by
-  obtain ⟨n, hlt, h₁, h₂⟩ := exists_length_flatMap_take_le hm
+  obtain ⟨n, hlt, h₁, h₂⟩ := List.exists_length_flatMap_take_le hm
   have hi := BlockRep.index_getElem hlt
   refine ⟨(blockRepList P)[n], by rwa [cupStart, hi], ?_⟩
   rwa [← length_flatMap_take_index_add_one, hi]

@@ -77,10 +77,12 @@ lemma semilinear_surjective (hφ : ∀ (r : R) x, φ (r • x) = f r • φ x)
   | mem y hy => exact hy.imp' b fun i hi => (hb i).trans hi
   | zero => exact ⟨0, map_zero φ⟩
   | add _ _ _ _ hx hy =>
-    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := And.intro hx hy
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
     exact ⟨x + y, map_add φ x y⟩
   | smul r _ _ hx =>
-    obtain ⟨⟨x, rfl⟩, ⟨r, rfl⟩⟩ := And.intro hx (hf r)
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨r, rfl⟩ := hf r
     exact ⟨r • x, hφ r x⟩
 
 end Module.Basis

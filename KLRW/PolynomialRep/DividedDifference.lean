@@ -179,6 +179,12 @@ theorem divDiff_mul_of_rename_swap_eq (hf : rename (Equiv.swap p q) f = f) :
     divDiff p q (f * g) = f * divDiff p q g := by
   rw [divDiff_mul, divDiff_of_rename_swap_eq hf, hf, zero_mul, zero_add]
 
+/-- Renaming along an injective map conjugates the swap of `p` and `q` to the swap of their
+images. -/
+lemma rename_rename_swap [DecidableEq τ] {e : σ → τ} (he : Function.Injective e) :
+    rename e (rename (Equiv.swap p q) f) = rename (Equiv.swap (e p) (e q)) (rename e f) := by
+  rw [rename_rename, rename_rename, he.swap_comp]
+
 variable {p q f} in
 /-- Divided differences are equivariant under injective renaming of variables. -/
 theorem rename_divDiff [DecidableEq τ] {e : σ → τ} (he : Function.Injective e) :
@@ -186,8 +192,7 @@ theorem rename_divDiff [DecidableEq τ] {e : σ → τ} (he : Function.Injective
   rcases eq_or_ne p q with rfl | h
   · simp
   · rw [eq_comm, divDiff_eq_iff (he.ne h), ← rename_X (R := R) e p, ← rename_X (R := R) e q,
-      ← map_sub, ← map_mul, X_sub_X_mul_divDiff, map_sub, rename_rename, rename_rename,
-      he.swap_comp]
+      ← map_sub, ← map_mul, X_sub_X_mul_divDiff, map_sub, rename_rename_swap p q f he]
 
 theorem divDiff_rename_swap :
     divDiff p q (rename (Equiv.swap p q) f) = -divDiff p q f := by
@@ -281,23 +286,20 @@ lemma rename_swap_rename_swap_comm {p' q' : σ} (hpp' : p ≠ p') (hpq' : p ≠ 
     (hqq' : q ≠ q') :
     rename (Equiv.swap p q) (rename (Equiv.swap p' q') f) =
       rename (Equiv.swap p' q') (rename (Equiv.swap p q) f) := by
-  refine rename_swap_rename_swap_eq f (funext fun z ↦ ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
+  rw [rename_rename_swap p' q' f (Equiv.injective _),
+    Equiv.swap_apply_of_ne_of_ne hpp'.symm hqp'.symm,
+    Equiv.swap_apply_of_ne_of_ne hpq'.symm hqq'.symm]
 
 /-- Divided differences in disjoint pairs of variables commute. -/
 theorem divDiff_comm {p' q' : σ} (hpq : p ≠ q) (hp'q' : p' ≠ q') (hpp' : p ≠ p')
     (hpq' : p ≠ q') (hqp' : q ≠ p') (hqq' : q ≠ q') :
     divDiff p q (divDiff p' q' f) = divDiff p' q' (divDiff p q f) := by
-  refine X_sub_X_mul_cancel hpq (X_sub_X_mul_cancel hp'q' ?_)
-  have h₁ := X_sub_X_mul_rename_swap_divDiff (p := p') (q := q') f
-    (Equiv.swap_apply_of_ne_of_ne hpp'.symm hqp'.symm)
-    (Equiv.swap_apply_of_ne_of_ne hpq'.symm hqq'.symm)
-  have h₂ := X_sub_X_mul_rename_swap_divDiff (p := p) (q := q) (a := p') (b := q') f
-    (Equiv.swap_apply_of_ne_of_ne hpp' hpq') (Equiv.swap_apply_of_ne_of_ne hqp' hqq')
-  linear_combination (X p' - X q') * X_sub_X_mul_divDiff p q (divDiff p' q' f) +
-    X_sub_X_mul_divDiff p' q' f - h₁ - (X p - X q) * X_sub_X_mul_divDiff p' q' (divDiff p q f) -
-    X_sub_X_mul_divDiff p q f + h₂ + rename_swap_rename_swap_comm f hpp' hpq' hqp' hqq'
+  have _ := hp'q'
+  rw [divDiff_eq_iff hpq, ← divDiff_mul_of_rename_swap_eq, X_sub_X_mul_divDiff, map_sub,
+    rename_divDiff (Equiv.injective _), Equiv.swap_apply_of_ne_of_ne hpp'.symm hqp'.symm,
+    Equiv.swap_apply_of_ne_of_ne hpq'.symm hqq'.symm]
+  rw [map_sub, rename_X, rename_X, Equiv.swap_apply_of_ne_of_ne hpp' hpq',
+    Equiv.swap_apply_of_ne_of_ne hqp' hqq']
 
 section ThreeTerm
 
@@ -307,17 +309,16 @@ include hpq hpr hqr
 lemma rename_swap_rename_swap_left_eq :
     rename (Equiv.swap p q) (rename (Equiv.swap q r) f) =
       rename (Equiv.swap q r) (rename (Equiv.swap p r) f) := by
-  refine rename_swap_rename_swap_eq f (funext fun z ↦ ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
+  have _ := hqr
+  rw [rename_rename_swap p r f (Equiv.injective _), Equiv.swap_apply_of_ne_of_ne hpq hpr,
+    Equiv.swap_apply_right]
 
 omit hpr in
 lemma rename_swap_rename_swap_right_eq :
     rename (Equiv.swap p r) (rename (Equiv.swap p q) f) =
       rename (Equiv.swap q r) (rename (Equiv.swap p r) f) := by
-  refine rename_swap_rename_swap_eq f (funext fun z ↦ ?_)
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  grind
+  rw [rename_rename_swap p q f (Equiv.injective _), Equiv.swap_apply_left,
+    Equiv.swap_apply_of_ne_of_ne hpq.symm hqr, Equiv.swap_comm]
 
 /-- The three-term relation `∂_{pq} ∂_{qr} = ∂_{pr} ∂_{pq} + ∂_{qr} ∂_{pr}` between divided
 differences in three distinct variables. -/
@@ -350,5 +351,38 @@ theorem divDiff_braid :
 end ThreeTerm
 
 end Relations
+
+end MvPolynomial
+
+namespace MvPolynomial
+
+/-! ### Three swaps and a divided difference -/
+
+variable {σ S : Type*} [CommRing S] [DecidableEq σ] {p q r : σ}
+
+/-- The braid relation `s_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} s_{qr}` for swaps of variables. -/
+lemma rename_swap_braid (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r) (f : MvPolynomial σ S) :
+    rename (Equiv.swap p q) (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
+      rename (Equiv.swap q r) (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) := by
+  simp only [rename_rename]
+  refine congrArg (fun e => rename e f) (_root_.funext fun z => ?_)
+  simp only [Function.comp_apply, Equiv.swap_apply_def]
+  grind
+
+/-- `∂_{qr} s_{pq} s_{qr} = s_{pq} s_{qr} ∂_{pq}`. -/
+lemma divDiff_rename_swap_rename_swap_left (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (f : MvPolynomial σ S) :
+    divDiff q r (rename (Equiv.swap p q) (rename (Equiv.swap q r) f)) =
+      rename (Equiv.swap p q) (rename (Equiv.swap q r) (divDiff p q f)) := by
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
+  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
+
+/-- `∂_{pq} s_{qr} s_{pq} = s_{qr} s_{pq} ∂_{qr}`. -/
+lemma divDiff_rename_swap_rename_swap_right (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    (f : MvPolynomial σ S) :
+    divDiff p q (rename (Equiv.swap q r) (rename (Equiv.swap p q) f)) =
+      rename (Equiv.swap q r) (rename (Equiv.swap p q) (divDiff q r f)) := by
+  rw [rename_divDiff (Equiv.injective _), rename_divDiff (Equiv.injective _)]
+  simp [Equiv.swap_apply_of_ne_of_ne, hpq, hpr, hpr.symm, hqr.symm]
 
 end MvPolynomial

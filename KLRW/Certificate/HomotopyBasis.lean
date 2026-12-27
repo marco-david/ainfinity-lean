@@ -43,14 +43,6 @@ without dots, which can be prescribed.
 
 @[expose] public section
 
-/-- A linear map that maps every element of a family into a submodule maps the span of the
-family into it. -/
-lemma LinearMap.apply_mem_of_mem_span_image {R M N ι : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} {p : Submodule R N} {b : ι → M}
-    {s : Set ι} (h : ∀ i ∈ s, f (b i) ∈ p) {z : M} (hz : z ∈ Submodule.span R (b '' s)) :
-    f z ∈ p :=
-  (Submodule.map_span_le f _ p).2 (by rintro _ ⟨i, hi, rfl⟩; exact h i hi) ⟨z, hz, rfl⟩
-
 namespace KLRW.Certificate
 
 open CategoryTheory IdempotentSumComplex KLRW.Straightening

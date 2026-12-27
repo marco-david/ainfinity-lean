@@ -16,14 +16,14 @@ commutes with taking homogeneous components.
 
 ## Main results
 
-* `KLRW.KLRWAlg.wordSum_mem_grading`: a combination of words of degree `n` is homogeneous of
-  degree `n`.
 * `KLRW.KLRWAlg.coe_decompose_idemMorph_mul_mul_idemMorph`: the component of degree `n` of
   `e_Y * a * e_X` is `e_Y * aₙ * e_X`.
 * `KLRW.KLRWAlg.decompose_mem_klrwHom`: the homogeneous components of a morphism are morphisms.
 * `KLRW.KLRWAlg.klrwHom_isHomogeneous`: the same statement, as `Submodule.IsHomogeneous`.
 * `KLRW.KLRWAlg.mem_klrwHom_iff_forall_decompose_mem`: an element is a morphism from `X` to `Y`
   if and only if all its homogeneous components are.
+* `KLRW.Certificate.idemMorph_mul_mul_idemMorph_mem_grading`: idempotents on both sides do not
+  change the degree.
 -/
 
 @[expose] public section
@@ -36,11 +36,6 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [Decidable
   {numRed : ℕ} {S : Type*} [CommRing S] {P : KLRWStructure Γ numRed} (θ : KLRWParams S Γ)
 
 namespace KLRWAlg
-
-/-- A combination of words is homogeneous of degree `n` if each of its words has degree `n`. -/
-theorem wordSum_mem_grading (M : KLRWObject P) {n : ℤ} {x : List (S × List (StrandGenOp P))}
-    (hx : ∀ t ∈ x, strandGenSeqDegree M t.2 = n) : wordSum θ M x ∈ grading θ P n :=
-  wordSum_mem θ M fun t ht => hx t ht ▸ wordMorph_mem_grading θ M t.2
 
 /-- Multiplying by idempotents commutes with taking homogeneous components, because the
 idempotents have degree `0`: the component of degree `n` of `e_Y * a * e_X` is
@@ -79,3 +74,19 @@ theorem mem_klrwHom_iff_forall_decompose_mem {X Y : KLRWObject P} {a : KLRWAlg �
 end KLRWAlg
 
 end KLRW
+
+namespace KLRW.Certificate
+
+open KLRWAlg
+
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+  [DecidableRel Γ.Adj] [CommRing S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- Idempotents on both sides do not change the degree. -/
+lemma idemMorph_mul_mul_idemMorph_mem_grading (X Y : KLRWObject P) {x : KLRWAlg θ P} {d : ℤ}
+    (hx : x ∈ grading θ P d) : idemMorph θ X * x * idemMorph θ Y ∈ grading θ P d := by
+  simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded (idemMorph_mem_grading θ X) hx)
+    (idemMorph_mem_grading θ Y)
+
+end KLRW.Certificate

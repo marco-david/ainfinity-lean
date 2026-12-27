@@ -27,18 +27,14 @@ and `δ i = ρ.red i`. It multiplies
 
 ## Compatibility
 
-The rescaled generators satisfy the relations for `θ'` if (`KLRWRescaling.IsCompatible`)
+The rescaled generators satisfy the relations for `θ'` under the four conditions of
+`KLRWRescaling.IsCompatible`. When the scalars are units, they say `θ'.r i = θ.r i / (β i γ i i)`,
+`θ'.t (i, j) = β i θ.t (i, j) / (γ i j γ j i)`, `θ'.u i = β i θ.u i / δ i`, and
+`γ i j γ j i = 1` for distinct non-adjacent `i` and `j`.
 
-* `θ.r i = β i * γ i i * θ'.r i`;
-* `β i * θ.t (i, j) = γ i j * γ j i * θ'.t (i, j)` for adjacent `i` and `j`;
-* `β i * θ.u i = δ i * θ'.u i`;
-* `γ i j * γ j i = 1` for distinct, non-adjacent `i` and `j`.
-
-When the scalars are units, this says `θ'.r i = θ.r i / (β i γ i i)`,
-`θ'.t (i, j) = β i θ.t (i, j) / (γ i j γ j i)` and `θ'.u i = β i θ.u i / δ i`. The rescaling of a
-crossing of two red strands by `0` is what makes the braid relation at a red, a black and a red
-strand hold: there the two words cross the black strand with different red strands, and both
-are zero in the KLRW algebra.
+A crossing of two red strands gets the scalar `0` because of the braid relation at a red, a black
+and a red strand: its two words cross the black strand with different red strands, so their other
+scalars differ. Both words are zero in the KLRW algebra.
 
 ## Main definitions
 
@@ -165,6 +161,16 @@ def dotScale : StrandData V numRed → S
 @[simp] lemma dotScale_red (m : Fin numRed) : ρ.dotScale (.red m : StrandData V numRed) = 1 :=
   rfl
 
+/-- A crossing of two strands of color red has scalar `0`. -/
+lemma crossScale_of_color_eq_red {a b : StrandData V numRed} (ha : a.color = .red)
+    (hb : b.color = .red) : ρ.crossScale P a b = 0 := by
+  rw [a.eq_red_redIndex ha, b.eq_red_redIndex hb, crossScale_red_red]
+
+/-- A dot on a strand of color red has scalar `1`. -/
+lemma dotScale_of_color_eq_red {a : StrandData V numRed} (ha : a.color = .red) :
+    ρ.dotScale a = 1 := by
+  rw [a.eq_red_redIndex ha, dotScale_red]
+
 variable [DecidableEq V] [Fintype V] {P}
 
 /-- The scalar of the move `op` applied at the object `M`. -/
@@ -217,10 +223,8 @@ variable (M : KLRWObject P)
 
 /-- A crossing of two red strands has scalar `0`. -/
 lemma crossScale_of_bothRed {k : Fin (P.numStrands - 1)} (h : M.BothRed k) :
-    ρ.crossScale P (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) = 0 := by
-  obtain ⟨h₁, h₂⟩ := h
-  rcases ha : M.strandSeq (adjLeft k) with i | m <;> rcases hb : M.strandSeq (adjRight k) with
-    j | m' <;> simp_all
+    ρ.crossScale P (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) = 0 :=
+  ρ.crossScale_of_color_eq_red P h.1 h.2
 
 /-- Crossing again at `k` crosses the same two strands, in the other order. -/
 @[simp] lemma crossScale_afterCross_self (k : Fin (P.numStrands - 1)) :
@@ -230,10 +234,7 @@ lemma crossScale_of_bothRed {k : Fin (P.numStrands - 1)} (h : M.BothRed k) :
   simp only [KLRWObject.afterCross_strandSeq_apply, adjSwap_adjLeft,
     adjSwap_adjRight]
   split_ifs with h
-  · rw [crossScale_of_bothRed ρ M h]
-    obtain ⟨h₁, h₂⟩ := h
-    rcases ha : M.strandSeq (adjLeft k) with i | m <;> rcases hb : M.strandSeq (adjRight k) with
-      j | m' <;> simp_all
+  · rw [ρ.crossScale_of_color_eq_red P h.1 h.2, ρ.crossScale_of_color_eq_red P h.2 h.1]
   · rfl
 
 /-- A crossing does not change the strands of a distant crossing. -/
@@ -259,9 +260,7 @@ the strands; otherwise both are red and carry the scalar `1`). -/
       ρ.dotScale (M.strandSeq (adjRight k)) := by
   simp only [KLRWObject.afterCross_strandSeq_apply, adjSwap_adjLeft]
   split_ifs with h
-  · obtain ⟨h₁, h₂⟩ := h
-    rcases ha : M.strandSeq (adjLeft k) with i | m <;> rcases hb : M.strandSeq (adjRight k) with
-      j | m' <;> simp_all
+  · rw [ρ.dotScale_of_color_eq_red h.1, ρ.dotScale_of_color_eq_red h.2]
   · rfl
 
 /-- After a crossing, the right strand is the strand that was on the left. -/
@@ -270,9 +269,7 @@ the strands; otherwise both are red and carry the scalar `1`). -/
       ρ.dotScale (M.strandSeq (adjLeft k)) := by
   simp only [KLRWObject.afterCross_strandSeq_apply, adjSwap_adjRight]
   split_ifs with h
-  · obtain ⟨h₁, h₂⟩ := h
-    rcases ha : M.strandSeq (adjLeft k) with i | m <;> rcases hb : M.strandSeq (adjRight k) with
-      j | m' <;> simp_all
+  · rw [ρ.dotScale_of_color_eq_red h.1, ρ.dotScale_of_color_eq_red h.2]
   · rfl
 
 /-- Crossing twice at `k` has the product of the scalars of the two crossings. -/

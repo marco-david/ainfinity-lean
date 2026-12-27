@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Grading.Quotient
+public import KLRW.ForMathlib.FreeAlgebraQuotientGrading
 public import KLRW.Grading.Relations
 
 /-! # The `q`-grading of the KLRW algebra
@@ -30,18 +30,16 @@ coefficient ring is graded as well. Those gradings are in `KLRW/Grading/TotalGra
 
 * `KLRW.KLRWAlg.wordMorph_mem_grading`: the word `wordMorph θ M ops` is homogeneous of degree
   `strandGenSeqDegree M ops`.
+* `KLRW.KLRWAlg.wordSum_mem_grading`: a combination of words of degree `n` is homogeneous of
+  degree `n`.
 * `KLRW.KLRWAlg.idemMorph_mem_grading`: the idempotents have degree `0`.
 
 ## Implementation notes
 
 The grading comes from `FreeAlgebra.quotientGradedAlgebra`: every defining relation relates
-homogeneous elements, of the same degree unless both vanish in the algebra
-(`KLRW/Grading/Relations.lean`). The exception is needed for the braid relation at a red, a
-black and a red strand. There the middle crossing is a crossing of two red strands, so both sides
-are zero, but one word crosses the black strand twice with the left red strand and the other
-twice with the right one. If the two red strands pair differently with the label of the black
-strand, the two words have different degrees. The relation contains no parameter, so this does
-not depend on the degrees of the parameters.
+homogeneous elements, of the same degree unless both vanish in the algebra. The exception is the
+braid relation at a red, a black and a red strand; see `KLRW/Grading/Relations.lean`. That relation
+contains no parameter, so the exception does not depend on the degrees of the parameters.
 -/
 
 @[expose] public section
@@ -89,6 +87,11 @@ variable (θ)
 theorem wordMorph_mem_grading (M : KLRWObject P) (ops : List (StrandGenOp P)) :
     wordMorph θ M ops ∈ grading θ P (strandGenSeqDegree M ops) :=
   mk'_mem_grading (strandGenSeq_mem_weightedHomogeneousSubmodule M ops)
+
+/-- A combination of words is homogeneous of degree `n` if each of its words has degree `n`. -/
+theorem wordSum_mem_grading (M : KLRWObject P) {n : ℤ} {x : List (S × List (StrandGenOp P))}
+    (hx : ∀ t ∈ x, strandGenSeqDegree M t.2 = n) : wordSum θ M x ∈ grading θ P n :=
+  wordSum_mem θ M fun t ht => hx t ht ▸ wordMorph_mem_grading θ M t.2
 
 /-- The idempotents have degree `0`. -/
 theorem idemMorph_mem_grading (X : KLRWObject P) : idemMorph θ X ∈ grading θ P 0 :=
