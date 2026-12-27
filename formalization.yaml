@@ -732,7 +732,7 @@ alignment:
         `KLRW.Certificate.NilHecke.check_cert`).
     - source: "Blueprint, Theorem (Quotients by homogeneous relations are graded)"
       lean: "FreeAlgebra.quotientGradedAlgebra"
-      module: "KLRW.Grading.Quotient"
+      module: "KLRW.ForMathlib.FreeAlgebraQuotientGrading"
       status: "proved"
       note: >-
         A quotient of a free algebra with weighted generators by relations between

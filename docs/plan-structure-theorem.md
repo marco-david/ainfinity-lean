@@ -1833,7 +1833,8 @@ changes) went through the code written on 2026-12-18 with the same three questio
   and not with the reader's message (the limitation of §10, in the new readers too). (Since
   2026-12-19 the commands report a file that is not JSON or lacks the list of its data, for
   example a file of the wrong kind, by its name: `checkDataField` in
-  `KLRW/Certificate/CommandSyntax.lean`. A fault inside one entry is still found by the checks only.)
+  `KLRW/Certificate/CommandSyntax.lean`. A fault inside one entry is still found by the
+  checks only.)
 * *Smaller ones.* Settled in the review of 2026-12-26: the `have`s of more than three lines
   in `HomotopyModDotsSoundness.lean` (its general parts are now `DotsSpan.lean` and
   `HomFromWeight.lean`), and the docstring of `BlockSpan.lean` that said "in exactly one

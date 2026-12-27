@@ -1871,7 +1871,9 @@ from general lemmas on modules with no KLRW content
 products, `ModuleCat.hasProjectiveDimensionLT_of_exact_pi` for a graded exact complex on a
 finite product). Full build, no `sorry`, the three standard axioms. The bound is not sharp: the
 same argument gives `n + (number of strands) - 2` (the top cycle module is zero, and the last
-red strand is never the first strand; on paper, not in Lean), and the sharp count is the
+red strand is never the first strand; the general part is
+`ModuleCat.hasProjectiveDimensionLT_of_exact_pi_add_one`, not applied to the complex of
+standard modules in Lean), and the sharp count is the
 largest value of "degree + projective dimension of the term". The theorem has a hypothesis,
 the bound for the standard modules; step 2 proves it.
 
