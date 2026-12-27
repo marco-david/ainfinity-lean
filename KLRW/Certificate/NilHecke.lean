@@ -7,8 +7,9 @@ module
 
 public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.TypeA
-meta import KLRW.Certificate.Command
+meta import KLRW.Certificate.Basic
 meta import KLRW.Certificate.TypeA
+meta import KLRW.Parameters
 
 /-! # A certificate over the nilHecke algebra on two strands
 

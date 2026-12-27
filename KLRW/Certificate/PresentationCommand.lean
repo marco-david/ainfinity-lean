@@ -22,7 +22,8 @@ The command reads two files of the directory `dir`, written by untrusted code
 `dir/complex.json` for `klrw_certificate`): `factorizations.json`, which is checked with
 `checkDegreeZero` (`KLRW/Certificate/Resolution.lean`), and `presentation.json`, the trees of
 states of a spanning witness (`KLRW/Certificate/CupSpanTrees.lean`), which is checked with
-`checkSpanWitness` (`KLRW/Certificate/CupSpan.lean`).
+`checkSpanWitness` (`KLRW/Certificate/CupSpanCheck.lean`; `KLRW/Certificate/CupSpan.lean` has
+its soundness).
 
 Unlike `klrw_resolve`, the command needs no witness of exactness and no list of all states: the
 certificate may consist of the summands of degree `0` and `1` only, and the size of the data

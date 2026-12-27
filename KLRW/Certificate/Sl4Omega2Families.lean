@@ -6,9 +6,9 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Command
-public import KLRW.Certificate.Sl4Omega2Computed
+public import KLRW.Certificate.Sl4Omega2ComputedCertificate
 meta import KLRW.Certificate.Command
-meta import KLRW.Certificate.Sl4Omega2Computed
+meta import KLRW.Certificate.Sl4Omega2ComputedCertificate
 
 /-! # The cup module for `sl₄`, `ω₂`: the resolution, proved from family witnesses
 

@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Deformation.Polynomial
 public import KLRW.Grading.PermDiagram
 public import KLRW.ZeroParams.Cube
 

@@ -42,12 +42,6 @@ section Soundness
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
 variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 
-/-- The raw word `pushRightWord` is the diagram in which one strand moves to the right. -/
-lemma interp_pushRightWord (Y : KLRWObject P) (a q : ℕ) :
-    (pushRightWord Y a q).interp θ P = pushRightMorph θ Y a q := by
-  rw [pushRightWord, RawWord.interp_mk_toList, interpGens_of_toOps?_eq_some θ (toOps?_map_cross _),
-    pushRightMorph_eq_wordMorph]
-
 variable [DecidableRel Γ.Adj] [DecidableEq S] {cert : RawCertificate S V numRed}
 variable (hcert : cert.check θ P = true) {lo : ℕ} {Y : KLRWObject P}
 variable {B : Finset (Fin (P.numStrands - 1))}

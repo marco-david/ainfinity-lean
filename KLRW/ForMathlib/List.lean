@@ -32,6 +32,7 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
 * `List.map_foldl_eq_sum_add`: the value of a fold whose steps add something to the value.
 * Filters and `List.flatMap`: `KLRW.Certificate.filter_flatMap_filter` and
   `KLRW.Certificate.flatMap_replicate_filter` leave out the keys that contribute nothing.
+* `KLRW.Certificate.find?_finRange_eq_some_iff`: the search for the only position with a property.
 -/
 
 @[expose] public section
@@ -201,7 +202,7 @@ lemma map_foldl_eq_sum_add {β M : Type*} [AddCommMonoid M] (φ : β → M) {f :
 
 end List
 
-/-! ## Filters and `List.flatMap` -/
+/-! ## Filters, `List.flatMap` and `List.find?` -/
 
 namespace KLRW.Certificate
 
@@ -219,6 +220,17 @@ lemma filter_flatMap_filter {κ : Type*} {keys : List κ} {p : κ → Bool} {α 
     · rw [List.flatMap_cons, List.filter_append]
     · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
         List.nil_append]
+
+/-- The search for a position with a property that at most one position has. -/
+lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p]
+    (hp : ∀ {a b}, p a → p b → a = b) {a : Fin n} :
+    ((List.finRange n).find? fun a => p a) = some a ↔ p a := by
+  have hs {b : Fin n} (h : ((List.finRange n).find? fun a => p a) = some b) : p b := by
+    simpa using List.find?_some h
+  refine ⟨hs, fun ha => ?_⟩
+  cases h : (List.finRange n).find? fun a => p a with
+  | none => simpa [ha] using List.find?_eq_none.1 h a (List.mem_finRange a)
+  | some b => rw [hp (hs h) ha]
 
 /-- Entries that are repeated `0` times can be left out. -/
 lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},

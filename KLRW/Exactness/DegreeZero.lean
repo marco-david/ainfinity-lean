@@ -43,6 +43,11 @@ module.
 * `KLRW.exists_leftD_eq_iff_forall_mem_span_violatedIdem`: an element of `P_0` is a boundary if
   and only if its components lie in `A f A`.
 * `KLRW.ker_leftEvalMk`, `KLRW.range_leftEvalMk`: the kernel and the image of `leftEvalMk`.
+* `KLRW.leftProjectiveResolutionOfViolated_π_f_zero_apply`: the augmentation of the projective
+  resolution is `leftEvalMk`.
+* `KLRW.exists_projectiveResolution_of_isExactAt`: the complex of projective left modules of a
+  complex of formal direct summands is a projective resolution, with exactness stated by
+  `KLRW.IsExactAt`.
 -/
 
 @[expose] public section
@@ -237,5 +242,39 @@ noncomputable def leftProjectiveResolutionOfViolated
       {(Submodule.Quotient.mk (idemMorph θ (T.obj a₀).toKLRWObject) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
   (leftProjectiveResolution T h).ofIso (leftCokernelEquiv h1 h2 ha₀ hid).toModuleIso
+
+/-- The augmentation of the projective resolution `leftProjectiveResolutionOfViolated` is the
+map `leftEvalMk`: it sends `x ∈ P_0` to the class of its component at the summand `a₀`. -/
+theorem leftProjectiveResolutionOfViolated_π_f_zero_apply
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
+    (h2 : ∀ Z : KLRWObject P, IsViolated Z → T.IsExactInDegree S (KLRWCat.of θ Z) 0)
+    (h : ∀ (n : ℕ) (Y : KLRWObject P), T.IsExactInDegree S (KLRWCat.of θ Y) (n + 1))
+    {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀) (hid : T.idem a₀ = 𝟙 (T.obj a₀))
+    (x : leftModule T 0) :
+    ((show Submodule.span (KLRWAlg θ P)
+        {(Submodule.Quotient.mk (idemMorph θ (T.obj a₀).toKLRWObject) :
+          KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} from
+      ((leftProjectiveResolutionOfViolated h1 h2 h ha₀ hid).π.f 0).hom x) :
+        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) = leftEvalMk T a₀ x :=
+  rfl
+
+/-- **The complex of `T` is a projective resolution of `A e_X / A f A e_X`**, for the object `X` of
+its only summand of degree `0`: this is `leftProjectiveResolutionOfViolated`, with the hypotheses
+on exactness stated by `IsExactAt`. -/
+theorem exists_projectiveResolution_of_isExactAt {S V : Type*} {numRed : ℕ} [DecidableEq V]
+    [Fintype V] {Γ : SimpleGraph V} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+    {T : IdempotentSumComplex (KLRWCat θ P)}
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
+    (hex : ∀ Y : KLRWObject P, IsExactAt T Y) {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀)
+    (hid : T.idem a₀ = 𝟙 (T.obj a₀)) {X : KLRWObject P} (hX : (T.obj a₀).toKLRWObject = X) :
+    ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+        {(Submodule.Quotient.mk (idemMorph θ X) :
+          KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})),
+      R.complex = leftChainComplex T := by
+  subst hX
+  exact ⟨leftProjectiveResolutionOfViolated h1 (fun Z hZ => (hex Z).2 hZ)
+    (fun n Y => (hex Y).1 n) ha₀ hid, rfl⟩
 
 end KLRW

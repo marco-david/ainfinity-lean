@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.Inversions
 public import KLRW.Basis.StrandCount
+public import KLRW.KLRWStrandGens
 
 /-! # The order of the strands of an object
 
@@ -27,8 +27,6 @@ crossing changes it. Some of the statements hold for every `P`.
 * `KLRW.KLRWObject.eq_of_before_imp`: an object is determined by the order of its strands.
 * `KLRW.KLRWObject.before_afterCross_iff`, `KLRW.KLRWObject.afterCross_before`: a crossing changes
   the order of the two crossed strands only.
-* `KLRW.KLRWObject.isCrossable_of_strandSeq_eq`: a reduced word between two objects crosses no two
-  red strands.
 -/
 
 @[expose] public section
@@ -160,20 +158,6 @@ theorem eq_of_before_imp (hP : ∀ i, P.blackStrands i ≤ 1) {M N : KLRWObject 
   have hid : ⇑π⁻¹ = id := (hmono.range_inj_of_wellFoundedLT strictMono_id).1 <| by
     rw [Set.range_id, π⁻¹.surjective.range_eq]
   exact KLRWObject.ext (by rw [hπ, hid, Function.comp_id])
-
-/-- A reduced word whose permutation takes the strands of `X` to those of `Y` never crosses two red
-strands, because these are in the same order in `X` and `Y`. -/
-lemma isCrossable_of_strandSeq_eq {X Y : KLRWObject P} {w : List (Fin (P.numStrands - 1))}
-    (hw : IsReducedWord w) (h : Y.strandSeq = X.strandSeq ∘ ⇑(wordPerm w)⁻¹) :
-    X.IsCrossable w := by
-  rw [isCrossable_iff_of_isReducedWord hw]
-  rintro ⟨p, q⟩ hx ⟨hp, hq⟩
-  rw [mem_inversions] at hx
-  have hY (r) : Y.strandSeq (wordPerm w r) = X.strandSeq r := by simp [h]
-  have hp' := StrandData.eq_red_redIndex _ hp
-  have hq' := StrandData.eq_red_redIndex _ hq
-  exact (X.red_ordered hp' hq' hx.1).asymm
-    (Y.red_ordered ((hY q).trans hq') ((hY p).trans hp') hx.2)
 
 /-! ## The order of the strands after a crossing -/
 

@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Cone
+public import KLRW.Certificate.CubeSoundness
 public import KLRW.FreeStrand.NamedCone
 
 /-! # A certificate that is an iterated cone of cubes is a projective resolution

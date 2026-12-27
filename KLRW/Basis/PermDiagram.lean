@@ -37,13 +37,6 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {X Y : KLRWObject P}
 
-/-- If two words from `X` are equal in the algebra, they stay equal with a word `pre` on top. Their
-end objects need not agree. -/
-lemma wordMorph_append_congr {ops ops' : List (StrandGenOp P)}
-    (h : wordMorph θ X ops = wordMorph θ X ops') (pre : List (StrandGenOp P)) :
-    wordMorph θ X (pre ++ ops) = wordMorph θ X (pre ++ ops') := by
-  rw [← sum_wordMorph_mul_wordMorph, ← sum_wordMorph_mul_wordMorph, h]
-
 /-! ## Permutation diagrams -/
 
 /-- The object at which the permutation diagram of `π` that starts at `X` ends. -/
@@ -127,14 +120,9 @@ lemma strandGenSeqEnd_permEnd_map_cross (hπ : X.KeepsRed π) {w : List (Fin (P.
 
 /-- A permutation that carries the strands of `X` to those of `Y` keeps the order of the red
 strands, because they have the same order in all objects. -/
-lemma KLRWObject.keepsRed_of_comp_eq (h : Y.strandSeq ∘ π = X.strandSeq) : X.KeepsRed π := by
-  rintro ⟨p, q⟩ hx ⟨hp, hq⟩
-  rw [mem_inversions] at hx
-  have hp' := StrandData.eq_red_redIndex _ hp
-  have hq' := StrandData.eq_red_redIndex _ hq
-  refine lt_asymm (X.red_ordered hp' hq' hx.1) (Y.red_ordered ?_ ?_ hx.2)
-  · exact (congrFun h q).trans hq'
-  · exact (congrFun h p).trans hp'
+lemma KLRWObject.keepsRed_of_comp_eq (h : Y.strandSeq ∘ π = X.strandSeq) : X.KeepsRed π :=
+  isCrossable_normalWord_iff.1 (isCrossable_of_strandSeq_eq (Y := Y) (isReducedWord_normalWord π)
+    (by rw [wordPerm_normalWord, ← h]; ext p; simp))
 
 lemma strandSeq_inv_apply_of_comp_eq (h : Y.strandSeq ∘ π = X.strandSeq) (p : Fin P.numStrands) :
     X.strandSeq (π⁻¹ p) = Y.strandSeq p := by

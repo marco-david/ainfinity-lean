@@ -28,9 +28,6 @@ preserves (`KLRW/Certificate/StateReduction.lean`).
 
 ## Main statements
 
-* `KLRW.exists_projectiveResolution_of_isExactAt`: the complex of projective left modules of a
-  complex of formal direct summands is a projective resolution, with exactness stated by
-  `KLRW.IsExactAt`. `KLRW/Certificate/ResolutionRescaling.lean` uses it too.
 * `KLRW.Certificate.homMap_baseChange_homBasis`: base change carries the basis of the families
   of morphisms to the basis.
 * `KLRW.Certificate.hasContractingHomotopy_map_baseChange`,
@@ -55,18 +52,6 @@ with `native_decide` must say so (see `AGENTS.md`).
 
 @[expose] public section
 
-/-! ## Complexes of formal direct summands -/
-
-namespace CategoryTheory.IdempotentSumComplex
-
-/-- A functor maps a summand with the identity as idempotent to such a summand. -/
-lemma map_idem_eq_id {C D : Type*} [Category C] [Preadditive C] [Category D] [Preadditive D]
-    {T : IdempotentSumComplex C} (F : C ⥤ D) [F.Additive] {a : T.ι} (h : T.idem a = 𝟙 (T.obj a)) :
-    (T.map F).idem a = 𝟙 ((T.map F).obj a) :=
-  (congrArg F.map h).trans (F.map_id _)
-
-end CategoryTheory.IdempotentSumComplex
-
 namespace KLRW
 
 open CategoryTheory
@@ -74,22 +59,6 @@ open CategoryTheory
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
 variable {T : IdempotentSumComplex (KLRWCat θ P)}
-
-/-- **The complex of `T` is a projective resolution of `A e_X / A f A e_X`**, for the object `X` of
-its only summand of degree `0`: this is `leftProjectiveResolutionOfViolated`, with the hypotheses
-on exactness stated by `IsExactAt`. -/
-theorem exists_projectiveResolution_of_isExactAt
-    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
-      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
-    (hex : ∀ Y : KLRWObject P, IsExactAt T Y) {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀)
-    (hid : T.idem a₀ = 𝟙 (T.obj a₀)) {X : KLRWObject P} (hX : (T.obj a₀).toKLRWObject = X) :
-    ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
-        {(Submodule.Quotient.mk (idemMorph θ X) :
-          KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})),
-      R.complex = leftChainComplex T := by
-  subst hX
-  exact ⟨leftProjectiveResolutionOfViolated h1 (fun Z hZ => (hex Z).2 hZ)
-    (fun n Y => (hex Y).1 n) ha₀ hid, rfl⟩
 
 /-- **Base change of a graded complex.** The base change of a graded complex of formal direct
 summands of the KLRW category is graded, with the same shifts. -/

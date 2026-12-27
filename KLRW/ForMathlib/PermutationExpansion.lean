@@ -48,6 +48,16 @@ lemma X_sub_X_ne_zero [Nontrivial S] {p q : σ} (h : p ≠ q) :
     (X p - X q : MvPolynomial σ S) ≠ 0 :=
   sub_ne_zero.mpr ((X_injective (R := S)).ne h)
 
+lemma ne_zero_of_mul_add_mul_rename_ne_zero {a b x y : MvPolynomial σ S} {γ : Equiv.Perm σ}
+    (h : a * x + b * rename γ y ≠ 0) (hx : x = 0) : y ≠ 0 :=
+  fun hy => h (by simp [hx, hy])
+
+/-- Renaming a vanishing sum by `γ⁻¹`. -/
+lemma sum_rename_inv_mul_eq_zero {ι : Type*} {s : Finset ι} (γ : Equiv.Perm σ)
+    {A B c : ι → MvPolynomial σ S} (h : ∑ i ∈ s, A i * (B i * rename γ (c i)) = 0) :
+    ∑ i ∈ s, rename ⇑γ⁻¹ (A i * B i) * c i = 0 := by
+  simpa [map_sum, mul_assoc, rename_leftInverse γ.left_inv _] using congrArg (rename ⇑γ⁻¹) h
+
 section Discr
 
 variable [Fintype σ]

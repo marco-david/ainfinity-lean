@@ -324,3 +324,23 @@ end Interp
 end Straightening
 
 end KLRW
+
+/-! ## Raw elements in the certificate checks -/
+
+namespace KLRW.Certificate
+
+open KLRW.Straightening
+
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [CommRing S] [Fintype V] {Γ : SimpleGraph V}
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- A raw element whose source state is not the state of an object is zero. -/
+lemma interp_eq_zero_of_isFromTo {Y Y' : List (StrandData V numRed)} {φ : RawElt S V numRed}
+    (hφ : φ.isFromTo Y Y' = true) (hY : RawState.isValid P Y = false) :
+    RawElt.interp θ P φ = 0 := by
+  refine RawElt.interp_eq_zero θ fun t ht => ?_
+  have h := List.all_eq_true.1 hφ t ht
+  rw [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact RawWord.interp_of_isValid_eq_false θ (h.1 ▸ hY)
+
+end KLRW.Certificate

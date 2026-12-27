@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Sl4Omega2
+public import KLRW.Certificate.Sl4Omega2Structure
 public import KLRW.Minuscule.TypeE
 public import KLRW.Standard.Exact
 

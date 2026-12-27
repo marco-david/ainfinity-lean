@@ -219,6 +219,12 @@ def map (F : C ⥤ D) [F.Additive] : IdempotentSumComplex D where
   d_comp_idem a b := by rw [← F.map_comp, S.d_comp_idem]
   sum_d_comp_d a c := by simp only [← F.map_comp, ← F.map_sum, S.sum_d_comp_d, F.map_zero]
 
+/-- A functor maps a summand with the identity as idempotent to such a summand. -/
+lemma map_idem_eq_id {C D : Type*} [Category C] [Preadditive C] [Category D] [Preadditive D]
+    {T : IdempotentSumComplex C} (F : C ⥤ D) [F.Additive] {a : T.ι} (h : T.idem a = 𝟙 (T.obj a)) :
+    (T.map F).idem a = 𝟙 ((T.map F).obj a) :=
+  (congrArg F.map h).trans (F.map_id _)
+
 end map
 
 end IdempotentSumComplex

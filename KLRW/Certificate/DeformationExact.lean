@@ -64,8 +64,7 @@ theorem RawCertificate.exists_gauge_eq_of_checkRigidity {σ : Type*}
       H.map (KLRWAlg.baseChange constantCoeff θ) = 0 ∧ IsUnit (1 + H) ∧
       D' * (1 + H) = (1 + H) * D := by
   subst hθ₀
-  have hg (a) := cert.stateIdem_eq_idemMorph θ
-    (cert.toIdempotentSumComplexOfCheck_obj_toList (θ.map constantCoeff) P hc a)
+  choose X hg using cert.exists_stateIdem_eq_idemMorph hc
   refine exists_gauge_eq_of_isRigid hv hθ (fun a => hg a ▸ isIdempotentElem_idemMorph _)
     (fun a => hg a ▸ idemMorph_mem_grading θ _) (fun a => hg a ▸ idemMorph_mem_totalGrading _)
     hD.mem_gradedEnd hD'.mem_gradedEnd hDt hDt' hD.mul_self hD'.mul_self

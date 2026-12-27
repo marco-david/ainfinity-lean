@@ -7,6 +7,7 @@ module
 
 public import KLRW.Exactness.HomFrom
 public import KLRW.ForMathlib.BasisExtension
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-! # Base change of the complexes of morphisms
 
@@ -32,6 +33,8 @@ survives every base change. (Exactness alone does not.)
 
 * `CategoryTheory.IdempotentSumComplex.HasContractingHomotopy.map`: base change of a
   contracting homotopy.
+* `CategoryTheory.IdempotentSumComplex.IsExactInDegree.map_of_full_of_faithful`: a fully
+  faithful linear functor preserves exactness of the complexes of morphisms.
 -/
 
 @[expose] public section
@@ -92,5 +95,30 @@ theorem HasContractingHomotopy.map {ι : Type*} (b : Module.Basis ι R (T.HomFro
     ((T.map F).homD S _ ∘ₗ h' + h' ∘ₗ (T.map F).homD S _) ((T.map F).homIdem S _) fun x => by
       simp only [LinearMap.add_apply, LinearMap.comp_apply, hh', homD_homMap, homIdem_homMap,
         ← map_add, hh]⟩
+
+end CategoryTheory.IdempotentSumComplex
+
+/-! ## Fully faithful functors -/
+
+namespace CategoryTheory.IdempotentSumComplex
+
+variable {C D : Type*} [Category C] [Preadditive C] [Category D] [Preadditive D]
+variable {R : Type*} [Semiring R] [Linear R C] [Linear R D]
+
+/-- **Exactness under a fully faithful functor.** A fully faithful `R`-linear functor `F`
+preserves exactness of the complex of morphisms from `Y` into `T` in degree `n`: the complex of
+morphisms from `F.obj Y` into `T.map F` is exact in degree `n`. -/
+theorem IsExactInDegree.map_of_full_of_faithful (F : C ⥤ D) [F.Additive] [F.Linear R]
+    [F.Full] [F.Faithful] {T : IdempotentSumComplex C} {Y : C} {n : ℕ}
+    (h : T.IsExactInDegree R Y n) : (T.map F).IsExactInDegree R (F.obj Y) n := by
+  let φ := homMap (RingHom.id R) F (fun c g => F.map_smul c g) T Y
+  have hφ : Function.Injective φ := fun z w e => funext fun a => F.map_injective (congrFun e a)
+  intro z' hdeg hidem hd
+  obtain ⟨z, rfl⟩ : ∃ z, φ z = z' := ⟨fun a => F.preimage (z' a), funext fun a => F.map_preimage _⟩
+  obtain ⟨w, hw₁, hw₂, hw₃⟩ := h z
+    (fun a ha => F.map_injective ((hdeg a ha).trans (F.map_zero _ _).symm))
+    (hφ (by rw [← homIdem_homMap, hidem])) (hφ (by rw [← homD_homMap, hd, map_zero]))
+  refine ⟨φ w, fun a ha => ?_, by rw [homIdem_homMap, hw₂], by rw [homD_homMap, hw₃]⟩
+  rw [homMap_apply, hw₁ a ha, F.map_zero]
 
 end CategoryTheory.IdempotentSumComplex

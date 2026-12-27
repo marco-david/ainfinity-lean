@@ -6,17 +6,21 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.BaseChange
-public import KLRW.Certificate.TypeA
 public import KLRW.Certificate.Sl4Omega2Data
-meta import KLRW.Certificate.Command
-meta import KLRW.Certificate.TypeA
+public import KLRW.Certificate.Sl4Omega2Structure
+public import KLRW.Certificate.TypeA
+meta import KLRW.Certificate.Basic
 meta import KLRW.Certificate.Sl4Omega2Data
+meta import KLRW.Certificate.Sl4Omega2Structure
+meta import KLRW.Certificate.TypeA
+meta import KLRW.Parameters
 
 /-! # A certificate for `sl₄`, weight `ω₂`
 
 The KLRW algebra of type `A₃` (the Dynkin diagram `SimpleGraph.pathGraph 3`, whose vertices
 `0, 1, 2` are the colours `1, 2, 3` of the data) with black strands `α₁ + 2α₂ + α₃` and two red
-strands, both labeled by the fundamental weight `ω₂`, over `ℤ` with all parameters equal to `1`.
+strands, both labeled by the fundamental weight `ω₂` (`structureA3` in
+`KLRW/Certificate/Sl4Omega2Structure.lean`), over `ℤ` with all parameters equal to `1`.
 
 The certificate `cert` (from `KLRW.Certificate.Sl4Omega2Data`) is a complex of 100 summands with
 432 components of the differential. The theorems below check it with
@@ -38,15 +42,6 @@ of the cup module (`exists_projectiveResolution`).
 namespace KLRW.Certificate.Sl4Omega2
 
 open KLRW KLRW.Straightening SimpleGraph CategoryTheory
-
-/-- The KLRW structure of type `A₃` with black strands `α₁ + 2α₂ + α₃` and two red strands
-labeled `ω₂`. -/
-def structureA3 : KLRWStructure (pathGraph 3) 2 where
-  blackStrands := simpleRoot _ 0 + 2 • simpleRoot _ 1 + simpleRoot _ 2
-  redStrands _ := fundamentalWeight _ 1
-
-/-- The structure of the cup state of `𝔰𝔩₄` with `ω₂` has weight zero. -/
-theorem weight_structureA3 : structureA3.weight = 0 := by decide +kernel
 
 /-- All parameters equal to `1`, over `ℤ`. -/
 local notation "θ₁" => KLRWParams.one ℤ (pathGraph 3)

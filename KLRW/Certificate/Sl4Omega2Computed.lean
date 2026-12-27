@@ -6,8 +6,10 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Command
+public import KLRW.Certificate.Sl4Omega2ComputedCertificate
 public import KLRW.Certificate.TypeA
 meta import KLRW.Certificate.Command
+meta import KLRW.Certificate.Sl4Omega2ComputedCertificate
 meta import KLRW.Certificate.TypeA
 
 /-! # The cup module for `sl₄`, `ω₂`: a projective resolution
@@ -16,7 +18,8 @@ The KLRW algebra `A` of type `A₃` (the vertices `0, 1, 2` of `SimpleGraph.path
 colours `1, 2, 3` of the data), with black strands `α₁ + 2α₂ + α₃` and two red strands labeled
 `ω₂`, over `ℤ` with all parameters equal to `1`. Let `X` be the state `cupState` and `f` the
 violated idempotent. `exists_projectiveResolution`: the complex of projective left modules of the
-certificate `cert` is a projective resolution of `A e_X / A f A e_X`.
+certificate `cert` is a projective resolution of `A e_X / A f A e_X`. The certificate, its check
+and the state are in `KLRW/Certificate/Sl4Omega2ComputedCertificate.lean`.
 `klrw_resolve` also states this over other rings and for all parameters that are units, and that the
 resolution is graded and minimal (see `klrw_resolution` in `KLRW/Certificate/Command.lean`).
 
@@ -39,9 +42,8 @@ every theorem that the commands of this file state, except `isValid_cupState`, d
 axioms that `native_decide` adds, that is, on the correctness of the Lean compiler.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
-rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `states_001.json`,
-`factorizations.json`, `reductions.json`):
-`58d05bd670ece090853ef88adbd33c142b87fc3718b2c3e000276bf5210fa8fd`
+rebuilt when the data is regenerated (`states_000.json`, `states_001.json`, `factorizations.json`,
+`reductions.json`; the hash of `complex.json` is in the module of the certificate):
 `72a73bdf7e39f140b9febdcd8cb2b5cf5e26d7d6ff548d3c158703f680bf5f71`
 `9bb6116cdcd7e883ee1ddd5ef057f333d46c57ffa04ad84ad02227ca221bffd3`
 `f620d512654b52b26ba9924acd842a0fd9cb53bf64535730cc8adb88754e3f02`
@@ -53,22 +55,6 @@ rebuilt when the data is regenerated (`complex.json`, `states_000.json`, `states
 namespace KLRW.Certificate.Sl4Omega2Computed
 
 open KLRW
-
-klrw_complex "Sl4Omega2Computed/complex.json" for "A3_w2" at "W2 V2 V1 V3 V2 W2"
-
-/-- The KLRW structure of type `A₃` with black strands `α₁ + 2α₂ + α₃` and two red strands
-labeled `ω₂`. -/
-def structureA3 : KLRWStructure (SimpleGraph.pathGraph 3) 2 where
-  blackStrands := simpleRoot _ 0 + 2 • simpleRoot _ 1 + simpleRoot _ 2
-  redStrands := ![fundamentalWeight _ 1, fundamentalWeight _ 1]
-
-klrw_certificate "Sl4Omega2Computed/complex.json" for structureA3
-  with KLRWParams.one ℤ (SimpleGraph.pathGraph 3)
-
-/-- The state of the first summand of the complex: the black strands `2, 1, 3, 2` between the
-two red strands. -/
-def cupState : List (StrandData (Fin 3) 2) :=
-  [.red 0, .black 1, .black 0, .black 2, .black 1, .red 1]
 
 klrw_resolve for check_cert at cupState in "Sl4Omega2Computed"
   from "Sl4Omega2Computed/complex.json" with reductions

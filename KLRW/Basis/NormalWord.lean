@@ -212,16 +212,6 @@ lemma dotsWord_eq_map (a : Fin P.numStrands → ℕ) :
       ((List.finRange P.numStrands).flatMap fun p => List.replicate (a p) p).map .dot := by
   simp [dotsWord, List.map_flatMap, List.map_replicate]
 
-/-- Dots do not move the strands. -/
-@[simp] lemma strandGenSeqEnd_map_dot_append (M : KLRWObject P) (ds : List (Fin P.numStrands))
-    (w : List (StrandGenOp P)) : strandGenSeqEnd M (ds.map .dot ++ w) = strandGenSeqEnd M w := by
-  induction ds <;> simp_all
-
-/-- A word of dots does not move the strands. -/
-lemma strandGenSeqEnd_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
-    strandGenSeqEnd M (ds.map .dot) = M := by
-  simpa using strandGenSeqEnd_map_dot_append M ds []
-
 /-- The word of dots `dotsWord a` does not move the strands. -/
 @[simp] lemma strandGenSeqEnd_dotsWord_append (M : KLRWObject P) (a : Fin P.numStrands → ℕ)
     (w : List (StrandGenOp P)) : strandGenSeqEnd M (dotsWord a ++ w) = strandGenSeqEnd M w := by

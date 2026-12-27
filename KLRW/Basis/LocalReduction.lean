@@ -208,6 +208,15 @@ lemma sum_wordMorph_mul_wordMorph (pre ops : List (StrandGenOp P)) :
     (fun N _ hN => wordMorph_mul_wordMorph_of_ne θ X N (Ne.symm hN))
     (fun h => absurd (Finset.mem_univ _) h), wordMorph_mul_wordMorph θ X _ rfl]
 
+/-- If two words from `X` are equal in the algebra, they stay equal with a word `pre` on top. Their
+end objects need not agree. -/
+lemma wordMorph_append_congr {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+    {numRed : ℕ} {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] {θ : KLRWParams S Γ}
+    {X : KLRWObject P} {ops ops' : List (StrandGenOp P)}
+    (h : wordMorph θ X ops = wordMorph θ X ops') (pre : List (StrandGenOp P)) :
+    wordMorph θ X (pre ++ ops) = wordMorph θ X (pre ++ ops') := by
+  rw [← sum_wordMorph_mul_wordMorph, ← sum_wordMorph_mul_wordMorph, h]
+
 /-- **Congruences modulo fewer crossings are preserved by a word on top.** If two words started
 at `X` differ by words with fewer than `c` crossings, then so do the words with `pre` on top, with
 fewer than `crossCount pre + c` crossings. -/

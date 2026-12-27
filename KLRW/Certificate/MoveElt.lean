@@ -5,8 +5,9 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.CubeSoundness
+public import KLRW.Certificate.Cube
 public import KLRW.Certificate.FarWord
+public import KLRW.Certificate.RawMatrixSoundness
 public import KLRW.Certificate.ReflectElt
 public import KLRW.Standard.MoveTerm
 
@@ -54,17 +55,6 @@ open KLRW.Straightening KLRWObject
 variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} {numRed : ℕ}
 
 /-! ## The term of a label -/
-
-/-- The search for a position with a property that at most one position has. -/
-lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p]
-    (hp : ∀ {a b}, p a → p b → a = b) {a : Fin n} :
-    ((List.finRange n).find? fun a => p a) = some a ↔ p a := by
-  have hs {b : Fin n} (h : ((List.finRange n).find? fun a => p a) = some b) : p b := by
-    simpa using List.find?_some h
-  refine ⟨hs, fun ha => ?_⟩
-  cases h : (List.finRange n).find? fun a => p a with
-  | none => simpa [ha] using List.find?_eq_none.1 h a (List.mem_finRange a)
-  | some b => rw [hp (hs h) ha]
 
 section Term
 

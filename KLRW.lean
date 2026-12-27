@@ -49,6 +49,7 @@ import KLRW.Certificate.Cube
 import KLRW.Certificate.CubeProduct
 import KLRW.Certificate.CubeSoundness
 import KLRW.Certificate.CupSpan
+import KLRW.Certificate.CupSpanCheck
 import KLRW.Certificate.CupSpanTrees
 import KLRW.Certificate.CupState
 import KLRW.Certificate.D4Omega1
@@ -124,6 +125,7 @@ import KLRW.Certificate.Sl4Omega1
 import KLRW.Certificate.Sl4Omega2
 import KLRW.Certificate.Sl4Omega2.Resolution
 import KLRW.Certificate.Sl4Omega2Computed
+import KLRW.Certificate.Sl4Omega2ComputedCertificate
 import KLRW.Certificate.Sl4Omega2Cone
 import KLRW.Certificate.Sl4Omega2ConeChunks
 import KLRW.Certificate.Sl4Omega2ConeChunks.Data00
@@ -146,6 +148,7 @@ import KLRW.Certificate.Sl4Omega2Data
 import KLRW.Certificate.Sl4Omega2Envelopes
 import KLRW.Certificate.Sl4Omega2Families
 import KLRW.Certificate.Sl4Omega2Retract
+import KLRW.Certificate.Sl4Omega2Structure
 import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega1Envelopes
 import KLRW.Certificate.Sl5Omega2
@@ -187,6 +190,7 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.MorphismValue
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
+import KLRW.Exactness.Rescaling
 import KLRW.Exactness.SpanningFamily
 import KLRW.Flip
 import KLRW.ForMathlib.AntisymmetricSum

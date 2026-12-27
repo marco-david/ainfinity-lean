@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Basis.NormalWord
+public import KLRW.Straightening.WordRelations
 
 /-! # Gradings of the KLRW algebra in which the parameters have a degree
 

@@ -50,12 +50,6 @@ open FreeAlgebra (ι)
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ}
   {P : KLRWStructure Γ numRed} {S : Type*} [CommRing S] {θ θ' : KLRWParams S Γ}
 
-/-- A crossing of two red strands is zero in the KLRW algebra. -/
-lemma mk'_ι_cross_eq_zero {M : KLRWObject P} {k : Fin (P.numStrands - 1)} (h : M.BothRed k) :
-    (klrwRel θ P).mk' (ι S ⟨M, .cross k⟩) = 0 := by
-  rw [← generator_mul_idemMorph]
-  exact wordMorph_cross_two_red θ h
-
 namespace KLRWRescaling
 
 variable (ρ : KLRWRescaling S Γ)

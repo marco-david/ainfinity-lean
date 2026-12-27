@@ -105,6 +105,14 @@ variable [DecidableEq k] {θ : KLRWParams (MvPolynomial σ k) Γ}
   (hc : cert.check (θ.map constantCoeff) P = true)
 
 include hc in
+/-- The state of every summand of a checked certificate is the state of an object, so its
+idempotent is the idempotent of an object. -/
+lemma RawCertificate.exists_stateIdem_eq_idemMorph (a : Fin cert.summands.length) :
+    ∃ X : KLRWObject P, cert.stateIdem θ P a = idemMorph θ X :=
+  ⟨_, cert.stateIdem_eq_idemMorph θ
+    (cert.toIdempotentSumComplexOfCheck_obj_toList (θ.map constantCoeff) P hc a)⟩
+
+include hc in
 /-- At the origin, the idempotents of the states are the idempotents of the complex of a
 certificate with trivial idempotents. -/
 lemma RawCertificate.baseChange_stateIdem
@@ -144,8 +152,7 @@ theorem RawCertificate.exists_gauge_of_checkRigidity [IsDomain k] {θ₀ : KLRWP
       ∀ b a, (D' * (1 + H) - (1 + H) * D) b a ∈
         (idealOfVars σ k ^ N) • (⊤ : Submodule (MvPolynomial σ k) (KLRWAlg θ P)) := by
   subst hθ
-  have hX := cert.toIdempotentSumComplexOfCheck_obj_toList (θ.map constantCoeff) P hc
-  have hg (a) := cert.stateIdem_eq_idemMorph θ (hX a)
+  choose X hg using cert.exists_stateIdem_eq_idemMorph hc
   refine exists_gauge_of_isRigid (fun a => hg a ▸ isIdempotentElem_idemMorph _)
     (fun a => hg a ▸ idemMorph_mem_grading θ _) hD.mem_gradedEnd hD'.mem_gradedEnd hD.mul_self
     hD'.mul_self ((hD'.map_baseChange hc).trans (hD.map_baseChange hc).symm) ?_ N

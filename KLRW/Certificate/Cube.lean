@@ -27,6 +27,10 @@ witness of exactness is needed.
   sequence of the last block, `KLRW.pullLeftMorph`.
 * `checkCube`: the three tests together.
 
+## Main statements
+
+* `interp_pushRightWord`: the raw word `pushRightWord` is the diagram `KLRW.pushRightMorph`.
+
 ## Implementation notes
 
 The components of a certificate are morphisms of the KLRW category, and the maps of the complex of
@@ -181,5 +185,20 @@ theorem checkCube_eq_checkCubeImpl : @checkCube = @checkCubeImpl := by
   funext S V _ numRed _ Γ _ _ _ θ P cert Y B
   simp only [checkCubeImpl, RawCertificate.outgoingFrom_outgoingTable]
   exact congrArg (_ && ·) (checkCubeMapsWith_dElt θ P cert 0 Y B).symm
+
+/-! ## The value of the raw word -/
+
+section Interp
+
+variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
+variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- The raw word `pushRightWord` is the diagram in which one strand moves to the right. -/
+lemma interp_pushRightWord (Y : KLRWObject P) (a q : ℕ) :
+    (pushRightWord Y a q).interp θ P = pushRightMorph θ Y a q := by
+  rw [pushRightWord, RawWord.interp_mk_toList, interpGens_of_toOps?_eq_some θ (toOps?_map_cross _),
+    pushRightMorph_eq_wordMorph]
+
+end Interp
 
 end KLRW.Certificate

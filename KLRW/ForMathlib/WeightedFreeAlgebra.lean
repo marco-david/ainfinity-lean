@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.ForMathlib.FreeAlgebra
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Algebra.Operations
@@ -20,7 +21,9 @@ These submodules contain `1` in degree `0` and are closed under multiplication
 and any quotient of it by relations between homogeneous elements of the same degree, is in
 `KLRW/ForMathlib/FreeAlgebraQuotientGrading.lean`. Multiplying the generators by scalars preserves
 the homogeneous elements and their degrees
-(`FreeAlgebra.lift_smul_ι_mem_weightedHomogeneousSubmodule`).
+(`FreeAlgebra.lift_smul_ι_mem_weightedHomogeneousSubmodule`), and so does change of coefficients
+(`FreeAlgebra.map_mem_weightedHomogeneousSubmodule`, for the map of
+`KLRW/ForMathlib/FreeAlgebra.lean`).
 
 The name follows `MvPolynomial.weightedHomogeneousSubmodule`.
 -/
@@ -111,8 +114,7 @@ lemma iSup_weightedHomogeneousSubmodule :
 /-! ## Multiples of the generators -/
 
 /-- A product of multiples of generators is homogeneous of degree the sum of their degrees. -/
-lemma prod_map_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
-    [CommSemiring R] [AddMonoid M] {deg : X → M} (c : X → R) (l : List X) :
+lemma prod_map_smul_ι_mem_weightedHomogeneousSubmodule (c : X → R) (l : List X) :
     (l.map fun g => c g • ι R g).prod ∈
       weightedHomogeneousSubmodule R deg (l.map deg).sum := by
   induction l with
@@ -124,8 +126,7 @@ lemma prod_map_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
 
 /-- Multiplying the generators of a free algebra by scalars preserves weighted homogeneous
 elements and their degrees. -/
-lemma lift_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
-    [CommSemiring R] [AddMonoid M] {deg : X → M} (c : X → R) {n : M} {x : FreeAlgebra R X}
+lemma lift_smul_ι_mem_weightedHomogeneousSubmodule (c : X → R) {n : M} {x : FreeAlgebra R X}
     (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
     lift R (fun g => c g • ι R g) x ∈
       weightedHomogeneousSubmodule R deg n := by
@@ -134,5 +135,21 @@ lemma lift_smul_ι_mem_weightedHomogeneousSubmodule {R X M : Type*}
   rw [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]
   simpa only [Function.comp_def, lift_ι_apply] using
     prod_map_smul_ι_mem_weightedHomogeneousSubmodule c l
+
+end FreeAlgebra
+
+/-! ## Change of coefficients -/
+
+namespace FreeAlgebra
+
+variable {R S X M : Type*} [CommSemiring R] [CommSemiring S] [AddMonoid M] (f : R →+* S)
+  {deg : X → M}
+
+/-- Change of coefficients preserves weighted homogeneous elements and their degrees. -/
+lemma map_mem_weightedHomogeneousSubmodule {n : M} {x : FreeAlgebra R X}
+    (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
+    map f x ∈ weightedHomogeneousSubmodule S deg n :=
+  map_mem_of_forall_prod_mem { map f with map_smul' := map_smul f } (fun l hl =>
+    hl ▸ map_prod_map_ι f l ▸ prod_map_ι_mem_weightedHomogeneousSubmodule l) hx
 
 end FreeAlgebra

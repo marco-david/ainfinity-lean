@@ -33,8 +33,6 @@ that the complex is linear: `P_n` is generated in degree `n`.
   so `A / A f A` and its submodule `A e_X / A f A e_X` are graded.
 * `KLRW.leftEvalMk_mem_quotientGrading`: the augmentation `P_0 → A / A f A` lowers degrees by
   `s a₀`.
-* `KLRW.leftProjectiveResolutionOfViolated_π_f_zero_apply`: the augmentation of the projective
-  resolution of `KLRW/Exactness/DegreeZero.lean` is `leftEvalMk`.
 -/
 
 @[expose] public section
@@ -173,21 +171,5 @@ theorem leftEvalMk_mem_quotientGrading {s : T.ι → ℤ} (a₀ : T.ι) {j : ℤ
     leftEvalMk T a₀ x ∈ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal.quotientGrading
       (grading θ P) (j - s a₀) :=
   mk_mem_quotientGrading (mem_leftGrading.1 hx a₀)
-
-omit [DecidableRel Γ.Adj] in
-/-- The augmentation of the projective resolution `leftProjectiveResolutionOfViolated` is the
-map `leftEvalMk`: it sends `x ∈ P_0` to the class of its component at the summand `a₀`. -/
-theorem leftProjectiveResolutionOfViolated_π_f_zero_apply
-    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
-      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
-    (h2 : ∀ Z : KLRWObject P, IsViolated Z → T.IsExactInDegree S (KLRWCat.of θ Z) 0)
-    (h : ∀ (n : ℕ) (Y : KLRWObject P), T.IsExactInDegree S (KLRWCat.of θ Y) (n + 1))
-    {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀) (hid : T.idem a₀ = 𝟙 (T.obj a₀))
-    (x : leftModule T 0) :
-    ((show span (KLRWAlg θ P) {(Submodule.Quotient.mk (idemMorph θ (T.obj a₀).toKLRWObject) :
-        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} from
-      ((leftProjectiveResolutionOfViolated h1 h2 h ha₀ hid).π.f 0).hom x) :
-        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) = leftEvalMk T a₀ x :=
-  rfl
 
 end KLRW

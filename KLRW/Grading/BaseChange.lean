@@ -16,29 +16,14 @@ homomorphism `f : S →+* T` fixes the generators, so it preserves the `q`-degre
 
 ## Main results
 
-* `FreeAlgebra.map_mem_weightedHomogeneousSubmodule`: change of coefficients of a free algebra
-  sends weighted homogeneous elements of degree `n` to weighted homogeneous elements of degree `n`.
-* `KLRW.KLRWAlg.baseChange_mem_grading`: the same for the KLRW algebra.
+* `KLRW.KLRWAlg.baseChange_mem_grading`: base change preserves homogeneous elements and their
+  degrees.
 * `KLRW.KLRWAlg.baseChangeGraded`: base change as a graded ring homomorphism.
 * `KLRW.KLRWAlg.coe_decompose_baseChange`: base change commutes with taking homogeneous
   components.
 -/
 
 @[expose] public section
-
-namespace FreeAlgebra
-
-variable {R S X M : Type*} [CommSemiring R] [CommSemiring S] [AddMonoid M] (f : R →+* S)
-  {deg : X → M}
-
-/-- Change of coefficients preserves weighted homogeneous elements and their degrees. -/
-lemma map_mem_weightedHomogeneousSubmodule {n : M} {x : FreeAlgebra R X}
-    (hx : x ∈ weightedHomogeneousSubmodule R deg n) :
-    map f x ∈ weightedHomogeneousSubmodule S deg n :=
-  map_mem_of_forall_prod_mem { map f with map_smul' := map_smul f } (fun l hl =>
-    hl ▸ map_prod_map_ι f l ▸ prod_map_ι_mem_weightedHomogeneousSubmodule l) hx
-
-end FreeAlgebra
 
 namespace KLRW
 

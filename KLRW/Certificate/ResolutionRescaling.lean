@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.DynkinAcyclic
 public import KLRW.Certificate.ResolutionBaseChange
+public import KLRW.Exactness.Rescaling
 public import KLRW.Rescaling.Normalization
 
 /-! # The projective resolution of a certificate for all unit parameters
@@ -25,13 +26,12 @@ The rescaling is an equivalence of KLRW categories that is the identity on objec
 modules over the KLRW algebra with the parameters `θ'`: its differentials in degree `1` still lie
 in the two-sided ideal of the violated idempotent, and the complexes of morphisms from all
 objects are still exact, since a fully faithful linear functor preserves exactness of these
-complexes (`IdempotentSumComplex.IsExactInDegree.map_of_full_of_faithful`).
+complexes (`IdempotentSumComplex.IsExactInDegree.map_of_full_of_faithful` in
+`KLRW/Exactness/BaseChange.lean`, `KLRW.IsExactAt.map_rescale` in
+`KLRW/Exactness/Rescaling.lean`).
 
 ## Main statements
 
-* `CategoryTheory.IdempotentSumComplex.IsExactInDegree.map_of_full_of_faithful`: a fully
-  faithful linear functor preserves exactness of the complexes of morphisms.
-* `KLRW.IsExactAt.map_rescale`: the rescaling equivalence preserves exactness at an object.
 * `KLRW.Certificate.RawCertificate.exists_projectiveResolution_rescale`: the complex of a
   certificate, base changed along `f` and rescaled, is a projective resolution over the KLRW
   algebra with the parameters `θ'`, if the complexes of morphisms into its base change are exact
@@ -49,46 +49,12 @@ with `native_decide` must say so (see `AGENTS.md`).
 
 @[expose] public section
 
-namespace CategoryTheory.IdempotentSumComplex
-
-variable {C D : Type*} [Category C] [Preadditive C] [Category D] [Preadditive D]
-variable {R : Type*} [Semiring R] [Linear R C] [Linear R D]
-
-/-- **Exactness under a fully faithful functor.** A fully faithful `R`-linear functor `F`
-preserves exactness of the complex of morphisms from `Y` into `T` in degree `n`: the complex of
-morphisms from `F.obj Y` into `T.map F` is exact in degree `n`. -/
-theorem IsExactInDegree.map_of_full_of_faithful (F : C ⥤ D) [F.Additive] [F.Linear R]
-    [F.Full] [F.Faithful] {T : IdempotentSumComplex C} {Y : C} {n : ℕ}
-    (h : T.IsExactInDegree R Y n) : (T.map F).IsExactInDegree R (F.obj Y) n := by
-  let φ := homMap (RingHom.id R) F (fun c g => F.map_smul c g) T Y
-  have hφ : Function.Injective φ := fun z w e => funext fun a => F.map_injective (congrFun e a)
-  intro z' hdeg hidem hd
-  obtain ⟨z, rfl⟩ : ∃ z, φ z = z' := ⟨fun a => F.preimage (z' a), funext fun a => F.map_preimage _⟩
-  obtain ⟨w, hw₁, hw₂, hw₃⟩ := h z
-    (fun a ha => F.map_injective ((hdeg a ha).trans (F.map_zero _ _).symm))
-    (hφ (by rw [← homIdem_homMap, hidem])) (hφ (by rw [← homD_homMap, hd, map_zero]))
-  refine ⟨φ w, fun a ha => ?_, by rw [homIdem_homMap, hw₂], by rw [homD_homMap, hw₃]⟩
-  rw [homMap_apply, hw₁ a ha, F.map_zero]
-
-end CategoryTheory.IdempotentSumComplex
-
 namespace KLRW
 
 open CategoryTheory CategoryTheory.IdempotentSumComplex
 
 variable {S T V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable [CommRing S] [CommRing T] {P : KLRWStructure Γ numRed}
-
-/-- The rescaling equivalence preserves exactness at an object: if the complexes of morphisms
-from `Y` into a complex of formal direct summands of the KLRW category with parameters `θ` are
-exact (`IsExactAt`), so are those into its image under the rescaling. -/
-theorem IsExactAt.map_rescale {θ θ' : KLRWParams T Γ} {ρ ρ' : KLRWRescaling T Γ}
-    (hρ : ρ.IsCompatible θ θ') (hinv : ρ.IsInverse ρ') {𝕋 : IdempotentSumComplex (KLRWCat θ P)}
-    {Y : KLRWObject P} (h : IsExactAt 𝕋 Y) : IsExactAt (𝕋.map (KLRWCat.rescale hρ)) Y := by
-  have := KLRWCat.full_rescale (P := P) hρ hinv
-  have := KLRWCat.faithful_rescale (P := P) hρ hinv
-  exact ⟨fun n => (h.1 n).map_of_full_of_faithful _,
-    fun hY => (h.2 hY).map_of_full_of_faithful _⟩
 
 /-- **Rescaling of a graded complex.** The image of a graded complex of formal direct summands of
 the KLRW category under the rescaling is graded, with the same shifts. -/

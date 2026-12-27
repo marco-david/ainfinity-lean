@@ -11,7 +11,6 @@ public import KLRW.Certificate.GradedResolution
 public import KLRW.Certificate.RawMatrixSoundness
 public import KLRW.Certificate.Rigidity
 public import KLRW.Deformation.GradedEnd
-public import KLRW.Grading.Hom
 public import KLRW.Straightening.Completeness
 
 /-! # Soundness of the check of rigidity

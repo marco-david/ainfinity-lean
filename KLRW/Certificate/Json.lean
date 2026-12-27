@@ -22,7 +22,8 @@ that returns an error message (`witnessesOfString?`) and a total form (`witnesse
 gives the empty list for data that cannot be read. An empty list proves nothing: the states of the
 witnesses and reductions still have to cover all states. The commands run the first form before
 they state anything, over `ℤ` and `ℚ`, and report its error with the name of the file; over
-another ring they report only a file that is not JSON or lacks its main list.
+another ring they do not run it, and report a file that is not JSON or lacks its main list, but
+not, for example, a coefficient that cannot be read.
 
 ## Format of the witnesses
 

@@ -363,11 +363,6 @@ section Relations
 
 variable {θ θ' : KLRWParams S Γ} {x y : KLRWFreeAlg S P}
 
-/-- The KLRW congruence is compatible with scalar multiplication. -/
-lemma _root_.KLRW.klrwRel_smul (c : S) (h : klrwRel θ P x y) : klrwRel θ P (c • x) (c • y) := by
-  rw [Algebra.smul_def, Algebra.smul_def]
-  exact (klrwRel θ P).mul ((klrwRel θ P).refl _) h
-
 /-- To relate two elements, it suffices to write them as the same multiple of related
 elements. -/
 lemma klrwRel_of_eq_smul {x' y' : KLRWFreeAlg S P} (c : S) (h : klrwRel θ P x y)

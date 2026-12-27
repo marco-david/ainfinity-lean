@@ -27,6 +27,8 @@ not crossed yet, and removes one otherwise.
   inverse (`KLRW.wordPerm_reverse`).
 * `KLRW.isCrossable_iff_of_isReducedWord`: a reduced word never crosses two red strands if and
   only if its permutation inverts no two red strands.
+* `KLRW.KLRWObject.isCrossable_of_strandSeq_eq`: a reduced word between two objects crosses no two
+  red strands.
 * `KLRW.isReducedWord_append_iff`: `u ++ u'` is reduced if and only if `u` and `u'` are, and the
   inversions of their permutations add up.
 -/
@@ -251,6 +253,21 @@ theorem isCrossable_iff_of_isReducedWord {X : KLRWObject P} {w : List (Fin (P.nu
     refine ⟨fun ⟨hc, hb⟩ => ⟨?_, hc⟩, fun ⟨hb, hc⟩ => ⟨hc, ?_⟩⟩ <;>
       simpa only [KLRWObject.BothRed, strandSeq_strandGenSeqEnd_map_cross hc,
         Function.comp_apply] using hb
+
+/-- A reduced word whose permutation takes the strands of `X` to those of `Y` never crosses two red
+strands, because these are in the same order in `X` and `Y`. -/
+lemma KLRWObject.isCrossable_of_strandSeq_eq {X Y : KLRWObject P}
+    {w : List (Fin (P.numStrands - 1))}
+    (hw : IsReducedWord w) (h : Y.strandSeq = X.strandSeq ∘ ⇑(wordPerm w)⁻¹) :
+    X.IsCrossable w := by
+  rw [isCrossable_iff_of_isReducedWord hw]
+  rintro ⟨p, q⟩ hx ⟨hp, hq⟩
+  rw [mem_inversions] at hx
+  have hY (r) : Y.strandSeq (wordPerm w r) = X.strandSeq r := by simp [h]
+  have hp' := StrandData.eq_red_redIndex _ hp
+  have hq' := StrandData.eq_red_redIndex _ hq
+  exact (X.red_ordered hp' hq' hx.1).asymm
+    (Y.red_ordered ((hY q).trans hq') ((hY p).trans hp') hx.2)
 
 /-- Two reduced words with the same permutation are crossable together. -/
 lemma isCrossable_iff_of_wordPerm_eq {X : KLRWObject P} {w v : List (Fin (P.numStrands - 1))}

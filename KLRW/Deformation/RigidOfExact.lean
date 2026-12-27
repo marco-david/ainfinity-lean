@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Deformation.Polynomial
+public import KLRW.Deformation.GradedEnd
 
 /-! # Rigidity from exactness
 

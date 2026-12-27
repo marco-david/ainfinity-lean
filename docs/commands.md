@@ -385,7 +385,7 @@ module that uses it needs `meta import KLRW.Certificate.PresentationCommand`.
   degree `1` (`KLRW/Certificate/CupSpanTrees.lean` has the format). Lean computes from the
   trees, for every state `Y` of the class and every dot or crossing `s` at `Y`, an expression
   of `s ≫ φ_Y` by the isomorphisms `φ_Y'` of the class and the `d_a`, and checks it by
-  straightening (`checkSpanWitness`, `KLRW/Certificate/CupSpan.lean`). All three files of the
+  straightening (`checkSpanWitness`, `KLRW/Certificate/CupSpanCheck.lean`). All three files of the
   folder are written by `python3 -I scripts/klrw_presentation.py E 6 1 --out Dir` (type, rank,
   weight; `--state` for another cup state).
 * **Declares** `isValid_cupState`, `cupObject`, `factorizations`, `checkDegreeZero_cert`,

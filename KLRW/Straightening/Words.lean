@@ -68,6 +68,13 @@ lemma klrwRel_mk'_smul (c : S) (x : KLRWFreeAlg S P) :
     (klrwRel θ P).mk' (c • x) = c • (klrwRel θ P).mk' x :=
   rfl
 
+/-- The KLRW congruence is compatible with scalar multiplication. -/
+lemma klrwRel_smul {V : Type*} {Γ : SimpleGraph V} {S : Type*} [CommRing S] {numRed : ℕ}
+    {P : KLRWStructure Γ numRed} [DecidableEq V] [Fintype V] {θ : KLRWParams S Γ}
+    {x y : KLRWFreeAlg S P} (c : S) (h : klrwRel θ P x y) : klrwRel θ P (c • x) (c • y) := by
+  rw [Algebra.smul_def, Algebra.smul_def]
+  exact (klrwRel θ P).mul ((klrwRel θ P).refl _) h
+
 /-- The empty word is the idempotent of its object. -/
 lemma wordMorph_nil : wordMorph θ M [] = idemMorph θ M :=
   rfl
