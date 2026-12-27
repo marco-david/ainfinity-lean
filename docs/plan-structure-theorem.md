@@ -2027,14 +2027,14 @@ reviewer confirmed all 22 points asked. The public declarations of `KLRW` went f
 7665: one renamed (`sub_mul_add_mul_eq`, new in `742e797`, now in the namespace `KLRW`), one
 new, 15 in another module, no statement changed, and the same axioms for every declaration.
 
-*In work* (2026-12-27).
+*The last four groups* (2026-12-27). With them every one of the 673 has an outcome.
 
 | Area | Recommendations | State |
 | --- | --- | --- |
 | Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in `c294467`: 9 applied, 1 was settled, 5 in the docstring only, 1 goes to the last group; second look 42 "ok", 3 "not ok", 19 "deferred" |
 | Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | fixes in `2f7f4fd`: 39 applied (7 of them differently), 1 in part, 3 were settled, 2 need a base file of the team; second look 73 "ok", 6 "not ok", 27 remarks; corrections in `9889852` (three objections and the remarks; the other three objections are moves across folders, in the last group); confirmed by three reviewers, 29 of 29 items, one new remark on binders |
 | The commands: error messages, long generators | (the 19 deferred above) | fixes in `3b16871`: 20 items, of them 14 findings of the review and 6 points of the second looks (17 applied, 3 differently); second look: 16 "ok", no "not ok", 7 remarks on docstrings, applied in `9889852` and confirmed, 7 of 7, with two new remarks on wording |
-| Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are in work as the last group, with the moves across areas that the second looks asked for |
+| Module boundaries (sections X1 and X2) | 16 | seven were settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); the other nine are the last group, with the moves across areas that the second looks asked for: fixes in `f3538d2` (22 items: 15 applied, 3 differently, 3 were settled, 1 not applied); second look 21 "ok", 3 "not ok", 8 remarks; corrections in `743d373` (all eleven points; its message counts twelve), confirmed by the reviewer, 11 of 11, with two new remarks, applied in `eab2ecc` |
 
 `c294467` splits `Command.lean` (1100 lines) into `CommandSyntax.lean`, `WitnessCommand.lean`,
 `ResolutionCommand.lean` and `SolverCommand.lean`, and `CaseCommand.lean` into itself,
@@ -2043,7 +2043,7 @@ the parts, so a case imports them as before. Declarations: 7665 to 7671 (six new
 another module, no statement changed), the same axioms. The "deferred" findings change the body
 of a command, a generator or a reader. Those on the commands (an optional corollary that fails
 says "the statement does not hold" whatever the error was; generators of 50 to 90 lines with
-repeated parts) are in work as a group of their own, with one test: every declaration that a
+repeated parts) are a group of their own (`3b16871`, below), with one test: every declaration that a
 command generates in a case of the build must come out the same. Those on the readers that the
 statements of the cases mention wait with the compiled checks (below).
 
@@ -2077,6 +2077,34 @@ is gone, and `PolynomialRep/Strands.lean` (new in `2f7f4fd`) is now
 commands: six docstrings, and `elabCommandOrErrors` is in `CommandSyntax.lean`. Declarations:
 7728 to 7731 (three new lemmas, 15 in another module, no signature changed), the same axioms.
 
+`f3538d2` is the last group, on the boundaries between modules. A case file no longer pulls in more
+than it uses: the certificate of the computed `sl₄` case and the structure of `sl₄ ω₂` have modules
+of their own (`Sl4Omega2ComputedCertificate.lean`, `Sl4Omega2Structure.lean`), so
+`Standard/Cases.lean` imports no compiled check for `sl₄`, and the test of a spanning witness is
+split from its soundness (`CupSpanCheck.lean`). `Cone.lean` and `MoveElt.lean` no longer import the
+soundness of the cubes; `ConeSoundness.lean` does. Sixteen general lemmas moved, with their full
+names, to the file of their topic, in `Exactness/`, `ForMathlib/`, `Straightening/` and `Basis/`
+and one in `Certificate/Cube.lean` (`Exactness/Rescaling.lean` is new). Declarations: 7731 to 7732
+(one new lemma, 62 in another module, two lemmas newer than the archives with an instance argument
+at another place; four definitions that the commands generate in the computed `sl₄` case mention
+their auxiliary proofs under other names, and no other definition has another value), the same
+axioms; the two private axioms of `native_decide` of the computed `sl₄` certificate carry the name
+of its new module. Some modules now reach fewer declarations through their imports (`Cone.lean`
+alone 310 fewer). For the stored archives what counts is the union of the imports of each of their
+files, and every such union reaches all it reached before. One item is not applied:
+`normalFormBasis` and `sourceDotBasis` stay two definitions with one body, since merging them
+changes the value of a definition that statements mention.
+
+`743d373` has the corrections after the second look at this group. The file of the stable
+envelopes of `sl₄` imports the certificate, not the resolution; the two lemmas on words of dots
+are in `Straightening/Crossings.lean`; the new lemma `normalFormBasis_eq_sourceDotBasis` (by
+`rfl`) says that the two bases above are one; two lemmas newer than the archives no longer repeat
+the variables of their files; four docstrings. Declarations: 7732 to 7733 (one new, two in another
+module, the two changes of the order of implicit arguments, no definition with another value),
+the same axioms, and the same reach for the imports of the archives. `eab2ecc` has the two
+remarks of the confirmation: `Grading/ParameterDegree.lean` imports `KLRWAlgebra.lean` and
+`Straightening/Crossings.lean`, which is all it uses, and a docstring lists the new lemma.
+
 *Not done, and why.* Three kinds of recommendation are left out on purpose. (1) Those that
 rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders by
 kind of file: stored archives import modules and declarations by name. (2) Those that change the
@@ -2085,3 +2113,10 @@ the three tests of a homotopy, a shared table of two-step paths in the row check
 keep the error message): this is the code that `native_decide` runs, and a change there asks for
 the archives to be checked again. (3) A CI job for the compiled generator. All three wait for a
 decision.
+
+Four single items wait with them: the `E₆` half of the split of the case imports
+(`Minuscule/TypeE.lean` still imports the `E₆` presentation with its compiled checks; the split
+needs `klrw_presentation` to skip declarations that exist already); the instance `DecidableEq
+(KLRWObject P)`, which belongs in a base file of the team (two findings); one definition in place
+of `normalFormBasis` and `sourceDotBasis`; and the binder names of the theorems that the commands
+generate.
