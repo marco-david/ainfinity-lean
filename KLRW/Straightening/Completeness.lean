@@ -27,6 +27,8 @@ succeeds on exactly the raw elements that are zero in the KLRW algebra.
 
 ## Main statements
 
+* `normalFormBasis_eq_sourceDotBasis`: the basis `normalFormBasis` is `KLRW.sourceDotBasis`, the
+  basis of the diagrams with the dots at the source.
 * `interp_normalFormGens`: the raw word `normalFormGens i` is the basis element of index `i`.
 * `normalFormGens_injOn`: different indices have different raw words.
 * `exists_normalFormGens_eq_of_plan_eq_none`: **the normal forms are the raw words of the
