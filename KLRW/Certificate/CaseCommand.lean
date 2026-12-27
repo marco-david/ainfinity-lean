@@ -123,10 +123,7 @@ partial def elabCommandsOfText (text : String) : CommandElabM Unit := do
         throwError "a generated command failed (see the other errors): the commands after \
           it were not run"
       loop parserState
-  let async := Elab.async.get (← getOptions)
-  modifyScope fun scope => { scope with opts := Elab.async.set scope.opts false }
-  try loop {}
-  finally modifyScope fun scope => { scope with opts := Elab.async.set scope.opts async }
+  withScope (fun scope => { scope with opts := Elab.async.set scope.opts false }) (loop {})
 
 /-- `klrw_cup_case "D4_w1" in "Dir"` runs the commands that `klrw_cup_case? "D4_w1" in "Dir"`
 suggests, with the same options: `klrw_complex`, the definitions of the structure (`structureD4`:

@@ -20,22 +20,16 @@ from 5 *stable envelopes* (16 summands each), whose differentials it corrects or
 parameters. For each of them this file has
 
 * `EnvelopeN.cert`, `EnvelopeN.check_cert`: the stable envelope with its differential `d₀` at the
-  parameters `0`, read from `Sl5Omega1Envelopes/envelope_N.json` and checked: `d₀` squares to zero.
-* `EnvelopeN.check_rigidity`, `EnvelopeN.isRigid`: the envelope is rigid (`KLRW.IsRigid`): a graded
-  endomorphism of homological degree `-1` that anticommutes with `d₀` is a commutator of `d₀` with a
-  graded endomorphism of homological degree `0`. The witness is read from
-  `Sl5Omega1Envelopes/rigidity_N.json` and checked by `checkRigidity`.
-* `EnvelopeN.exists_gauge`: **the corrected differential is unique to every order.** For parameters
-  `θ` in a polynomial ring `ℤ[x_i]` that vanish at the origin, for instance the universal parameters
-  `KLRW.univParams ℤ Γ` (`KLRW.univParams_map_constantCoeff`), two deformations `D`, `D'` of `d₀`
-  (`RawCertificate.IsDeformation`: graded differentials over `θ` that are `d₀` at the origin) are
-  gauge equivalent to every order: for every `N` there is a graded endomorphism `H` of homological
-  degree `0`, zero at the origin, with `D' * (1 + H) ≡ (1 + H) * D` modulo the `N`-th power of the
-  ideal of the variables.
+  parameters `0`, which squares to zero (`envelope_N.json`).
+* `EnvelopeN.check_rigidity`, `EnvelopeN.isRigid`: the envelope is rigid (`KLRW.IsRigid`), by the
+  witness `rigidity_N.json`.
+* `EnvelopeN.exists_gauge`: **the corrected differential is unique to every order**: two
+  deformations of `d₀` (`RawCertificate.IsDeformation`) over parameters in a polynomial ring that
+  vanish at the origin, such as `KLRW.univParams ℤ Γ`, are gauge equivalent modulo every power of
+  the ideal of the variables (`KLRW/Certificate/Deformation.lean`).
 
-The statement is about uniqueness. It does not say that a deformation exists (the reference
-implementation computes one), `H` depends on `N`, and it concerns the stable envelopes, not the
-complex of the cup state that is built from them by cones.
+The last statement is about uniqueness: it does not say that a deformation exists. It concerns the
+stable envelopes, not the complex of the cup state that is built from them by cones.
 
 For two deformations over the universal parameters that are also homogeneous for a total degree in
 which all parameters have positive degrees, one `H` works exactly: apply
@@ -50,7 +44,8 @@ that Lean read and checked.
 **The checks are compiled evaluations** (`native_decide`): in every namespace `EnvelopeN`, the
 declarations `cert_summands_length`, `check_cert`, `complex`, `check_rigidity`, `isRigid` and
 `exists_gauge` depend on the axioms that `native_decide` adds for these evaluations, that is, on the
-correctness of the Lean compiler.
+correctness of the Lean compiler. The kernel cannot evaluate the straightening, which is defined by
+well-founded recursion.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`envelope_0.json`, `rigidity_0.json`, `envelope_1.json`, ...):

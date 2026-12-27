@@ -46,15 +46,17 @@ current namespace:
   deformations of the differential of the certificate (`RawCertificate.IsDeformation`) are
   gauge equivalent to every order in the variables.
 
-A file that cannot be read gives a witness that fails the check. The theorem `check_rigidity`
+A file that cannot be read is an error. The theorem `check_rigidity`
 is a compiled evaluation: it and the two theorems after it depend on an axiom that
 `native_decide` adds for it. -/
 elab "klrw_rigidity " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   checkDataField "sigma" file
+  checkDataField "tau" file
+  checkReader ctx.ring file fun S _ text => discard
+    (rigidityWitnessOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
   let (ring, Γ, θ₀, P, cert) := (ctx.ring, ctx.graph, ctx.params, ctx.struct, ctx.cert)
-  let n := Syntax.mkNatLit ctx.numVertices
-  let numRed := Syntax.mkNatLit ctx.numRed
+  let (n, numRed) := ctx.sizeLits
   let witness := mkIdent `rigidityWitness
   let check := mkIdent `check_rigidity
   let complex ← ctx.complex hc

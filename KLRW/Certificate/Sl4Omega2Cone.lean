@@ -42,6 +42,7 @@ data that Lean read and checked.
 **The checks are compiled evaluations** (`native_decide`): the declarations `cert_summands_length`,
 `check_cert`, `complex`, `check_cone`, `resolution` and `resolution_complex` depend on the axioms
 that `native_decide` adds for these evaluations, that is, on the correctness of the Lean compiler.
+The kernel cannot evaluate the straightening, which is defined by well-founded recursion.
 
 Lake does not track the data file. Its SHA-256 hash is recorded here, so that this module is rebuilt
 when the data is regenerated:

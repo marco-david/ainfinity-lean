@@ -6,19 +6,20 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.CommandSyntax
+public meta import KLRW.Certificate.Json
 public meta import Lean.Elab.Command
 
 /-! # The command that assembles the projective resolution of a certificate
 
 `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"` shows
 that the complex of a certificate is a projective resolution, from the witnesses that
-`klrw_witnesses` and `klrw_families` declared in the namespaces `Mᵢ`. Each definition of this file
-generates some of its declarations:
+`klrw_witnesses` and `klrw_families` declared in the namespaces `Mᵢ`. The definitions of this file
+generate its declarations:
 
 * `KLRW.Certificate.resolutionExactness`, `KLRW.Certificate.resolutionFirstSummand`,
   `KLRW.Certificate.resolutionStatement`: the checks, exactness, and the resolution;
 * `KLRW.Certificate.resolutionCorollaries`: the grading, and the statements that hold only for some
-  certificates (`KLRW.Certificate.elabCommandIfValid`): linearity, the degree of the augmentation,
+  certificates (`KLRW.Certificate.elabCorollary`): linearity, the degree of the augmentation,
   minimality, and the resolution for all parameters that are units.
 
 The checks are compiled evaluations: the theorems that the command declares depend on axioms that
@@ -32,33 +33,13 @@ namespace KLRW.Certificate
 
 open Lean Elab Command Meta KLRW.Straightening CategoryTheory
 
-/-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
-check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
-def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident)
-    (reductionFile factorizationFile : StrLit) : CommandElabM Command := do
+/-- The declarations `factorizations` and `checkDegreeZero_cert` of `klrw_resolution`: the check in
+degree `0`, with the data file `factorizationFile`. -/
+def degreeZeroDecls (ctx : CheckSyntax) (factorizationFile : StrLit) : CommandElabM Command := do
   let (ring, θ, P, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.cert)
-  let n := Syntax.mkNatLit ctx.numVertices
-  let numRed := Syntax.mkNatLit ctx.numRed
-  let field (c : Ident) (x : Name) : Ident := mkIdentFrom c (c.getId ++ x)
-  let pairs ← chunks.mapM fun c => `(($(field c `states), $(field c `acyclic)))
-  let exact ← chunks.foldrM (init := ← `(fun _ h => nomatch h)) fun c proof =>
-    `(List.forall_mem_cons.2 ⟨$(field c `hasWitnessesAtStates), $proof⟩)
-  let isValid := mkIdent `isValid_cupState
+  let (n, numRed) := ctx.sizeLits
   let factorizations := mkIdent `factorizations
-  let reductions := mkIdent `reductions
-  let baseChunks := mkIdent `baseChunks
-  let baseStates := mkIdent `baseStates
-  let acyclicBaseStates := mkIdent `acyclicBaseStates
-  let hasWitnesses := mkIdent `hasWitnessesAtStates_baseStates
-  let checkChain := mkIdent `checkStateReductionChain_reductions
-  let covers := mkIdent `coversAllStates_baseStates_reductions
   `(
-    /-- The state of the first summand of the certificate is a state of the structure. -/
-    theorem $isValid : RawState.isValid $P $st = true := by decide +kernel
-
-    /-- The object of the first summand of the certificate. -/
-    def $(mkIdent `cupObject) : KLRWObject $P := KLRWObject.ofList $st $isValid
-
     /-- The factorizations through violated states of the entries of the differential from
     degree `1` to degree `0`, read from the data file. -/
     def $factorizations : List (RawElt $ring (Fin $n) $numRed) :=
@@ -68,12 +49,23 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     an axiom that `native_decide` adds for it. -/
     theorem $(mkIdent `checkDegreeZero_cert) :
         checkDegreeZero $θ $P $cert $factorizations = true := by
-      native_decide
+      native_decide)
 
-    /-- The reductions of the other states to the base states, read from the data file. -/
-    def $reductions : List (RawStateReduction $ring (Fin $n) $numRed) :=
-      reductionsOfString (finOfNat? $n) (include_str $reductionFile)
-
+/-- The declarations of `klrw_resolution` for the base states, the states of the witnesses of the
+namespaces `chunks`: `baseChunks`, `baseStates`, `acyclicBaseStates` and
+`hasWitnessesAtStates_baseStates`. -/
+def baseStatesDecls (ctx : CheckSyntax) (hc : Term) (chunks : Array Ident) :
+    CommandElabM Command := do
+  let (n, numRed) := ctx.sizeLits
+  let field (c : Ident) (x : Name) : Ident := mkIdentFrom c (c.getId ++ x)
+  let pairs ← chunks.mapM fun c => `(($(field c `states), $(field c `acyclic)))
+  let exact ← chunks.foldrM (init := ← `(fun _ h => nomatch h)) fun c proof =>
+    `(List.forall_mem_cons.2 ⟨$(field c `hasWitnessesAtStates), $proof⟩)
+  let baseChunks := mkIdent `baseChunks
+  let baseStates := mkIdent `baseStates
+  let acyclicBaseStates := mkIdent `acyclicBaseStates
+  let hasWitnesses := mkIdent `hasWitnessesAtStates_baseStates
+  `(
     /-- The lists of states of the modules of witnesses: for each module, the states of its
     witnesses and the states of its contracting homotopies. -/
     def $baseChunks : List (List (List (StrandData (Fin $n) $numRed)) ×
@@ -91,7 +83,23 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     depends on the `native_decide` axioms of the modules of witnesses. -/
     theorem $hasWitnesses :
         RawCertificate.HasWitnessesAtStates _ $hc $baseStates $acyclicBaseStates :=
-      RawCertificate.HasWitnessesAtStates.flatMap (chunks := $baseChunks) $exact
+      RawCertificate.HasWitnessesAtStates.flatMap (chunks := $baseChunks) $exact)
+
+/-- The declarations of `klrw_resolution` for the reductions of the other states to the base states,
+with the data file `reductionFile`: `reductions` and its two checks. -/
+def reductionDecls (ctx : CheckSyntax) (st : Term) (reductionFile : StrLit) :
+    CommandElabM Command := do
+  let (ring, θ, P) := (ctx.ring, ctx.params, ctx.struct)
+  let (n, numRed) := ctx.sizeLits
+  let reductions := mkIdent `reductions
+  let baseStates := mkIdent `baseStates
+  let acyclicBaseStates := mkIdent `acyclicBaseStates
+  let checkChain := mkIdent `checkStateReductionChain_reductions
+  let covers := mkIdent `coversAllStates_baseStates_reductions
+  `(
+    /-- The reductions of the other states to the base states, read from the data file. -/
+    def $reductions : List (RawStateReduction $ring (Fin $n) $numRed) :=
+      reductionsOfString (finOfNat? $n) (include_str $reductionFile)
 
     /-- The chain of reductions passes `checkStateReductionChain`, starting from the base
     states. This is a compiled evaluation: it depends on an axiom that `native_decide` adds for
@@ -105,8 +113,17 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
     This is a compiled evaluation: it depends on an axiom that `native_decide` adds for it. -/
     theorem $covers :
         coversAllStates $P $st ($baseStates ++ ($reductions).map (·.state)) = true := by
-      native_decide
+      native_decide)
 
+/-- The theorems `isExactAt_cert` and `isExactAt_cert_baseChange` of `klrw_resolution`: exactness
+of the complexes of morphisms. -/
+def exactnessTheorems (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (ring, θ, P, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.cert)
+  let isValid := mkIdent `isValid_cupState
+  let hasWitnesses := mkIdent `hasWitnessesAtStates_baseStates
+  let checkChain := mkIdent `checkStateReductionChain_reductions
+  let covers := mkIdent `coversAllStates_baseStates_reductions
+  `(
     /-- The complexes of morphisms from all objects into the complex of the certificate are
     exact in positive degrees, and in degree `0` at the violated objects. This depends on
     `native_decide` axioms: those of the witnesses, of the chain of reductions and of the test
@@ -126,6 +143,14 @@ def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident
           (KLRWCat.baseChange f $θ)) Y :=
       RawCertificate.isExactAt_map_of_checkStateReductions f $hasWitnesses $checkChain
         $isValid $covers Y)
+
+/-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
+check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
+def resolutionExactness (ctx : CheckSyntax) (hc st : Term) (chunks : Array Ident)
+    (reductionFile factorizationFile : StrLit) : CommandElabM Command :=
+  return joinCommands #[← cupObjectDecls ctx st, ← degreeZeroDecls ctx factorizationFile,
+    ← baseStatesDecls ctx hc chunks, ← reductionDecls ctx st reductionFile,
+    ← exactnessTheorems ctx hc]
 
 /-- The declaration `cupObject_toList` of `klrw_resolution`: the first summand of the
 certificate sits at the state of `cupObject`. The kernel evaluates this if it can evaluate the
@@ -150,10 +175,11 @@ def resolutionFirstSummand (ctx : CheckSyntax) : CommandElabM Command := do
       rw [$cupObject:ident, KLRWObject.toList_ofList]
       native_decide)
 
-/-- The last declarations of `klrw_resolution`: the projective resolution, and the theorem that
-the complex of the certificate is a projective resolution. -/
-def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
-  let (θ, P, cert, ring) := (ctx.params, ctx.struct, ctx.cert, ctx.ring)
+/-- The declarations `projectiveResolution`, `projectiveResolution_complex` and
+`exists_projectiveResolution` of `klrw_resolution`: the complex of the certificate is a projective
+resolution. -/
+def resolutionOverRing (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (θ, P, cert) := (ctx.params, ctx.struct, ctx.cert)
   let checkDegreeZero := mkIdent `checkDegreeZero_cert
   let isExactAt := mkIdent `isExactAt_cert
   let resolution := mkIdent `projectiveResolution
@@ -185,8 +211,16 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
     theorem $(mkIdent `exists_projectiveResolution) :
         ∃ R : ProjectiveResolution $module, R.complex = $leftComplex :=
       RawCertificate.exists_projectiveResolution $hc $checkDegreeZero $isExactAt
-        $(mkIdent `cupObject_toList)
+        $(mkIdent `cupObject_toList))
 
+/-- The declaration `exists_projectiveResolution_baseChange` of `klrw_resolution`: the complex of
+the certificate is a projective resolution over every ring of coefficients. -/
+def resolutionBaseChange (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (θ, P, cert, ring) := (ctx.params, ctx.struct, ctx.cert, ctx.ring)
+  -- the `f` here is the binder `f` of the theorem below: the quotations have the same macro scope
+  let θ' ← `(KLRWParams.map f $θ)
+  let ideal ← cupIdealSyntax θ' P
+  `(
     /-- **The complex of the certificate is a projective resolution over every ring of
     coefficients.** For a commutative ring `T` with a homomorphism `f` from the ring of the
     checks, let `A` be the KLRW algebra over `T` with the parameters `θ.map f`. The base change
@@ -197,30 +231,70 @@ def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :
     `exists_projectiveResolution`. -/
     theorem $(mkIdent `exists_projectiveResolution_baseChange) {T : Type*} [CommRing T]
         (f : $ring →+* T) :
-        ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg (KLRWParams.map f $θ) $P)
-            (Submodule.span (KLRWAlg (KLRWParams.map f $θ) $P)
-              {(Submodule.Quotient.mk (idemMorph (KLRWParams.map f $θ) $(mkIdent `cupObject)) :
-                KLRWAlg (KLRWParams.map f $θ) $P ⧸ (TwoSidedIdeal.span
-                  {violatedIdem (KLRWParams.map f $θ) $P:term}).asIdeal)})),
+        ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg $θ' $P) $ideal),
           R.complex = leftChainComplex
             ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc).map
               (KLRWCat.baseChange f $θ)) :=
-      RawCertificate.exists_projectiveResolution_baseChange f $hc $checkDegreeZero
+      RawCertificate.exists_projectiveResolution_baseChange f $hc $(mkIdent `checkDegreeZero_cert)
         ($(mkIdent `isExactAt_cert_baseChange) f) $(mkIdent `cupObject_toList))
 
-/-- Elaborate a command that holds only for some certificates. If the command has an error, it
-is undone, with its messages, and the result is `false`. This is so for every error, also for one
-that does not mean that the statement is false, such as a missing `meta import`. The command is
-elaborated in this thread, so that its errors are known when it returns. -/
-def elabCommandIfValid (cmd : Command) : CommandElabM Bool := do
+/-- The last declarations of `klrw_resolution` that it always states: the projective resolution,
+the theorem that the complex of the certificate is a projective resolution, and the same over
+every ring of coefficients. -/
+def resolutionStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
+  return joinCommands #[← resolutionOverRing ctx hc, ← resolutionBaseChange ctx hc]
+
+/-- Elaborate a command that holds only for some certificates. If the command has an error, it is
+undone, with its messages, and the result is the list of its error messages. Otherwise the result is
+empty. The command is elaborated in this thread, so that its errors are known when it returns. -/
+def elabCommandOrErrors (cmd : Command) : CommandElabM (List MessageData) := do
   let saved ← get
   modify fun s => { s with messages := {} }
   withScope (fun scope => { scope with opts := Elab.async.set scope.opts false }) (elabCommand cmd)
-  if (← get).messages.hasErrors then
+  let messages := (← get).messages
+  if messages.hasErrors then
     set saved
-    return false
+    return (messages.toList.filter (·.severity == .error)).map (·.data)
   modify fun s => { s with messages := saved.messages ++ s.messages }
-  return true
+  return []
+
+/-- Elaborate a command that holds only for some certificates. If the command has an error, it
+is undone, with its messages, and the result is `false`. This is so for every error, also for one
+that does not mean that the statement is false, such as a missing `meta import`:
+`elabCommandOrErrors` returns the errors. -/
+def elabCommandIfValid (cmd : Command) : CommandElabM Bool :=
+  return (← elabCommandOrErrors cmd).isEmpty
+
+/-- Whether every one of the error messages says that `native_decide` or `decide` has evaluated a
+proposition to false: the certificate does not have the property that a corollary needs. -/
+def areFalseChecks (errors : List MessageData) : CommandElabM Bool :=
+  errors.allM fun error => do
+    let text ← error.toString
+    return (text.contains "evaluated that the proposition" ||
+      text.contains "proved that the proposition") && text.contains "is false"
+
+/-- Try the command `cmd`, which states the theorem `name` and what it needs, and which has an error
+for some certificates, for the reason `reason`. If it has an error, nothing of it is declared, and
+a message names the theorem and gives the errors. The function `isUsual` tells from the errors
+whether the reason is the usual one:
+
+* if it is, the message is an *information* with the reason, or there is none if `silent` is true:
+  the command works as it should, and the theorem is not true or not known for this certificate;
+* if not, the message is a *warning*. The theorem may well hold, and something has to be repaired: a
+  `meta import` is missing, a name is declared already, or a generator of this file is wrong. It is
+  not an error, since the declarations before it are complete without the corollary. -/
+def elabCorollary (name : Name) (reason : String) (cmd : Command)
+    (isUsual : List MessageData → CommandElabM Bool := areFalseChecks) (silent : Bool := false) :
+    CommandElabM Unit := do
+  let errors ← elabCommandOrErrors cmd
+  if errors.isEmpty then return
+  let details := indentD (MessageData.joinSep errors "\n")
+  if ← isUsual errors then
+    unless silent do
+      logInfo m!"klrw_resolution: `{name}` is not stated, since {reason}. The error was:{details}"
+  else
+    logWarning m!"klrw_resolution: `{name}` is not stated, because of an unexpected error (the \
+      usual reason would be that {reason}):{details}"
 
 /-- The declaration `isGradedComplex` of `klrw_resolution`: the complex of the certificate is
 graded, with the shifts of the certificate. It holds for every checked certificate. -/
@@ -319,6 +393,22 @@ def resolutionAugmentation (ctx : CheckSyntax) (hc : Term) : CommandElabM Comman
       RawCertificate.projectiveResolutionAt_π_f_zero_mem_grading_of_offset_eq_zero $hc
         $checkDegreeZero $(mkIdent `isExactAt_cert) $(mkIdent `cupObject_toList) $offsetZero $hx)
 
+/-- A proof that the graph of the certificate is acyclic, as syntax, for the graphs that are known
+to be so: a path, and the Dynkin diagrams of type `D` and `E` of this project. -/
+def acyclicProof : CommandElabM Term :=
+  `(by first
+    | exact SimpleGraph.isAcyclic_pathGraph _
+    | exact isAcyclic_dynkinD (by decide)
+    | exact isAcyclic_dynkinE (by decide))
+
+/-- Whether the certificate fits `exists_projectiveResolution_of_isUnit`: its parameters are
+`KLRWParams.one`, and `acyclicProof` proves that its graph is acyclic. Nothing is declared. -/
+def isUnitCase (ctx : CheckSyntax) : CommandElabM Bool := do
+  let (ring, Γ, θ) := (ctx.ring, ctx.graph, ctx.params)
+  elabCommandIfValid (← `(
+    example : $θ = KLRWParams.one $ring $Γ := rfl
+    example : SimpleGraph.IsAcyclic $Γ := $(← acyclicProof)))
+
 /-- The declaration `exists_projectiveResolution_of_isUnit` of `klrw_resolution`: the complex of
 the certificate is a projective resolution for all parameters that are units. It holds if the
 parameters of the certificate are `KLRWParams.one` and the graph is a path or a Dynkin diagram
@@ -348,39 +438,33 @@ def resolutionOfIsUnit (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
           ($hρ:ident : ($ρ).IsCompatible (KLRWParams.map $f (KLRWParams.one $ring $Γ)) $θ'),
           ($ρ).IsInverse $ρ' ∧
           ∃ $R:ident : ProjectiveResolution (ModuleCat.of (KLRWAlg $θ' $P)
-              (Submodule.span (KLRWAlg $θ' $P)
-                {(Submodule.Quotient.mk (idemMorph $θ' $(mkIdent `cupObject)) :
-                  KLRWAlg $θ' $P ⧸ (TwoSidedIdeal.span {violatedIdem $θ':term $P:term}).asIdeal)})),
+              $(← cupIdealSyntax θ' P)),
             ($R).complex = leftChainComplex
               (((RawCertificate.toIdempotentSumComplexOfCheck (KLRWParams.one $ring $Γ) $P $cert
                 $hc).map (KLRWCat.baseChange $f (KLRWParams.one $ring $Γ))).map
                   (KLRWCat.rescale $hρ)) :=
       RawCertificate.exists_projectiveResolution_of_isUnit $f
-        (by first
-          | exact SimpleGraph.isAcyclic_pathGraph _
-          | exact isAcyclic_dynkinD (by decide)
-          | exact isAcyclic_dynkinE (by decide))
-        $hc $(mkIdent `checkDegreeZero_cert) ($(mkIdent `isExactAt_cert_baseChange) $f)
+        $(← acyclicProof) $hc $(mkIdent `checkDegreeZero_cert)
+        ($(mkIdent `isExactAt_cert_baseChange) $f)
         $(mkIdent `cupObject_toList) $hr $ht $hu)
 
-/-- The declarations `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`,
-`projectiveResolution_d_comp_eq_zero` and `projectiveResolution_extMk_bijective` of
-`klrw_resolution`: the resolution is minimal. They hold if the certificate passes
-`checkMinimal` at the non-acyclic states of its witnesses and reductions. The composition of
-morphisms is written without the notation `≫`, which is scoped: the namespace `CategoryTheory`
-need not be open where the command is used. -/
-def resolutionMinimal (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+/-- The arguments that the theorems on minimality have in common, as syntax: the checks of
+`klrw_resolution`, with `checkMinimal_cert`. -/
+def minimalityChecks (hc : Term) : Array Term :=
+  #[hc, mkIdent `checkDegreeZero_cert, mkIdent `hasWitnessesAtStates_baseStates,
+    mkIdent `checkStateReductionChain_reductions, mkIdent `isValid_cupState,
+    mkIdent `coversAllStates_baseStates_reductions, mkIdent `checkMinimal_cert,
+    mkIdent `cupObject_toList]
+
+/-- The declarations `checkMinimal_cert` and `comp_leftDRestrict_eq_zero` of `klrw_resolution`: the
+complex of the certificate is minimal. -/
+def minimalComplexDecls (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
   let (θ, P, cert) := (ctx.params, ctx.struct, ctx.cert)
   let complex ← ctx.complex hc
   let ideal ← ctx.cupIdeal
-  let (n, i, j, f, φ) := (mkIdent `n, mkIdent `i, mkIdent `j, mkIdent `f, mkIdent `φ)
-  let resolution := mkIdent `projectiveResolution
+  let (n, φ) := (mkIdent `n, mkIdent `φ)
   let checkMinimal := mkIdent `checkMinimal_cert
-  let dComp := mkIdent `projectiveResolution_d_comp_eq_zero
-  let checks : Array Term := #[hc, mkIdent `checkDegreeZero_cert,
-    mkIdent `hasWitnessesAtStates_baseStates, mkIdent `checkStateReductionChain_reductions,
-    mkIdent `isValid_cupState, mkIdent `coversAllStates_baseStates_reductions, checkMinimal,
-    mkIdent `cupObject_toList]
+  let checks := minimalityChecks hc
   `(
     /-- The certificate passes `checkMinimal` at the non-acyclic states of its witnesses and
     reductions: every component of the differential between two summands at such states passes
@@ -398,8 +482,21 @@ def resolutionMinimal (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := 
     theorem $(mkIdent `comp_leftDRestrict_eq_zero) {$n:ident : ℕ}
         ($φ:ident : leftModule $complex $n →ₗ[KLRWAlg $θ $P] $ideal) :
         $φ ∘ₗ leftDRestrict $complex $n = 0 :=
-      RawCertificate.comp_leftDRestrict_eq_zero $checks* $φ
+      RawCertificate.comp_leftDRestrict_eq_zero $checks* $φ)
 
+/-- The declarations `projectiveResolution_d_comp_eq_zero` and
+`projectiveResolution_extMk_bijective` of `klrw_resolution`: `projectiveResolution` is minimal, and
+its morphisms to the module are the `Ext` groups. The composition of morphisms is written without
+the notation `≫`, which is scoped: the namespace `CategoryTheory` need not be open where the command
+is used. -/
+def minimalResolutionDecls (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
+  let (θ, P) := (ctx.params, ctx.struct)
+  let ideal ← ctx.cupIdeal
+  let (n, i, j, f) := (mkIdent `n, mkIdent `i, mkIdent `j, mkIdent `f)
+  let resolution := mkIdent `projectiveResolution
+  let dComp := mkIdent `projectiveResolution_d_comp_eq_zero
+  let checks := minimalityChecks hc
+  `(
     /-- **The resolution is minimal**, for the complex of `projectiveResolution`: its
     differential, followed by any morphism to `L = A e_X / A f A e_X`, is zero. This depends on
     the `native_decide` axioms of `projectiveResolution` and of `checkMinimal_cert`. -/
@@ -420,27 +517,35 @@ def resolutionMinimal (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := 
       RawCertificate.projectiveResolutionAt_extMk_bijective $checks*
         $(mkIdent `isExactAt_cert) $n)
 
+/-- The declarations `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`,
+`projectiveResolution_d_comp_eq_zero` and `projectiveResolution_extMk_bijective` of
+`klrw_resolution`: the resolution is minimal. They hold if the certificate passes
+`checkMinimal` at the non-acyclic states of its witnesses and reductions. They are one command, so
+that `elabCorollary` states all of them or none. -/
+def resolutionMinimal (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
+  return joinCommands #[← minimalComplexDecls ctx hc, ← minimalResolutionDecls ctx hc]
+
 /-- The declarations of `klrw_resolution` after the resolution: the grading of the complex, and
 the statements that hold only for some certificates, each of them tried: linearity, the
 shifts `stateOffset`, the degree of the augmentation, minimality, and the resolution for all
-parameters that are units. A statement whose command has an error is left out; a message names it
-with the usual reason, not with the error (`elabCommandIfValid`), except for
-`isGradedComplex_deg`, which fails in every case with a repeated colour. -/
+parameters that are units. A statement whose command has an error is left out, and a message gives
+its name, the usual reason and the error (`elabCorollary`). There is no message if
+`isGradedComplex_deg` fails for its usual reason, as it does in every case with a repeated
+colour. -/
 def resolutionCorollaries (ctx : CheckSyntax) (hc : Term) : CommandElabM Unit := do
   elabCommand (← resolutionGrading ctx hc)
-  discard <| elabCommandIfValid (← resolutionLinear ctx hc)
-  unless ← elabCommandIfValid (← resolutionStateOffset ctx hc) do
-    logInfo "klrw_resolution: `isGradedComplex_stateOffset` is not stated, since the offsets \
-      of the certificate are not the values of `stateOffset`"
-  unless ← elabCommandIfValid (← resolutionAugmentation ctx hc) do
-    logInfo "klrw_resolution: `projectiveResolution_π_f_zero_mem_grading` is not stated, since \
-      the offset of the first summand is not `0`"
-  unless ← elabCommandIfValid (← resolutionMinimal ctx hc) do
-    logInfo "klrw_resolution: minimality (`comp_leftDRestrict_eq_zero`) is not stated, since \
-      the certificate does not pass `checkMinimal`"
-  unless ← elabCommandIfValid (← resolutionOfIsUnit ctx hc) do
-    logInfo "klrw_resolution: `exists_projectiveResolution_of_isUnit` is not stated, since the \
-      parameters are not `KLRWParams.one`, or the graph is not known to be acyclic"
+  elabCorollary `isGradedComplex_deg "an offset of the certificate is not `0`"
+    (← resolutionLinear ctx hc) (silent := true)
+  elabCorollary `isGradedComplex_stateOffset
+    "the offsets of the certificate are not the values of `stateOffset`"
+    (← resolutionStateOffset ctx hc)
+  elabCorollary `projectiveResolution_π_f_zero_mem_grading
+    "the offset of the first summand is not `0`" (← resolutionAugmentation ctx hc)
+  elabCorollary `comp_leftDRestrict_eq_zero "the certificate does not pass `checkMinimal`"
+    (← resolutionMinimal ctx hc)
+  elabCorollary `exists_projectiveResolution_of_isUnit
+    "the parameters are not `KLRWParams.one`, or the graph is not known to be acyclic"
+    (← resolutionOfIsUnit ctx hc) (isUsual := fun _ => return !(← isUnitCase ctx))
 
 /-- `klrw_resolution for hc at st from [M₁, ..., Mₖ] with "reductions.json" "factorizations.json"`
 shows that the complex of the certificate of `hc : cert.check θ P = true` is a projective
@@ -455,7 +560,7 @@ also states `isExactAt_cert`, the same results over other rings of coefficients
 (`exists_projectiveResolution_baseChange`), and the grading (`isGradedComplex`).
 
 It then tries statements that hold only for some certificates, and names those that it leaves
-out (except `isGradedComplex_deg`, which fails for every certificate with a repeated colour):
+out, with the error (except `isGradedComplex_deg` for a certificate with an offset that is not `0`):
 linearity (`isGradedComplex_deg`, `isGradedComplex_stateOffset`), the degree of the augmentation
 (`projectiveResolution_π_f_zero_mem_grading`), minimality (`comp_leftDRestrict_eq_zero`,
 `projectiveResolution_extMk_bijective`) and the resolution for all parameters that are units
@@ -468,6 +573,10 @@ elab "klrw_resolution " "for " hc:term " at " st:term " from " "[" chunks:ident,
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   checkDataField "reductions" reductionFile
   checkDataField "factorizations" factorizationFile
+  checkReader ctx.ring reductionFile fun S _ text => discard
+    (reductionsOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
+  checkReader ctx.ring factorizationFile fun S _ text => discard
+    (factorizationsOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
   elabCommand (← resolutionExactness ctx hc st chunks.getElems reductionFile factorizationFile)
   elabCommand (← resolutionFirstSummand ctx)
   elabCommand (← resolutionStatement ctx hc)

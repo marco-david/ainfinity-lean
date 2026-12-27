@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.CommandSyntax
+public meta import KLRW.Certificate.Export
 public meta import Lean.Elab.Command
 
 /-! # Commands that read and check a certificate and witnesses of exactness
@@ -50,6 +51,8 @@ elab "klrw_certificate " file:str " for " P:term " with " θ:term : command => d
   let (ring, numVertices, numRed) ← liftTermElabM (ringAndSizes θ P)
   let count ← ofReadResult file.getString
     (dataFieldSize "summands" (← readDataFile file.getString))
+  checkReader ring file fun S _ text =>
+    discard (certificateOfExport? (S := S) (numRed := numRed) (finOfNat? numVertices) text)
   let n := Syntax.mkNatLit numVertices
   let numRed := Syntax.mkNatLit numRed
   let cert := mkIdent `cert
@@ -129,9 +132,10 @@ elab "klrw_witnesses " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   let (all, homotopies) ←
     ofReadResult file.getString (witnessStrands (← readDataFile file.getString))
+  checkReader ctx.ring file fun S _ text =>
+    discard (witnessesOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
   let ring := ctx.ring
-  let n := Syntax.mkNatLit ctx.numVertices
-  let numRed := Syntax.mkNatLit ctx.numRed
+  let (n, numRed) := ctx.sizeLits
   let witnesses := mkIdent `witnesses
   let states := mkIdent `states
   let acyclic := mkIdent `acyclic
@@ -177,12 +181,13 @@ axiom that `native_decide` adds for it. -/
 elab "klrw_families " file:str " for " hc:term : command => do
   let ctx ← liftTermElabM (CheckSyntax.ofProof hc)
   let shapeData ← ofReadResult file.getString (familyShapes (← readDataFile file.getString))
+  checkReader ctx.ring file fun S _ text =>
+    discard (familiesOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
   let shapeTerms ← shapeData.toArray.mapM fun (blocks, st) => do
     `({ blocks := [$(blocks.toArray.map Syntax.mkNatLit),*],
         state := $(← stateTerm ctx.numVertices ctx.numRed st), entries := [] })
   let ring := ctx.ring
-  let n := Syntax.mkNatLit ctx.numVertices
-  let numRed := Syntax.mkNatLit ctx.numRed
+  let (n, numRed) := ctx.sizeLits
   let families := mkIdent `families
   let shapes := mkIdent `shapes
   let states := mkIdent `states

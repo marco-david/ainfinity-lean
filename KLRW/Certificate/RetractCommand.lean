@@ -70,7 +70,7 @@ open Lean Elab Command
 * `g`: the raw matrix from the summands of `certT` to those of `certM`.
 
 It proves nothing about them: `checkRetraction θ P certM certT f g` is the test that `certM` is a
-retract of `certT` by `f` and `g`. -/
+retract of `certT` by `f` and `g`. A file that cannot be read is an error. -/
 elab "klrw_retraction " file:str " from " certM:term " to " certT:term : command => do
   checkDataField "f" file
   checkDataField "g" file
@@ -80,6 +80,13 @@ elab "klrw_retraction " file:str " from " certM:term " to " certT:term : command
       | throwError "{certM} is not a certificate"
     return (← termOfExpr S, Syntax.mkNatLit (← numVerticesOfType V),
       Syntax.mkNatLit (← natOfExpr numRed))
+  for (key, cert) in [("f", certM), ("g", certT)] do
+    -- the reader needs the certificate itself, so this evaluates a command, unlike `checkReader`
+    let errors ← elabCommandOrErrors (← `(#eval show IO Unit from IO.ofExcept <|
+      ((rawMatrixOfExport? (finOfNat? $n) $cert $(Syntax.mkStrLit key) (include_str $file) :
+        Except String (RawMatrix $ring (Fin $n) $numRed)).map fun _ => ()).mapError fun e =>
+          $(Syntax.mkStrLit s!"{file.getString}: ") ++ e))
+    unless errors.isEmpty do throwError MessageData.joinSep errors "\n"
   elabCommand (← `(
     /-- The map from the first certificate to the second one, read from the field `"f"` of the data
     file. -/

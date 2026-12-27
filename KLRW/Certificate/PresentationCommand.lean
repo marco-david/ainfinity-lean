@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.Command
 public import KLRW.Certificate.CupSpanTrees
+public meta import KLRW.Certificate.CupSpanTrees
 
 /-! # A command for the presentation of a cup module
 
@@ -40,22 +41,13 @@ namespace KLRW.Certificate
 
 open Lean Elab Command Meta KLRW.Straightening CategoryTheory
 
-/-- The declarations of `klrw_presentation` that read and check the two data files. -/
-def presentationChecks (ctx : CheckSyntax) (st : Term) (facFile spanFile : StrLit)
-    (size : ℕ) : CommandElabM Command := do
+/-- The declarations `factorizations` and `checkDegreeZero_cert` of `klrw_presentation`, for the
+data file `facFile`. Those of `klrw_resolution` differ: there `factorizations` is compiled. -/
+def presentationDegreeZero (ctx : CheckSyntax) (facFile : StrLit) : CommandElabM Command := do
   let (ring, θ, P, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.cert)
-  let n := Syntax.mkNatLit ctx.numVertices
-  let numRed := Syntax.mkNatLit ctx.numRed
-  let isValid := mkIdent `isValid_cupState
+  let (n, numRed) := ctx.sizeLits
   let factorizations := mkIdent `factorizations
-  let witness := mkIdent `spanWitness
   `(
-    /-- The state of the first summand of the certificate is a state of the structure. -/
-    theorem $isValid : RawState.isValid $P $st = true := by decide +kernel
-
-    /-- The object of the first summand of the certificate. -/
-    def $(mkIdent `cupObject) : KLRWObject $P := KLRWObject.ofList $st $isValid
-
     /-- The factorizations through violated states of the components of the differential into
     the first summand, read from the data file. This definition is not compiled: the compiled
     code of this module would otherwise read the data file again whenever a module that imports
@@ -67,8 +59,17 @@ def presentationChecks (ctx : CheckSyntax) (st : Term) (facFile spanFile : StrLi
     an axiom that `native_decide` adds for it. -/
     theorem $(mkIdent `checkDegreeZero_cert) :
         checkDegreeZero $θ $P $cert $factorizations = true := by
-      unfold $factorizations; native_decide
+      unfold $factorizations; native_decide)
 
+/-- The declarations of `klrw_presentation` that read the trees of states of the data file
+`spanFile` and check them: `spanWitness` and three theorems. The number `size` is the number of
+spanning morphisms. -/
+def presentationSpan (ctx : CheckSyntax) (spanFile : StrLit) (size : ℕ) :
+    CommandElabM Command := do
+  let (ring, θ, P, cert) := (ctx.ring, ctx.params, ctx.struct, ctx.cert)
+  let (n, numRed) := ctx.sizeLits
+  let witness := mkIdent `spanWitness
+  `(
     /-- The spanning witness that is computed from the trees of states of the data file (not
     compiled, like `factorizations`). -/
     noncomputable def $witness : RawSpanWitness $ring (Fin $n) $numRed :=
@@ -91,6 +92,13 @@ def presentationChecks (ctx : CheckSyntax) (st : Term) (facFile spanFile : StrLi
     theorem $(mkIdent `spanWitness_not_violated) :
         ((RawSpanWitness.spanning $witness).all fun t => !isViolatedRaw t.1) = true := by
       unfold $witness; native_decide)
+
+/-- The declarations of `klrw_presentation` before its theorems: the object of the first summand,
+and the declarations that read and check the two data files. -/
+def presentationChecks (ctx : CheckSyntax) (st : Term) (facFile spanFile : StrLit)
+    (size : ℕ) : CommandElabM Command :=
+  return joinCommands #[← cupObjectDecls ctx st, ← presentationDegreeZero ctx facFile,
+    ← presentationSpan ctx spanFile size]
 
 /-- The theorems of `klrw_presentation`. -/
 def presentationStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
@@ -169,6 +177,10 @@ elab "klrw_presentation " dir:str " for " hc:term " at " st:term : command => do
   checkDataField "factorizations" facFile
   checkDataField "known" spanFile
   checkDataField "exits" spanFile
+  checkReader ctx.ring facFile fun S _ text => discard
+    (factorizationsOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
+  checkReader ctx.ring spanFile fun S _ text =>
+    discard (spanTreesOfString? (S := S) (numRed := ctx.numRed) (finOfNat? ctx.numVertices) text)
   let size ← ofReadResult spanFile.getString
     (dataFieldSize "spanning" (← readDataFile spanFile.getString))
   elabCommand (← presentationChecks ctx st facFile spanFile (size + 1))

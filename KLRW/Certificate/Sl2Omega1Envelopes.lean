@@ -38,7 +38,8 @@ that Lean read and checked.
 **The checks are compiled evaluations** (`native_decide`): in every namespace `EnvelopeN`, the
 declarations `cert_summands_length`, `check_cert`, `complex`, `check_rigidity`, `isRigid` and
 `exists_gauge` depend on the axioms that `native_decide` adds for these evaluations, that is, on the
-correctness of the Lean compiler.
+correctness of the Lean compiler. The kernel cannot evaluate the straightening, which is defined by
+well-founded recursion.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`envelope_0.json`, `rigidity_0.json`, `envelope_1.json`, ...):

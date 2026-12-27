@@ -5,8 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Command
 public import KLRW.Certificate.CupState
+public import KLRW.Certificate.SolverCommand
 public meta import Lean.Data.Json
 
 /-! # The Lean text of a case
@@ -40,11 +40,9 @@ structure ExportCase where
   /-- Whether all coefficients of the export are integers. -/
   integral : Bool
 
-/-- The letter of the Dynkin type and the rank in the name of a case, such as `A3_w2`. A name
-with other characters than letters, digits and `_` is rejected: the name is copied into the
-suggested text. The rank is not tested here: `ExportCase.ofCupName?` refuses the ranks for which
-there is no such type. -/
-def exportTypeAndRank? (name : String) : Except String (Char × ℕ) := do
+/-- The first letter of the name of a case, such as `A3_w2`, and the number after it. A name with
+other characters than letters, digits and `_` is an error. -/
+def letterAndNumber? (name : String) : Except String (Char × ℕ) := do
   unless name.toList.all fun ch => ch.isAlphanum || ch == '_' do
     throw "the name of the case has other characters than letters, digits and _"
   match name.toList with
@@ -53,6 +51,20 @@ def exportTypeAndRank? (name : String) : Except String (Char × ℕ) := do
     | some rank => pure (type, rank)
     | none => throw s!"cannot read the type and the rank in the name {name} of the case"
   | [] => throw "the case has no name"
+
+/-- The letter of the Dynkin type and the rank in the name of a case, such as `A3_w2`. A name
+with other characters than letters, digits and `_` is an error, since the name is copied into the
+suggested text. A rank for which there is no diagram is an error too: the rank is at least `1` and
+at most `30`, at least `4` in type `D` (`KLRW.Certificate.dynkinD` is the Dynkin diagram from there
+on), and `6`, `7` or `8` in type `E`. -/
+def exportTypeAndRank? (name : String) : Except String (Char × ℕ) := do
+  let (type, rank) ← letterAndNumber? name
+  if rank = 0 then throw "the rank is 0: a Dynkin diagram has at least one vertex"
+  unless rank ≤ 30 do throw s!"the rank {rank} is too large: at most 30"
+  if type == 'D' && rank < 4 then throw s!"type D needs the rank 4 or more, not {rank}"
+  if type == 'E' && (rank < 6 || 8 < rank) then
+    throw s!"type E needs the rank 6, 7 or 8, not {rank}"
+  return (type, rank)
 
 /-- The strands of a state of an export, such as `"W2 V2 V1 V3 V2 W2"`, for a Dynkin diagram
 with `rank` vertices. Unlike `exportStateOfString?`, which the checks evaluate, this keeps the
@@ -64,8 +76,8 @@ def exportStrands? (rank : ℕ) (state : String) : Except String (List (Bool × 
       | 'V' :: label => pure (false, label)
       | _ => throw s!"unknown strand {token}"
     match (String.ofList label).toNat? with
-    | some (i + 1) => if i < rank then pure (red, i) else throw s!"the strand {token} is not \
-        a vertex of a diagram of rank {rank}"
+    | some (i + 1) => if i < rank then pure (red, i) else throw s!"the label of \
+        the strand {token} is not a vertex of a diagram of rank {rank}"
     | _ => throw s!"unknown strand {token}"
 
 /-- The coefficients of an element of an export, as strings. -/
@@ -75,11 +87,10 @@ def exportCoeffs? (element : Json) : Except String (Array String) := do
 /-- Read from an export of `klrw_project` what the statement of its case needs. -/
 def ExportCase.ofString? (text : String) : Except String ExportCase := do
   let j ← Json.parse text
-  let name ← (← j.getObjVal? "case").getStr?
+  let (name, state) ← caseAndStateOfJson j
   let (type, rank) ← exportTypeAndRank? name
+  let strands ← exportStrands? rank state
   let summands ← (← j.getObjVal? "summands").getArr?
-  let some first := summands[0]? | throw "the export has no summands"
-  let strands ← exportStrands? rank (← (← first.getObjVal? "state").getStr?)
   let idems ← summands.mapM fun s => do exportCoeffs? (← s.getObjVal? "idempotent")
   let components ← (← (← j.getObjVal? "differential").getArr?).mapM fun x => do
     exportCoeffs? (← x.getObjVal? "element")
@@ -232,15 +243,10 @@ def computedText? (dir : String) (jobs : Option ℕ := none) (solver : Solver :=
 end ExportCase
 
 /-- The case of the cup state of a minuscule fundamental weight, from its name: `D4_w1` is the
-type `D₄` and the weight `ω₁`. Its complex is computed over `ℤ`. The rank is at most `30`, at
-least `4` in type `D` (`KLRW.Certificate.dynkinD` is the Dynkin diagram from there on), and
-`6`, `7` or `8` in type `E`. -/
+type `D₄` and the weight `ω₁`. Its complex is computed over `ℤ`. The ranks are those of
+`exportTypeAndRank?`. -/
 def ExportCase.ofCupName? (name : String) : Except String ExportCase := do
   let (type, rank) ← exportTypeAndRank? name
-  unless rank ≤ 30 do throw s!"the rank {rank} is too large: at most 30"
-  if type == 'D' && rank < 4 then throw s!"type D needs the rank 4 or more, not {rank}"
-  if type == 'E' && (rank < 6 || 8 < rank) then
-    throw s!"type E needs the rank 6, 7 or 8, not {rank}"
   let some k := (List.range rank).find? fun k => name == s!"{type}{rank}_w{k + 1}"
     | throw s!"the name of a case is like A3_w2 or D4_w1, with a vertex of the diagram, \
         not {name}"

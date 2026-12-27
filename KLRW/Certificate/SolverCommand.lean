@@ -38,15 +38,17 @@ partial def findScript (name : String) (dir : System.FilePath) : IO System.FileP
   throw (IO.userError s!"cannot find scripts/{name} in a parent directory")
 
 /-- Run the script `scripts/name` of the repository, found from the directory `dir`, with
-`python3` and the arguments `args`, and return what it prints. It is an error if the script
-fails, and the script is stopped if the elaboration is interrupted. No script is trusted: what
-it writes is data for the checks. -/
-def runScript (name : String) (dir : System.FilePath) (args : Array String) :
-    CommandElabM String := do
+`python3`, the arguments `args` and the changes `env` of the environment variables, and return what
+it prints. It is an error if the script fails; what a script that succeeds writes to its standard
+error is shown as a message. The script is stopped if the elaboration is interrupted. No script is
+trusted: what it writes is data for the checks. -/
+def runScriptWithEnv (name : String) (dir : System.FilePath) (args : Array String)
+    (env : Array (String × Option String)) : CommandElabM String := do
   let script ← findScript name (← IO.FS.realPath dir)
   let args := #["-I", script.toString] ++ args
   let child ← IO.Process.spawn
-    { cmd := "python3", args, stdin := .null, stdout := .piped, stderr := .piped, setsid := true }
+    { cmd := "python3", args, env, stdin := .null, stdout := .piped, stderr := .piped,
+      setsid := true }
   let out ← IO.asTask child.stdout.readToEnd .dedicated
   let err ← IO.asTask child.stderr.readToEnd .dedicated
   let exitCode ← IO.mkRef (none : Option UInt32)
@@ -57,14 +59,24 @@ def runScript (name : String) (dir : System.FilePath) (args : Array String) :
       exitCode.set (← child.tryWait)
     if (← exitCode.get) != some 0 then
       throwError "the script {name} failed:\n{← IO.ofExcept err.get}"
+    let notes ← IO.ofExcept err.get
+    unless notes.trimAscii.isEmpty do logInfo m!"{name}: {notes}"
     IO.ofExcept out.get
   finally
     if (← exitCode.get).isNone then
       child.kill
       discard child.wait
 
+/-- Run the script `scripts/name` of the repository, found from the directory `dir`, with the
+arguments `args`, and return what it prints: `runScriptWithEnv` with the environment variables of
+this process. -/
+def runScript (name : String) (dir : System.FilePath) (args : Array String) :
+    CommandElabM String :=
+  runScriptWithEnv name dir args #[]
+
 /-- The files `stemNNN.json` in a list of file names, in order, for three digits `NNN`. A file with
-a longer number is left out, so a folder can have at most 1000 files of one kind. -/
+a longer number is left out, so a folder can have at most 1000 files of one kind
+(`checkFileNumbers`). -/
 def numberedFiles (stem : String) (names : Array String) : Array String :=
   (names.filter fun f => f.length == stem.length + 8 && f.startsWith stem &&
     f.endsWith ".json" && ((f.toList.drop stem.length).take 3).all Char.isDigit).qsort (· < ·)
@@ -74,6 +86,17 @@ def witnessFiles (names : Array String) : Array String := numberedFiles "states_
 
 /-- The files `families_NNN.json` in a list of file names, in order. -/
 def familyFiles (names : Array String) : Array String := numberedFiles "families_" names
+
+/-- Throw an error if a list of file names has a data file `states_N.json` or `families_N.json`
+whose number `N` has more than three digits: `witnessFiles` and `familyFiles` leave it out. The
+scripts write such a name after 1000 files of one kind. -/
+def checkFileNumbers (names : Array String) : CommandElabM Unit := do
+  for stem in ["states_", "families_"] do
+    for f in names do
+      let number := (f.toList.drop stem.length).takeWhile Char.isDigit
+      if 3 < number.length && f == stem ++ String.ofList number ++ ".json" then
+        throwError "the data file {f} would not be read: the commands read at most 1000 files \
+          {stem}NNN.json, with three digits"
 
 /-- The solver that `klrw_resolve` runs when the data folder has no data, and where the data
 is checked.
@@ -117,22 +140,30 @@ def Solver.clause : Solver → Option String
 /-- Run a solver (see `klrwSolver`) on the export `source`, and put the witnesses, the reductions
 and the factorizations into the folder `dir`. The solver writes into a new folder inside `dir`;
 when it has finished, its files are moved to `dir`, `reductions.json` last, which is the sign that
-the data is complete. The solver is stopped if the elaboration is interrupted. -/
+the data is complete. If another run has put its data there in the meantime, that data is kept, and
+the new data is dropped. The solver is stopped if the elaboration is interrupted; its temporary
+files are in the new folder too, which is removed in every case. -/
 def runSolver (source dir : System.FilePath) (jobs : ℕ) (solver : Solver) :
     CommandElabM String := do
   let tmp := dir / s!".klrw-solver-{← IO.Process.getPID}-{← IO.monoMsNow}"
   IO.FS.createDirAll tmp
+  let env := #[("TMPDIR", some (← IO.FS.realPath tmp).toString)]
   try
     let out ← match solver with
       | .reductions =>
-        runScript "klrw_homotopy.py" dir #[source.toString, "--all", "--reduce", "--jobs",
-          toString jobs, "--json-dir", tmp.toString, "--chunk", "15", "--mod-dots"]
+        runScriptWithEnv "klrw_homotopy.py" dir (env := env)
+          #[source.toString, "--all", "--reduce", "--jobs", toString jobs, "--json-dir",
+            tmp.toString, "--chunk", "15", "--mod-dots"]
       | _ =>
-        runScript "klrw_families.py" dir <| #[source.toString, "--jobs", toString jobs,
-          "--json-dir", tmp.toString] ++ if solver == .modules then #["--chunk", "1"] else #[]
+        runScriptWithEnv "klrw_families.py" dir (env := env) <|
+          #[source.toString, "--jobs", toString jobs, "--json-dir", tmp.toString] ++
+            if solver == .modules then #["--chunk", "1"] else #[]
     let names := (← tmp.readDir).map (·.fileName)
     unless names.contains "reductions.json" && names.contains "factorizations.json" do
       throwError "the solver wrote no reductions or no factorizations"
+    checkFileNumbers names
+    if ← (dir / "reductions.json").pathExists then
+      return out ++ "\nThe folder has data from another run in the meantime: that data is kept."
     let old := (← dir.readDir).map (·.fileName)
     for f in witnessFiles old ++ familyFiles old do IO.FS.removeFile (dir / f)
     for f in witnessFiles names ++ familyFiles names ++
@@ -222,6 +253,7 @@ elab_rules : command
     return ← resolveAsModules hc st source srcDir path dir.getString jobs
   ensureData source srcDir path jobs choice
   let names := (← path.readDir).map (·.fileName)
+  checkFileNumbers names
   let chunkName (pre : String) (stem : String) (f : String) : Ident :=
     mkIdent (.mkSimple (pre ++ String.ofList ((f.toList.drop stem.length).take 3)))
   let mut chunks : Array Ident := #[]
@@ -240,12 +272,15 @@ elab_rules : command
   elabCommand (← `(klrw_resolution for $hc at $st from [$chunks,*]
     with $reductions $factorizations))
 
-/-- The name of the case and the state of the first summand of an export. -/
-def exportCaseAndState (text : String) : Except String (String × String) := do
-  let j ← Json.parse text
+/-- The name of the case and the state of the first summand of an export that is parsed. -/
+def caseAndStateOfJson (j : Json) : Except String (String × String) := do
   let some first := (← (← j.getObjVal? "summands").getArr?)[0]?
     | throw "the complex has no summands"
   return (← (← j.getObjVal? "case").getStr?, ← (← first.getObjVal? "state").getStr?)
+
+/-- The name of the case and the state of the first summand of an export. -/
+def exportCaseAndState (text : String) : Except String (String × String) := do
+  caseAndStateOfJson (← Json.parse text)
 
 /-- `klrw_complex "complex.json" for "A2_w1" at "W1 V1 V2 W2"` makes sure that the file
 `complex.json` exists: if it does not, the command runs `scripts/klrw_complex.py`, which computes
