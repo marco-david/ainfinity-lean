@@ -13,8 +13,8 @@ public import KLRW.Straightening.Interpretation
 
 Two states are in one far class if a word of far crossings joins them. This file searches for such
 a word on the lists of strands of the two states, and tests the answer. It also has a quick test
-that rejects most pairs of states of different far classes: the blocks between the red strands must
-have the same strands.
+that can only fail for states of different far classes: the blocks between the red strands must have
+the same strands.
 
 ## Main definitions
 
@@ -32,7 +32,8 @@ have the same strands.
 
 The algorithm of `farWordTo` is the proof of
 `KLRW.KLRWObject.IsBlockMinuscule.exists_isFarReachable_forall_le`. It is not proved that it finds a
-word whenever there is one. If it does not, `moveRawTerm` is `none`, and `checkMoveElt` fails.
+word whenever there is one. If it does not, `moveRawTerm` is `none`, and `checkMoveElt` fails
+(`KLRW/Certificate/MoveElt.lean`).
 
 All words are run on lists of strands, so that each crossing is applied only once. (The states
 `KLRW.KLRWObject.afterCross` are functions on the positions: every evaluation of a strand goes

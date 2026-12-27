@@ -29,6 +29,8 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
 * Cuts, ranges and `List.ofFn`: `List.take_drop_append_of_length_eq`,
   `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`.
 * `List.map_foldl_eq_sum_add`: the value of a fold whose steps add something to the value.
+* Filters and `List.flatMap`: `KLRW.Certificate.filter_flatMap_filter` and
+  `KLRW.Certificate.flatMap_replicate_filter` leave out the keys that contribute nothing.
 -/
 
 @[expose] public section
@@ -189,3 +191,37 @@ lemma map_foldl_eq_sum_add {β M : Type*} [AddCommMonoid M] (φ : β → M) {f :
       sum_cons, add_assoc, add_left_comm]
 
 end List
+
+/-! ## Filters and `List.flatMap` -/
+
+namespace KLRW.Certificate
+
+/-- If only the lists `f k` with the property `p` have elements with the property `q`, the other
+lists can be left out before a filter by `q`. -/
+lemma filter_flatMap_filter {κ : Type*} {keys : List κ} {p : κ → Bool} {α : Type*}
+    {f : κ → List α} {q : α → Bool} (h : ∀ k ∈ keys, ∀ x ∈ f k, q x = true → p k = true) :
+    ((keys.filter p).flatMap f).filter q = (keys.flatMap f).filter q := by
+  induction keys with
+  | nil => rfl
+  | cons k keys ih =>
+    have ih := ih fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
+    rw [List.flatMap_cons, List.filter_append, ← ih, List.filter_cons]
+    split_ifs with hk
+    · rw [List.flatMap_cons, List.filter_append]
+    · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
+        List.nil_append]
+
+/-- Entries that are repeated `0` times can be left out. -/
+lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},
+    (∀ p ∈ l, q p = false → f p = 0) →
+      ((l.filter q).flatMap fun p => List.replicate (f p) p) =
+        l.flatMap fun p => List.replicate (f p) p
+  | [], _ => rfl
+  | p :: l, h => by
+    have ih := flatMap_replicate_filter fun p' hp' => h p' (List.mem_cons_of_mem p hp')
+    cases hq : q p
+    · rw [List.filter_cons_of_neg (by simp [hq]), ih, List.flatMap_cons,
+        h p List.mem_cons_self hq, List.replicate_zero, List.nil_append]
+    · rw [List.filter_cons_of_pos hq, List.flatMap_cons, List.flatMap_cons, ih]
+
+end KLRW.Certificate

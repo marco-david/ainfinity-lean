@@ -1808,6 +1808,10 @@ changes) went through the code written on 2026-12-18 with the same three questio
   `KLRWStrandGens.lean`; `swapAdj` lemmas, `strandGenSeqDegree_map_dot` and
   `idemMorph_mul_mul_idemMorph_mem_grading` are general facts that sit in
   `KLRW/Certificate/`. They wait for the refactoring on `L_lambda`.
+* *A special case with a public name.* `weightProj` and `mem_span_inter_of_mem_weightSpan`
+  (`KLRW/Certificate/HomFromWeight.lean`) are the case of `mem_span_of_mem_graded`
+  (`KLRW/ForMathlib/GradedBasis.lean`) for a set of indices and the grading
+  `Submodule.shiftedPi`; kept because the names are public.
 * *Mathlib.* `cyclePerm` is `Fin.cycleIcc` up to its indexing; the lemmas about it here are
   stated for the indexing of the basis theorem. Not replaced: every use would change.
 * *Tau Ceti.* It has the Coxeter system of the symmetric group (`permCoxeterSystem`), the

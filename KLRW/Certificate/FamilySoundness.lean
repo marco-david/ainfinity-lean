@@ -194,10 +194,8 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
   rw [← hsrc] at hgen
   simp only [checkFamilyEntry, hst, Bool.and_eq_true, List.all_eq_true] at he
   obtain ⟨⟨⟨-, hbd⟩, h1⟩, h2⟩ := he
-  have e1 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert)
-    (Y := 𝕐(a, σ)) h1
-  have e2 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert)
-    (Y := 𝕐(a, σ)) h2
+  have e1 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert) (Y := 𝕐(a, σ)) h1
+  have e2 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert) (Y := 𝕐(a, σ)) h2
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyD, hgen, sub_eq_zero] at e1
   rw [RawVec.toHomFrom_sub, RawVec.toHomFrom_append, RawVec.toHomFrom_applyD,
     RawVec.toHomFrom_applyIdem, hgen, sub_eq_zero] at e2

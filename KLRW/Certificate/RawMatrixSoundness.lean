@@ -13,7 +13,8 @@ public import KLRW.Exactness.LeftModule
 
 This file interprets the raw matrices of `KLRW/Certificate/RawMatrix.lean` as matrices over the
 KLRW algebra, and proves that the operations on raw matrices are those of matrices. It also reads
-the differential and the idempotents of a raw certificate in this form.
+the differential and the idempotents of a raw certificate in this form, and gives the components
+(`KLRW.leftComponent`) of the complex of a certificate.
 
 ## Main definitions
 
@@ -27,7 +28,11 @@ the differential and the idempotents of a raw certificate in this form.
   form is `RawMatrix.interp_entry_mul_eq_sum` (`KLRW/Certificate/RawMatrixEntries.lean`).
 * `RawMatrix.interp_eq_zero_of_isZero`: the soundness of the zero test.
 * `RawCertificate.idem_val_eq_idemMorph`: an idempotent that passes `checkIdemEqOne` is the
-  identity.
+  identity. `idem_eq_of_all_checkIdemEqOne` states this as an equation of morphisms.
+* `leftComponent_eq_unop_flip_interp_dElt`, `leftComponent_eq_leftInterp`: the left components of
+  the complex of a certificate, from the entries of the differential and as the matrix
+  `RawMatrix.leftInterp`.
+* `leftComponent_eq_zero_of_forall_ne`: they are zero where the certificate has no component.
 -/
 
 @[expose] public section
@@ -62,6 +67,14 @@ end LeftInterp
 
 /-! ## The components of a certificate -/
 
+/-- If the certificate has no component from the summand `a` to the summand `b`, the entry of its
+differential is the empty sum. -/
+lemma RawCertificate.dElt_eq_nil {S V : Type*} {numRed : ℕ} {cert : RawCertificate S V numRed}
+    {a b : ℕ} (h : ∀ x ∈ cert.components, x.src = a → x.tgt ≠ b) : cert.dElt a b = [] := by
+  rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => ?_, List.flatMap_nil]
+  obtain ⟨hmem, ha, hb⟩ := RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
+  exact h x hmem ha hb
+
 section Components
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
@@ -83,11 +96,10 @@ end Components
 
 /-! ## The matrix of a raw matrix -/
 
-variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-variable [CommRing S]
-
 section Interp
 
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable [CommRing S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (n : ℕ)
 
 /-- The matrix over the KLRW algebra of a raw matrix, with indices below `n`. Components with
@@ -170,6 +182,8 @@ end Interp
 
 section Certificate
 
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable [CommRing S]
 variable [DecidableRel Γ.Adj] {P : KLRWStructure Γ numRed} {cert : RawCertificate S V numRed}
 variable [DecidableEq S] {θ : KLRWParams S Γ}
 
@@ -186,5 +200,57 @@ theorem RawCertificate.idem_val_eq_idemMorph (hc : cert.check θ P = true)
     ← cert.toIdempotentSumComplexOfCheck_obj_toList θ P hc a, RawElt.interp_one_nil] at h0
 
 end Certificate
+
+/-! ## The complex of a certificate -/
+
+section Complex
+
+open CategoryTheory
+
+variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
+variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable [DecidableRel Γ.Adj] [DecidableEq S] {cert : RawCertificate S V numRed}
+variable (hcert : cert.check θ P = true)
+
+local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
+
+/-- If all idempotents of the certificate pass `checkIdemEqOne`, they are identities. -/
+lemma idem_eq_of_all_checkIdemEqOne (h : cert.summands.all (checkIdemEqOne θ P) = true)
+    (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ :=
+  KLRWCat.hom_ext ((cert.idem_val_eq_idemMorph hcert h a).trans (KLRWCat.id_val _).symm)
+
+/-- The left components of the complex of a certificate are the reflections of the entries of its
+differential. -/
+lemma leftComponent_eq_unop_flip_interp_dElt (a b : (𝕋).ι) {i j : ℕ}
+    (ha : Fin.val (n := cert.summands.length) a = i)
+    (hb : Fin.val (n := cert.summands.length) b = j) :
+    leftComponent (𝕋) a b = (KLRWAlg.flip θ (RawElt.interp θ P (cert.dElt i j))).unop := by
+  subst ha hb
+  rfl
+
+/-- If there is no component from `a` to `b`, the left component is zero. -/
+lemma leftComponent_eq_zero_of_forall_ne (a b : Fin cert.summands.length)
+    (h : ∀ x ∈ cert.components, x.src = a → x.tgt ≠ b) : leftComponent (𝕋) a b = 0 := by
+  rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, RawCertificate.dElt_eq_nil h,
+    RawElt.interp_nil, map_zero, MulOpposite.unop_zero]
+
+end Complex
+
+section LeftInterp
+
+variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
+variable [CommRing S] [DecidableRel Γ.Adj] [DecidableEq S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+
+/-- The left components of the complex of a certificate are the entries of the matrix of its
+components. -/
+lemma leftComponent_eq_leftInterp {cert : RawCertificate S V numRed} (hcert : cert.check θ P = true)
+    (a b : Fin cert.summands.length) :
+    leftComponent (cert.toIdempotentSumComplexOfCheck θ P hcert) a b =
+      RawMatrix.leftInterp θ P _ _ cert.components a b := by
+  rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, cert.dElt_eq_entry]
+  rfl
+
+end LeftInterp
 
 end KLRW.Certificate

@@ -155,12 +155,10 @@ theorem leftComponent_eq_zero_of_checkConeOrder (h : checkConeOrder cert Ys = tr
     (a b : Fin cert.summands.length) (ha₁ : coneOffset Ys k ≤ a)
     (ha₂ : a < coneOffset Ys k + 2 ^ Ys[k].blackCrossings.card) (hb₁ : coneOffset Ys l ≤ b)
     (hb₂ : b < coneOffset Ys l + 2 ^ Ys[l].blackCrossings.card) :
-    leftComponent (𝕋) a b = 0 := by
-  have hnil : cert.dElt a b = [] := RawCertificate.dElt_eq_nil fun x hx ha hb =>
+    leftComponent (𝕋) a b = 0 :=
+  leftComponent_eq_zero_of_forall_ne hcert a b fun _ hx ha hb =>
     hne (eq_of_mem_components_of_checkConeOrder h hx (ha ▸ coneBlock_eq k.isLt ha₁ ha₂)
       (hb ▸ coneBlock_eq l.isLt hb₁ hb₂) hkl)
-  rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, hnil, RawElt.interp_nil, map_zero,
-    MulOpposite.unop_zero]
 
 variable [LinearOrder V]
 

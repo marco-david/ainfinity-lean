@@ -91,7 +91,7 @@ decreasing_by
 
 /-- The test `checkCubeMaps`, with the entries of the differential given by a function `d` in
 place of `cert.dElt` (`checkCubeMapsWith_dElt`). Compiled code runs it with entries read from a
-table (`checkCubeImpl`). -/
+table (`checkCubeMapsImpl`, `checkCubeImpl`). -/
 def checkCubeMapsWith (d : ℕ → ℕ → RawElt S V numRed) (lo : ℕ) (Y : KLRWObject P)
     (B : Finset (Fin (P.numStrands - 1))) : Bool :=
   if hB : B.Nonempty then

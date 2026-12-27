@@ -58,6 +58,8 @@ namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
 
+/- The vertex type and the coefficient ring live in `Type`, as in `KLRW/Certificate/Json.lean`:
+the readers at the end of this file run in `Except String`, at one universe. -/
 variable {S V : Type} {numRed : ℕ}
 
 variable (S V numRed) in

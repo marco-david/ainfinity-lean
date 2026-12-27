@@ -7,7 +7,8 @@ module
 
 public import KLRW.Basis.Algebra
 public import KLRW.Certificate.DegreeWords
-public import KLRW.Grading.Hom
+public import KLRW.ForMathlib.GradedBasis
+public import KLRW.ForMathlib.List
 public import KLRW.Straightening.Completeness
 public import KLRW.Straightening.Grading
 
@@ -19,8 +20,6 @@ morphisms of degree `d`.
 
 ## Main statements
 
-* `mem_span_of_mem_graded`: an element of degree `d` of the span of homogeneous elements is in the
-  span of those of degree `d`.
 * `normalFormGens_mem_degreeWords`: **the enumeration is complete**. Every element of degree `d` of
   `KLRW.Straightening.normalFormBasis` is a word of `degreeWords`.
 * `mem_span_degreeWords`: so the morphisms of degree `d` are spanned by the words of
@@ -32,36 +31,6 @@ morphisms of degree `d`.
 namespace KLRW.Certificate
 
 open KLRW.Straightening KLRWAlg
-
-/-! ## Homogeneous elements of a span -/
-
-/-- An element of degree `d` that is a combination of homogeneous elements `v i` of degrees `e i`
-is a combination of those of degree `d`. -/
-theorem mem_span_of_mem_graded {ι κ R M : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid M]
-    [Module R M] (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ] {v : κ → M} {e : κ → ι}
-    (hv : ∀ i, v i ∈ ℳ (e i)) {x : M} {d : ι} (hx : x ∈ ℳ d)
-    (h : x ∈ Submodule.span R (Set.range v)) : x ∈ Submodule.span R (v '' {i | e i = d}) := by
-  rw [← DirectSum.decompose_of_mem_same ℳ hx]
-  clear hx
-  induction h using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    by_cases hi : e i = d
-    · rw [DirectSum.decompose_of_mem_same ℳ (hi ▸ hv i)]
-      exact Submodule.subset_span ⟨i, hi, rfl⟩
-    · rw [DirectSum.decompose_of_mem_ne ℳ (hv i) hi]
-      exact zero_mem _
-  | zero => simp
-  | add y z _ _ hy hz => simpa using add_mem hy hz
-  | smul c y _ hy => simpa [DirectSum.decompose_smul, DirectSum.smul_apply] using
-      Submodule.smul_mem _ c hy
-
-/-- An element of a submodule is in the span of the elements of a basis of the submodule. -/
-lemma _root_.Module.Basis.coe_mem_span_range {κ R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {N : Submodule R M} (b : Module.Basis κ R N) (x : N) :
-    (x : M) ∈ Submodule.span R (Set.range fun i => (b i : M)) := by
-  have h := Submodule.mem_map_of_mem (f := N.subtype) (b.mem_span x)
-  rwa [Submodule.map_span, ← Set.range_comp] at h
 
 /-! ## The enumeration of the words of a given degree -/
 
@@ -77,19 +46,6 @@ lemma flatMap_replicate_mem_dotLists (f : ℕ → ℕ) : ∀ ps : List ℕ,
     refine ⟨f p, by omega, _, ?_, rfl⟩
     rw [Nat.add_sub_cancel_left]
     exact flatMap_replicate_mem_dotLists f ps
-
-/-- Entries that are repeated `0` times can be left out. -/
-lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},
-    (∀ p ∈ l, q p = false → f p = 0) →
-      ((l.filter q).flatMap fun p => List.replicate (f p) p) =
-        l.flatMap fun p => List.replicate (f p) p
-  | [], _ => rfl
-  | p :: l, h => by
-    have ih := flatMap_replicate_filter fun p' hp' => h p' (List.mem_cons_of_mem p hp')
-    cases hq : q p
-    · rw [List.filter_cons_of_neg (by simp [hq]), ih, List.flatMap_cons,
-        h p List.mem_cons_self hq, List.replicate_zero, List.nil_append]
-    · rw [List.filter_cons_of_pos hq, List.flatMap_cons, List.flatMap_cons, ih]
 
 section Words
 
@@ -116,8 +72,6 @@ lemma gensDegree_map_cross_append_map_dot [DecidableRel Γ.Adj] (st : List (Stra
       endState_map_dot]
     ring
 
-variable (X Y : KLRWObject P)
-
 /-- The word of an element of `normalFormBasis θ X Y` goes from `X` to `Y`. -/
 lemma isFromTo_normalFormGens {S : Type*} [CommRing S] (X Y : KLRWObject P)
     (i : normalIndexSet Y X) : RawElt.isFromTo X.toList Y.toList
@@ -127,6 +81,8 @@ lemma isFromTo_normalFormGens {S : Type*} [CommRing S] (X Y : KLRWObject P)
   refine RawElt.isFromTo_singleton.2 ⟨rfl, (runGens_toList_eq_some_iff _ _ _).2 ⟨_,
     toOps?_append_of_eq (toOps?_map_cross _) (toOps?_map_dot _), ?_⟩⟩
   rw [strandGenSeqEnd_append, strandGenSeqEnd_map_dot, h.2]
+
+variable (X Y : KLRWObject P)
 
 /-- The crossings of an element of `normalFormBasis` are a word of `basisWords`. -/
 lemma map_val_normalWord_inv_mem_basisWords

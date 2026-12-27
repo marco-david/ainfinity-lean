@@ -52,10 +52,10 @@ Compiled code runs `checkCone` in the form `checkConeImpl` (`checkCone_eq_checkC
 `checkConeMoves` test from the table `RawCertificate.outgoingTable`, not by a pass over all
 components for every entry.
 
-The number of the block of a summand (`coneBlock`) is needed for every component several times, and
-computing the sizes of the blocks from the states takes most of this time. So compiled code runs
-`checkConeOrder` in the form `checkConeOrderImpl` (`checkConeOrder_eq_checkConeOrderImpl`, a
-`csimp` lemma), which computes the sizes once (`coneSizes`) and finds blocks with `blockOfSizes`.
+The test `checkConeOrder` needs the number of the block (`coneBlock`) of both ends of every
+component, and `coneBlock` computes the sizes of the blocks from the states each time. So compiled
+code runs `checkConeOrder` in the form `checkConeOrderImpl` (`checkConeOrder_eq_checkConeOrderImpl`,
+a `csimp` lemma), which computes the sizes once (`coneSizes`) and finds blocks with `blockOfSizes`.
 -/
 
 @[expose] public section
@@ -187,8 +187,7 @@ lemma blockOfSizes_coneSizes (Ys : List (KLRWObject P)) :
   | cons Y Ys ih => exact ite_congr rfl (fun _ => rfl) fun _ => congrArg (· + 1) (ih _)
 
 /-- The first summand of a block lies in this block. -/
-lemma coneBlock_coneOffset {Ys : List (KLRWObject P)} {k : ℕ} (hk : k < Ys.length) :
-    coneBlock Ys (coneOffset Ys k) = k :=
+lemma coneBlock_coneOffset (hk : k < Ys.length) : coneBlock Ys (coneOffset Ys k) = k :=
   coneBlock_eq hk le_rfl (Nat.lt_add_of_pos_right (Nat.two_pow_pos _))
 
 end Layout

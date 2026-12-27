@@ -36,6 +36,8 @@ can be prescribed on the shuffles (`KLRW.exists_linearMap_of_shuffles`).
   blocks followed by the diagram of a shuffle.
 * `KLRW.klrwHom_le_span_shuffleMorph_mul`: every morphism from `Y` to `X` is a combination of
   these products.
+* `KLRW.Certificate.linearMap_ext_of_shuffles`: so a linear map on these morphisms is determined by
+  its values on the products.
 * `KLRW.exists_linearMap_of_shuffles`: a linear map on the morphisms from `Y` to `X` with
   prescribed values on the shuffles, compatible with the diagrams inside the blocks.
 * `KLRW.exists_linearMap_shuffleMorph_mul`: a linear functional on the algebra that is a given
@@ -367,3 +369,28 @@ theorem exists_linearMap_shuffleMorph_mul (hblk : Monotone blk) (X Y : KLRWObjec
   simp
 
 end KLRW
+
+/-! ## Linear maps on the morphisms into an object, given on shuffles -/
+
+namespace KLRW.Certificate
+
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V} [CommRing S]
+variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable {α : Type*} [PartialOrder α] {blk : Fin P.numStrands → α}
+
+/-- Two linear maps on the morphisms from `Y` to `X` agree if they agree on the diagrams inside
+the blocks followed by shuffles. -/
+theorem linearMap_ext_of_shuffles (hblk : Monotone blk) {X Y : KLRWObject P} {M : Type*}
+    [AddCommGroup M] [Module S M] {F G : klrwHom θ Y X →ₗ[S] M}
+    (h : ∀ σ ∈ shuffleSet blk X, ∀ (ds : List (Fin P.numStrands))
+      (b : List (Fin (P.numStrands - 1))),
+      ((fun p => ds.count p), b) ∈ blockIndexSet blk (shuffleSource X σ) Y →
+      ∀ x : klrwHom θ Y X, (x : KLRWAlg θ P) = shuffleMorph θ X σ * conormalMorph θ Y ds b →
+        F x = G x) : F = G := by
+  refine LinearMap.ext fun x => linearMap_apply_eq_of_mem_span ?_ x
+    (klrwHom_le_span_shuffleMorph_mul θ hblk X Y x.2)
+  rintro _ ⟨σ, hσ, ds, b, hj, rfl⟩
+  exact ⟨mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _ (conormalMorph_mem_blockHom hblk hj))
+    (shuffleMorph_mem_klrwHom θ _ σ), h σ hσ ds b hj _ rfl⟩
+
+end KLRW.Certificate

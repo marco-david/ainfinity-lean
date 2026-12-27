@@ -218,7 +218,9 @@ variable (srcKeys : ℕ → List κ) (pairKeys : ℕ → ℕ → List κ)
 
 /-- **The test of one chunk**: its components live where they should (`checkChunkKeys`), they are
 homogeneous morphisms between the summands (`checkComponents`), and they go to summands with a
-smaller index (`checkTriangular`). -/
+smaller index (`checkTriangular`). The keys `pairKeys` and the last test are not needed for
+`check_ofChunks`; they serve the tests of single entries of the differential
+(`RawCertificate.dElt_ofChunks_filter`) and `checkTriangular_ofChunks`. -/
 @[nospecialize]
 def checkChunk (k : κ) : Bool :=
   let l := comps k

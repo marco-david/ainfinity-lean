@@ -6,12 +6,14 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Basic
+public import KLRW.ForMathlib.List
 
 /-! # Matrices over the KLRW algebra as lists of components
 
 The differential of a raw certificate is a list of components, each with the indices of its source
 and target and a raw element. This file treats such lists as matrices over the KLRW algebra and
-defines the operations on them that the checks of rigidity and of retracts use.
+defines the operations on them that the checks of rigidity and of retracts use. It also has the test
+`checkIdemEqOne` of a trivial idempotent, which the checks of rigidity, of cubes and of cones share.
 `KLRW/Certificate/RawMatrixSoundness.lean` interprets them.
 
 ## Main definitions
@@ -75,21 +77,6 @@ variable [DecidableEq V] [CommRing S]
 components of `x` with source `a` and the components of `y`. -/
 def RawMatrix.rowComp (x y : RawMatrix S V numRed) (a : ℕ) : RawMatrix S V numRed :=
   y.mul (x.filter fun u => u.src = a)
-
-/-- If only the lists `f k` with the property `p` have elements with the property `q`, the other
-lists can be left out before a filter by `q`. -/
-lemma filter_flatMap_filter {κ : Type*} {keys : List κ} {p : κ → Bool} {α : Type*}
-    {f : κ → List α} {q : α → Bool} (h : ∀ k ∈ keys, ∀ x ∈ f k, q x = true → p k = true) :
-    ((keys.filter p).flatMap f).filter q = (keys.flatMap f).filter q := by
-  induction keys with
-  | nil => rfl
-  | cons k keys ih =>
-    have ih := ih fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
-    rw [List.flatMap_cons, List.filter_append, ← ih, List.filter_cons]
-    split_ifs with hk
-    · rw [List.flatMap_cons, List.filter_append]
-    · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
-        List.nil_append]
 
 /-- The row `a` of the composite "first `x`, then `y`" has the entries of the composite. -/
 lemma RawMatrix.entry_rowComp (x y : RawMatrix S V numRed) (a c : ℕ) :

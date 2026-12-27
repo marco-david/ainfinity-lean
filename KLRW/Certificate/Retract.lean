@@ -49,7 +49,6 @@ namespace KLRW.Certificate
 open KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [CommRing S]
-
 variable {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 

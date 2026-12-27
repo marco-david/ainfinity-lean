@@ -26,8 +26,6 @@ No certificate occurs here.
   check finds every shuffle whose source is in the family.
 * `KLRW.Certificate.contains_of_mem_blockIndexSet`: a family is closed under the diagrams inside
   its blocks.
-* `KLRW.Certificate.linearMap_ext_of_shuffles`: linear maps on the morphisms into an object are
-  determined by the diagrams inside the blocks followed by shuffles.
 -/
 
 @[expose] public section
@@ -37,8 +35,7 @@ namespace KLRW.Certificate
 open KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-  [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S]
-variable {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+  {P : KLRWStructure Γ numRed}
 
 /-! ## Blocks and shuffles -/
 
@@ -74,7 +71,6 @@ theorem isShuffleWordRaw_map_val_iff {n : ℕ} {blocks : List ℕ} (w : List (Fi
 
 variable {blocks : List ℕ}
 
-omit [DecidableRel Γ.Adj] in
 /-- **A raw word that passes `isGeneratorRaw` is the normal word of a shuffle** into `X` with the
 source `Z`. -/
 theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
@@ -88,7 +84,6 @@ theorem exists_shuffle_of_isGeneratorRaw {X Z : KLRWObject P} {v : List ℕ}
     by rw [normalWord_wordPerm hn], ?_⟩
   rw [shuffleSource, normalWord_wordPerm hn, he]
 
-omit [DecidableRel Γ.Adj] in
 /-- The strands of the source of a shuffle `σ` into `X` are those of `X`, read through `σ⁻¹`. -/
 lemma getElem?_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) (p : Fin P.numStrands) :
@@ -96,7 +91,6 @@ lemma getElem?_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
   rw [KLRWObject.getElem?_toList_fin, KLRWObject.getElem?_toList_fin, strandSeq_shuffleSource hσ]
   rfl
 
-omit [DecidableRel Γ.Adj] in
 /-- The list of strands of the source of a shuffle `σ` into `X`, read from the strands of `X`
 through a function `g` on all numbers that extends `σ⁻¹`. -/
 lemma map_some_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
@@ -109,7 +103,6 @@ lemma map_some_toList_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
   exact (getElem?_toList_shuffleSource hσ ⟨p, List.mem_range.1 hp⟩).trans
     (congrArg (X.toList[·]?) (hg ⟨p, List.mem_range.1 hp⟩).symm)
 
-omit [DecidableRel Γ.Adj] in
 /-- The blocks of the source of a shuffle are sublists of its target. -/
 theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.numStrands)}
     (hσ : σ ∈ shuffleSet (blockOfFin blocks) X) :
@@ -126,7 +119,6 @@ theorem blocksSublist_shuffleSource {X : KLRWObject P} {σ : Equiv.Perm (Fin P.n
 
 variable {fam : RawFamilyWitness S V numRed}
 
-omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
 /-- **Completeness of the enumeration.** Every shuffle into the state of a summand whose source
 is in the family is found by `RawFamilyWitness.generators`. -/
 theorem mem_generators (hlen : fam.blocks.sum = P.numStrands) {X : KLRWObject P}
@@ -140,7 +132,6 @@ theorem mem_generators (hlen : fam.blocks.sum = P.numStrands) {X : KLRWObject P}
   · rw [KLRWObject.length_toList, isShuffleWordRaw_map_val_iff, wordPerm_normalWord]
     exact hσ.1
 
-omit [DecidableRel Γ.Adj] in
 /-- If there is a basis element inside the blocks from `Z` to `Y`, the two states have the same
 strands in each block. -/
 lemma blocksPerm_of_mem_blockIndexSet {Y Z : KLRWObject P}
@@ -152,7 +143,6 @@ lemma blocksPerm_of_mem_blockIndexSet {Y Z : KLRWObject P}
   obtain ⟨k', hk', rfl⟩ := List.mem_map.1 hk
   exact hj.1.1.blk_adjLeft_eq_blk_adjRight (monotone_blockOfFin blocks) hj.2 k' hk'
 
-omit [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
 /-- **The family is closed under the diagrams inside the blocks.** If there is a basis element
 inside the blocks from `Z` to `Y` and `Y` is in the family, then so is `Z`. -/
 theorem contains_of_mem_blockIndexSet {Y Z : KLRWObject P} (hY : fam.contains Y.toList = true)
@@ -163,29 +153,5 @@ theorem contains_of_mem_blockIndexSet {Y Z : KLRWObject P} (hY : fam.contains Y.
   exact ⟨hY.1, blocksPerm_trans (blocksPerm_symm (blocksPerm_of_mem_blockIndexSet hj)) hY.2⟩
 
 end Shuffles
-
-/-! ## Linear maps on the morphisms into an object, given on shuffles -/
-
-section Ext
-
-variable {α : Type*} [PartialOrder α] {blk : Fin P.numStrands → α}
-
-omit [DecidableRel Γ.Adj] [DecidableEq S] in
-/-- Two linear maps on the morphisms from `Y` to `X` agree if they agree on the diagrams inside
-the blocks followed by shuffles. -/
-theorem linearMap_ext_of_shuffles (hblk : Monotone blk) {X Y : KLRWObject P} {M : Type*}
-    [AddCommGroup M] [Module S M] {F G : klrwHom θ Y X →ₗ[S] M}
-    (h : ∀ σ ∈ shuffleSet blk X, ∀ (ds : List (Fin P.numStrands))
-      (b : List (Fin (P.numStrands - 1))),
-      ((fun p => ds.count p), b) ∈ blockIndexSet blk (shuffleSource X σ) Y →
-      ∀ x : klrwHom θ Y X, (x : KLRWAlg θ P) = shuffleMorph θ X σ * conormalMorph θ Y ds b →
-        F x = G x) : F = G := by
-  refine LinearMap.ext fun x => linearMap_apply_eq_of_mem_span ?_ x
-    (klrwHom_le_span_shuffleMorph_mul θ hblk X Y x.2)
-  rintro _ ⟨σ, hσ, ds, b, hj, rfl⟩
-  exact ⟨mul_mem_klrwHom (blockHom_le_klrwHom θ blk _ _ (conormalMorph_mem_blockHom hblk hj))
-    (shuffleMorph_mem_klrwHom θ _ σ), h σ hσ ds b hj _ rfl⟩
-
-end Ext
 
 end KLRW.Certificate

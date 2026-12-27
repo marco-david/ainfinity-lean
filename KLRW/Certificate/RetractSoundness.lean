@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.CubeSoundness
+public import KLRW.Certificate.RawMatrixSoundness
 public import KLRW.Certificate.Retract
 public import KLRW.Exactness.LeftChainMap
 
@@ -73,15 +73,6 @@ end Entries
 /-! ## Chain maps -/
 
 variable [DecidableRel Γ.Adj] [DecidableEq S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-
-/-- The left components of the complex of a certificate are the entries of the matrix of its
-components. -/
-lemma leftComponent_eq_leftInterp {cert : RawCertificate S V numRed} (hcert : cert.check θ P = true)
-    (a b : Fin cert.summands.length) :
-    leftComponent (cert.toIdempotentSumComplexOfCheck θ P hcert) a b =
-      RawMatrix.leftInterp θ P _ _ cert.components a b := by
-  rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, cert.dElt_eq_entry]
-  rfl
 
 section ChainMap
 

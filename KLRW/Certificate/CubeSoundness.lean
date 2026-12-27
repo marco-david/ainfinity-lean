@@ -37,14 +37,6 @@ namespace KLRW.Certificate
 
 open CategoryTheory KLRW.Straightening KLRWObject
 
-/-- If the certificate has no component from the summand `a` to the summand `b`, the entry of its
-differential is the empty sum. -/
-lemma RawCertificate.dElt_eq_nil {S V : Type*} {numRed : ℕ} {cert : RawCertificate S V numRed}
-    {a b : ℕ} (h : ∀ x ∈ cert.components, x.src = a → x.tgt ≠ b) : cert.dElt a b = [] := by
-  rw [RawCertificate.dElt, List.filter_eq_nil_iff.2 fun x hx hxb => ?_, List.flatMap_nil]
-  obtain ⟨hmem, ha, hb⟩ := RawCertificate.mem_filter_outgoing.1 (List.mem_filter.2 ⟨hx, hxb⟩)
-  exact h x hmem ha hb
-
 section Soundness
 
 variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
@@ -62,31 +54,13 @@ variable {B : Finset (Fin (P.numStrands - 1))}
 
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
-/-- The left components of the complex of a certificate are the reflections of the entries of its
-differential. -/
-lemma leftComponent_eq_unop_flip_interp_dElt (a b : (𝕋).ι) {i j : ℕ}
-    (ha : Fin.val (n := cert.summands.length) a = i)
-    (hb : Fin.val (n := cert.summands.length) b = j) :
-    leftComponent (𝕋) a b = (KLRWAlg.flip θ (RawElt.interp θ P (cert.dElt i j))).unop := by
-  subst ha hb
-  rfl
-
 /-- **Soundness of the test of triangularity.** The index of a summand is a rank function for which
 the differential is triangular. -/
 theorem isTriangular_of_checkTriangular (h : checkTriangular cert = true) :
-    IsTriangular (𝕋) (Fin.val (n := cert.summands.length)) := fun a b hab => by
-  have hnil : cert.dElt (Fin.val (n := cert.summands.length) a)
-      (Fin.val (n := cert.summands.length) b) = [] :=
-    RawCertificate.dElt_eq_nil fun x hx ha hb => by
-      have := of_decide_eq_true (List.all_eq_true.1 h x hx)
-      omega
-  rw [leftComponent_eq_unop_flip_interp_dElt hcert a b rfl rfl, hnil, RawElt.interp_nil, map_zero,
-    MulOpposite.unop_zero]
-
-/-- If all idempotents of the certificate pass `checkIdemEqOne`, they are identities. -/
-lemma idem_eq_of_all_checkIdemEqOne (h : cert.summands.all (checkIdemEqOne θ P) = true)
-    (a : (𝕋).ι) : (𝕋).idem a = 𝟙 _ :=
-  KLRWCat.hom_ext ((cert.idem_val_eq_idemMorph hcert h a).trans (KLRWCat.id_val _).symm)
+    IsTriangular (𝕋) (Fin.val (n := cert.summands.length)) := fun a b hab =>
+  leftComponent_eq_zero_of_forall_ne hcert a b fun x hx ha hb => by
+    have := of_decide_eq_true (List.all_eq_true.1 h x hx)
+    omega
 
 section Shape
 
