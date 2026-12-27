@@ -21,6 +21,8 @@ $$∂_{pq} f = \frac{f - s_{pq} f}{X_p - X_q},$$
 where `s_{pq} = rename (Equiv.swap p q)` swaps the variables `X p` and `X q`. By convention
 `divDiff p p = 0`.
 
+This file does not mention anything specific to KLRW algebras and is a candidate for Mathlib.
+
 ## Main definitions
 
 * `MvPolynomial.divDiff p q`: the divided difference operator.

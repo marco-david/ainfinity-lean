@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.Enumeration
+public import KLRW.Basis.PermDiagram
 public import KLRW.Basis.ReducedBasis
 public import KLRW.Straightening.Progress
 public import KLRW.Straightening.StepTable
@@ -75,6 +76,11 @@ the inverse permutations. -/
 noncomputable def normalFormBasis : Module.Basis (normalIndexSet Y X) S (klrwHom θ X Y) :=
   coreducedBasis θ Y X (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
     (fun _ => (isReducedWord_normalWord _).reverse) (fun _ => by simp)
+
+/-- The basis of the normal forms is the basis `KLRW.sourceDotBasis` of the diagrams with the dots
+at the source. -/
+lemma normalFormBasis_eq_sourceDotBasis : normalFormBasis θ X Y = sourceDotBasis θ X Y :=
+  rfl
 
 /-- The raw word of the element of index `i` of `normalFormBasis`: in list order, the crossings
 of the normal word of the inverse of the permutation of `i`, then the dots of `i` by decreasing

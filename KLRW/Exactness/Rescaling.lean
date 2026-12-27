@@ -26,7 +26,7 @@ exactness of the complexes of morphisms into a complex of formal direct summands
 
 namespace KLRW
 
-open CategoryTheory CategoryTheory.IdempotentSumComplex
+open CategoryTheory
 
 variable {T V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable [CommRing T] {P : KLRWStructure Γ numRed}

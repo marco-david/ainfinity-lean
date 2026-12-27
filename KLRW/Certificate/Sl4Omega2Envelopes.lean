@@ -6,9 +6,9 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.RigidityCommand
-public import KLRW.Certificate.Sl4Omega2Computed
+public import KLRW.Certificate.Sl4Omega2ComputedCertificate
 meta import KLRW.Certificate.RigidityCommand
-meta import KLRW.Certificate.Sl4Omega2Computed
+meta import KLRW.Certificate.Sl4Omega2ComputedCertificate
 meta import KLRW.Certificate.TypeA
 
 /-! # The stable envelopes for `sl₄`, `ω₂`: the corrected differential is unique

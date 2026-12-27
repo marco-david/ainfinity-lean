@@ -221,17 +221,6 @@ lemma filter_flatMap_filter {κ : Type*} {keys : List κ} {p : κ → Bool} {α 
     · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
         List.nil_append]
 
-/-- The search for a position with a property that at most one position has. -/
-lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p]
-    (hp : ∀ {a b}, p a → p b → a = b) {a : Fin n} :
-    ((List.finRange n).find? fun a => p a) = some a ↔ p a := by
-  have hs {b : Fin n} (h : ((List.finRange n).find? fun a => p a) = some b) : p b := by
-    simpa using List.find?_some h
-  refine ⟨hs, fun ha => ?_⟩
-  cases h : (List.finRange n).find? fun a => p a with
-  | none => simpa [ha] using List.find?_eq_none.1 h a (List.mem_finRange a)
-  | some b => rw [hp (hs h) ha]
-
 /-- Entries that are repeated `0` times can be left out. -/
 lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},
     (∀ p ∈ l, q p = false → f p = 0) →
@@ -244,5 +233,16 @@ lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : L
     · rw [List.filter_cons_of_neg (by simp [hq]), ih, List.flatMap_cons,
         h p List.mem_cons_self hq, List.replicate_zero, List.nil_append]
     · rw [List.filter_cons_of_pos hq, List.flatMap_cons, List.flatMap_cons, ih]
+
+/-- The search for a position with a property that at most one position has. -/
+lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p]
+    (hp : ∀ {a b}, p a → p b → a = b) {a : Fin n} :
+    ((List.finRange n).find? fun a => p a) = some a ↔ p a := by
+  have hs {b : Fin n} (h : ((List.finRange n).find? fun a => p a) = some b) : p b := by
+    simpa using List.find?_some h
+  refine ⟨hs, fun ha => ?_⟩
+  cases h : (List.finRange n).find? fun a => p a with
+  | none => simpa [ha] using List.find?_eq_none.1 h a (List.mem_finRange a)
+  | some b => rw [hp (hs h) ha]
 
 end KLRW.Certificate

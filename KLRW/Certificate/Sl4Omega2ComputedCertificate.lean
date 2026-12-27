@@ -19,8 +19,9 @@ is computed from the type and the state alone (`scripts/klrw_complex.py`). It ha
 435 components of the differential. The script is not trusted: the theorems are about the data that
 Lean read and checked.
 
-**The check is a compiled evaluation** (`native_decide`): `check_cert` and `complex` depend on the
-axioms that `native_decide` adds, that is, on the correctness of the Lean compiler.
+**The checks are compiled evaluations** (`native_decide`): `cert_summands_length`, `check_cert` and
+`complex` depend on the axioms that `native_decide` adds, that is, on the correctness of the Lean
+compiler.
 
 Lake does not track the data file. Its SHA-256 hash is recorded here, so that this module is
 rebuilt when the data is regenerated (`complex.json`):

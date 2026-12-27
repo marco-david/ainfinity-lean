@@ -262,9 +262,7 @@ theorem leftProjectiveResolutionOfViolated_π_f_zero_apply
 /-- **The complex of `T` is a projective resolution of `A e_X / A f A e_X`**, for the object `X` of
 its only summand of degree `0`: this is `leftProjectiveResolutionOfViolated`, with the hypotheses
 on exactness stated by `IsExactAt`. -/
-theorem exists_projectiveResolution_of_isExactAt {S V : Type*} {numRed : ℕ} [DecidableEq V]
-    [Fintype V] {Γ : SimpleGraph V} [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-    {T : IdempotentSumComplex (KLRWCat θ P)}
+theorem exists_projectiveResolution_of_isExactAt
     (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
       (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
     (hex : ∀ Y : KLRWObject P, IsExactAt T Y) {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀)

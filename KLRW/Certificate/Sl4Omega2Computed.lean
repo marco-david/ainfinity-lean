@@ -37,9 +37,10 @@ here the complex is computed from the type and the state alone.
 
 The scripts are not trusted: the theorems are about the data that Lean read and checked.
 
-**The checks are compiled evaluations** (`native_decide`): `complex`, `projectiveResolution` and
-every theorem that the commands of this file state, except `isValid_cupState`, depend on the
-axioms that `native_decide` adds, that is, on the correctness of the Lean compiler.
+**The checks are compiled evaluations** (`native_decide`): `projectiveResolution` and every theorem
+that the command of this file states, except `isValid_cupState`, depend on the axioms that
+`native_decide` adds, that is, on the correctness of the Lean compiler. So do the check and the
+complex of the certificate.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`states_000.json`, `states_001.json`, `factorizations.json`,

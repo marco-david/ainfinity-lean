@@ -13,7 +13,6 @@ This file proves the defining relations of the KLRW algebra as rewriting rules o
 (`KLRW/Straightening/Words.lean`), the steps that the straightening engine
 (`KLRW/Straightening/Normalize.lean`) performs.
 
-* `strandGenSeqEnd_map_dot`: a word of dots ends at the object where it starts.
 * `WordRule θ N lhs rhs`: the word `lhs` at `N` equals the combination `rhs`, and every word of
   `rhs` ends where `lhs` ends.
 * `WordRule.context`: a rule may be applied inside a longer word `pre ++ lhs ++ post`. For a word
@@ -38,18 +37,6 @@ namespace KLRW
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S]
-
-/-! ## Words of dots -/
-
-/-- Dots do not move the strands. -/
-@[simp] lemma strandGenSeqEnd_map_dot_append (M : KLRWObject P) (ds : List (Fin P.numStrands))
-    (w : List (StrandGenOp P)) : strandGenSeqEnd M (ds.map .dot ++ w) = strandGenSeqEnd M w := by
-  induction ds <;> simp_all
-
-/-- A word of dots does not move the strands. -/
-lemma strandGenSeqEnd_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
-    strandGenSeqEnd M (ds.map .dot) = M := by
-  simpa using strandGenSeqEnd_map_dot_append M ds []
 
 /-! ## Rewriting inside a word -/
 

@@ -24,9 +24,9 @@ diagrams at parameters zero are in `KLRW/ZeroParams/PermMorph.lean`.
 * `KLRW.permEnd X π`: the object at which the diagram of `π` that starts at `X` ends.
 * `KLRW.permMorph θ X π`: the diagram of `π` that starts at `X`.
 * `KLRW.KLRWObject.KeepsRed X π`: the permutation `π` keeps the order of the red strands of `X`.
-* `KLRW.sourceDotBasis θ X Y`: the basis with the dots at the source, indexed by normal words.
-* `KLRW.permBasis θ X Y`: the same basis, indexed by permutations. Up to the index set, both are the
-  basis `KLRW.Straightening.normalFormBasis` of the normal forms of straightening.
+* `KLRW.sourceDotBasis θ X Y`: the basis with the dots at the source, indexed by normal words. It
+  is the basis `KLRW.Straightening.normalFormBasis` of the normal forms of straightening.
+* `KLRW.permBasis θ X Y`: the same basis, indexed by permutations.
 -/
 
 @[expose] public section

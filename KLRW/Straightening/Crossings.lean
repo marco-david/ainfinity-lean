@@ -21,6 +21,7 @@ same object. This file proves the underlying facts on positions (`adjSwap`) and 
 * `KLRWObject.afterCross_comm`: crossings at distant positions commute.
 * `KLRWObject.afterCross_braid`: the two sides of a braid reach the same object.
 * `strandGenSeqEnd_replicate_dot`: a word of dots on one strand does not move the strands.
+* `strandGenSeqEnd_map_dot`: a word of dots does not move the strands.
 -/
 
 @[expose] public section
@@ -212,5 +213,15 @@ end KLRWObject
   induction n with
   | zero => rfl
   | succ n ih => rw [List.replicate_succ, strandGenSeqEnd_cons, ih, StrandGenOp.apply_dot]
+
+/-- Dots do not move the strands. -/
+@[simp] lemma strandGenSeqEnd_map_dot_append (M : KLRWObject P) (ds : List (Fin P.numStrands))
+    (w : List (StrandGenOp P)) : strandGenSeqEnd M (ds.map .dot ++ w) = strandGenSeqEnd M w := by
+  induction ds <;> simp_all
+
+/-- A word of dots does not move the strands. -/
+lemma strandGenSeqEnd_map_dot (M : KLRWObject P) (ds : List (Fin P.numStrands)) :
+    strandGenSeqEnd M (ds.map .dot) = M := by
+  simpa using strandGenSeqEnd_map_dot_append M ds []
 
 end KLRW

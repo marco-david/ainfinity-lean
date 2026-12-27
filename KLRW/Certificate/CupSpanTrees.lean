@@ -10,8 +10,8 @@ public import KLRW.Certificate.Json
 
 /-! # Spanning witnesses from trees of states
 
-A spanning witness (`KLRW.Certificate.RawSpanWitness`, `KLRW/Certificate/CupSpan.lean`) has one
-row for every spanning morphism and every generator of the algebra. For a cup state the rows
+A spanning witness (`KLRW.Certificate.RawSpanWitness`, `KLRW/Certificate/CupSpanCheck.lean`) has
+one row for every spanning morphism and every generator of the algebra. For a cup state the rows
 follow a pattern, so this file computes them from data whose size is the number of states that
 occur, not the number of rows (`KLRW.Certificate.RawSpanTrees`):
 
