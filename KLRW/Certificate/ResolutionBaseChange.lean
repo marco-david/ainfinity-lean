@@ -7,6 +7,8 @@ module
 
 public import KLRW.Certificate.BaseChange
 public import KLRW.Certificate.StateReduction
+public import KLRW.Grading.BaseChange
+public import KLRW.Grading.LeftModule
 
 /-! # The projective resolution of a certificate over other coefficient rings
 
@@ -26,6 +28,9 @@ preserves (`KLRW/Certificate/StateReduction.lean`).
 
 ## Main statements
 
+* `KLRW.exists_projectiveResolution_of_isExactAt`: the complex of projective left modules of a
+  complex of formal direct summands is a projective resolution, with exactness stated by
+  `KLRW.IsExactAt`. `KLRW/Certificate/ResolutionRescaling.lean` uses it too.
 * `KLRW.Certificate.homMap_baseChange_homBasis`: base change carries the basis of the families
   of morphisms to the basis.
 * `KLRW.Certificate.hasContractingHomotopy_map_baseChange`,
@@ -40,12 +45,61 @@ preserves (`KLRW/Certificate/StateReduction.lean`).
   in the quotient of `A` by the two-sided ideal of the violated idempotent, if the complexes of
   morphisms into its base change are exact (which
   `RawCertificate.isExactAt_map_of_checkStateReductions` gives from checks over `S`).
+* `KLRW.IsGradedComplex.map_baseChange`: base change of a graded complex is graded, with the same
+  shifts. With `RawCertificate.isGradedComplex` (`KLRW/Certificate/GradedResolution.lean`) this is
+  the grading of the resolution over `T`.
 
 The checks are Boolean functions. This file does not evaluate them; a file that evaluates them
 with `native_decide` must say so (see `AGENTS.md`).
 -/
 
 @[expose] public section
+
+/-! ## Complexes of formal direct summands -/
+
+namespace CategoryTheory.IdempotentSumComplex
+
+/-- A functor maps a summand with the identity as idempotent to such a summand. -/
+lemma map_idem_eq_id {C D : Type*} [Category C] [Preadditive C] [Category D] [Preadditive D]
+    {T : IdempotentSumComplex C} (F : C ⥤ D) [F.Additive] {a : T.ι} (h : T.idem a = 𝟙 (T.obj a)) :
+    (T.map F).idem a = 𝟙 ((T.map F).obj a) :=
+  (congrArg F.map h).trans (F.map_id _)
+
+end CategoryTheory.IdempotentSumComplex
+
+namespace KLRW
+
+open CategoryTheory
+
+variable {S V : Type*} {numRed : ℕ} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
+variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable {T : IdempotentSumComplex (KLRWCat θ P)}
+
+/-- **The complex of `T` is a projective resolution of `A e_X / A f A e_X`**, for the object `X` of
+its only summand of degree `0`: this is `leftProjectiveResolutionOfViolated`, with the hypotheses
+on exactness stated by `IsExactAt`. -/
+theorem exists_projectiveResolution_of_isExactAt
+    (h1 : ∀ a b, T.deg a = 1 → T.deg b = 0 →
+      (T.d a b).val ∈ TwoSidedIdeal.span {violatedIdem θ P})
+    (hex : ∀ Y : KLRWObject P, IsExactAt T Y) {a₀ : T.ι} (ha₀ : ∀ a, T.deg a = 0 ↔ a = a₀)
+    (hid : T.idem a₀ = 𝟙 (T.obj a₀)) {X : KLRWObject P} (hX : (T.obj a₀).toKLRWObject = X) :
+    ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+        {(Submodule.Quotient.mk (idemMorph θ X) :
+          KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})),
+      R.complex = leftChainComplex T := by
+  subst hX
+  exact ⟨leftProjectiveResolutionOfViolated h1 (fun Z hZ => (hex Z).2 hZ)
+    (fun n Y => (hex Y).1 n) ha₀ hid, rfl⟩
+
+/-- **Base change of a graded complex.** The base change of a graded complex of formal direct
+summands of the KLRW category is graded, with the same shifts. -/
+theorem IsGradedComplex.map_baseChange [DecidableRel Γ.Adj] {S' : Type*} [CommRing S']
+    {s : T.ι → ℤ} (h : IsGradedComplex T s) (f : S →+* S') :
+    IsGradedComplex (T.map (KLRWCat.baseChange f θ)) s :=
+  ⟨fun a => KLRWAlg.baseChange_mem_grading (h.idem_mem_grading a),
+    fun a b => KLRWAlg.baseChange_mem_grading (h.d_mem_grading a b)⟩
+
+end KLRW
 
 namespace KLRW.Certificate
 
@@ -139,6 +193,15 @@ theorem RawCertificate.isExactAt_map_of_checkStateReductions [Hashable V]
     (fun Z hZ => (hasContractingHomotopy_map_baseChange f _ Z
       (hbase.hasContractingHomotopy Z hZ)).isExactInDegree) hreds hst hcover Y
 
+/-- After base change, the components of the differential from degree `1` to degree `0` still lie in
+the two-sided ideal of the violated idempotent. -/
+lemma d_map_baseChange_val_mem_span_violatedIdem {facs : List (RawElt S V numRed)}
+    (hdz : checkDegreeZero θ P cert facs = true) (a b : (𝕋).ι) (ha : (𝕋).deg a = 1)
+    (hb : (𝕋).deg b = 0) : (((𝕋).map (KLRWCat.baseChange f θ)).d a b).val ∈
+      TwoSidedIdeal.span {violatedIdem (θ.map f) P} :=
+  KLRWAlg.baseChange_mem_span_violatedIdem f
+    (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a b ha hb)
+
 /-- **The complex of a certificate is a projective resolution over every ring of
 coefficients.** Let a certificate pass `RawCertificate.check` and `checkDegreeZero` over `S`, and
 let the complexes of morphisms from all objects into the base change of its complex along
@@ -157,20 +220,11 @@ theorem RawCertificate.exists_projectiveResolution_baseChange {facs : List (RawE
         (Submodule.span (KLRWAlg (θ.map f) P)
           {(Submodule.Quotient.mk (idemMorph (θ.map f) X) : KLRWAlg (θ.map f) P ⧸
             (TwoSidedIdeal.span {violatedIdem (θ.map f) P}).asIdeal)})),
-      R.complex = leftChainComplex ((𝕋).map (KLRWCat.baseChange f θ)) := by
-  have hpos := length_pos_of_checkDegreeZero hdz
-  have hd : ∀ a b, ((𝕋).map (KLRWCat.baseChange f θ)).deg a = 1 →
-      ((𝕋).map (KLRWCat.baseChange f θ)).deg b = 0 →
-      (((𝕋).map (KLRWCat.baseChange f θ)).d a b).val ∈
-        TwoSidedIdeal.span {violatedIdem (θ.map f) P} := fun a b ha hb =>
-    KLRWAlg.baseChange_mem_span_violatedIdem f
-      (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a b ha hb)
-  have hid : ((𝕋).map (KLRWCat.baseChange f θ)).idem ⟨0, hpos⟩ = 𝟙 _ :=
-    (congrArg (KLRWCat.baseChange f θ).map (idem_zero_of_checkDegreeZero hdz hcert)).trans
-      ((KLRWCat.baseChange f θ).map_id _)
-  exact ⟨(leftProjectiveResolutionOfViolated hd (fun Z hZ => (hex Z).2 hZ)
-    (fun n Y => (hex Y).1 n) (fun a => hdeg_eq_zero_iff_of_checkDegreeZero hdz a) hid).ofIso
-      (eqToIso (by rw [show (((𝕋).map (KLRWCat.baseChange f θ)).obj ⟨0, hpos⟩).toKLRWObject = X
-        from cert.toKLRWObject_obj_zero_eq hcert hdz hX])), rfl⟩
+      R.complex = leftChainComplex ((𝕋).map (KLRWCat.baseChange f θ)) :=
+  exists_projectiveResolution_of_isExactAt
+    (d_map_baseChange_val_mem_span_violatedIdem f hcert hdz) hex
+    (hdeg_eq_zero_iff_of_checkDegreeZero hdz)
+    (map_idem_eq_id _ (idem_zero_of_checkDegreeZero hdz hcert))
+    (cert.toKLRWObject_obj_zero_eq hcert hdz hX)
 
 end KLRW.Certificate

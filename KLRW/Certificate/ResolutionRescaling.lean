@@ -39,6 +39,9 @@ complexes (`IdempotentSumComplex.IsExactInDegree.map_of_full_of_faithful`).
 * `KLRW.Certificate.RawCertificate.exists_projectiveResolution_of_isUnit`: for a certificate
   checked with the parameters `1` on an acyclic graph, the same for all parameters `θ'` over `T`
   that are units, with some rescaling.
+* `KLRW.IsGradedComplex.map_rescale`: the image of a graded complex under the rescaling
+  equivalence is graded, with the same shifts. With `IsGradedComplex.map_baseChange` this is the
+  grading of these resolutions.
 
 The checks are Boolean functions. This file does not evaluate them; a file that evaluates them
 with `native_decide` must say so (see `AGENTS.md`).
@@ -87,6 +90,14 @@ theorem IsExactAt.map_rescale {θ θ' : KLRWParams T Γ} {ρ ρ' : KLRWRescaling
   exact ⟨fun n => (h.1 n).map_of_full_of_faithful _,
     fun hY => (h.2 hY).map_of_full_of_faithful _⟩
 
+/-- **Rescaling of a graded complex.** The image of a graded complex of formal direct summands of
+the KLRW category under the rescaling is graded, with the same shifts. -/
+theorem IsGradedComplex.map_rescale [DecidableRel Γ.Adj] {θ θ' : KLRWParams T Γ}
+    {ρ : KLRWRescaling T Γ} (hρ : ρ.IsCompatible θ θ') {𝕋 : IdempotentSumComplex (KLRWCat θ P)}
+    {s : 𝕋.ι → ℤ} (h : IsGradedComplex 𝕋 s) : IsGradedComplex (𝕋.map (KLRWCat.rescale hρ)) s :=
+  ⟨fun a => KLRWRescaling.algHom_mem_grading hρ (h.idem_mem_grading a),
+    fun a b => KLRWRescaling.algHom_mem_grading hρ (h.d_mem_grading a b)⟩
+
 namespace Certificate
 
 open KLRW.Straightening
@@ -118,26 +129,14 @@ theorem RawCertificate.exists_projectiveResolution_rescale {facs : List (RawElt 
           {(Submodule.Quotient.mk (idemMorph θ' X) : KLRWAlg θ' P ⧸
             (TwoSidedIdeal.span {violatedIdem θ' P}).asIdeal)})),
       R.complex = leftChainComplex
-        (((𝕋).map (KLRWCat.baseChange f θ)).map (KLRWCat.rescale hρ)) := by
-  have hpos := length_pos_of_checkDegreeZero hdz
-  have hd : ∀ a b, ((𝕋).map (KLRWCat.baseChange f θ)).deg a = 1 →
-      ((𝕋).map (KLRWCat.baseChange f θ)).deg b = 0 →
-      ((((𝕋).map (KLRWCat.baseChange f θ)).map (KLRWCat.rescale hρ)).d a b).val ∈
-        TwoSidedIdeal.span {violatedIdem θ' P} := fun a b ha hb =>
-    KLRWRescaling.algHom_mem_span_violatedIdem hρ (KLRWAlg.baseChange_mem_span_violatedIdem f
-      (d_val_mem_span_violatedIdem_of_checkDegreeZero hdz hcert a b ha hb))
-  have hid : (((𝕋).map (KLRWCat.baseChange f θ)).map (KLRWCat.rescale hρ)).idem ⟨0, hpos⟩ =
-      𝟙 _ :=
-    (congrArg (fun g => (KLRWCat.rescale hρ).map ((KLRWCat.baseChange f θ).map g))
-      (idem_zero_of_checkDegreeZero hdz hcert)).trans
-      ((congrArg (KLRWCat.rescale hρ).map ((KLRWCat.baseChange f θ).map_id _)).trans
-        ((KLRWCat.rescale hρ).map_id _))
-  exact ⟨(leftProjectiveResolutionOfViolated hd (fun Z hZ => ((hex Z).map_rescale hρ hinv).2 hZ)
-    (fun n Y => ((hex Y).map_rescale hρ hinv).1 n)
-    (fun a => hdeg_eq_zero_iff_of_checkDegreeZero hdz a) hid).ofIso
-      (eqToIso (by rw [show ((((𝕋).map (KLRWCat.baseChange f θ)).map
-        (KLRWCat.rescale hρ)).obj ⟨0, hpos⟩).toKLRWObject = X
-        from cert.toKLRWObject_obj_zero_eq hcert hdz hX])), rfl⟩
+        (((𝕋).map (KLRWCat.baseChange f θ)).map (KLRWCat.rescale hρ)) :=
+  exists_projectiveResolution_of_isExactAt
+    (T := ((𝕋).map (KLRWCat.baseChange f θ)).map (KLRWCat.rescale hρ))
+    (fun a b ha hb => KLRWRescaling.algHom_mem_span_violatedIdem hρ
+      (d_map_baseChange_val_mem_span_violatedIdem f hcert hdz a b ha hb))
+    (fun Y => (hex Y).map_rescale hρ hinv) (hdeg_eq_zero_iff_of_checkDegreeZero hdz)
+    (map_idem_eq_id _ (map_idem_eq_id _ (idem_zero_of_checkDegreeZero hdz hcert)))
+    (cert.toKLRWObject_obj_zero_eq hcert hdz hX)
 
 /-- **The complex of a certificate is a projective resolution for all unit parameters.** Let `Γ`
 be acyclic (for example a Dynkin diagram of finite type), let a certificate satisfy the

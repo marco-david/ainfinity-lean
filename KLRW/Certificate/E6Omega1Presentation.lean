@@ -8,7 +8,6 @@ module
 public import KLRW.Certificate.PresentationCommand
 public import KLRW.Certificate.TypeE
 meta import KLRW.Certificate.PresentationCommand
-meta import KLRW.Certificate.TypeA
 meta import KLRW.Certificate.TypeE
 
 /-! # A presentation of the cup module for `E₆`, `ω₁`

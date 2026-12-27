@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.Json
+public import KLRW.Certificate.StateOffset
 
 /-! # Reading a complex exported by `klrw_project`
 
@@ -91,12 +92,6 @@ def exportStateOfString? (decV : ℕ → Option V) (s : String) :
       | none => throw s!"unknown colour in the strand {token}"
     | _ => throw s!"unknown strand {token}"
   return state.toList
-
-/-- The grading shift of a summand at a state, if the export does not give one: the sum, over
-the maximal runs of `k` equal adjacent strands, of `k (k - 1) / 2`. Only black strands form runs
-of more than one strand. -/
-def stateOffset (state : List (StrandData V numRed)) : ℕ :=
-  ((state.splitBy (· == ·)).map fun run => run.length * (run.length - 1) / 2).sum
 
 /-- A coefficient of an export, the string of an integer or of a fraction `p/q`, as the JSON
 value that `Lean.FromJson S` reads (`KLRW.Certificate.instFromJsonRat` for `ℚ`). -/

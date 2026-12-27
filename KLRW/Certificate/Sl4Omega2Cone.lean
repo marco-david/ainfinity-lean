@@ -8,7 +8,6 @@ module
 public import KLRW.Certificate.Command
 public import KLRW.Certificate.ConeSoundness
 public import KLRW.Certificate.Sl4Omega2
-public import KLRW.Standard.Cases
 meta import KLRW.Certificate.Command
 meta import KLRW.Certificate.Cone
 meta import KLRW.Certificate.Sl4Omega2

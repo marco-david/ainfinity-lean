@@ -41,9 +41,6 @@ variable {S : Type*} [CommRing S]
 
 namespace Sl4Omega2
 
-/-- The structure of the cup state of `𝔰𝔩₄` with `ω₂` has weight zero. -/
-theorem weight_structureA3 : structureA3.weight = 0 := by decide +kernel
-
 /-- **The complex of standard modules for `𝔰𝔩₄` and `ω₂`** is a resolution of the cup modules, over
 every commutative ring and for all parameters that are units. -/
 theorem standardComplex_exact_structureA3 {θ : KLRWParams S (SimpleGraph.pathGraph 3)}

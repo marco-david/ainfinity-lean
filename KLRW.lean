@@ -38,8 +38,10 @@ import KLRW.Basis.WordSpan
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.CaseCommand
+import KLRW.Certificate.CaseText
 import KLRW.Certificate.Chunks
 import KLRW.Certificate.Command
+import KLRW.Certificate.CommandSyntax
 import KLRW.Certificate.Cone
 import KLRW.Certificate.ConeChunks
 import KLRW.Certificate.ConeSoundness
@@ -48,6 +50,7 @@ import KLRW.Certificate.CubeProduct
 import KLRW.Certificate.CubeSoundness
 import KLRW.Certificate.CupSpan
 import KLRW.Certificate.CupSpanTrees
+import KLRW.Certificate.CupState
 import KLRW.Certificate.D4Omega1
 import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.D4Omega1Cone
@@ -95,6 +98,7 @@ import KLRW.Certificate.RawMatrixSoundness
 import KLRW.Certificate.ReflectElt
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
+import KLRW.Certificate.ResolutionCommand
 import KLRW.Certificate.ResolutionRescaling
 import KLRW.Certificate.Retract
 import KLRW.Certificate.RetractCommand
@@ -145,12 +149,15 @@ import KLRW.Certificate.Sl4Omega2Retract
 import KLRW.Certificate.Sl5Omega1
 import KLRW.Certificate.Sl5Omega1Envelopes
 import KLRW.Certificate.Sl5Omega2
+import KLRW.Certificate.SolverCommand
 import KLRW.Certificate.Soundness
+import KLRW.Certificate.StateOffset
 import KLRW.Certificate.StateReduction
 import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
+import KLRW.Certificate.WitnessCommand
 import KLRW.Deformation.Exact
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.MatrixProj

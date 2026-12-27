@@ -45,6 +45,9 @@ def structureA3 : KLRWStructure (pathGraph 3) 2 where
   blackStrands := simpleRoot _ 0 + 2 • simpleRoot _ 1 + simpleRoot _ 2
   redStrands _ := fundamentalWeight _ 1
 
+/-- The structure of the cup state of `𝔰𝔩₄` with `ω₂` has weight zero. -/
+theorem weight_structureA3 : structureA3.weight = 0 := by decide +kernel
+
 /-- All parameters equal to `1`, over `ℤ`. -/
 local notation "θ₁" => KLRWParams.one ℤ (pathGraph 3)
 

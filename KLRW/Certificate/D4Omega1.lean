@@ -34,7 +34,7 @@ that prove it are in `data/d4_omega1.tar.xz` (see `data/README.md`).
 
 namespace KLRW.Certificate.D4Omega1
 
-open KLRW KLRW.Straightening SimpleGraph CategoryTheory
+open KLRW
 
 /-- The KLRW structure of type `D₄` with black strands `2α₁ + 2α₂ + α₃ + α₄` (the vertices
 `0, 1, 2, 3`) and two red strands labeled `ω₁`. -/
