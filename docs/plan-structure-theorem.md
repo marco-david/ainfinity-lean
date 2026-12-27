@@ -1974,9 +1974,14 @@ confirms the corrections.
 | Blueprint, chapters 7 to 9 | 32 | `36d3af7` |
 | Lean: `Basis/`, `Minuscule/`, `FreeStrand/` (first four sections) | 111 | `6f27e12`, `3b9895a`, `b00456d` |
 | Documents | 10 | settled by `6baa7d3`, `2adb295`, `17ec7f4`, `4f2cfc1` |
+| Compiled generator `scripts/klrw_gen` (6 sections) | 60 | `6f995a1`, `c53c8e2` |
+| Lean: `Straightening/` (7 sections) | 26 | `84e38d4`, `742e797` |
+| Lean: `Exactness/`, `SlOmega1/` (9 sections) | 49 | `84e38d4`, `742e797` |
+| Lean: `Standard/` (9 sections) | 60 | `84e38d4`, `742e797` |
+| Lean: `Certificate/`, cubes, cones, families, retracts (8 sections) | 26 | `84e38d4`, `6d50f7c` |
 
-These are 312 of the 673. The same three commits hold the findings on the row test by
-insertion (sections XD1 to XD3 of 13.3), which are not among the 673.
+These are 533 of the 673. The commits of the fourth row also hold the findings on the row
+test by insertion (sections XD1 to XD3 of 13.3), which are not among the 673.
 
 For the Lean areas the second look had 212 answers in 20 sections: 198 "ok" and 14 "not ok",
 none of them about correctness (a lemma in the wrong file, a proof still written twice, a
@@ -1990,10 +1995,43 @@ every declaration. The reviewers confirmed 82 of the 83 corrections they were as
 the last one and five of their seven new remarks are in `b00456d` (the other two do not
 compile, or would change the order of implicit arguments).
 
+For the compiled generator the second look had 66 answers, all "ok", and eleven remarks,
+of which ten are applied (`c53c8e2`; its message says nine); the reviewer confirmed all
+twelve points asked.
+
+For the four Lean areas of `84e38d4` the second look had 323 answers in 33 sections: 293 "ok"
+and 30 "not ok" (`Straightening/` 4, `Exactness/` 7, `SlOmega1/` 2, `Standard/` 13,
+`Certificate/` 4). None is about correctness; nearly all say that a general lemma sits in the
+file or folder of its first use. The corrections are `742e797` and, for `Certificate/`,
+`6d50f7c`; with them the general parts of `Exactness/` that are not about exactness moved to
+`Basis/` and `ForMathlib/`. The reviewers confirmed every correction they were asked about: 30
+of 30, 30 of 30, 39 of 39 and 32 of 32. Between `84e38d4` and `6d50f7c` the public declarations
+of `KLRW` went from 7638 to 7664: two gone (both new in `84e38d4`), 28 new, 317 and then 9 moved
+to another module, no statement of an older declaration changed, and the same axioms for every
+declaration. For the modules that the stored archives import, one thing changed:
+`Certificate/CubeProduct.lean` no longer re-exports 22 declarations of `Minuscule/Heap.lean` and
+`Standard/FarCycle.lean` (an import that nothing needed is gone). No file of the 41 archives
+names one of them. No archive was built again after these commits.
+
 *A lesson.* The build folder of a work tree must be a copy. With hard links between build
 folders, the build of one agent overwrote files that another agent's tree was reading.
 
-*Still open* at the time of writing: the Lean areas `Straightening/`, `Exactness/` and
-`SlOmega1/`, `Standard/`, the rest of `FreeStrand/`, `Certificate/`, and the small folders
-(`Grading/`, `ForMathlib/`, `PolynomialRep/`, `Rescaling/`); the compiled generator
-(60 recommendations); and the findings on module boundaries (sections X1 and X2).
+*In work* (2026-12-27).
+
+| Area | Recommendations | State |
+| --- | --- | --- |
+| Lean: the rest of `FreeStrand/` (3 sections) | 23 | fixes in `742e797`; second look 30 "ok", 4 "not ok"; corrections in work |
+| Lean: `Certificate/`, base checks and homotopies (7 sections) | 27 | fixes in `742e797`; second look 54 "ok", 4 "not ok"; corrections in work |
+| Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in work |
+| Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | not started |
+| Module boundaries (sections X1 and X2) | 16 | not started; five are settled by the work above |
+
+The eight "not ok" of the third row's second look are again lemmas in the wrong file.
+
+*Not done, and why.* Three kinds of recommendation are left out on purpose. (1) Those that
+rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders
+by kind of file: stored archives import modules and declarations by name. (2) Those that
+change the body of a compiled check (for example one loop for the three tests of a homotopy,
+or a shared table of two-step paths in the row checks): the checks are what `native_decide`
+runs, and a change there asks for the archives to be checked again. (3) A CI job for the
+compiled generator. All three wait for a decision.
