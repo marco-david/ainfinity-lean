@@ -2120,3 +2120,13 @@ needs `klrw_presentation` to skip declarations that exist already); the instance
 (KLRWObject P)`, which belongs in a base file of the team (two findings); one definition in place
 of `normalFormBasis` and `sourceDotBasis`; and the binder names of the theorems that the commands
 generate.
+
+*The archives after the fixes* (2026-12-27). Seven of the 43 stored archives, at least one of each
+kind, were checked again by `scripts/klrw_check_archive.py` against the library at `eab2ecc`, with
+the compiled Lake file: `sl5_omega2_cone` and `sl6_omega2_cone` (cones of cubes),
+`d4_omega3_families` and `d4_omega1_computed_families` (family witnesses; the second is a case of
+`klrw_cup_case`), `e7_omega7_presentation`, `e6_omega1_cube06` (a product of block cubes) and
+`d4_omega1_computed` (witnesses state by state, 129 compiled checks). Lean accepted all seven, with
+no warning, in 39 minutes and 1.3 CPU-hours, the rebuild of the compiled library included. The
+other 36 archives were not built again; for them there is the comparison of declarations and of the
+reach of their imports above.

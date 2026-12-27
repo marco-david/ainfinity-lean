@@ -1098,6 +1098,24 @@ which accepted all five archives of its list, `e7_omega7_presentation` in 427 s.
 theorems of a case of `scripts/klrw_cube.py --case`. `e6_omega1_cube13` was accepted from the
 finished build (13 s; the build itself is described in its section).
 
+**After the review of the library (2026-12-27, commit `eab2ecc`).** The review moved many
+lemmas between modules and split some modules, keeping the modules and the public names that
+existed before it (`docs/plan-structure-theorem.md`, §13.4). Seven archives, at least one of each kind, were
+checked again through the script, on 3 cores:
+
+| Archive | Result | Checks by `native_decide` | Elapsed | CPU |
+| --- | --- | --- | --- | --- |
+| `sl5_omega2_cone` | accepted | 2 | 303 s, with the changed modules of the compiled library | 771 s |
+| `d4_omega3_families` | accepted | 11 | 120 s | 170 s |
+| `d4_omega1_computed_families` | accepted | 11 | 80 s | 182 s |
+| `e7_omega7_presentation` | accepted | 5 | 473 s | 476 s |
+| `sl6_omega2_cone` | accepted | 2 | 285 s | 287 s |
+| `e6_omega1_cube06` | accepted | 20 | 276 s | 637 s |
+| `d4_omega1_computed` | accepted | 129 | 788 s | 2315 s |
+
+No run printed a warning. `d4_omega1_computed` is the first of the six archives of
+state-by-state witnesses to be checked again. The other 36 archives were not built again.
+
 ## Times of the checks
 
 The times in this file are those of the runs that it describes, with the Lean code of the
