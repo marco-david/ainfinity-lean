@@ -2032,8 +2032,8 @@ new, 15 in another module, no statement changed, and the same axioms for every d
 | Area | Recommendations | State |
 | --- | --- | --- |
 | Lean: `Certificate/`, readers, commands, cases (6 sections) | 29 | fixes in `c294467`: 9 applied, 1 was settled, 5 in the docstring only, 1 goes to the last group; second look 42 "ok", 3 "not ok", 19 "deferred" |
-| Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | fixes in `2f7f4fd`: 39 applied (7 of them differently), 1 in part, 3 were settled, 2 need a base file of the team; second look 73 "ok", 6 "not ok" (three of them moves across folders that the last group makes), 27 remarks; corrections follow |
-| The commands: error messages, long generators | (the 19 deferred above) | fixes in `3b16871`: 20 items, of them 14 findings of the review and 6 points of the second looks (17 applied, 3 differently); second look running |
+| Lean: `ForMathlib/`, `Grading/`, `PolynomialRep/`, `Rescaling/`, `MultiplicityFree/`, `Deformation/` (9 sections) | 45 | fixes in `2f7f4fd`: 39 applied (7 of them differently), 1 in part, 3 were settled, 2 need a base file of the team; second look 73 "ok", 6 "not ok", 27 remarks; corrections in `9889852` (three objections and the remarks; the other three objections are moves across folders, in the last group); confirmation by the reviewers running |
+| The commands: error messages, long generators | (the 19 deferred above) | fixes in `3b16871`: 20 items, of them 14 findings of the review and 6 points of the second looks (17 applied, 3 differently); second look: 16 "ok", no "not ok", 7 remarks on docstrings, applied in `9889852`; confirmation running |
 | Module boundaries (sections X1 and X2) | 16 | seven are settled by earlier commits (the workflow, `docs/commands.md`, the README table, two splits of files); nine are in work as the last group, with the moves across areas that the second looks asked for |
 
 `c294467` splits `Command.lean` (1100 lines) into `CommandSyntax.lean`, `WitnessCommand.lean`,
@@ -2069,6 +2069,13 @@ and `klrw_presentation` are split into parts of one purpose. Declarations: 7702 
 all of them code of the commands; no signature changed, also not of a declaration that a command
 generates in a case of the build), the same axioms. The readers themselves and the compiled
 checks are unchanged.
+
+`9889852` has the corrections after the second looks at the two groups above. In the small
+folders: the two lemmas on the degree of a braid word follow from one new lemma, a nested `have`
+is gone, and `PolynomialRep/Strands.lean` (new in `2f7f4fd`) is now
+`Straightening/Strands.lean`, since its lemmas are about the strands at a crossing. In the
+commands: six docstrings, and `elabCommandOrErrors` is in `CommandSyntax.lean`. Declarations:
+7728 to 7731 (three new lemmas, 15 in another module, no signature changed), the same axioms.
 
 *Not done, and why.* Three kinds of recommendation are left out on purpose. (1) Those that
 rename or delete a public name, change a statement, or sort `KLRW/Certificate/` into folders by
