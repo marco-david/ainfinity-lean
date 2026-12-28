@@ -103,10 +103,9 @@ noncomputable def complexOver (S : Type*) [CommRing S] :
 /-- The certificate `cert` with the wrong sign on the component from summand `3` to summand `1`.
 It is not a complex. -/
 def certWrongSign : RawCertificate ℤ (Fin 1) 0 :=
-  RawCertificate.ofCompact id
-    [(state, 0, 0, 0, idemTerms), (state, 1, 1, 0, idemTerms), (state, 1, 3, 0, idemTerms),
-      (state, 2, 4, 0, idemTerms)]
-    [(1, 0, e1Terms), (2, 0, e2Terms), (3, 1, e2Terms), (3, 2, e1Terms)]
+  { cert with
+    components := cert.components.map fun x =>
+      if x.src = 3 ∧ x.tgt = 1 then { x with elt := x.elt.smul (-1) } else x }
 
 /-- The check of `d ≫ d = 0` fails on `certWrongSign`. This is a compiled evaluation: it depends
 on an axiom that `native_decide` adds for it. -/

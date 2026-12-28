@@ -205,6 +205,14 @@ other `c`, `cert.twoStep a c` is the empty sum. -/
 def RawCertificate.twoStepTargets (cert : RawCertificate S V numRed) (a : ℕ) : List ℕ :=
   ((cert.twoStepPaths a).map (·.2.tgt)).dedup
 
+/-- The composites `x ; y` of the two-step paths `(x, y)` in the list `paths`, summed for each
+target `y.tgt`. For the paths `cert.twoStepPaths a`, these are the entries `cert.twoStep a c` for
+the summands `c` in `cert.twoStepTargets a`. -/
+def sumPathsByTarget (paths : List (RawComponent S V numRed × RawComponent S V numRed)) :
+    List (RawElt S V numRed) :=
+  ((paths.map (·.2.tgt)).dedup).map fun c =>
+    (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt
+
 /-- The check of the row `a` of `d ≫ d = 0`: for every `c` reachable in two steps, the composite
 `cert.twoStep a c` straightens to zero (`checkRow_eq`). The paths of two steps from `a` are
 computed once for the row, and the row shares one table of straightened words
@@ -212,15 +220,14 @@ computed once for the row, and the row shares one table of straightened words
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
   let paths := cert.twoStepPaths a
   allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
-    (((paths.map (·.2.tgt)).dedup).map fun c =>
-      (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)
+    (sumPathsByTarget paths)
 
 omit [Fintype V] in
 /-- The check of the row `a` in terms of `twoStepTargets` and `twoStep`. -/
 lemma checkRow_eq (cert : RawCertificate S V numRed) (a : ℕ) :
     checkRow θ P cert a =
       (cert.twoStepTargets a).all fun c => (normalizeStepwise θ P (cert.twoStep a c)).isZero := by
-  rw [checkRow, allZeroStepwise_eq_all, List.all_map]
+  rw [checkRow, allZeroStepwise_eq_all, sumPathsByTarget, List.all_map]
   rfl
 
 /-- The check of all summands. -/
@@ -266,8 +273,7 @@ def checkRowsImpl (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
     let paths := (cert.outgoingFrom table a).flatMap fun x =>
       (cert.outgoingFrom table x.tgt).map fun y => (x, y)
     allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
-      (((paths.map (·.2.tgt)).dedup).map fun c =>
-        (paths.filter fun p => p.2.tgt = c).flatMap fun p => p.1.elt.comp p.2.elt)
+      (sumPathsByTarget paths)
 
 /-- In compiled code, `checkRows` reads the components of a summand from a table. -/
 @[csimp]

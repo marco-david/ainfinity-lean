@@ -80,6 +80,19 @@ target `b`. Its interpretation is the sum of the interpretations of these compon
 def RawCertificate.dElt (cert : RawCertificate S V numRed) (a b : ℕ) : RawElt S V numRed :=
   ((cert.outgoing a).filter fun x => x.tgt = b).flatMap (·.elt)
 
+/-- The entry of the differential from the summand `a` to the summand `b`, read from a table of the
+components by their source. With the table `cert.outgoingTable` it is `cert.dElt a b`
+(`RawCertificate.dEltFrom_outgoingTable`). -/
+def RawCertificate.dEltFrom (cert : RawCertificate S V numRed)
+    (table : Array (List (RawComponent S V numRed))) (a b : ℕ) : RawElt S V numRed :=
+  ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)
+
+/-- The entries read from the table `cert.outgoingTable` are those of the differential. -/
+@[simp] lemma RawCertificate.dEltFrom_outgoingTable (cert : RawCertificate S V numRed) :
+    cert.dEltFrom cert.outgoingTable = cert.dElt := by
+  funext a b
+  rw [dEltFrom, outgoingFrom_outgoingTable, dElt]
+
 lemma RawCertificate.mem_filter_outgoing {cert : RawCertificate S V numRed} {a b : ℕ}
     {x : RawComponent S V numRed} :
     x ∈ (cert.outgoing a).filter (fun y => y.tgt = b) ↔

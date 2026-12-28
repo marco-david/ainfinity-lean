@@ -100,7 +100,7 @@ theorem hasCubeMaps_of_checkCubeMaps (h : checkCubeMaps θ P cert lo Y B = true)
     HasCubeMaps (𝕋) (Fin.val (n := cert.summands.length)) lo Y B := by
   induction Y, B using cubeStates.induct generalizing lo with
   | case1 Y B hB ih₀ ih₁ =>
-    rw [checkCubeMaps, dite_eq_left hB, Bool.and_eq_true, Bool.and_eq_true] at h
+    rw [checkCubeMaps, checkCubeMapsWith, dite_eq_left hB, Bool.and_eq_true, Bool.and_eq_true] at h
     refine .cone lo Y B hB (ih₀ h.1.1) (ih₁ h.1.2) fun v w hv hw => ?_
     have h0 := interp_eq_zero_of_isZero_normalize θ h.2
     rw [RawElt.interp_sub, sub_eq_zero, RawElt.interp_singleton, one_smul,

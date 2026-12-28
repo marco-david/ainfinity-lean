@@ -20,10 +20,12 @@ computed by the scripts `scripts/klrw_*.py` and written as JSON. This file reads
 The readers are not trusted: the theorems are about the data that was read. Each reader has a form
 that returns an error message (`witnessesOfString?`) and a total form (`witnessesOfString`), which
 gives the empty list for data that cannot be read. An empty list proves nothing: the states of the
-witnesses and reductions still have to cover all states. The commands run the first form before
-they state anything, over `ℤ` and `ℚ`, and report its error with the name of the file; over
-another ring they do not run it, and report a file that is not JSON or lacks its main list, but
-not, for example, a coefficient that cannot be read.
+witnesses and reductions still have to cover all states. A message names the place of the error by
+the names of fields and the indices of entries, counted from `0` (`listOfJson?`,
+`listFieldOfJson?`). The commands run the first form before they state anything, over `ℤ` and `ℚ`,
+and report its error with the name of the file; over another ring they do not run it, and report a
+file that is not JSON or lacks its main list, but not, for example, a coefficient that cannot be
+read.
 
 ## Format of the witnesses
 
@@ -88,6 +90,36 @@ open Lean KLRW.Straightening
 the readers run in `Except String`, at one universe. -/
 variable {S V : Type} [FromJson S] {numRed : ℕ}
 
+/-- Read the entries of a list with the reader `f`, after the entries whose values `done` were read,
+the last one first. An error of `f` is reported with the index of the entry, counted from `0`. -/
+@[specialize]
+def readEntries? {α : Type} (f : Json → Except String α) :
+    List α → List Json → Except String (List α)
+  | done, [] => pure done.reverse
+  | done, x :: l => match f x with
+    | .ok a => readEntries? f (a :: done) l
+    | .error e => throw s!"[{done.length}]: {e}"
+
+/- The next three readers are inlined, so that the loop `readEntries?` can be specialized to `f`. -/
+
+/-- Read a JSON list with the reader `f`. An error names the index of the entry (`readEntries?`). -/
+@[inline]
+def listOfJson? {α : Type} (f : Json → Except String α) (j : Json) : Except String (List α) := do
+  readEntries? f [] (← j.getArr?).toList
+
+/-- Read the list in the field `key` of a JSON object with the reader `f`. An error in the list is
+reported with the name of the field. -/
+@[inline]
+def listFieldOfJson? {α : Type} (key : String) (f : Json → Except String α) (j : Json) :
+    Except String (List α) := do
+  (listOfJson? f (← j.getObjVal? key)).mapError (s!"{key}: " ++ ·)
+
+/-- Read the list in the field `key` of a JSON text with the reader `f`. -/
+@[inline]
+def listFieldOfString? {α : Type} (key : String) (f : Json → Except String α) (s : String) :
+    Except String (List α) := do
+  listFieldOfJson? key f (← Json.parse s)
+
 /-- Read a rational number: a JSON integer `n`, or a pair `[p, q]` of integers with `q > 0`,
 meaning `p / q`. -/
 scoped instance instFromJsonRat : FromJson ℚ where
@@ -111,8 +143,8 @@ def strandOfJson? (decV : ℕ → Option V) (j : Json) : Except String (StrandDa
 
 /-- Read a state: a list of strands. -/
 def stateOfJson? (decV : ℕ → Option V) (j : Json) :
-    Except String (List (StrandData V numRed)) := do
-  (← j.getArr?).toList.mapM (strandOfJson? decV)
+    Except String (List (StrandData V numRed)) :=
+  listOfJson? (strandOfJson? decV) j
 
 /-- Read a term `[tgt, coeff, dots, word]` of an expansion in the basis. -/
 def termOfJson? (j : Json) : Except String (ℕ × S × List ℕ × List ℕ) := do
@@ -122,8 +154,12 @@ def termOfJson? (j : Json) : Except String (ℕ × S × List ℕ × List ℕ) :=
   | _ => throw "a term is [tgt, coeff, dots, word]"
 
 /-- Read a list of terms of an expansion in the basis. -/
-def termsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ × List ℕ)) := do
-  (← j.getArr?).toList.mapM termOfJson?
+def termsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ × List ℕ)) :=
+  listOfJson? termOfJson? j
+
+/-- Read a list of terms `[tgt, coeff, dots, word]` as terms of an expansion in the basis. -/
+def boundaryTermsOfJson? (j : Json) : Except String (List (RawBoundaryTerm S)) := do
+  pure ((← termsOfJson? j).map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩)
 
 /-- Read an entry `[src, word, image, boundary]` of a homotopy. -/
 def entryOfJson? (j : Json) : Except String
@@ -137,7 +173,7 @@ def entryOfJson? (j : Json) : Except String
 def RawStateHomotopy.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
     Except String (RawStateHomotopy S V numRed) := do
   let st ← stateOfJson? decV (← j.getObjVal? "strands")
-  let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryOfJson?
+  let entries ← listFieldOfJson? "entries" entryOfJson? j
   pure (RawStateHomotopy.ofCompact st entries)
 
 /-- Read a term `[tgt, coeff, word]` of an expansion modulo the dots, without dots. -/
@@ -147,8 +183,8 @@ def termModDotsOfJson? (j : Json) : Except String (ℕ × S × List ℕ) := do
   | _ => throw "a term modulo the dots is [tgt, coeff, word]"
 
 /-- Read a list of terms of an expansion modulo the dots. -/
-def termsModDotsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ)) := do
-  (← j.getArr?).toList.mapM termModDotsOfJson?
+def termsModDotsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ)) :=
+  listOfJson? termModDotsOfJson? j
 
 /-- Read an entry `[src, word, image, boundary]` or `[src, word, image]` of a homotopy modulo
 the dots, with an empty boundary in the second case, and whether it has a boundary. -/
@@ -168,7 +204,7 @@ boundary. -/
 def RawStateHomotopy.ofJsonModDots? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
     Except String (RawStateHomotopy S V numRed × Bool) := do
   let st ← stateOfJson? decV (← j.getObjVal? "strands")
-  let entries ← (← (← j.getObjVal? "entries").getArr?).toList.mapM entryModDotsOfJson?
+  let entries ← listFieldOfJson? "entries" entryModDotsOfJson? j
   pure (RawStateHomotopy.ofCompactModDots st (entries.map (·.1)), entries.any (!·.2))
 
 /-- Read the comparison with the Koszul complex of a state object: its fields `"strands"`,
@@ -178,14 +214,13 @@ of pairs `[J, polynomial]`, and a polynomial (`RawPoly`) is a list of monomials
 def RawKoszulComparison.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json) :
     Except String (RawKoszulComparison S V numRed) := do
   let hom ← RawStateHomotopy.ofJson? decV j
-  let lift ← (← (← j.getObjVal? "lift").getArr?).toList.mapM fun t => do
+  let lift ← j |> listFieldOfJson? "lift" fun t => do
     match (← t.getArr?).toList with
     | [J, terms] =>
-      let ts ← termsOfJson? terms
-      pure (← fromJson? J,
-        boundaryVec hom.state (ts.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩))
+      let ts ← boundaryTermsOfJson? terms
+      pure (← fromJson? J, boundaryVec hom.state ts)
     | _ => throw "a lift is [J, terms]"
-  let proj ← (← (← j.getObjVal? "proj").getArr?).toList.mapM fun t => do
+  let proj ← j |> listFieldOfJson? "proj" fun t => do
     match (← t.getArr?).toList with
     | [src, word, x] =>
       pure ((← src.getNat?, ← fromJson? word), ← fromJson? x)
@@ -207,8 +242,8 @@ def RawStateWitness.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : Json)
 /-- The witnesses of exactness in the field `"states"` of a JSON file, in the order of the
 file, or an error message. -/
 def witnessesOfString? [DecidableEq V] (decV : ℕ → Option V) (s : String) :
-    Except String (List (RawStateWitness S V numRed)) := do
-  (← (← (← Json.parse s).getObjVal? "states").getArr?).toList.mapM (RawStateWitness.ofJson? decV)
+    Except String (List (RawStateWitness S V numRed)) :=
+  listFieldOfString? "states" (RawStateWitness.ofJson? decV) s
 
 /-- The witnesses of exactness in a JSON file, in the order of the file. A file that cannot be
 read gives no data. -/
@@ -229,10 +264,9 @@ def familyTermOfJson? (j : Json) : Except String (RawFamilyTerm S) := do
 def familyEntryOfJson? (j : Json) : Except String (RawFamilyEntry S V numRed) := do
   match (← j.getArr?).toList with
   | [src, word, image, boundary] =>
-    let image ← termsOfJson? (S := S) image
-    pure { src := ← src.getNat?, word := ← fromJson? word
-           image := image.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
-           boundary := ← (← boundary.getArr?).toList.mapM familyTermOfJson? }
+    let image ← boundaryTermsOfJson? image
+    pure { src := ← src.getNat?, word := ← fromJson? word, image
+           boundary := ← listOfJson? familyTermOfJson? boundary }
   | _ => throw "an entry of a family witness is [src, word, image, boundary]"
 
 /-- Read a family witness: an object with the fields `"kind"` (`"family"`), `"blocks"`,
@@ -243,15 +277,14 @@ def RawFamilyWitness.ofJson? (decV : ℕ → Option V) (j : Json) :
   | "family" =>
     pure { blocks := ← fromJson? (← j.getObjVal? "blocks")
            state := ← stateOfJson? decV (← j.getObjVal? "strands")
-           entries := ← (← (← j.getObjVal? "entries").getArr?).toList.mapM familyEntryOfJson? }
+           entries := ← listFieldOfJson? "entries" familyEntryOfJson? j }
   | kind => throw s!"a family witness has the kind \"family\", not {kind}"
 
 /-- The family witnesses in the field `"families"` of a JSON file, in the order of the file, or
 an error message. -/
 def familiesOfString? (decV : ℕ → Option V) (s : String) :
-    Except String (List (RawFamilyWitness S V numRed)) := do
-  (← (← (← Json.parse s).getObjVal? "families").getArr?).toList.mapM
-    (RawFamilyWitness.ofJson? decV)
+    Except String (List (RawFamilyWitness S V numRed)) :=
+  listFieldOfString? "families" (RawFamilyWitness.ofJson? decV) s
 
 /-- The family witnesses in the field `"families"` of a JSON file, in the order of the file. A
 file that cannot be read gives no data. -/
@@ -268,18 +301,18 @@ def rawGenOfJson? (j : Json) : Except String RawGen := do
   pure (if 0 ≤ i then .cross i.toNat else .dot (-i - 1).toNat)
 
 /-- Read a raw element: a list of terms `[coeff, strands, gens]`. -/
-def rawEltOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawElt S V numRed) := do
-  (← j.getArr?).toList.mapM fun t => do
+def rawEltOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawElt S V numRed) :=
+  j |> listOfJson? fun t => do
     match (← t.getArr?).toList with
     | [coeff, strands, gens] =>
       pure (← fromJson? coeff, ⟨← stateOfJson? decV strands,
-        ← (← gens.getArr?).toList.mapM rawGenOfJson?⟩)
+        ← listOfJson? rawGenOfJson? gens⟩)
     | _ => throw "a term is [coeff, strands, gens]"
 
 /-- The raw elements in the field `"factorizations"` of a JSON file, or an error message. -/
 def factorizationsOfString? (decV : ℕ → Option V) (s : String) :
-    Except String (List (RawElt S V numRed)) := do
-  (← (← (← Json.parse s).getObjVal? "factorizations").getArr?).toList.mapM (rawEltOfJson? decV)
+    Except String (List (RawElt S V numRed)) :=
+  listFieldOfString? "factorizations" (rawEltOfJson? decV) s
 
 /-- The raw elements in the field `"factorizations"` of a JSON file. A file that cannot be read
 gives no data. -/
@@ -295,9 +328,8 @@ def RawStateReduction.ofJson? (decV : ℕ → Option V) (j : Json) :
 
 /-- The reductions in the field `"reductions"` of a JSON file, or an error message. -/
 def reductionsOfString? (decV : ℕ → Option V) (s : String) :
-    Except String (List (RawStateReduction S V numRed)) := do
-  (← (← (← Json.parse s).getObjVal? "reductions").getArr?).toList.mapM
-    (RawStateReduction.ofJson? decV)
+    Except String (List (RawStateReduction S V numRed)) :=
+  listFieldOfString? "reductions" (RawStateReduction.ofJson? decV) s
 
 /-- The reductions in the field `"reductions"` of a JSON file. A file that cannot be read gives
 no data. -/
@@ -306,8 +338,8 @@ def reductionsOfString (decV : ℕ → Option V) (s : String) :
   (reductionsOfString? decV s).toOption.getD []
 
 /-- Read a raw matrix: a list of objects with the fields `"src"`, `"tgt"` and `"elt"`. -/
-def rawMatrixOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawMatrix S V numRed) := do
-  (← j.getArr?).toList.mapM fun c => do
+def rawMatrixOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawMatrix S V numRed) :=
+  j |> listOfJson? fun c => do
     pure ⟨← (← c.getObjVal? "src").getNat?, ← (← c.getObjVal? "tgt").getNat?,
       ← rawEltOfJson? decV (← c.getObjVal? "elt")⟩
 
@@ -316,7 +348,7 @@ def rawMatrixOfJson? (decV : ℕ → Option V) (j : Json) : Except String (RawMa
 def RawTableEntry.ofJson? (decV : ℕ → Option V) (j : Json) :
     Except String (RawTableEntry S V numRed) := do
   pure ⟨← (← j.getObjVal? "src").getNat?, ← (← j.getObjVal? "tgt").getNat?,
-    ← (← (← j.getObjVal? "gens").getArr?).toList.mapM rawGenOfJson?,
+    ← listFieldOfJson? "gens" rawGenOfJson? j,
     ← rawMatrixOfJson? decV (← j.getObjVal? "value")⟩
 
 /-- The witness of rigidity of a JSON file, with the fields `"scalar"`, `"sigma"` and `"tau"`,
@@ -324,8 +356,8 @@ or an error message. -/
 def rigidityWitnessOfString? (decV : ℕ → Option V) (s : String) :
     Except String (RawRigidityWitness S V numRed) := do
   let j ← Json.parse s
-  let table (key : String) : Except String (List (RawTableEntry S V numRed)) := do
-    (← (← j.getObjVal? key).getArr?).toList.mapM (RawTableEntry.ofJson? decV)
+  let table (key : String) : Except String (List (RawTableEntry S V numRed)) :=
+    listFieldOfJson? key (RawTableEntry.ofJson? decV) j
   pure ⟨← fromJson? (← j.getObjVal? "scalar"), ← table "sigma", ← table "tau"⟩
 
 /-- The witness of rigidity of a JSON file. A file that cannot be read gives the witness with

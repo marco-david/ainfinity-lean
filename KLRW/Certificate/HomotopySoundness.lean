@@ -105,9 +105,9 @@ local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
 variable {hcert Y} {hom : RawStateHomotopy S V numRed}
 
-/-- The loop of `checkEntries` and `checkKoszulComparison`: if every basis word from the state
-of a summand to the state of `hom` has an entry that passes the test `test`, then every basis
-element without dots has an entry that passes `test`. -/
+/-- The loop of `RawStateHomotopy.allEntries` and `checkKoszulComparison`: if every basis word from
+the state of a summand to the state of `hom` has an entry that passes the test `test`, then every
+basis element without dots has an entry that passes `test`. -/
 lemma exists_entry_of_all_basisWords (hY : Y.toList = hom.state)
     {test : RawSummand S V numRed → RawHomotopyEntry S V numRed → Bool}
     (h : ((List.range cert.summands.length).all fun a =>
@@ -133,7 +133,8 @@ lemma exists_checkEntry (hY : Y.toList = hom.state)
     ∃ en, hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en ∧
       checkEntry θ P cert hom
         (straightTable θ P hom.state (hom.entries.map (·.word))) en = true := by
-  simp only [checkStateHomotopy, checkEntries, allAsync_eq_all, Bool.and_eq_true] at hhom
+  simp only [checkStateHomotopy, checkEntries, RawStateHomotopy.allEntries, allAsync_eq_all,
+    Bool.and_eq_true] at hhom
   exact exists_entry_of_all_basisWords (test := fun _ e => checkEntry θ P cert hom _ e) hY
     hhom.2 a i
 

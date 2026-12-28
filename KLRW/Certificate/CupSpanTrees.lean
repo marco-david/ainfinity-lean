@@ -122,8 +122,8 @@ omit [DecidableEq V] [Hashable V] [One S]
 variable [FromJson S]
 
 /-- Read a tree: a list of pairs `[parent, k]`. -/
-def treeOfJson? (j : Json) : Except String (List (ℕ × ℕ)) := do
-  (← j.getArr?).toList.mapM fun t => do
+def treeOfJson? (j : Json) : Except String (List (ℕ × ℕ)) :=
+  j |> listOfJson? fun t => do
     match (← t.getArr?).toList with
     | [parent, k] => pure (← parent.getNat?, ← k.getNat?)
     | _ => throw "a node of a tree is [parent, k]"
@@ -133,7 +133,7 @@ def knownBoundaryOfJson? (decV : ℕ → Option V) (j : Json) :
     Except String (RawElt S V numRed × List (ℕ × RawElt S V numRed)) := do
   match (← j.getArr?).toList with
   | [elt, terms] =>
-    pure (← rawEltOfJson? decV elt, ← (← terms.getArr?).toList.mapM fun t => do
+    pure (← rawEltOfJson? decV elt, ← terms |> listOfJson? fun t => do
       match (← t.getArr?).toList with
       | [a, h] => pure (← a.getNat?, ← rawEltOfJson? decV h)
       | _ => throw "a term of a boundary is [summand, elt]")
@@ -145,8 +145,8 @@ def spanTreesOfString? (decV : ℕ → Option V) (s : String) :
     Except String (RawSpanTrees S V numRed) := do
   let j ← Json.parse s
   pure ⟨← treeOfJson? (← j.getObjVal? "spanning"),
-    ← (← (← j.getObjVal? "known").getArr?).toList.mapM (knownBoundaryOfJson? decV),
-    ← (← (← j.getObjVal? "exits").getArr?).toList.mapM fun t => do
+    ← listFieldOfJson? "known" (knownBoundaryOfJson? decV) j,
+    ← j |> listFieldOfJson? "exits" fun t => do
       match (← t.getArr?).toList with
       | [a, tree] => pure (← a.getNat?, ← treeOfJson? tree)
       | _ => throw "an entry of the exits is [summand, tree]"⟩

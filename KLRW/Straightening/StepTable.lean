@@ -164,7 +164,8 @@ def NormalTable.lookup (T : NormalTable θ P src) (k : List RawGen) :
   match h : T.map[k]? with
   | some v => (v, T)
   | none =>
-    (normalize θ P [(1, ⟨src, k⟩)], ⟨T.map.insert k (normalize θ P [(1, ⟨src, k⟩)]), by
+    let v := normalize θ P [(1, ⟨src, k⟩)]
+    (v, ⟨T.map.insert k v, by
       intro k' v' h'
       rw [Std.HashMap.getElem?_insert] at h'
       split_ifs at h' with hk

@@ -75,27 +75,12 @@ def checkCubeShape (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bo
       (Y.cubeStates B).map (fun e => (e.1.toList, e.2)) &&
     cert.summands.all (checkIdemEqOne θ P)
 
-/-- The leading maps of the cube of `(Y, B)` on the summands with the indices from `lo` on. If `B`
-is not empty, this tests the two halves of the cube, and that the entry of the differential from the
-first summand of the second half to the first summand of the first half straightens to the diagram
-`pushRightWord` of the last block. -/
-def checkCubeMaps (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bool :=
-  if hB : B.Nonempty then
-    checkCubeMaps lo Y (B.erase (B.max' hB)) &&
-      checkCubeMaps (lo + 2 ^ (B.card - 1))
-        (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))
-        (B.erase (lastBlockFirst B hB)) &&
-      (normalize θ P ((cert.dElt (lo + 2 ^ (B.card - 1)) lo).sub
-        [(1, pushRightWord Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))])).isZero
-  else true
-termination_by B.card
-decreasing_by
-  · exact Finset.card_erase_lt_of_mem (B.max'_mem hB)
-  · exact Finset.card_erase_lt_of_mem (lastBlockFirst_mem hB)
-
-/-- The test `checkCubeMaps`, with the entries of the differential given by a function `d` in
-place of `cert.dElt` (`checkCubeMapsWith_dElt`). Compiled code runs it with entries read from a
-table (`checkCubeMapsImpl`, `checkCubeImpl`). -/
+/-- The test of the leading maps of the cube of `(Y, B)` on the summands with the indices from `lo`
+on, for a differential with the entries `d a b`. If `B` is not empty, this tests the two halves of
+the cube, and that the entry from the first summand of the second half to the first summand of the
+first half straightens to the diagram `pushRightWord` of the last block. For a certificate, `d` is
+`cert.dElt` (`checkCubeMaps`); compiled code runs the test with entries read from a table
+(`checkCubeMapsImpl`, `checkCubeImpl`). -/
 def checkCubeMapsWith (d : ℕ → ℕ → RawElt S V numRed) (lo : ℕ) (Y : KLRWObject P)
     (B : Finset (Fin (P.numStrands - 1))) : Bool :=
   if hB : B.Nonempty then
@@ -111,13 +96,15 @@ decreasing_by
   · exact Finset.card_erase_lt_of_mem (B.max'_mem hB)
   · exact Finset.card_erase_lt_of_mem (lastBlockFirst_mem hB)
 
+/-- The certificate has the leading maps of the cube of `(Y, B)` on the summands with the indices
+from `lo` on: the test `checkCubeMapsWith` for the entries of its differential. -/
+def checkCubeMaps (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bool :=
+  checkCubeMapsWith θ P cert.dElt lo Y B
+
 /-- With the entries of the differential of the certificate, `checkCubeMapsWith` is
 `checkCubeMaps`. -/
 lemma checkCubeMapsWith_dElt (lo : ℕ) (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) :
-    checkCubeMapsWith θ P cert.dElt lo Y B = checkCubeMaps θ P cert lo Y B := by
-  fun_induction checkCubeMaps θ P cert lo Y B with
-  | case1 lo Y B hB ih₁ ih₂ => rw [checkCubeMapsWith, dite_eq_left hB, ih₁, ih₂]
-  | case2 lo Y B hB => rw [checkCubeMapsWith, dite_eq_right hB]
+    checkCubeMapsWith θ P cert.dElt lo Y B = checkCubeMaps θ P cert lo Y B := rfl
 
 /-- The check of `checkCubeMaps`, as compiled code runs it (`checkCubeMaps_eq_checkCubeMapsImpl`):
 the entries of the differential are read from the table `RawCertificate.outgoingTable`. -/
@@ -127,15 +114,31 @@ def checkCubeMapsImpl {S V : Type*} [DecidableEq V] {numRed : ℕ} [Fintype V] {
     (P : KLRWStructure Γ numRed) (cert : RawCertificate S V numRed) (lo : ℕ) (Y : KLRWObject P)
     (B : Finset (Fin (P.numStrands - 1))) : Bool :=
   let table := cert.outgoingTable
-  checkCubeMapsWith θ P
-    (fun a b => ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)) lo Y B
+  checkCubeMapsWith θ P (cert.dEltFrom table) lo Y B
 
 /-- In compiled code, `checkCubeMaps` reads the entries of the differential from a table. -/
 @[csimp]
 theorem checkCubeMaps_eq_checkCubeMapsImpl : @checkCubeMaps = @checkCubeMapsImpl := by
   funext S V _ numRed _ Γ _ _ _ θ P cert lo Y B
-  simp only [checkCubeMapsImpl, RawCertificate.outgoingFrom_outgoingTable]
-  exact (checkCubeMapsWith_dElt θ P cert lo Y B).symm
+  rw [checkCubeMapsImpl, RawCertificate.dEltFrom_outgoingTable, checkCubeMapsWith_dElt]
+
+/-- `checkCubeMapsWith` depends only on the entries inside the cube that go to a summand with a
+smaller index. -/
+lemma checkCubeMapsWith_congr {d d' : ℕ → ℕ → RawElt S V numRed} {lo : ℕ} {Y : KLRWObject P}
+    {B : Finset (Fin (P.numStrands - 1))}
+    (h : ∀ a b, lo ≤ b → b < a → a < lo + 2 ^ B.card → d a b = d' a b) :
+    checkCubeMapsWith θ P d lo Y B = checkCubeMapsWith θ P d' lo Y B := by
+  fun_induction checkCubeMapsWith θ P d lo Y B with
+  | case1 lo Y B hB ih₁ ih₂ =>
+    have hc := two_pow_card_eq hB
+    have hpos := Nat.two_pow_pos (B.card - 1)
+    rw [card_erase_max'] at ih₁
+    rw [card_erase_lastBlockFirst] at ih₂
+    rw [checkCubeMapsWith.eq_1 θ P d', dite_eq_left hB,
+      ih₁ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
+      ih₂ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
+      h _ _ le_rfl (by omega) (by omega)]
+  | case2 lo Y B hB => rw [checkCubeMapsWith, dite_eq_right hB]
 
 /-- `checkCubeMaps` depends only on the entries of the differential inside the cube that go to a
 summand with a smaller index. -/
@@ -144,18 +147,8 @@ lemma checkCubeMaps_congr {S V : Type*} [DecidableEq V] [Fintype V] {Γ : Simple
     {P : KLRWStructure Γ numRed} {cert cert' : RawCertificate S V numRed} {lo : ℕ}
     {Y : KLRWObject P} {B : Finset (Fin (P.numStrands - 1))}
     (h : ∀ a b, lo ≤ b → b < a → a < lo + 2 ^ B.card → cert.dElt a b = cert'.dElt a b) :
-    checkCubeMaps θ P cert lo Y B = checkCubeMaps θ P cert' lo Y B := by
-  fun_induction checkCubeMaps θ P cert lo Y B with
-  | case1 lo Y B hB ih₁ ih₂ =>
-    have hc := two_pow_card_eq hB
-    have hpos := Nat.two_pow_pos (B.card - 1)
-    rw [card_erase_max'] at ih₁
-    rw [card_erase_lastBlockFirst] at ih₂
-    rw [checkCubeMaps.eq_1 θ P cert', dite_eq_left hB,
-      ih₁ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
-      ih₂ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),
-      h _ _ le_rfl (by omega) (by omega)]
-  | case2 lo Y B hB => rw [checkCubeMaps, dite_eq_right hB]
+    checkCubeMaps θ P cert lo Y B = checkCubeMaps θ P cert' lo Y B :=
+  checkCubeMapsWith_congr θ P h
 
 /-- **The check that a certificate is the cube of `(Y, B)`**: its summands are those of the cube,
 its differential is triangular, and it has the leading maps of the cube. With
@@ -176,15 +169,13 @@ like `RawCertificate.check`. -/
 def checkCubeImpl (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1))) : Bool :=
   let table := cert.outgoingTable
   checkCubeShape θ P cert Y B && checkTriangular cert &&
-    checkCubeMapsWith θ P
-      (fun a b => ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)) 0 Y B
+    checkCubeMapsWith θ P (cert.dEltFrom table) 0 Y B
 
 /-- In compiled code, `checkCube` reads the entries of the differential from a table. -/
 @[csimp]
 theorem checkCube_eq_checkCubeImpl : @checkCube = @checkCubeImpl := by
   funext S V _ numRed _ Γ _ _ _ θ P cert Y B
-  simp only [checkCubeImpl, RawCertificate.outgoingFrom_outgoingTable]
-  exact congrArg (_ && ·) (checkCubeMapsWith_dElt θ P cert 0 Y B).symm
+  rw [checkCubeImpl, RawCertificate.dEltFrom_outgoingTable, checkCubeMapsWith_dElt, checkCube]
 
 /-! ## The value of the raw word -/
 

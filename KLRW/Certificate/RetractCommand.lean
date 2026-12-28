@@ -40,8 +40,8 @@ variable {S V : Type} [FromJson S] [DecidableEq V] {numRed : ℕ}
 /-- Read the raw matrix in the field `key` of a JSON file, whose sources are the summands of `cert`,
 or an error message. -/
 def rawMatrixOfExport? (decV : ℕ → Option V) (cert : RawCertificate S V numRed) (key s : String) :
-    Except String (RawMatrix S V numRed) := do
-  (← (← (← Json.parse s).getObjVal? key).getArr?).toList.mapM fun x => do
+    Except String (RawMatrix S V numRed) :=
+  s |> listFieldOfString? key fun x => do
     let src ← (← x.getObjVal? "src").getNat?
     let some summand := cert.summands[src]? | throw s!"there is no summand {src}"
     let terms ← exportEltOfJson? (numRed := numRed) decV (← x.getObjVal? "element")

@@ -248,6 +248,20 @@ def checkConeMoves [LinearOrder V] : Bool :=
     Ys[k].lastBlockLength ≠ Ys[l].lastBlockLength + 1 ||
       checkMoveElt θ P cert (coneOffset Ys k) (coneOffset Ys l) Ys[k] Ys[l]
 
+/-- The test `checkConeMoves`, with the entries of the differential given by a function `d` in
+place of `cert.dElt` (`checkConeMovesWith_dElt`). Compiled code runs it with entries read from a
+table (`checkConeImpl`). -/
+def checkConeMovesWith [LinearOrder V] (d : ℕ → ℕ → Straightening.RawElt S V 2) : Bool :=
+  (List.finRange Ys.length).all fun k => (List.finRange Ys.length).all fun l =>
+    Ys[k].lastBlockLength ≠ Ys[l].lastBlockLength + 1 ||
+      (moveRawElt S Ys[k] Ys[l]).any fun x => (Straightening.normalize θ P
+        ((d (coneOffset Ys k) (coneOffset Ys l)).sub (reflectElt x))).isZero
+
+/-- With the entries of the differential of the certificate, `checkConeMovesWith` is
+`checkConeMoves`. -/
+lemma checkConeMovesWith_dElt [LinearOrder V] :
+    checkConeMovesWith θ P Ys cert.dElt = checkConeMoves θ P cert Ys := rfl
+
 /-- **The check that a certificate is an iterated cone over the named states `Ys`**: the named
 states represent every far class of states whose blocks are minuscule words exactly once, the
 summands are the cubes of the named states, the differential is triangular, and its leading
@@ -279,25 +293,18 @@ components for each entry. Not specialized, like `RawCertificate.check`. -/
 @[nospecialize]
 def checkConeImpl [LinearOrder V] : Bool :=
   let table := cert.outgoingTable
-  let d : ℕ → ℕ → Straightening.RawElt S V 2 := fun a b =>
-    ((cert.outgoingFrom table a).filter fun x => x.tgt = b).flatMap (·.elt)
+  let d := cert.dEltFrom table
   checkNamedStates Ys && checkConeShape θ P cert Ys && checkTriangular cert &&
     ((List.finRange Ys.length).all fun k =>
       checkCubeMapsWith θ P d (coneOffset Ys k) Ys[k] Ys[k].blackCrossings) &&
-    checkConeOrder cert Ys &&
-    (List.finRange Ys.length).all fun k => (List.finRange Ys.length).all fun l =>
-      Ys[k].lastBlockLength ≠ Ys[l].lastBlockLength + 1 ||
-        (moveRawElt S Ys[k] Ys[l]).any fun x => (Straightening.normalize θ P
-          ((d (coneOffset Ys k) (coneOffset Ys l)).sub (reflectElt x))).isZero
+    checkConeOrder cert Ys && checkConeMovesWith θ P Ys d
 
 /-- In compiled code, `checkCone` reads the entries of the differential from a table. -/
 @[csimp]
 theorem checkCone_eq_checkConeImpl : @checkCone = @checkConeImpl := by
   funext V _ _ Γ S _ _ _ θ P cert Ys _
-  simp only [checkConeImpl, RawCertificate.outgoingFrom_outgoingTable]
-  change _ = (_ && ((List.finRange Ys.length).all fun k =>
-    checkCubeMapsWith θ P cert.dElt (coneOffset Ys k) Ys[k] Ys[k].blackCrossings) && _ && _)
-  simp only [checkCubeMapsWith_dElt]
+  simp only [checkConeImpl, RawCertificate.dEltFrom_outgoingTable, checkCubeMapsWith_dElt,
+    checkConeMovesWith_dElt]
   rfl
 
 end KLRW.Certificate

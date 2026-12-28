@@ -296,6 +296,20 @@ def RawStateHomotopy.ofCompact (st : List (StrandData V numRed))
       boundary := e.2.2.2.map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
       defect := [] }
 
+/-- Whether `hom` has, for every summand of `cert` and every word of the basis of the morphisms from
+the state of `hom` to this summand, an entry that passes `test`. Compiled code tests the summands
+as parallel tasks (`allAsync`). -/
+def RawStateHomotopy.allEntries (cert : RawCertificate S V numRed)
+    (hom : RawStateHomotopy S V numRed) (test : RawHomotopyEntry S V numRed → Bool) : Bool :=
+  allAsync (List.range cert.summands.length) fun a =>
+    match cert.summands[a]? with
+    | some s =>
+      (basisWords s.state hom.state).all fun v =>
+        match hom.entry? a v with
+        | some e => test e
+        | none => false
+    | none => false
+
 variable [Fintype V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj] [DecidableEq S]
 variable (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
 
@@ -346,18 +360,10 @@ def checkEntry (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V nu
 
 /-- The check of a homotopy at a state with the table `tbl` of straightened basis elements: for
 every summand and every word of the basis of the morphisms from the state to the summand there
-is an entry that passes `checkEntry`. Compiled code checks the summands as parallel tasks
-(`allAsync`). -/
+is an entry that passes `checkEntry` (`RawStateHomotopy.allEntries`). -/
 def checkEntries (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) : Bool :=
-  allAsync (List.range cert.summands.length) fun a =>
-    match cert.summands[a]? with
-    | some s =>
-      (basisWords s.state hom.state).all fun v =>
-        match hom.entry? a v with
-        | some e => checkEntry θ P cert hom tbl e
-        | none => false
-    | none => false
+  hom.allEntries cert (checkEntry θ P cert hom tbl)
 
 /-- The check of a homotopy at a state: the state is an object, and every word of the basis at
 every summand has an entry that passes `checkEntry`. It shows `D h + h D + r = G` with `r` given

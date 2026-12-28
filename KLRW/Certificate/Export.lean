@@ -130,8 +130,8 @@ def exportTermOfJson? (decV : ℕ → Option V) (j : Json) : Except String (S ×
 
 /-- Read an element of an export: a list of terms. -/
 def exportEltOfJson? (decV : ℕ → Option V) (j : Json) :
-    Except String (List (S × List RawGen)) := do
-  (← j.getArr?).toList.mapM (exportTermOfJson? (numRed := numRed) decV)
+    Except String (List (S × List RawGen)) :=
+  listOfJson? (exportTermOfJson? (numRed := numRed) decV) j
 
 /-- Test that every term of an element of an export goes from the state `src` to the state
 `tgt`: its field `"right_state"` is `tgt`, and `tgt` with the crossings of `"word"` undone is
@@ -157,9 +157,8 @@ does not exist, or if a term does not go between the states of its summands
 def certificateOfExport? (decV : ℕ → Option V) (s : String) :
     Except String (RawCertificate S V numRed) := do
   let j ← Json.parse s
-  let summands ← (← j.getObjVal? "summands").getArr?
-  let ids ← summands.toList.mapM fun x => do (← x.getObjVal? "id").getInt?
-  let summandData ← summands.toList.mapM fun x => do
+  let ids ← j |> listFieldOfJson? "summands" fun x => do (← x.getObjVal? "id").getInt?
+  let summandData ← j |> listFieldOfJson? "summands" fun x => do
     let state : List (StrandData V numRed) ←
       exportStateOfString? decV (← (← x.getObjVal? "state").getStr?)
     let idemJson ← x.getObjVal? "idempotent"
@@ -171,7 +170,7 @@ def certificateOfExport? (decV : ℕ → Option V) (s : String) :
     pure (state, ← (← x.getObjVal? "h").getNat?, offset,
       ← (← x.getObjVal? "type").getNat?, idem)
   let states := (summandData.map (·.1)).toArray
-  let componentData ← (← (← j.getObjVal? "differential").getArr?).toList.mapM fun x => do
+  let componentData ← j |> listFieldOfJson? "differential" fun x => do
     let src ← (← x.getObjVal? "src").getInt?
     let tgt ← (← x.getObjVal? "tgt").getInt?
     let some a := ids.idxOf? src | throw s!"there is no summand with the id {src}"
