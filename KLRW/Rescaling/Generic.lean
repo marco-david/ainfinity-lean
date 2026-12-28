@@ -6,7 +6,6 @@ Authors: Marco David
 module
 
 public import KLRW.Basis.BaseChange
-public import KLRW.Rescaling.Category
 public import Mathlib.RingTheory.Localization.Basic
 
 /-! # The universal invertible parameters
@@ -36,9 +35,9 @@ of unit parameters: see `KLRW/Certificate/ResolutionGeneric.lean`.
 ## Implementation notes
 
 The ring is the localization of the polynomial ring of `univParams S Γ` at the submonoid that the
-variables generate. Mathlib has no Laurent polynomials in several variables. The localization needs
-no finiteness of the graph, and its universal property is that of the polynomial ring together with
-that of a localization.
+variables generate. Mathlib has no type of its own for Laurent polynomials in several variables;
+they are also the monoid algebra of `ParamIndex Γ →₀ ℤ`. The localization reuses `univParams` and
+the universal property of the polynomial ring, and needs no finiteness of the graph.
 -/
 
 @[expose] public section

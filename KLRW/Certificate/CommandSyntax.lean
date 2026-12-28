@@ -165,7 +165,7 @@ def elabCommandOrErrors (cmd : Command) : CommandElabM (List MessageData) := do
 and with the value `value` if one is given: then a command need not declare it. The types and the
 values are compared up to reducible unfolding, so that no check is evaluated. It is an error if
 there is a constant of this name with another type, or with a value that differs or is not visible
-here. -/
+here. The proof of an existing theorem is not looked at. -/
 def isDeclaredAs (name : Name) (type : Term) (value : Option Term := none) :
     CommandElabM Bool := do
   let name := (← getCurrNamespace) ++ name
@@ -180,7 +180,7 @@ def isDeclaredAs (name : Name) (type : Term) (value : Option Term := none) :
     let value ← Term.elabTermEnsuringType value type
     Term.synthesizeSyntheticMVarsNoPostponing
     let some old := info.value? | throwError "`{name}` is declared already, but its definition \
-      is not visible here"
+      is not visible here (mark it `@[expose]`)"
     unless ← withReducible (isDefEq old value) do
       withOptions (pp.mvars.set · false) <|
         throwError "`{name}` is declared already, with the value{indentExpr old}\n\

@@ -219,8 +219,7 @@ computed once for the row, and the row shares one table of straightened words
 (`allZeroStepwise`): the words of its composites start at the state of the summand `a`. -/
 def checkRow (cert : RawCertificate S V numRed) (a : ℕ) : Bool :=
   let paths := cert.twoStepPaths a
-  allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
-    (sumPathsByTarget paths)
+  allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD []) (sumPathsByTarget paths)
 
 omit [Fintype V] in
 /-- The check of the row `a` in terms of `twoStepTargets` and `twoStep`. -/
@@ -272,8 +271,7 @@ def checkRowsImpl (cert : RawCertificate S V numRed) (lo n : ℕ) : Bool :=
   (List.range' lo n).all fun a =>
     let paths := (cert.outgoingFrom table a).flatMap fun x =>
       (cert.outgoingFrom table x.tgt).map fun y => (x, y)
-    allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD [])
-      (sumPathsByTarget paths)
+    allZeroStepwise θ P ((cert.summands[a]?.map (·.state)).getD []) (sumPathsByTarget paths)
 
 /-- In compiled code, `checkRows` reads the components of a summand from a table. -/
 @[csimp]

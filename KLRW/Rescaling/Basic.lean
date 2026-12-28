@@ -156,7 +156,9 @@ lemma IsCompatible.map {θ θ' : KLRWParams S Γ} (hρ : ρ.IsCompatible θ θ')
   cross_mul_cross i j hij hadj := by simpa using congrArg φ (hρ.cross_mul_cross i j hij hadj)
 
 /-- `IsCompatible.map` for parameters that are themselves a specialization `θ.map f`: the image of
-`ρ` carries `θ.map (φ.comp f)` to `θ'.map φ`. -/
+`ρ` carries `θ.map (φ.comp f)` to `θ'.map φ`. The two forms of the parameters are equal by
+definition; this form is the one that `KLRWCat.rescale` needs after
+`KLRWCat.baseChange (φ.comp f) θ`. -/
 lemma IsCompatible.map_comp {R : Type*} [CommRing R] {f : R →+* S} {θ : KLRWParams R Γ}
     {θ' : KLRWParams S Γ} (hρ : ρ.IsCompatible (θ.map f) θ') :
     (ρ.map φ).IsCompatible (θ.map (φ.comp f)) (θ'.map φ) :=

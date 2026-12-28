@@ -20,12 +20,13 @@ computed by the scripts `scripts/klrw_*.py` and written as JSON. This file reads
 The readers are not trusted: the theorems are about the data that was read. Each reader has a form
 that returns an error message (`witnessesOfString?`) and a total form (`witnessesOfString`), which
 gives the empty list for data that cannot be read. An empty list proves nothing: the states of the
-witnesses and reductions still have to cover all states. A message names the place of the error by
-the names of fields and the indices of entries, counted from `0` (`listOfJson?`,
-`listFieldOfJson?`). The commands run the first form before they state anything, over `ℤ` and `ℚ`,
-and report its error with the name of the file; over another ring they do not run it, and report a
-file that is not JSON or lacks its main list, but not, for example, a coefficient that cannot be
-read.
+witnesses and reductions still have to cover all states. A message gives the indices of the
+entries, counted from `0`, in the lists that lead to the error (`listOfJson?`), and the names of
+the fields that are read with `listFieldOfJson?`. It does not name the other fields, such as
+`"strands"`, nor the component of a tuple. The commands run the first form before they state
+anything, over `ℤ` and `ℚ`, and report its error with the name of the file; over another ring they
+do not run it, and report a file that is not JSON or lacks its main list, but not, for example, a
+coefficient that cannot be read.
 
 ## Format of the witnesses
 

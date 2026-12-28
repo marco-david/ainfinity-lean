@@ -7,7 +7,6 @@ module
 
 public import KLRW.ForMathlib.Ideal
 public import KLRW.KLRWCategory
-public import KLRW.PolynomialRep.Operator
 
 /-! # The idempotents of the objects on a left module
 
