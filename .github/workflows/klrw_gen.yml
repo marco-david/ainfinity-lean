@@ -1,0 +1,52 @@
+name: Generator (Rust)
+
+# Builds and tests `scripts/klrw_gen`, the compiled generator of certificates. Nothing in the
+# crate is trusted: Lean checks every file it writes. This job only keeps the generator
+# working. Its tests compare the arithmetic with stored values, test `d² = 0` on small cubes,
+# and compare two cones with the files that the Lean build reads.
+#
+# It runs on a push, and on a pull request into `master`, that changes the crate, one of the
+# two stored cones or this file; and by hand, from the Actions tab.
+
+on:
+  push:
+    paths:
+      - scripts/klrw_gen/**
+      - KLRW/Certificate/Cases/Sl4Omega2Cone/cone.json
+      - KLRW/Certificate/Cases/D4Omega1Cone/cone.json
+      - .github/workflows/klrw_gen.yml
+  pull_request:
+    branches:
+      - master
+    paths:
+      - scripts/klrw_gen/**
+      - KLRW/Certificate/Cases/Sl4Omega2Cone/cone.json
+      - KLRW/Certificate/Cases/D4Omega1Cone/cone.json
+      - .github/workflows/klrw_gen.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: klrw-gen-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # ubuntu-24.04 rather than ubuntu-latest, as in the other workflows. Its image has a
+    # stable Rust toolchain; the crate asks for Rust 1.82 or later (`Cargo.toml`).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: scripts/klrw_gen
+
+    steps:
+      - uses: actions/checkout@v5
+      - name: Show the toolchain
+        run: cargo --version && rustc --version
+      - name: Build
+        run: cargo build --release --locked
+      - name: Test
+        run: cargo test --release --locked

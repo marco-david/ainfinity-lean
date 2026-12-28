@@ -1055,8 +1055,10 @@ script: from the Actions tab with a list of archives, every Monday, on pull requ
 `master` that change `lean-toolchain` or `lake-manifest.json` (those of the workflow
 `Update Mathlib`), and on a push that changes the script or the workflow. Without a list it
 checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families`,
-`sl8_omega1_families` and (since 2026-12-22) `e7_omega7_presentation`, a few minutes each
-(the last one about 10) after about 15 minutes for the C code of Mathlib.
+`sl8_omega1_families`, (since 2026-12-22) `e7_omega7_presentation` and (since 2026-12-28)
+`sl5_omega2_cone` and `e6_omega1_cube06`, a few minutes each (the presentation about 10)
+after about 15 minutes for the C code of Mathlib. Three of the seven import a case file of the
+build through its module at the old name (see "The two folders").
 GitHub starts the weekly run and offers the button of the Actions tab only for a workflow
 that is on `master`, so until this branch is merged only the push runs it. Its first run, on
 2026-12-21 for commit `b4a9454`, accepted the four archives in 16 minutes in all (11 minutes
