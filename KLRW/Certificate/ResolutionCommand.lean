@@ -529,8 +529,7 @@ def minimalResolutionDecls (ctx : CheckSyntax) (hc : Term) : CommandElabM Comman
     theorem $dComp ($i:ident $j:ident : ℕ)
         ($f:ident : ($resolution).complex.X $j ⟶ ModuleCat.of (KLRWAlg $θ $P) $ideal) :
         CategoryStruct.comp (($resolution).complex.d $i $j) $f = 0 :=
-      RawCertificate.projectiveResolutionAt_d_comp_eq_zero $checks*
-        $(mkIdent `isExactAt_cert) $i $j $f
+      RawCertificate.projectiveResolutionAt_d_comp_eq_zero $checks* $i $j $f
 
     /-- **`Ext^n_A(L, L)` is `Hom_A(P_n, L)`**, for `L = A e_X / A f A e_X`: every morphism
     from the term of degree `n` of `projectiveResolution` to `L` is a cocycle, and its class
@@ -540,8 +539,7 @@ def minimalResolutionDecls (ctx : CheckSyntax) (hc : Term) : CommandElabM Comman
         Function.Bijective fun $f:ident :
             ($resolution).complex.X $n ⟶ ModuleCat.of (KLRWAlg $θ $P) $ideal =>
           ($resolution).extMk $f ($n + 1) rfl ($dComp _ _ $f) :=
-      RawCertificate.projectiveResolutionAt_extMk_bijective $checks*
-        $(mkIdent `isExactAt_cert) $n)
+      RawCertificate.projectiveResolutionAt_extMk_bijective $checks* $n)
 
 /-- The declarations `checkMinimal_cert`, `comp_leftDRestrict_eq_zero`,
 `projectiveResolution_d_comp_eq_zero` and `projectiveResolution_extMk_bijective` of

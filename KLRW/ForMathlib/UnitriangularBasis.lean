@@ -6,13 +6,13 @@ Authors: Marco David
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.Data.Finset.Max
+public import Mathlib.Order.Preorder.Finite
 public import Mathlib.Order.WellFounded
 
 /-! # Unitriangular changes of basis
 
 Let `b` be a basis of a module, indexed by `ι`, and let `ℓ : ι → α` be a level function with
-values in a well-founded linear order. A family `v` with `v i - b i` in the span of the basis
+values in a well-founded preorder. A family `v` with `v i - b i` in the span of the basis
 vectors of lower level, for every `i`, is again a basis: the change of basis is unitriangular
 for the filtration by levels. The index set may be infinite.
 
@@ -40,7 +40,7 @@ namespace Module.Basis
 
 open Submodule
 
-variable {ι R M α : Type*} [Ring R] [AddCommGroup M] [Module R M] [LinearOrder α]
+variable {ι R M α : Type*} [Ring R] [AddCommGroup M] [Module R M] [Preorder α]
 variable (b : Basis ι R M) (ℓ : ι → α) {v : ι → M}
 
 /-- The coordinates of `v i` in `b`, at indices `j` whose level is not below that of `i`: `1` at
@@ -59,7 +59,7 @@ theorem linearIndependent_of_sub_mem_span_image
     (h : ∀ i, v i - b i ∈ span R (b '' {j | ℓ j < ℓ i})) : LinearIndependent R v := by
   classical
   refine linearIndependent_iff'.mpr fun s g hg i hi => by_contra fun hgi => ?_
-  obtain ⟨i₀, hi₀, hmax⟩ := (s.filter fun j => g j ≠ 0).exists_max_image ℓ
+  obtain ⟨i₀, hi₀, hmax⟩ := Finset.exists_maximalFor ℓ (s.filter fun j => g j ≠ 0)
     ⟨i, Finset.mem_filter.mpr ⟨hi, hgi⟩⟩
   have hsum := congrArg (fun x => b.repr x i₀) hg
   simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply,
@@ -71,7 +71,7 @@ theorem linearIndependent_of_sub_mem_span_image
   · by_cases hgj : g j = 0
     · rw [hgj, zero_smul]
     rw [repr_apply_eq_single_of_sub_mem_span_image b ℓ h
-      (not_lt.mpr (hmax j (Finset.mem_filter.mpr ⟨hj, hgj⟩))),
+      (fun hlt => hlt.not_ge (hmax (Finset.mem_filter.mpr ⟨hj, hgj⟩) hlt.le)),
       Finsupp.single_eq_of_ne hji₀.symm, smul_zero]
 
 /-- Every basis vector `b i` is in the span of a unitriangular family `v`. -/
@@ -93,7 +93,7 @@ theorem span_eq_top_of_sub_mem_span_image [WellFoundedLT α]
     exact mem_span_range_of_sub_mem_span_image b ℓ h i
 
 /-- **Unitriangular change of basis.** If `ℓ : ι → α` is a level function with values in a
-well-founded linear order and `v i - b i` lies in the span of the basis vectors `b j` of lower
+well-founded preorder and `v i - b i` lies in the span of the basis vectors `b j` of lower
 level `ℓ j < ℓ i`, for every `i`, then the family `v` is a basis. -/
 noncomputable def unitriangular [WellFoundedLT α]
     (h : ∀ i, v i - b i ∈ span R (b '' {j | ℓ j < ℓ i})) : Basis ι R M :=

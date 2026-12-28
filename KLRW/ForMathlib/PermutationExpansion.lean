@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.PolynomialRep.DividedDifference
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -14,7 +15,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 Many operators on a polynomial ring in finitely many variables become, after multiplication by a
 power of the discriminant `∏_{p ≠ q} (X_p - X_q)`, a combination `f ↦ ∑_τ c_τ · τ(f)` of the
 permutations of the variables with polynomial coefficients. By Dedekind's lemma these
-coefficients are unique over a domain.
+coefficients are unique.
 
 ## Main definitions
 
@@ -24,7 +25,7 @@ coefficients are unique over a domain.
 ## Main results
 
 * `MvPolynomial.eq_zero_of_sum_mul_rename_eq_zero`: the coefficients of an expansion are unique
-  over a domain (Dedekind's lemma).
+  (Dedekind's lemma).
 * `MvPolynomial.HasExpansion.comp_of_X_sub_X_mul`: an expansion of `ψ ∘ φ` from one of `φ`, when
   `(X_p - X_q) ψ` is a combination of the identity and the swap of `p` and `q`.
 -/
@@ -57,6 +58,38 @@ lemma sum_rename_inv_mul_eq_zero {ι : Type*} {s : Finset ι} (γ : Equiv.Perm �
     {A B c : ι → MvPolynomial σ S} (h : ∑ i ∈ s, A i * (B i * rename γ (c i)) = 0) :
     ∑ i ∈ s, rename ⇑γ⁻¹ (A i * B i) * c i = 0 := by
   simpa [map_sum, mul_assoc, rename_leftInverse γ.left_inv _] using congrArg (rename ⇑γ⁻¹) h
+
+/-- If the combination of `a` and of the permutations in `s` with the coefficients `c` vanishes, so
+does the combination of those in `s` with the coefficients `c τ * (X (τ p) - X (a p))`. -/
+lemma sum_mul_X_sub_X_mul_rename_eq_zero {a : Equiv.Perm σ} {s : Finset (Equiv.Perm σ)}
+    {c : Equiv.Perm σ → MvPolynomial σ S}
+    (h : ∀ f, c a * rename a f + ∑ τ ∈ s, c τ * rename τ f = 0) (p : σ) (f : MvPolynomial σ S) :
+    ∑ τ ∈ s, c τ * (X (τ p) - X (a p)) * rename τ f = 0 := by
+  have h₁ := h (X p * f)
+  rw [map_mul, rename_X] at h₁
+  have h₂ : ∑ τ ∈ s, c τ * (X (τ p) - X (a p)) * rename τ f =
+      ∑ τ ∈ s, c τ * rename τ (X p * f) - X (a p) * ∑ τ ∈ s, c τ * rename τ f := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun τ _ => by rw [map_mul, rename_X]; ring
+  linear_combination h₂ + h₁ - X (a p) * h f
+
+/-- Dedekind's lemma for a finite set of permutations of the variables. -/
+lemma forall_mem_eq_zero_of_sum_mul_rename_eq_zero {s : Finset (Equiv.Perm σ)}
+    {c : Equiv.Perm σ → MvPolynomial σ S} (h : ∀ f, ∑ τ ∈ s, c τ * rename τ f = 0) :
+    ∀ τ ∈ s, c τ = 0 := by
+  classical
+  induction s using Finset.induction_on generalizing c with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha] at h
+    rw [Finset.forall_mem_insert]
+    refine (and_iff_right_of_imp fun hs => ?_).2 fun τ hτ => ?_
+    · have h₁ := h 1
+      rwa [Finset.sum_eq_zero fun τ hτ => by rw [hs τ hτ, zero_mul], add_zero, map_one,
+        mul_one] at h₁
+    · obtain ⟨p, hp⟩ := DFunLike.ne_iff.1 (ne_of_mem_of_not_mem hτ ha)
+      have h₀ := ih (sum_mul_X_sub_X_mul_rename_eq_zero h p) τ hτ
+      exact (isRegular_X_sub_X hp).right (h₀.trans (zero_mul _).symm)
 
 section Discr
 
@@ -91,15 +124,12 @@ def HasExpansion (φ : MvPolynomial σ S →ₗ[S] MvPolynomial σ S) (N : ℕ)
     (c : Equiv.Perm σ → MvPolynomial σ S) : Prop :=
   ∀ f, discr ^ N * φ f = ∑ τ, c τ * rename τ f
 
-/-- Dedekind's lemma for the permutations of the variables: over a domain, the coefficients of
-a combination of the permutations that vanishes are zero. -/
-theorem eq_zero_of_sum_mul_rename_eq_zero [IsDomain S] {c : Equiv.Perm σ → MvPolynomial σ S}
-    (h : ∀ f, ∑ τ, c τ * rename τ f = 0) : c = 0 := by
-  have hli := (linearIndependent_monoidHom (MvPolynomial σ S) (MvPolynomial σ S)).comp _
-    injective_rename_toMonoidHom
-  funext τ
-  refine Fintype.linearIndependent_iff.mp hli c (_root_.funext fun f => ?_) τ
-  simpa [Finset.sum_apply] using h f
+/-- Dedekind's lemma for the permutations of the variables: the coefficients of a combination of
+the permutations that vanishes are zero. The ring of coefficients need not be a domain, because the
+difference of two distinct variables is a non-zero-divisor. -/
+theorem eq_zero_of_sum_mul_rename_eq_zero {c : Equiv.Perm σ → MvPolynomial σ S}
+    (h : ∀ f, ∑ τ, c τ * rename τ f = 0) : c = 0 :=
+  funext fun τ => forall_mem_eq_zero_of_sum_mul_rename_eq_zero h τ (Finset.mem_univ τ)
 
 lemma hasExpansion_id : HasExpansion (LinearMap.id : MvPolynomial σ S →ₗ[S] _) 0
     (Pi.single 1 1) := fun f => by

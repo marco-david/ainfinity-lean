@@ -209,7 +209,7 @@ lemma exists_rhs_dotBack (st : List (StrandData V numRed)) (k p : ℕ) :
 /-- The rule chosen for a bigon applies, unless it crosses two red strands. -/
 lemma exists_rhs_bigonRule {st : List (StrandData V numRed)} {k : ℕ} (hk : k + 1 < st.length)
     (hr : (isRedAt st k && isRedAt st (k + 1)) = false) :
-    ∃ rhs, (bigonRule (Γ := Γ) st k).rhs θ P st [.cross k, .cross k] = some rhs := by
+    ∃ rhs, (bigonRule Γ st k).rhs θ P st [.cross k, .cross k] = some rhs := by
   obtain ⟨x, hx⟩ : ∃ x, st[k]? = some x := ⟨_, List.getElem?_eq_getElem (by omega)⟩
   obtain ⟨y, hy⟩ : ∃ y, st[k + 1]? = some y := ⟨_, List.getElem?_eq_getElem hk⟩
   have hc : atCross st k = some (x, y) := by simp [atCross, hx, hy]
@@ -218,7 +218,7 @@ lemma exists_rhs_bigonRule {st : List (StrandData V numRed)} {k : ℕ} (hk : k +
 
 /-- The rule chosen for a braid applies. -/
 lemma exists_rhs_braidRule (st : List (StrandData V numRed)) (k : ℕ) :
-    ∃ rhs, (braidRule (Γ := Γ) st k).rhs θ P st [.cross (k + 1), .cross k, .cross (k + 1)] =
+    ∃ rhs, (braidRule Γ st k).rhs θ P st [.cross (k + 1), .cross k, .cross (k + 1)] =
       some rhs := by
   rcases hb : atBraid st k with _ | ⟨x, y, z⟩
   · simp [braidRule, LocalRule.rhs, braidHasCorrection, hb]
@@ -376,7 +376,7 @@ lemma applySteps_braid_ne_none {src Y : List (StrandData V numRed)} {pre rest : 
           LocalRule.crossCrossComm)) ++
         [((pre ++ [RawGen.cross (b + 1), .cross b] ++ D.map RawGen.cross ++
           .cross (b + 1) :: rest).length - pre.length - 3, 3,
-          braidRule (Γ := Γ) (pre.foldl (fun s g => g.apply s) src) b)])
+          braidRule Γ (pre.foldl (fun s g => g.apply s) src) b)])
       (c, ⟨src, (pre ++ [RawGen.cross (b + 1), .cross b] ++ D.map RawGen.cross ++
         .cross (b + 1) :: rest).reverse⟩) ≠ none := by
   obtain ⟨h₁, h₂⟩ := applySteps_comms θ P c _ (pre ++ [RawGen.cross (b + 1), .cross b]) D rest
@@ -395,7 +395,7 @@ pattern. -/
 lemma applySteps_findCross_ne_none {src Y : List (StrandData V numRed)} {ops : List RawGen}
     (c : S) (hY : runGens src ops.reverse = some Y)
     (hfr : findRed src.length (redPositions 0 src) 0 ops = none) {cs : List (ℕ × ℕ × LocalRule)}
-    (hcs : findCross (Γ := Γ) (fun j => (ops.take j).foldl (fun s g => g.apply s) src) 0 ops =
+    (hcs : findCross Γ (fun j => (ops.take j).foldl (fun s g => g.apply s) src) 0 ops =
       some cs) :
     applySteps θ P (cs.map fun s => (ops.length - s.1 - s.2.1, s.2.1, s.2.2))
       (c, ⟨src, ops.reverse⟩) ≠ none := by
@@ -453,7 +453,7 @@ lemma applySteps_findDotDot_ne_none {src Y : List (StrandData V numRed)} {ops : 
 succeed. -/
 theorem applySteps_plan_ne_none {t : S × RawWord V numRed} {Y : List (StrandData V numRed)}
     (hY : t.2.target? = some Y) {steps : List (ℕ × ℕ × LocalRule)}
-    (hp : plan (Γ := Γ) t.2 = some steps) : applySteps θ P steps t ≠ none := by
+    (hp : plan Γ t.2 = some steps) : applySteps θ P steps t ≠ none := by
   obtain ⟨c, src, gens⟩ := t
   obtain ⟨ops, rfl⟩ : ∃ ops, gens = ops.reverse := ⟨gens.reverse, by simp⟩
   simp only [RawWord.target?] at hY
@@ -515,7 +515,7 @@ theorem isFromTo_normalize {X Y : List (StrandData V numRed)} {x : RawElt S V nu
 planner has nothing left to do on the words of `normalize θ P x`. -/
 theorem plan_eq_none_of_mem_normalize {X Y : List (StrandData V numRed)} {x : RawElt S V numRed}
     (hx : RawElt.isFromTo X Y x = true) {t : S × RawWord V numRed}
-    (ht : t ∈ normalize θ P x) : plan (Γ := Γ) t.2 = none := by
+    (ht : t ∈ normalize θ P x) : plan Γ t.2 = none := by
   rcases (normalize_spec θ P x).2 t ht with h | ⟨c, steps, hp, hf⟩
   · exact h
   · have hY := (RawElt.src_target?_of_mem (isFromTo_normalize θ P hx) ht).2

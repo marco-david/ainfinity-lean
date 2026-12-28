@@ -29,7 +29,7 @@ functions on `Finset σ`, and on them the differential is the Koszul differentia
 
 namespace KLRW.SlOmega1.Model
 
-open Finset (koszulSign koszulSign_map)
+open Finset (koszulDiff koszulDiff_apply koszulSign_map)
 
 variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E] [Fintype E]
 
@@ -122,15 +122,14 @@ variable {emb} {f : E}
 /-- On the reduced functions the differential of the model is the Koszul differential of the
 elements `a (emb k)`. -/
 theorem koszulRestrict_diff (a b c : E → R) (hf : ∀ k, emb k ≠ f)
-    (hemb : ∀ e, e ≠ f → e ∈ Set.range emb) {x : Finset E × ℕ → R} (hx : IsReduced f x)
-    (J : Finset σ) :
-    koszulRestrict emb (diff a b c x) J =
-      ∑ k ∈ Jᶜ, koszulSign k J • (a (emb k) * koszulRestrict emb x (insert k J)) := by
+    (hemb : ∀ e, e ≠ f → e ∈ Set.range emb) {x : Finset E × ℕ → R} (hx : IsReduced f x) :
+    koszulRestrict emb (diff a b c x) = koszulDiff (a ∘ emb) (koszulRestrict emb x) := by
+  funext J
   have hsub : Jᶜ.map emb.toEmbedding ⊆ (J.map emb.toEmbedding)ᶜ := fun e he => by
     obtain ⟨k, hk, rfl⟩ := Finset.mem_map.1 he
     simpa using hk
   rw [koszulRestrict_apply, diff_apply_of_isReduced a b c hx, ← Finset.sum_subset hsub,
-    Finset.sum_map]
+    Finset.sum_map, koszulDiff_apply]
   · refine Finset.sum_congr rfl fun k _ => ?_
     rw [koszulRestrict_apply, Finset.map_insert]
     exact congrArg (· • _) (koszulSign_map emb k J)
@@ -145,12 +144,10 @@ the elements `a (emb k)`. -/
 theorem diff_koszulExtend (a b c : E → R) (hf : ∀ k, emb k ≠ f)
     (hemb : ∀ e, e ≠ f → e ∈ Set.range emb) (y : Finset σ → R) :
     diff a b c (koszulExtend emb f y) =
-      koszulExtend emb f fun J => ∑ k ∈ Jᶜ, koszulSign k J • (a (emb k) * y (insert k J)) := by
+      koszulExtend emb f (koszulDiff (a ∘ emb) y) := by
   have hy := isReduced_koszulExtend (emb := emb) f y
-  rw [← koszulExtend_koszulRestrict hemb (isReduced_diff a b c hy)]
-  congr 1
-  funext J
-  rw [koszulRestrict_diff a b c hf hemb hy, koszulRestrict_koszulExtend hf]
+  rw [← koszulExtend_koszulRestrict hemb (isReduced_diff a b c hy),
+    koszulRestrict_diff a b c hf hemb hy, koszulRestrict_koszulExtend hf]
 
 /-- An extension is truncated at `m` if `|E| ≤ m + 1`. -/
 lemma isTruncated_koszulExtend (f : E) {m : ℕ} (hm : Fintype.card E ≤ m + 1)

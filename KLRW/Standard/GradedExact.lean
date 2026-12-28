@@ -246,16 +246,13 @@ theorem mem_range_standardDifferential_of_mem_standardDegreePart_succ
       (by rw [hs, StrandData.color_red]) hx.1 hxZ]
     exact zero_mem _
 
-include hr in
 /-- **Exactness in positive degrees.** An element of degree `n + 1` that the differential kills is
-the image of an element of degree `n + 2`. The hypothesis on `r` is not needed, see
-`KLRW.mem_range_standardDifferential_of_mem_standardDegreePart_succ`. -/
+the image of an element of degree `n + 2`. The parameters `r` can be arbitrary. -/
 theorem exists_standardDifferential_eq_of_mem_standardDegreePart_succ
     (hy : y ∈ standardDegreePart θ P (n + 1)) (h : standardDifferential θ hw ht hu y = 0) :
     ∃ y' ∈ standardDegreePart θ P (n + 2), standardDifferential θ hw ht hu y' = y :=
   exists_mem_standardDegreePart_standardDifferential_eq hw ht hu hy <|
-    ker_inf_ker_le_range_standardDifferential hw hr ht hu
-      ⟨h, totalAugmentation_eq_zero_of_mem_standardDegreePart hr ht hu hy⟩
+    mem_range_standardDifferential_of_mem_standardDegreePart_succ hw ht hu hy h
 
 /-- **Exactness in degree zero.** An element of degree zero that the augmentation kills is the image
 of an element of degree one. -/
@@ -266,15 +263,14 @@ theorem exists_standardDifferential_eq_of_mem_standardDegreePart_zero
     ker_inf_ker_le_range_standardDifferential hw hr ht hu
       ⟨standardDifferential_eq_zero_of_mem_standardDegreePart_zero hw ht hu hy, h⟩
 
-include hr in
 /-- **Exactness in positive degrees**, for submodules: the image of the part of degree `n + 2` is
-the kernel of the differential on the part of degree `n + 1`. The hypothesis on `r` is not
-needed. -/
+the kernel of the differential on the part of degree `n + 1`. The parameters `r` can be
+arbitrary. -/
 theorem map_standardDifferential_standardDegreePart_add_two (n : ℕ) :
     (standardDegreePart θ P (n + 2)).map (standardDifferential θ hw ht hu) =
       standardDegreePart θ P (n + 1) ⊓ LinearMap.ker (standardDifferential θ hw ht hu) := by
   refine le_antisymm ?_ fun y hy =>
-    exists_standardDifferential_eq_of_mem_standardDegreePart_succ hw hr ht hu hy.1 hy.2
+    exists_standardDifferential_eq_of_mem_standardDegreePart_succ hw ht hu hy.1 hy.2
   rintro _ ⟨y, hy, rfl⟩
   exact ⟨standardDifferential_mem_standardDegreePart hw ht hu hy,
     congr($(standardDifferential_comp_standardDifferential hw ht hu) y)⟩

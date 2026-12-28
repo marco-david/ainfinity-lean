@@ -117,7 +117,7 @@ variable [DecidableRel Γ.Adj]
 planner has nothing left to do is `normalFormGens i` for an index `i` of `normalFormBasis θ X Y`.
 The index is unique (`normalFormGens_injOn`). -/
 theorem exists_normalFormGens_eq_of_plan_eq_none {w : RawWord V numRed} (hX : w.src = X.toList)
-    (hY : w.target? = some Y.toList) (h : plan (Γ := Γ) w = none) :
+    (hY : w.target? = some Y.toList) (h : plan Γ w = none) :
     ∃ i ∈ normalIndexSet Y X, w.gens = normalFormGens i := by
   obtain ⟨u, ds, hw, hds, hred, hb⟩ := exists_eq_normalForm_of_plan_eq_none hY h
   rw [hX, isBasisWord_iff_mem, mem_basisWords_toList_iff] at hb
@@ -296,7 +296,7 @@ omit [Fintype V] in
 lemma src_target?_plan_of_mem_foldr_normalizeCons :
     ∀ (gs : List RawGen) {src Z : List (StrandData V numRed)} (c : S), runGens src gs = some Z →
       ∀ u ∈ gs.foldr (normalizeCons θ P) [(c, ⟨src, []⟩)],
-        u.2.src = src ∧ u.2.target? = some Z ∧ plan (Γ := Γ) u.2 = none
+        u.2.src = src ∧ u.2.target? = some Z ∧ plan Γ u.2 = none
   | [], src, Z, c, h, u, hu => by
     obtain rfl := List.mem_singleton.1 hu
     exact ⟨rfl, h, plan_nil src⟩
@@ -319,7 +319,7 @@ nothing to do on them. -/
 theorem normalizeStepwise_spec {X' Y' : List (StrandData V numRed)} {x : RawElt S V numRed}
     (hx : RawElt.isFromTo X' Y' x = true) :
     (normalizeStepwise θ P x).Pairwise (·.2 ≠ ·.2) ∧ ∀ u ∈ normalizeStepwise θ P x,
-      u.2.src = X' ∧ u.2.target? = some Y' ∧ plan (Γ := Γ) u.2 = none := by
+      u.2.src = X' ∧ u.2.target? = some Y' ∧ plan Γ u.2 = none := by
   refine ⟨pairwise_foldl_addTerms _ x List.Pairwise.nil, fun u hu => ?_⟩
   obtain h | ⟨t, ht, v, hv, h⟩ := mem_foldl_addTerms _ x hu
   · simp at h

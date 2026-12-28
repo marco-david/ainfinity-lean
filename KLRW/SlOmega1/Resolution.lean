@@ -212,9 +212,10 @@ lemma cupToKoszul_sum_comp_cupDiff (hc : ∑ e, C (c e) * edgePoly θ e = 0)
   rw [cupToKoszul_apply, polyFamily_sum_comp_cupDiff,
     Model.projection_diff (sum_C_mul_lowerPoly_mul_raisePoly hc _),
     Model.koszulRestrict_diff _ _ _ castSuccOrderEmb_ne_last mem_range_castSuccOrderEmb
-      (Model.isReduced_projection (C_mul_raisePoly_mul_C_inv θ hcl hf) _), koszulD_apply, map_sum]
+      (Model.isReduced_projection (C_mul_raisePoly_mul_C_inv θ hcl hf) _), Finset.koszulDiff_apply,
+    koszulD_apply, map_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [map_zsmul, map_mul, lowerPoly_cupObject, cupToKoszul_apply]
+  rw [map_zsmul, map_mul, Function.comp_apply, lowerPoly_cupObject, cupToKoszul_apply]
   congr 2
   exact (AlgEquiv.symm_apply_eq _).2 (edgeAlgEquiv_X θ ht hu k).symm
 
@@ -227,8 +228,8 @@ lemma sum_koszulToCup_comp_cupDiff (y : Finset (Fin (n + 1)) → MvPolynomial (F
     Model.diff_koszulExtend _ _ _ castSuccOrderEmb_ne_last mem_range_castSuccOrderEmb]
   congr 1
   funext J
-  simp only [koszulD_apply, map_sum, map_zsmul, map_mul, edgeAlgEquiv_X, lowerPoly_cupObject,
-    Fin.coe_castSuccOrderEmb]
+  simp only [Finset.koszulDiff_apply, Function.comp_apply, koszulD_apply, map_sum, map_zsmul,
+    map_mul, edgeAlgEquiv_X, lowerPoly_cupObject, Fin.coe_castSuccOrderEmb]
 
 end Comparison
 
@@ -248,11 +249,10 @@ theorem hasContractingHomotopy_cupComplex (hcu : ∀ e, IsUnit (c e))
   exact sum_cupContraction_comp_cupDiff_add θ hc (hcu f) hg hf z
 
 /-- **The complex of the morphisms from the cup object retracts onto the Koszul complex** of the
-variables `X_0, …, X_n`. -/
-theorem hasKoszulComparison_cupComplex (hcu : ∀ e, IsUnit (c e)) (ht : ∀ d, IsUnit (θ.t d))
-    (hu : ∀ i, IsUnit (θ.u i)) :
+variables `X_0, …, X_n`, if the coefficient of the last edge is a unit. -/
+theorem hasKoszulComparison_cupComplex (hcl : IsUnit (c (Fin.last (n + 1))))
+    (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) :
     (cupComplex θ c hc).HasKoszulComparison S (KLRWCat.of θ (cupObject n)) (Fin (n + 1)) := by
-  have hcl := hcu (Fin.last (n + 1))
   refine ⟨cupHomotopy θ _ ↑hcl.unit⁻¹, koszulToCup θ ht hu, cupToKoszul θ c ht hu ↑hcl.unit⁻¹,
     fun z => ?_, cupToKoszul_sum_comp_cupDiff θ ht hu hc hcl,
     sum_koszulToCup_comp_cupDiff θ c ht hu, fun k J hJ z => ?_⟩
@@ -267,7 +267,7 @@ theorem isExactInDegree_succ_cupComplex (hcu : ∀ e, IsUnit (c e)) (ht : ∀ d,
     (hu : ∀ i, IsUnit (θ.u i)) (k : ℕ) (Y : KLRWObject (structureA n)) :
     (cupComplex θ c hc).IsExactInDegree S (KLRWCat.of θ Y) (k + 1) := by
   by_cases hY : Y = cupObject n
-  · exact hY ▸ (hasKoszulComparison_cupComplex θ c hc hcu ht hu).isExactInDegree_succ k
+  · exact hY ▸ (hasKoszulComparison_cupComplex θ c hc (hcu _) ht hu).isExactInDegree_succ k
   · exact (hasContractingHomotopy_cupComplex θ c hc hcu hY).isExactInDegree (k + 1)
 
 /-- The complex of the morphisms from an object other than the cup object is exact in degree

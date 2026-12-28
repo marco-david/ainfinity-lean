@@ -104,6 +104,7 @@ def findDotDot (j : ℕ) : List RawGen → Option ℕ
   | .dot a :: .dot b :: ops => if b < a then some j else findDotDot (j + 1) (.dot b :: ops)
   | _ => none
 
+variable (Γ) in
 /-- The rule that removes the bigon (two crossings at `k`) at the state `st`. -/
 def bigonRule (st : List (StrandData V numRed)) (k : ℕ) : LocalRule :=
   match atCross st k with
@@ -112,6 +113,7 @@ def bigonRule (st : List (StrandData V numRed)) (k : ℕ) : LocalRule :=
   | some (.red _, _) => .bigonRedLeft
   | _ => .bigonRedRight
 
+variable (Γ) in
 /-- The braid rule for the braid at `k` of the state `st`. -/
 def braidRule (st : List (StrandData V numRed)) (k : ℕ) : LocalRule :=
   match atBraid st k with
@@ -126,6 +128,7 @@ def descRunLength : ℕ → List RawGen → ℕ
   | c + 1, .cross b :: ops => if b = c then descRunLength c ops + 1 else 0
   | _, _ => 0
 
+variable (Γ) in
 /-- The plan for the first reducible pattern of the crossing word `ops` (time order; `j` is the
 time index of its head), as a list of steps `(time index, length, rule)`. `st i` is the state
 before the generator with the time index `i`; it is computed only for a bigon or a braid, whose
@@ -133,17 +136,18 @@ rules depend on the strands. -/
 def findCross (st : ℕ → List (StrandData V numRed)) (j : ℕ) :
     List RawGen → Option (List (ℕ × ℕ × LocalRule))
   | .cross a :: .cross b :: ops =>
-    if b = a then some [(j, 2, bigonRule (Γ := Γ) (st j) a)]
+    if b = a then some [(j, 2, bigonRule Γ (st j) a)]
     else if b + 1 < a then some [(j, 2, .crossCrossComm)]
     else
       let r := descRunLength a (.cross b :: ops)
       if 0 < r ∧ (ops.drop (r - 1)).head? = some (.cross a) then
         some (((List.range (r - 1)).map fun q => (j + r - q, 2, LocalRule.crossCrossComm)) ++
-          [(j, 3, braidRule (Γ := Γ) (st j) (a - 1))])
+          [(j, 3, braidRule Γ (st j) (a - 1))])
       else findCross st (j + 1) (.cross b :: ops)
   | _ :: ops => findCross st (j + 1) ops
   | [] => none
 
+variable (Γ) in
 /-- The plan for the raw word `w`: a list of steps `(position, length, rule)`, with positions in
 the list order of `w.gens`, to be applied one after the other to the main term; `none` if `w` is
 in normal form. -/
@@ -161,11 +165,11 @@ def plan (w : RawWord V numRed) : Option (List (ℕ × ℕ × LocalRule)) :=
     | none =>
       match findDotDot 0 ops with
       | some j => some [toList (j, 2, .dotDotComm)]
-      | none => (findCross (Γ := Γ) st 0 ops).map (List.map toList)
+      | none => (findCross Γ st 0 ops).map (List.map toList)
 
 /-- The planner has nothing to do on the empty word. -/
 lemma plan_nil (src : List (StrandData V numRed)) :
-    plan (Γ := Γ) (⟨src, []⟩ : RawWord V numRed) = none := by
+    plan Γ (⟨src, []⟩ : RawWord V numRed) = none := by
   simp [plan, findRed, findDotBack, findDotDot, findCross]
 
 end Planner
@@ -375,17 +379,17 @@ lemma findRed_eq_some_spec : ∀ (ops : List RawGen) {s : List (StrandData V num
 commutation `a b` with `b + 1 < a`, or a braid plan `(b+1) b D (b+1)` with crossings `D` below
 `b`, which moves the last crossing to the left, past `D`, and then applies a braid move. -/
 lemma findCross_eq_some_spec {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops : List RawGen}
-    {steps : List (ℕ × ℕ × LocalRule)} (h : findCross (Γ := Γ) st j ops = some steps) :
+    {steps : List (ℕ × ℕ × LocalRule)} (h : findCross Γ st j ops = some steps) :
     ∃ pre : List RawGen, (∃ a rest, ops = pre ++ .cross a :: .cross a :: rest ∧
-      steps = [(j + pre.length, 2, bigonRule (Γ := Γ) (st (j + pre.length)) a)]) ∨
+      steps = [(j + pre.length, 2, bigonRule Γ (st (j + pre.length)) a)]) ∨
     (∃ a b rest, b + 1 < a ∧ ops = pre ++ .cross a :: .cross b :: rest ∧
       steps = [(j + pre.length, 2, .crossCrossComm)]) ∨
     (∃ (b : ℕ) (D : List ℕ) (rest : List RawGen), (∀ d ∈ D, d < b) ∧
       ops = pre ++ .cross (b + 1) :: .cross b :: (D.map .cross ++ .cross (b + 1) :: rest) ∧
       steps = (List.range D.length).map (fun q => (j + pre.length + D.length + 1 - q, 2,
         LocalRule.crossCrossComm)) ++
-          [(j + pre.length, 3, braidRule (Γ := Γ) (st (j + pre.length)) b)]) := by
-  fun_induction findCross (Γ := Γ) st j ops generalizing steps with
+          [(j + pre.length, 3, braidRule Γ (st (j + pre.length)) b)]) := by
+  fun_induction findCross Γ st j ops generalizing steps with
   | case1 j a ops => exact ⟨[], .inl ⟨a, ops, rfl, by simpa using h.symm⟩⟩
   | case2 j a b ops _ hab =>
     exact ⟨[], .inr (.inl ⟨a, b, ops, hab, rfl, by simpa using h.symm⟩)⟩

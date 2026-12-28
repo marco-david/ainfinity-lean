@@ -95,7 +95,7 @@ lemma coe_decompose_mem_of_mem {G M σ S : Type*} [DecidableEq G] [AddCommMonoid
   · rw [decompose_of_mem_ne ℳ hx h]
     exact zero_mem p
 
-variable {G R M : Type*} [DecidableEq G] [CommRing R] [AddCommGroup M] [Module R M]
+variable {G R M : Type*} [DecidableEq G] [Semiring R] [AddCommMonoid M] [Module R M]
   {ℳ : G → Submodule R M} [Decomposition ℳ]
 
 /-- The `R`-linear projection of `M` onto its component of degree `j`. -/

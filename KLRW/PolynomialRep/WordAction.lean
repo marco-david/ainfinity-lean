@@ -95,12 +95,15 @@ section Crossings
 
 variable {M : KLRWObject P} {k : Fin (P.numStrands - 1)}
 
-/-- A double crossing of two strands that are not both red. -/
-lemma wordAction_cross_cross (h : ¬ M.BothRed k) (f : MvPolynomial (Fin P.numStrands) S) :
+/-- A double crossing. For two red strands both sides are zero. -/
+lemma wordAction_cross_cross (f : MvPolynomial (Fin P.numStrands) S) :
     wordAction θ M [.cross k, .cross k] f =
       crossOp θ P (M.strandSeq (adjRight k)) (M.strandSeq (adjLeft k)) (adjLeft k) (adjRight k)
         (crossOp θ P (M.strandSeq (adjLeft k)) (M.strandSeq (adjRight k)) (adjLeft k) (adjRight k)
           f) := by
+  by_cases h : M.BothRed k
+  · rw [wordAction_pair, opAction_cross_of_bothRed θ h, crossOp_eq_zero_of_color h.1 h.2]
+    simp only [LinearMap.zero_apply, map_zero]
   rw [wordAction_pair, StrandGenOp.apply_cross, opAction_cross, opAction_cross,
     strandSeq_afterCross_adjLeft h, strandSeq_afterCross_adjRight h]
 

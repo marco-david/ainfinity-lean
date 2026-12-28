@@ -208,10 +208,8 @@ lemma errorMap_homBasis_mem_span (hY : Y.toList = hom.state)
 
 /-- The weights without dots of the basis elements are bounded: there are finitely many basis
 elements without dots. -/
-lemma exists_bounds_dotlessWeight (hY : Y.toList = hom.state) : ∃ L U : ℤ,
+lemma exists_bounds_dotlessWeight : ∃ L U : ℤ,
     ∀ β, L ≤ dotlessWeight hcert Y β ∧ dotlessWeight hcert Y β ≤ U := by
-  -- The bounds do not depend on the homotopy, so `hY` is not needed.
-  have _ := hY
   obtain ⟨L, hL⟩ := (finite_range_dotlessWeight (hcert := hcert) (Y := Y)).bddBelow
   obtain ⟨U, hU⟩ := (finite_range_dotlessWeight (hcert := hcert) (Y := Y)).bddAbove
   exact ⟨L, U, fun β => ⟨hL (Set.mem_range_self β), hU (Set.mem_range_self β)⟩⟩
@@ -221,7 +219,7 @@ lemma exists_bounds_dotlessWeight (hY : Y.toList = hom.state) : ∃ L U : ℤ,
 theorem isNilpotent_error (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopyModDots θ P cert hom = true) :
     IsNilpotent (𝔾 * 𝔼 * 𝔾) := by
-  obtain ⟨L, U, hb⟩ := exists_bounds_dotlessWeight (hcert := hcert) hY
+  obtain ⟨L, U, hb⟩ := exists_bounds_dotlessWeight (hcert := hcert) (Y := Y)
   exact LinearMap.isNilpotent_of_lt (homBasis Y (𝕋)).span_eq hb
     (errorMap_homBasis_mem_span hY hhom)
 

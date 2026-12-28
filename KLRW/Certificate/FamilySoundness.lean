@@ -253,12 +253,10 @@ local notation "𝕤(" Y ", " a ", " x ")" =>
 omit [DecidableEq S] in
 variable (θ) in
 /-- Precomposition with the morphisms from `Y` to `Z`, on the families of morphisms from `Z` into
-the summands of `T`, as a bilinear map. -/
+the summands of `T`, as a bilinear map: `homPrecompBilin` for the KLRW category. -/
 noncomputable def precompBilin (T : IdempotentSumComplex (KLRWCat θ P)) (Y Z : KLRWObject P) :
     klrwHom θ Y Z →ₗ[S] T.HomFrom (KLRWCat.of θ Z) →ₗ[S] T.HomFrom (KLRWCat.of θ Y) :=
-  LinearMap.mk₂ S (fun u z => homPrecomp S (Z := KLRWCat.of θ Y) (Y := KLRWCat.of θ Z) u z)
-    (fun _ _ _ => homPrecomp_add _ _ _) (fun _ _ _ => homPrecomp_smul _ _ _)
-    (fun _ _ _ => map_add _ _ _) (fun _ _ _ => map_smul _ _ _)
+  homPrecompBilin (R := S) (Y := KLRWCat.of θ Z) (Z := KLRWCat.of θ Y)
 
 /-- The value `H(a, σ)` of the homotopy of a family witness on the shuffle `σ` into the summand
 `a`: the family of morphisms from the source of `σ` of the image of the entry of the generator

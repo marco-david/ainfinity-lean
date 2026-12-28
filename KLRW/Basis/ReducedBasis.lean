@@ -22,7 +22,7 @@ $y^a ψ_w e_X$ still form a basis of the morphisms from `X` to `Y`.
 
 * `KLRW.reducedBasis θ X Y w hw hperm`: the basis of `klrwHom θ X Y` of the elements
   $y^a ψ_{w (a, v)} e_X$, for reduced words `w (a, v)` with the permutation of `v`.
-* `KLRW.coreducedBasis θ X Y w hw hperm`: the reflected basis of `klrwHom θ Y X`, of the
+* `KLRW.coreducedBasis θ Y X w hw hperm`: the reflected basis of `klrwHom θ Y X`, of the
   diagrams $ψ_{\overline{w (a, v)}}\, y^a e_Y$ with the dots at the source (as
   `KLRW.conormalBasis`).
 
@@ -263,20 +263,22 @@ lemma strandGenSeqEnd_normalWord_wordPerm_reverse (X Y : KLRWObject P)
 
 /-! ## The reflected basis -/
 
-variable (X Y : KLRWObject P) (w : normalIndexSet X Y → List (Fin (P.numStrands - 1)))
-  (hw : ∀ i, IsReducedWord (w i)) (hperm : ∀ i, wordPerm (w i) = wordPerm i.1.2)
-
 /-- **The reflected basis for any choice of reduced words.** The basis of the morphisms from `Y`
 to `X` of the reflections of the elements of `reducedBasis`: the diagrams
 $ψ_{\overline{w (a, v)}}\, y^a e_Y$ with the dots at the source. -/
-noncomputable def coreducedBasis : Module.Basis (normalIndexSet X Y) S (klrwHom θ Y X) :=
+noncomputable def coreducedBasis (Y X : KLRWObject P)
+    (w : normalIndexSet X Y → List (Fin (P.numStrands - 1))) (hw : ∀ i, IsReducedWord (w i))
+    (hperm : ∀ i, wordPerm (w i) = wordPerm i.1.2) :
+    Module.Basis (normalIndexSet X Y) S (klrwHom θ Y X) :=
   (reducedBasis θ X Y w hw hperm).map (flipHomEquiv θ X Y)
 
 /-- The elements of `coreducedBasis` are the diagrams $ψ_{\overline{w (a, v)}}\, y^a e_Y$, for
 every list of dots with `a p` dots at each position `p`. -/
-lemma coe_coreducedBasis (i : normalIndexSet X Y) {ds : List (Fin P.numStrands)}
-    (hds : ∀ p, ds.count p = i.1.1 p) :
-    (coreducedBasis θ X Y w hw hperm i : KLRWAlg θ P) = conormalMorph θ Y ds (w i) := by
+lemma coe_coreducedBasis (X Y : KLRWObject P)
+    (w : normalIndexSet X Y → List (Fin (P.numStrands - 1))) (hw : ∀ i, IsReducedWord (w i))
+    (hperm : ∀ i, wordPerm (w i) = wordPerm i.1.2) (i : normalIndexSet X Y)
+    {ds : List (Fin P.numStrands)} (hds : ∀ p, ds.count p = i.1.1 p) :
+    (coreducedBasis θ Y X w hw hperm i : KLRWAlg θ P) = conormalMorph θ Y ds (w i) := by
   rw [conormalMorph_eq_unop_flip ds (strandGenSeqEnd_map_cross_eq_of_wordPerm_eq i.2
     (isCrossable_of_isReducedWord i.2 (hw i) (hperm i)) (hperm i)), funext hds]
   simp [coreducedBasis]

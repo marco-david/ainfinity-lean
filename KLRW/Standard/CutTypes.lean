@@ -29,8 +29,9 @@ not lead to a state with pairing `1`. If the last strand of `Z` is red, the only
 * `KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_of_mem_standardIndexSet`: the two types of
   states with a cut.
 * `KLRW.exists_isRightFree_and_standardMorph_mul_pushRightMorph`: from pairing `-1` to pairing `1`.
-* `KLRW.mul_pushRightMorph_mul_farMorph_mem_span_standardMorph_sup`: the moves of strands with
-  other labels.
+* `KLRW.mul_pushRightMorph_mul_farMorph_mem_span_standardMorph_sup`,
+  `KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_eq_neg_one_of_pullLeft`: the moves of strands
+  with other labels.
 * `KLRW.KLRWObject.IsBlockMinuscule.exists_cut_of_blockPairing_two_eq_one`: from pairing `1` back
   to pairing `-1`.
 * `KLRW.KLRWObject.IsBlockMinuscule.eq_and_isFarReachable_of_cyclePerm_mul_eq`: the map of the cuts
@@ -183,26 +184,22 @@ theorem KLRWObject.IsBlockMinuscule.blockPairing_two_eq_neg_one_of_pullLeft
   exact blockPairing_two_pullLeft_ne_one ha hblack hq.1 haq hij.symm h2
     (blockPairing_two_eq_one_of_apply_last_ne hℓ hw hmin.1 hmin.2 h hi hσ)
 
-/-- **The moves of the strands with other labels.** Let the last strand of `Z` be black with
-label `i`, and let the last block of `Y` have pairing `-1` with the simple coroot of `i`. Let `Y₂`
-be in the far class of the state after the move of a free strand of `Y` with a label `j ≠ i`. Modulo
-the ideal of the standard module of `Y₂`, this move sends a morphism from `Y` to `Z` to a
-combination of the basis elements of the cuts of `Z` for `Y₂`. If there is such a cut, the last
-block of `Y₂` has pairing `-1` as well. -/
+/-- **The moves of the free strands.** Let `Y₂` be in the far class of the state after the move of
+a free strand of `Y`. Modulo the ideal of the standard module of `Y₂`, this move sends a morphism
+from `Y` to `Z` to a combination of the basis elements of the cuts of `Z` for `Y₂`. The pairings of
+these cuts are the subject of
+`KLRW.KLRWObject.IsBlockMinuscule.blockPairing_two_eq_neg_one_of_pullLeft`. -/
 theorem mul_pushRightMorph_mul_farMorph_mem_span_standardMorph_sup {θ : KLRWParams S Γ}
     (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i)) (hY : Y.IsBlockMinuscule)
-    (hℓ : ℓ.val + 1 = P.numStrands) (hw : P.weight = 0) (ha : (Y.strandSeq a).color = .red)
-    (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) (hi : Z.strandSeq ℓ = .black i)
-    (h2 : Y.blockPairing 2 i = -1) (hq : Y.IsRightFree j q) (haq : a < q) (hij : j ≠ i)
+    (hw : P.weight = 0) (ha : (Y.strandSeq a).color = .red)
+    (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black) (hq : Y.IsRightFree j q) (haq : a < q)
     (hY₂ : (Y.pullLeft a q).IsFarReachable Y₂) {x : KLRWAlg θ P} (hx : x ∈ klrwHom θ Y Z) :
     x * (pushRightMorph θ Y a q * farMorph θ (Y.pullLeft a q) Y₂) ∈ Submodule.span S
           ((fun σ => standardMorph θ Y₂ (Z, σ)) '' {σ | (Z, σ) ∈ Y₂.standardIndexSet}) ⊔
-        (standardIdeal θ Y₂).restrictScalars S ∧
-      ∀ σ, (Z, σ) ∈ Y₂.standardIndexSet → Y₂.blockPairing 2 i = -1 := by
+        (standardIdeal θ Y₂).restrictScalars S := by
   have hmin := hY₂.symm.isBlockMinuscule (hY.pullLeft hw ha hblack hq haq)
-  exact ⟨klrwHom_le_span_standardMorph_sup hmin.isStandard ht hu Z (mul_mem_klrwHom
-      (mul_mem_klrwHom (farMorph_mem_klrwHom θ _ _) (pushRightMorph_mem_klrwHom θ _ _ _)) hx),
-    fun _ => hY.blockPairing_two_eq_neg_one_of_pullLeft hℓ hw ha hblack hi h2 hq haq hij hY₂⟩
+  exact klrwHom_le_span_standardMorph_sup hmin.isStandard ht hu Z (mul_mem_klrwHom
+    (mul_mem_klrwHom (farMorph_mem_klrwHom θ _ _) (pushRightMorph_mem_klrwHom θ _ _ _)) hx)
 
 /-! ### From pairing `1` to pairing `-1` -/
 

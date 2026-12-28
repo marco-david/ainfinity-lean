@@ -440,17 +440,6 @@ theorem koszulProj_homD (hY : Y.toList = c.hom.state)
     homD_homPrecomp, koszulProj_homPrecomp_dotsHom hblack, koszulProj_homPrecomp_dotsHom hblack,
     map_smul, koszulProj_homD_homBasis_of_eq_zero hY hc a _ rfl]
 
-lemma homRestrict_homBasis (n : ℕ) (a : (𝕋).ι) (i : normalIndexSet ((𝕋).obj a).toKLRWObject Y) :
-    (𝕋).homRestrict S _ n (homBasis Y (𝕋) ⟨a, i⟩) =
-      if (𝕋).deg a = n then homBasis Y (𝕋) ⟨a, i⟩ else 0 := by
-  funext b
-  rw [homRestrict_apply, homBasis_apply]
-  by_cases hb : b = a
-  · subst hb
-    split_ifs <;> rfl
-  · rw [Pi.single_eq_of_ne hb]
-    split_ifs <;> simp [Pi.single_eq_of_ne hb]
-
 /-- `p` maps the degree `n` to the sets with `n` elements. -/
 lemma koszulProj_homRestrict_apply (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P cert c = true) {n : ℕ} {F : Finset 𝔹} (hF : F.card ≠ n)

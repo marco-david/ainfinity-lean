@@ -129,7 +129,6 @@ lemma IsRightFree.exists_isFarReachable_last (hq : Y.IsRightFree i q)
     (Fin.le_def.2 (by omega)) fun r hr _ => hq.1 ▸ hq.2 r hr
   exact ⟨W, hW, h.trans hq.1⟩
 
-variable {Y : KLRWObject P} {ℓ q : Fin P.numStrands} {i : V} in
 /-- If the last strand is red, no position is free. -/
 theorem not_isRightFree_of_color_last_eq_red (hℓ : ℓ.val + 1 = P.numStrands)
     (hY : (Y.strandSeq ℓ).color = .red) : ¬ Y.IsRightFree i q := fun hq => by

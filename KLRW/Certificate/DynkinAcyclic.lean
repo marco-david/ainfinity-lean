@@ -34,7 +34,7 @@ theorem isAcyclic_dynkinD {n : ℕ} (hn : 3 ≤ n) : (dynkinD n).IsAcyclic := by
     simp only [H, fromRel_adj, pathGraph_adj] at h ⊢
     omega
   refine (hH.sup_edge_of_forall_not_adj (u := ⟨n - 3, by omega⟩) (v := ⟨n - 1, by omega⟩)
-    (by rw [ne_eq, Fin.mk.injEq]; omega) fun w h => ?_).anti fun i j h => ?_
+    fun w h => ?_).anti fun i j h => ?_
   · simp only [H, fromRel_adj] at h
     omega
   · rw [dynkinD_adj] at h
@@ -48,9 +48,9 @@ theorem isAcyclic_dynkinE {n : ℕ} (hn : 4 ≤ n) : (dynkinE n).IsAcyclic := by
     simp only [H, fromRel_adj, pathGraph_adj] at h ⊢
     omega
   have h₁ := hH.sup_edge_of_forall_not_adj (u := ⟨2, by omega⟩) (v := ⟨0, by omega⟩)
-    (by simp [Fin.ext_iff]) fun w h => by simp only [H, fromRel_adj] at h; omega
+    fun w h => by simp only [H, fromRel_adj] at h; omega
   refine (h₁.sup_edge_of_forall_not_adj (u := ⟨3, by omega⟩) (v := ⟨1, by omega⟩)
-    (by simp [Fin.ext_iff]) fun w h => ?_).anti fun i j h => ?_
+    fun w h => ?_).anti fun i j h => ?_
   · simp only [sup_adj, H, fromRel_adj, edge_adj, ne_eq, Fin.ext_iff] at h
     omega
   · rw [dynkinE_adj] at h

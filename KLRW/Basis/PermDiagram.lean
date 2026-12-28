@@ -171,7 +171,7 @@ variable (θ X Y) in
 source and `u` a normal word. It is the reflected basis `KLRW.coreducedBasis` of the indices from
 `Y` to `X`, for the reverses of the normal words of the inverse permutations. -/
 noncomputable def sourceDotBasis : Module.Basis (normalIndexSet Y X) S (klrwHom θ X Y) :=
-  coreducedBasis θ Y X (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
+  coreducedBasis θ X Y (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
     (fun _ => (isReducedWord_normalWord _).reverse) (fun _ => by simp)
 
 variable (θ X Y) in

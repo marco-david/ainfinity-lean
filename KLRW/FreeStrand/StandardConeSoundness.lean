@@ -140,7 +140,9 @@ lemma standardDifferential_standardClasses_eq_zero_iff (hy : y ∈ leftModule T 
     standardDifferential θ hw ht hu (standardClasses v y) = 0 ↔
       y ∈ ((standardDegreePart θ P (n + 2)).map (standardDifferential θ hw ht hu)).comap
         (standardClasses v) := by
-  rw [map_standardDifferential_standardDegreePart_add_two hw hr ht hu]
+  -- The exactness in positive degrees holds for all `r`, so `hr` is not needed.
+  have _ := hr
+  rw [map_standardDifferential_standardDegreePart_add_two hw ht hu]
   exact ⟨fun h => ⟨hD.standardClasses_mem hy, h⟩, fun h => h.2⟩
 
 /-- **The start of the induction.** If `n` is larger than the number of black strands, there are no

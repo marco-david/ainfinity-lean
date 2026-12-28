@@ -46,7 +46,7 @@ consecutive blocks, the basis of the morphisms from `Y` to `X` whose element wit
 the blocks, then those of `s`. Here `b` and `s` are the normal words of the block factor and the
 shuffle factor of the permutation of `v`. -/
 noncomputable def blockBasis : Module.Basis (normalIndexSet X Y) S (klrwHom θ Y X) :=
-  coreducedBasis θ X Y (fun i => normalWord (blockFactor hblk (wordPerm i.1.2)) ++
+  coreducedBasis θ Y X (fun i => normalWord (blockFactor hblk (wordPerm i.1.2)) ++
       normalWord (shuffleFactor hblk (wordPerm i.1.2)))
     (fun _ => isReducedWord_normalWord_blockFactor_append hblk _)
     (fun _ => wordPerm_normalWord_blockFactor_append hblk _)

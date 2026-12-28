@@ -92,10 +92,13 @@ lemma exists_unop_flip_normalMorph_eq_conormalMorph {X Y : KLRWObject P}
   exact ⟨ds, rfl, (conormalMorph_eq_unop_flip ds h).symm⟩
 
 /-- Dots at the source in a different order give the same diagram. -/
-lemma conormalMorph_of_count_eq {X Y : KLRWObject P} {ds ds' : List (Fin P.numStrands)}
-    {v : List (Fin (P.numStrands - 1))} (h : strandGenSeqEnd X (v.map .cross) = Y)
-    (hc : ∀ p, ds.count p = ds'.count p) : conormalMorph θ Y ds v = conormalMorph θ Y ds' v := by
-  rw [conormalMorph_eq_unop_flip ds h, conormalMorph_eq_unop_flip ds' h, funext hc]
+lemma conormalMorph_of_count_eq {Y : KLRWObject P} {ds ds' : List (Fin P.numStrands)}
+    {v : List (Fin (P.numStrands - 1))} (hc : ∀ p, ds.count p = ds'.count p) :
+    conormalMorph θ Y ds v = conormalMorph θ Y ds' v := by
+  have h := wordMorph_map_dot_append_of_perm (θ := θ) Y (List.perm_iff_count.2 hc) []
+  rw [List.append_nil, List.append_nil] at h
+  rw [conormalMorph, conormalMorph, wordMorph_append, wordMorph_append, h, strandGenSeqEnd_map_dot,
+    strandGenSeqEnd_map_dot]
 
 /-- Multiplying a reflected normal diagram by dots at its source appends the dots. -/
 lemma conormalMorph_mul_wordMorph_map_dot (Y : KLRWObject P) (ds ds' : List (Fin P.numStrands))

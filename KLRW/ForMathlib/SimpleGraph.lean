@@ -70,14 +70,16 @@ theorem IsAcyclic.exists_potential (hΓ : Γ.IsAcyclic) (c : Γ.Dart → G)
     ⟨_, (Walk.isPath_copy _ e rfl).2 ((hr d.snd).some.toPath).2⟩ d.adj
   simpa using key
 
-/-- Joining a vertex `v` without neighbours to another vertex `u` by an edge keeps a graph
-acyclic. -/
-theorem IsAcyclic.sup_edge_of_forall_not_adj (hΓ : Γ.IsAcyclic) {u v : V} (huv : u ≠ v)
-    (hv : ∀ w, ¬ Γ.Adj v w) : (Γ ⊔ edge u v).IsAcyclic :=
-  hΓ.sup_edge_of_not_reachable fun h => by
-    obtain ⟨p⟩ := h.symm
-    cases p with
-    | nil => exact huv rfl
-    | cons h' _ => exact hv _ h'
+/-- Joining a vertex `v` without neighbours to a vertex `u` by an edge keeps a graph acyclic. (For
+`u = v` the graph does not change.) -/
+theorem IsAcyclic.sup_edge_of_forall_not_adj (hΓ : Γ.IsAcyclic) {u v : V}
+    (hv : ∀ w, ¬ Γ.Adj v w) : (Γ ⊔ edge u v).IsAcyclic := by
+  obtain rfl | huv := eq_or_ne u v
+  · simpa using hΓ
+  refine hΓ.sup_edge_of_not_reachable fun h => ?_
+  obtain ⟨p⟩ := h.symm
+  cases p with
+  | nil => exact huv rfl
+  | cons h' _ => exact hv _ h'
 
 end SimpleGraph

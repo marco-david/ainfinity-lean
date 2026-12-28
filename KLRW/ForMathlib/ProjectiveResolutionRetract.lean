@@ -10,12 +10,13 @@ public import Mathlib.CategoryTheory.Retract
 
 /-! # A retract of a projective resolution
 
-Let `P` be a projective resolution of an object `Z`, and let `K` be a chain complex of projective
-objects that is a retract of `P.complex`, with inclusion `i : K ⟶ P.complex` and retraction
-`r : P.complex ⟶ K`. If `r ≫ i` is compatible with the augmentation `P.π`, then `K`, augmented by
-`i ≫ P.π`, is a projective resolution of `Z`: the augmentation of `K` is a retract of `P.π` in the
-arrow category, and quasi-isomorphisms are stable under retracts. This file does not mention
-anything specific to KLRW algebras and is a candidate for Mathlib.
+Let `P` be a projective resolution of an object `Z`, and let `K` be a chain complex that is a
+retract of `P.complex`, with inclusion `i : K ⟶ P.complex` and retraction `r : P.complex ⟶ K`. If
+`r ≫ i` is compatible with the augmentation `P.π`, then `K`, augmented by `i ≫ P.π`, is a projective
+resolution of `Z`: the objects of `K` are retracts of those of `P.complex`, hence projective, the
+augmentation of `K` is a retract of `P.π` in the arrow category, and quasi-isomorphisms are stable
+under retracts. This file does not mention anything specific to KLRW algebras and is a candidate for
+Mathlib.
 
 ## Main definitions
 
@@ -43,13 +44,14 @@ noncomputable def retractArrowπ (h : Retract K P.complex) (hπ : h.r ≫ h.i �
   r := Arrow.homMk h.r (𝟙 _) (hπ.trans (Category.comp_id _).symm)
   retract := by ext1 <;> simp
 
-variable [∀ i, K.HasHomology i] [∀ n, Projective (K.X n)]
+variable [∀ i, K.HasHomology i]
 
 /-- A retract of a projective resolution, compatible with the augmentation, is a projective
 resolution of the same object. -/
 noncomputable def ofRetract (h : Retract K P.complex) (hπ : h.r ≫ h.i ≫ P.π = P.π) :
     ProjectiveResolution Z where
   complex := K
+  projective n := (h.map (HomologicalComplex.eval C _ n)).projective (p := P.projective n)
   π := h.i ≫ P.π
   quasiIso := quasiIso_of_retractArrow (P.retractArrowπ h hπ)
 

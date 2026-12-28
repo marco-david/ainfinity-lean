@@ -315,6 +315,8 @@ theorem KLRWImplicitConRel.isHomogeneousRelPair {x y : KLRWFreeAlg S P}
     exact isHomogeneousRelPair_strandGenSeq θ M (strandGenSeqDegree_bigon_far M h hij hadj)
   | braid M k _ => exact isHomogeneousRelPair_braid θ M k
 
+variable {θ}
+
 /-- The two sides of a relation of `KLRWExplicitConRel θ` are homogeneous, of the same degree or
 with the left side zero in the KLRW algebra. -/
 theorem KLRWExplicitConRel.isHomogeneousRelPair {x y : KLRWFreeAlg S P}
@@ -358,7 +360,7 @@ theorem klrwRel_exists_mem_weightedHomogeneousSubmodule {x y : KLRWFreeAlg S P}
     ∃ m n, x ∈ weightedHomogeneousSubmodule S StrandGenerator.degree m ∧
       y ∈ weightedHomogeneousSubmodule S StrandGenerator.degree n ∧
       (m = n ∨ (klrwRel θ P).mk' x = 0) :=
-  h.elim (KLRWImplicitConRel.isHomogeneousRelPair θ) (KLRWExplicitConRel.isHomogeneousRelPair θ)
+  h.elim (KLRWImplicitConRel.isHomogeneousRelPair θ) KLRWExplicitConRel.isHomogeneousRelPair
 
 end Homogeneous
 

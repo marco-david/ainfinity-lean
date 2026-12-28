@@ -28,9 +28,10 @@ KLRW algebras and are candidates for Mathlib.
 
 /-- Two products over a finite type whose factors agree outside of `a` and `b` have a common
 cofactor of the factors at `a` and `b`. -/
-lemma Fintype.exists_prod_eq_mul_mul {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid R]
+lemma Fintype.exists_prod_eq_mul_mul {ι R : Type*} [Fintype ι] [CommMonoid R]
     {f g : ι → R} {a b : ι} (hab : a ≠ b) (h : ∀ x, x ≠ a → x ≠ b → f x = g x) :
     ∃ r, ∏ x, f x = f a * f b * r ∧ ∏ x, g x = g a * g b * r := by
+  classical
   refine ⟨∏ x ∈ Finset.univ \ {a, b}, f x, ?_, ?_⟩
   · rw [← Finset.prod_pair hab, mul_comm, Finset.prod_sdiff (Finset.subset_univ _)]
   · rw [Finset.prod_congr rfl fun x hx => h x (by simp_all) (by simp_all),

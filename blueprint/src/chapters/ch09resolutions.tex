@@ -3645,7 +3645,7 @@ exactness.
 \label{CategoryTheory.ProjectiveResolution.ofRetract}
 \leanok
 Let $P_\bullet \to Z$ be a projective resolution with augmentation $\pi$ in an abelian
-category, and let $K_\bullet$ be a complex of projective objects that is a retract of $P_\bullet$
+category, and let $K_\bullet$ be a complex that is a retract of $P_\bullet$
 by chain maps $i \colon K_\bullet \to P_\bullet$ and $r \colon P_\bullet \to K_\bullet$ with
 $r \circ i = 1$ and $\pi \circ i \circ r = \pi$. Then $K_\bullet$ with the augmentation
 $\pi \circ i$ is a projective resolution of $Z$.
@@ -3653,7 +3653,8 @@ $\pi \circ i$ is a projective resolution of $Z$.
 
 \begin{proof}
 \leanok
-The augmentation of $K_\bullet$ is a retract of $\pi$ as an arrow, and a retract of a
+The objects of $K_\bullet$ are retracts of projective objects, hence projective. The
+augmentation of $K_\bullet$ is a retract of $\pi$ as an arrow, and a retract of a
 quasi-isomorphism is a quasi-isomorphism.
 \end{proof}
 

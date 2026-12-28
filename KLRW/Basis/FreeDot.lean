@@ -184,7 +184,7 @@ lemma conormalMorph_mul_eq_erase_mul_dot (hp₀ : ∀ q, blk q = blk p₀ → q 
       conormalMorph θ W (ds.erase p₀) b * g * wordMorph θ Y [.dot p₀] := by
   have hperm : ds.Perm (ds.erase p₀ ++ [p₀]) :=
     (List.perm_cons_erase hds).trans (List.perm_append_singleton _ _).symm
-  rw [conormalMorph_of_count_eq hb hperm.count_eq, ← conormalMorph_mul_wordMorph_map_dot,
+  rw [conormalMorph_of_count_eq hperm.count_eq, ← conormalMorph_mul_wordMorph_map_dot,
     List.map_singleton, mul_assoc, dot_mul_eq_mul_dot_of_mem_span hp₀ hg, ← mul_assoc,
     ← mul_assoc, mul_idemMorph_of_mem _ (conormalMorph_mem_klrwHom θ hb _)]
 

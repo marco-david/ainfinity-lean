@@ -161,34 +161,34 @@ theorem RawCertificate.comp_leftDRestrict_eq_zero {n : ℕ}
   comp_leftDRestrict_eq_zero_of_mul_mem
     (cert.leftComponent_mul_mul_idemMorph_mem hcert hdz hbase hreds hst hcover hmin hX) φ
 
-variable (hex : ∀ Y : KLRWObject P, IsExactAt (cert.toIdempotentSumComplexOfCheck θ P hcert) Y)
+/-- The projective resolution of the certificate, with the exactness from the checks. -/
+local notation "ℙ" => RawCertificate.projectiveResolutionAt hcert hdz
+  (RawCertificate.isExactAt_of_checkStateReductions hbase hreds hst hcover) hX
 
-include hbase hreds hst hcover hmin in
+include hmin in
 /-- **Minimality, for the projective resolution of a certificate.** Under the hypotheses of
 `RawCertificate.comp_leftDRestrict_eq_zero`, the differential of the complex of the projective
 resolution `RawCertificate.projectiveResolutionAt` of `L = A e_X / A f A e_X`, followed by any
 morphism to `L`, is zero: the cochain complex `Hom_A(P_•, L)` has zero differential. -/
 theorem RawCertificate.projectiveResolutionAt_d_comp_eq_zero (i j : ℕ)
-    (f : (cert.projectiveResolutionAt hcert hdz hex hX).complex.X j ⟶
-      ModuleCat.of (KLRWAlg θ P) (𝕃(X))) :
-    (cert.projectiveResolutionAt hcert hdz hex hX).complex.d i j ≫ f = 0 :=
+    (f : (ℙ).complex.X j ⟶ ModuleCat.of (KLRWAlg θ P) (𝕃(X))) :
+    (ℙ).complex.d i j ≫ f = 0 :=
   leftChainComplex_d_comp_eq_zero
     (cert.leftComponent_mul_mul_idemMorph_mem hcert hdz hbase hreds hst hcover hmin hX) i j f
 
-include hbase hreds hst hcover hmin in
+include hmin in
 /-- **`Ext^n_A(L, L)` is `Hom_A(P_n, L)`.** Under the hypotheses of
 `RawCertificate.comp_leftDRestrict_eq_zero`, every morphism from the term of degree `n` of the
 projective resolution `RawCertificate.projectiveResolutionAt` of `L = A e_X / A f A e_X` to `L`
 is a cocycle, and its class (`ProjectiveResolution.extMk`) is a bijection onto
 `Ext^n_A(L, L)`. -/
 theorem RawCertificate.projectiveResolutionAt_extMk_bijective (n : ℕ) :
-    Function.Bijective fun f : (cert.projectiveResolutionAt hcert hdz hex hX).complex.X n ⟶
-        ModuleCat.of (KLRWAlg θ P) (𝕃(X)) =>
-      (cert.projectiveResolutionAt hcert hdz hex hX).extMk f (n + 1) rfl
-        (cert.projectiveResolutionAt_d_comp_eq_zero hcert hdz hbase hreds hst hcover hmin hX hex
+    Function.Bijective fun f : (ℙ).complex.X n ⟶ ModuleCat.of (KLRWAlg θ P) (𝕃(X)) =>
+      (ℙ).extMk f (n + 1) rfl
+        (cert.projectiveResolutionAt_d_comp_eq_zero hcert hdz hbase hreds hst hcover hmin hX
           _ _ f) :=
   ProjectiveResolution.extMk_bijective_of_d_comp_eq_zero _
-    (cert.projectiveResolutionAt_d_comp_eq_zero hcert hdz hbase hreds hst hcover hmin hX hex) n
+    (cert.projectiveResolutionAt_d_comp_eq_zero hcert hdz hbase hreds hst hcover hmin hX) n
 
 end Minimality
 

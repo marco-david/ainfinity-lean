@@ -190,6 +190,7 @@ import KLRW.Exactness.IdempotentSumComplex
 import KLRW.Exactness.IntervalResolution
 import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
+import KLRW.Exactness.KoszulFamily
 import KLRW.Exactness.LeftChainMap
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.Minimal

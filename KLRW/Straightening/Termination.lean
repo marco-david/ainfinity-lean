@@ -376,19 +376,19 @@ lemma findDotDot_eq_some {j : ℕ} {ops : List RawGen} {i : ℕ} (h : findDotDot
   exact ⟨by omega, a, b, rest, by simp, hab⟩
 
 lemma bigonRule_ne (st : List (StrandData V numRed)) (k : ℕ) :
-    bigonRule (Γ := Γ) st k ≠ .crossCrossComm ∧ bigonRule (Γ := Γ) st k ≠ .dotDotComm := by
+    bigonRule Γ st k ≠ .crossCrossComm ∧ bigonRule Γ st k ≠ .dotDotComm := by
   unfold bigonRule
   split <;> (try split_ifs) <;> simp
 
 lemma braidRule_ne (st : List (StrandData V numRed)) (k : ℕ) :
-    braidRule (Γ := Γ) st k ≠ .crossCrossComm ∧ braidRule (Γ := Γ) st k ≠ .dotDotComm := by
+    braidRule Γ st k ≠ .crossCrossComm ∧ braidRule Γ st k ≠ .dotDotComm := by
   unfold braidRule
   split <;> (try split_ifs) <;> simp
 
 /-- The plans of `findCross`: a single step (a bigon, or a commutation `a b` → `b a` with
 `b < a` in time order), or the commutations and the braid move of a braid plan. -/
 lemma findCross_eq_some {st : ℕ → List (StrandData V numRed)} {j : ℕ} {ops : List RawGen}
-    {steps : List (ℕ × ℕ × LocalRule)} (h : findCross (Γ := Γ) st j ops = some steps) :
+    {steps : List (ℕ × ℕ × LocalRule)} (h : findCross Γ st j ops = some steps) :
     (∃ i r, steps = [(i, 2, r)] ∧ j ≤ i ∧ i + 2 ≤ j + ops.length ∧
       ((r ≠ .crossCrossComm ∧ r ≠ .dotDotComm) ∨
         r = .crossCrossComm ∧ ∃ a b rest, ops.drop (i - j) = .cross a :: .cross b :: rest ∧
@@ -471,7 +471,7 @@ lemma straightenLT_of_findDotDot {t : S × RawWord V numRed} {i : ℕ} {x : RawE
 /-- The plans of `findCross` decrease. -/
 lemma straightenLT_of_findCross {st : ℕ → List (StrandData V numRed)}
     {t : S × RawWord V numRed} {cs : List (ℕ × ℕ × LocalRule)} {x : RawElt S V numRed}
-    (hcs : findCross (Γ := Γ) st 0 t.2.gens.reverse = some cs)
+    (hcs : findCross Γ st 0 t.2.gens.reverse = some cs)
     (h : applySteps θ P (cs.map fun s => (t.2.gens.length - s.1 - s.2.1, s.2.1, s.2.2)) t =
       some x) :
     ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
@@ -495,7 +495,7 @@ lemma straightenLT_of_findCross {st : ℕ → List (StrandData V numRed)}
 the order of straightening than the word they are applied to. -/
 theorem straightenLT_of_mem_applySteps_plan {t : S × RawWord V numRed}
     {steps : List (ℕ × ℕ × LocalRule)} {x : RawElt S V numRed}
-    (hp : plan (Γ := Γ) t.2 = some steps) (h : applySteps θ P steps t = some x) :
+    (hp : plan Γ t.2 = some steps) (h : applySteps θ P steps t = some x) :
     ∀ u ∈ x, StraightenLT u.2.gens t.2.gens := by
   simp only [plan, List.length_reverse] at hp
   split at hp

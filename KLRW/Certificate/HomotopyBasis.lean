@@ -117,6 +117,22 @@ lemma homBasis_apply (T : IdempotentSumComplex (KLRWCat θ P)) [DecidableEq T.ι
       Pi.single (M := fun a => KLRWCat.of θ Y ⟶ T.obj a) β.1 (conormalBasis θ Y _ β.2) :=
   Pi.basis_apply _ _
 
+variable {Y} in
+/-- The part of a basis element in the degree `n`: the basis element itself if its summand has
+degree `n`, and zero otherwise. -/
+lemma homRestrict_homBasis (T : IdempotentSumComplex (KLRWCat θ P)) (n : ℕ) (a : T.ι)
+    (i : normalIndexSet (T.obj a).toKLRWObject Y) :
+    T.homRestrict S _ n (homBasis Y T ⟨a, i⟩) =
+      if T.deg a = n then homBasis Y T ⟨a, i⟩ else 0 := by
+  classical
+  funext b
+  rw [homRestrict_apply, homBasis_apply]
+  by_cases hb : b = a
+  · subst hb
+    split_ifs <;> rfl
+  · rw [Pi.single_eq_of_ne hb]
+    split_ifs <;> simp [Pi.single_eq_of_ne hb]
+
 /-- Precomposing a basis element with dots at black positions gives a basis element. -/
 lemma homPrecomp_dotsHom_homBasis (T : IdempotentSumComplex (KLRWCat θ P)) (a : T.ι)
     (i : normalIndexSet (T.obj a).toKLRWObject Y) {ds : List (Fin P.numStrands)}

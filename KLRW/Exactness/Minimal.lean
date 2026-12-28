@@ -33,7 +33,7 @@ from the object of `a` or of `b` is exact in degree `0`; only the other componen
 ## Main statements
 
 * `KLRW.comp_leftDRestrict_eq_zero_of_smul_eq_zero`: if the reflected components act by zero on
-  the image of `φ : P_n → M`, then `φ ∘ ∂ = 0`.
+  the images of the generators under `φ : P_n → M`, then `φ ∘ ∂ = 0`.
 * `KLRW.comp_leftDRestrict_eq_zero_of_comp_mem`: if the composite of every component `d_ab` with
   every morphism from the object of `b` to `X` lies in `A f A`, then `φ ∘ ∂ = 0` for every
   `A`-linear `φ : P_n → L`.
@@ -70,17 +70,22 @@ local notation "𝕃(" X ")" => Submodule.span (KLRWAlg θ P)
 
 /-! ### Maps that vanish on the boundaries -/
 
-/-- **A criterion for `φ ∘ ∂ = 0`.** If the reflected components `d̂_ab` of the differential act
-by zero on the image of an `A`-linear map `φ : P_n → M`, then `φ` vanishes on the boundaries. -/
+/-- **A criterion for `φ ∘ ∂ = 0`.** Let `φ : P_n → M` be an `A`-linear map. If the reflected
+components `d̂_ab` of the differential from degree `n + 1` to degree `n` act by zero on the images
+`φ ĝ_b` of the generators, then `φ` vanishes on the boundaries. -/
 theorem comp_leftDRestrict_eq_zero_of_smul_eq_zero {M : Type*} [AddCommGroup M]
     [Module (KLRWAlg θ P) M] {n : ℕ} (φ : leftModule T n →ₗ[KLRWAlg θ P] M)
-    (h : ∀ a b (y : leftModule T n), leftComponent T a b • φ y = 0) :
+    (h : ∀ a b, T.deg a = n + 1 → T.deg b = n →
+      leftComponent T a b • φ (leftGenerator T n b) = 0) :
     φ ∘ₗ leftDRestrict T n = 0 := by
   refine LinearMap.ext fun x => (leftModuleHom_apply_eq_sum φ _).trans ?_
   refine Finset.sum_eq_zero fun b _ => ?_
   change leftD T x.1 b • _ = _
   rw [leftD_apply, Finset.sum_smul]
-  exact Finset.sum_eq_zero fun a _ => by rw [mul_smul, h, smul_zero]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  by_cases hab : T.deg a = n + 1 ∧ T.deg b = n
+  · rw [mul_smul, h a b hab.1 hab.2, smul_zero]
+  · rw [mul_leftComponent_eq_zero x.2 (by omega), zero_smul]
 
 /-- An element `r` of `A` acts by zero on `L = A e_X / A f A e_X` if `r y e_X ∈ A f A` for every
 `y ∈ A`. -/
@@ -100,7 +105,7 @@ boundaries. -/
 theorem comp_leftDRestrict_eq_zero_of_mul_mem {X : KLRWObject P}
     (h : ∀ a b y, leftComponent T a b * y * idemMorph θ X ∈ 𝕀) {n : ℕ}
     (φ : leftModule T n →ₗ[KLRWAlg θ P] 𝕃(X)) : φ ∘ₗ leftDRestrict T n = 0 :=
-  comp_leftDRestrict_eq_zero_of_smul_eq_zero φ fun a b _ =>
+  comp_leftDRestrict_eq_zero_of_smul_eq_zero φ fun a b _ _ =>
     smul_eq_zero_of_mul_mul_idemMorph_mem (h a b) _
 
 /-- The condition of `comp_leftDRestrict_eq_zero_of_mul_mem` in the KLRW category: if the

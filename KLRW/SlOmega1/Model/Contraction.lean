@@ -66,17 +66,12 @@ lemma diff_apply (a b c : E → R) (x : Finset E × ℕ → R) (p : Finset E × 
 lemma diff_eq_koszulPart_add_wedgePart (a b c : E → R) (x : Finset E × ℕ → R) :
     diff a b c x = koszulPart a x + wedgePart (fun e => c e * b e) (shift x) := by
   funext p
-  rw [diff_apply, koszulPart_apply, wedgePart_apply, Pi.add_apply, Finset.sum_apply,
-    Finset.sum_apply]
-  congr 1
-  · rw [← Finset.sum_subset (Finset.subset_univ p.1ᶜ) fun e _ he => ?_]
-    · refine Finset.sum_congr rfl fun e he => ?_
-      simp [contractEdge_apply, Finset.mem_compl.1 he, mul_left_comm]
-    · simp [contractEdge_apply, Finset.notMem_compl.1 he]
-  · rw [← Finset.sum_subset (Finset.subset_univ p.1) fun e _ he => ?_]
-    · refine Finset.sum_congr rfl fun e he => ?_
-      simp [wedgeEdge_apply, shift_apply, he, mul_left_comm]
-    · simp [wedgeEdge_apply, he]
+  rw [diff_apply, wedgePart_apply, Pi.add_apply, Finset.sum_apply]
+  refine congrArg₂ _ (koszulPart_apply_mk a x p.1 p.2).symm ?_
+  rw [← Finset.sum_subset (Finset.subset_univ p.1) fun e _ he => ?_]
+  · refine Finset.sum_congr rfl fun e he => ?_
+    simp [wedgeEdge_apply, shift_apply, he, mul_left_comm]
+  · simp [wedgeEdge_apply, he]
 
 /-- **The differential of the model squares to zero** if `∑ e, c e * (a e * b e) = 0`. -/
 theorem diff_diff {a b c : E → R} (h : ∑ e, c e * (a e * b e) = 0) (x : Finset E × ℕ → R) :

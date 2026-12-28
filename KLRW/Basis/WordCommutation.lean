@@ -59,12 +59,14 @@ lemma reverse_flatMap_finRange_replicate_count {n : ℕ} {l : List (Fin n)}
     rw [(List.eq_of_mem_replicate hx), (List.eq_of_mem_replicate hy)]
     exact hpq.le
 
+variable {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
+variable [DecidableEq V] {S : Type*} [CommRing S]
+
 /-! ## Crossings that are far apart -/
 
 section FarCrossing
 
-variable {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable [DecidableEq V] {S : Type*} [CommRing S] {θ : KLRWParams S Γ} (X : KLRWObject P)
+variable {θ : KLRWParams S Γ} (X : KLRWObject P)
 
 /-- A crossing commutes with a word of crossings at distant positions. -/
 lemma wordMorph_cross_map_cross_comm (pre post : List (StrandGenOp P))
@@ -85,9 +87,7 @@ end FarCrossing
 
 section FarWords
 
-variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
-variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable {S : Type*} [CommRing S] {u v : List (Fin (P.numStrands - 1))}
+variable {u v : List (Fin (P.numStrands - 1))}
 
 /-- **Words of crossings that are pairwise two or more apart commute**, inside a longer word. -/
 lemma wordMorph_append_map_cross_append_comm (θ : KLRWParams S Γ) (M : KLRWObject P)
@@ -157,8 +157,7 @@ end FarWords
 
 section Dots
 
-variable {V : Type*} [Fintype V] {Γ : SimpleGraph V} {numRed : ℕ} {P : KLRWStructure Γ numRed}
-variable [DecidableEq V] {S : Type*} [CommRing S] {θ : KLRWParams S Γ} (X : KLRWObject P)
+variable {θ : KLRWParams S Γ} (X : KLRWObject P)
 
 /-- Dots commute: permuting the dots on top of a word does not change it. -/
 lemma wordMorph_map_dot_append_of_perm {ds ds' : List (Fin P.numStrands)} (h : ds.Perm ds')

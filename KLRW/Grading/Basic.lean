@@ -64,7 +64,7 @@ variable {P : KLRWStructure Γ numRed} (θ : KLRWParams S Γ)
 
 /-- The KLRW algebra is graded by the `q`-degree. -/
 noncomputable instance gradedAlgebra : GradedAlgebra (grading θ P) :=
-  quotientGradedAlgebra _ _ fun _ _ h => klrwRel_exists_mem_weightedHomogeneousSubmodule θ h
+  quotientGradedAlgebra _ _ fun _ _ h => klrwRel_exists_mem_weightedHomogeneousSubmodule h
 
 variable {θ}
 

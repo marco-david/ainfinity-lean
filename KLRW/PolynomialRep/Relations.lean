@@ -211,7 +211,7 @@ lemma polyRepFree_bigon_far {k : Fin (P.numStrands - 1)} {i j : V}
     polyRepFree θ (strandGenSeq S M [.cross k, .cross k]) =
       polyRepFree θ (strandGenSeq S M []) := by
   refine polyRepFree_strandGenSeq_congr θ (strandGenSeqEnd_cross_cross k) fun f => ?_
-  rw [wordAction_cross_cross θ (not_bothRed_of_atCross_black_left h), h.1, h.2,
+  rw [wordAction_cross_cross θ, h.1, h.2,
     crossOp_crossOp_of_ne (by simpa using hij),
     crossFactor_mul_crossFactor_black_black_of_not_adj hadj, one_mul, wordAction_nil,
     LinearMap.id_apply]
@@ -241,7 +241,7 @@ variable {M : KLRWObject P}
 lemma polyRepFree_bigon_same {k : Fin (P.numStrands - 1)} {i : V} (h : M.SameBlack k i) :
     polyRepFree θ (strandGenSeq S M [.cross k, .cross k]) = 0 := by
   refine polyRepFree_strandGenSeq_eq_zero θ (LinearMap.ext fun f => ?_)
-  rw [wordAction_cross_cross θ (not_bothRed_of_atCross_black_left h), h.1, h.2,
+  rw [wordAction_cross_cross θ, h.1, h.2,
     crossOp_crossOp_black_self, LinearMap.zero_apply]
 
 /-- A bigon of black strands with adjacent labels (`bigon_adjacent`). -/
@@ -254,7 +254,7 @@ lemma polyRepFree_bigon_adjacent {k : Fin (P.numStrands - 1)} {i j : V} (hij : �
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, polyRepFree_strandGenSeq,
     strandGenSeqEnd_cons, strandGenSeqEnd_nil, StrandGenOp.apply_dot, StrandGenOp.apply_cross,
     KLRWObject.afterCross_afterCross, wordAction_singleton, opAction_dot,
-    wordAction_cross_cross θ (not_bothRed_of_atCross_black_left h), h.1, h.2, dotOp_black,
+    wordAction_cross_cross θ, h.1, h.2, dotOp_black,
     crossOp_crossOp_of_ne (show StrandData.black i ≠ .black j by simpa using hij.ne),
     crossFactor_mul_crossFactor_black_black_of_adj hij, ← Pi.single_smul', ← Pi.single_add]
   congr 1
@@ -278,9 +278,8 @@ lemma polyRepFree_bigon_red_left {k : Fin (P.numStrands - 1)} {m : Fin numRed} {
     (h : M.AtCross k (.red m) (.black i)) :
     polyRepFree θ (strandGenSeq S M [.cross k, .cross k]) =
       polyRepFree θ (θ.u i ^ P.redStrands m i • dotPow S M (adjRight k) (P.redStrands m i)) := by
-  have hr : ¬ M.BothRed k := fun hr => by simpa [h.2] using hr.2
   refine polyRepFree_cross_cross_eq_smul_dotPow θ h.2 _ _ fun f => ?_
-  rw [wordAction_cross_cross θ hr, h.1, h.2, crossOp_crossOp_of_ne (by simp),
+  rw [wordAction_cross_cross θ, h.1, h.2, crossOp_crossOp_of_ne (by simp),
     crossFactor_mul_crossFactor_red_black]
 
 /-- A bigon of a black strand and a red strand (right) (`bigon_red_right`). -/
@@ -289,7 +288,7 @@ lemma polyRepFree_bigon_red_right {k : Fin (P.numStrands - 1)} {m : Fin numRed} 
     polyRepFree θ (strandGenSeq S M [.cross k, .cross k]) =
       polyRepFree θ (θ.u i ^ P.redStrands m i • dotPow S M (adjLeft k) (P.redStrands m i)) := by
   refine polyRepFree_cross_cross_eq_smul_dotPow θ h.1 _ _ fun f => ?_
-  rw [wordAction_cross_cross θ (not_bothRed_of_atCross_black_left h), h.1, h.2,
+  rw [wordAction_cross_cross θ, h.1, h.2,
     crossOp_crossOp_of_ne (by simp), crossFactor_mul_crossFactor_black_red]
 
 /-- For two black strands with the same label `i`, `[y_left, ψ] - [ψ, y_right]` acts by `r_i`

@@ -297,10 +297,9 @@ lemma rename_swap_rename_swap_comm {p' q' : σ} (hpp' : p ≠ p') (hpq' : p ≠ 
     Equiv.swap_apply_of_ne_of_ne hpq'.symm hqq'.symm]
 
 /-- Divided differences in disjoint pairs of variables commute. -/
-theorem divDiff_comm {p' q' : σ} (hpq : p ≠ q) (hp'q' : p' ≠ q') (hpp' : p ≠ p')
-    (hpq' : p ≠ q') (hqp' : q ≠ p') (hqq' : q ≠ q') :
+theorem divDiff_comm {p' q' : σ} (hpq : p ≠ q) (hpp' : p ≠ p') (hpq' : p ≠ q')
+    (hqp' : q ≠ p') (hqq' : q ≠ q') :
     divDiff p q (divDiff p' q' f) = divDiff p' q' (divDiff p q f) := by
-  have _ := hp'q'
   rw [divDiff_eq_iff hpq, ← divDiff_mul_of_rename_swap_eq, X_sub_X_mul_divDiff, map_sub,
     rename_divDiff (Equiv.injective _), Equiv.swap_apply_of_ne_of_ne hpp'.symm hqp'.symm,
     Equiv.swap_apply_of_ne_of_ne hpq'.symm hqq'.symm]

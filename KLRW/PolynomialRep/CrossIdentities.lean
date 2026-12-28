@@ -203,10 +203,11 @@ lemma rename_swap_crossOp (hxp : x ≠ p) (hxq : x ≠ q) (hyp : y ≠ p) (hyq :
 lemma divDiff_crossOp (hpq : p ≠ q) (hxy : x ≠ y) (hxp : x ≠ p) (hxq : x ≠ q) (hyp : y ≠ p)
     (hyq : y ≠ q) (d d' : StrandData V numRed) (f : MvPolynomial σ S) :
     divDiff x y (crossOp θ P d d' p q f) = crossOp θ P d d' p q (divDiff x y f) := by
+  have _ := hpq
   by_cases hd : d = d'
   · subst hd
     cases d
-    · simp [divDiff_comm f hxy hpq hxp hxq hyp hyq]
+    · simp [divDiff_comm f hxy hxp hxq hyp hyq]
     · simp
   · rw [crossOp_of_ne hd, crossOp_of_ne hd,
       divDiff_mul_of_rename_swap_eq _ (rename_swap_crossFactor_of_ne hxp hxq hyp hyq d d'),

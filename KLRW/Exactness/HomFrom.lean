@@ -8,6 +8,7 @@ module
 public import KLRW.Exactness.IdempotentSumComplex
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.LinearAlgebra.BilinearMap
 
 /-! # Morphisms from an object into a complex of formal direct summands
 
@@ -270,6 +271,17 @@ lemma homPrecomp_single [DecidableEq T.ι] (u : Z ⟶ Y) (a : T.ι) (x : Y ⟶ T
   · subst h
     simp only [homPrecomp_apply, Pi.single_eq_same]
   · simp only [homPrecomp_apply, Pi.single_eq_of_ne h, Limits.comp_zero]
+
+/-- Precomposition `homPrecomp`, as a map that is linear in the morphism and in the family, for a
+category that is linear over a commutative ring. -/
+def homPrecompBilin {R : Type*} [CommRing R] [Linear R C] :
+    (Z ⟶ Y) →ₗ[R] T.HomFrom Y →ₗ[R] T.HomFrom Z :=
+  LinearMap.mk₂ R (fun u z => homPrecomp R u z) homPrecomp_add homPrecomp_smul
+    (fun _ => map_add _) (fun _ _ => map_smul _ _)
+
+lemma homPrecompBilin_apply {R : Type*} [CommRing R] [Linear R C] (u : Z ⟶ Y)
+    (z : T.HomFrom Y) : homPrecompBilin (R := R) u z = homPrecomp R u z :=
+  rfl
 
 /-! ### Exactness in one degree, and factorizations of the identity -/
 

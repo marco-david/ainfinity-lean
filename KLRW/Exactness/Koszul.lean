@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.ForMathlib.AntisymmetricSum
+public import KLRW.Exactness.KoszulFamily
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.MvPolynomial.Basic
 
@@ -27,9 +27,8 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
 
 ## Main definitions
 
-* `Finset.koszulSign i J`: the sign `(-1) ^ #{j ∈ J | j < i}` of inserting `e_i` into
-  `e_J`.
-* `MvPolynomial.koszulD`: the Koszul differential.
+* `MvPolynomial.koszulD`: the Koszul differential, which is the differential `Finset.koszulDiff`
+  of the family of the variables (`KLRW/Exactness/KoszulFamily.lean`).
 * `MvPolynomial.koszulContraction`: the contracting homotopy.
 * `MvPolynomial.koszulMap`: the semilinear map of Koszul complexes induced by a ring
   homomorphism of the coefficients.
@@ -45,85 +44,6 @@ and otherwise to `0`. It sends the constants `e_J ⊗ 1` to `0`.
 -/
 
 @[expose] public section
-
-/-! ### The sign -/
-
-namespace Finset
-
-variable {σ : Type*} [LinearOrder σ]
-
-/-- The Koszul sign `(-1) ^ #{j ∈ J | j < i}`: the sign of the permutation that moves `e_i` to
-its place in `e_i ∧ e_J = ± e_{J ∪ {i}}`, for `i ∉ J`. -/
-def koszulSign (i : σ) (J : Finset σ) : ℤ :=
-  (-1) ^ (J.filter (· < i)).card
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign := Finset.koszulSign
-
-lemma koszulSign_insert_of_lt {i j : σ} {J : Finset σ} (hj : j ∉ J) (h : j < i) :
-    koszulSign i (insert j J) = -koszulSign i J := by
-  rw [koszulSign, Finset.filter_insert, ite_eq_left h,
-    Finset.card_insert_of_notMem (by simp [hj]), pow_succ, mul_neg_one, koszulSign]
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_insert_of_lt := Finset.koszulSign_insert_of_lt
-
-lemma koszulSign_insert_of_gt {i j : σ} {J : Finset σ} (h : i < j) :
-    koszulSign i (insert j J) = koszulSign i J := by
-  rw [koszulSign, Finset.filter_insert, ite_eq_right (not_lt.2 h.le), koszulSign]
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_insert_of_gt := Finset.koszulSign_insert_of_gt
-
-lemma koszulSign_eq_one {i : σ} {J : Finset σ} (h : ∀ j ∈ J, i < j) : koszulSign i J = 1 := by
-  rw [koszulSign, Finset.filter_eq_empty_iff.2 fun j hj => not_lt.2 (h j hj).le,
-    Finset.card_empty, pow_zero]
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_eq_one := Finset.koszulSign_eq_one
-
-/-- The two signs obtained by inserting `i` and `k` into `J` in either order are opposite. -/
-lemma koszulSign_mul_koszulSign {i k : σ} {J : Finset σ} (hi : i ∉ J) (hk : k ∉ J)
-    (hik : i ≠ k) :
-    koszulSign k J * koszulSign i (insert k J) = -(koszulSign i J * koszulSign k (insert i J)) := by
-  rcases lt_or_gt_of_ne hik with h | h
-  · rw [koszulSign_insert_of_gt h, koszulSign_insert_of_lt hi h]
-    ring
-  · rw [koszulSign_insert_of_lt hk h, koszulSign_insert_of_gt h]
-    ring
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_mul_koszulSign := Finset.koszulSign_mul_koszulSign
-
-/-- The square of a sign is one. -/
-lemma koszulSign_mul_self (i : σ) (J : Finset σ) : koszulSign i J * koszulSign i J = 1 := by
-  rw [koszulSign, ← mul_pow, neg_one_mul, neg_neg, one_pow]
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_mul_self := Finset.koszulSign_mul_self
-
-/-- The signs of removing `i` and inserting `k` in either order are opposite. -/
-lemma koszulSign_mul_add {i k : σ} {J : Finset σ} (hi : i ∉ J) (hk : k ∉ J) (hik : i ≠ k) :
-    koszulSign i (insert k J) * koszulSign k (insert i J) + koszulSign k J * koszulSign i J =
-      0 := by
-  rcases lt_or_gt_of_ne hik with h | h
-  · rw [koszulSign_insert_of_gt h, koszulSign_insert_of_lt hi h]
-    ring
-  · rw [koszulSign_insert_of_lt hk h, koszulSign_insert_of_gt h]
-    ring
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_mul_add := Finset.koszulSign_mul_add
-
-/-- An order embedding preserves the signs. -/
-lemma koszulSign_map {τ : Type*} [LinearOrder τ] (emb : σ ↪o τ) (i : σ) (J : Finset σ) :
-    koszulSign (emb i) (J.map emb.toEmbedding) = koszulSign i J := by
-  simp [koszulSign, Finset.filter_map]
-
-@[deprecated (since := "2026-12-28")]
-alias _root_.MvPolynomial.koszulSign_map := Finset.koszulSign_map
-
-end Finset
 
 namespace MvPolynomial
 
@@ -168,6 +88,10 @@ lemma koszulD_apply (x : Finset σ → MvPolynomial σ S) (J : Finset σ) :
     koszulD x J = ∑ i ∈ Jᶜ, Finset.koszulSign i J • (X i * x (insert i J)) :=
   rfl
 
+/-- The Koszul differential of the variables is the one of the family `X`. -/
+lemma koszulD_eq_koszulDiff : koszulD (S := S) (σ := σ) = Finset.koszulDiff X :=
+  rfl
+
 /-- The Koszul differential on a single exterior basis vector:
 `d (f e_I) = ∑_{i ∈ I} ± X_i f e_{I ∖ {i}}`. -/
 theorem koszulD_single (I : Finset σ) (f : MvPolynomial σ S) :
@@ -189,16 +113,8 @@ theorem koszulD_single (I : Finset σ) (f : MvPolynomial σ S) :
     rfl
 
 /-- The Koszul differential squares to zero. -/
-theorem koszulD_koszulD (x : Finset σ → MvPolynomial σ S) : koszulD (koszulD x) = 0 := by
-  funext J
-  simp only [koszulD_apply, Finset.mul_sum, Finset.smul_sum, Finset.compl_insert, Pi.zero_apply]
-  refine (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_).trans
-    (Finset.sum_sum_erase_eq_zero_of_antisymm _
-      (fun i k => (Finset.koszulSign i J * Finset.koszulSign k (insert i J)) •
-        (X i * X k * x (insert k (insert i J)))) fun i hi k hk hik => ?_)
-  · rw [mul_smul_comm, smul_smul, mul_assoc]
-  · rw [Finset.mem_compl] at hi hk
-    rw [Finset.insert_comm, Finset.koszulSign_mul_koszulSign hi hk hik, neg_smul, mul_comm (X k)]
+theorem koszulD_koszulD (x : Finset σ → MvPolynomial σ S) : koszulD (koszulD x) = 0 :=
+  Finset.koszulDiff_koszulDiff X x
 
 /-! ### The contraction -/
 

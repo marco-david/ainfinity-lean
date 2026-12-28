@@ -58,9 +58,9 @@ namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
 
-/- The vertex type and the coefficient ring live in `Type`, as in `KLRW/Certificate/Json.lean`:
-the readers at the end of this file run in `Except String`, at one universe. -/
-variable {S V : Type} {numRed : ℕ}
+section Rows
+
+variable {S V : Type*} {numRed : ℕ}
 
 variable (S V numRed) in
 /-- The data from which the rows of a spanning witness of a cup state are computed: a tree of
@@ -117,9 +117,11 @@ def RawSpanTrees.toWitness (cert : RawCertificate S V numRed) (t : RawSpanTrees 
           | none, some (a, h) => ⟨[], [(a, [(1, ⟨Z, h.reverse⟩)])], []⟩
           | none, none => ⟨[], [], []⟩ }
 
-omit [DecidableEq V] [Hashable V] [One S]
+end Rows
 
-variable [FromJson S]
+/- The vertex type and the coefficient ring of the readers live in `Type`, as in
+`KLRW/Certificate/Json.lean`: the readers run in `Except String`, at one universe. -/
+variable {S V : Type} {numRed : ℕ} [FromJson S]
 
 /-- Read a tree: a list of pairs `[parent, k]`. -/
 def treeOfJson? (j : Json) : Except String (List (ℕ × ℕ)) :=

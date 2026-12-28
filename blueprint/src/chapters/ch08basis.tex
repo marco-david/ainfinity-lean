@@ -56,7 +56,7 @@ Let $p, q, r$ be distinct. The divided differences satisfy
   \partial_{pq}(fg) &= \partial_{pq}(f)\, g + s_{pq}(f)\, \partial_{pq}(g), &
   \partial_{pq}^2 &= 0, \\
   \partial_{pq} \partial_{p'q'} &= \partial_{p'q'} \partial_{pq}
-    \quad (\{p,q\} \cap \{p',q'\} = \emptyset,\ p' \neq q'), &
+    \quad (\{p,q\} \cap \{p',q'\} = \emptyset), &
   \partial_{pq} \partial_{qr} &= \partial_{pr} \partial_{pq} + \partial_{qr} \partial_{pr}, \\
   \partial_{pq} \partial_{qr} \partial_{pq} &= \partial_{qr} \partial_{pq} \partial_{qr} .
 \end{align*}
@@ -211,8 +211,10 @@ $c_\tau \in K$ with
 \[
   D^N \psi_w f = \sum_{\tau \in S_n} c_\tau \cdot \tau f \qquad \text{for all } f .
 \]
-By Dedekind's lemma on the independence of characters, the automorphisms $\tau$ of the domain
-$K$ are linearly independent over $K$, so the coefficients are determined by the operator.
+The automorphisms $\tau$ of $K$ are linearly independent over $K$, so the coefficients are
+determined by the operator: this is Dedekind's lemma on the independence of characters, and it
+holds over every commutative ring $S$, because the difference of two distinct variables is not a
+zero divisor of $K$.
 
 For a normal word $w = c_{j,m}\, v$ on $m + 1$ strands, every $\tau$ with $c_\tau \neq 0$ maps
 $m$ to a position $\ge j$; and the coefficients at the $\tau$ with $\tau(m) = j$ are, up to a

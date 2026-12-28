@@ -59,8 +59,8 @@ section FindCross
 variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 
 lemma findCross_eq_none_of_cons {st : ℕ → List (StrandData V numRed)} {j : ℕ} {g : RawGen}
-    {l : List RawGen} (h : findCross (Γ := Γ) st j (g :: l) = none) :
-    findCross (Γ := Γ) st (j + 1) l = none := by
+    {l : List RawGen} (h : findCross Γ st j (g :: l) = none) :
+    findCross Γ st (j + 1) l = none := by
   rcases g with p | a
   · simpa [findCross] using h
   rcases l with _ | ⟨_ | b, l⟩
@@ -72,8 +72,8 @@ lemma findCross_eq_none_of_cons {st : ℕ → List (StrandData V numRed)} {j : �
 
 /-- No pattern in a list means no pattern in its suffixes. -/
 lemma findCross_eq_none_of_append {st : ℕ → List (StrandData V numRed)} :
-    ∀ {j : ℕ} {pre l : List RawGen}, findCross (Γ := Γ) st j (pre ++ l) = none →
-      findCross (Γ := Γ) st (j + pre.length) l = none
+    ∀ {j : ℕ} {pre l : List RawGen}, findCross Γ st j (pre ++ l) = none →
+      findCross Γ st (j + pre.length) l = none
   | _, [], _, h => h
   | j, g :: pre, l, h => by
     have := findCross_eq_none_of_append (findCross_eq_none_of_cons h)
@@ -100,14 +100,14 @@ variable {st : ℕ → List (StrandData V numRed)}
 
 /-- A pattern-free crossing word does not contain a bigon or a distant commutation. -/
 lemma findCross_pair_eq_none {j e x : ℕ} {tail : List RawGen}
-    (h : findCross (Γ := Γ) st j (.cross e :: .cross x :: tail) = none) : x ≠ e ∧ e ≤ x + 1 := by
+    (h : findCross Γ st j (.cross e :: .cross x :: tail) = none) : x ≠ e ∧ e ≤ x + 1 := by
   simp only [findCross] at h
   split_ifs at h with h₁ h₂
   exact ⟨h₁, by omega⟩
 
 /-- A pattern-free crossing word does not contain a braid pattern `a (a-1) … e a`. -/
 lemma ne_of_findCross_run_eq_none {j e d x : ℕ} {tail : List RawGen} (hx : x + 1 ≠ e)
-    (h : findCross (Γ := Γ) st j
+    (h : findCross Γ st j
       ((List.range' e (d + 2)).reverse.map .cross ++ .cross x :: tail) = none) :
     x ≠ e + d + 1 := by
   rintro rfl
@@ -125,7 +125,7 @@ lemma ne_of_findCross_run_eq_none {j e d x : ℕ} {tail : List RawGen} (hx : x +
 /-- If a pattern-free word starts with the descending run `t, …, e`, the next letter continues
 the run or lies above its top `t`. -/
 lemma succ_eq_or_lt_of_findCross_eq_none {j e t x : ℕ} {tail : List RawGen} (het : e ≤ t)
-    (h : findCross (Γ := Γ) st j
+    (h : findCross Γ st j
       ((List.range' e (t + 1 - e)).reverse.map .cross ++ .cross x :: tail) = none) :
     x + 1 = e ∨ t < x := by
   have h₁ := h
@@ -146,7 +146,7 @@ lemma succ_eq_or_lt_of_findCross_eq_none {j e t x : ℕ} {tail : List RawGen} (h
 starts a list without the patterns of `findCross` is empty, or a word whose reverse is normal on
 `t + 1` strands followed by a descending run `t, …, e`. -/
 theorem exists_eq_append_run {j : ℕ} :
-    ∀ (cs tail : List ℕ), findCross (Γ := Γ) st j ((cs ++ tail).map .cross) = none →
+    ∀ (cs tail : List ℕ), findCross Γ st j ((cs ++ tail).map .cross) = none →
       cs = [] ∨ ∃ rest t e, e ≤ t ∧ cs = rest ++ (List.range' e (t + 1 - e)).reverse ∧
         isNormalWordNat (t + 1) rest.reverse = true := by
   intro cs
@@ -172,7 +172,7 @@ theorem exists_eq_append_run {j : ℕ} :
 `findCross` finds no pattern, with crossings among the first `n` strands, is the reverse of a
 normal word on `n` strands. -/
 theorem isNormalWordNat_reverse_of_findCross_eq_none {j n : ℕ} {cs : List ℕ}
-    (h : findCross (Γ := Γ) st j (cs.map .cross) = none) (hn : ∀ k ∈ cs, k + 2 ≤ n) :
+    (h : findCross Γ st j (cs.map .cross) = none) (hn : ∀ k ∈ cs, k + 2 ≤ n) :
     isNormalWordNat n cs.reverse = true := by
   rcases exists_eq_append_run cs [] (by simpa using h) with rfl | ⟨rest, t, e, het, rfl, hr⟩
   · exact isNormalWordNat_nil n
@@ -266,7 +266,7 @@ from `w.src` to `Y`) after dots, none of them on a red strand (their positions e
 `lt_length_of_runGens_append_map_dot`), applied in increasing order of position (in list order:
 decreasing). -/
 theorem exists_eq_normalForm_of_plan_eq_none {w : RawWord V numRed}
-    {Y : List (StrandData V numRed)} (hY : w.target? = some Y) (h : plan (Γ := Γ) w = none) :
+    {Y : List (StrandData V numRed)} (hY : w.target? = some Y) (h : plan Γ w = none) :
     ∃ u ds : List ℕ, w.gens = u.map .cross ++ ds.map .dot ∧ ds.Pairwise (· ≥ ·) ∧
       (∀ p ∈ ds, isRedAt w.src p = false) ∧ isBasisWord w.src Y u = true := by
   dsimp only [plan] at h
@@ -307,12 +307,12 @@ variable {S : Type*} [CommRing S] [DecidableEq S] (θ : KLRWParams S Γ) (P : KL
 /-- The normalization loop collects pairwise distinct words, each of which has no plan or one
 whose steps fail. -/
 theorem normalizeLoop_spec (work done : RawElt S V numRed)
-    (hd : done.Pairwise (·.2 ≠ ·.2)) (hg : ∀ t ∈ done, plan (Γ := Γ) t.2 = none ∨
-      ∃ (c : S) (steps : _), plan (Γ := Γ) t.2 = some steps ∧
+    (hd : done.Pairwise (·.2 ≠ ·.2)) (hg : ∀ t ∈ done, plan Γ t.2 = none ∨
+      ∃ (c : S) (steps : _), plan Γ t.2 = some steps ∧
         applySteps θ P steps (c, t.2) = none) :
     (normalizeLoop θ P work done).Pairwise (·.2 ≠ ·.2) ∧
-      ∀ t ∈ normalizeLoop θ P work done, plan (Γ := Γ) t.2 = none ∨
-        ∃ (c : S) (steps : _), plan (Γ := Γ) t.2 = some steps ∧
+      ∀ t ∈ normalizeLoop θ P work done, plan Γ t.2 = none ∨
+        ∃ (c : S) (steps : _), plan Γ t.2 = some steps ∧
           applySteps θ P steps (c, t.2) = none := by
   fun_induction normalizeLoop θ P work done with
   | case1 => exact ⟨hd, hg⟩
@@ -329,8 +329,8 @@ theorem normalizeLoop_spec (work done : RawElt S V numRed)
 (so is in normal form, `exists_eq_normalForm_of_plan_eq_none`) or has a plan whose steps fail. -/
 theorem normalize_spec (x : RawElt S V numRed) :
     (normalize θ P x).Pairwise (·.2 ≠ ·.2) ∧
-      ∀ t ∈ normalize θ P x, plan (Γ := Γ) t.2 = none ∨
-        ∃ (c : S) (steps : _), plan (Γ := Γ) t.2 = some steps ∧
+      ∀ t ∈ normalize θ P x, plan Γ t.2 = none ∨
+        ∃ (c : S) (steps : _), plan Γ t.2 = some steps ∧
           applySteps θ P steps (c, t.2) = none :=
   normalizeLoop_spec θ P x [] .nil (by simp)
 
@@ -340,7 +340,7 @@ always holds for a word with a target (`applySteps_plan_ne_none`). For a raw ele
 `Y`, use `plan_eq_none_of_mem_normalize` and `exists_eq_normalForm_of_plan_eq_none` instead. -/
 theorem exists_eq_normalForm_of_mem_normalize {x : RawElt S V numRed}
     {t : S × RawWord V numRed} (ht : t ∈ normalize θ P x) {Y : List (StrandData V numRed)}
-    (hY : t.2.target? = some Y) (hs : ∀ (c : S) steps, plan (Γ := Γ) t.2 = some steps →
+    (hY : t.2.target? = some Y) (hs : ∀ (c : S) steps, plan Γ t.2 = some steps →
       applySteps θ P steps (c, t.2) ≠ none) :
     ∃ u ds : List ℕ, t.2.gens = u.map .cross ++ ds.map .dot ∧ ds.Pairwise (· ≥ ·) ∧
       (∀ p ∈ ds, isRedAt t.2.src p = false) ∧ isBasisWord t.2.src Y u = true := by

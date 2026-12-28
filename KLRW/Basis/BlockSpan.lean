@@ -344,7 +344,7 @@ theorem exists_linearMap_of_shuffles (hblk : Monotone blk) (X Y : KLRWObject P)
     Subtype.ext (shuffleMorph_mul_conormalMorph θ hblk σ.2 hb fun _ => rfl)
   rw [LinearMap.comp_apply, h1, Module.Basis.constr_basis, Function.comp_apply,
     Equiv.apply_symm_apply, LinearMap.flip_apply]
-  exact congrArg (act _ · (f σ)) (Subtype.ext (conormalMorph_of_count_eq hb.1.2.2.1
+  exact congrArg (act _ · (f σ)) (Subtype.ext (conormalMorph_of_count_eq
     (count_flatMap_finRange_replicate fun p => ds.count p)))
 
 open Classical in

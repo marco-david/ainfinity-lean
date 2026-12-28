@@ -40,7 +40,8 @@ namespace KLRW
 
 /-- If the generators of a left ideal are mapped into the left ideal `J` by the right
 multiplication with `x`, then so are all its elements. -/
-lemma _root_.Ideal.mul_mem_of_mem_span {A : Type*} [Ring A] {T : Set A} {J : Ideal A} {x y : A}
+lemma _root_.Ideal.mul_mem_of_mem_span {A : Type*} [Semiring A] {T : Set A} {J : Ideal A}
+    {x y : A}
     (h : ∀ t ∈ T, t * x ∈ J) (hy : y ∈ Ideal.span T) : y * x ∈ J :=
   (Submodule.map_span_le (LinearMap.toSpanSingleton A A x) T J).mpr h
     (Submodule.mem_map_of_mem hy)

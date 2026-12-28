@@ -103,7 +103,7 @@ def normalizeLoop (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed)
   | t :: work =>
     if t.1 = 0 then normalizeLoop θ P work done
     else
-      match _hp : plan (Γ := Γ) t.2 with
+      match _hp : plan Γ t.2 with
       | none => normalizeLoop θ P work (addTerm t done)
       | some steps =>
         match _hs : applySteps θ P steps t with
