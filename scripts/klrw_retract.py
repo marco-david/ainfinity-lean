@@ -31,9 +31,15 @@ and states that the minimal complex is a projective resolution of the cup module
 is minimal.  The script stops if its cone is not the one stored in
 `KLRW/Certificate/CONE/cone.json`.  Then run `lake exe mk_all`.
 
+With `--package MODULE` (default `KLRW.Certificate`) the case belongs to another Lean package:
+with `KLRW.Certificate.Cases`, the package of the cases that are part of the build, the files are
+written into `KLRW/Certificate/Cases/`.  The namespace stays `KLRW.Certificate.NAME`.
+The case `CONE` must be in the same package.
+
     python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Retract \
-        --cone D4Omega1Cone --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
-        --graph "dynkinD 4" --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+        --package KLRW.Certificate.Cases --cone D4Omega1Cone --structure structureD4 \
+        --params "KLRWParams.one ℤ (dynkinD 4)" --graph "dynkinD 4" \
+        --imports KLRW.Certificate.Cases.D4Omega1,KLRW.Certificate.TypeD
 """
 import argparse
 import json
@@ -246,8 +252,9 @@ The certificate `cert` is the minimal complex of the cup module of the state
 
 `{state}`,
 
-the first named state of the cone of cubes of `KLRW/Certificate/{cone}.lean`. It has {summands}
-summands, {idems} of them with an idempotent that is not an identity, and {comps} components.
+the first named state of the cone of cubes of `{cone_file}`. It has
+{summands} summands, {idems} of them with an idempotent that is not an identity, and
+{comps} components.
 It is a retract of the cone of cubes, a complex of {big} summands that is a projective resolution
 of the cup module.
 {mirror}
@@ -404,29 +411,30 @@ def same_cone(r, path):
 
 def cone_path(args):
     """The file of the cone of the case `--cone`."""
-    return os.path.join(args.root, 'KLRW', 'Certificate', args.cone, 'cone.json')
+    return os.path.join(lm.package_folder(args.root, args.package), args.cone, 'cone.json')
 
 
 def write_case(args, r):
     """Write the data and the Lean module of a case (see the docstring of this script)."""
-    name, base = args.case, lm.check_case(args.root, args.case)
+    name, base = args.case, lm.check_case(args.root, args.case, args.package)
     if not same_cone(r, cone_path(args)):
         sys.exit('klrw_retract: the cone of the case %s is not the cone of this script'
                  % args.cone)
     folder = os.path.join(base, name)
     extra = [m for m in args.imports.split(',') if m]
+    cone = '%s.%s' % (args.package, args.cone)
     common = ['KLRW.Certificate.MinimalFarClass', 'KLRW.Certificate.RetractCommand',
-              'KLRW.Certificate.RetractSoundness', 'KLRW.Certificate.' + args.cone,
-              'KLRW.Minuscule.Check']
-    meta = ['KLRW.Certificate.MinimalFarClass', 'KLRW.Certificate.RetractCommand',
-            'KLRW.Certificate.' + args.cone] + extra
+              'KLRW.Certificate.RetractSoundness', cone, 'KLRW.Minuscule.Check']
+    meta = ['KLRW.Certificate.MinimalFarClass', 'KLRW.Certificate.RetractCommand', cone] + extra
     summands, comps, _ = r.strand
     command = lm.command_text(
         'klrw_retract.py', [args.type, args.rank, args.minuscule, args.state],
-        [('--case', name), ('--cone', args.cone), ('--structure', args.structure),
-         ('--params', args.params), ('--graph', args.graph), ('--imports', args.imports)])
+        [('--case', name), lm.package_option(args.package), ('--cone', args.cone),
+         ('--structure', args.structure), ('--params', args.params), ('--graph', args.graph),
+         ('--imports', args.imports)])
     length = len('  retractCertificateResolution .resolution .check_cert') + 2 * len(args.cone)
-    fields = dict(name=name, cone=args.cone, title=args.title, summands=len(summands),
+    fields = dict(name=name, cone=args.cone, cone_file=cone.replace('.', '/') + '.lean',
+                  title=args.title, summands=len(summands),
                   gap=' ' if length <= lm.WIDTH else '\n    ',
                   comps=len(comps), idems=sum(1 for e in r.small.idems if e is not None),
                   big=len(r.big.states), state=kc.state_str(r.reds, r.big.states[0]),
@@ -461,6 +469,7 @@ def main():
     ap.add_argument('--graph', help='with --case: the Lean term of the diagram')
     ap.add_argument('--imports', default='',
                     help='with --case: modules to import, the first one is also opened')
+    lm.add_package_option(ap)
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='with --case: the root of the repository')
     args = ap.parse_args()
@@ -469,7 +478,7 @@ def main():
     if args.out and args.case:
         ap.error('--out and --case exclude each other')
     if args.case:
-        lm.check_case(args.root, args.case)
+        lm.check_case(args.root, args.case, args.package)
         lm.check_name(args.cone)
         if args.case == args.cone:
             sys.exit('--case and --cone must be different')

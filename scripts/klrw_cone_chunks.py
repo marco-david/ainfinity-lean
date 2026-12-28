@@ -6,10 +6,11 @@ The input is a cone of cubes as `scripts/klrw_cone.py --out` writes it.  `klrw_c
 writes a case in which Lean reads the whole complex in one evaluation.  This script writes a case
 with the same theorem in which every evaluation reads only a few chunks of the components:
 
-    python3 scripts/klrw_cone_chunks.py KLRW/Certificate/Sl4Omega2Cone/cone.json \\
-        --case Sl4Omega2ConeChunks --label "A3, w2, cone of cubes" --vertices 3 \\
+    python3 scripts/klrw_cone_chunks.py KLRW/Certificate/Cases/Sl4Omega2Cone/cone.json \\
+        --case Sl4Omega2ConeChunks --package KLRW.Certificate.Cases \\
+        --label "A3, w2, cone of cubes" --vertices 3 \\
         --structure structureA3 --params "KLRWParams.one ℤ (SimpleGraph.pathGraph 3)" \\
-        --imports KLRW.Certificate.Sl4Omega2,KLRW.Certificate.TypeA
+        --imports KLRW.Certificate.Cases.Sl4Omega2,KLRW.Certificate.TypeA
 
 Every summand has a label: its homological degree, or with `--chunk-bits T` its number in the
 complex without its last `T` binary digits, so that `2^T` summands that follow each other have the
@@ -55,6 +56,10 @@ For a cone that is too large for one file, `klrw_gen cone --chunks DIR [--chunk-
 the files of the summands and of the chunks itself, with `index.json`, and this script takes the
 folder `DIR` in the place of the cone file.  It then reads the index only, and a part loads all
 chunks that the targets of its two chunks may need, which can be more than its rows need.
+
+With `--package MODULE` (default `KLRW.Certificate`) the case belongs to another Lean package:
+with `KLRW.Certificate.Cases`, the package of the cases that are part of the build, the files are
+written into `KLRW/Certificate/Cases/`.  The namespace stays `KLRW.Certificate.NAME`.
 
 Nothing here is trusted: Lean checks the files.  Components with the same source are written
 together, as the reader of Lean expects (`KLRW/Certificate/ExportChunks.lean`).
@@ -824,8 +829,8 @@ def write_case(args, cone):
     name, comps = args.case, sum(cone.sizes.values())
     parts = cone.parts(args.rows, args.block_parts)
     num = Numbering(parts, args.parts_per_module, args.block_setup)
-    root = lm.check_case(args.root, name)
-    folder, prefix = os.path.join(root, name), 'KLRW.Certificate.%s.' % name
+    root = lm.check_case(args.root, name, args.package)
+    folder, prefix = os.path.join(root, name), '%s.%s.' % (args.package, name)
     label = lm.check_label('the label of the case', args.label or cone.label or name)
     extra = [m for m in args.imports.split(',') if m]
     fields = dict(
@@ -938,10 +943,11 @@ def main():
     ap.add_argument('--block-setup', action='store_true',
                     help='for every block a module with its parts and one that puts its checks '
                     'together (cases with many parts)')
+    lm.add_package_option(ap)
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='the root of the repository')
     args = ap.parse_args()
-    lm.check_case(args.root, args.case)
+    lm.check_case(args.root, args.case, args.package)
     if os.path.isdir(args.data):
         cone = Cone.from_folder(args.data)
     else:

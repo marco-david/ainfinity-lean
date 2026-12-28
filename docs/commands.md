@@ -184,7 +184,7 @@ klrw_cup_case? "D4_w1" in "D4Omega1" [with families|reductions|modules] [using n
 * **Files.** Those of `klrw_complex` and `klrw_resolve`.
 * **Note.** With `klrw_cup_case` the structure and the cup state are not written in the file,
   and they are the statement of the theorems. State them after the command with
-  `example : structureD4 = { ... } := rfl`, as `KLRW/Certificate/Sl2Omega1.lean` does.
+  `example : structureD4 = { ... } := rfl`, as `KLRW/Certificate/Cases/Sl2Omega1.lean` does.
 
 ### `klrw_case?`
 
@@ -372,7 +372,7 @@ implementation does for the stable envelopes of a cup state. It is defined in
   of the ideal of the variables, for every `N`, with `H` of homological degree `0` and zero at
   the origin.
 
-The examples are `KLRW/Certificate/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean` and
+The examples are `KLRW/Certificate/Cases/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean` and
 `Sl4Omega2Envelopes.lean`.
 
 ### `klrw_presentation`
@@ -412,7 +412,7 @@ module that uses it needs `meta import KLRW.Certificate.PresentationCommand`.
   * `mem_span_violatedIdem_of_forall_ne`: a morphism to `X` from a state outside the cup
     class lies in `A f A`.
 
-The example is `KLRW/Certificate/E6Omega1Presentation.lean` (`E₆`, `ω₁`: 18 strands, 78 states
+The example is `KLRW/Certificate/Cases/E6Omega1Presentation.lean` (`E₆`, `ω₁`: 18 strands, 78 states
 in the cup class, 22 summands of degree `1`; about 10 seconds). The case `E₇`, `ω₇` (29
 strands, 13 110 states in the cup class, 38 summands of degree `1`) takes 8.5 minutes with
 compiled modules; it is not in the build, and its case file is stored with the data as
@@ -438,7 +438,7 @@ certificate that it does not declare itself.
   `retractCertificateResolution` turns this and a resolution with the complex of `certT` into
   a resolution with the complex of `certM`.
 
-The examples are `KLRW/Certificate/Sl4Omega2Retract.lean` and `D4Omega1Retract.lean`.
+The examples are `KLRW/Certificate/Cases/Sl4Omega2Retract.lean` and `D4Omega1Retract.lean`.
 
 ## 4. The data folder
 
@@ -463,13 +463,17 @@ generated modules record a hash of their data.
 
 ## 5. Three ways to write a case
 
-* **One command.** `klrw_cup_case "A1_w1" in "Sl2Omega1"` (`KLRW/Certificate/Sl2Omega1.lean`).
+* **One command.** `klrw_cup_case "A1_w1" in "Sl2Omega1"` (`KLRW/Certificate/Cases/Sl2Omega1.lean`).
 * **Step by step**, with the structure in the file: `klrw_complex`, `klrw_certificate`,
-  `klrw_resolve` (`KLRW/Certificate/Sl3Omega1.lean`), or `klrw_certificate` and `klrw_resolve`
-  for an export (`KLRW/Certificate/Sl4Omega2/Resolution.lean`).
+  `klrw_resolve` (`KLRW/Certificate/Cases/Sl3Omega1.lean`), or `klrw_certificate` and `klrw_resolve`
+  for an export (`KLRW/Certificate/Cases/Sl4Omega2/Resolution.lean`).
 * **A tree of modules**, for 10 strands: `klrw_cup_case "A2_w1" in "Sl3Omega1Modules" with
-  modules` (`KLRW/Certificate/Sl3Omega1Modules.lean`); the folder then holds the modules with
+  modules` (`KLRW/Certificate/Cases/Sl3Omega1Modules.lean`); the folder then holds the modules with
   `klrw_families`, `klrw_witnesses` and `klrw_resolution`.
+
+The cases of the build are in `KLRW/Certificate/Cases/`, each with its data folder, if any, next
+to it; their namespaces are `KLRW.Certificate.NAME`, without `Cases`. Large generated cases and
+unpacked archives of `data/` live one level up, in `KLRW/Certificate/`.
 
 A file that uses the commands needs `public import` and `meta import` of
 `KLRW.Certificate.Command` (or `KLRW.Certificate.CaseCommand`) and of the file of the Dynkin

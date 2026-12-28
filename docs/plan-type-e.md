@@ -71,7 +71,7 @@ checked by listing states in 3 minutes).
 10. **Added 2026-12-22: the first step of the resolution is proved in Lean for `E₆ ω₁`** (§7):
     the presentation `P₁ → A e_X → L → 0` of the cup module, with 22 generators of `P₁`, by a
     method that lists only the 78 states at which `L` is not zero. It is in the build
-    (`KLRW/Certificate/E6Omega1Presentation.lean`, about 10 seconds). The same is proved for
+    (`KLRW/Certificate/Cases/E6Omega1Presentation.lean`, about 10 seconds). The same is proved for
     `E₇ ω₇` (13 110 states, 38 generators; 8.5 minutes with compiled modules), outside the
     build, stored as `data/e7_omega7_presentation.tar.xz` (§7.4). This is exactness at `P₀`
     only, and it changes none of the estimates above for the whole resolution.
@@ -699,7 +699,7 @@ measured or counted as marked.*
 ### 7.1 The statement
 
 For `E₆ ω₁`, over `ℤ` with all parameters 1, with the cup state `X` of §2.1 and the violated
-idempotent `f`, Lean now proves (`KLRW/Certificate/E6Omega1Presentation.lean`):
+idempotent `f`, Lean now proves (`KLRW/Certificate/Cases/E6Omega1Presentation.lean`):
 
 * `cokernelEquiv`: the cokernel of `∂ : P₁ → P₀ = A e_X` is the cup module
   `L = A e_X / A f A e_X`, where `P₁` is a sum of 22 modules `A e_Z` and the 22 components of
@@ -2385,20 +2385,20 @@ is, by choice. For a concrete case they come from a certificate:
 | statement | declaration | file |
 | --- | --- | --- |
 | the check that a certificate is a cube, and its soundness | `checkCube`, `cubeCertificateResolution` | `KLRW/Certificate/Cube.lean`, `CubeSoundness.lean` |
-| `sl₄ ω₂`, parameters `1` over `ℤ`: the six standard modules, each a term `ProjectiveResolution (standardModule θ Y)` whose differential is all data (16 summands; 36, 32, 32, 32, 32, 36 components) | `Sl4Omega2Cubes.CubeN.resolution`, `N = 0, …, 5` | `KLRW/Certificate/Sl4Omega2Cubes.lean` |
+| `sl₄ ω₂`, parameters `1` over `ℤ`: the six standard modules, each a term `ProjectiveResolution (standardModule θ Y)` whose differential is all data (16 summands; 36, 32, 32, 32, 32, 36 components) | `Sl4Omega2Cubes.CubeN.resolution`, `N = 0, …, 5` | `KLRW/Certificate/Cases/Sl4Omega2Cubes.lean` |
 
 | the product of two cube certificates (a construction; the checks above are applied to the result) | `RawCertificate.cubeProduct` | `KLRW/Certificate/CubeProduct.lean` |
-| `sl₄ ω₂` again: the four states with two blocks, each resolution from the cubes of the two blocks (2 to 8 summands each) | `Sl4Omega2CubeProducts.WeightN.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2CubeProducts.lean` |
+| `sl₄ ω₂` again: the four states with two blocks, each resolution from the cubes of the two blocks (2 to 8 summands each) | `Sl4Omega2CubeProducts.WeightN.resolution`, `resolution_complex` | `KLRW/Certificate/Cases/Sl4Omega2CubeProducts.lean` |
 | **`E₆ ω₁`, the standard module of the state `W1 V1 V3 V4 V5 V6 V2 V4 V5 W6 V6 V5 V4 V2 V3 V1 V4 V3`** (weight 13 of 27): a term `ProjectiveResolution (standardModule θ Y)` with 65 536 summands and 598 016 components, from two cubes of 256 summands; not in the default build | `E6Omega1Cube13.resolution`, `resolution_complex` | archive `data/e6_omega1_cube13.tar.xz` (§11.9) |
 | the check that a certificate is a cone of cubes over named states, and its soundness (§11.11) | `checkCone`, `isNamedCone_of_checkCone`, `coneCertificateResolution` | `KLRW/Certificate/Cone.lean`, `ConeSoundness.lean` |
-| **`sl₄ ω₂`, the cup module**: a term `ProjectiveResolution` whose complex is the cone of the six cubes, 96 summands and 451 components, all data, no witness of exactness | `Sl4Omega2Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Sl4Omega2Cone.lean` |
-| **`D₄ ω₁`, the cup module**: the same with eight cubes, 512 summands and 4141 components; module and data written by `scripts/klrw_cone.py --case` | `D4Omega1Cone.resolution`, `resolution_complex` | `KLRW/Certificate/D4Omega1Cone.lean` |
+| **`sl₄ ω₂`, the cup module**: a term `ProjectiveResolution` whose complex is the cone of the six cubes, 96 summands and 451 components, all data, no witness of exactness | `Sl4Omega2Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Cases/Sl4Omega2Cone.lean` |
+| **`D₄ ω₁`, the cup module**: the same with eight cubes, 512 summands and 4141 components; module and data written by `scripts/klrw_cone.py --case` | `D4Omega1Cone.resolution`, `resolution_complex` | `KLRW/Certificate/Cases/D4Omega1Cone.lean` |
 | a retract of a projective resolution, compatible with the augmentation, is a projective resolution (any category with a zero object; no KLRW content) | `ProjectiveResolution.ofRetract` | `KLRW/ForMathlib/ProjectiveResolutionRetract.lean` |
 | chain maps of complexes of projective left modules from matrices; the retract of a resolution (§11.12) | `IsLeftChainMap`, `leftChainMap`, `leftRetractResolution` | `KLRW/Exactness/LeftChainMap.lean` |
 | the check that the complex of a certificate is a retract of the complex of another one, its soundness, and the reader of the two matrices | `checkRetraction`, `isLeftChainMap_of_checkChainMap`, `retractCertificateResolution`, `klrw_retraction` | `KLRW/Certificate/Retract.lean`, `RetractSoundness.lean`, `RetractCommand.lean` |
 | minimality at a minuscule state from its far class, with no witness of exactness: `Hom_A(P_•, L)` has zero differential, `Ext^n(L, L)` is `Hom_A(P_n, L)` | `KLRWObject.IsMinuscule.leftChainComplex_d_comp_eq_zero`, `RawCertificate.d_comp_eq_zero_of_isMinuscule`, `RawCertificate.extMk_bijective_of_isMinuscule` | `KLRW/Minuscule/Minimal.lean`, `KLRW/Certificate/MinimalFarClass.lean` |
-| **`sl₄ ω₂`, the minimal complex** (100 summands, 435 components): a projective resolution of the cup module, as a retract of the cone of cubes; minimal | `Sl4Omega2Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/Sl4Omega2Retract.lean` |
-| **`D₄ ω₁`, the minimal complex** (554 summands, 3770 components): the same; module and data written by `scripts/klrw_retract.py --case` | `D4Omega1Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/D4Omega1Retract.lean` |
+| **`sl₄ ω₂`, the minimal complex** (100 summands, 435 components): a projective resolution of the cup module, as a retract of the cone of cubes; minimal | `Sl4Omega2Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/Cases/Sl4Omega2Retract.lean` |
+| **`D₄ ω₁`, the minimal complex** (554 summands, 3770 components): the same; module and data written by `scripts/klrw_retract.py --case` | `D4Omega1Retract.resolution`, `resolution_complex`, `resolution_d_comp_eq_zero`, `resolution_extMk_bijective` | `KLRW/Certificate/Cases/D4Omega1Retract.lean` |
 
 The checks of these cases are compiled evaluations (`native_decide`); the soundness theorems are
 not. The data is written by `scripts/klrw_cube.py`: the reflected stable envelope with its
@@ -2726,7 +2726,7 @@ conditions in every case I ran, and every result squares to zero and lowers the 
 | `sl₅ ω₂` | 10 | 640 | 5430 | 3374 | all 1 | 202 | 26 s |
 | `D₄ ω₁` | 8 | 512 | 4141 | 2509 | 1 (2836 terms), 2 (18 terms) | 140 | 17 s |
 
-*In Lean* (`KLRW/Certificate/Sl4Omega2Cone.lean`, part of the default build). The complex of
+*In Lean* (`KLRW/Certificate/Cases/Sl4Omega2Cone.lean`, part of the default build). The complex of
 `sl₄ ω₂` above (96 summands, 451 components, `Sl4Omega2Cone/cone.json`, 70 KB) with the six
 named states `R 2 3 1 2 R`, `R 2 3 1 R 2`, `R 2 1 R 2 3`, `R 2 3 R 2 1`, `R 2 R 2 1 3`,
 `R R 2 1 3 2`:
@@ -2738,7 +2738,7 @@ named states `R 2 3 1 2 R`, `R 2 3 1 R 2`, `R 2 1 R 2 3`, `R 2 3 R 2 1`, `R 2 R 
 The two compiled evaluations take 0.7 s (`check_cert`) and 0.3 s (`check_cone`); the axioms of
 `resolution` are the three standard ones and these two. The script's output passed at the
 first evaluation, with no change of signs or directions. The same for **`D₄ ω₁`**
-(`KLRW/Certificate/D4Omega1Cone.lean`, also in the default build, 41 s): eight cubes, 512
+(`KLRW/Certificate/Cases/D4Omega1Cone.lean`, also in the default build, 41 s): eight cubes, 512
 summands and 4141 components, 18 of them with the coefficient 2;
 `D4Omega1Cone.resolution` is a projective resolution of the cup module of
 `W1 V1 V2 V3 V4 V2 V1 W1`. This module and its data are written by the script
@@ -2826,12 +2826,13 @@ the module of the retract: the check of the minimal complex (`d² = 0`), `checkR
 check of minimality below; the cone is a module of its own (41 s for `D₄ ω₁`, §11.11). For `sl₅
 ω₂` the 177 s also contain `d² = 0` of the cone.
 
-**The cases.** `KLRW/Certificate/Sl4Omega2Retract.lean` and `KLRW/Certificate/D4Omega1Retract.lean`
+**The cases.** `Sl4Omega2Retract.lean` and `D4Omega1Retract.lean` in `KLRW/Certificate/Cases/`
 are in the default build. Both files and their data (`minimal.json`, `maps.json`) are written by
 
     python3 scripts/klrw_retract.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Retract \
-        --cone D4Omega1Cone --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
-        --graph "dynkinD 4" --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+        --package KLRW.Certificate.Cases --cone D4Omega1Cone --structure structureD4 \
+        --params "KLRWParams.one ℤ (dynkinD 4)" --graph "dynkinD 4" \
+        --imports KLRW.Certificate.Cases.D4Omega1,KLRW.Certificate.TypeD
 
 which stops if its cone differs from the stored cone of the case `D4Omega1Cone`. So for `D₄ ω₁`
 the two scripts and one build go from the type, the weight and the cup state to
@@ -3421,7 +3422,7 @@ need. `klrw_gen cone --out` is unchanged, byte for byte, on `D₄`, `sl₅ ω₂
 
 *Checks.*
 
-* `KLRW/Certificate/Sl4Omega2ConeChunks.lean` is in the build: 96 summands, 451 components, 22
+* `KLRW/Certificate/Cases/Sl4Omega2ConeChunks.lean` is in the build: 96 summands, 451 components, 22
   chunks with labels for 8 summands each (`--chunk-bits 3`), 6 parts (one for each cube). Its
   `resolution` has the type of
   `Sl4Omega2Cone.resolution` and depends on 7 axioms of `native_decide` (six parts and

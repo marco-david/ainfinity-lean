@@ -19,7 +19,7 @@ The graph is the symmetric closure (`SimpleGraph.fromRel`) of the relation that 
 edge once, so its adjacency is decided by comparing the values of the vertices. Its Cartan
 matrix is Mathlib's `CartanMatrix.E n` (`cartanMatrix_dynkinE`).
 
-`KLRW/Certificate/E6Omega1Presentation.lean` checks a presentation of the cup module of `E₆`,
+`KLRW/Certificate/Cases/E6Omega1Presentation.lean` checks a presentation of the cup module of `E₆`,
 `ω₁`, on this diagram. No resolution of a cup module of type `E` is checked from data in the
 default build; resolutions for `E₆` and `E₇` are proved to exist in `KLRW/FreeStrand/Cases.lean`.
 -/

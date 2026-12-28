@@ -61,7 +61,7 @@ and is marked as one.
   (`KLRW.Certificate.hasContractingHomotopy_of_checkFamilyWitness`, with no axioms beyond
   the three standard ones), and the commands (`klrw_families`; `klrw_resolve` and
   `klrw_cup_case` run the solver of family witnesses when a case has no data). `sl₄ ω₂` is
-  proved from 10 family witnesses in the build (`KLRW/Certificate/Sl4Omega2Families.lean`).
+  proved from 10 family witnesses in the build (`KLRW/Certificate/Cases/Sl4Omega2Families.lean`).
 * **The checks were interpreted, and are compiled now (2026-12-19, §6.2).** The commands
   prove a check by `native_decide`, and the compiler put specialized copies of the checks
   in the module of each case, where code is interpreted. With `@[nospecialize]` on the six
@@ -549,7 +549,7 @@ done, in a form without the algebra `B` as an object of its own.
    the cup class.
 
 *Checked in Lean.* `sl₄ ω₂` is in the build in this form
-(`KLRW/Certificate/Sl4Omega2Families.lean`, for the complex of `Sl4Omega2Computed`): 10
+(`KLRW/Certificate/Cases/Sl4Omega2Families.lean`, for the complex of `Sl4Omega2Computed`): 10
 families with 1 200 entries hold 178 of the 180 states, the other two have comparisons. The
 data is 348 kB against 536 kB for the 28 base states modulo the dots and their reductions,
 and the check of exactness takes 17 s against 33 s (both on one core, with the time for the
@@ -663,7 +663,7 @@ steps from `a` are computed once for the row (`RawCertificate.twoStepPaths`, abo
 and the composites and their targets are read off that list. The certificate of `sl₆ ω₂` is
 checked in 250 seconds (4 minutes) on one core, where it took 598 seconds before this change
 and 24 minutes on 2026-12-17. The default build, which interprets the checks, gains as much:
-the certificate of `sl₅ ω₂` (`KLRW/Certificate/Sl5Omega2.lean`) takes 63 seconds, where it
+the certificate of `sl₅ ω₂` (`KLRW/Certificate/Cases/Sl5Omega2.lean`) takes 63 seconds, where it
 took 123 with the rows as tasks and about 190 without. What is left is still linear in the
 number of components for each row; a table of the components by source would remove that
 too, and is not built.
@@ -961,7 +961,7 @@ with `A e_X` (`plan-type-e.md`, §5.4 (d)).
 
 *Added 2026-12-22.* The first step of the resolution is now proved in Lean for `E₆ ω₁`, by a
 method that needs no list of states: the presentation `P₁ → A e_X → L → 0` of the cup module
-(`KLRW/Certificate/E6Omega1Presentation.lean`; `plan-type-e.md`, §7). None of the estimates of
+(`KLRW/Certificate/Cases/E6Omega1Presentation.lean`; `plan-type-e.md`, §7). None of the estimates of
 this section for the whole resolution change.
 
 You asked for the format with the smallest certificate for type `E`, even if it needs a

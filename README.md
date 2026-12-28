@@ -39,6 +39,11 @@ The library `KLRW/` has these parts; the module docstrings, the blueprint and
 | `MultiplicityFree/`, `SlOmega1/` | With one black strand of each label, the morphisms between two objects are the polynomials in the dots (`KLRW.sourceEquiv`). For $$\mathfrak{sl}_{n+2}$$ with $$\omega_1$$ and all $$n$$, every commutative ring and all unit parameters, an explicit complex with $$(n+2)\,2^{n+1}$$ summands is a projective resolution of the cup module (`KLRW.SlOmega1.projectiveResolution`); it is minimal and linear, and $$\operatorname{Ext}^{2j}(L, L) \cong S$$ for $$j \le n + 1$$ and $$0$$ in the other degrees. |
 | `ForMathlib/` | General lemmas (lists, potentials on acyclic graphs, bases under a semilinear map, gauge equivalence in a filtered ring, retracts of projective resolutions) that are candidates for Mathlib. |
 
+In `KLRW/Certificate/`, the folder `Cases/` holds the cases that are part of the build: the case
+files, and next to a file that reads data its folder of the same name. The namespace of a case is
+`KLRW.Certificate.NAME`, without `Cases`. Large generated cases and unpacked archives of `data/`
+live one level up, in `KLRW/Certificate/` itself, next to the checks and the commands.
+
 `data/` holds data computed outside Lean: the complexes exported by `klrw_project`, which the
 build reads and checks, and compressed archives of the cases that are too large for the build,
 with the Lean modules that check them. See [`data/README.md`](data/README.md) for the list.
@@ -54,7 +59,7 @@ its own (`.lake/build-compiled`), so that the checks of a large case run compile
 (see [`data/README.md`](data/README.md), "Compiled checks"). For a case with 10 strands the
 one command `klrw_cup_case "A5_w2" in "MyCase" with modules` writes the case as a tree of
 modules, one for each file of witnesses, which Lake checks in parallel
-(`KLRW/Certificate/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` and `D₅ ω₁` were
+(`KLRW/Certificate/Cases/Sl3Omega1Modules.lean` is a small example). `sl₆ ω₂` and `D₅ ω₁` were
 checked in this way, in 16.6 and 5.5 CPU-hours on a machine with 4 cores and 16 GB
 ([`docs/plan-ten-strands.md`](docs/plan-ten-strands.md), §6.2).
 `python3 scripts/klrw_check_archive.py data/NAME.tar.xz` checks a stored case again with the

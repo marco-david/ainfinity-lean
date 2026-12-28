@@ -139,7 +139,7 @@ the theorems are those of the module `Resolution` (see `klrw_resolve`).
 
 The structure and the state are the statement of the theorems, and are written by code that
 nothing checks: look at them with `klrw_cup_case?`, or state them after the command (as
-`KLRW/Certificate/Sl2Omega1.lean` does). **The checks are compiled evaluations**
+`KLRW/Certificate/Cases/Sl2Omega1.lean` does). **The checks are compiled evaluations**
 (`native_decide`). The command is meant for a namespace under `KLRW.Certificate`, in a file with
 the imports that `klrw_case?` names. -/
 syntax (name := klrwCupCaseRun)

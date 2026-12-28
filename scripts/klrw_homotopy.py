@@ -572,7 +572,7 @@ def build_parser():
                     'with --reduce)')
     ap.add_argument('--lean-prefix', help='with --json-dir: also write there the Lean modules '
                     'StatesNNN.lean and Resolution.lean that check the data; the name of the '
-                    'module of the certificate, e.g. KLRW.Certificate.Sl4Omega2 (the modules are '
+                    'module of the certificate, e.g. KLRW.Certificate.Sl5Omega2 (the modules are '
                     'PREFIX.StatesNNN and PREFIX.Resolution, so the directory is its folder)')
     ap.add_argument('--modules-only', action='store_true', help='with --json-dir and '
                     '--lean-prefix: compute nothing, write the Lean modules for the data that '

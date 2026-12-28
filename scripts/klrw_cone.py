@@ -35,8 +35,13 @@ Lean in place of `--out`: the data `KLRW/Certificate/NAME/cone.json` and the mod
 the projective resolution of the cup module (`KLRW.Certificate.coneCertificateResolution`):
 
     python3 scripts/klrw_cone.py D 4 1 "W1 V1 V2 V4 V3 V2 V1 W1" --case D4Omega1Cone \
-        --structure structureD4 --params "KLRWParams.one ℤ (dynkinD 4)" \
-        --imports KLRW.Certificate.D4Omega1,KLRW.Certificate.TypeD
+        --package KLRW.Certificate.Cases --structure structureD4 \
+        --params "KLRWParams.one ℤ (dynkinD 4)" \
+        --imports KLRW.Certificate.Cases.D4Omega1,KLRW.Certificate.TypeD
+
+With `--package MODULE` (default `KLRW.Certificate`) the case belongs to another Lean package:
+with `KLRW.Certificate.Cases`, the package of the cases that are part of the build, the files are
+written into `KLRW/Certificate/Cases/`.  The namespace stays `KLRW.Certificate.NAME`.
 
 The script stops if `NAME.lean` is there and was written by hand (no `GENERATED FILE` in it).
 
@@ -333,7 +338,7 @@ def read_cone(path, wt, seq, reds):
 def write_case(args, reds, data):
     """Write the data `data` (as `export` returns it) and the Lean module of a case (see the
     docstring of this script)."""
-    name, root = args.case, lm.check_case(args.root, args.case)
+    name, root = args.case, lm.check_case(args.root, args.case, args.package)
     folder = os.path.join(root, name)
     path = os.path.join(folder, 'cone.json')
     extra = [m for m in args.imports.split(',') if m]
@@ -343,8 +348,8 @@ def write_case(args, reds, data):
     command = lm.command_text(
         'klrw_cone.py', [args.type, args.rank, args.minuscule, args.state],
         [('--product', args.product), ('--data', args.data and os.path.basename(args.data)),
-         ('--case', name), ('--structure', args.structure), ('--params', args.params),
-         ('--imports', args.imports)])
+         ('--case', name), lm.package_option(args.package),
+         ('--structure', args.structure), ('--params', args.params), ('--imports', args.imports)])
     fields = dict(name=name, label=args.label, summands=len(data['summands']),
                   comps=len(data['differential']), count=len(states),
                   state=kc.state_str(reds, states[0]), command=command,
@@ -382,6 +387,7 @@ def main():
                                      'all be 1: "KLRWParams.one ℤ GRAPH"')
     ap.add_argument('--imports', default='',
                     help='with --case: modules to import, the first one is also opened')
+    lm.add_package_option(ap)
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='with --case: the root of the repository')
     args = ap.parse_args()
@@ -394,7 +400,7 @@ def main():
     if args.product and args.data:
         ap.error('--product has no effect with --data')
     if args.case:
-        lm.check_case(args.root, args.case)
+        lm.check_case(args.root, args.case, args.package)
     t0 = time.time()
     args.label = '%s%d, w%d, cone of cubes' % (args.type, args.rank, args.minuscule)
     try:

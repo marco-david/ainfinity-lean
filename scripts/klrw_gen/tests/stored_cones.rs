@@ -1,5 +1,5 @@
-//! The cones of two small cases against the files in `KLRW/Certificate/` that
-//! `scripts/klrw_cone.py` wrote: they are equal as JSON values in all fields but `source`.
+//! The cones of two small cases against the files in `KLRW/Certificate/Cases/`
+//! that `scripts/klrw_cone.py` wrote: they are equal as JSON values in all fields but `source`.
 
 use klrw_gen::blockcube::Run;
 use klrw_gen::cone::Cone;
@@ -22,7 +22,7 @@ fn check(typ: char, rank: usize, k: usize, state: &str, stored: &str) {
     let path = format!("{}/{stored}.json", env!("CARGO_TARGET_TMPDIR"));
     write_json(&path, &format!("{typ}{rank}, w{k}, cone of cubes"), &wt, &cone).unwrap();
     let root = env!("CARGO_MANIFEST_DIR");
-    let reference = read(&format!("{root}/../../KLRW/Certificate/{stored}/cone.json"));
+    let reference = read(&format!("{root}/../../KLRW/Certificate/Cases/{stored}/cone.json"));
     // no `assert_eq!`, which would print both files
     assert!(read(&path) == reference, "{path} differs from {stored}, see tests/compare.py");
 }

@@ -20,7 +20,7 @@ nothing is assumed about these files.
 | `kosz26L_D4_w1.json` | `so₈`, `ω₁` (stored upstream as `.json.gz`) | `cabb2dc7f122cc390c52ad631ff44788cd2bf5985e67c0240b4eb5d8c717abd6` |
 
 The first two are identical to the upstream files, the third to the unpacked upstream file.
-`KLRW/Certificate/Sl4Omega2Data.lean` is the first one converted to a Lean term by
+`KLRW/Certificate/Cases/Sl4Omega2Data.lean` is the first one converted to a Lean term by
 `scripts/klrw_certificate_to_lean.py` (made for a check by the kernel; since the straightening
 is defined by well-founded recursion, that check is a compiled evaluation too); the other two
 cases read the export directly.
@@ -32,8 +32,8 @@ projective resolution, together with the generated Lean modules that check it:
 
 | archive | case | case file (in the build) | folder in the archive |
 | --- | --- | --- | --- |
-| `sl5_omega2.tar.xz` | `sl₅`, `ω₂`, over `ℤ` | `KLRW/Certificate/Sl5Omega2.lean` | `Sl5Omega2/` |
-| `d4_omega1.tar.xz` | `so₈` (type `D₄`), `ω₁`, over `ℚ` | `KLRW/Certificate/D4Omega1.lean` | `D4Omega1/` |
+| `sl5_omega2.tar.xz` | `sl₅`, `ω₂`, over `ℤ` | `KLRW/Certificate/Cases/Sl5Omega2.lean` | `Sl5Omega2/` |
+| `d4_omega1.tar.xz` | `so₈` (type `D₄`), `ω₁`, over `ℚ` | `KLRW/Certificate/Cases/D4Omega1.lean` | `D4Omega1/` |
 
 The result, once an archive is unpacked and built, is the theorem
 `KLRW.Certificate.Sl5Omega2.exists_projectiveResolution` (or `…D4Omega1…`), of the same form as
@@ -130,7 +130,7 @@ compute when a case has none.
 | | `sl5_omega2_families.tar.xz` | `d4_omega1_computed_families.tar.xz` |
 | --- | --- | --- |
 | Case | `sl₅`, `ω₂`, over `ℤ` | `so₈` (type `D₄`), `ω₁`, over `ℤ` |
-| Certificate (in the build) | `KLRW.Certificate.Sl5Omega2.check_cert`, from `data/kosz26_A4_w2.json` | `KLRW.Certificate.D4Omega1Computed.check_cert`, from `KLRW/Certificate/D4Omega1Computed/complex.json` |
+| Certificate (in the build) | `KLRW.Certificate.Sl5Omega2.check_cert`, from `data/kosz26_A4_w2.json` | `KLRW.Certificate.D4Omega1Computed.check_cert`, from `KLRW/Certificate/Cases/D4Omega1Computed/complex.json` |
 | Size | 2 033 504 bytes | 1 058 120 bytes |
 | SHA-256 | `a0613788ba377700937bcad684daadd87b39c4a23b790cdc3a44e253bbe8f028` | `d65f2a428707bbadc459132a2b981f067803598d896dbd4aa464e03ce5d5f8b2` |
 | Contents | folder `Sl5Omega2Families/`, 15 files, 23 MB | folder `D4Omega1ComputedFamilies/`, 15 files, 12 MB |
@@ -151,7 +151,7 @@ python3 -I scripts/klrw_families.py data/kosz26_A4_w2.json --jobs 2 \
   --json-dir KLRW/Certificate/Sl5Omega2Families \
   --lean-prefix KLRW.Certificate.Sl5Omega2Families --lean-cert KLRW.Certificate.Sl5Omega2 \
   --lean-title '`sl₅`, `ω₂`' --lean-vertices 4
-python3 -I scripts/klrw_families.py KLRW/Certificate/D4Omega1Computed/complex.json --jobs 2 \
+python3 -I scripts/klrw_families.py KLRW/Certificate/Cases/D4Omega1Computed/complex.json --jobs 2 \
   --json-dir KLRW/Certificate/D4Omega1ComputedFamilies \
   --lean-prefix KLRW.Certificate.D4Omega1ComputedFamilies \
   --lean-cert KLRW.Certificate.D4Omega1Computed --lean-title '`so₈`, `ω₁`' --lean-vertices 4
@@ -218,8 +218,8 @@ solver finds witnesses and reductions over `ℤ`. In this case nothing comes fro
 | | `d4_omega1_computed.tar.xz` |
 | --- | --- |
 | Case | `so₈` (type `D₄`), `ω₁`, over `ℤ` |
-| Case file (in the build) | `KLRW/Certificate/D4Omega1Computed.lean` |
-| Complex (in the repository, not in the archive) | `KLRW/Certificate/D4Omega1Computed/complex.json`: 554 summands, 3770 components |
+| Case file (in the build) | `KLRW/Certificate/Cases/D4Omega1Computed.lean` |
+| Complex (in the repository, not in the archive) | `KLRW/Certificate/Cases/D4Omega1Computed/complex.json`: 554 summands, 3770 components |
 | Size | 18 486 572 bytes |
 | SHA-256 | `3ff5b36dc47e4f53f5f6730bf25e84c5f1bdf4932400fc976321e5d3b166e138` |
 | Contents | folder `D4Omega1Computed/`, 251 files, 287 MB |
@@ -237,13 +237,13 @@ output of `python3 -I scripts/klrw_complex.py --case D4_w1 --state "W1 V1 V2 V3 
 script chooses the options `--orders non-violated-first --near-only --no-prune` itself):
 
 ```
-python3 -I scripts/klrw_homotopy.py KLRW/Certificate/D4Omega1Computed/complex.json \
+python3 -I scripts/klrw_homotopy.py KLRW/Certificate/Cases/D4Omega1Computed/complex.json \
   --all --reduce --jobs 3 --json-dir KLRW/Certificate/D4Omega1Computed --chunk 1 \
   --lean-prefix KLRW.Certificate.D4Omega1Computed --lean-title '`so₈`, `ω₁`' --lean-vertices 4
 ```
 
 **Status of the check.** The archive was built once, with the Lean code of commit `b5d94c0`
-and the case file `KLRW/Certificate/D4Omega1Computed.lean`, in the copy of the repository
+and the case file `KLRW/Certificate/Cases/D4Omega1Computed.lean`, in the copy of the repository
 with `precompileModules = true`, on 4 cores: 125 modules, 25 minutes (86 CPU-minutes), no
 `sorry`. The axioms of `exists_projectiveResolution` and of
 `exists_projectiveResolution_baseChange` are `propext`, `Classical.choice`, `Quot.sound` and
@@ -259,8 +259,9 @@ tar -xJf data/d4_omega1_computed.tar.xz -C KLRW/Certificate
 lake build KLRW.Certificate.D4Omega1Computed.Resolution
 ```
 
-with the same remarks as above. The file `complex.json` of the folder is tracked by git and
-is not in the archive; the other files of the folder are ignored.
+with the same remarks as above. The file `complex.json` is in the folder of the case file,
+`KLRW/Certificate/Cases/D4Omega1Computed/`, and not in the archive; the files of the unpacked
+folder `KLRW/Certificate/D4Omega1Computed/` are ignored by git.
 
 More on the method and the numbers: `docs/plan-structure-theorem.md`, §5.4, §5.5 and §9.6.
 
@@ -658,7 +659,7 @@ there are no witnesses of exactness. The case proves the first step alone, the p
 `P₁ → A e_X → L → 0` of the cup module `L = A e_X / A f A e_X`, by the argument of
 `KLRW/Certificate/CupSpan.lean`, whose data grows only with the number of states of the cup
 class (`docs/plan-type-e.md`, §7; `docs/commands.md`, `klrw_presentation`). The same statement
-for `E₆ ω₁` is part of the build (`KLRW/Certificate/E6Omega1Presentation.lean`).
+for `E₆ ω₁` is part of the build (`KLRW/Certificate/Cases/E6Omega1Presentation.lean`).
 
 The case file states the KLRW structure and the cup state and runs two commands,
 `klrw_certificate` for the summands of degree 0 and 1 and `klrw_presentation`. Its theorems
@@ -709,7 +710,7 @@ states, 41 s, and from the check of the factorizations, 122 s; not run to the en
 
 ## `sl5_omega2_cone.tar.xz`, `sl6_omega2_cone.tar.xz`: cup modules as cones of cubes
 
-Two cases of the kind of `KLRW/Certificate/D4Omega1Cone.lean` (`docs/plan-type-e.md`, §11.11):
+Two cases of the kind of `KLRW/Certificate/Cases/D4Omega1Cone.lean` (`docs/plan-type-e.md`, §11.11):
 the projective resolution of a cup module as a cone of the cubes of the standard modules, with
 no witness of exactness. Each archive holds the module `Case.lean` (written by
 `scripts/klrw_cone.py --case`), the complex `Case/cone.json` and the KLRW structure
@@ -1000,7 +1001,7 @@ lake -f lakefile.compiled.toml build KLRW.Certificate.MyCase.Resolution
 ```
 
 The theorems `exists_projectiveResolution` and `exists_projectiveResolution_baseChange` are
-those of the module `Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a small case of
+those of the module `Resolution`. `KLRW/Certificate/Cases/Sl3Omega1Modules.lean` is a small case of
 the build that is done in this way. The solver solves each family in a process of its own;
 at 10 strands with a repeated colour such a process takes up to 4.8 GB, so the number after
 `using` is limited by the memory. The same holds for the second build: the check of a family
@@ -1042,6 +1043,12 @@ archive was accepted. The script proves nothing and nothing in it is trusted: Le
 checks the files, as in the commands of the sections above. Lake reuses modules that are
 already built and does not see a change of the data alone, so delete `.lake/build-compiled/`
 for a check from scratch.
+
+**The two folders.** An archive unpacks into `KLRW/Certificate/`; the case files of the build are in
+`KLRW/Certificate/Cases/`. An archive that uses a case file of the build imports it as
+`KLRW.Certificate.Sl5Omega2`, `KLRW.Certificate.D4Omega1`, `KLRW.Certificate.D4Omega1Computed`
+or `KLRW.Certificate.E6Omega1Presentation`. These four modules of `KLRW/Certificate/` only import
+the case file of the same name in `Cases/`; the names of the declarations do not change.
 
 **On GitHub.** The workflow `.github/workflows/archives.yml` ("Archived cases") runs the
 script: from the Actions tab with a list of archives, every Monday, on pull requests into

@@ -266,13 +266,13 @@ the weight §9.1). `klrw_certificate "export.json" for P with θ` reads the comp
 export of `klrw_project` and checks it. `klrw_resolve for check_cert at cupState in "Dir" from
 "export.json"` runs the script if the folder `Dir` has no data yet, reads the data, runs the
 checks above and declares `projectiveResolution`. So the example is reproduced by deleting the
-four JSON files of `KLRW/Certificate/Sl4Omega2/` and building
-`KLRW.Certificate.Sl4Omega2.Resolution`: the command runs the script (3 minutes) and checks
+four JSON files of `KLRW/Certificate/Cases/Sl4Omega2/` and building
+`KLRW.Certificate.Cases.Sl4Omega2.Resolution`: the command runs the script (3 minutes) and checks
 its output (1 minute); this was done once, and the script wrote the same four files. By hand:
 
 ```
 python3 scripts/klrw_homotopy.py data/kosz26_A3_w2.json --all --reduce \
-  --json-dir KLRW/Certificate/Sl4Omega2 --chunk 15
+  --json-dir KLRW/Certificate/Cases/Sl4Omega2 --chunk 15
 ```
 
 Lake does not track the JSON files. The module records the SHA-256 hashes of its data in its
@@ -370,13 +370,13 @@ docstring, so that regenerated data changes the module and Lake rebuilds it.
     with compiled modules, one module per witness, and the result there is
     `KLRW.Certificate.D4Omega1.exists_projectiveResolution`; data and modules are in
     `data/d4_omega1.tar.xz`, and the numbers of the check are in `data/README.md`. In the build
-    is only the complex (`KLRW/Certificate/D4Omega1.lean`).
+    is only the complex (`KLRW/Certificate/Cases/D4Omega1.lean`).
   * *`D₄ ω₁` over `ℤ`.* The coefficients `±1/2` belong to the exported complex, not to the
     case: the complex that `scripts/klrw_complex.py` computes for the same state has integer
     coefficients, and the solver finds integral witnesses for it (§9.6). The result is
     `KLRW.Certificate.D4Omega1Computed.exists_projectiveResolution`, over `ℤ` and hence over
     every commutative ring; data and modules are in `data/d4_omega1_computed.tar.xz`, and the
-    complex is in the build (`KLRW/Certificate/D4Omega1Computed.lean`).
+    complex is in the build (`KLRW/Certificate/Cases/D4Omega1Computed.lean`).
     *The other minuscule weights of `D₄`.* `ω₃` and `ω₄` are exchanged with `ω₁` by the
     automorphisms of the Dynkin diagram (triality). This symmetry is not formalized, and
     upstream has no export for them. Both were run on 2026-12-17 as cases of their own, from
@@ -437,7 +437,7 @@ identification with `cupModule` once F5 lands, and the rest of §9.3.
 1. **Route.** §5 is built. Item 16 stays unformalized. Is B1 (the certificate theorem with item
    16 as a named hypothesis) still wanted for the large cases?
 2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON
-   in `KLRW/Certificate/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
+   in `KLRW/Certificate/Cases/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
    and checking its two files of witnesses takes 23 and 20 seconds (187 and 216 seconds before
    the changes of §5.5; 22 CPU-minutes before the reduction). For
    `sl₅ ω₂` the data exists and is checked (§5.5), but it is 348 MB of JSON in 145 files, 2.4 MB
@@ -491,7 +491,7 @@ be reverted.
    `ProjectiveResolution M`. A reviewer pointed out that the type alone says little
    (`ProjectiveResolution.of M` exists for every module); the content was in the lemma
    `projectiveResolution_complex`. The existence statement contains both.
-3. **`sl₄ ω₂` is one command.** `KLRW/Certificate/Sl4Omega2/Resolution.lean` is now
+3. **`sl₄ ω₂` is one command.** `KLRW/Certificate/Cases/Sl4Omega2/Resolution.lean` is now
    `klrw_resolve for check_cert at cupState in "." from "…/kosz26_A3_w2.json"`; the two
    generated modules `States000`, `States001` are gone. The solver options that wrote Lean
    structures (`--lean-structure` and others) are removed.
@@ -500,7 +500,7 @@ be reverted.
    nothing in the build reads it, `lakefile.toml` is unchanged. It is done twice: over `ℚ`
    for the exported complex, and over `ℤ` for the complex computed here (item 8), with a
    second archive, `data/d4_omega1_computed.tar.xz` (18 MB), and a second case file in the
-   build (`KLRW/Certificate/D4Omega1Computed.lean`, the check of the complex only: 0.6 MB of
+   build (`KLRW/Certificate/Cases/D4Omega1Computed.lean`, the check of the complex only: 0.6 MB of
    JSON, two and a half minutes of build time). If the repository should not grow by another
    archive, the archive over `ℚ` is the one to drop: the integral result implies it, for
    another complex of the same shape.
@@ -522,7 +522,7 @@ be reverted.
    it is short (different colours). After the other work of the night was done I went
    further, since it was the one step of the pipeline that Lean could not start: the script
    now treats colours that occur twice, and one more case is in the build
-   (`KLRW/Certificate/Sl4Omega2Computed.lean`: `sl₄ ω₂` again, from a complex computed here;
+   (`KLRW/Certificate/Cases/Sl4Omega2Computed.lean`: `sl₄ ω₂` again, from a complex computed here;
    1.5 MB of JSON and about a minute and a half of build time). If you would rather have one
    file for `sl₄ ω₂`, either one can go.
 9. **Smaller things.** The theorem that the command `klrw_witnesses` states is now called
@@ -536,7 +536,7 @@ be reverted.
    `OneBlackStrand.lean`; 16 in definitions and instances, 2 in theorems), here and at the
    merge base with `master`, so I corrected the two numbers. None is in my files.
 10. **One command for a case** (§9.1): `klrw_cup_case` computes the cup state from the type
-   and the weight and runs the other commands. `KLRW/Certificate/Sl2Omega1.lean` now consists
+   and the weight and runs the other commands. `KLRW/Certificate/Cases/Sl2Omega1.lean` now consists
    of this command, as a test in the build; its declarations and data files are unchanged. The
    statement of such a case (structure and state) is then not visible in the file, which is
    why `klrw_cup_case?` exists and why the other cases keep their text.
@@ -585,7 +585,7 @@ the state, checks the complex (`klrw_certificate`), computes the witnesses and c
 (`klrw_resolve`), and so proves `exists_projectiveResolution` and
 `exists_projectiveResolution_baseChange`. `klrw_cup_case? "A1_w1" in "Sl2Omega1"` suggests the
 same commands as text instead of running them, so that the statement stands in the file.
-`KLRW/Certificate/Sl2Omega1.lean` is this one command. Tested from an empty folder for
+`KLRW/Certificate/Cases/Sl2Omega1.lean` is this one command. Tested from an empty folder for
 `sl₃ ω₁` (9 seconds) and for `sl₄ ω₂` (3.5 minutes, almost all of it the solver): the theorem
 is proved, and the files are those of `Sl3Omega1/` and `Sl4Omega2Computed/`, byte for byte.
 The cup states that it computes for `sl₄ ω₂`, `sl₅ ω₂` and `so₈ ω₁` are the first states of
@@ -626,7 +626,7 @@ use its `check_cert` and `cupState`; the theorems are those of `Resolution`, in 
 of the file. Lake builds the modules in parallel, each check in a process of its own, and a
 module is checked again only when its own file of witnesses changes (the hash of the file
 is in its docstring). So a case is two builds: of the file, which writes the modules, and
-of `Dir.Resolution`. `KLRW/Certificate/Sl3Omega1Modules.lean` is a case of the build done in
+of `Dir.Resolution`. `KLRW/Certificate/Cases/Sl3Omega1Modules.lean` is a case of the build done in
 this way (five families and the cup state: seven generated modules). The solver itself now
 solves each family in a process of its own, because a process that solved one family after
 the other grew past 4 GB at 10 strands; with `--keep-families` it goes on after an
@@ -729,14 +729,14 @@ two commands (`KLRW/Certificate/Command.lean`); `klrw_case?`
 /-- The KLRW structure: Dynkin diagram, black strands, labels of the red strands. -/
 def structureA3 : KLRWStructure (pathGraph 3) 2 where ...
 
-klrw_certificate "../../data/kosz26_A3_w2.json" for structureA3
+klrw_certificate "../../../data/kosz26_A3_w2.json" for structureA3
   with KLRWParams.one ℤ (pathGraph 3)
 
 /-- The state of the summand in degree 0. -/
 def cupState : List (StrandData (Fin 3) 2) :=
   [.red 0, .black 1, .black 0, .black 2, .black 1, .red 1]
 
-klrw_resolve for check_cert at cupState in "Sl4Omega2" from "../../data/kosz26_A3_w2.json"
+klrw_resolve for check_cert at cupState in "Sl4Omega2" from "../../../data/kosz26_A3_w2.json"
 ```
 
 After this, the theorem `exists_projectiveResolution` says that the complex of projective left
@@ -745,7 +745,7 @@ module `A e_X / A f A e_X`, and `#print axioms exists_projectiveResolution` list
 depends on. (The resolution itself is the definition `projectiveResolution`. Its type alone
 says little, because every module has some projective resolution; the content is that its
 complex is the given one.) This file was checked once as written, with the data of
-`KLRW/Certificate/Sl4Omega2/` present: 1 minute, 7 `native_decide` axioms. It is not in the
+`KLRW/Certificate/Cases/Sl4Omega2/` present: 1 minute, 7 `native_decide` axioms. It is not in the
 repository, where the certificate of `sl₄ ω₂` is checked from a generated Lean term instead
 (by the kernel when this was written; by compiled evaluation since the straightening has no
 fuel, 2026-12-19).
@@ -1037,7 +1037,7 @@ at most 8 strands.
   klrw_case? "Sl3Omega1/complex.json" in "Sl3Omega1"
   ```
 * **The cases.** `sl_n ω₁` for `n = 2, 3, 4, 5`, with the state
-  `(ω₁, α₁, …, α_(n-1), ω_(n-1))`: `KLRW/Certificate/Sl2Omega1.lean` to `Sl5Omega1.lean`, each
+  `(ω₁, α₁, …, α_(n-1), ω_(n-1))`: `KLRW/Certificate/Cases/Sl2Omega1.lean` to `Sl5Omega1.lean`, each
   with its data folder, all in the build. In every case the complex that the script wrote is
   a projective resolution (theorem `exists_projectiveResolution`, and `…_baseChange` over
   every commutative ring).
@@ -1054,7 +1054,7 @@ at most 8 strands.
   `sl₅ ω₁` (almost all of it for choosing the base states over seven orderings) and seconds
   for the others. The numbers suggest `n 2^(n-1)` summands and `2^n - 1` base states (also
   for `n = 6` and `n = 7`, below).
-  The last row is `KLRW/Certificate/Sl4Omega2Computed.lean`: the theorem of
+  The last row is `KLRW/Certificate/Cases/Sl4Omega2Computed.lean`: the theorem of
   `Sl4Omega2/Resolution.lean` for the complex computed here instead of the export (the solver
   takes 3.5 minutes; 60 summands are `A e_Y` and 40 are `A g` for a pair of colour 2).
 * **Comparison with the exports.** For the three cases that `klrw_project` exported, the
@@ -1082,7 +1082,7 @@ at most 8 strands.
   `A e_X / A f A e_X` for the cup state of `so₈ ω₁` has this resolution over every commutative
   ring (checked outside the build; the identification with `cupModule` is §9.5), and nothing
   in this case comes from `klrw_project`. The complex is checked in the build
-  (`KLRW/Certificate/D4Omega1Computed.lean`), the rest is in
+  (`KLRW/Certificate/Cases/D4Omega1Computed.lean`), the rest is in
   `data/d4_omega1_computed.tar.xz` (18 MB; `data/README.md`).
 * **Checks of the scripts.** For `sl₄ ω₂` the solver with the changes of this night writes
   the same four data files as before, byte for byte. `klrw_complex.py` has no test of its own
@@ -1097,7 +1097,7 @@ at most 8 strands.
   script is a projective resolution here too. The data is 3.2 MB. I left it out because it
   would add three minutes to every build (CI takes 6 to 10 minutes now); nothing is stored,
   since the file below reproduces all of it in four minutes. It is
-  `KLRW/Certificate/Sl5Omega1.lean` with `Sl6Omega1`, `A5_w1`, `pathGraph 5`, `Fin 5` and one
+  `KLRW/Certificate/Cases/Sl5Omega1.lean` with `Sl6Omega1`, `A5_w1`, `pathGraph 5`, `Fin 5` and one
   more strand:
 
   ```lean
@@ -1218,7 +1218,7 @@ states of a family that the solver gave up on, `--family-time-limit`).
   (the states of a family, and `hasWitnessesAtStates_of_checkFamilyWitnesses`), on top of
   `KLRW/Basis/BlockSpan.lean`. Blueprint: "Diagrams inside the blocks" in the chapter on the
   basis theorem, "One homotopy for a family of states" in the chapter on certificates.
-* In the build: `KLRW/Certificate/Sl4Omega2Families.lean`, the resolution of the complex of
+* In the build: `KLRW/Certificate/Cases/Sl4Omega2Families.lean`, the resolution of the complex of
   `Sl4Omega2Computed` from 10 family witnesses, one comparison and one reduction (until
   2026-12-19: 2 comparisons and no reductions; the solver now reduces the cup class to the cup
   state). Run
@@ -1411,7 +1411,7 @@ to chain homotopy?).** Three statements have to be kept apart.
   * Checked in the build, over `ℤ`: all stable envelopes of `sl₂ ω₁` (2), `sl₃ ω₁` (3) and
     `sl₄ ω₂` (6, with 16 summands each; `C¹` has 72 or 78 basis elements; 28 s for the six).
     All witnesses have `c = 1`. Since 2026-12-26 the five envelopes of `sl₅ ω₁` (16 summands
-    each, `c = 1`) are in the build as well (`KLRW/Certificate/Sl5Omega1Envelopes.lean`, 7 s).
+    each, `c = 1`) are in the build as well (`KLRW/Certificate/Cases/Sl5Omega1Envelopes.lean`, 7 s).
     For `sl₅ ω₂` one envelope did not finish in 4 minutes with this script (the first,
     unoptimized version).
 

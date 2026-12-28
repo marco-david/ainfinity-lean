@@ -52,6 +52,10 @@ with the compiled Lake file:
         --imports KLRW.Certificate.E6Omega1Presentation,KLRW.Certificate.TypeE
     lake -f lakefile.compiled.toml build KLRW.Certificate.E6Omega1Cube13.Resolution
 
+With `--package MODULE` (default `KLRW.Certificate`) the case belongs to another Lean package:
+with `KLRW.Certificate.Cases`, the package of the cases that are part of the build, the files are
+written into `KLRW/Certificate/Cases/`.  The namespace stays `KLRW.Certificate.NAME`.
+
 With `--parts PREFIX` the case is written for the cubes of the two blocks in the files
 `PREFIX_last.json` and `PREFIX_first.json`, which `klrw_gen cube` (`scripts/klrw_gen`) writes in
 the format of `--blocks`.  The blocks of 14 and more strands of `E6` are out of reach of this
@@ -272,6 +276,7 @@ def parse_args():
                     help='with --case: the number of modules for the rows (default 16)')
     ap.add_argument('--jobs', type=int, default=3,
                     help='with --case: row modules that may be built at a time (default 3)')
+    lm.add_package_option(ap)
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), help='with --case: the root of the repository')
     args = ap.parse_args()
@@ -286,7 +291,7 @@ def parse_args():
     if args.row_modules < 1 or args.jobs < 1:
         sys.exit('klrw_cube: --row-modules and --jobs must be at least 1')
     if args.case:
-        lm.check_case(args.root, args.case)
+        lm.check_case(args.root, args.case, args.package)
     return args
 
 

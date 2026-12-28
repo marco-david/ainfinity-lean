@@ -219,7 +219,7 @@ def write_case(args, wt, base, reds, parts):
     """Write the Lean modules and the data of a case (see the docstring of `klrw_cube.py`, whose
     arguments are `args`); `parts` are the pairs of `'last'`, `'first'` and the cube of this block
     as `klrw_cube.export` returns it."""
-    name, root = args.case, lm.check_case(args.root, args.case)
+    name, root = args.case, lm.check_case(args.root, args.case, args.package)
     folder = os.path.join(root, name)
     last, first = (len(data['summands']) for _, data in parts)
     total = last * first
@@ -227,14 +227,14 @@ def write_case(args, wt, base, reds, parts):
                 for (_, data), other in zip(parts, (first, last)))
     extra = [m for m in args.imports.split(',') if m]
     opens = ' '.join(['KLRW'] + [m.split('.')[-1] for m in extra[:1]])
-    case = 'KLRW.Certificate.%s' % name
+    case = '%s.%s' % (args.package, name)
     common = ['KLRW.Certificate.Command', 'KLRW.Certificate.CubeProduct'] + extra
     meta = common + ['KLRW.Certificate.TypeA']
     strands = lm.wrapped(['.red %d' % x if kind == 'r' else '.black %d' % (x - 1)
                           for kind, x in base], 92, '      ')
     command = lm.command_text(
         'klrw_cube.py', [args.type, args.rank, args.minuscule, args.state],
-        [('--weight', args.weight), ('--case', name),
+        [('--weight', args.weight), ('--case', name), lm.package_option(args.package),
          ('--parts', args.parts and os.path.basename(args.parts)),
          ('--structure', args.structure), ('--params', args.params), ('--imports', args.imports),
          ('--no-block-checks', args.no_block_checks),

@@ -15,8 +15,8 @@ public import KLRW.Minuscule.Rank
 The state with the red strand `ω₁` on the left, followed by the black strands `1 3 4 5 6 2 4 5 3`
 (labels as in Bourbaki). The labels `3`, `4` and `5` occur twice. The black strands are the first
 nine of `1 3 4 5 6 2 4 5 3 4 1 3 2 4 5 6`, a state of the far class of the cup state of
-`KLRW/Certificate/E6Omega1Presentation.lean` (this is not proved here), and a path from the weight
-`ω₁` to another weight of the minuscule representation with the highest weight `ω₁`.
+`KLRW/Certificate/Cases/E6Omega1Presentation.lean` (this is not proved here), and a path from the
+weight `ω₁` to another weight of the minuscule representation with the highest weight `ω₁`.
 
 The last strand is black, so the state is violated, and the quotient `A e_X / A f A e_X` by the
 violated idempotent `f` is zero. Its far class is homogeneous, so the KLRW algebra acts on the free

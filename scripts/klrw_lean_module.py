@@ -6,6 +6,7 @@ Used by `klrw_certificate_to_lean.py`, `klrw_homotopy.py`, `klrw_families.py`, `
 with `klrw_cube_case.py`, `klrw_cone.py`, `klrw_cone_chunks.py` and `klrw_retract.py`.  Standard
 library only.
 """
+import argparse
 import hashlib
 import os
 import re
@@ -22,6 +23,10 @@ module
 
 # The mark of a module that a script may replace or remove.
 GENERATED = 'GENERATED FILE'
+
+# The Lean package of the cases: the folder and the prefix of the modules. Large cases are written
+# there, stored in an archive, and unpacked there again.
+PACKAGE = 'KLRW.Certificate'
 
 # The length of a line of Lean.
 WIDTH = 100
@@ -155,10 +160,37 @@ def check_target(path):
                          'use another name, or move it away' % (path, GENERATED))
 
 
-def check_case(root, name):
-    """The folder of the cases of the repository `root`, after the tests of the name of the case
-    `name` that a script makes before a long computation."""
-    folder = os.path.join(root, 'KLRW', 'Certificate')
+def add_package_option(parser):
+    """Add the option `--package` to the parser of a script that writes a case."""
+    parser.add_argument('--package', default=PACKAGE, type=package_name, metavar='MODULE',
+                        help='with --case: the Lean package of the modules, which gives their '
+                        'folder and their names (default: %(default)s; %(default)s.Cases for a '
+                        'case that is part of the build); the namespace of the case does not '
+                        'depend on it')
+
+
+def package_name(text):
+    """The value of the option `--package`: a name of modules of the library `KLRW`."""
+    if not re.fullmatch(r'KLRW(\.[A-Z][A-Za-z0-9]*)+', text):
+        raise argparse.ArgumentTypeError('not a package of modules such as %s: %r'
+                                         % (PACKAGE, text))
+    return text
+
+
+def package_option(package):
+    """The option `--package` for `command_text`, which leaves out the default."""
+    return ('--package', None if package == PACKAGE else package)
+
+
+def package_folder(root, package):
+    """The folder of the Lean package `package` in the repository `root`."""
+    return os.path.join(root, *package.split('.'))
+
+
+def check_case(root, name, package):
+    """The folder of the Lean package `package` of the repository `root`, after the tests of the
+    name of the case `name` that a script makes before a long computation."""
+    folder = package_folder(root, package)
     check_target(os.path.join(folder, check_name(name) + '.lean'))
     return folder
 

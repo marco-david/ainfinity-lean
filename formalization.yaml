@@ -170,10 +170,10 @@ status:
     a contracting homotopy at every state of the family
     (`KLRW/Certificate/Family.lean`, `FamilySoundness.lean`; the solver is
     `scripts/klrw_families.py`, which the commands run when a case has no data yet, and
-    `KLRW/Certificate/Sl4Omega2Families.lean` is the example; for a large case the
+    `KLRW/Certificate/Cases/Sl4Omega2Families.lean` is the example; for a large case the
     commands have the script write one Lean module for each file of witnesses, which
     Lake checks in parallel, `with modules`, as in
-    `KLRW/Certificate/Sl3Omega1Modules.lean`). The data is computed
+    `KLRW/Certificate/Cases/Sl3Omega1Modules.lean`). The data is computed
     outside Lean
     (`scripts/klrw_homotopy.py`) and read from JSON; Lean commands
     (`KLRW/Certificate/Command.lean`: `klrw_certificate`, `klrw_witnesses`,
@@ -187,11 +187,11 @@ status:
     checked);
     `klrw_cup_case` computes the cup state of a minuscule fundamental weight of type A or
     D and runs all of these, so that a case is one command with the type and the weight
-    as its input (`KLRW/Certificate/Sl2Omega1.lean`); for E₆ and E₇ the cup state is
+    as its input (`KLRW/Certificate/Cases/Sl2Omega1.lean`); for E₆ and E₇ the cup state is
     computed and shown (`klrw_cup_case?`), and no more: these cases are out of reach of these
     commands (the general method does not finish for them). This
-    gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Sl2Omega1.lean` to
-    `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Sl4Omega2Computed.lean`).
+    gives the resolutions for sl_n and ω₁, n ≤ 5 (`KLRW/Certificate/Cases/Sl2Omega1.lean` to
+    `Sl5Omega1.lean`), and for sl₄ and ω₂ (`KLRW/Certificate/Cases/Sl4Omega2Computed.lean`).
     Example: the complex for sl₄ and ω₂ is the complex
     of a projective resolution of A e_X / A f A e_X for the cup object X, over ℤ with all
     parameters 1 (checked by compiled evaluation, `native_decide`), and hence over every
@@ -234,7 +234,7 @@ status:
     (`RawCertificate.isRigid_of_checkRigidity`), which the command `klrw_rigidity` evaluates.
     Checked for all stable envelopes of the cup states of sl₂ with ω₁, sl₃ with ω₁, sl₄
     with ω₂ and sl₅ with ω₁ at the parameters 0 over ℤ
-    (`KLRW/Certificate/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean`,
+    (`KLRW/Certificate/Cases/Sl2Omega1Envelopes.lean`, `Sl3Omega1Envelopes.lean`,
     `Sl4Omega2Envelopes.lean`, `Sl5Omega1Envelopes.lean`; data from
     `scripts/klrw_rigidity.py`). With a second grading in which the parameters have positive
     degrees (`KLRW/Grading/ParameterDegree.lean`, `TotalGrading.lean`,
@@ -258,7 +258,7 @@ status:
     states shows (`checkSpanWitness`), then the cokernel of the first differential is
     A e_X / A f A e_X (`RawCertificate.cokernelEquiv`). Checked for E₆ with ω₁ (18 strands,
     22 summands in degree 1, 78 states in the cup class;
-    `KLRW/Certificate/E6Omega1Presentation.lean`, data from `scripts/klrw_presentation.py`).
+    `KLRW/Certificate/Cases/E6Omega1Presentation.lean`, data from `scripts/klrw_presentation.py`).
     The same for E₇ with ω₇ (29 strands, 38 summands in degree 1, 13 110 states in the cup
     class) was checked with compiled modules outside the build, and is stored as
     `data/e7_omega7_presentation.tar.xz`. A presentation gives exactness at P_0 only.
@@ -337,12 +337,12 @@ status:
     witnesses of exactness and is then a projective resolution of the cup module
     (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
     for sl₄ with ω₂ a complex of 96 summands and 451 components and for D₄ with ω₁ one of
-    512 summands and 4141 components, `KLRW/Certificate/Sl4Omega2Cone.lean` and
+    512 summands and 4141 components, `KLRW/Certificate/Cases/Sl4Omega2Cone.lean` and
     `D4Omega1Cone.lean`, by `native_decide`). Such a complex can also be given in chunks,
     files with a part of the components each, and is then accepted by checks that read a
     few chunks each, with no evaluation on the whole complex
     (`KLRW.Certificate.checkCone_ofChunks_of_checkConePart`; sl₄ with ω₂ in
-    `KLRW/Certificate/Sl4Omega2ConeChunks.lean`). The rows of a part are tested by
+    `KLRW/Certificate/Cases/Sl4Omega2ConeChunks.lean`). The rows of a part are tested by
     inserting generators into straightened words (`KLRW/Straightening/Insertion.lean`,
     `KLRW/Certificate/RowInsertion.lean`), a test that is proved sound
     (`KLRW.Certificate.checkRow_of_checkRowByInsertion`); that it accepts every valid row is
@@ -351,7 +351,7 @@ status:
     minimality follows from the far class of the cup state
     (`KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule`); for sl₄ with ω₂ (100
     summands) and D₄ with ω₁ (554 summands, 3770 components) this is part of the build
-    (`KLRW/Certificate/Sl4Omega2Retract.lean`, `D4Omega1Retract.lean`, by `native_decide`).
+    (`KLRW/Certificate/Cases/Sl4Omega2Retract.lean`, `D4Omega1Retract.lean`, by `native_decide`).
     No resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
@@ -371,7 +371,7 @@ status:
     the project, that the image of the differential lies in the graded radical, generic
     parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
     states) and for so₈ with ω₁ (over ℚ for the exported complex, and over ℤ for the
-    complex computed in this repository, `KLRW/Certificate/D4Omega1Computed.lean`; 124
+    complex computed in this repository, `KLRW/Certificate/Cases/D4Omega1Computed.lean`; 124
     base states each) the data is computed and passes the same checks with compiled
     modules, but it is 348 MB, 426 MB and 287 MB and not part of the
     build; it is stored compressed in `data/` (see `data/README.md` and
@@ -404,7 +404,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.NilHecke, KLRW.Certificate.Sl5Omega2, KLRW.Certificate.D4Omega1, KLRW.Certificate.Sl4Omega2, KLRW.Certificate.Sl4Omega2.Resolution, KLRW.Certificate.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Sl4Omega2Computed, KLRW.Certificate.Sl4Omega2Families, KLRW.Certificate.D4Omega1Computed, KLRW.Certificate.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.E6Omega1Presentation, KLRW.Certificate.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -730,7 +730,7 @@ alignment:
         change of the complex of a checked certificate.
     - source: "Blueprint, Proposition (A Koszul complex over the nilHecke algebra)"
       lean: "KLRW.Certificate.NilHecke.complexOver"
-      module: "KLRW.Certificate.NilHecke"
+      module: "KLRW.Certificate.Cases.NilHecke"
       status: "proved"
       note: >-
         The certificate is checked by compiled evaluation (`native_decide`,
@@ -763,15 +763,15 @@ alignment:
         summands.
     - source: "Blueprint, Proposition (The complex for sl₄ and ω₂)"
       lean: "KLRW.Certificate.Sl4Omega2.complexOver"
-      module: "KLRW.Certificate.Sl4Omega2"
+      module: "KLRW.Certificate.Cases.Sl4Omega2"
       status: "proved"
       note: >-
-        The data (`KLRW.Certificate.Sl4Omega2Data`) is generated from the output of the
+        The data (`KLRW.Certificate.Cases.Sl4Omega2Data`) is generated from the output of the
         external `klrw_project` code. The certificate is checked by compiled evaluation
         (`native_decide`).
     - source: "Blueprint, Proposition (The complex for sl₅ and ω₂)"
       lean: "KLRW.Certificate.Sl5Omega2.complexOver"
-      module: "KLRW.Certificate.Sl5Omega2"
+      module: "KLRW.Certificate.Cases.Sl5Omega2"
       status: "proved"
       note: >-
         The certificate is read from the export `data/kosz26_A4_w2.json` of the external
@@ -780,7 +780,7 @@ alignment:
         compiler.
     - source: "Blueprint, Proposition (The complex for so₈ and ω₁)"
       lean: "KLRW.Certificate.D4Omega1.complex"
-      module: "KLRW.Certificate.D4Omega1"
+      module: "KLRW.Certificate.Cases.D4Omega1"
       status: "proved"
       note: >-
         Over ℚ (some coefficients of the complex are ±1/2). The certificate is read from the
@@ -789,7 +789,7 @@ alignment:
         result depends on the correctness of the Lean compiler.
     - source: "Blueprint, Proposition (A complex for so₈ and ω₁ over ℤ)"
       lean: "KLRW.Certificate.D4Omega1Computed.complexOver"
-      module: "KLRW.Certificate.D4Omega1Computed"
+      module: "KLRW.Certificate.Cases.D4Omega1Computed"
       status: "proved"
       note: >-
         Over ℤ, hence over every commutative ring. The complex is not the export of
@@ -949,7 +949,7 @@ alignment:
         beyond the three standard ones.
     - source: "Blueprint, Theorem (The resolution for sl₄ and ω₂)"
       lean: "KLRW.Certificate.Sl4Omega2.exists_projectiveResolution"
-      module: "KLRW.Certificate.Sl4Omega2.Resolution"
+      module: "KLRW.Certificate.Cases.Sl4Omega2.Resolution"
       status: "proved"
       note: >-
         Over ℤ with all parameters 1. The module is the one command `klrw_resolve`. The data
@@ -965,14 +965,14 @@ alignment:
         checked outside the build (`data/README.md`).
     - source: "Blueprint, Theorem (The resolutions for sl_n and ω₁, n ≤ 5)"
       lean: "KLRW.Certificate.Sl3Omega1.exists_projectiveResolution"
-      module: "KLRW.Certificate.Sl3Omega1"
+      module: "KLRW.Certificate.Cases.Sl3Omega1"
       status: "proved"
       note: >-
         Also `KLRW.Certificate.Sl2Omega1`, `Sl4Omega1` and `Sl5Omega1`, each with
         `exists_projectiveResolution` and `exists_projectiveResolution_baseChange`; and
         `KLRW.Certificate.Sl3Omega1Modules`, the case of `Sl3Omega1` again from family
         witnesses, with one generated module for each file of witnesses (the theorems
-        are in `KLRW.Certificate.Sl3Omega1Modules.Resolution`). Over ℤ
+        are in `KLRW.Certificate.Cases.Sl3Omega1Modules.Resolution`). Over ℤ
         with all parameters 1, hence over every commutative ring. The complexes are not
         exports of `klrw_project`: they are computed in this repository, by
         `scripts/klrw_complex.py` (meant to be the linear strand at the state; command
@@ -982,7 +982,7 @@ alignment:
         these results depend on the correctness of the Lean compiler.
     - source: "Blueprint, Theorem (The resolution for sl₄ and ω₂, from a complex computed here)"
       lean: "KLRW.Certificate.Sl4Omega2Computed.exists_projectiveResolution"
-      module: "KLRW.Certificate.Sl4Omega2Computed"
+      module: "KLRW.Certificate.Cases.Sl4Omega2Computed"
       status: "proved"
       note: >-
         The statement of `KLRW.Certificate.Sl4Omega2.exists_projectiveResolution` for a
@@ -1006,7 +1006,7 @@ alignment:
       status: "proved"
     - source: "Blueprint, Proposition (The stable envelopes of four small cases)"
       lean: "KLRW.Certificate.Sl4Omega2Envelopes.Envelope0.exists_gauge"
-      module: "KLRW.Certificate.Sl4Omega2Envelopes"
+      module: "KLRW.Certificate.Cases.Sl4Omega2Envelopes"
       status: "proved"
       note: >-
         Also `Envelope1` to `Envelope5`, and the envelopes of
@@ -1053,7 +1053,7 @@ alignment:
         witness of exactness at the states is used. Exactness at P_0 only.
     - source: "Blueprint, Proposition (The cup module of E_6 with ω_1)"
       lean: "KLRW.Certificate.E6Omega1Presentation.cokernelEquiv"
-      module: "KLRW.Certificate.E6Omega1Presentation"
+      module: "KLRW.Certificate.Cases.E6Omega1Presentation"
       status: "proved"
       note: >-
         Also `exists_sub_mem_span_violatedIdem` (78 spanning elements modulo A f A) and
@@ -1294,7 +1294,7 @@ alignment:
         A certificate with all components of a cube is accepted by the Boolean function
         `KLRW.Certificate.checkCube` (with the check that the differential squares to zero)
         and then gives a `ProjectiveResolution` of the standard module. Six standard modules
-        of sl₄ with ω₂ from data files, in `KLRW/Certificate/Sl4Omega2Cubes.lean`; their
+        of sl₄ with ω₂ from data files, in `KLRW/Certificate/Cases/Sl4Omega2Cubes.lean`; their
         checks are evaluated by compiled code (`native_decide`). The data are written by
         `scripts/klrw_cube.py`.
     - source: "Blueprint, Definition (The product of two cube certificates)"
@@ -1304,7 +1304,7 @@ alignment:
       note: >-
         A construction, with no theorem about it: the checks of a cube certificate are
         applied to the product. Four standard modules of sl₄ with ω₂ from the cubes of
-        their two blocks in `KLRW/Certificate/Sl4Omega2CubeProducts.lean` (`native_decide`).
+        their two blocks in `KLRW/Certificate/Cases/Sl4Omega2CubeProducts.lean` (`native_decide`).
         The standard module of the weight 13 of 27 of E₆ with ω₁ (65 536 summands, 598 016
         components, from two cubes of 256 summands): `E6Omega1Cube13.resolution` in the
         archive `data/e6_omega1_cube13.tar.xz`, built with `lakefile.compiled.toml` (74

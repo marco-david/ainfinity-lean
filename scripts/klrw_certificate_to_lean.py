@@ -9,7 +9,7 @@ characters) starts a new line.  The script stops if OUTPUT.lean is there and was
 (no `GENERATED FILE` in it).
 
 Only needed where the kernel evaluates the check of the complex (`decide +kernel`), as for
-`KLRW/Certificate/Sl4Omega2Data.lean`, written from `data/kosz26_A3_w2.json`.  Elsewhere Lean
+`KLRW/Certificate/Cases/Sl4Omega2Data.lean`, written from `data/kosz26_A3_w2.json`.  Elsewhere Lean
 reads the export itself (`KLRW.Certificate.certificateOfExport` in
 `KLRW/Certificate/Export.lean`).  Standard library only.
 
