@@ -8,6 +8,7 @@ use crate::cube::ReflectedBlock;
 use crate::dynkin::MinusculeWeight;
 use crate::grading::Deg;
 use crate::types::{Op, OpKind, RowElt, Strand};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
@@ -186,6 +187,7 @@ pub fn write_json(path: &str, case: &str, wt: &MinusculeWeight, cone: &Cone) -> 
 
 /// A chunk of the components of a cone: those from the summands of the cube `block` with the
 /// label `label` to summands of the same cube (`inner`), or to other cubes.
+#[derive(Serialize, Deserialize)]
 pub struct Chunk {
     /// The number of the cube of the sources.
     pub block: usize,
@@ -313,34 +315,78 @@ pub fn write_chunks(
         }
         _ => {}
     }
-    let reds = [wt.dual, wt.k];
-    let summands = format!("{dir}/summands.json");
-    write_file(&summands, |out| write_cone(out, case, &reds, cone, false))?;
-    let label = |a: usize| bits.map_or_else(|| cone.h(a), |t| a.checked_shr(t).unwrap_or(0));
+    write_summands(dir, case, wt, cone)?;
     let mut chunks = Vec::new();
-    for (block, g) in cone.cubes.iter().enumerate() {
-        let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for a in g.first..g.first + g.cube.len() {
-            groups.entry(label(a)).or_default().push(a);
-        }
-        for (label_here, sources) in groups {
-            let new = |inner| Chunk {
-                block,
-                inner,
-                label: label_here,
-                components: 0,
-                terms: 0,
-                reach: BTreeSet::new(),
-            };
-            let inside = |a: usize| {
-                g.cube.outgoing(a - g.first).map(move |(b, x, sign)| (g.first + b, x, sign))
-            };
-            chunks.extend(write_chunk(dir, &reds, (cone, &label), new(true), &sources, inside)?);
-            let between = |a: usize| g.rows[a - g.first].iter().map(|(b, x)| (b as usize, x, 1));
-            chunks.extend(write_chunk(dir, &reds, (cone, &label), new(false), &sources, between)?);
-        }
+    for block in 0..cone.cubes.len() {
+        chunks.extend(write_cube_chunks(dir, wt, cone, bits, block)?);
     }
-    write_file(&index, |out| write_index(out, case, &reds, (cone, &label, bits), &chunks))?;
+    write_chunk_index(dir, case, wt, cone, bits, &chunks)?;
+    Ok(chunks)
+}
+
+/// The label of the summand `a` of the cone, see [`write_chunks`].
+fn chunk_label(cone: &Cone, bits: Option<u32>, a: usize) -> usize {
+    bits.map_or_else(|| cone.h(a), |t| a.checked_shr(t).unwrap_or(0))
+}
+
+/// Writes the file `summands.json` of [`write_chunks`].
+pub fn write_summands(
+    dir: &str,
+    case: &str,
+    wt: &MinusculeWeight,
+    cone: &Cone,
+) -> Result<(), String> {
+    let path = format!("{dir}/summands.json");
+    write_file(&path, |out| write_cone(out, case, &[wt.dual, wt.k], cone, false))
+}
+
+/// Writes the file `index.json` of [`write_chunks`] for the chunks of all cubes, in the order of
+/// the cubes.
+pub fn write_chunk_index(
+    dir: &str,
+    case: &str,
+    wt: &MinusculeWeight,
+    cone: &Cone,
+    bits: Option<u32>,
+    chunks: &[Chunk],
+) -> Result<(), String> {
+    let label = |a: usize| chunk_label(cone, bits, a);
+    let path = format!("{dir}/index.json");
+    let reds = [wt.dual, wt.k];
+    write_file(&path, |out| write_index(out, case, &reds, (cone, &label, bits), chunks))
+}
+
+/// Writes the files of [`write_chunks`] with the components from the summands of the cube `block`.
+/// Of the components between the cubes only those of this cube are read.
+pub fn write_cube_chunks(
+    dir: &str,
+    wt: &MinusculeWeight,
+    cone: &Cone,
+    bits: Option<u32>,
+    block: usize,
+) -> Result<Vec<Chunk>, String> {
+    let (g, reds) = (&cone.cubes[block], [wt.dual, wt.k]);
+    let label = |a: usize| chunk_label(cone, bits, a);
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for a in g.first..g.first + g.cube.len() {
+        groups.entry(label(a)).or_default().push(a);
+    }
+    let mut chunks = Vec::new();
+    for (label_here, sources) in groups {
+        let new = |inner| Chunk {
+            block,
+            inner,
+            label: label_here,
+            components: 0,
+            terms: 0,
+            reach: BTreeSet::new(),
+        };
+        let inside =
+            |a: usize| g.cube.outgoing(a - g.first).map(move |(b, x, sign)| (g.first + b, x, sign));
+        chunks.extend(write_chunk(dir, &reds, (cone, &label), new(true), &sources, inside)?);
+        let between = |a: usize| g.rows[a - g.first].iter().map(|(b, x)| (b as usize, x, 1));
+        chunks.extend(write_chunk(dir, &reds, (cone, &label), new(false), &sources, between)?);
+    }
     Ok(chunks)
 }
 

@@ -48,7 +48,8 @@ live one level up, in `KLRW/Certificate/` itself, next to the checks and the com
 build reads and checks, and compressed archives of the cases that are too large for the build,
 with the Lean modules that check them. See [`data/README.md`](data/README.md) for the list.
 `scripts/` holds the programs that compute the data of the archives and check the archives again;
-none of them is trusted. [`docs/commands.md`](docs/commands.md) documents the Lean commands
+none of them is trusted. [`scripts/cluster/`](scripts/cluster/README.md) divides the computation
+and the check of a cone of cubes into jobs for a cluster (tested on `D₄ ω₁`; `E₆ ω₁` has not run). [`docs/commands.md`](docs/commands.md) documents the Lean commands
 (`klrw_cup_case`, `klrw_resolve`, ...) that run some of them and check their output.
 
 `lakefile.compiled.toml` is a second Lake configuration of the same package, which the default

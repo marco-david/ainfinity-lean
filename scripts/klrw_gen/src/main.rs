@@ -31,6 +31,7 @@ fn main() {
         }
         ["blocks", args @ ..] => cli::blocks(args).map(|()| true),
         ["cone", args @ ..] => cli::cone(args).map(|()| true),
+        ["slices", args @ ..] => cli::slices(args).map(|()| true),
         ["cube", args @ ..] => cli::cube(args).map(|()| true),
         _ => Err(format!(
             "usage:\nklrw_gen selftest FIXTURE.json ...\nklrw_gen bench FIXTURE.json ...\n{}",

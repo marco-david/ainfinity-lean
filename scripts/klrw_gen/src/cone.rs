@@ -1,9 +1,11 @@
 //! The cone of cubes: the resolution of the cup module, glued from the cubes of the standard
 //! modules one summand at a time.  A port of the class `Cone` of `scripts/klrw_cone.py` with
 //! `product=True`; with [`Run::lift_cone`] the components between the cubes are found by a
-//! triangular lifting instead (`Cone::lift`), and differ from those of Python.
+//! triangular lifting instead (`Cone::lift`), and differ from those of Python.  [`slices`] computes
+//! the same cone in many runs of the program, with files in between.
 
 mod lift;
+pub mod slices;
 
 use crate::algebra::Algebra;
 use crate::basis::{HomSpace, LEAF_STAGES};
@@ -104,6 +106,37 @@ pub struct Glued {
     pub rows: Vec<Row>,
 }
 
+/// The cubes of the weights of a level at most `max_level`, each with its level and the number of
+/// its weight in the linear extension, by increasing level.  Adds the statistics of the block
+/// cubes to `blocks`.  An error, before anything is computed, if a block is too long.
+fn product_cubes(
+    wt: &MinusculeWeight,
+    seq: &[u8],
+    max_level: usize,
+    run: &Run,
+    blocks: &mut BlockStat,
+) -> Result<Vec<(usize, usize, ProductCube)>, String> {
+    let grad = Multigrading::new(wt, &[wt.k, wt.dual]);
+    let seqs = sequences(wt, seq);
+    for s in seqs.iter().filter(|s| s.left.len() <= max_level) {
+        check_length(&s.left).and(check_length(&s.right)).map_err(|e| e.to_string())?;
+    }
+    let mut tables = Tables::new();
+    // the cubes in the order of Python, since the tables can depend on it
+    let mut cubes = Vec::new();
+    for (tag, mu) in wt.linear_extension().iter().enumerate() {
+        let s = seqs.iter().find(|s| s.weight == *mu).expect("a weight");
+        if s.left.len() > max_level {
+            continue;
+        }
+        let colours = (s.left.as_slice(), s.right.as_slice());
+        let cube = product_cube(wt, &grad, colours, &mut tables, run, blocks)?;
+        cubes.push((s.left.len(), tag, cube));
+    }
+    cubes.sort_by_key(|c| c.0);
+    Ok(cubes)
+}
+
 /// The components from one summand to the cubes before, and what was needed to find them.
 #[derive(Default)]
 struct Found {
@@ -153,28 +186,8 @@ impl<'a> Cone<'a> {
         run: &Run,
         mut log: impl FnMut(&str),
     ) -> Result<Cone<'a>, String> {
-        let grad = Multigrading::new(wt, &[wt.k, wt.dual]);
-        let seqs = sequences(wt, seq);
-        for s in seqs.iter().filter(|s| s.left.len() <= max_level) {
-            check_length(&s.left).and(check_length(&s.right)).map_err(|e| e.to_string())?;
-        }
-        let (mut tables, mut blocks) = (Tables::new(), BlockStat::default());
-        // the cubes in the order of Python, since the tables can depend on it
-        let mut cubes = Vec::new();
-        for (tag, mu) in wt.linear_extension().iter().enumerate() {
-            let s = seqs.iter().find(|s| s.weight == *mu).expect("a weight");
-            if s.left.len() > max_level {
-                continue;
-            }
-            let colours = (s.left.as_slice(), s.right.as_slice());
-            let cube = product_cube(wt, &grad, colours, &mut tables, run, &mut blocks)?;
-            cubes.push((s.left.len(), tag, cube));
-        }
-        drop(tables);
-        let grad = Multigrading::new(wt, &[wt.dual, wt.k]);
-        let (sources, stat) = (Vec::new(), BTreeMap::new());
-        let mut cone = Cone { wt, grad, cubes: Vec::new(), sources, stat, blocks, run: *run };
-        cubes.sort_by_key(|c| c.0);
+        let mut cone = Cone::empty(wt, run);
+        let cubes = product_cubes(wt, seq, max_level, run, &mut cone.blocks)?;
         let mut cubes = cubes.into_iter().peekable();
         while let Some(level) = cubes.peek().map(|c| c.0) {
             // the cubes of one level do not see each other
@@ -203,6 +216,13 @@ impl<'a> Cone<'a> {
             }
         }
         Ok(cone)
+    }
+
+    /// The cone without cubes.
+    fn empty(wt: &'a MinusculeWeight, run: &Run) -> Cone<'a> {
+        let grad = Multigrading::new(wt, &[wt.dual, wt.k]);
+        let (sources, stat, blocks) = (Vec::new(), BTreeMap::new(), BlockStat::default());
+        Cone { wt, grad, cubes: Vec::new(), sources, stat, blocks, run: *run }
     }
 
     /// The number of summands.
@@ -281,10 +301,7 @@ impl<'a> Cone<'a> {
         let (mut products, mut columns) = (0, 0);
         for part in order.chunk_by(|&a, &b| glued.cube.h(a) == glued.cube.h(b)) {
             let clock = Instant::now();
-            let found: Vec<Result<Found, String>> = part
-                .par_iter()
-                .map_init(|| self.algebra(), |alg, &a| self.components(alg, &glued, a))
-                .collect();
+            let found = self.components_of(&glued, part);
             if self.run.progress > 0 {
                 report(tag, glued.cube.h(part[0]), clock.elapsed().as_secs_f64(), &found);
             }
@@ -334,6 +351,12 @@ impl<'a> Cone<'a> {
         for c in &found.coefficients {
             *self.stat.entry(format!("coefficient {c}")).or_default() += 1;
         }
+    }
+
+    /// [`Cone::components`] for each of the summands `part` of `glued`, in parallel.
+    fn components_of(&self, glued: &Glued, part: &[usize]) -> Vec<Result<Found, String>> {
+        let init = || self.algebra();
+        part.par_iter().map_init(init, |alg, &a| self.components(alg, glued, a)).collect()
     }
 
     /// The components from the summand `a` of `glued` to the complex so far, when those of the
@@ -470,28 +493,32 @@ impl<'a> Cone<'a> {
     /// Checks that every component lowers the position and lowers the degree by one, and that
     /// the differential squares to zero; `check` in Python.
     pub fn check(&self) -> Result<(), String> {
-        let row = |alg: &mut Algebra, a: usize| -> Result<(), String> {
-            let st = self.state(a);
-            let mut acc: BTreeMap<usize, Elt> = BTreeMap::new();
-            for (b, x, sign) in self.outgoing(a) {
-                if b >= a {
-                    return Err("the differential does not lower the position".into());
-                }
-                if self.h(a) != self.h(b) + 1 {
-                    return Err("a component does not lower the degree by one".into());
-                }
-                let first = alg.first_factor(&st, x.iter(), 0);
-                for (c, y, sign2) in self.outgoing(b) {
-                    let xy = alg.times(&first, y.iter(), 0);
-                    acc.entry(c).or_default().absorb(xy, sign * sign2);
-                }
-            }
-            if acc.values().any(|x| !x.is_empty()) {
-                return Err("the glued differential does not square to zero".into());
-            }
-            Ok(())
-        };
+        let row = |alg: &mut Algebra, a: usize| self.check_row(alg, a);
         (0..self.len()).into_par_iter().map_init(|| self.algebra(), row).collect()
+    }
+
+    /// The checks of [`Cone::check`] for the components from the summand `a` and the products
+    /// that start with them.
+    fn check_row(&self, alg: &mut Algebra, a: usize) -> Result<(), String> {
+        let st = self.state(a);
+        let mut acc: BTreeMap<usize, Elt> = BTreeMap::new();
+        for (b, x, sign) in self.outgoing(a) {
+            if b >= a {
+                return Err("the differential does not lower the position".into());
+            }
+            if self.h(a) != self.h(b) + 1 {
+                return Err("a component does not lower the degree by one".into());
+            }
+            let first = alg.first_factor(&st, x.iter(), 0);
+            for (c, y, sign2) in self.outgoing(b) {
+                let xy = alg.times(&first, y.iter(), 0);
+                acc.entry(c).or_default().absorb(xy, sign * sign2);
+            }
+        }
+        if acc.values().any(|x| !x.is_empty()) {
+            return Err("the glued differential does not square to zero".into());
+        }
+        Ok(())
     }
 }
 

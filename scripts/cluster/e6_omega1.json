@@ -1,0 +1,17 @@
+{
+ "type": "E", "rank": 6, "weight": 6,
+ "state": "W6 V6 V5 V4 V2 V3 V1 V4 V3 V5 V4 V2 V6 V5 V4 V3 V1 W1",
+ "name": "E6Omega1Cone",
+ "label": "E6, w6, cone of cubes",
+ "structure": "structureE6",
+ "params": "KLRWParams.one ℤ (dynkinE 6)",
+ "vertices": 6,
+ "imports": "KLRW.Certificate.Cases.E6Omega1Structure,KLRW.Certificate.TypeE",
+ "chunk_bits": 8,
+ "data_group": 8,
+ "parts_per_module": 1,
+ "threads": 1,
+ "estimate": {"start_cpu": 444, "cube1_cpu": 1067, "growth": 4, "lean_cube1_cpu": 25000,
+  "lean_part_cpu": 135, "lean_data_cpu": 900, "attach_mb": 64000, "chunks_mb": 16000,
+  "lean_mb": 10000}
+}

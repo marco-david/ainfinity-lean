@@ -9,6 +9,7 @@ use crate::grading::{Deg, Multigrading};
 use crate::types::{Elt, Op, OpKind, Row, RowElt, State, Strand, Word};
 use smallvec::SmallVec;
 use std::collections::BTreeMap;
+use std::io::{Read, Write};
 
 /// The state read from the right, with the two red strands exchanged; `mirror_state` in Python.
 fn mirror_state(st: &[Strand]) -> State {
@@ -176,6 +177,48 @@ impl ReflectedBlock {
         self.states.is_empty()
     }
 
+    /// Writes the cube: the number of summands, then for each its state, its multidegree and its
+    /// components.  A strand is a byte: the colour, or 128 and the number of the red label.
+    fn write(&self, out: &mut impl Write) -> std::io::Result<()> {
+        out.write_all(&(self.len() as u32).to_le_bytes())?;
+        for ((st, shift), row) in self.states.iter().zip(&self.shifts).zip(&self.rows) {
+            let code = |s: &Strand| match *s {
+                Strand::Black(c) => c,
+                Strand::Red(m) => 128 + m,
+            };
+            out.write_all(&[st.len() as u8])?;
+            out.write_all(&st.iter().map(code).collect::<Vec<u8>>())?;
+            shift.as_slice().iter().try_for_each(|x| out.write_all(&x.to_le_bytes()))?;
+            row.write(out)?;
+        }
+        Ok(())
+    }
+
+    /// Reads a cube that [`ReflectedBlock::write`] wrote.
+    fn read(inp: &mut impl Read) -> std::io::Result<ReflectedBlock> {
+        let mut n = [0u8; 4];
+        inp.read_exact(&mut n)?;
+        let (mut states, mut shifts, mut rows) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..u32::from_le_bytes(n) {
+            let mut len = [0u8; 1];
+            inp.read_exact(&mut len)?;
+            let mut st = vec![0u8; len[0] as usize];
+            inp.read_exact(&mut st)?;
+            let strand = |c: u8| if c < 128 { Strand::Black(c) } else { Strand::Red(c - 128) };
+            states.push(st.into_iter().map(strand).collect());
+            let mut shift = Deg::ZERO;
+            for i in 0..shift.as_slice().len() {
+                let mut x = [0u8; 2];
+                inp.read_exact(&mut x)?;
+                shift[i] = i16::from_le_bytes(x);
+            }
+            shifts.push(shift);
+            rows.push(Row::read(inp)?);
+        }
+        let sources = sources(&rows);
+        Ok(ReflectedBlock { states, shifts, rows, sources })
+    }
+
     fn squares_to_zero(&self, alg: &mut Algebra) -> bool {
         self.rows.iter().zip(&self.states).all(|(row, st)| {
             let mut acc: BTreeMap<u32, Elt> = BTreeMap::new();
@@ -211,6 +254,21 @@ impl ProductCube {
     /// and `right` is the number of colours in `right`.
     fn new(last: ReflectedBlock, first: ReflectedBlock, right: usize) -> ProductCube {
         ProductCube { last, first, cut: 1 + right }
+    }
+
+    /// Writes the two blocks, for [`ProductCube::read`].
+    pub fn write(&self, out: &mut impl Write) -> std::io::Result<()> {
+        out.write_all(&[self.cut as u8])?;
+        self.last.write(out)?;
+        self.first.write(out)
+    }
+
+    /// Reads a cube that [`ProductCube::write`] wrote.
+    pub fn read(inp: &mut impl Read) -> std::io::Result<ProductCube> {
+        let mut cut = [0u8; 1];
+        inp.read_exact(&mut cut)?;
+        let (last, first) = (ReflectedBlock::read(inp)?, ReflectedBlock::read(inp)?);
+        Ok(ProductCube { last, first, cut: cut[0] as usize })
     }
 
     /// The number of summands.

@@ -2,6 +2,7 @@
 
 use smallvec::SmallVec;
 use std::fmt;
+use std::io::{ErrorKind, Read, Write};
 
 /// The largest number of strands of a state.
 pub const MAX_STRANDS: usize = 32;
@@ -323,6 +324,48 @@ impl Row {
         })
     }
 
+    /// The number of terms of all components.
+    pub fn terms(&self) -> usize {
+        self.terms.len()
+    }
+
+    /// Writes the row: the number of terms, for each term its target, its coefficient and the
+    /// length of its word, then all words.
+    pub fn write(&self, out: &mut impl Write) -> std::io::Result<()> {
+        out.write_all(&(self.terms.len() as u32).to_le_bytes())?;
+        for t in &self.terms {
+            out.write_all(&t.tgt.to_le_bytes())?;
+            out.write_all(&t.coeff.to_le_bytes())?;
+            out.write_all(&t.len.to_le_bytes())?;
+        }
+        let ops: Vec<u8> = self.ops.iter().map(|o| o.code()).collect();
+        out.write_all(&ops)
+    }
+
+    /// Reads a row that [`Row::write`] wrote.
+    pub fn read(inp: &mut impl Read) -> std::io::Result<Row> {
+        let mut word = [0u8; 4];
+        let mut next = |inp: &mut dyn Read| -> std::io::Result<[u8; 4]> {
+            inp.read_exact(&mut word)?;
+            Ok(word)
+        };
+        let n = u32::from_le_bytes(next(inp)?);
+        let (mut terms, mut size) = (Vec::new(), 0);
+        for _ in 0..n {
+            let tgt = u32::from_le_bytes(next(inp)?);
+            let coeff = i32::from_le_bytes(next(inp)?);
+            let len = u32::from_le_bytes(next(inp)?);
+            size += len as u64;
+            terms.push(RowTerm { tgt, coeff, len });
+        }
+        let mut ops = Vec::new();
+        inp.take(size).read_to_end(&mut ops)?;
+        if ops.len() as u64 != size {
+            return Err(ErrorKind::UnexpectedEof.into());
+        }
+        Ok(Row { terms: terms.into(), ops: ops.into_iter().map(Op::from_code).collect() })
+    }
+
     /// The component to `tgt`, if there is one.
     pub fn get(&self, tgt: u32) -> Option<RowElt<'_>> {
         self.iter().find(|c| c.0 == tgt).map(|c| c.1)
@@ -338,6 +381,11 @@ impl<'a> RowElt<'a> {
             ops = rest;
             (word, t.coeff as i64)
         })
+    }
+
+    /// The number of terms.
+    pub fn terms(self) -> usize {
+        self.terms.len()
     }
 
     /// The element as a map.
@@ -383,6 +431,10 @@ mod tests {
         assert_eq!(list, [(2, y), (7, x.clone())]);
         assert_eq!((row.count(), row.get(7).unwrap().to_elt()), (2, x));
         assert!(row.get(5).is_none() && Row::default().is_empty());
+        let mut file = Vec::new();
+        row.write(&mut file).unwrap();
+        assert_eq!(Row::read(&mut file.as_slice()).unwrap(), row);
+        assert!(Row::read(&mut &file[..file.len() - 1]).is_err());
         assert_eq!(Op::dot(3).moved(4), Op::dot(7));
         assert_eq!(Op::cross(7).moved_back(7), Op::cross(0));
     }

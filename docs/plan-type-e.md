@@ -3754,6 +3754,120 @@ CPU-hours. Every archive was checked against the library as it was when the cube
 built. None has been checked again against the library as the review of §13 of
 `docs/plan-structure-theorem.md` has changed it since.
 
+### 11.18 Preparing the run on a cluster (2026-12-28)
+
+You asked to prepare the cone of cubes of `E₆ ω₁` for a cluster ("Run 1 and 2", item 1). An agent
+wrote the scripts and measured; the numbers below are its measurements unless marked "re-run".
+
+*Summary.*
+
+* `scripts/cluster/` divides the cone of cubes into jobs, from the generator to the axioms of the
+  theorem. The case `D₄ ω₁` ran through all stages this way (91 jobs), and Lean accepts its
+  `resolution` (re-run by me: 91 of 91 jobs, 0.17 CPU-hours).
+* `klrw_gen slices` computes the cone in slices, one for a cube and a homological degree, each in
+  a process of its own. The files are the same, byte for byte, as from one run (re-run: twelve
+  comparisons on `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`).
+* Nothing of the cone of `E₆ ω₁` was run on a cluster, and no cluster was available for a test:
+  `slurm.sh` was only parsed. A first measurement up to the degree 5 of the cone says that **the
+  whole run is not feasible with the present generator**: the third cube costs far more than the
+  second one, and one of its slices needs more than 12 GB.
+* The first thing to run is the third cube alone, on one node with much memory.
+
+*What the theorem needs.* `coneCertificateResolution` for `structureE6` and `KLRWParams.one ℤ
+(dynkinE 6)`, applied to 27 named states and a certificate in chunks, gives the resolution of the
+cyclic module of the first state. Its two hypotheses follow from one global check,
+`checkConeSummands`, and one check `checkConePart` for each part. With 256 summands in a chunk there
+are 27 · 257 = 6939 parts. This statement elaborates for `E₆` with the checks as hypotheses, and
+depends on the three standard axioms (a scratch file of the agent, compiled again by me in 17 s; it
+is not in the repository). The first state is not the `cupObject` of the library, but in its far
+class, so the library's equivalence of cup modules applies; the scratch file proves this, and the
+composite is not in the library. The 27 cubes that Lean accepted (§11.17) are not used: the parts
+test the cubes again.
+
+*The slices.* A component lowers the homological degree by one. So the components from the summands
+of degree `d` depend only on those from degree `d - 1`, and the slices of one degree of the cone do
+not wait for each other. A job reads one degree of the cone and not all of it.
+
+*The third cube of `E₆ ω₁`.* One thread, `--lift`. The table has the terms of the components to the
+cubes before, and the ratio to the second cube (the cube 1) in the same inner degree. The columns
+for `D₅ ω₅` have the same ratio in the complete case that comes closest.
+
+| cube | level | inner degree | terms | ratio | `D₅ ω₅` | products `d ; d`, ratio | `D₅ ω₅` |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 2 | 1 | 327 | 5.7 | 3.5 | 11.9 | 7.6 |
+| 2 | 2 | 2 | 10 243 | 9.9 | 3.5 | 13.2 | 5.1 |
+| 2 | 2 | 3 | 280 405 | 21.5 | 3.0 | 24.2 | 4.2 |
+| 3 | 3 | 1 | 2 513 | 44 | 14 | 152 | 51 |
+| 3 | 3 | 2 | 110 691 | 107 | 12 | 198 | 28 |
+| 4 | 4 | 1 | 24 105 | 423 | 41 | 2 238 | 235 |
+| 6 | 5 | 0 | 3 073 | 3 073 | 77 | | |
+
+In `D₅ ω₅` the ratio of the third cube falls with the inner degree. In `E₆` it rises, as far as it
+was measured. The slice of the third cube in inner degree 3 took 102 s against 2.0 s for the second
+cube, and one of its linear systems has 293 370 unknowns; the agent reports that it aborted under a
+limit of 5 GB for its addresses. The slice in inner degree 4 was killed at 12.2 GB, without a
+result. The middle degree is 8. Which target needs the memory was not found out; the likely place
+is the linear system of one target. I compared the table with the recorded statistics of the
+slices; I did not run the measurement again (22 CPU-minutes, more than 12 GB).
+
+*Costs.* "Measured" is a number of §11.13 to §11.17 or of this section. The column for 27 cubes is
+an extrapolation, and its lower ends assume that `E₆` grows like `D₅ ω₅`, whose 15 cubes after the
+first cost 70 times (terms), 189 times (time) and 200 times (products) the first of them. The
+table above says that this is too low, by a factor between 1.6 and 40 where a comparison is
+possible. No upper end is known.
+
+| stage | jobs | measured | all 27 cubes, a guess |
+| --- | ---: | --- | --- |
+| blocks and cubes | 1 | 444 s, below 1 GB | the same |
+| slices | 442 | cube 1: 1067 s, 0.5 GB in degree 5 | above 50 CPU-hours, likely above 1000 |
+| chunks | 27 | 2 cubes: 3.8 GB of JSON | above 200 GB, likely above 1 TB |
+| data modules | 27 | 4 s for a module | hundreds of CPU-hours or more |
+| `checkConeSummands`, set-up | 2 | 10 s, 270 MB for 131 072 summands | minutes, 4 GB |
+| the summands in every part | | 10 s for 131 072 summands | 260 CPU-hours |
+| rows of the parts | 6939 | cube 1: about 7 CPU-hours | above 1400, likely above 10⁴ CPU-hours |
+| last modules | 30 | `D₄`: 209 s | not known |
+
+The extrapolation is weak: it rests on five degrees of 32, and on cases with at most 10
+black strands, against 16 for `E₆ ω₁`.
+
+*What is missing for `E₆`.* No theorem is missing. Missing are
+
+1. a generator that solves large systems in bounded memory, or avoids them. This comes first;
+2. the summands in chunks: today every part evaluates all 1 769 472 of them;
+3. a lookup of chunks and keys that is not a linear search;
+4. a more compact format of the data, and data that is not stored again in the compiled files;
+5. the case files, which the scripts write from the chunks.
+
+*The first stage.* `local --until attach-02-16` computes the third cube, 34 slices with those of
+the second cube. It tests `d ∘ d = 0` for the cone of the first three cubes and counts its
+components, terms and products exactly. This is a result about an explicit complex, computed by the
+generator and not proved in Lean. It replaces the guess for the third cube by a measurement, and
+decides whether the format and the checks can carry the rest. If its ratio to the second cube
+exceeds about 20 in products, the rows of that cube alone cost more than 100 CPU-hours in Lean.
+Set `KLRW_GEN_MEMORY` (megabytes) for this run: the generator does not stop by itself, and during
+the measurement here it used up the memory of the machine once.
+
+*Tests on `D₄ ω₁`* (8 cubes, 512 summands, 72 parts), by the agent.
+
+* All 91 jobs ran, 783 CPU-seconds, and `collect` accepts. `resolution` depends on 76 axioms: the
+  three standard ones, 72 parts and `checkConeSummands`.
+* After one compiled file of the parts was removed, that job and the four jobs after it ran again,
+  and no others.
+* With a generator that changes the sign of one coefficient, the job of the parts fails, since
+  `checkConePart` evaluates to `false`, and `collect` refuses. A data file changed after its module
+  was built is found by its hash, and `collect` refuses.
+
+*Re-run by me.* The 41 tests of the generator pass (`cargo test --release --locked --offline`).
+The old generator and the new one write the same files (`cone --out`, `cone --chunks`, and the
+folder from `slices`) for `sl₄ ω₂`, `D₄ ω₁` and `sl₅ ω₂`, with and without `--lift` and
+`--chunk-bits`. With the generator stages alone (61 jobs) a removed slice made exactly the 29 jobs
+that depend on it run again. The complete case ran once more, one job at a time: 91 of 91 jobs,
+618 CPU-seconds, at most 3.3 GB in a Lean job and 6.6 GB in the job that reads the axioms;
+`collect` accepts, and `resolution` depends on 76 axioms. I did not repeat the two controls with a
+wrong generator and a changed data file.
+
+The files of the test case are not in the repository. `slurm.sh` has not run on a cluster.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;

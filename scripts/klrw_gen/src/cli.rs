@@ -1,9 +1,10 @@
-//! The subcommands `blocks`, `cone` and `cube`.
+//! The subcommands `blocks`, `cone`, `slices` and `cube`.
 
 use klrw_gen::blockcube::{
     check_length, stage_text, BlockCube, BlockError, BlockStat, LiftStat, Method, Run, Side,
     Tables, LIFTED, TRIVIAL,
 };
+use klrw_gen::cone::slices::{Case, Slices};
 use klrw_gen::cone::Cone;
 use klrw_gen::cube::ReflectedBlock;
 use klrw_gen::export::{state_str, write_block_json, write_chunks, write_file, write_json};
@@ -27,6 +28,14 @@ klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR [--chunk-bits T]]
           cube, to other cubes); with --chunk-bits T, from 2^T summands that follow each other
   --lift: the components between the cubes by the triangular lifting (for E6), not by the
           systems of scripts/klrw_cone.py
+klrw_gen slices start TYPE RANK K \"STATE\" --dir DIR [--max-level L] [--jobs N] [--lift]
+klrw_gen slices attach --dir DIR --cube K --degree H [--check] [--jobs N] [--time-limit SECONDS]
+klrw_gen slices chunks --dir DIR --cube K --out OUT [--chunk-bits T]
+klrw_gen slices index --dir DIR --out OUT [--chunk-bits T]
+  the cone of `cone --chunks OUT` in many runs, for a cluster: the cubes; the components between
+  the cubes from the summands of the degree H of the cube K, which need those of the same cube and
+  of the cubes of a lower level that start one degree lower in the cone; the chunks of one cube;
+  the summands and the index of the chunks
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
 METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
                 [--keep-leading] [--frontier | --lift-only]
@@ -121,7 +130,7 @@ impl<'a> Args<'a> {
         if bits >= usize::BITS {
             return Err(format!("--chunk-bits: {bits} is too large"));
         }
-        if self.get("--chunks").is_none() {
+        if self.get("--chunks").is_none() && self.get("--dir").is_none() {
             return Err("--chunk-bits needs --chunks".into());
         }
         Ok(Some(bits))
@@ -424,6 +433,71 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
         println!("total {:.2} s", start.elapsed().as_secs_f64());
         Ok(())
     })?
+}
+
+/// `klrw_gen slices`: the cone of `klrw_gen cone` in many runs, see [`klrw_gen::cone::slices`].
+pub fn slices(args: &[&str]) -> Result<(), String> {
+    let [step, args @ ..] = args else { return Err(USAGE.into()) };
+    let (values, flags): (&[&str], &[&str]) = match *step {
+        "start" => (&["--dir", "--max-level", "--jobs"], &["--lift"]),
+        "attach" => (&["--dir", "--cube", "--degree", "--jobs", "--time-limit"], &["--check"]),
+        "chunks" => (&["--dir", "--cube", "--out", "--chunk-bits"], &[]),
+        "index" => (&["--dir", "--out", "--chunk-bits"], &[]),
+        _ => return Err(format!("not a step of slices: {step}\n{USAGE}")),
+    };
+    let args = Args::parse(args, values, flags)?;
+    let needed = |name: &str| args.get(name).ok_or(format!("{name} is needed\n{USAGE}"));
+    let index = |name: &str| number(needed(name)?);
+    let (start, dir) = (Instant::now(), needed("--dir")?);
+    if *step == "start" {
+        let (typ, rank, weight) = args.case()?;
+        let [_, _, _, state] = args.positional[..] else {
+            return Err(format!("a cup state is needed\n{USAGE}"));
+        };
+        let max_level = args.get("--max-level").map(number).transpose()?;
+        let lift = args.get("--lift").is_some();
+        let state = state.to_string();
+        let case = Case { typ, rank, weight, state, lift, max_level, cubes: Vec::new() };
+        let (wt, seq) = case.data()?;
+        let run = Run { lift_cone: lift, ..Run::default() };
+        let case = args.in_pool(|| Slices::start(dir, case, (&wt, &seq), &run))??;
+        println!("{} cubes ({:.2} s)", case.cubes.len(), start.elapsed().as_secs_f64());
+        return Ok(());
+    }
+    if !args.positional.is_empty() {
+        return Err(format!("not an argument of slices {step}: {}\n{USAGE}", args.positional[0]));
+    }
+    let case = Case::read(dir)?;
+    let (wt, _) = case.data()?;
+    let run = Run { deadline: args.deadline(start)?, ..Run::default() };
+    let mut slices = Slices::open(dir, case, &wt, &run)?;
+    match *step {
+        "attach" => {
+            let (cube, degree) = (index("--cube")?, index("--degree")?);
+            let check = args.get("--check").is_some();
+            let stat = args.in_pool(|| slices.attach(cube, degree, check))??;
+            let sum = |f: &dyn Fn(usize) -> u64| (0..cube).map(f).sum::<u64>();
+            println!(
+                "cube {cube}, degree {degree}: {} summands, {} components to the cubes before, {} \
+                 terms ({:.2} s, {:.2} s with the files)",
+                stat.summands,
+                sum(&|j| stat.between[j].components),
+                sum(&|j| stat.between[j].terms),
+                stat.seconds,
+                start.elapsed().as_secs_f64()
+            );
+        }
+        "chunks" => {
+            let (cube, out) = (index("--cube")?, needed("--out")?);
+            let count = slices.chunks(out, args.chunk_bits()?, cube)?;
+            println!("cube {cube}: {count} chunks ({:.2} s)", start.elapsed().as_secs_f64());
+        }
+        _ => {
+            let count = slices.index(needed("--out")?, args.chunk_bits()?)?;
+            println!("{count} chunks ({:.2} s)", start.elapsed().as_secs_f64());
+        }
+    }
+    Ok(())
 }
 
 /// `klrw_gen cube`: the reflected cubes of the two blocks of a weight, as

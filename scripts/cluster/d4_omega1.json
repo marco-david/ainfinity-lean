@@ -1,0 +1,15 @@
+{
+ "type": "D", "rank": 4, "weight": 1,
+ "state": "W1 V1 V2 V4 V3 V2 V1 W1",
+ "name": "D4Omega1ClusterCone",
+ "label": "D4, w1, cone of cubes, lifted",
+ "structure": "structureD4",
+ "params": "KLRWParams.one ℤ (dynkinD 4)",
+ "vertices": 4,
+ "imports": "KLRW.Certificate.Cases.D4Omega1,KLRW.Certificate.TypeD",
+ "chunk_bits": 3,
+ "data_group": 4,
+ "parts_per_module": 8,
+ "estimate": {"start_cpu": 0.1, "cube1_cpu": 0.1, "growth": 1, "lean_cube1_cpu": 2,
+  "lean_part_cpu": 4, "attach_mb": 50, "chunks_mb": 50, "lean_mb": 3000}
+}
