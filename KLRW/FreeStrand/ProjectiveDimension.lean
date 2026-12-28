@@ -80,7 +80,7 @@ theorem KLRWObject.IsGluedMinuscule.hasProjectiveDimensionLT_idemQuotient
     exact hasProjectiveDimensionLT_idemQuotient_bot θ Y
   | succ n ih =>
     have hB : B.Nonempty := Finset.card_pos.1 (by omega)
-    have := ih (h.erase_max' hB) (by rw [card_erase_max' hB]; omega)
+    have := ih (h.erase_max' hB) (by rw [Finset.card_erase_max' hB]; omega)
     exact hasProjectiveDimensionLT_idemQuotient_of_exact (pullLeftMorph_mem_klrwHom θ Y _ _)
       (fun _ => h.mul_pullLeftMorph_mem hB) (h.cyclotomicIdeal_eq_sup_span hB)
       (fun _ => h.mem_cyclotomicIdeal_of_mul_mem hr ht hu hB)

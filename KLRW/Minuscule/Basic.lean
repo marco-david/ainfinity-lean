@@ -125,19 +125,22 @@ lemma pairingBefore_of_val_eq_zero {p : Fin P.numStrands} (hp : p.val = 0) (j : 
 omit [DecidableEq V] [DecidableRel Γ.Adj] in
 /-- The positions to the left of the right strand of a crossing are those to the left of its left
 strand, and its left strand. -/
-lemma Iio_adjRight (k : Fin (P.numStrands - 1)) :
+lemma _root_.KLRW.Iio_adjRight (k : Fin (P.numStrands - 1)) :
     Finset.Iio (adjRight k) = insert (adjLeft k) (Finset.Iio (adjLeft k)) := by
   ext q
   simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff, val_adjLeft,
     val_adjRight]
   omega
 
+@[deprecated (since := "2026-12-28")]
+alias Iio_adjRight := KLRW.Iio_adjRight
+
 /-- The pairing at the right strand of a crossing is the pairing at its left strand plus the
 pairing of the left strand. -/
 lemma pairingBefore_adjRight (k : Fin (P.numStrands - 1)) (j : V) :
     M.pairingBefore (adjRight k) j =
       M.pairingBefore (adjLeft k) j + (M.strandSeq (adjLeft k)).pairing P j := by
-  rw [pairingBefore, pairingBefore, Iio_adjRight,
+  rw [pairingBefore, pairingBefore, KLRW.Iio_adjRight,
     Finset.sum_insert (by simp), add_comm]
 
 /-- The pairing at the second position is the pairing of the first strand. -/
@@ -147,7 +150,7 @@ lemma pairingBefore_adjRight_of_val_eq_zero {k : Fin (P.numStrands - 1)} (hk : k
 
 omit [DecidableEq V] [DecidableRel Γ.Adj] in
 /-- A crossing permutes the positions to the left of `p`, unless `p` is its right strand. -/
-lemma image_adjSwap_Iio {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
+lemma _root_.KLRW.image_adjSwap_Iio {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
     (hp : p ≠ adjRight k) : (Finset.Iio p).image (adjSwap k) = Finset.Iio p := by
   have hp' : p.val ≠ k.val + 1 := fun h => hp (Fin.ext h)
   refine Finset.eq_of_subset_of_card_le (fun q hq => ?_)
@@ -157,13 +160,16 @@ lemma image_adjSwap_Iio {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
   rw [adjSwap_val]
   split_ifs <;> omega
 
+@[deprecated (since := "2026-12-28")]
+alias image_adjSwap_Iio := KLRW.image_adjSwap_Iio
+
 /-- A crossing does not change the pairing at a position other than its right strand. -/
 lemma pairingBefore_afterCross_of_ne {k : Fin (P.numStrands - 1)} {p : Fin P.numStrands}
     (hp : p ≠ adjRight k) (j : V) : (M.afterCross k).pairingBefore p j = M.pairingBefore p j := by
   by_cases hred : M.BothRed k
   · rw [M.afterCross_of_bothRed hred]
   · rw [pairingBefore, pairingBefore, M.afterCross_strandSeq hred]
-    conv_rhs => rw [← image_adjSwap_Iio hp,
+    conv_rhs => rw [← KLRW.image_adjSwap_Iio hp,
       Finset.sum_image fun _ _ _ _ h => (adjSwap k).injective h]
     rfl
 

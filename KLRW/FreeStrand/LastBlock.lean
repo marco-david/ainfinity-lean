@@ -67,9 +67,13 @@ lemma lastBlockFirst_mem (hB : B.Nonempty) : lastBlockFirst B hB ∈ B :=
 
 /-- From the first crossing of the last block on, the glued crossings are those up to the last
 one. -/
-lemma mem_iff_le_max' (hB : B.Nonempty) {k : Fin (n - 1)} (h : lastBlockFirst B hB ≤ k) :
+lemma mem_iff_le_max'_of_lastBlockFirst_le (hB : B.Nonempty) {k : Fin (n - 1)}
+    (h : lastBlockFirst B hB ≤ k) :
     k ∈ B ↔ k ≤ B.max' hB :=
   ⟨B.le_max' k, mem_of_lastBlockFirst_le hB h⟩
+
+@[deprecated (since := "2026-12-28")]
+alias mem_iff_le_max' := mem_iff_le_max'_of_lastBlockFirst_le
 
 /-- A crossing `k` of the last block is its first crossing if the crossing before `k` is not
 glued. -/
@@ -89,9 +93,12 @@ lemma lastBlockFirst_eq (hB : B.Nonempty) {k : Fin (n - 1)}
 end LastBlockFirst
 
 /-- Without the last glued crossing, there is one glued crossing less. -/
-lemma card_erase_max' {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
+lemma _root_.Finset.card_erase_max' {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
     (B.erase (B.max' hB)).card = B.card - 1 :=
   Finset.card_erase_of_mem (B.max'_mem hB)
+
+@[deprecated (since := "2026-12-28")]
+alias card_erase_max' := Finset.card_erase_max'
 
 /-- Without the first crossing of the last block, there is one glued crossing less. -/
 lemma card_erase_lastBlockFirst {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
@@ -118,15 +125,15 @@ lemma color_adjLeft_lastBlockFirst (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) 
 /-- Cutting the last glued crossing keeps the blocks minuscule words. -/
 theorem erase_max' (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) :
     Y.IsGluedMinuscule (B.erase (B.max' hB)) :=
-  h.erase_last (lastBlockFirst_le_max' hB) fun _ => mem_iff_le_max' hB
+  h.erase_last (lastBlockFirst_le_max' hB) fun _ => mem_iff_le_max'_of_lastBlockFirst_le hB
 
 /-- If the last strand of the last block moves to the first position of this block, and this
 position is split off, the blocks stay minuscule words. -/
 theorem pullLeft_erase_lastBlockFirst (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) :
     (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))).IsGluedMinuscule
       (B.erase (lastBlockFirst B hB)) :=
-  h.pullLeft_erase_first (lastBlockFirst_le_max' hB) (fun _ => mem_iff_le_max' hB)
-    (h.color_adjLeft_lastBlockFirst hB)
+  h.pullLeft_erase_first (lastBlockFirst_le_max' hB)
+    (fun _ => mem_iff_le_max'_of_lastBlockFirst_le hB) (h.color_adjLeft_lastBlockFirst hB)
 
 /-- **The data of a step of the induction, for explicit crossings.** This is
 `KLRW.KLRWObject.IsGluedMinuscule.exists_lastBlock` with `k₁ = lastBlockFirst B hB` and
@@ -145,8 +152,8 @@ theorem lastBlock (h : Y.IsGluedMinuscule B) (hB : B.Nonempty) {ρ q : Fin P.num
       (∀ p, ρ < p → p ≤ q → (Y.strandSeq p).color = .black) ∧
       Y.IsMinusculeBetween ρ q := by
   subst hρ hq
-  exact h.lastBlock_of_forall_mem_iff (lastBlockFirst_le_max' hB) (fun _ => mem_iff_le_max' hB)
-    (h.color_adjLeft_lastBlockFirst hB)
+  exact h.lastBlock_of_forall_mem_iff (lastBlockFirst_le_max' hB)
+    (fun _ => mem_iff_le_max'_of_lastBlockFirst_le hB) (h.color_adjLeft_lastBlockFirst hB)
 
 end IsGluedMinuscule
 

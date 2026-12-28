@@ -94,9 +94,12 @@ end KLRWObject
 
 /-- The number `2 ^ B.card` of states of a cube is the sum of the numbers of states of its two
 halves. -/
-lemma two_pow_card_eq {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
+lemma _root_.Finset.two_pow_card_eq {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
     2 ^ B.card = 2 ^ (B.card - 1) + 2 ^ (B.card - 1) :=
   (Nat.two_pow_pred_add_two_pow_pred hB.card_pos).symm
+
+@[deprecated (since := "2026-12-28")]
+alias two_pow_card_eq := Finset.two_pow_card_eq
 
 namespace KLRWObject
 
@@ -108,7 +111,7 @@ variable {Y : KLRWObject P} {B : Finset (Fin (P.numStrands - 1))}
   induction Y, B using cubeStates.induct with
   | case1 Y B hB ih₀ ih₁ =>
     rw [cubeStates_of_nonempty Y hB, List.length_append, List.length_map, ih₀, ih₁,
-      card_erase_max', card_erase_lastBlockFirst, two_pow_card_eq hB]
+      Finset.card_erase_max', card_erase_lastBlockFirst, Finset.two_pow_card_eq hB]
   | case2 Y B hB =>
     obtain rfl := Finset.not_nonempty_iff_eq_empty.1 hB
     simp
@@ -129,7 +132,7 @@ lemma getElem_cubeStates_add (hB : B.Nonempty) {j : ℕ}
       ((Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))).cubeStates
         (B.erase (lastBlockFirst B hB)))[j] := by
   have hl : (Y.cubeStates (B.erase (B.max' hB))).length = 2 ^ (B.card - 1) := by
-    rw [length_cubeStates, card_erase_max']
+    rw [length_cubeStates, Finset.card_erase_max']
   simp only [cubeStates_of_nonempty Y hB, ← hl, List.getElem_append_right (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left, List.getElem_map]
 
@@ -153,10 +156,10 @@ theorem getElem_cubeStates_snd_eq_zero_iff {j : ℕ} (hj : j < (Y.cubeStates B).
     have hl := length_cubeStates Y B
     rcases lt_or_ge j (2 ^ (B.card - 1)) with hlt | hge
     · have hj' : j < (Y.cubeStates (B.erase (B.max' hB))).length := by
-        rwa [length_cubeStates, card_erase_max']
+        rwa [length_cubeStates, Finset.card_erase_max']
       exact ih₀ hj' (by rwa [getElem_cubeStates_of_lt hB hj hj'] at h)
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hge
-      have := two_pow_card_eq hB
+      have := Finset.two_pow_card_eq hB
       rw [getElem_cubeStates_add hB hj (by
         rw [length_cubeStates, card_erase_lastBlockFirst]; omega)] at h
       exact absurd h (Nat.succ_ne_zero _)
@@ -172,7 +175,7 @@ theorem snd_le_card_of_mem_cubeStates {e : KLRWObject P × ℕ} (he : e ∈ Y.cu
     rw [cubeStates_of_nonempty Y hB, List.mem_append, List.mem_map] at he
     have := hB.card_pos
     rcases he with he | ⟨e, he, rfl⟩
-    · exact (ih₀ he).trans (by rw [card_erase_max']; omega)
+    · exact (ih₀ he).trans (by rw [Finset.card_erase_max']; omega)
     · have := ih₁ he
       rw [card_erase_lastBlockFirst] at this
       exact Nat.add_le_of_le_sub hB.card_pos this
@@ -186,7 +189,8 @@ theorem countP_cubeStates (Y : KLRWObject P) (B : Finset (Fin (P.numStrands - 1)
   induction Y, B using cubeStates.induct generalizing i with
   | case1 Y B hB ih₀ ih₁ =>
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hB.card_pos.ne'
-    rw [cubeStates_of_nonempty Y hB, List.countP_append, List.countP_map, ih₀, card_erase_max', hn]
+    rw [cubeStates_of_nonempty Y hB, List.countP_append, List.countP_map, ih₀,
+      Finset.card_erase_max', hn]
     cases i with
     | zero => simp [Function.comp_def]
     | succ i =>
@@ -232,9 +236,9 @@ variable {a : T.ι}
 /-- **The first half of a cube** is the cube of `Y` with the last glued crossing cut. -/
 theorem erase_max' (h : IsCubeShape T rank lo k Y B) (hB : B.Nonempty) :
     IsCubeShape T rank lo k Y (B.erase (B.max' hB)) := by
-  have h2 := two_pow_card_eq hB
+  have h2 := Finset.two_pow_card_eq hB
   have hl := Y.length_cubeStates B
-  constructor <;> simp only [KLRWObject.length_cubeStates, card_erase_max' hB]
+  constructor <;> simp only [KLRWObject.length_cubeStates, Finset.card_erase_max' hB]
   · exact fun a a' h₁ h₂ => h.injOn a a' h₁ (by omega)
   · exact fun j hj => h.exists_rank j (by omega)
   · intro a j hj ha
@@ -249,7 +253,7 @@ theorem pullLeft_erase_lastBlockFirst (h : IsCubeShape T rank lo k Y B) (hB : B.
     IsCubeShape T rank (lo + 2 ^ (B.card - 1)) (k + 1)
       (Y.pullLeft (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB)))
       (B.erase (lastBlockFirst B hB)) := by
-  have h2 := two_pow_card_eq hB
+  have h2 := Finset.two_pow_card_eq hB
   have hl := Y.length_cubeStates B
   constructor <;> simp only [KLRWObject.length_cubeStates, card_erase_lastBlockFirst hB, add_assoc]
   · exact fun a a' h₁ h₂ => h.injOn a a' (by omega) (by omega)
@@ -362,9 +366,9 @@ theorem of_comap {T' : IdempotentSumComplex (KLRWCat θ P)} {rank' : T'.ι → �
   induction h with
   | nil lo Y => exact .nil lo Y
   | cone lo Y B hB _ _ hc ih₀ ih₁ =>
-    have h2 := two_pow_card_eq hB
+    have h2 := Finset.two_pow_card_eq hB
     have hpos : 0 < 2 ^ (B.card - 1) := by positivity
-    rw [card_erase_max'] at ih₀
+    rw [Finset.card_erase_max'] at ih₀
     rw [card_erase_lastBlockFirst, add_assoc, ← h2] at ih₁
     simp only [Set.mem_Ico] at hT ih₀ ih₁
     refine .cone lo Y B hB (ih₀ fun a b ha hb => hT a b (by omega) (by omega))

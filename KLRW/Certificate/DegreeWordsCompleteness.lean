@@ -112,7 +112,7 @@ lemma map_val_dots_mem_dotLists {i : (Fin P.numStrands → ℕ) × List (Fin (P.
     rw [he]
     exact flatMap_replicate_mem_dotLists f _
   rw [blackPositions, ← List.filter_reverse, KLRWObject.length_toList,
-    flatMap_replicate_filter (f := f) fun p hp hr => dots_eq_zero_of_isRedAt X Y hi hp hr, hds,
+    List.flatMap_replicate_filter (f := f) fun p hp hr => dots_eq_zero_of_isRedAt X Y hi hp hr, hds,
     ← List.map_coe_finRange_eq_range, List.reverse_flatMap, List.map_flatMap,
     ← List.map_reverse, List.flatMap_map]
   simp [f]
@@ -144,7 +144,7 @@ theorem mem_span_degreeWords [DecidableRel Γ.Adj] {S : Type*} [CommRing S] {θ 
     x ∈ Submodule.span S ((fun i : normalIndexSet Y X => (normalFormBasis θ X Y i : KLRWAlg θ P)) ''
       {i | normalFormGens i.1 ∈ degreeWords P X.toList Y.toList d}) := by
   refine Submodule.span_mono (Set.image_mono fun i hi => ?_)
-    (mem_span_of_mem_graded (grading θ P) (coe_normalFormBasis_mem_grading X Y θ) hd
+    (Submodule.mem_span_of_mem_graded (grading θ P) (coe_normalFormBasis_mem_grading X Y θ) hd
       ((normalFormBasis θ X Y).coe_mem_span_range ⟨x, hx⟩))
   rw [Set.mem_ofPred_eq] at hi ⊢
   rw [← hi]

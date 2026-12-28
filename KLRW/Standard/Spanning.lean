@@ -95,7 +95,7 @@ theorem wordMorph_dot_mul_farMorph_mem_standardIdeal (hY : Y.IsStandard)
   have hdot := h.symm.farMorph_mul_wordMorph_dot_mem_of_exit_mem hmul hexit ht hu
     (fun _ hW => (hW.symm.isStandard hY).color_eq_red_of_val_eq_zero)
     (fun _ hW => hY.not_sameBlack hW.symm) (fun _ hW _ _ _ => hY.redStrands_eq_one hW.symm) p
-  rwa [hN, unop_flip_mul, IsMinuscule.unop_flip_farMorph θ h.symm, KLRWAlg.flip_wordMorph] at hdot
+  rwa [hN, unop_flip_mul, unop_flip_farMorph θ h.symm, KLRWAlg.flip_wordMorph] at hdot
 
 /-! ## The diagrams inside the blocks -/
 

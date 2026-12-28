@@ -88,7 +88,7 @@ variable {X Y : KLRWObject P} {i : V} {a q : Fin P.numStrands}
 
 /-- The search for the last red strand is correct. -/
 lemma lastRedPos?_eq_some_iff : lastRedPos? Y = some a ↔ Y.IsLastRed a :=
-  find?_finRange_eq_some_iff IsLastRed.eq
+  List.find?_finRange_eq_some_iff IsLastRed.eq
 
 variable [DecidableRel Γ.Adj]
 
@@ -105,7 +105,7 @@ def rightFreePos? (Y : KLRWObject P) (i : V) : Option (Fin P.numStrands) :=
 
 /-- The search for the free position of a label is correct. -/
 lemma rightFreePos?_eq_some_iff : rightFreePos? Y i = some q ↔ Y.IsRightFree i q :=
-  find?_finRange_eq_some_iff IsRightFree.eq
+  List.find?_finRange_eq_some_iff IsRightFree.eq
 
 variable (S : Type*) [CommRing S]
 

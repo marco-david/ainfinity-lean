@@ -262,27 +262,36 @@ The vertices are sorted by the number of edges before them that are not in `R`, 
 opposite order of the path where these numbers agree. -/
 
 /-- The number of edges before the vertex `k` that are not in `R`. -/
-def edgeCount (R : Finset (Fin (n + 2))) (k : Fin (n + 3)) : ℕ :=
+def unreversedEdgeCount (R : Finset (Fin (n + 2))) (k : Fin (n + 3)) : ℕ :=
   (Rᶜ.filter fun e => e.castSucc < k).card
 
-lemma edgeCount_succ_of_mem {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} (he : e ∈ R) :
-    edgeCount R e.succ = edgeCount R e.castSucc := by
+@[deprecated (since := "2026-12-28")]
+alias edgeCount := unreversedEdgeCount
+
+lemma unreversedEdgeCount_succ_of_mem {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} (he : e ∈ R) :
+    unreversedEdgeCount R e.succ = unreversedEdgeCount R e.castSucc := by
   refine congrArg Finset.card (Finset.filter_congr fun e' he' => ?_)
   have hne : e' ≠ e := fun h => Finset.mem_compl.1 he' (h ▸ he)
   rw [Fin.castSucc_lt_succ_iff, Fin.castSucc_lt_castSucc_iff, hne.le_iff_lt]
 
-lemma edgeCount_lt {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} (he : e ∉ R)
+@[deprecated (since := "2026-12-28")]
+alias edgeCount_succ_of_mem := unreversedEdgeCount_succ_of_mem
+
+lemma unreversedEdgeCount_lt {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} (he : e ∉ R)
     {k l : Fin (n + 3)} (hk : k ≤ e.castSucc) (hl : e.castSucc < l) :
-    edgeCount R k < edgeCount R l := by
+    unreversedEdgeCount R k < unreversedEdgeCount R l := by
   refine Finset.card_lt_card (Finset.ssubset_iff_of_subset ?_ |>.2 ⟨e, ?_, ?_⟩)
   · exact Finset.monotone_filter_right _ fun e' _ h => h.trans_le (hk.trans hl.le)
   · simp [he, hl]
   · simp [hk]
 
+@[deprecated (since := "2026-12-28")]
+alias edgeCount_lt := unreversedEdgeCount_lt
+
 /-- The key by which the vertices of the path are sorted: the number of edges before the vertex
 that are not in `R`, then the opposite order of the path. -/
 def vertexKey (R : Finset (Fin (n + 2))) (k : Fin (n + 3)) : ℕ ×ₗ (Fin (n + 3))ᵒᵈ :=
-  toLex (edgeCount R k, OrderDual.toDual k)
+  toLex (unreversedEdgeCount R k, OrderDual.toDual k)
 
 lemma vertexKey_injective (R : Finset (Fin (n + 2))) : Function.Injective (vertexKey R) :=
   fun _ _ h => congrArg (fun x : ℕ ×ₗ (Fin (n + 3))ᵒᵈ => OrderDual.ofDual (ofLex x).2) h
@@ -290,14 +299,15 @@ lemma vertexKey_injective (R : Finset (Fin (n + 2))) : Function.Injective (verte
 lemma vertexKey_lt_of_notMem {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} (he : e ∉ R)
     {k l : Fin (n + 3)} (hk : k ≤ e.castSucc) (hl : e.castSucc < l) :
     vertexKey R k < vertexKey R l :=
-  Prod.Lex.toLex_lt_toLex.2 (.inl (edgeCount_lt he hk hl))
+  Prod.Lex.toLex_lt_toLex.2 (.inl (unreversedEdgeCount_lt he hk hl))
 
 /-- The edge `e` is reversed in the order of the keys exactly if it is in `R`. -/
 lemma vertexKey_succ_lt_iff {R : Finset (Fin (n + 2))} {e : Fin (n + 2)} :
     vertexKey R e.succ < vertexKey R e.castSucc ↔ e ∈ R := by
   refine ⟨fun h => by_contra fun he => ?_, fun he => ?_⟩
   · exact h.asymm (vertexKey_lt_of_notMem he le_rfl Fin.castSucc_lt_succ)
-  · exact Prod.Lex.toLex_lt_toLex.2 (.inr ⟨edgeCount_succ_of_mem he, Fin.castSucc_lt_succ⟩)
+  · exact Prod.Lex.toLex_lt_toLex.2 (.inr
+      ⟨unreversedEdgeCount_succ_of_mem he, Fin.castSucc_lt_succ⟩)
 
 /-- **Every set of edges other than the set of all edges is the set of reversed edges of an
 object.** -/

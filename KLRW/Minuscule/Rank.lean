@@ -169,17 +169,20 @@ lemma exists_mul_idemMorph_sub_mem_span_violatedIdem (hX : X.IsMinuscule)
     ∃ v ∈ Submodule.span S (Set.range fun Y : {Y // X.IsFarReachable Y} => farMorph θ Y.1 X),
       a * idemMorph θ X - v ∈ TwoSidedIdeal.span {violatedIdem θ P} := by
   obtain ⟨u, hu, h⟩ := hX.exists_sub_mem_span_violatedIdem hr ht hu (KLRWAlg.flip θ a).unop
-  refine ⟨_, unop_flip_mem_span_farMorph θ hu, ?_⟩
+  refine ⟨_, KLRW.unop_flip_mem_span_farMorph θ hu, ?_⟩
   simpa only [map_sub, MulOpposite.unop_sub, unop_flip_mul, KLRWAlg.unop_flip_unop_flip,
     KLRWAlg.flip_idemMorph, MulOpposite.unop_op] using unop_flip_mem_span_violatedIdem h
 
 omit [DecidableRel Γ.Adj] in
 /-- The class of the canonical morphism from `X` to `Y` lies in `A e_X / A f A e_X`. -/
-lemma mk_farMorph_mem_span_mk_idemMorph (Y : KLRWObject P) :
+lemma _root_.KLRW.mk_farMorph_mem_span_mk_idemMorph (Y : KLRWObject P) :
     (Submodule.Quotient.mk (farMorph θ Y X) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) ∈
       Submodule.span (KLRWAlg θ P) {Submodule.Quotient.mk (idemMorph θ X)} :=
   mk_mem_span_mk_of_mul_eq _ (mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ Y X))
+
+@[deprecated (since := "2026-12-28")]
+alias mk_farMorph_mem_span_mk_idemMorph := KLRW.mk_farMorph_mem_span_mk_idemMorph
 
 /-- **The canonical morphisms span.** Let `X` be a minuscule state and let the parameters be
 units. The canonical morphisms from `X` to the states of its far class span the left module

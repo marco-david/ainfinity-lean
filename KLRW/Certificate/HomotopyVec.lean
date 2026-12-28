@@ -129,16 +129,21 @@ lemma RawVec.toHomFrom_apply_val (x : RawVec S V numRed) (a : (𝕋).ι) :
     (x.toHomFrom hcert Y a).val = idemMorph θ ((𝕋).obj a).toKLRWObject *
       RawElt.interp θ P (x.component (Fin.val (n := cert.summands.length) a)) * idemMorph θ Y := rfl
 
-lemma RawVec.homFrom_ext {z w : (𝕋).HomFrom (KLRWCat.of θ Y)}
+/-- Families of morphisms into the summands of a certificate are equal if their components have the
+same values in the algebra. -/
+lemma homFrom_ext {z w : (𝕋).HomFrom (KLRWCat.of θ Y)}
     (h : ∀ a : (𝕋).ι, (z a).val = (w a).val) : z = w :=
   funext fun a => KLRWCat.hom_ext (h a)
+
+@[deprecated (since := "2026-12-28")]
+alias RawVec.homFrom_ext := homFrom_ext
 
 /-- Raw families whose components have the same interpretations have the same family of
 morphisms. -/
 lemma RawVec.toHomFrom_congr {x y : RawVec S V numRed}
     (h : ∀ c, RawElt.interp θ P (x.component c) = RawElt.interp θ P (y.component c)) :
     RawVec.toHomFrom hcert Y x = RawVec.toHomFrom hcert Y y :=
-  RawVec.homFrom_ext fun a => by rw [RawVec.toHomFrom_apply_val, RawVec.toHomFrom_apply_val, h]
+  Certificate.homFrom_ext fun a => by rw [RawVec.toHomFrom_apply_val, RawVec.toHomFrom_apply_val, h]
 
 omit [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawVec.interp_component_cons (t : ℕ × RawElt S V numRed) (x : RawVec S V numRed) (c : ℕ) :
@@ -155,7 +160,7 @@ lemma RawVec.interp_component_singleton (c : ℕ) (w : RawElt S V numRed) (a : �
 
 @[simp]
 lemma RawVec.toHomFrom_nil : RawVec.toHomFrom hcert Y [] = 0 :=
-  RawVec.homFrom_ext fun a => by
+  Certificate.homFrom_ext fun a => by
     rw [RawVec.toHomFrom_apply_val, RawVec.component_nil, RawElt.interp_nil, mul_zero, zero_mul]
     rfl
 
@@ -169,7 +174,7 @@ lemma RawVec.toHomFrom_singleton_apply_val (c : ℕ) (w : RawElt S V numRed)
 lemma RawVec.toHomFrom_cons (t : ℕ × RawElt S V numRed) (x : RawVec S V numRed) :
     RawVec.toHomFrom hcert Y (t :: x) =
       RawVec.toHomFrom hcert Y [t] + RawVec.toHomFrom hcert Y x :=
-  RawVec.homFrom_ext fun a => by
+  Certificate.homFrom_ext fun a => by
     change _ = (RawVec.toHomFrom hcert Y [t] a).val + (RawVec.toHomFrom hcert Y x a).val
     rw [RawVec.toHomFrom_apply_val, RawVec.toHomFrom_apply_val, RawVec.toHomFrom_apply_val,
       RawVec.interp_component_cons t x, RawVec.interp_component_cons t [], RawVec.component_nil,
@@ -198,7 +203,7 @@ lemma RawVec.toHomFrom_map_smul (c : S) (x : RawVec S V numRed) :
   | cons t x ih =>
     rw [List.map_cons, RawVec.toHomFrom_cons, ih, RawVec.toHomFrom_cons t x, smul_add]
     congr 1
-    refine RawVec.homFrom_ext fun a => ?_
+    refine Certificate.homFrom_ext fun a => ?_
     rw [Pi.smul_apply, Submodule.coe_smul, RawVec.toHomFrom_singleton_apply_val,
       RawVec.toHomFrom_singleton_apply_val, RawElt.interp_smul]
     split_ifs <;> simp
@@ -236,7 +241,7 @@ lemma RawVec.toHomFrom_singleton_eq_single {Z : KLRWObject P} (a : (𝕋).ι)
     (hr : RawElt.interp θ P r = m) :
     RawVec.toHomFrom hcert Z [(Fin.val (n := cert.summands.length) a, r)] =
       Pi.single (M := fun b => KLRWCat.of θ Z ⟶ (𝕋).obj b) a ⟨m, hm⟩ := by
-  refine RawVec.homFrom_ext fun b => ?_
+  refine Certificate.homFrom_ext fun b => ?_
   rw [RawVec.toHomFrom_singleton_apply_val]
   by_cases h : a = b
   · subst h
@@ -272,7 +277,7 @@ lemma RawVec.interp_component_eq_zero_of_isZero {x : RawVec S V numRed}
 /-- A raw family that straightens to zero gives the zero family. -/
 lemma RawVec.toHomFrom_eq_zero_of_isZero {x : RawVec S V numRed}
     (h : RawVec.isZero θ P x = true) : RawVec.toHomFrom hcert Y x = 0 :=
-  RawVec.homFrom_ext fun a => by
+  Certificate.homFrom_ext fun a => by
     rw [RawVec.toHomFrom_apply_val, RawVec.interp_component_eq_zero_of_isZero h, mul_zero,
       zero_mul]
     rfl
@@ -290,7 +295,7 @@ lemma RawVec.toHomFrom_precomp_of_val {Z Z' : KLRWObject P} {u : RawElt S V numR
     rw [RawVec.precomp, List.map_cons, RawVec.toHomFrom_cons, ← RawVec.precomp, ih,
       RawVec.toHomFrom_cons t x, map_add]
     congr 1
-    refine RawVec.homFrom_ext fun a => ?_
+    refine Certificate.homFrom_ext fun a => ?_
     rw [homPrecomp_apply, KLRWCat.comp_val, RawVec.toHomFrom_singleton_apply_val,
       RawVec.toHomFrom_singleton_apply_val, RawElt.interp_comp, ← hU]
     split_ifs
@@ -342,7 +347,7 @@ lemma RawVec.interp_component_applyD_singleton (c : ℕ) (w : RawElt S V numRed)
 /-- A raw family at an index out of range gives the zero family. -/
 lemma RawVec.toHomFrom_singleton_of_le {c : ℕ} (hc : cert.summands.length ≤ c)
     (w : RawElt S V numRed) : RawVec.toHomFrom hcert Y [(c, w)] = 0 :=
-  RawVec.homFrom_ext fun a => by
+  Certificate.homFrom_ext fun a => by
     rw [RawVec.toHomFrom_singleton_apply_val, ite_eq_right (by have := a.2; omega)]
     rfl
 
@@ -352,12 +357,12 @@ lemma RawVec.toHomFrom_applyD_singleton (c : ℕ) (w : RawElt S V numRed) :
   by_cases hc : c < cert.summands.length
   · obtain ⟨a₀, rfl⟩ : ∃ a₀ : (𝕋).ι, Fin.val (n := cert.summands.length) a₀ = c :=
       ⟨⟨c, hc⟩, rfl⟩
-    refine RawVec.homFrom_ext fun b => ?_
+    refine Certificate.homFrom_ext fun b => ?_
     rw [homD_apply, Submodule.coe_sum, Finset.sum_eq_single a₀]
     · rw [KLRWCat.comp_val, RawVec.toHomFrom_apply_val, RawVec.toHomFrom_singleton_apply_val,
         ite_eq_left rfl, RawVec.interp_component_applyD_singleton]
       simp only [mul_assoc]
-      exact idemMorph_mul_mul_of_mem ((𝕋).d a₀ b).2 _
+      exact KLRW.idemMorph_mul_mul_of_mem ((𝕋).d a₀ b).2 _
     · intro a _ ha
       rw [KLRWCat.comp_val, RawVec.toHomFrom_singleton_apply_val,
         ite_eq_right fun h => ha (Fin.ext h.symm), mul_zero]
@@ -383,14 +388,14 @@ lemma RawVec.toHomFrom_applyIdem_singleton (c : ℕ) (w : RawElt S V numRed) :
   by_cases hc : c < cert.summands.length
   · have he : RawVec.applyIdem cert [(c, w)] = [(c, w.comp cert.summands[c].idem)] := by
       simp [RawVec.applyIdem, List.getElem?_eq_getElem hc]
-    refine RawVec.homFrom_ext fun a => ?_
+    refine Certificate.homFrom_ext fun a => ?_
     rw [he, homIdem_apply, KLRWCat.comp_val, RawVec.toHomFrom_singleton_apply_val,
       RawVec.toHomFrom_singleton_apply_val]
     split_ifs with h
     · subst h
       rw [RawElt.interp_comp]
       simp only [mul_assoc]
-      exact idemMorph_mul_mul_of_mem ((𝕋).idem a).2 _
+      exact KLRW.idemMorph_mul_mul_of_mem ((𝕋).idem a).2 _
     · rw [mul_zero]
   · rw [RawVec.toHomFrom_singleton_of_le (not_lt.1 hc), map_zero]
     simp [RawVec.applyIdem, List.getElem?_eq_none (not_lt.1 hc)]

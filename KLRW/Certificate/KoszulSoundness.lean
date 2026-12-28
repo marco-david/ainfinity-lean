@@ -290,7 +290,7 @@ lemma RawVec.toHomFrom_precomp_dot {st : List (StrandData V numRed)} (hY : Y.toL
 lemma homD_toHomFrom_liftAt (hY : Y.toList = c.hom.state)
     (hc : checkKoszulComparison θ P cert c = true) (F : Finset 𝔹) :
     (𝕋).homD S _ (RawVec.toHomFrom hcert Y (c.liftAt (positionsOf F))) =
-      ∑ q ∈ F, MvPolynomial.koszulSign q (F.erase q) •
+      ∑ q ∈ F, Finset.koszulSign q (F.erase q) •
         dotPolyAct θ Y 𝕋 (X q) (RawVec.toHomFrom hcert Y (c.liftAt (positionsOf (F.erase q)))) := by
   have hJ := checkLift_of_checkKoszulComparison hc (J := positionsOf F)
     (by rw [List.mem_sublists, ← hY]; exact positionsOf_sublist_blackPositions F)

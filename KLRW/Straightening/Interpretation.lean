@@ -307,7 +307,7 @@ lemma RawElt.interp_map_append_append_of_toOps?_eq_none (src : List (StrandData 
 /-- **Soundness of one rewriting step.** A `WordRule` for the moves `osub` at the object where
 `post` ends rewrites the raw word `pre ++ sub ++ post` started at `M` into the raw replacement
 words `x` (whose terms correspond to those of the rule) in the same context. -/
-theorem WordRule.interp_context {M : KLRWObject P} {pre sub post : List RawGen}
+theorem _root_.KLRW.WordRule.interp_context {M : KLRWObject P} {pre sub post : List RawGen}
     {opre osub opost : List (StrandGenOp P)} (hpre : toOps? P pre = some opre)
     (hsub : toOps? P sub = some osub) (hpost : toOps? P post = some opost)
     {x : List (S × List RawGen)} {y : List (S × List (StrandGenOp P))}
@@ -318,6 +318,9 @@ theorem WordRule.interp_context {M : KLRWObject P} {pre sub post : List RawGen}
   rw [RawElt.interp_map_append_append θ M hpre hpost h, RawWord.interp_mk_toList,
     interpGens_of_toOps?_eq_some θ (toOps?_append_of_eq (toOps?_append_of_eq hpre hsub) hpost),
     hrule.context]
+
+@[deprecated (since := "2026-12-28")]
+alias WordRule.interp_context := KLRW.WordRule.interp_context
 
 end Interp
 

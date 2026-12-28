@@ -75,7 +75,7 @@ lemma blockPairingBefore_adjRight (hr : (Y.strandSeq (adjRight k)).color = .blac
     Y.blockPairingBefore (adjRight k) j =
       Y.blockPairingBefore (adjLeft k) j + (Y.strandSeq (adjLeft k)).pairing P j := by
   have hk := (Y.redBlock_adjLeft_eq_adjRight_iff k).2 hr
-  rw [blockPairingBefore, blockPairingBefore, ← hk, Iio_adjRight, Finset.filter_insert,
+  rw [blockPairingBefore, blockPairingBefore, ← hk, KLRW.Iio_adjRight, Finset.filter_insert,
     ite_eq_left rfl, Finset.sum_insert (by simp), add_comm]
 
 /-- The pairing directly to the right of the red strand `m` is the label of this strand. -/
@@ -96,7 +96,7 @@ lemma blockPairingBefore_afterCross_of_ne (hl : (Y.strandSeq (adjLeft k)).color 
   have hred : ¬ Y.BothRed k := by simp [BothRed, hl]
   rw [blockPairingBefore, blockPairingBefore, redBlock_afterCross_of_color_eq (hl.trans hr.symm),
     Y.afterCross_strandSeq hred]
-  conv_rhs => rw [← image_adjSwap_Iio hp, Finset.filter_image,
+  conv_rhs => rw [← KLRW.image_adjSwap_Iio hp, Finset.filter_image,
     Finset.sum_image fun _ _ _ _ h => (adjSwap k).injective h]
   simp only [redBlock_adjSwap hr, Function.comp_apply]
 

@@ -163,7 +163,7 @@ theorem mul_pullLeftMorph_mem_cyclotomicIdeal (hblk : Monotone blk) (hblkF : Mon
     (hq : (Y.strandSeq q).color = .black) {x : KLRWAlg θ P}
     (hx : x ∈ cyclotomicIdeal θ blkB (Y.pullLeft ρ q)) :
     x * pullLeftMorph θ Y ρ q ∈ cyclotomicIdeal θ blkF Y := by
-  refine mul_mem_of_mem_span ?_ hx
+  refine Ideal.mul_mem_of_mem_span ?_ hx
   rintro u ⟨Z, ⟨k, hk, hred⟩, hu⟩
   have hbρ : blk ρ = blk q := (hblock ρ).2 ⟨le_rfl, hρq.le⟩
   have hmem := mul_mem_blockHom (pullLeftMorph_mem_blockHom θ hblk Y hbρ)

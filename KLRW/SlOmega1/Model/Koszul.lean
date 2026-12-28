@@ -29,7 +29,7 @@ functions on `Finset σ`, and on them the differential is the Koszul differentia
 
 namespace KLRW.SlOmega1.Model
 
-open MvPolynomial (koszulSign koszulSign_map)
+open Finset (koszulSign koszulSign_map)
 
 variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E] [Fintype E]
 

@@ -11,7 +11,7 @@ public import KLRW.Exactness.Koszul
 
 Let `β` be a finite linearly ordered set. A *cube* of modules has a module `M T` for every subset
 `T` of `β` and a map `d b T : M (T ∪ {b}) → M T` for every `b ∉ T`. Its total differential is
-`(D ξ) T = ∑_{b ∉ T} ± d b T (ξ (T ∪ {b}))`, with the sign `MvPolynomial.koszulSign b T`.
+`(D ξ) T = ∑_{b ∉ T} ± d b T (ξ (T ∪ {b}))`, with the sign `Finset.koszulSign b T`.
 
 Suppose that all modules have bases with a common index set `J`, and that `d b T` sends the basis
 element `j` to the basis element `j` if `ε j b` holds, and to `0` otherwise. Then the cube is the
@@ -24,7 +24,7 @@ with `ε j b`, all of them are contractible, and the total complex is exact
 
 namespace KLRW
 
-open MvPolynomial (koszulSign koszulSign_mul_add koszulSign_mul_self)
+open Finset (koszulSign koszulSign_mul_add koszulSign_mul_self)
 
 variable {β : Type*} [LinearOrder β] [Fintype β]
 

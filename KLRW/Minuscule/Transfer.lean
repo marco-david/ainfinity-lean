@@ -63,10 +63,13 @@ lemma mul_mem_asIdeal (a : KLRWAlg θ P) : ∀ x ∈ I.asIdeal, x * a ∈ I.asId
     (TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mem_asIdeal.1 hx))
 
 /-- A unit scalar does not affect membership in a two-sided ideal. -/
-lemma mem_of_isUnit_smul_mem {c : S} (hc : IsUnit c) {x : KLRWAlg θ P} (h : c • x ∈ I) :
-    x ∈ I :=
+lemma _root_.TwoSidedIdeal.mem_of_isUnit_smul_mem {c : S} (hc : IsUnit c) {x : KLRWAlg θ P}
+    (h : c • x ∈ I) : x ∈ I :=
   TwoSidedIdeal.mem_asIdeal.1
     (mem_leftIdeal_of_isUnit_smul_mem hc (TwoSidedIdeal.mem_asIdeal.2 h))
+
+@[deprecated (since := "2026-12-28")]
+alias mem_of_isUnit_smul_mem := TwoSidedIdeal.mem_of_isUnit_smul_mem
 
 /-- A word lies in a two-sided ideal if a word in the middle of it does. -/
 lemma wordMorph_append_append_mem (pre mid post : List (StrandGenOp P))

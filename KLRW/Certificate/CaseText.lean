@@ -104,19 +104,18 @@ def checkFolder? (dir : String) : Except String Unit := do
   if (System.FilePath.mk dir).isAbsolute || (System.FilePath.mk dir).components.contains ".."
   then throw s!"the data folder {dir} is not a folder next to the Lean file"
 
-namespace ExportCase
-
-variable (c : ExportCase)
-
 /-- The digits of a number as subscripts, for docstrings. -/
-def subscript (n : ℕ) : String :=
+def subscriptDigits (n : ℕ) : String :=
   String.ofList ((toString n).toList.map fun d => Char.ofNat (d.toNat - '0'.toNat + 0x2080))
+
+@[deprecated (since := "2026-12-28")]
+alias ExportCase.subscript := subscriptDigits
 
 /-- The items joined by `sep`, in lines of at most 100 characters, as far as the single items
 allow: the first line starts with `first`, the other lines with `indent`, and a line that is
 followed by another one ends with `sep` without its trailing spaces. Without items, the result
 is `first`. -/
-def wrap (first indent sep : String) (items : List String) : String :=
+def wrapItems (first indent sep : String) (items : List String) : String :=
   let fits (start : String) (line : List String) : Bool :=
     (start ++ sep.intercalate line ++ sep).length ≤ 100
   let step (lines : Array (List String)) (item : String) : Array (List String) :=
@@ -130,6 +129,13 @@ def wrap (first indent sep : String) (items : List String) : String :=
     (if k = 0 then first else indent) ++ sep.intercalate line
   let lineEnd := String.ofList (sep.toList.reverse.dropWhile (· == ' ')).reverse ++ "\n"
   if lines.isEmpty then first else lineEnd.intercalate lines
+
+@[deprecated (since := "2026-12-28")]
+alias ExportCase.wrap := wrapItems
+
+namespace ExportCase
+
+variable (c : ExportCase)
 
 /-- The Lean term of the Dynkin diagram. -/
 def diagram? : Except String String :=
@@ -148,7 +154,7 @@ def redLabels : List ℕ :=
 
 /-- The field of the sum of the simple roots of the black strands. -/
 def blackStrandsField : String :=
-  wrap "  blackStrands := " "    " " + " <|
+  wrapItems "  blackStrands := " "    " " + " <|
     match c.blackCounts with
     | [] => ["0"]
     | counts => counts.map fun (i, k) =>
@@ -156,7 +162,7 @@ def blackStrandsField : String :=
 
 /-- The field of the labels of the red strands. -/
 def redStrandsField : String :=
-  wrap "  redStrands := ![" "    " ", " (c.redLabels.map fun i => s!"fundamentalWeight _ {i}")
+  wrapItems "  redStrands := ![" "    " ", " (c.redLabels.map fun i => s!"fundamentalWeight _ {i}")
     ++ "]"
 
 /-- The Lean term of the state of the first summand: the red strands are numbered from the
@@ -164,16 +170,16 @@ left. -/
 def stateTerm : String :=
   let step (acc : List String × ℕ) (s : Bool × ℕ) : List String × ℕ :=
     if s.1 then (acc.1 ++ [s!".red {acc.2}"], acc.2 + 1) else (acc.1 ++ [s!".black {s.2}"], acc.2)
-  wrap "  [" "    " ", " (c.strands.foldl step ([], 0)).1 ++ "]"
+  wrapItems "  [" "    " ", " (c.strands.foldl step ([], 0)).1 ++ "]"
 
 /-- The docstring of the structure: the black strands and the red labels in words. Each item
 of the list stays on one line. -/
 def docstring : List String :=
   let black := c.blackCounts.map fun (i, k) =>
-    (if k = 1 then "" else toString k) ++ "α" ++ subscript (i + 1)
-  let red := c.redLabels.map fun i => s!"`ω{subscript (i + 1)}`"
+    (if k = 1 then "" else toString k) ++ "α" ++ subscriptDigits (i + 1)
+  let red := c.redLabels.map fun i => s!"`ω{subscriptDigits (i + 1)}`"
   "/-- The KLRW structure of the case".splitOn " " ++ [s!"`{c.name}`:", "type"] ++
-    [s!"`{c.type}{subscript c.rank}`,"] ++
+    [s!"`{c.type}{subscriptDigits c.rank}`,"] ++
     "black strands".splitOn " " ++
     [s!"`{if black.isEmpty then "0" else " + ".intercalate black}`,"] ++
     (if red.isEmpty then "no red strands.".splitOn " "
@@ -191,7 +197,7 @@ def text? (file dir : String) (jobs : Option ℕ := none) (solver : Solver := .f
   let structName := s!"structure{c.type}{c.rank}"
   let ring := if c.integral then "ℤ" else "ℚ"
   return "\n".intercalate [
-    wrap "" "" " " c.docstring,
+    wrapItems "" "" " " c.docstring,
     s!"def {structName} : KLRWStructure ({diagram}) {numRed} where",
     c.blackStrandsField,
     c.redStrandsField,
@@ -203,7 +209,7 @@ def text? (file dir : String) (jobs : Option ℕ := none) (solver : Solver := .f
     s!"def cupState : List (StrandData (Fin {c.rank}) {numRed}) :=",
     c.stateTerm,
     "",
-    wrap "" "  " " " <|
+    wrapItems "" "  " " " <|
       [s!"klrw_resolve for check_cert at cupState in {repr dir}", s!"from {repr file}"] ++
       solver.clause.toList ++
       (jobs.map fun n => s!"using {n}").toList]
@@ -236,7 +242,7 @@ def computedText? (dir : String) (jobs : Option ℕ := none) (solver : Solver :=
     Except String String := do
   checkFolder? dir
   let file := (System.FilePath.mk dir / "complex.json").toString
-  let complex := wrap "" "  " " "
+  let complex := wrapItems "" "  " " "
     [s!"klrw_complex {repr file}", s!"for {repr c.name}", s!"at {repr c.stateString}"]
   return complex ++ "\n\n" ++ (← c.text? file dir jobs solver)
 

@@ -135,7 +135,7 @@ lemma idemMorph_mem_of_adj_of_far_between (hr : ∀ i, IsUnit (θ.r i)) (ht : �
 /-- The case of the induction in which the left neighbour of the strand is the first strand, which
 is red. If the pairing of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot
 lies in `I`. -/
-lemma mem_of_red_of_val_eq_zero (hu : ∀ i, IsUnit (θ.u i))
+lemma idemMorph_mem_and_dot_mem_of_red_of_val_eq_zero (hu : ∀ i, IsUnit (θ.u i))
     (hI : ∀ N : KLRWObject P, IsLeftViolated N → idemMorph θ N ∈ I) {j : V} (hk : k.val = 0)
     (hL : (M.strandSeq (adjLeft k)).color = .red) (hR : M.strandSeq (adjRight k) = .black j) :
     (M.pairingBefore (adjRight k) j ≤ 0 → idemMorph θ M ∈ I) ∧
@@ -148,11 +148,14 @@ lemma mem_of_red_of_val_eq_zero (hu : ∀ i, IsUnit (θ.u i))
   · rwa [show P.redStrands _ j = 0 by omega] at h
   · rwa [show P.redStrands _ j = 1 by omega] at h
 
+@[deprecated (since := "2026-12-28")]
+alias mem_of_red_of_val_eq_zero := idemMorph_mem_and_dot_mem_of_red_of_val_eq_zero
+
 /-- The case of the induction in which the left neighbour of the strand is black with an adjacent
 label. If the pairing of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot
 lies in `I`. -/
-lemma mem_of_adj (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i j : V}
-    (hij : Γ.Adj i j)
+lemma idemMorph_mem_and_dot_mem_of_adj (hr : ∀ i, IsUnit (θ.r i))
+    (ht : ∀ d, IsUnit (θ.t d)) {i j : V} (hij : Γ.Adj i j)
     (ih : ∀ q < adjRight k, ∀ (N : KLRWObject P) (a : V), N.IsMinusculeBefore q →
       N.strandSeq q = .black a → (N.pairingBefore q a ≤ 0 → idemMorph θ N ∈ I) ∧
         (N.pairingBefore q a = 1 → wordMorph θ N [.dot q] ∈ I))
@@ -177,9 +180,13 @@ lemma mem_of_adj (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i 
     rw [M.pairingBefore_afterCross_of_ne hlt.ne]
     omega
 
+@[deprecated (since := "2026-12-28")]
+alias mem_of_adj := idemMorph_mem_and_dot_mem_of_adj
+
 /-- The case of the induction in which the left neighbour of the strand is black. If the pairing
 of the strand is at most `0`, then `e_M ∈ I`; if it is `1`, then its dot lies in `I`. -/
-lemma mem_of_black (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {i j : V}
+lemma idemMorph_mem_and_dot_mem_of_black (hr : ∀ i, IsUnit (θ.r i))
+    (ht : ∀ d, IsUnit (θ.t d)) {i j : V}
     (ih : ∀ q < adjRight k, ∀ (N : KLRWObject P) (a : V), N.IsMinusculeBefore q →
       N.strandSeq q = .black a → (N.pairingBefore q a ≤ 0 → idemMorph θ N ∈ I) ∧
         (N.pairingBefore q a = 1 → wordMorph θ N [.dot q] ∈ I))
@@ -191,7 +198,7 @@ lemma mem_of_black (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {
   have hlt := adjLeft_lt_adjRight k
   have hML := hM.of_le hlt.le
   by_cases hadj : Γ.Adj i j
-  · exact mem_of_adj hr ht hadj ih h0 hM hk hi1
+  · exact idemMorph_mem_and_dot_mem_of_adj hr ht hadj ih h0 hM hk hi1
   rcases eq_or_ne i j with rfl | hij
   · refine ⟨fun _ => idemMorph_mem_of_sameBlack hr hk ((ih _ hlt M i hML hk.1).2 hi1), ?_⟩
     rw [M.pairingBefore_adjRight, hk.1, hi1, StrandData.pairing_black_self]
@@ -203,6 +210,9 @@ lemma mem_of_black (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) {
     rw [M.pairingBefore_adjRight, hk.1, StrandData.pairing_black_of_far hij hadj, add_zero]
     exact ⟨fun h' => idemMorph_mem_of_isFarCross hfar (h.1 h'),
       fun h' => wordMorph_dot_mem_of_isFarCross hfar (h.2 h')⟩
+
+@[deprecated (since := "2026-12-28")]
+alias mem_of_black := idemMorph_mem_and_dot_mem_of_black
 
 /-- **The main induction.** Let `I` be a two-sided ideal that contains the idempotents of the left
 violated objects. Let the strands of `M` to the left of the position `p` be minuscule, and let the
@@ -222,9 +232,9 @@ theorem idemMorph_mem_and_dot_mem_of_isMinusculeBefore (hr : ∀ i, IsUnit (θ.r
     obtain ⟨k, rfl⟩ := exists_adjRight_eq (Nat.pos_of_ne_zero fun h => by
       simpa [hp] using h0 p h)
     rcases Nat.eq_zero_or_pos k.val with hk | hk
-    · exact mem_of_red_of_val_eq_zero hu hI hk (h0 (adjLeft k) hk) hp
+    · exact idemMorph_mem_and_dot_mem_of_red_of_val_eq_zero hu hI hk (h0 (adjLeft k) hk) hp
     · obtain ⟨i, hi, hi1⟩ := hM (adjLeft k) (adjLeft_lt_adjRight k) hk
-      exact mem_of_black hr ht ih h0 hM ⟨hi, hp⟩ hi1
+      exact idemMorph_mem_and_dot_mem_of_black hr ht ih h0 hM ⟨hi, hp⟩ hi1
 
 end Induction
 

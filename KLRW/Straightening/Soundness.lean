@@ -97,7 +97,7 @@ theorem interp_map_rhs {rule : LocalRule} {src st tgt : List (StrandData V numRe
     | none =>
       rw [RawElt.interp_map_append_append_of_toOps?_eq_none θ _ (.inl hpre),
         RawWord.interp_of_toOps?_eq_none θ (by simp [toOps?_append_eq_none_iff, hpre])]
-    | some opre => exact WordRule.interp_context θ hpre hosub hopost hy hxy
+    | some opre => exact KLRW.WordRule.interp_context θ hpre hosub hopost hy hxy
   · rw [interp_map_of_isValid_eq_false θ hv (fun g => pre ++ g ++ post),
       RawWord.interp_of_isValid_eq_false θ hv]
 

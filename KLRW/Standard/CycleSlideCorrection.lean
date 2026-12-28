@@ -232,7 +232,7 @@ lemma wordMorph_dot_mul_pushRightMorph_sub_mem_span_of_succ {k : Fin (P.numStran
         y = conormalMorph θ (W.pullLeft k.val q.val) [] (cycleWord (s.val + 1) q.val)} := by
   rw [pushRightMorph_eq_mul_cross θ W hkq,
     mul_cross_sub_eq θ (W.pullLeft_afterCross hkq) _ _ (adjRight k)]
-  refine add_mem (mul_mem_of_mem_span ?_ ih) ?_
+  refine add_mem (Ideal.mul_mem_of_mem_span ?_ ih) ?_
   · rintro _ ⟨s, hks, hsq, hs, rfl⟩
     refine Ideal.span_mono ?_ (conormalMorph_mul_cross_mem_span θ W hkq (by omega))
     exact Set.singleton_subset_iff.mpr ⟨s, by omega, hsq, hs, rfl⟩

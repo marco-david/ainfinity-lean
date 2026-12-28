@@ -37,7 +37,7 @@ those that vanish outside the pairs `(J, 0)` with `f ∉ J`. If moreover `a g = 
 
 namespace KLRW.SlOmega1.Model
 
-open MvPolynomial (koszulSign)
+open Finset (koszulSign)
 
 variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E] [Fintype E]
 

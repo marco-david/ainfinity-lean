@@ -6,6 +6,7 @@ Authors: Marco David
 module
 
 public import KLRW.Certificate.RawMatrix
+public import KLRW.ForMathlib.BigOperators
 public import KLRW.Straightening.Interpretation
 
 /-! # The entries of a product of raw matrices
@@ -27,27 +28,6 @@ entries of the product of matrices. It is used for `d ≫ d = 0` of a raw certif
 namespace KLRW.Certificate
 
 open KLRW.Straightening
-
-/-! ## Sums over the elements of a list with a given index -/
-
-lemma sum_map_filter_cons_eq {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
-    (f : α → M) (y : α) (l : List α) (hy : t y < n) (b : Fin n) :
-    (((y :: l).filter fun x => t x = b).map f).sum =
-      (if (⟨t y, hy⟩ : Fin n) = b then f y else 0) +
-        ((l.filter fun x => t x = b).map f).sum := by
-  by_cases hb : t y = b <;> simp [hb, Fin.ext_iff]
-
-/-- Splitting a sum over a list according to the value `t x < n` of each element, and summing
-the pieces over `b : Fin n`, gives back the sum over the whole list. -/
-lemma sum_fin_sum_map_filter {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
-    (f : α → M) {l : List α} (ht : ∀ x ∈ l, t x < n) :
-    ∑ b : Fin n, ((l.filter fun x => t x = b).map f).sum = (l.map f).sum := by
-  induction l with
-  | nil => simp
-  | cons y l ih =>
-    simp only [sum_map_filter_cons_eq t f y l (ht y List.mem_cons_self),
-      Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, List.map_cons,
-      ih fun x hx => ht x (List.mem_cons_of_mem y hx), List.sum_cons]
 
 /-! ## The entries of raw matrices -/
 
@@ -84,7 +64,7 @@ lemma RawMatrix.interp_entry_rowComp {x : RawMatrix S V numRed} {n : ℕ} (hx : 
     (y : RawMatrix S V numRed) (a c : ℕ) : RawElt.interp θ P ((x.rowComp y a).entry a c) =
       ∑ b : Fin n, RawElt.interp θ P (y.entry b c) * RawElt.interp θ P (x.entry a b) := by
   rw [rowComp, interp_entry_mul θ P y fun u hu => of_decide_eq_true (List.mem_filter.1 hu).2,
-    ← sum_fin_sum_map_filter (·.tgt) _ fun u hu => hx u (List.mem_filter.1 hu).1]
+    ← List.sum_fin_sum_map_filter (·.tgt) _ fun u hu => hx u (List.mem_filter.1 hu).1]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [interp_entry θ P x, ← List.sum_map_mul_left]
   exact congrArg List.sum (List.map_congr_left fun u hu =>

@@ -102,9 +102,12 @@ variable (h : IsObjectChange T X p q) {a b c : T.ι} {x y : KLRWAlg θ P}
 include h
 
 /-- The conjugate of a morphism between objects of `T` is a morphism between the new objects. -/
-lemma mul_mul_mem (hx : x ∈ klrwHom θ (T.obj b).toKLRWObject (T.obj a).toKLRWObject) :
+lemma conj_mem (hx : x ∈ klrwHom θ (T.obj b).toKLRWObject (T.obj a).toKLRWObject) :
     p a * x * q b ∈ klrwHom θ (X b) (X a) :=
   mul_mem_klrwHom (h.right_mem b) (mul_mem_klrwHom hx (h.left_mem a))
+
+@[deprecated (since := "2026-12-28")]
+alias mul_mul_mem := conj_mem
 
 /-- The product `q a * p a` cancels on the left of a morphism to `O_a`. -/
 lemma right_mul_left_mul {Y : KLRWObject P} (hx : x ∈ klrwHom θ Y (T.obj a).toKLRWObject) :
@@ -117,19 +120,25 @@ lemma mul_right_mul_left {Y : KLRWObject P} (hx : x ∈ klrwHom θ (T.obj b).toK
   rw [mul_assoc, h.right_mul_left, mul_idemMorph_of_mem x hx]
 
 /-- Conjugation is compatible with products. -/
-lemma mul_mul_mul_mul_mul
+lemma conj_mul_conj
     (hy : y ∈ klrwHom θ (T.obj c).toKLRWObject (T.obj b).toKLRWObject) :
     p a * x * q b * (p b * y * q c) = p a * (x * y) * q c := by
   simp only [← mul_assoc]
   rw [mul_assoc _ (q b), mul_assoc _ (q b * p b), h.right_mul_left, idemMorph_mul_of_mem y hy]
 
+@[deprecated (since := "2026-12-28")]
+alias mul_mul_mul_mul_mul := conj_mul_conj
+
 /-- The conjugate of a morphism between objects of `T` is zero only if the morphism is. -/
-lemma mul_mul_eq_zero_iff
+lemma conj_eq_zero_iff
     (hx : x ∈ klrwHom θ (T.obj b).toKLRWObject (T.obj a).toKLRWObject) :
     p a * x * q b = 0 ↔ x = 0 := by
   refine ⟨fun h0 => ?_, fun h0 => by rw [h0, mul_zero, zero_mul]⟩
   rw [← h.right_mul_left_mul hx, ← h.mul_right_mul_left (mul_mem_klrwHom hx (h.left_mem a)),
     h0, zero_mul, mul_zero]
+
+@[deprecated (since := "2026-12-28")]
+alias mul_mul_eq_zero_iff := conj_eq_zero_iff
 
 end IsObjectChange
 
@@ -145,24 +154,24 @@ noncomputable def withObjects (h : IsObjectChange T X p q) :
   deg := T.deg
   obj a := KLRWCat.of θ (X a)
   idem a := ⟨(KLRWAlg.flip θ (p a * leftIdem T a * q a)).unop,
-    KLRWAlg.unop_flip_mem_klrwHom θ (h.mul_mul_mem (leftIdem_mem_klrwHom T a))⟩
+    KLRWAlg.unop_flip_mem_klrwHom θ (h.conj_mem (leftIdem_mem_klrwHom T a))⟩
   idem_idem a := KLRWCat.hom_ext <| by
     simp only [KLRWCat.comp_val, ← unop_flip_mul,
-      h.mul_mul_mul_mul_mul (leftIdem_mem_klrwHom T a), leftIdem_mul_leftIdem]
+      h.conj_mul_conj (leftIdem_mem_klrwHom T a), leftIdem_mul_leftIdem]
   d a b := ⟨(KLRWAlg.flip θ (p a * leftComponent T a b * q b)).unop,
-    KLRWAlg.unop_flip_mem_klrwHom θ (h.mul_mul_mem (leftComponent_mem_klrwHom T a b))⟩
+    KLRWAlg.unop_flip_mem_klrwHom θ (h.conj_mem (leftComponent_mem_klrwHom T a b))⟩
   d_eq_zero a b hab := KLRWCat.hom_ext <| by
     simp only [leftComponent_eq_zero T hab, mul_zero, zero_mul, map_zero, MulOpposite.unop_zero,
       KLRWCat.zero_val]
   idem_comp_d a b := KLRWCat.hom_ext <| by
     simp only [KLRWCat.comp_val, ← unop_flip_mul,
-      h.mul_mul_mul_mul_mul (leftComponent_mem_klrwHom T a b), leftIdem_mul_leftComponent]
+      h.conj_mul_conj (leftComponent_mem_klrwHom T a b), leftIdem_mul_leftComponent]
   d_comp_idem a b := KLRWCat.hom_ext <| by
     simp only [KLRWCat.comp_val, ← unop_flip_mul,
-      h.mul_mul_mul_mul_mul (leftIdem_mem_klrwHom T b), leftComponent_mul_leftIdem]
+      h.conj_mul_conj (leftIdem_mem_klrwHom T b), leftComponent_mul_leftIdem]
   sum_d_comp_d a c := KLRWCat.hom_ext <| by
     simp only [KLRWCat.sum_val, KLRWCat.comp_val, ← unop_flip_mul, ← Finset.unop_sum, ← map_sum,
-      h.mul_mul_mul_mul_mul (leftComponent_mem_klrwHom T _ c), ← Finset.mul_sum, ← Finset.sum_mul,
+      h.conj_mul_conj (leftComponent_mem_klrwHom T _ c), ← Finset.mul_sum, ← Finset.sum_mul,
       sum_leftComponent_mul_leftComponent, mul_zero, zero_mul, map_zero, MulOpposite.unop_zero,
       KLRWCat.zero_val]
 
@@ -189,7 +198,7 @@ variable {N : Submodule (KLRWAlg θ P) (T.ι → KLRWAlg θ P)}
 theorem isTriangular_withObjects_iff :
     IsTriangular (withObjects T X p q h) rank ↔ IsTriangular T rank :=
   forall₃_congr fun a b _ => by
-    rw [leftComponent_withObjects, h.mul_mul_eq_zero_iff (leftComponent_mem_klrwHom T a b)]
+    rw [leftComponent_withObjects, h.conj_eq_zero_iff (leftComponent_mem_klrwHom T a b)]
 
 /-! ### The isomorphism of the projective modules -/
 

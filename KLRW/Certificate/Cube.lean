@@ -130,9 +130,9 @@ lemma checkCubeMapsWith_congr {d d' : ℕ → ℕ → RawElt S V numRed} {lo : �
     checkCubeMapsWith θ P d lo Y B = checkCubeMapsWith θ P d' lo Y B := by
   fun_induction checkCubeMapsWith θ P d lo Y B with
   | case1 lo Y B hB ih₁ ih₂ =>
-    have hc := two_pow_card_eq hB
+    have hc := Finset.two_pow_card_eq hB
     have hpos := Nat.two_pow_pos (B.card - 1)
-    rw [card_erase_max'] at ih₁
+    rw [Finset.card_erase_max'] at ih₁
     rw [card_erase_lastBlockFirst] at ih₂
     rw [checkCubeMapsWith.eq_1 θ P d', dite_eq_left hB,
       ih₁ fun a b _ _ _ => h a b (by omega) (by omega) (by omega),

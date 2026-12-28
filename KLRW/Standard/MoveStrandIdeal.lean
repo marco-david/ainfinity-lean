@@ -130,7 +130,7 @@ lemma cross_mul_pushRightMorph_mul_farMorph_mem_of_correction (hW : W.IsStandard
   have hlt : adjLeft k < adjRight k := Fin.lt_def.2 (by simp)
   have hqb : (W.strandSeq q).color = .black := by rw [hq, StrandData.color_black]
   have hRq : adjRight k < q := Fin.lt_def.2 (by rwa [val_adjRight])
-  refine mul_mem_of_sub_mem_span
+  refine Ideal.mul_mem_of_sub_mem_span
     (wordMorph_cross_mul_pushRightMorph_sub_mem_span θ hq hkR hkL hk hak hkq) ?_
     (mul_cross_mul_farMorph_mem_of_mem h hqb (hblack _ hlt) hfar hk hak hkq _)
   rintro _ rfl
@@ -174,7 +174,7 @@ lemma dot_mul_pushRightMorph_mul_farMorph_mem (hZ : Z.IsStandard) (ht : ∀ d, I
       ∃ r, s < r ∧ r < q ∧ ¬ StrandData.IsFar Γ (W.strandSeq s) (W.strandSeq r)) :
     wordMorph θ W [.dot q] * pushRightMorph θ W a q * farMorph θ (W.pullLeft a q) Z ∈
       standardIdeal θ Z := by
-  refine mul_mem_of_sub_mem_span (wordMorph_dot_mul_pushRightMorph_sub_mem_span θ
+  refine Ideal.mul_mem_of_sub_mem_span (wordMorph_dot_mul_pushRightMorph_sub_mem_span θ
     (p := ⟨a, by omega⟩) hq rfl haq) ?_ ?_
   · rintro _ ⟨s, has, hsq, hs, rfl⟩
     obtain ⟨r, hsr, hrq, hr⟩ := hsep s has hsq hs
@@ -332,7 +332,7 @@ theorem mul_pushRightMorph_mem_standardIdeal (hY : Y.IsStandard)
     (ha : (Y.strandSeq a).color = .red) (hblack : ∀ p, a < p → (Y.strandSeq p).color = .black)
     (haq₀ : a < q₀) (hq₀ : Y.IsRightFree i q₀) {x : KLRWAlg θ P} (hx : x ∈ standardIdeal θ Y) :
     x * pushRightMorph θ Y a q₀ ∈ standardIdeal θ (Y.pullLeft a q₀) := by
-  refine mul_mem_of_mem_span ?_ hx
+  refine Ideal.mul_mem_of_mem_span ?_ hx
   rintro _ ⟨e, hb, rfl⟩
   have hW := e.isFarReachable.symm
   obtain ⟨q, haq, hq⟩ := hW.exists_isRightFree ha haq₀ hq₀

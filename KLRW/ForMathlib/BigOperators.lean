@@ -6,18 +6,22 @@ Authors: Marco David
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Ring.List
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 /-! # General lemmas on finite products and sums
 
-Three lemmas on products and sums over finite types. They do not mention anything specific to KLRW
-algebras and are candidates for Mathlib.
+Lemmas on products and sums over finite types and lists. They do not mention anything specific to
+KLRW algebras and are candidates for Mathlib.
 
 * `Fintype.exists_prod_eq_mul_mul`: two products whose factors agree outside of two indices.
 * `Fin.prod_prod_eq_prod_castSucc_succ`: a double product over `Fin (m + 1)` in which only the pairs
   of neighbours contribute.
-* `KLRW.sum_sum_mem_of_add_swap_mem`: a double sum in which the terms of `(i, j)` and `(j, i)` add
-  up to an element of an additive subgroup.
+* `AddSubgroup.sum_sum_mem_of_add_swap_mem`: a double sum in which the terms of `(i, j)` and
+  `(j, i)` add up to an element of an additive subgroup.
+* `List.sum_fin_sum_map_filter`: a sum over a list, split according to an index of the elements.
+* `List.mul_sum_map_mul_eq`, `mul_idem_eq_of_mul_mul_eq`, `idem_mul_eq_of_mul_mul_eq`: elements that
+  the multiplication with `f` on the left and `e` on the right fixes, and sums of such elements.
 -/
 
 @[expose] public section
@@ -55,7 +59,7 @@ lemma Fin.prod_prod_eq_prod_castSucc_succ {R : Type*} [CommMonoid R] {m : ℕ}
 variable {V : Type*} [Fintype V] in
 /-- A double sum lies in an additive subgroup if this holds for the sum of the terms of `(i, j)` and
 `(j, i)`, and for the terms of `(i, i)`. -/
-lemma KLRW.sum_sum_mem_of_add_swap_mem {A : Type*} [AddCommGroup A] {N : AddSubgroup A}
+lemma AddSubgroup.sum_sum_mem_of_add_swap_mem {A : Type*} [AddCommGroup A] {N : AddSubgroup A}
     {f : V → V → A} (hdiag : ∀ i, f i i ∈ N) (hswap : ∀ i j, f i j + f j i ∈ N) :
     ∑ i, ∑ j, f i j ∈ N := by
   classical
@@ -68,3 +72,67 @@ lemma KLRW.sum_sum_mem_of_add_swap_mem {A : Type*} [AddCommGroup A] {N : AddSubg
   · obtain ⟨i, j⟩ := x
     obtain rfl : j = i := congrArg Prod.fst h
     exact (QuotientAddGroup.eq_zero_iff _).2 (hdiag j)
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.sum_sum_mem_of_add_swap_mem := AddSubgroup.sum_sum_mem_of_add_swap_mem
+
+/-! ## Sums over lists -/
+
+namespace List
+
+/-- The sum of the values of `f` at the elements `x` of `y :: l` with index `t x = b`: the element
+`y` contributes `f y` if its index is `b`. -/
+lemma sum_map_filter_cons_eq {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
+    (f : α → M) (y : α) (l : List α) (hy : t y < n) (b : Fin n) :
+    (((y :: l).filter fun x => t x = b).map f).sum =
+      (if (⟨t y, hy⟩ : Fin n) = b then f y else 0) +
+        ((l.filter fun x => t x = b).map f).sum := by
+  by_cases hb : t y = b <;> simp [hb, Fin.ext_iff]
+
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.sum_map_filter_cons_eq := List.sum_map_filter_cons_eq
+
+/-- Splitting a sum over a list according to the value `t x < n` of each element, and summing
+the pieces over `b : Fin n`, gives back the sum over the whole list. -/
+lemma sum_fin_sum_map_filter {α M : Type*} [AddCommMonoid M] {n : ℕ} (t : α → ℕ)
+    (f : α → M) {l : List α} (ht : ∀ x ∈ l, t x < n) :
+    ∑ b : Fin n, ((l.filter fun x => t x = b).map f).sum = (l.map f).sum := by
+  induction l with
+  | nil => simp
+  | cons y l ih =>
+    simp only [sum_map_filter_cons_eq t f y l (ht y List.mem_cons_self),
+      Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, List.map_cons,
+      ih fun x hx => ht x (List.mem_cons_of_mem y hx), List.sum_cons]
+
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.sum_fin_sum_map_filter := List.sum_fin_sum_map_filter
+
+/-- If `f * g a * e = g a` for every element `a` of a list, the same holds for the sum of the
+`g a`. -/
+lemma mul_sum_map_mul_eq {α R : Type*} [NonUnitalSemiring R] {e f : R} (g : α → R) {l : List α}
+    (h : ∀ a ∈ l, f * g a * e = g a) : f * (l.map g).sum * e = (l.map g).sum := by
+  rw [← List.sum_map_mul_left, ← List.sum_map_mul_right]
+  exact congrArg List.sum (List.map_congr_left h)
+
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.mul_sum_map_mul_eq := List.mul_sum_map_mul_eq
+
+end List
+
+/-! ## Elements fixed by the multiplication with idempotents -/
+
+/-- If `f * x * e = x` for an idempotent `e`, then `x * e = x`. -/
+lemma mul_idem_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (he : e * e = e)
+    (h : f * x * e = x) : x * e = x := by
+  rw [← h, mul_assoc, he]
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.Certificate.mul_idem_eq_of_mul_mul_eq := mul_idem_eq_of_mul_mul_eq
+
+/-- If `f * x * e = x` for an idempotent `f`, then `f * x = x`. -/
+lemma idem_mul_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (hf : f * f = f)
+    (h : f * x * e = x) : f * x = x := by
+  rw [← h, ← mul_assoc, ← mul_assoc, hf]
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.Certificate.idem_mul_eq_of_mul_mul_eq := idem_mul_eq_of_mul_mul_eq

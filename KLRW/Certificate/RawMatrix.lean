@@ -81,7 +81,7 @@ def RawMatrix.rowComp (x y : RawMatrix S V numRed) (a : ℕ) : RawMatrix S V num
 /-- The row `a` of the composite "first `x`, then `y`" has the entries of the composite. -/
 lemma RawMatrix.entry_rowComp (x y : RawMatrix S V numRed) (a c : ℕ) :
     (x.rowComp y a).entry a c = (y.mul x).entry a c := by
-  refine congrArg _ (filter_flatMap_filter fun u _ z hz h => ?_)
+  refine congrArg _ (List.filter_flatMap_filter fun u _ z hz h => ?_)
   obtain ⟨v, -, rfl⟩ := List.mem_map.1 hz
   exact decide_eq_true (of_decide_eq_true h).1
 

@@ -16,7 +16,7 @@ combination of the basis elements of degree `n`
 (`Module.Basis.repr_eq_zero_of_mem_of_ne`).
 
 For homogeneous elements that only span, an element of degree `n` of the span is a combination of
-those of degree `n` (`KLRW.Certificate.mem_span_of_mem_graded`). By
+those of degree `n` (`Submodule.mem_span_of_mem_graded`). By
 `Module.Basis.coe_mem_span_range` this applies to a basis of a submodule of `M`.
 -/
 
@@ -48,13 +48,11 @@ lemma Module.Basis.coe_mem_span_range {κ R M : Type*} [Semiring R] [AddCommMono
   have h := Submodule.mem_map_of_mem (f := N.subtype) (b.mem_span x)
   rwa [Submodule.map_span, ← Set.range_comp] at h
 
-namespace KLRW.Certificate
-
 /-- An element of degree `d` that is a combination of homogeneous elements `v i` of degrees `e i`
 is a combination of those of degree `d`. -/
-theorem mem_span_of_mem_graded {ι κ R M : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid M]
-    [Module R M] (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ] {v : κ → M} {e : κ → ι}
-    (hv : ∀ i, v i ∈ ℳ (e i)) {x : M} {d : ι} (hx : x ∈ ℳ d)
+theorem Submodule.mem_span_of_mem_graded {ι κ R M : Type*} [DecidableEq ι] [Semiring R]
+    [AddCommMonoid M] [Module R M] (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ] {v : κ → M}
+    {e : κ → ι} (hv : ∀ i, v i ∈ ℳ (e i)) {x : M} {d : ι} (hx : x ∈ ℳ d)
     (h : x ∈ Submodule.span R (Set.range v)) : x ∈ Submodule.span R (v '' {i | e i = d}) := by
   rw [← DirectSum.decompose_of_mem_same ℳ hx]
   clear hx
@@ -71,4 +69,5 @@ theorem mem_span_of_mem_graded {ι κ R M : Type*} [DecidableEq ι] [Semiring R]
   | smul c y _ hy => simpa [DirectSum.decompose_smul, DirectSum.smul_apply] using
       Submodule.smul_mem _ c hy
 
-end KLRW.Certificate
+@[deprecated (since := "2026-12-28")]
+alias KLRW.Certificate.mem_span_of_mem_graded := Submodule.mem_span_of_mem_graded

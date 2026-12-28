@@ -34,7 +34,7 @@ place in their relations.
 
 namespace KLRW.SlOmega1.Model
 
-open MvPolynomial (koszulSign koszulSign_mul_add koszulSign_mul_koszulSign koszulSign_mul_self)
+open Finset (koszulSign koszulSign_mul_add koszulSign_mul_koszulSign koszulSign_mul_self)
 
 variable {R : Type*} [CommRing R] {E : Type*} [LinearOrder E]
 

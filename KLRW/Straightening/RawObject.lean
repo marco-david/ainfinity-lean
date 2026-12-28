@@ -181,7 +181,7 @@ lemma _root_.KLRW.toOps?_map_dot {V : Type*} [Fintype V] {Γ : SimpleGraph V} {n
     rfl
 
 /-- A word of dots with a dot out of range names no word of moves. -/
-lemma _root_.KLRW.Certificate.toOps?_map_dot_eq_none {V : Type*} {numRed : ℕ} [Fintype V]
+lemma _root_.KLRW.toOps?_map_dot_eq_none {V : Type*} {numRed : ℕ} [Fintype V]
     {Γ : SimpleGraph V} {P : KLRWStructure Γ numRed} {ds : List ℕ} {p : ℕ} (hp : p ∈ ds)
     (hn : P.numStrands ≤ p) : toOps? P (ds.map .dot) = none := by
   induction ds with
@@ -192,6 +192,9 @@ lemma _root_.KLRW.Certificate.toOps?_map_dot_eq_none {V : Type*} {numRed : ℕ} 
     · simp [RawGen.toOp?, not_lt.2 hn]
     · rw [ih hp]
       cases (RawGen.dot q).toOp? P <;> rfl
+
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.toOps?_map_dot_eq_none := KLRW.toOps?_map_dot_eq_none
 
 lemma toOps?_append_eq_some_iff {l₁ l₂ : List RawGen} {ops : List (StrandGenOp P)} :
     toOps? P (l₁ ++ l₂) = some ops ↔

@@ -168,7 +168,7 @@ theorem mul_interPushMorph_mem_cyclotomicIdeal (hblock : ∀ p, blk p = blk q �
     x * interPushMorph θ Y ρ q ∈ cyclotomicIdeal θ blkB (Y.pullLeft ρ q) := by
   have hK := slidesInto_of_blocks hblock hF hB
   have hρq := ((hblock q).1 rfl).1
-  refine mul_mem_of_mem_span ?_ hx
+  refine Ideal.mul_mem_of_mem_span ?_ hx
   rintro u ⟨Z, ⟨k, hk, hred⟩, hu⟩
   refine (Submodule.span_le (p := ((cyclotomicIdeal θ blkB (Y.pullLeft ρ q)).restrictScalars
     S).comap (LinearMap.mulRight S (interPushMorph θ Y ρ q)))).2 ?_ hu

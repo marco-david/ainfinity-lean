@@ -135,7 +135,7 @@ omit [DecidableEq V] in
 right strand. -/
 lemma Iic_adjRight (k : Fin (P.numStrands - 1)) :
     Finset.Iic (adjRight k) = insert (adjRight k) (Finset.Iic (adjLeft k)) := by
-  rw [← Finset.Iio_insert (adjRight k), Iio_adjRight, Finset.Iio_insert]
+  rw [← Finset.Iio_insert (adjRight k), KLRW.Iio_adjRight, Finset.Iio_insert]
 
 /-- A new block starts at the right strand of a crossing if and only if this strand is red. -/
 lemma redBlock_adjRight (Y : KLRWObject P) (k : Fin (P.numStrands - 1)) :
@@ -364,7 +364,7 @@ lemma comorph_mem_klrwHom (e : Y.Exit) : e.comorph θ ∈ klrwHom θ Y e.target 
 
 /-- The reflection of the morphism of an exit to `Y` is the morphism of the exit from `Y`. -/
 lemma unop_flip_morph (e : Y.Exit) : (KLRWAlg.flip θ (e.morph θ)).unop = e.comorph θ := by
-  rw [morph, comorph, unop_flip_mul, IsMinuscule.unop_flip_farMorph θ e.isFarReachable,
+  rw [morph, comorph, unop_flip_mul, unop_flip_farMorph θ e.isFarReachable,
     KLRWAlg.flip_wordMorph, MulOpposite.unop_op, strandGenSeqEnd_cons, strandGenSeqEnd_nil,
     StrandGenOp.apply_cross, target, afterCross_afterCross, List.reverse_singleton]
 

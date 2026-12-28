@@ -97,14 +97,14 @@ theorem HasCubeMaps.isResolutionOn (hc : HasCubeMaps T rank lo Y B) (hT : IsTria
   induction hc generalizing k v with
   | nil lo Y => exact hs.isResolutionOn_empty hv
   | cone lo Y B hB _ _ hc ih₀ ih₁ =>
-    have h2 := two_pow_card_eq hB
+    have h2 := Finset.two_pow_card_eq hB
     have hpos : 0 < 2 ^ (B.card - 1) := by positivity
     have hs₁ := hs.pullLeft_erase_lastBlockFirst hB
     obtain ⟨w, hw, -⟩ := hs₁.existsUnique_rank_eq
     have h₀ := ih₀ (h.erase_max' hB) (hs.erase_max' hB) hv
     have h₁ := ih₁ (h.pullLeft_erase_lastBlockFirst hB) hs₁ hw
     have huniq := fun a => hs₁.eq_of_deg_eq hw (a := a)
-    rw [card_erase_max'] at h₀
+    rw [Finset.card_erase_max'] at h₀
     rw [card_erase_lastBlockFirst, add_assoc, ← h2] at h₁ huniq
     have hvr : lo ≤ rank v ∧ rank v < lo + 2 ^ (B.card - 1) := by omega
     rw [h.cyclotomicIdeal_eq_sup_span hB, ← hc v w hv hw, ← comap_proj_sup_map_leftDOn hvr

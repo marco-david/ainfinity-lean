@@ -188,10 +188,10 @@ lemma length_filter_positionsOf (G : Finset 𝔹) (q : 𝔹) :
     Finset.sort_toFinset]
   rfl
 
-/-- The raw Koszul sign is the Koszul sign `MvPolynomial.koszulSign`. -/
+/-- The raw Koszul sign is the Koszul sign `Finset.koszulSign`. -/
 lemma koszulSign_positionsOf [CommRing S] (G : Finset 𝔹) (q : 𝔹) :
-    RawKoszulVec.koszulSign q.1.1 (positionsOf G) = ((MvPolynomial.koszulSign q G : ℤ) : S) := by
-  rw [RawKoszulVec.koszulSign, MvPolynomial.koszulSign, length_filter_positionsOf]
+    RawKoszulVec.koszulSign q.1.1 (positionsOf G) = ((Finset.koszulSign q G : ℤ) : S) := by
+  rw [RawKoszulVec.koszulSign, Finset.koszulSign, length_filter_positionsOf]
   rcases Nat.even_or_odd (G.filter (· < q)).card with h | h
   · simp [h.neg_one_pow, Nat.even_iff.1 h]
   · simp [h.neg_one_pow, Nat.odd_iff.1 h]
@@ -421,7 +421,7 @@ lemma RawKoszulVec.toKoszul_apply_eq_zero {x : RawKoszulVec S} (hx : x.isValid Y
 /-- `MvPolynomial.koszulD_single`, with the decidable equality of the black positions. -/
 lemma koszulD_single_eq (F : Finset 𝔹) (g : MvPolynomial 𝔹 S) :
     koszulD (Pi.single F g) =
-      ∑ q ∈ F, MvPolynomial.koszulSign q (F.erase q) • Pi.single (F.erase q) (X q * g) := by
+      ∑ q ∈ F, Finset.koszulSign q (F.erase q) • Pi.single (F.erase q) (X q * g) := by
   convert koszulD_single F g
 
 lemma RawKoszulVec.toKoszul_applyD_singleton {J : List ℕ} (hJ : J.Pairwise (· < ·))

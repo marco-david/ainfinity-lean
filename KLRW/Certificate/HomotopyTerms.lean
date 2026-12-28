@@ -67,9 +67,10 @@ lemma interp_map_dot_of_perm (st : List (StrandData V numRed)) {ds ds' : List �
       rw [← List.count_map_of_injective l _ Fin.val_injective p, h.count_eq,
         List.count_map_of_injective l' _ Fin.val_injective p]
     · obtain ⟨p, hp, hn⟩ : ∃ p ∈ ds, P.numStrands ≤ p := by simpa using hr
-      rw [RawWord.interp_of_toOps?_eq_none θ (w := ⟨_, ds.map .dot⟩) (toOps?_map_dot_eq_none hp hn),
+      rw [RawWord.interp_of_toOps?_eq_none θ (w := ⟨_, ds.map .dot⟩)
+          (KLRW.toOps?_map_dot_eq_none hp hn),
         RawWord.interp_of_toOps?_eq_none θ (w := ⟨_, ds'.map .dot⟩)
-          (toOps?_map_dot_eq_none (h.subset hp) hn)]
+          (KLRW.toOps?_map_dot_eq_none (h.subset hp) hn)]
   · rw [RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩,
       RawWord.interp_of_forall_ne θ fun M hM => hex ⟨M, hM⟩]
 

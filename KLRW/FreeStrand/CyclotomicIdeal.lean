@@ -104,7 +104,7 @@ multiplication by a diagram inside the blocks from `Y` to `M` maps the ideal of 
 `Y`. -/
 theorem mul_mem_cyclotomicIdeal (hx : x ∈ cyclotomicIdeal θ blk M)
     (hy : y ∈ blockHom θ blk Y M) : x * y ∈ cyclotomicIdeal θ blk Y := by
-  refine mul_mem_of_mem_span ?_ hx
+  refine Ideal.mul_mem_of_mem_span ?_ hx
   rintro t ⟨Z, hZ, ht⟩
   exact mem_cyclotomicIdeal_of_mem_blockHom (mul_mem_blockHom hy ht) hZ
 

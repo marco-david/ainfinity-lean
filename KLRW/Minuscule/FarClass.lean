@@ -42,8 +42,8 @@ connected by a canonical isomorphism, the morphism `farMorph θ X Y` from `Y` to
 * `KLRW.farMorph_mul_farMorph`: the composite of two far morphisms is a far morphism;
   `KLRW.farMorph_mul_farMorph_symm`: the far morphisms in the two directions are inverse to each
   other.
-* `KLRW.KLRWObject.IsMinuscule.unop_flip_farMorph`: the reflection of the algebra exchanges the far
-  morphisms in the two directions.
+* `KLRW.unop_flip_farMorph`: the reflection of the algebra exchanges the far morphisms in the two
+  directions.
 
 ## Proof
 
@@ -258,7 +258,7 @@ end CompositesOfOne
 
 /-! ## The reflection of a far morphism -/
 
-namespace KLRWObject.IsMinuscule
+section Reflection
 
 variable {S : Type*} [CommRing S] {X : KLRWObject P} (θ : KLRWParams S Γ)
 
@@ -269,6 +269,9 @@ lemma unop_flip_farMorph {Y : KLRWObject P} (h : X.IsFarReachable Y) :
   obtain ⟨w, hw, rfl⟩ := h
   rw [farMorph_eq_wordMorph θ hw rfl, KLRWAlg.flip_wordMorph, MulOpposite.unop_op,
     ← List.map_reverse, farMorph_eq_wordMorph θ hw.reverse hw.strandGenSeqEnd_reverse]
+
+@[deprecated (since := "2026-12-28")]
+alias KLRWObject.IsMinuscule.unop_flip_farMorph := unop_flip_farMorph
 
 /-- The reflection takes the span of the canonical morphisms to `X` to the span of the canonical
 morphisms from `X`. -/
@@ -284,6 +287,9 @@ lemma unop_flip_mem_span_farMorph {u : KLRWAlg θ P}
   | add x y _ _ hx hy => simpa using add_mem hx hy
   | smul c x _ hx => simpa using Submodule.smul_mem _ c hx
 
-end KLRWObject.IsMinuscule
+@[deprecated (since := "2026-12-28")]
+alias KLRWObject.IsMinuscule.unop_flip_mem_span_farMorph := unop_flip_mem_span_farMorph
+
+end Reflection
 
 end KLRW

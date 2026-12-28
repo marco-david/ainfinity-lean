@@ -152,7 +152,7 @@ lemma mem_srcKeys_of_checkChunkKeys {k : κ} (h : k ∈ keys) {x : RawComponent 
 are the components with source `a` of the whole certificate. -/
 theorem RawCertificate.outgoing_ofChunks_filter (h : ∀ k ∈ srcKeys a, k ∈ keys → p k = true) :
     (ofChunks s (keys.filter p) comps).outgoing a = (ofChunks s keys comps).outgoing a :=
-  filter_flatMap_filter fun k hkk _ hx hq =>
+  List.filter_flatMap_filter fun k hkk _ hx hq =>
     h k (of_decide_eq_true hq ▸ (mem_srcKeys_of_checkChunkKeys hk hkk hx).1) hkk
 
 /-- **The entries of the differential of a part.** If the part has all chunks of `pairKeys a b`,
@@ -160,7 +160,7 @@ its entry from `a` to `b` is the entry of the whole certificate. -/
 theorem RawCertificate.dElt_ofChunks_filter (h : ∀ k ∈ pairKeys a b, k ∈ keys → p k = true) :
     (ofChunks s (keys.filter p) comps).dElt a b = (ofChunks s keys comps).dElt a b := by
   simp only [dElt, outgoing, List.filter_filter]
-  refine congrArg _ (filter_flatMap_filter fun k hkk x hx hq => h k ?_ hkk)
+  refine congrArg _ (List.filter_flatMap_filter fun k hkk x hx hq => h k ?_ hkk)
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hq
   exact hq.1 ▸ hq.2 ▸ (mem_srcKeys_of_checkChunkKeys hk hkk hx).2
 

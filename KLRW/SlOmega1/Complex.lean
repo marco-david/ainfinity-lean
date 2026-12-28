@@ -90,8 +90,8 @@ lemma cupIndex_deg_eq_zero_iff (a : CupIndex n) :
 sign if `q` is `p` with an edge removed from the set, the coefficient `c e` times a Koszul sign
 if `q` is `p` with the edge `e` added and the number lowered by one, and `0` otherwise. -/
 noncomputable def cupScalar (c : Fin (n + 2) → S) (p q : Finset (Fin (n + 2)) × ℕ) : S :=
-  ∑ e, ((if e ∈ p.1 ∧ q = (p.1.erase e, p.2) then ((koszulSign e q.1 : ℤ) : S) else 0) +
-    if e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 then c e * ((koszulSign e p.1 : ℤ) : S)
+  ∑ e, ((if e ∈ p.1 ∧ q = (p.1.erase e, p.2) then ((Finset.koszulSign e q.1 : ℤ) : S) else 0) +
+    if e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 then c e * ((Finset.koszulSign e p.1 : ℤ) : S)
     else 0)
 
 /-- A component of the differential with a scalar other than `0` removes a reversed edge, or adds
@@ -259,10 +259,10 @@ lemma sum_cupIndex_ite_eq {A : Type*} [AddCommMonoid A] {p : Finset (Fin (n + 2)
 lemma sum_lower_eq {x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S}
     (hx : Model.IsTruncated (n + 1) x) (b : CupIndex n) (e : Fin (n + 2)) :
     ∑ a : CupIndex n, (if e ∈ a.1.1 ∧ b.1 = (a.1.1.erase e, a.1.2) then
-        koszulSign e b.1.1 • (transitionPoly θ Y (repState a.1.1) (repState b.1.1) * x a.1)
+        Finset.koszulSign e b.1.1 • (transitionPoly θ Y (repState a.1.1) (repState b.1.1) * x a.1)
         else 0) =
       if e ∈ b.1.1ᶜ then
-        koszulSign e b.1.1 • (lowerPoly θ Y e * x (insert e b.1.1, b.1.2)) else 0 := by
+        Finset.koszulSign e b.1.1 • (lowerPoly θ Y e * x (insert e b.1.1, b.1.2)) else 0 := by
   by_cases he : e ∈ b.1.1
   · rw [ite_eq_right (by simpa using he)]
     exact Finset.sum_eq_zero fun a _ => ite_eq_right fun h => by simp [h.2] at he
@@ -289,9 +289,9 @@ lemma notMem_and_eq_insert_iff {p q : Finset (Fin (n + 2)) × ℕ} {e : Fin (n +
 lemma sum_raise_eq (x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1)) S)
     (r : MvPolynomial (Fin (n + 1)) S) (b : CupIndex n) (e : Fin (n + 2)) :
     ∑ a : CupIndex n, (if e ∉ a.1.1 ∧ b.1.1 = insert e a.1.1 ∧ b.1.2 + 1 = a.1.2 then
-        koszulSign e a.1.1 •
+        Finset.koszulSign e a.1.1 •
           (r * (transitionPoly θ Y (repState a.1.1) (repState b.1.1) * x a.1)) else 0) =
-      if e ∈ b.1.1 then koszulSign e (b.1.1.erase e) •
+      if e ∈ b.1.1 then Finset.koszulSign e (b.1.1.erase e) •
         (r * raisePoly θ Y e * x (b.1.1.erase e, b.1.2 + 1)) else 0 := by
   by_cases he : e ∈ b.1.1
   swap
@@ -310,9 +310,9 @@ lemma sum_raise_eq (x : Finset (Fin (n + 2)) × ℕ → MvPolynomial (Fin (n + 1
 lemma C_cupScalar_mul (c : Fin (n + 2) → S) (p q : Finset (Fin (n + 2)) × ℕ)
     (f : MvPolynomial (Fin (n + 1)) S) :
     C (cupScalar c p q) * f =
-      ∑ e, ((if e ∈ p.1 ∧ q = (p.1.erase e, p.2) then koszulSign e q.1 • f else 0) +
+      ∑ e, ((if e ∈ p.1 ∧ q = (p.1.erase e, p.2) then Finset.koszulSign e q.1 • f else 0) +
         if e ∉ p.1 ∧ q.1 = insert e p.1 ∧ q.2 + 1 = p.2 then
-          koszulSign e p.1 • (C (c e) * f) else 0) := by
+          Finset.koszulSign e p.1 • (C (c e) * f) else 0) := by
   rw [cupScalar, map_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun e _ => ?_
   simp only [map_add, add_mul, apply_ite C, map_zero, ite_mul, zero_mul, map_mul, map_intCast,

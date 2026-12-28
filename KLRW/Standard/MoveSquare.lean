@@ -278,7 +278,7 @@ theorem sum_moveElt_mul_moveElt_mem_standardIdeal (hY : Y.IsBlockMinuscule) (hw 
   simp only [moveElt, Finset.sum_mul_sum]
   rw [Finset.sum_comm]
   simp only [Finset.sum_comm (s := s)]
-  refine sum_sum_mem_of_add_swap_mem (N := (standardIdeal θ Y₂).toAddSubgroup)
+  refine AddSubgroup.sum_sum_mem_of_add_swap_mem (N := (standardIdeal θ Y₂).toAddSubgroup)
     (fun i => sum_moveTerm_mul_moveTerm_mem_standardIdeal hY hw ht hu (hs' i) (.inl rfl) Y₂)
     fun i j => ?_
   by_cases hij : j = i ∨ Γ.Adj i j

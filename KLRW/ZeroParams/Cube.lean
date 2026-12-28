@@ -45,7 +45,7 @@ described by its vertices and leading maps only. No theorem connects it, or the 
 
 namespace KLRW
 
-open MvPolynomial (koszulSign)
+open Finset (koszulSign)
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
@@ -295,7 +295,7 @@ theorem cubeMatrix_mul_cubeMatrix (hθ : θ.IsZero) : cubeMatrix θ Y * cubeMatr
   split_ifs
   · simp only [mul_smul_comm, smul_smul]
     rw [cubeEdge_mul_cubeEdge hθ hb, cubeEdge_mul_cubeEdge hθ hc, Finset.insert_comm,
-      MvPolynomial.koszulSign_mul_koszulSign hb hc hbc, neg_smul]
+      Finset.koszulSign_mul_koszulSign hb hc hbc, neg_smul]
   · simp
 
 /-- **The column complexes of the cube are exact below every vertex `U ≠ ∅`**, at parameters zero:

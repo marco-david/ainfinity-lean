@@ -1809,7 +1809,7 @@ changes) went through the code written on 2026-12-18 with the same three questio
   (`strandGenSeqDegree_map_dot` and `idemMorph_mul_mul_idemMorph_mem_grading`, named here
   before, are in `KLRW/Grading/` since `2f7f4fd`.)
 * *A special case with a public name.* `weightProj` and `mem_span_inter_of_mem_weightSpan`
-  (`KLRW/Certificate/HomFromWeight.lean`) are the case of `mem_span_of_mem_graded`
+  (`KLRW/Certificate/HomFromWeight.lean`) are the case of `Submodule.mem_span_of_mem_graded`
   (`KLRW/ForMathlib/GradedBasis.lean`) for a set of indices and the grading
   `Submodule.shiftedPi`; kept because the names are public.
 * *Mathlib.* `cyclePerm` is `Fin.cycleIcc` up to its indexing; the lemmas about it here are

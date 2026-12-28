@@ -128,7 +128,7 @@ lemma exists_isLeftDifferential_of_halves :
         pullLeftMorph θ Y (adjLeft (lastBlockFirst B hB)) (adjRight (B.max' hB))) ∧
       IsTriangular (withLeftComponents T c hc) rank := by
   classical
-  have h2 := two_pow_card_eq hB
+  have h2 := Finset.two_pow_card_eq hB
   have hpos : 0 < 2 ^ (B.card - 1) := by positivity
   have hs₀ := hs.erase_max' hB
   have hs₁ := hs.pullLeft_erase_lastBlockFirst hB
@@ -137,7 +137,7 @@ lemma exists_isLeftDifferential_of_halves :
   obtain ⟨w, hw, hw'⟩ := hs₁.existsUnique_rank_eq
   have hr₀ := h₀.isResolutionOn hr ht hu hT (h.erase_max' hB) hs₀ hv
   have hr₁ := h₁.isResolutionOn hr ht hu hT (h.pullLeft_erase_lastBlockFirst hB) hs₁ hw
-  rw [card_erase_max', ← hmid] at hr₀
+  rw [Finset.card_erase_max', ← hmid] at hr₀
   rw [card_erase_lastBlockFirst, show mid + 2 ^ (B.card - 1) = hi by omega] at hr₁
   have hm := isLowestComponentMatrix_pullLeftMorph (hi := hi) hs₀ hs₁ hv hw (by omega) (by omega)
   obtain ⟨c, hc, hcT, hcm, hT'⟩ := exists_isLeftDifferential hT (by omega) (by omega) hiso hts
@@ -162,7 +162,7 @@ lemma exists_hasCubeMaps_of_halves :
   refine ⟨c, hc, hcT, hT', (HasCubeMaps.iff_of_nonempty hB).2 ⟨?_, ?_, fun v w hv hw =>
     (leftComponent_withLeftComponents hc w v).trans (hcm v w hv hw)⟩⟩
   · refine h₀.withLeftComponents hc fun a b ha hb => hcT a b ?_
-    rw [card_erase_max'] at ha
+    rw [Finset.card_erase_max'] at ha
     omega
   · exact h₁.withLeftComponents hc fun a b ha hb => hcT a b (by omega)
 
@@ -185,8 +185,8 @@ theorem exists_hasCubeMaps (h : Y.IsGluedMinuscule B) (hT : IsTriangular T rank)
       HasCubeMaps (withLeftComponents T c hc) rank lo Y B := by
   induction Y, B using cubeStates.induct generalizing T lo k with
   | case1 Y B hB ih₀ ih₁ =>
-    have h2 := two_pow_card_eq hB
-    have hc₀ := card_erase_max' hB
+    have h2 := Finset.two_pow_card_eq hB
+    have hc₀ := Finset.card_erase_max' hB
     have hc₁ := card_erase_lastBlockFirst hB
     have hhi : lo + 2 ^ (B.card - 1) + 2 ^ (B.card - 1) = lo + 2 ^ B.card := by omega
     rw [hc₀] at ih₀

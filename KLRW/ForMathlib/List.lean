@@ -30,9 +30,9 @@ mention anything specific to KLRW algebras and are candidates for Mathlib.
   `List.Pairwise.sublist_range`, `List.drop_range`, `List.getD_ofFn`,
   `List.exists_length_flatMap_take_le`.
 * `List.map_foldl_eq_sum_add`: the value of a fold whose steps add something to the value.
-* Filters and `List.flatMap`: `KLRW.Certificate.filter_flatMap_filter` and
-  `KLRW.Certificate.flatMap_replicate_filter` leave out the keys that contribute nothing.
-* `KLRW.Certificate.find?_finRange_eq_some_iff`: the search for the only position with a property.
+* Filters and `List.flatMap`: `List.filter_flatMap_filter` and `List.flatMap_replicate_filter`
+  leave out the keys that contribute nothing.
+* `List.find?_finRange_eq_some_iff`: the search for the only position with a property.
 -/
 
 @[expose] public section
@@ -204,7 +204,7 @@ end List
 
 /-! ## Filters, `List.flatMap` and `List.find?` -/
 
-namespace KLRW.Certificate
+namespace List
 
 /-- If only the lists `f k` with the property `p` have elements with the property `q`, the other
 lists can be left out before a filter by `q`. -/
@@ -221,6 +221,9 @@ lemma filter_flatMap_filter {κ : Type*} {keys : List κ} {p : κ → Bool} {α 
     · rw [List.filter_eq_nil_iff.2 fun x hx hq => hk (h k List.mem_cons_self x hx hq),
         List.nil_append]
 
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.filter_flatMap_filter := List.filter_flatMap_filter
+
 /-- Entries that are repeated `0` times can be left out. -/
 lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : List ℕ},
     (∀ p ∈ l, q p = false → f p = 0) →
@@ -234,6 +237,9 @@ lemma flatMap_replicate_filter {f : ℕ → ℕ} {q : ℕ → Bool} : ∀ {l : L
         h p List.mem_cons_self hq, List.replicate_zero, List.nil_append]
     · rw [List.filter_cons_of_pos hq, List.flatMap_cons, List.flatMap_cons, ih]
 
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.flatMap_replicate_filter := List.flatMap_replicate_filter
+
 /-- The search for a position with a property that at most one position has. -/
 lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p]
     (hp : ∀ {a b}, p a → p b → a = b) {a : Fin n} :
@@ -245,4 +251,7 @@ lemma find?_finRange_eq_some_iff {n : ℕ} {p : Fin n → Prop} [DecidablePred p
   | none => simpa [ha] using List.find?_eq_none.1 h a (List.mem_finRange a)
   | some b => rw [hp (hs h) ha]
 
-end KLRW.Certificate
+@[deprecated (since := "2026-12-28")]
+alias _root_.KLRW.Certificate.find?_finRange_eq_some_iff := List.find?_finRange_eq_some_iff
+
+end List

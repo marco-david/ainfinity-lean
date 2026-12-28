@@ -8,6 +8,7 @@ module
 public import KLRW.Certificate.Basic
 public import KLRW.Certificate.RawMatrixEntries
 public import KLRW.Exactness.IdempotentSumComplex
+public import KLRW.ForMathlib.BigOperators
 public import KLRW.Straightening.Soundness
 
 /-! # Soundness of the certificate check
@@ -48,27 +49,6 @@ namespace KLRW.Certificate
 open CategoryTheory KLRW.Straightening
 
 variable {S V : Type*} {numRed : ℕ}
-
-/-! ## List bookkeeping -/
-
-section Lists
-
-/-- If `f * g a * e = g a` for every element `a` of a list, the same holds for the sum of the
-`g a`. -/
-lemma mul_sum_map_mul_eq {α R : Type*} [NonUnitalSemiring R] {e f : R} (g : α → R) {l : List α}
-    (h : ∀ a ∈ l, f * g a * e = g a) : f * (l.map g).sum * e = (l.map g).sum := by
-  rw [← List.sum_map_mul_left, ← List.sum_map_mul_right]
-  exact congrArg List.sum (List.map_congr_left h)
-
-lemma mul_idem_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (he : e * e = e)
-    (h : f * x * e = x) : x * e = x := by
-  rw [← h, mul_assoc, he]
-
-lemma idem_mul_eq_of_mul_mul_eq {R : Type*} [Semigroup R] {e f x : R} (hf : f * f = f)
-    (h : f * x * e = x) : f * x = x := by
-  rw [← h, ← mul_assoc, ← mul_assoc, hf]
-
-end Lists
 
 /-! ## The entries of the differential -/
 
@@ -363,7 +343,7 @@ lemma idem_mul_interp_dElt_mul_idem (hc : checkComponents θ P cert = true) {a b
     RawElt.interp θ P sb.idem * RawElt.interp θ P (cert.dElt a b) * RawElt.interp θ P sa.idem =
       RawElt.interp θ P (cert.dElt a b) := by
   rw [cert.interp_dElt]
-  refine mul_sum_map_mul_eq _ fun x hx => ?_
+  refine List.mul_sum_map_mul_eq _ fun x hx => ?_
   obtain ⟨hmem, rfl, rfl⟩ := RawCertificate.mem_filter_outgoing.1 hx
   exact idem_mul_interp_elt_mul_idem (checkComponent_of_mem hc hmem) ha hb
 
@@ -421,11 +401,11 @@ noncomputable def RawCertificate.toIdempotentSumComplex (hs : checkSummands θ P
     change RawElt.interp θ P (cert.dElt a b) = 0
     rw [dElt_eq_nil hc (List.getElem?_eq_getElem a.2) (List.getElem?_eq_getElem b.2) h,
       RawElt.interp_nil])
-  idem_comp_d a b := KLRWCat.hom_ext (mul_idem_eq_of_mul_mul_eq
+  idem_comp_d a b := KLRWCat.hom_ext (_root_.mul_idem_eq_of_mul_mul_eq
     (interp_idem_mul_self (checkSummand_getElem hs a))
     (idem_mul_interp_dElt_mul_idem hc (List.getElem?_eq_getElem a.2)
       (List.getElem?_eq_getElem b.2)))
-  d_comp_idem a b := KLRWCat.hom_ext (idem_mul_eq_of_mul_mul_eq
+  d_comp_idem a b := KLRWCat.hom_ext (_root_.idem_mul_eq_of_mul_mul_eq
     (interp_idem_mul_self (checkSummand_getElem hs b))
     (idem_mul_interp_dElt_mul_idem hc (List.getElem?_eq_getElem a.2)
       (List.getElem?_eq_getElem b.2)))
