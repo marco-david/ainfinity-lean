@@ -8,7 +8,6 @@ module
 public import KLRW.Basis.NormalWord
 public import KLRW.Basis.WordSpan
 public import KLRW.MultiplicityFree.StrandOrder
-public import KLRW.PolynomialRep.Operator
 
 /-! # Oriented polynomial representations of a KLRW algebra without repeated strands
 

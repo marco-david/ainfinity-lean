@@ -5,8 +5,10 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Certificate.E6Omega1Structure
 public import KLRW.Certificate.PresentationCommand
 public import KLRW.Certificate.TypeE
+meta import KLRW.Certificate.E6Omega1Structure
 meta import KLRW.Certificate.PresentationCommand
 meta import KLRW.Certificate.TypeE
 
@@ -16,8 +18,9 @@ The KLRW algebra `A` over `ℤ` of type `E₆` with all parameters equal to `1`,
 strands `2α₁ + 2α₂ + 3α₃ + 4α₄ + 3α₅ + 2α₆` and two red strands labeled `ω₁` and `ω₆`. The
 cup state `X` has 18 strands: the red strand `ω₁`, the 16 black strands
 `1 3 4 2 5 4 3 1 6 5 4 2 3 4 5 6` along a maximal chain of the weights of the 27-dimensional
-representation, and the red strand `ω₆`. Let `f` be the violated idempotent. This file proves a
-presentation of the cup module `L = A e_X / A f A e_X`:
+representation, and the red strand `ω₆`; the structure, the state and its object `X = cupObject`
+are in `KLRW/Certificate/E6Omega1Structure.lean`. Let `f` be the violated idempotent. This file
+proves a presentation of the cup module `L = A e_X / A f A e_X`:
 
 * `cokernelEquiv`: **the cokernel of `∂ : P_1 → P_0 = A e_X` is `L`.** Here `P_1` is the sum of
   22 projective modules `A e_Z`. The certificate has 22 morphisms from the states `Z` to `X`,
@@ -65,21 +68,8 @@ namespace KLRW.Certificate.E6Omega1Presentation
 
 open KLRW
 
-/-- The KLRW structure of type `E₆` with the black strands
-`2α₁ + 2α₂ + 3α₃ + 4α₄ + 3α₅ + 2α₆` and two red strands labeled `ω₁` and `ω₆`. -/
-def structureE6 : KLRWStructure (dynkinE 6) 2 where
-  blackStrands := 2 • simpleRoot _ 0 + 2 • simpleRoot _ 1 + 3 • simpleRoot _ 2 +
-    4 • simpleRoot _ 3 + 3 • simpleRoot _ 4 + 2 • simpleRoot _ 5
-  redStrands := ![fundamentalWeight _ 0, fundamentalWeight _ 5]
-
 klrw_certificate "E6Omega1Presentation/complex.json" for structureE6
   with KLRWParams.one ℤ (dynkinE 6)
-
-/-- The cup state: the red strand `ω₁`, the black strands `1 3 4 2 5 4 3 1 6 5 4 2 3 4 5 6`,
-and the red strand `ω₆`. -/
-def cupState : List (StrandData (Fin 6) 2) :=
-  [.red 0, .black 0, .black 2, .black 3, .black 1, .black 4, .black 3, .black 2, .black 0,
-    .black 5, .black 4, .black 3, .black 1, .black 2, .black 3, .black 4, .black 5, .red 1]
 
 klrw_presentation "E6Omega1Presentation" for check_cert at cupState
 

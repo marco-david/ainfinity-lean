@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.E6Omega1Presentation
+public import KLRW.Certificate.E6Omega1Structure
 public import KLRW.Minuscule.Check
 public import KLRW.Minuscule.FarClassCheck
 public import KLRW.Minuscule.Rank
@@ -21,8 +21,8 @@ That a state is minuscule, the number of covering pairs of its heap and the numb
 its far class are computed from its list of strands (`KLRW/Minuscule/Check.lean`,
 `KLRW/Minuscule/HeapCheck.lean`, `KLRW/Minuscule/FarClassCheck.lean`), and the kernel evaluates
 the three computations. The state of `E₆` is `cupObject` of
-`KLRW/Certificate/E6Omega1Presentation.lean`. Only the state is used from that file, not its data
-or its compiled checks. For `E₇` the algebra has `29` strands.
+`KLRW/Certificate/E6Omega1Structure.lean`, the state of the certificate
+`KLRW/Certificate/E6Omega1Presentation.lean`. For `E₇` the algebra has `29` strands.
 
 ## Main statements
 

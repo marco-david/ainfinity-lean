@@ -59,10 +59,6 @@ structure KLRWParams.IsNondegenerate (θ : KLRWParams S Γ) : Prop where
   /-- The parameters `u i` are nonzero. -/
   u_ne_zero : ∀ i, θ.u i ≠ 0
 
-/-- Two objects are equal if they have the same strands, which can be decided. -/
-instance [DecidableEq V] [Fintype V] {P : KLRWStructure Γ numRed} : DecidableEq (KLRWObject P) :=
-  fun _ _ => decidable_of_iff _ KLRWObject.ext_iff.symm
-
 section Dot
 
 variable {σ : Type*}

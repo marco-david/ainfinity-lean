@@ -29,7 +29,8 @@ take the names of data files or folders. This file has what they share:
   `KLRW.Certificate.checkReader`: the text of a data file, the test that it has the list of its
   data, and the test that its reader accepts it, with errors that name the file;
 * `KLRW.Certificate.joinCommands`, `KLRW.Certificate.elabCommandOrErrors`: several commands as
-  one, and a command that may fail, with its errors as the result.
+  one, and a command that may fail, with its errors as the result;
+* `KLRW.Certificate.isDeclaredAs`: the test whether a declaration of a command exists already.
 
 It imports the theorems and the readers that the generated declarations use, for all commands.
 -/
@@ -160,17 +161,51 @@ def elabCommandOrErrors (cmd : Command) : CommandElabM (List MessageData) := do
   modify fun s => { s with messages := saved.messages ++ s.messages }
   return []
 
+/-- Whether the constant `name` of the current namespace is declared already with the type `type`,
+and with the value `value` if one is given: then a command need not declare it. The types and the
+values are compared up to reducible unfolding, so that no check is evaluated. It is an error if
+there is a constant of this name with another type, or with a value that differs or is not visible
+here. -/
+def isDeclaredAs (name : Name) (type : Term) (value : Option Term := none) :
+    CommandElabM Bool := do
+  let name := (← getCurrNamespace) ++ name
+  let some info := (← getEnv).find? name | return false
+  liftTermElabM do
+    let type ← Term.elabType type
+    Term.synthesizeSyntheticMVarsNoPostponing
+    unless ← withReducible (isDefEq info.type type) do
+      throwError "`{name}` is declared already, with the type{indentExpr info.type}\n\
+        but this command needs it with the type{indentExpr (← instantiateMVars type)}"
+    let some value := value | return true
+    let value ← Term.elabTermEnsuringType value type
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let some old := info.value? | throwError "`{name}` is declared already, but its definition \
+      is not visible here"
+    unless ← withReducible (isDefEq old value) do
+      withOptions (pp.mvars.set · false) <|
+        throwError "`{name}` is declared already, with the value{indentExpr old}\n\
+          but this command needs it with the value{indentExpr value}"
+    return true
+
 /-- The declarations `isValid_cupState` and `cupObject`: the object of the state `st` of the first
-summand of the certificate. -/
+summand of the certificate. A declaration that exists already in the current namespace, for the
+same structure and the same state, is left out (`isDeclaredAs`): a module without checks can
+declare the object, for theorems that need no certificate. -/
 def cupObjectDecls (ctx : CheckSyntax) (st : Term) : CommandElabM Command := do
   let P := ctx.struct
   let isValid := mkIdent `isValid_cupState
-  `(
-    /-- The state of the first summand of the certificate is a state of the structure. -/
-    theorem $isValid : RawState.isValid $P $st = true := by decide +kernel
-
-    /-- The object of the first summand of the certificate. -/
-    def $(mkIdent `cupObject) : KLRWObject $P := KLRWObject.ofList $st $isValid)
+  let validType ← `(RawState.isValid $P $st = true)
+  let objectType ← `(KLRWObject $P)
+  let mut decls := #[]
+  unless ← isDeclaredAs `isValid_cupState validType do
+    decls := decls.push (← `(
+      /-- The state of the first summand of the certificate is a state of the structure. -/
+      theorem $isValid : $validType := by decide +kernel))
+  unless ← isDeclaredAs `cupObject objectType (← `(KLRWObject.ofList $st _)) do
+    decls := decls.push (← `(
+      /-- The object of the first summand of the certificate. -/
+      def $(mkIdent `cupObject) : $objectType := KLRWObject.ofList $st $isValid))
+  return joinCommands decls
 
 /-- The coefficient ring, the number `n` of vertices (the type of vertices is `Fin n`) and the
 number of red strands of parameters `θ : KLRWParams S Γ` and a structure

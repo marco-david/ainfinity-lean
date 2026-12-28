@@ -123,26 +123,27 @@ def exactnessTheorems (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := 
   let hasWitnesses := mkIdent `hasWitnessesAtStates_baseStates
   let checkChain := mkIdent `checkStateReductionChain_reductions
   let covers := mkIdent `coversAllStates_baseStates_reductions
+  let (T, f, Y) := (mkIdent `T, mkIdent `f, mkIdent `Y)
   `(
     /-- The complexes of morphisms from all objects into the complex of the certificate are
     exact in positive degrees, and in degree `0` at the violated objects. This depends on
     `native_decide` axioms: those of the witnesses, of the chain of reductions and of the test
     that all states are covered. -/
-    theorem $(mkIdent `isExactAt_cert) (Y : KLRWObject $P) :
-        IsExactAt (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc) Y :=
+    theorem $(mkIdent `isExactAt_cert) ($Y:ident : KLRWObject $P) :
+        IsExactAt (RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc) $Y :=
       RawCertificate.isExactAt_of_checkStateReductions $hasWitnesses $checkChain $isValid
-        $covers Y
+        $covers $Y
 
     /-- The same over every commutative ring `T` with a homomorphism `f` from the ring of the
     checks: the complexes of morphisms from all objects into the base change of the complex of
     the certificate are exact. No check is evaluated again: this depends on the
     `native_decide` axioms of `isExactAt_cert`. -/
-    theorem $(mkIdent `isExactAt_cert_baseChange) {T : Type*} [CommRing T] (f : $ring →+* T)
-        (Y : KLRWObject $P) :
+    theorem $(mkIdent `isExactAt_cert_baseChange) {$T:ident : Type*} [CommRing $T]
+        ($f:ident : $ring →+* $T) ($Y:ident : KLRWObject $P) :
         IsExactAt ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc).map
-          (KLRWCat.baseChange f $θ)) Y :=
-      RawCertificate.isExactAt_map_of_checkStateReductions f $hasWitnesses $checkChain
-        $isValid $covers Y)
+          (KLRWCat.baseChange $f $θ)) $Y :=
+      RawCertificate.isExactAt_map_of_checkStateReductions $f $hasWitnesses $checkChain
+        $isValid $covers $Y)
 
 /-- The declarations of `klrw_resolution` up to exactness: the object of the first summand, the
 check in degree `0`, the reductions, and exactness of the complexes of morphisms. -/
@@ -217,8 +218,8 @@ def resolutionOverRing (ctx : CheckSyntax) (hc : Term) : CommandElabM Command :=
 the certificate is a projective resolution over every ring of coefficients. -/
 def resolutionBaseChange (ctx : CheckSyntax) (hc : Term) : CommandElabM Command := do
   let (θ, P, cert, ring) := (ctx.params, ctx.struct, ctx.cert, ctx.ring)
-  -- the `f` here is the binder `f` of the theorem below: the quotations have the same macro scope
-  let θ' ← `(KLRWParams.map f $θ)
+  let (T, f) := (mkIdent `T, mkIdent `f)
+  let θ' ← `(KLRWParams.map $f $θ)
   let ideal ← cupIdealSyntax θ' P
   `(
     /-- **The complex of the certificate is a projective resolution over every ring of
@@ -229,14 +230,14 @@ def resolutionBaseChange (ctx : CheckSyntax) (hc : Term) : CommandElabM Command 
     the quotient of `A` by the two-sided ideal of the violated idempotent, for the object
     `X = cupObject`. No check is evaluated again: this depends on the `native_decide` axioms of
     `exists_projectiveResolution`. -/
-    theorem $(mkIdent `exists_projectiveResolution_baseChange) {T : Type*} [CommRing T]
-        (f : $ring →+* T) :
+    theorem $(mkIdent `exists_projectiveResolution_baseChange) {$T:ident : Type*} [CommRing $T]
+        ($f:ident : $ring →+* $T) :
         ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg $θ' $P) $ideal),
           R.complex = leftChainComplex
             ((RawCertificate.toIdempotentSumComplexOfCheck $θ $P $cert $hc).map
-              (KLRWCat.baseChange f $θ)) :=
-      RawCertificate.exists_projectiveResolution_baseChange f $hc $(mkIdent `checkDegreeZero_cert)
-        ($(mkIdent `isExactAt_cert_baseChange) f) $(mkIdent `cupObject_toList))
+              (KLRWCat.baseChange $f $θ)) :=
+      RawCertificate.exists_projectiveResolution_baseChange $f $hc $(mkIdent `checkDegreeZero_cert)
+        ($(mkIdent `isExactAt_cert_baseChange) $f) $(mkIdent `cupObject_toList))
 
 /-- The last declarations of `klrw_resolution` that it always states: the projective resolution,
 the theorem that the complex of the certificate is a projective resolution, and the same over

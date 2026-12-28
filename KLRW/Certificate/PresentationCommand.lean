@@ -110,6 +110,7 @@ def presentationStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command
   let hdz := mkIdent `checkDegreeZero_cert
   let hw := mkIdent `checkSpanWitness_cert
   let hX := mkIdent `cupObject_toList
+  let (x, Z, hZ, hx) := (mkIdent `x, mkIdent `Z, mkIdent `hZ, mkIdent `hx)
   `(
     /-- **The complex of the certificate presents the cup module.** The cokernel of the first
     differential `∂ : P_1 → P_0` of the complex of projective left modules of the certificate
@@ -129,25 +130,25 @@ def presentationStatement (ctx : CheckSyntax) (hc : Term) : CommandElabM Command
     `spanWitness_spanning_length` of them. This depends on the `native_decide` axioms of
     `checkDegreeZero_cert` and of `checkSpanWitness_cert`, and on that of `cupObject_toList`,
     if it has one. -/
-    theorem $(mkIdent `exists_sub_mem_span_violatedIdem) (x : KLRWAlg $θ $P) :
+    theorem $(mkIdent `exists_sub_mem_span_violatedIdem) ($x:ident : KLRWAlg $θ $P) :
         ∃ u ∈ Submodule.span $ring
             (Set.range fun j : Fin (RawSpanWitness.spanning $witness).length =>
               RawElt.interp $θ $P (RawSpanWitness.spanning $witness)[j.1].2),
-          (idemMorph $θ $cupObject) * x - u ∈
+          (idemMorph $θ $cupObject) * $x - u ∈
             TwoSidedIdeal.span {violatedIdem $θ:term $P:term} :=
       idemMorph_mul_mem_span_sup_of_checkSpanWitness $hdz $hw
-        (head?_map_state_eq_of_toList_eq _ $hX) x
+        (head?_map_state_eq_of_toList_eq _ $hX) $x
 
     /-- **Morphisms from outside the spanning states lie in `A f A`.** A morphism to the object
     `X = cupObject` from an object `Z` whose state is not the source of a spanning morphism of
     `spanWitness` lies in the two-sided ideal `A f A` of the violated idempotent. This depends
     on the same axioms as `exists_sub_mem_span_violatedIdem`. -/
-    theorem $(mkIdent `mem_span_violatedIdem_of_forall_ne) {Z : KLRWObject $P}
-        (hZ : ∀ t ∈ RawSpanWitness.spanning $witness, t.1 ≠ Z.toList) {x : KLRWAlg $θ $P}
-        (hx : x ∈ klrwHom $θ Z $cupObject) :
-        x ∈ TwoSidedIdeal.span {violatedIdem $θ:term $P:term} :=
+    theorem $(mkIdent `mem_span_violatedIdem_of_forall_ne) {$Z:ident : KLRWObject $P}
+        ($hZ:ident : ∀ t ∈ RawSpanWitness.spanning $witness, t.1 ≠ ($Z).toList)
+        {$x:ident : KLRWAlg $θ $P} ($hx:ident : $x ∈ klrwHom $θ $Z $cupObject) :
+        $x ∈ TwoSidedIdeal.span {violatedIdem $θ:term $P:term} :=
       mem_span_violatedIdem_of_checkSpanWitness $hdz $hw
-        (head?_map_state_eq_of_toList_eq _ $hX) hZ hx)
+        (head?_map_state_eq_of_toList_eq _ $hX) $hZ $hx)
 
 /-- `klrw_presentation "dir" for hc at st` reads the files `dir/factorizations.json` and
 `dir/presentation.json` (the directory name is relative to the Lean file; the files are written
@@ -155,7 +156,9 @@ by `scripts/klrw_presentation.py`) for the certificate of the proof
 `hc : cert.check θ P = true`, whose first summand sits at the state `st`. It declares, in the
 current namespace:
 
-* `isValid_cupState`, `cupObject`: the object `X` of the first summand;
+* `isValid_cupState`, `cupObject`: the object `X` of the first summand. Either is left out if the
+  current namespace has it already, for the same structure and state; if it has another
+  declaration of this name, that is an error;
 * `factorizations`, `checkDegreeZero_cert`: the components of the differential into the first
   summand lie in the two-sided ideal `A f A` of the violated idempotent;
 * `spanWitness`, `spanWitness_spanning_length`, `checkSpanWitness_cert`,

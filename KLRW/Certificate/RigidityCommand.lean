@@ -59,6 +59,8 @@ elab "klrw_rigidity " file:str " for " hc:term : command => do
   let witness := mkIdent `rigidityWitness
   let check := mkIdent `check_rigidity
   let complex ← ctx.complex hc
+  let (σ, θ, D, D', N) := (mkIdent `σ, mkIdent `θ, mkIdent `D, mkIdent `D', mkIdent `N)
+  let (hθ, hD, hD') := (mkIdent `hθ, mkIdent `hD, mkIdent `hD')
   elabCommand (← `(
     /-- The witness of rigidity of the data file. This definition is not compiled: the compiled
     code of this module would otherwise read the data file again whenever a module that imports
@@ -86,18 +88,19 @@ elab "klrw_rigidity " file:str " for " hc:term : command => do
     modulo the `N`-th power of the ideal of the variables, for a graded endomorphism `H` of
     homological degree `0` that vanishes at the origin. This depends on the `native_decide`
     axioms of the check of the certificate and of `check_rigidity`. -/
-    theorem $(mkIdent `exists_gauge) {σ : Type*} {θ : KLRWParams (MvPolynomial σ $ring) $Γ}
-        (hθ : θ.map MvPolynomial.constantCoeff = $θ₀)
-        {D D' : Matrix (Fin (RawCertificate.summands $cert).length)
-          (Fin (RawCertificate.summands $cert).length) (KLRWAlg θ $P)}
-        (hD : RawCertificate.IsDeformation $cert θ $P D)
-        (hD' : RawCertificate.IsDeformation $cert θ $P D') (N : ℕ) :
-        ∃ H ∈ gradedEnd (KLRWAlg.grading θ $P) (RawCertificate.stateIdem $cert θ $P)
+    theorem $(mkIdent `exists_gauge) {$σ:ident : Type*}
+        {$θ:ident : KLRWParams (MvPolynomial $σ $ring) $Γ}
+        ($hθ:ident : ($θ).map MvPolynomial.constantCoeff = $θ₀)
+        {$D:ident $D':ident : Matrix (Fin (RawCertificate.summands $cert).length)
+          (Fin (RawCertificate.summands $cert).length) (KLRWAlg $θ $P)}
+        ($hD:ident : RawCertificate.IsDeformation $cert $θ $P $D)
+        ($hD':ident : RawCertificate.IsDeformation $cert $θ $P $D') ($N:ident : ℕ) :
+        ∃ H ∈ gradedEnd (KLRWAlg.grading $θ $P) (RawCertificate.stateIdem $cert $θ $P)
             (fun a => (RawCertificate.summands $cert)[a.1].hdeg) (RawCertificate.shift $cert) 0,
-          H.map (KLRWAlg.baseChange MvPolynomial.constantCoeff θ) = 0 ∧
-          ∀ b a, (D' * (1 + H) - (1 + H) * D) b a ∈
-            (MvPolynomial.idealOfVars σ $ring ^ N) •
-              (⊤ : Submodule (MvPolynomial σ $ring) (KLRWAlg θ $P)) :=
-      RawCertificate.exists_gauge_of_checkRigidity hθ $hc _ $check hD hD' N))
+          H.map (KLRWAlg.baseChange MvPolynomial.constantCoeff $θ) = 0 ∧
+          ∀ b a, ($D' * (1 + H) - (1 + H) * $D) b a ∈
+            (MvPolynomial.idealOfVars $σ $ring ^ $N) •
+              (⊤ : Submodule (MvPolynomial $σ $ring) (KLRWAlg $θ $P)) :=
+      RawCertificate.exists_gauge_of_checkRigidity $hθ $hc _ $check $hD $hD' $N))
 
 end KLRW.Certificate

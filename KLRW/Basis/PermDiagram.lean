@@ -24,8 +24,9 @@ diagrams at parameters zero are in `KLRW/ZeroParams/PermMorph.lean`.
 * `KLRW.permEnd X π`: the object at which the diagram of `π` that starts at `X` ends.
 * `KLRW.permMorph θ X π`: the diagram of `π` that starts at `X`.
 * `KLRW.KLRWObject.KeepsRed X π`: the permutation `π` keeps the order of the red strands of `X`.
-* `KLRW.sourceDotBasis θ X Y`: the basis with the dots at the source, indexed by normal words. It
-  is the basis `KLRW.Straightening.normalFormBasis` of the normal forms of straightening.
+* `KLRW.sourceDotBasis θ X Y`: the basis with the dots at the source, indexed by normal words. The
+  basis `KLRW.Straightening.normalFormBasis` of the normal forms of straightening is defined as
+  this one (`KLRW/Straightening/Completeness.lean`).
 * `KLRW.permBasis θ X Y`: the same basis, indexed by permutations.
 -/
 
@@ -168,7 +169,7 @@ noncomputable def normalIndexEquivPerm : normalIndexSet Y X ≃ permIndexSet X Y
 variable (θ X Y) in
 /-- The basis of the diagrams `ψ_u y^a e_X` of the morphisms from `X` to `Y`, with the dots at the
 source and `u` a normal word. It is the reflected basis `KLRW.coreducedBasis` of the indices from
-`Y` to `X`. -/
+`Y` to `X`, for the reverses of the normal words of the inverse permutations. -/
 noncomputable def sourceDotBasis : Module.Basis (normalIndexSet Y X) S (klrwHom θ X Y) :=
   coreducedBasis θ Y X (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
     (fun _ => (isReducedWord_normalWord _).reverse) (fun _ => by simp)

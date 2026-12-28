@@ -169,6 +169,10 @@ structure KLRWObject where
 noncomputable instance : Fintype (KLRWObject P) :=
   Fintype.ofInjective KLRWObject.strandSeq fun _ _ => KLRWObject.ext
 
+/-- Two objects are equal if they have the same strands, which can be decided. -/
+instance : DecidableEq (KLRWObject P) :=
+  fun _ _ => decidable_of_iff _ KLRWObject.ext_iff.symm
+
 /-! ### Each red strand appears exactly once
 
 The content fixes the number of black strands, so an object has `numRed` red strands; by

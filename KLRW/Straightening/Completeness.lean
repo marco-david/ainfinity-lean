@@ -21,14 +21,13 @@ succeeds on exactly the raw elements that are zero in the KLRW algebra.
 
 * `normalFormBasis θ X Y`: the basis of `klrwHom θ X Y` of the diagrams $ψ_u\, y^a e_X$, with
   the dots at the source and `u` a normal word from `X` to `Y` that never crosses two red
-  strands. It is `KLRW.coreducedBasis θ Y X` for the reverses of the normal words of the inverse
-  permutations, indexed by `KLRW.normalIndexSet Y X`.
+  strands, indexed by `KLRW.normalIndexSet Y X`. It is defined as `KLRW.sourceDotBasis θ X Y`
+  (`KLRW/Basis/PermDiagram.lean`).
 * `normalFormGens i`: the raw word of the element of index `i` of `normalFormBasis`.
 
 ## Main statements
 
-* `normalFormBasis_eq_sourceDotBasis`: the basis `normalFormBasis` is `KLRW.sourceDotBasis`, the
-  basis of the diagrams with the dots at the source.
+* `normalFormBasis_eq_sourceDotBasis`: the definition of `normalFormBasis`, as an equation.
 * `interp_normalFormGens`: the raw word `normalFormGens i` is the basis element of index `i`.
 * `normalFormGens_injOn`: different indices have different raw words.
 * `exists_normalFormGens_eq_of_plan_eq_none`: **the normal forms are the raw words of the
@@ -72,15 +71,14 @@ variable (X Y : KLRWObject P)
 
 /-- **The basis of the normal forms of straightening.** The basis of the morphisms from `X` to
 `Y` of the diagrams $ψ_{u}\, y^a e_X$ with the dots at the source `X`, where `u` is a normal
-word from `X` to `Y` that never crosses two red strands: the reflected basis
-`KLRW.coreducedBasis` of the indices from `Y` to `X`, for the reverses of the normal words of
-the inverse permutations. -/
+word from `X` to `Y` that never crosses two red strands. It is another name of the basis
+`KLRW.sourceDotBasis`: its elements are the normal forms of straightening
+(`interp_normalFormGens`, `exists_normalFormGens_eq_of_plan_eq_none`). -/
 noncomputable def normalFormBasis : Module.Basis (normalIndexSet Y X) S (klrwHom θ X Y) :=
-  coreducedBasis θ Y X (fun i => (normalWord (wordPerm i.1.2)⁻¹).reverse)
-    (fun _ => (isReducedWord_normalWord _).reverse) (fun _ => by simp)
+  sourceDotBasis θ X Y
 
-/-- The basis of the normal forms is the basis `KLRW.sourceDotBasis` of the diagrams with the dots
-at the source. -/
+/-- The basis of the normal forms is, by definition, the basis `KLRW.sourceDotBasis` of the
+diagrams with the dots at the source. -/
 lemma normalFormBasis_eq_sourceDotBasis : normalFormBasis θ X Y = sourceDotBasis θ X Y :=
   rfl
 
@@ -98,7 +96,7 @@ theorem interp_normalFormGens (i : normalIndexSet Y X) :
     RawWord.interp θ P ⟨X.toList, normalFormGens i.1⟩ = normalFormBasis θ X Y i := by
   rw [RawWord.interp_mk_toList, normalFormGens, interpGens_of_toOps?_eq_some θ
     (toOps?_append_of_eq (toOps?_map_cross _) (toOps?_map_dot _)), normalFormBasis,
-    coe_coreducedBasis θ Y X _ _ _ i fun p => by
+    sourceDotBasis, coe_coreducedBasis θ Y X _ _ _ i fun p => by
       rw [List.count_reverse, count_flatMap_finRange_replicate],
     conormalMorph, List.map_reverse (f := StrandGenOp.cross), List.reverse_reverse]
 

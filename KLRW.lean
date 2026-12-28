@@ -64,6 +64,7 @@ import KLRW.Certificate.Display
 import KLRW.Certificate.DotsSpan
 import KLRW.Certificate.DynkinAcyclic
 import KLRW.Certificate.E6Omega1Presentation
+import KLRW.Certificate.E6Omega1Structure
 import KLRW.Certificate.Export
 import KLRW.Certificate.ExportChunks
 import KLRW.Certificate.Family
