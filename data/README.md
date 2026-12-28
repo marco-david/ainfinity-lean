@@ -945,16 +945,15 @@ Neither program is trusted. None of these is the resolution of the cup module.
 
 **Status of the checks.** Built from 2026-12-25 to 2026-12-27 with `lakefile.compiled.toml` in a
 separate checkout at the commit `e0c91e0` with `KLRW/Certificate/Basic.lean`, `Soundness.lean` and
-`Cube.lean` replaced by the versions with tables (`docs/plan-type-e.md`, §11.16), one case
-after the other, with no `sorry`; each archive was then packed and accepted by
-`scripts/klrw_check_archive.py` from the finished build (2 theorems, 20 checks by
-`native_decide`). The CPU time of a row is that of the generator, the script, the build and
-this check together; the sum of the rows is 19.3 CPU-hours. A Lean process of the weight 2 used
-about 3.6 GB, one of the weight 0 6.8 GB, one of the weight 26 7.1 GB. The build of the weight 26 was
-interrupted once, when the machine restarted after about 22 minutes: its first module and four of
-its 16 row modules were finished by then and were not built again, and their time (at most 0.75
-CPU-hours, two jobs) is not in its row. These checks are **not** part of the build, and not in
-the list of the workflow on GitHub.
+`Cube.lean` replaced by the versions with tables (`docs/plan-type-e.md`, §11.16), one case after the
+other, with no `sorry`; each archive was then packed and accepted by `scripts/klrw_check_archive.py`
+from the finished build (2 theorems, 20 checks by `native_decide`). The CPU time of a row is that of
+the generator, the script, the build and this check together; the sum of the rows is 19.3 CPU-hours.
+A Lean process of the weight 2 used about 3.6 GB, one of the weight 0 6.8 GB, one of the weight 26
+7.1 GB. The build of the weight 26 was interrupted once, when the machine restarted after about 22
+minutes: its first module and four of its 16 row modules were finished by then and were not built
+again, and their time (at most 0.75 CPU-hours, two jobs) is not in its row. These checks are **not**
+part of the build, and not in the list of the workflow on GitHub.
 
 ## Compiled checks
 
@@ -1124,6 +1123,30 @@ each kind, were checked again through the script, on 3 cores:
 
 No run printed a warning. `d4_omega1_computed` is the first of the six archives of
 state-by-state witnesses to be checked again. The other 36 archives were not built again.
+
+**After the decisions of 2026-12-28 (commit `082cd5d`).** The bodies of some checks and readers
+changed, 73 declarations have new names with the old ones as deprecated aliases, and the case
+files moved to `KLRW/Certificate/Cases/`, with a module at the old name for the four cases
+that archives import (`docs/plan-structure-theorem.md`, §13.5). The same seven archives were
+checked again in the same way:
+
+| Archive | Result | Checks by `native_decide` | Elapsed | CPU |
+| --- | --- | --- | --- | --- |
+| the compiled library, all modules | built | | 524 s | 1502 s |
+| `sl5_omega2_cone` | accepted | 2 | 29 s | 33 s |
+| `d4_omega3_families` | accepted | 11 | 123 s | 154 s |
+| `d4_omega1_computed_families` | accepted | 11 | 81 s | 175 s |
+| `e7_omega7_presentation` | accepted | 5 | 553 s | 555 s |
+| `sl6_omega2_cone` | accepted | 2 | 365 s | 368 s |
+| `e6_omega1_cube06` | accepted | 20 | 404 s | 961 s |
+| `d4_omega1_computed` | accepted | 129 | 845 s | 2481 s |
+
+No run printed a warning. Three rows are slower than the day before. That is the machine and
+not the library: built at the same time, one core each, by the library of `eab2ecc` and by
+that of `082cd5d`, the module `Sl6Omega2Cone` took 352 s and 358 s, `E7Omega7Presentation`
+516 s and 524 s, and four modules of `e6_omega1_cube06` the same time to the second. The
+other 36 archives were not built again; their last complete check is older than the changes
+of the checks (commit `5bae3c3`).
 
 ## Times of the checks
 

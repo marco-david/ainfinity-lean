@@ -436,21 +436,19 @@ identification with `cupModule` once F5 lands, and the rest of §9.3.
 
 1. **Route.** §5 is built. Item 16 stays unformalized. Is B1 (the certificate theorem with item
    16 as a named hypothesis) still wanted for the large cases?
-2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON
-   in `KLRW/Certificate/Cases/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
-   and checking its two files of witnesses takes 23 and 20 seconds (187 and 216 seconds before
-   the changes of §5.5; 22 CPU-minutes before the reduction). For
-   `sl₅ ω₂` the data exists and is checked (§5.5), but it is 348 MB of JSON in 145 files, 2.4 MB
-   per base state (about 30 MB with gzip). Options: keep the data outside the repository
-   (a release asset, or a second repository) and fetch it in a separate CI job; store it
-   compressed and unpack it in a build step; or regenerate it in CI with the script, which
-   takes about as long as checking it. (The script could also store
-   less: only the images of the homotopies, with the boundaries recomputed in Lean, would cut
-   the data by about 70%; not built.)
-   **Decided: `sl₅ ω₂` stays outside the build for now.** No library, no release asset
-   and no CI job for it. So that the data is not lost, it is stored compressed in the
-   repository, `data/sl5_omega2.tar.xz` (22 MB, with the generated Lean modules); nothing in
-   the build reads it. It can also be regenerated with the command of §5.5.
+2. **Data in the repository.** With the reduction A5, the data for `sl₄ ω₂` is 1.5 MB of JSON in
+   `KLRW/Certificate/Cases/Sl4Omega2/` (9.6 MB before; the earlier files stay in the git history),
+   and checking its two files of witnesses takes 23 and 20 seconds (187 and 216 seconds before the
+   changes of §5.5; 22 CPU-minutes before the reduction). For `sl₅ ω₂` the data exists and is
+   checked (§5.5), but it is 348 MB of JSON in 145 files, 2.4 MB per base state (about 30 MB with
+   gzip). Options: keep the data outside the repository (a release asset, or a second repository)
+   and fetch it in a separate CI job; store it compressed and unpack it in a build step; or
+   regenerate it in CI with the script, which takes about as long as checking it. (The script could
+   also store less: only the images of the homotopies, with the boundaries recomputed in Lean, would
+   cut the data by about 70%; not built.) **Decided: `sl₅ ω₂` stays outside the build for now.** No
+   library, no release asset and no CI job for it. So that the data is not lost, it is stored
+   compressed in the repository, `data/sl5_omega2.tar.xz` (22 MB, with the generated Lean modules);
+   nothing in the build reads it. It can also be regenerated with the command of §5.5.
 3. **Compiled checks.** *Since 2026-12-19 there is a way that changes nothing for the
    default build:* `lakefile.compiled.toml`, the same package with `precompileModules = true`
    for `KLRW` and its own build directory; `lake -f lakefile.compiled.toml build MyCase` runs
@@ -1269,6 +1267,13 @@ case again, and the general theorems use no axiom beyond the three standard ones
   the case (since the afternoon of 2026-12-21; before, it was written by hand for `Sl3Omega1`
   only). The theorem never depended on the case: the command needs the parameters `1` in the
   certificate and a graph that it knows to be acyclic (a path, `dynkinD n`, `dynkinE n`).
+* `RawCertificate.exists_projectiveResolution_generic` (2026-12-28, §13.5) is the same
+  statement over the ring `UnitParamRing S Γ` of Laurent polynomials in the parameters, with
+  the parameters `univUnitParams S Γ` whose values are the variables. Every choice of unit
+  parameters over a ring `T` is the image of these under exactly one homomorphism that extends
+  `f : S →+* T` (`existsUnique_ringHom_univUnitParams`), and
+  `exists_projectiveResolution_specialization` gives the resolution over `T` from the generic
+  rescaling. `klrw_resolution` states the generic theorem for every case as well.
 
 *Not covered:* parameters that are not units. Two of the three proofs with a case analysis
 over the relations (`klrwRel_freeMap_of_implicit` and `klrwRel_freeMap_of_explicit`) were
@@ -1745,6 +1750,8 @@ in the Tau Ceti repository, and the comparisons were made by reading, not by com
   `List.mapM`, `runGens` is `List.foldrM`, and two loops of the checks are the same function.
   Changing them changes what the kernel and the compiler run on 150 MB of data, so they were
   left alone; the lemmas about them were cleaned up.
+  Since `5bae3c3` of 2026-12-28 the two row checks collect their two-step paths with one
+  function (§13.5); `swapAdj`, `toOps?` and `runGens` are as they were.
 * *Two models of the complex.* The complex in `Karoubi (Mat_ C)` and the complex of left
   modules are not related by a theorem (the functor `X ↦ A e_X` extended to the Karoubi
   envelope). This is an addition of size M, not a cleanup.
@@ -2093,7 +2100,7 @@ of its new module. Some modules now reach fewer declarations through their impor
 alone 310 fewer). For the stored archives what counts is the union of the imports of each of their
 files, and every such union reaches all it reached before. One item is not applied:
 `normalFormBasis` and `sourceDotBasis` stay two definitions with one body, since merging them
-changes the value of a definition that statements mention.
+changes the value of a definition that statements mention (merged on 2026-12-28, §13.5).
 
 `743d373` has the corrections after the second look at this group. The file of the stable
 envelopes of `sl₄` imports the certificate, not the resolution; the two lemmas on words of dots
@@ -2111,15 +2118,15 @@ kind of file: stored archives import modules and declarations by name. (2) Those
 body of a compiled check or of a reader that the statements mention (for example one loop for
 the three tests of a homotopy, a shared table of two-step paths in the row checks, readers that
 keep the error message): this is the code that `native_decide` runs, and a change there asks for
-the archives to be checked again. (3) A CI job for the compiled generator. All three wait for a
-decision.
+the archives to be checked again. (3) A CI job for the compiled generator. All three waited for a
+decision; it was taken on 2026-12-28 (§13.5).
 
-Four single items wait with them: the `E₆` half of the split of the case imports
-(`Minuscule/TypeE.lean` still imports the `E₆` presentation with its compiled checks; the split
-needs `klrw_presentation` to skip declarations that exist already); the instance `DecidableEq
-(KLRWObject P)`, which belongs in a base file of the team (two findings); one definition in place
-of `normalFormBasis` and `sourceDotBasis`; and the binder names of the theorems that the commands
-generate.
+Four single items waited with them (all four are done, §13.5): the `E₆` half of the split of the
+case imports (`Minuscule/TypeE.lean` still imports the `E₆` presentation with its compiled checks;
+the split needs `klrw_presentation` to skip declarations that exist already); the instance
+`DecidableEq (KLRWObject P)`, which belongs in a base file of the team (two findings); one
+definition in place of `normalFormBasis` and `sourceDotBasis`; and the binder names of the theorems
+that the commands generate.
 
 *The archives after the fixes* (2026-12-27). Seven of the 43 stored archives, at least one of each
 kind, were checked again by `scripts/klrw_check_archive.py` against the library at `eab2ecc`, with
@@ -2130,3 +2137,166 @@ the compiled Lake file: `sl5_omega2_cone` and `sl6_omega2_cone` (cones of cubes)
 no warning, in 39 minutes and 1.3 CPU-hours, the rebuild of the compiled library included. The
 other 36 archives were not built again; for them there is the comparison of declarations and of the
 reach of their imports above.
+
+### 13.5 The decisions of 2026-12-28
+
+The three kinds of recommendation and the four single items at the end of §13.4 were put to a
+decision on 2026-12-28:
+
+| Question | Answer |
+| --- | --- |
+| Public names that do not follow the conventions | rename, and keep each old name as a deprecated alias; no statement changes, nothing deleted |
+| Layout of `KLRW/Certificate/` | move only the case files, to `Cases/`; checks, soundness and commands stay |
+| Bodies of compiled checks and of readers | apply, and check the same seven archives again |
+| The four single items | all four |
+| CI for the compiled generator | a job that runs when the crate changes |
+| Default list of the workflow "Archived cases" | add a cone of cubes and a cube of `E₆` |
+| Parameters | state the universal case of invertible parameters as a theorem |
+| Pull request | not yet |
+
+*Checks and readers* (`5bae3c3`). Eight findings are applied as proposed. The three table-based
+implementations of the checks of cubes and cones read the components that leave a summand through
+one function (`RawCertificate.dEltFrom`); `checkCubeMaps` is `checkCubeMapsWith` at the differential
+of the certificate, and the test of the moves of a cone has the same form (`checkConeMovesWith`);
+the two-step paths of a row are collected by one function (`sumPathsByTarget`) in both row checks;
+`NormalTable.lookup` computes the normal form once. The tests of a homotopy and of a homotopy modulo
+dots run over one list of entries (`RawStateHomotopy.allEntries`); the third loop of that finding,
+in `checkKoszulComparison`, is left as it is, because it also uses the summand. The readers of lists
+say where an error is (`readEntries?`, `listOfJson?`, `listFieldOfJson?`): a message now reads
+`states: [0]: entries: [1]: [0]: a term is [tgt, coeff, dots, word]`. The form of this reader that
+the finding proposed was about 25 % slower on lists in a compiled test, so the loop is that of
+`List.mapM` and the index is computed only when there is an error. For every changed body the
+generated C code was compared with the code before, function by function: the same loops, and in the
+row checks one function call more per row. Timed afterwards, the compiled checks take the same
+time as before (see the times below). The record of 2026-12-17 in §10 describes the bodies
+before this commit.
+
+*The four single items* (`00f3725`). The structure and the cup state of `E₆ ω₁` are in a file of
+their own, and `klrw_presentation`, `klrw_resolution` and `klrw_cup_case` leave out
+`isValid_cupState` and `cupObject` when the namespace has them already, for the same structure and
+state; so `Minuscule/TypeE.lean` imports no compiled check. The instance `DecidableEq (KLRWObject
+P)` is in `KLRW/KLRWObjects.lean`, a base file of the team; this one addition there was part of the
+decision. `normalFormBasis θ X Y` is defined as `sourceDotBasis θ X Y`. The theorems that the
+commands generate have binders with the names that their code gives them (`Y`, `T`, `f`), not names
+with a macro scope.
+
+*Generic parameters* (`c68e91f`, blueprint Chapter 9). `UnitParamRing S Γ` is the ring of Laurent
+polynomials over `S` in the parameters of the graph `Γ` (the localization of the polynomial ring at
+the monomials), and `univUnitParams S Γ` are the parameters whose values are the variables. For a
+homomorphism `f : S →+* T` and parameters `θ` over `T` whose values are units there is exactly one
+homomorphism `UnitParamRing S Γ →+* T` that extends `f` and maps `univUnitParams S Γ` to `θ`
+(`existsUnique_ringHom_univUnitParams`). `RawCertificate.exists_projectiveResolution_generic` states
+the resolution over this ring, for an acyclic graph and a certificate checked with all parameters
+`1`; `exists_projectiveResolution_specialization` gives the resolution for `θ` from it, and
+`map_rescale_map_baseChange` says that its complex is the base change of the generic one. Exactness
+over the target ring is a hypothesis of these theorems; the witnesses of a case give it for every
+`f`. `klrw_resolution` states `exists_projectiveResolution_generic` for every case in which it
+states the theorem for unit parameters (eight cases of the build), with no further evaluation.
+
+*Renames* (`b393af5`, `082cd5d`). 73 declarations of 16 findings have a new name, and each old name
+is a deprecated alias (`since := "2026-12-28"`), so that code written with the old names still
+builds, with a warning that gives the new name.
+
+| Finding | Renamed |
+| --- | --- |
+| CE02-08, CE11-02, CE14-10 | nine lemmas on lists, sums and spans leave `KLRW.Certificate` for `List`, `Submodule` or the root namespace (`ForMathlib/BigOperators.lean`, `List.lean`, `GradedBasis.lean`) |
+| CE03-07 | the structure `RawBoundaryTerm` is `RawBasisTerm`; `boundaryVec` is `basisTermsVec`, `checkBoundaryTerm` is `checkBasisTerm`; 13 lemmas with them |
+| CE04-11 | `homFrom_ext`, `idemMorph_mul_mul_of_mem`, `toOps?_map_dot_eq_none` are in the namespace of what they are about |
+| CE19-10 | `ExportCase.subscript`, `ExportCase.wrap` are `subscriptDigits`, `wrapItems` |
+| EX2-07 | the seven ring lemmas of `Exactness/NilpotentLift.lean` leave `KLRW` (`IsNilpotent.exists_mul_add_mul_eq`, `Commute.mul_add_mul_of_mul_self_eq_zero`, ...) |
+| EX2-08 | `MvPolynomial.koszulSign` and its seven lemmas are in `Finset` |
+| EX5-08 | `IsObjectChange.conj_mul_conj`, `conj_mem`, `conj_eq_zero_iff` |
+| FM1-11, MI2-12 | five lemmas on ideals are in `Ideal`, `TwoSidedIdeal` or `AddSubgroup`; three lemmas `mem_of_…` name what is a member (`idemMorph_mem_and_dot_mem_of_adj`, ...) |
+| FS5-11 | `Finset.card_erase_max'`, `Finset.two_pow_card_eq`, `mem_iff_le_max'_of_lastBlockFirst_le` |
+| MI1-07, MI5-11 | five lemmas leave the namespaces `KLRWObject` and `KLRWObject.IsMinuscule`, which they do not use |
+| SL1-09 | `SlOmega1.edgeCount` and its two lemmas are `unreversedEdgeCount` |
+| ST3-09 | `WordRule.interp_context` |
+
+Three lemmas that state the same as another lemma are deprecated in favour of it
+(`cross_mul_pushRightMorph_adjLeft`, `IsMinuscule.redStrands_eq_one_of_red_black`,
+`exists_eq_braidCross`). The reader `boundaryTermsOfJson?`, new in `5bae3c3`, is `basisTermsOfJson?`
+without an alias. The first pass had left out the structure, the ring lemmas and the duplicates; its
+second look found them, and `082cd5d` applies them. For a structure the alias covers the type, the
+constructor and the projections (anonymous constructors, structure notation and pattern matches with
+the old name elaborate), but not the declarations that Lean generates for it (`.rec`, `.casesOn`,
+`.mk.injEq`, `.noConfusion`); and `rw` with an old lemma does not find a term written with an old
+function name. No file of the library or of the archives uses one of the old names.
+
+*Second looks.* A reviewer who had not written the code read each of the four groups. No statement
+was wrong. The corrections are `d29c553`: three docstrings of the generic theorems that left out a
+hypothesis, the docstring that `klrw_resolution` gives the generic theorem, one sentence on error
+messages, and two imports that were no longer needed. Not applied, as suggested but not asked: the
+messages of the readers still do not name the fields `"strands"`, `"elt"`, `"value"` and
+`"spanning"`, and `klrw_witnesses` and `klrw_families` still compute the shapes before they run the
+reader with messages.
+
+*Case files* (`b70c00b`, `da99be0`). The 28 case files of the build, with their folders (171 files,
+50 Lean modules), are in `KLRW/Certificate/Cases/`. The namespaces and the names of the declarations
+are unchanged. 32 of the 43 archives import a case file of the build by its module name
+(`KLRW.Certificate.D4Omega1`: 1 archive, `D4Omega1Computed`: 2, `Sl5Omega2`: 2,
+`E6Omega1Presentation`: 27); each of these four names is now a module that only imports the case
+file, so the archives build as stored. The generators that write a case have an option `--package`,
+and with `--package KLRW.Certificate.Cases` they reproduce the 62 generated files of the build byte
+for byte. Unpacked archives and large generated cases stay one level up, in `KLRW/Certificate/`
+(`data/README.md`, "The two folders").
+
+*CI* (`103ba40`). The workflow "Generator (Rust)" builds and tests `scripts/klrw_gen` when the
+crate, one of the two stored cones that its tests read, or the workflow changes. The default list of
+"Archived cases" has `sl5_omega2_cone` and `e6_omega1_cube06` in addition; three archives of the
+list now import a case file through one of the four modules above. On `103ba40` all workflows
+passed: the tests of the generator in 77 s, the seven archives in 44 minutes.
+
+*Verification.* Each group was read as a patch, built in full (no error; the 14 warnings on `sorry`
+in older files, no other), and compared with the state before it, declaration by declaration. From
+`eab2ecc` to the end of this round the public declarations of `KLRW` go from 7733 to 7852: 50 new
+(the helpers of the checks and readers, the declarations of the generic case, eight generated
+theorems), 4 gone (lemmas that Lean generates for two checks whose form changed), and 73 more
+because a renamed declaration is there under both names. With the old names put back, the types are
+the same except for the order of the implicit arguments of the instance `DecidableEq (KLRWObject
+P)`, and 45 definitions have another value: readers, checks, the code of commands and
+`normalFormBasis`, which were meant to change, and two definitions whose value contains one of
+these. The second rename commit, taken alone, changes no type and no value, and the case move
+changes only the module of 789 declarations. No declaration depends on other axioms than before; the
+eight new generated theorems depend on the `native_decide` axioms of their cases, as the docstrings
+say. For the imports of the stored archives, every declaration that was visible before is visible
+now, apart from the four generated lemmas, which no archive names.
+
+*The archives after these changes* (2026-12-28). The seven archives of §13.4 were checked again
+against the library at `082cd5d`, in the same way:
+
+| Archive | `eab2ecc`, 12-27: elapsed, CPU | `082cd5d`, 12-28: elapsed, CPU |
+| --- | --- | --- |
+| the compiled library | changed modules, in the first row | all modules, 524 s, 1502 s |
+| `sl5_omega2_cone` | 303 s, 771 s (with the library) | 29 s, 33 s |
+| `d4_omega3_families` | 120 s, 170 s | 123 s, 154 s |
+| `d4_omega1_computed_families` | 80 s, 182 s | 81 s, 175 s |
+| `e7_omega7_presentation` | 473 s, 476 s | 553 s, 555 s |
+| `sl6_omega2_cone` | 285 s, 287 s | 365 s, 368 s |
+| `e6_omega1_cube06` | 276 s, 637 s | 404 s, 961 s |
+| `d4_omega1_computed` | 788 s, 2315 s | 845 s, 2481 s |
+
+Lean accepted all seven, with no warning, in 49 minutes and 1.73 CPU-hours. That is more than on
+2026-12-27, because the base file `KLRW/KLRWObjects.lean` changed (the instance) and the whole
+compiled library was built again.
+
+*The times.* Three archives took longer than the day before: the product of block cubes (46 % more
+elapsed time), the cone of `sl₆ ω₂` (28 %) and the presentation of `E₇ ω₇` (17 %); three others were
+within 8 %, and the first row cannot be compared, since its time of 2026-12-27 includes the library.
+To see whether the changed checks are the cause, the compiled library of `eab2ecc` was built again
+in a second tree, and the same modules were built by the two libraries at the same time, each on one
+core. The modules `E6Omega1Cube06`, `Rows01`, `Rows04` and `Rows07` of the cube took 26, 34, 36 and
+43 s with both libraries; `Sl6Omega2Cone` 352 s with the old one and 358 s with the new one;
+`E7Omega7Presentation` 516 s and 524 s. So the checks take the same time as before, within 2 %, and
+the difference between the two days is the machine: on 2026-12-28 the old library was as slow as the
+new one. (The runs on GitHub vary as much: `e7_omega7_presentation` took 533 s on 2026-12-24, 439 s
+on 2026-12-26 and 533 s on 2026-12-28.)
+
+The other 36 archives were not built again; their last complete check is older than `5bae3c3`.
+
+*What stays open.* Of the findings that were held back in §13.4, 96 are not applied: 61 would change
+a statement (drop a hypothesis, generalize, another form), 15 would delete a declaration, 4 are of
+other kinds (a new command, how a command compiles its data), and 16 concern modules. Of the last,
+six were already settled by earlier moves, the layout of `KLRW/Certificate/` is decided above, and
+nine would move other files (the Koszul complex and the diagrams to other folders, a split of
+`Exactness/`, a new name for `FreeStrand/`). They are listed, with file and line, in the tables of
+the review. No pull request is open.
