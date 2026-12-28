@@ -102,6 +102,8 @@ import KLRW.Certificate.CupSpan
 import KLRW.Certificate.CupSpanCheck
 import KLRW.Certificate.CupSpanTrees
 import KLRW.Certificate.CupState
+import KLRW.Certificate.D4Omega1
+import KLRW.Certificate.D4Omega1Computed
 import KLRW.Certificate.Deformation
 import KLRW.Certificate.DeformationExact
 import KLRW.Certificate.DegreeWords
@@ -109,6 +111,7 @@ import KLRW.Certificate.DegreeWordsCompleteness
 import KLRW.Certificate.Display
 import KLRW.Certificate.DotsSpan
 import KLRW.Certificate.DynkinAcyclic
+import KLRW.Certificate.E6Omega1Presentation
 import KLRW.Certificate.Export
 import KLRW.Certificate.ExportChunks
 import KLRW.Certificate.Family
@@ -154,6 +157,7 @@ import KLRW.Certificate.RigidityCommand
 import KLRW.Certificate.RigiditySoundness
 import KLRW.Certificate.RowInsertion
 import KLRW.Certificate.RowInsertionSoundness
+import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.SolverCommand
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateOffset
