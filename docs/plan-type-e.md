@@ -1211,6 +1211,18 @@ So "units" can be weakened, but not to "all parameters":
 The script of the computed items ran again with the same output (0.1 s). The paper arguments
 were not read by a second reader.
 
+*Only `r` zero* (2026-12-28, computed). `r_i` enters the relations only where two strands have
+the same label `i`, so it does not occur for `sl_n ω₁`. With `r_i = 0` for one repeated label and
+all other parameters generic units, the complex of standard modules stays exact in positive
+degrees, and its cokernel has rank one at the states of the far class and rank zero elsewhere:
+`python3 -I scripts/study/standard_modules.py A3_w2 r2=0` and `... D4_w1 r2=0`, `... D4_w1 r1=0`
+(seconds; over ℚ). In Lean the exactness of that complex in positive degrees now has no
+hypothesis on `r` (`map_standardDifferential_standardDegreePart_add_two`). The proofs use that
+`r` is a unit in two places: the transfer of vanishing dots (`KLRW/Minuscule/Transfer.lean`),
+and the composite of the two maps that bind a strand (`KLRW/FreeStrand/BindStrandInjective.lean`).
+Whether the cubes resolve the standard modules at `r = 0`, and whether the cokernel is still
+`A e_X / A f A e_X` there, is not computed.
+
 ## 10. The `sl₄ ω₂` test: a resolution by standard modules (2026-12-23)
 
 This is the first, cheap phase of the test named in §9.4: reading, counting and an argument on
@@ -3867,6 +3879,125 @@ that depend on it run again. The complete case ran once more, one job at a time:
 wrong generator and a changed data file.
 
 The files of the test case are not in the repository. `slurm.sh` has not run on a cluster.
+
+### 11.19 The generator: what is missing, and a plan (2026-12-28)
+
+You asked what exactly is missing in the generator, and for a plan. The numbers of this section
+are my own measurements, with a copy of the crate that prints a line for each large linear system
+(the copy is not in the repository; the generator of the repository is unchanged). One thread,
+`--lift`, the first three cubes of `E₆ ω₁`. "Slice `(k, h)`" is the cube `k` in the inner degree
+`h`.
+
+*What the generator does for one summand.* Let `a` be a summand of the new cube. The components
+from `a` to the cubes before are found one target `c` at a time, from the last target to the
+first. At `c` the condition `d ∘ d = 0` is a linear system: the unknowns are the coefficients of
+basis words `w` in the components `a → b`, for the summands `b` whose last component goes to `c`;
+the column of `(b, w)` is the product of `w` with the component `b → c`; the right side is what
+the components found so far leave at `c`. The space of all words is far too large, so the unknowns
+are proposed by *division*: for a word of the right side, the words `w` whose product can have it
+as a leading term. A round of division proposes unknowns for the words of the right side; the next
+round for all new words in the columns of the round before; after four rounds all basis words are
+tried by their number of dots. After each round the system is solved, and a solution is
+*size-reduced* (made short with the kernel of the system), because what a long solution leaves at
+the later targets is long as well.
+
+*The measurements.*
+
+| slice | variant | time | most memory | terms |
+| --- | --- | ---: | ---: | ---: |
+| (2, 3) | the generator as it is | 94 s | 4.1 GB | 280 405 |
+| (2, 3) | solvability tested first | 58 s | 0.53 GB | 280 405, the same file |
+| (2, 3) | no size reduction | 63 s | 0.48 GB | 388 068 |
+| (2, 4) | solvability tested first, 7 GB allowed | stopped after 716 s | above 7 GB | no result |
+| (2, 4) | solvability tested first, no size reduction above 150 000 unknowns | 1396 s | 3.5 GB | 6 676 334 |
+
+The slices before these (the second cube up to the inner degree 3, the third up to the inner
+degree 2) take about 2 s each or less, and `(1, 4)` takes 9 s.
+
+* *Slice (2, 3) as it is.* Of the 94 s, 51 s are the solver, 12 s the division, 8 s the products
+  for the columns and 3 s the products for the later targets; about 19 s are not attributed. Of the
+  solver's time on the systems with more than 20 000 unknowns (47 s), 40 s go to attempts that end
+  with "no solution". The largest system has 281 261 unknowns, 64 378 rows and 495 340 entries. It
+  is the third round of a target and has no solution. Finding that out takes 28 s, and the
+  4.1 GB of the slice are reached in attempts of this kind, because the solver first brings the
+  whole system to echelon form together with the matrix of the column operations (15.4 million
+  entries, up to 4 367 in one column). That matrix is only needed for the size reduction of a
+  solution.
+* *Solvability tested first.* The crate has a second elimination that keeps no such matrix. If it
+  runs first and the size reduction only for systems that have a solution, the slice is written
+  byte for byte as before, in 58 s and with 0.53 GB.
+* *No size reduction.* The solutions have 38 % more terms, and the slice takes longer than with
+  it (63 s), since the division and the products grow with the solutions. So the size reduction
+  cannot simply be left out.
+* *Slice (2, 4).* With the solvability test the run passes the place where the present generator
+  fails, and stops later, at a target whose first round (176 884 unknowns) has no solution and
+  whose second round has 616 083 unknowns, 136 446 rows and 974 233 entries. Up to there the 30
+  systems above 100 000 unknowns that were solved have 18 unknowns for each term of their
+  solution.
+* *Slice (2, 4) without size reduction for the large systems.* The slice finishes, for the first
+  time: 1396 s, 3.5 GB, 202 211 components and 6 676 334 terms, in a file of 357 MB. The same
+  degree of the second cube has 23 863 components and 112 863 terms, in 9 s. The systems have up to
+  2 671 960 unknowns and the solutions up to 449 056 terms. So the ratio of the terms to the
+  second cube is at most 59 in the inner degree 4; it is an upper bound, because a part of the
+  solutions is not reduced, which on `(2, 3)` alone gave 38 % more.
+
+*What is missing, exactly.*
+
+1. *Attempts that fail cost as much as attempts that succeed*, in time and in memory. Measured
+   above; the remedy is tested on one slice.
+2. *Nothing is kept from one round to the next.* Every round builds the system and its echelon
+   form again from the first column.
+3. *The size reduction needs the whole kernel.* It is computed from the matrix of the column
+   operations, which has 5 to 55 entries for each unknown. A reduction is needed that looks only
+   at the unknowns near the solution.
+4. *The unknowns grow faster than the solutions.* A round proposes unknowns for every new word of
+   every column of the round before, whether a solution needs that word or not: 176 884 unknowns
+   become 616 083. The division has to ask only for the words that the system cannot reach yet,
+   which are the words of the right side after it is reduced by the columns.
+5. *A slice is all or nothing.* No bound on the memory of one system other than the limit of the
+   process, no result for the summands that are done when the process stops, and no record of
+   where the time and the memory go (the lines printed for this section are not in the crate).
+6. *The size of the answer is not known.* Of the third cube, 5 of 17 inner degrees are computed
+   (the fifth only without the size reduction), and nothing of the 24 cubes after it. The terms
+   of the third cube are 5.7, 9.9 and 21.5 times those of the second in the inner degrees 1, 2
+   and 3 (§11.18), and at most 59 times in the inner degree 4. The second cube has 18.6 million
+   terms in all (§11.15), and its rows cost
+   about 7 CPU-hours in Lean (§11.17). If the ratio stays near 50 up to the middle degree 8, the
+   third cube alone has about 10⁹ terms and costs hundreds of CPU-hours in Lean; this is a
+   guess from four degrees. A better solver makes the computation possible; it does not make
+   the answer smaller. Whether the cone of cubes of `E₆ ω₁` can be written down and checked at
+   all is decided by this number, and no change of the generator can promise it.
+
+After the generator come the points 2 to 5 of §11.18 (the summands in chunks, the lookup, the
+format, the case files); they are on the side of Lean and of the scripts and are not part of this
+plan.
+
+*The plan.* Each stage ends with a test that anyone can repeat, and the stages G1 to G4 keep the
+rule that the complete small cases (`sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`, `D₅ ω₅`) still square to zero and
+are accepted by the checks of the crate. Where a stage must not change the output, the files are
+compared byte for byte.
+
+| stage | what | test and goal |
+| --- | --- | --- |
+| G0 | The measurement in the crate: with a variable `KLRW_TRACE` a line for each system (unknowns, rows, entries, rounds, time, memory, terms of the solution) and for each slice (time by part, most memory). A script that runs a fixed list of slices: `(1, 5)`, `(2, 3)`, `(2, 4)`, `(3, 2)` of `E₆ ω₁` and the small cases. A profile of the 19 s that are not attributed. | The table of this section is produced by one command. |
+| G1 | The solvability test before every size reduction (remedy for 1). | Same bytes on the twelve comparisons of §11.18 and on the slices up to `(2, 3)`; `(2, 3)` below 60 s and 0.6 GB. |
+| G2 | One elimination for a target that takes new columns round after round, without the matrix of the column operations, with entries of 32 bits and a second pass with large numbers when one overflows (remedy for 2). | No system is built twice; the solver's part of `(2, 3)` below 5 s; the system of 616 083 unknowns below 2 GB. |
+| G3 | Size reduction near the solution (remedy for 3): the columns are taken in the order of the rounds, so that the first solution uses the simplest words, and it is then reduced inside the small system of the unknowns that share a row with it. | On every slice that the present generator finishes, at most 5 % more terms than today; no echelon form with column operations for more than 50 000 unknowns. |
+| G4 | Division by need (remedy for 4): after a round without solution, only the words of the reduced right side ask for new unknowns. The number of rounds is then not fixed. | On `(2, 4)` no system above 150 000 unknowns (today 616 083); all 17 slices of the third cube with at most 4 GB each. |
+| G5 | The third cube, complete: its 17 slices, the test `d ∘ d = 0` of the cone of three cubes, and the exact counts of components, terms and products. This is a computation of tens of CPU-hours at least and waits for your word. | Decides the route: if the third cube has more than about 20 times the products of the second, its rows alone cost more than 100 CPU-hours in Lean (§11.18), and the cone of 27 cubes is out of reach of a check on one machine. |
+| G6 | For the cluster (remedy for 5): the rows of a slice are written summand by summand, and a slice that was stopped goes on where it stopped; a bound on the memory of one system, after which the target is solved without size reduction and the slice records that; the chunks are written in a binary format directly from the slices. | A slice that is stopped and started again gives the same file as one run. |
+
+G0 and G1 are a few hours of work, G2 to G4 a few days, with most of the time in the experiments of
+G3 and G4; none of them needs more than minutes of computing for its tests. G5 is the first step
+that costs real computing time.
+
+*What could go wrong.* G3 and G4 are designs, not measured remedies: the reduction near the solution
+may give longer solutions than the reduction with the whole kernel, and the division by need may
+need many rounds. Both are tested against the present output on the slices that finish today. If
+the third cube turns out too large (G5), the remaining options are the ones of §11.6 and §11.12:
+the existence theorem with explicit summands and leading terms, which is proved for `E₆ ω₁`, or
+the minimal complex, whose differential is smaller and for which no generator of this size
+exists.
 
 ## Appendix: the scripts of this study
 
