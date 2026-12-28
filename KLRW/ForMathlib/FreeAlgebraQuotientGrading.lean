@@ -5,9 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.ForMathlib.GradedCoaction
+public import KLRW.ForMathlib.GradedRing
 public import KLRW.ForMathlib.WeightedFreeAlgebra
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
@@ -29,13 +28,12 @@ quotient.
 
 ## Implementation notes
 
-The decomposition is detected by the *coaction*
-`FreeAlgebra.quotientCoaction deg r hr : (ringConGen r).Quotient →ₐ[R] AddMonoidAlgebra _ M`,
-which sends the class of a homogeneous element `a` of degree `n` to `single n a`. It descends
-from the algebra map `FreeAlgebra.weightedCoaction deg r` on the free algebra because related
-elements have the same image. The coaction shows that the sum of the components is direct
-(`DirectSum.IsInternal`), and its coefficients compute the homogeneous components
-(`FreeAlgebra.coe_decompose_quotientGrading_apply`).
+The construction follows Mathlib's gradings of the tensor and exterior algebras. The universal
+property of the free algebra gives an algebra map `FreeAlgebra.weightedToDirectSum deg r` into
+`⨁ n, quotientGrading deg r n`, which sends a generator `x` to its class in degree `deg x`, hence a
+homogeneous element of degree `n` to its class in degree `n`. Related elements have the same image,
+so the map descends to the quotient (`FreeAlgebra.quotientDecompose deg r hr`), and
+`GradedAlgebra.ofAlgHom` turns it into the grading.
 -/
 
 @[expose] public section
@@ -44,7 +42,7 @@ noncomputable section
 
 namespace FreeAlgebra
 
-open AddMonoidAlgebra DirectSum
+open DirectSum
 
 variable {R : Type*} [CommSemiring R] {X : Type*} {M : Type*} [AddMonoid M] (deg : X → M)
   (r : FreeAlgebra R X → FreeAlgebra R X → Prop)
@@ -76,37 +74,6 @@ instance quotientGrading.gradedMonoid : SetLike.GradedMonoid (quotientGrading de
     rintro m n _ _ ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
     exact mk'_mem_quotientGrading (mul_mem_weightedHomogeneousSubmodule ha hb)
 
-variable (deg r)
-
-/-- The coaction of `M` on the free algebra, with values in the monoid algebra over the
-quotient: it sends a generator `x` to `single (deg x) x`, hence a homogeneous element `a` of
-degree `n` to `single n a`. -/
-def weightedCoaction : FreeAlgebra R X →ₐ[R] AddMonoidAlgebra (ringConGen r).Quotient M :=
-  lift R fun x => single (deg x) ((ringConGen r).mk' (ι R x))
-
-variable {deg r}
-
-lemma weightedCoaction_prod_map_ι (l : List X) :
-    weightedCoaction deg r (l.map (ι R)).prod =
-      single (l.map deg).sum ((ringConGen r).mk' (l.map (ι R)).prod) := by
-  induction l with
-  | nil => simp [AddMonoidAlgebra.one_def]
-  | cons x l ih =>
-    rw [List.map_cons, List.prod_cons, map_mul, ih]
-    simp [weightedCoaction]
-
-/-- The coaction sends a homogeneous element `a` of degree `n` to `single n a`. -/
-lemma weightedCoaction_of_mem {n : M} {a : FreeAlgebra R X}
-    (ha : a ∈ weightedHomogeneousSubmodule R deg n) :
-    weightedCoaction deg r a = single n ((ringConGen r).mk' a) := by
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    obtain ⟨l, rfl, rfl⟩ := ha
-    exact weightedCoaction_prod_map_ι l
-  | zero => simp
-  | add a b _ _ ha hb => simp [ha, hb]
-  | smul c a _ ha => simp [ha]
-
 variable (deg) in
 /-- The pair `(x, y)` is a homogeneous relation for the congruence `c`: `x` and `y` are
 homogeneous, of the same degree unless `x` is zero modulo `c`. If `r` only relates such pairs, the
@@ -128,82 +95,108 @@ lemma IsHomogeneousRelPair.of_mk'_eq_zero {c : RingCon (FreeAlgebra R X)} {x y :
     IsHomogeneousRelPair deg c x y :=
   ⟨m, n, hx, hy, .inr h⟩
 
-variable (hr : ∀ x y, r x y → IsHomogeneousRelPair deg (ringConGen r) x y)
-include hr
+/-! ## The map into the direct sum of the components -/
 
-/-- Related elements have the same image under the coaction. -/
-lemma weightedCoaction_eq_of_rel {x y : FreeAlgebra R X} (h : r x y) :
-    weightedCoaction deg r x = weightedCoaction deg r y := by
-  have hxy : (ringConGen r).mk' x = (ringConGen r).mk' y :=
-    (RingCon.eq _).2 (RingConGen.Rel.of x y h)
-  obtain ⟨m, n, hx, hy, rfl | h0⟩ := hr x y h
-  · rw [weightedCoaction_of_mem hx, weightedCoaction_of_mem hy, hxy]
-  · rw [weightedCoaction_of_mem hx, weightedCoaction_of_mem hy, ← hxy, h0, single_zero,
-      single_zero]
-
-variable (deg r) in
-/-- The coaction of `M` on the quotient of the free algebra by the relations `r`, with values in
-the monoid algebra over the quotient: it sends a homogeneous element `q` of degree `n` to
-`single n q` (`FreeAlgebra.quotientCoaction_of_mem`). -/
-def quotientCoaction :
-    (ringConGen r).Quotient →ₐ[R] AddMonoidAlgebra (ringConGen r).Quotient M :=
-  (ringConGen r).liftₐ (weightedCoaction deg r)
-    (RingCon.ringConGen_le.2 fun _ _ h => weightedCoaction_eq_of_rel hr h)
-
-@[simp]
-lemma quotientCoaction_coe (a : FreeAlgebra R X) :
-    quotientCoaction deg r hr (a : (ringConGen r).Quotient) = weightedCoaction deg r a :=
-  rfl
-
-/-- The coaction sends a homogeneous element `q` of degree `n` to `single n q`. -/
-lemma quotientCoaction_of_mem {n : M} {q : (ringConGen r).Quotient}
-    (hq : q ∈ quotientGrading deg r n) : quotientCoaction deg r hr q = single n q := by
-  obtain ⟨a, ha, rfl⟩ := mem_quotientGrading_iff.1 hq
-  exact weightedCoaction_of_mem ha
+section ToDirectSum
 
 variable [DecidableEq M]
 
-/-- The coefficient of degree `m` of the coaction applied to a sum of homogeneous elements is the
-summand of degree `m`. -/
-lemma coeff_quotientCoaction_coeAddMonoidHom (f : ⨁ i, quotientGrading deg r i)
-    (m : M) :
-    (quotientCoaction deg r hr (DirectSum.coeAddMonoidHom (quotientGrading deg r) f)).coeff m =
-      f m :=
-  DirectSum.coeff_coaction_coeAddMonoidHom (φ := (quotientCoaction deg r hr).toAddMonoidHom)
-    (fun _ _ hq => quotientCoaction_of_mem hr hq) f m
+variable (deg r) in
+/-- The algebra map from the free algebra to the direct sum of the components of the quotient that
+sends a generator `x` to its class in degree `deg x`. -/
+def weightedToDirectSum : FreeAlgebra R X →ₐ[R] ⨁ n, quotientGrading deg r n :=
+  lift R fun x => of (fun n => quotientGrading deg r n) (deg x)
+    ⟨(ringConGen r).mk' (ι R x), mk'_mem_quotientGrading (ι_mem_weightedHomogeneousSubmodule x)⟩
 
-omit hr in
-/-- Every element of the quotient is a sum of homogeneous elements. -/
-lemma mk'_mem_mrange_coeAddMonoidHom (a : FreeAlgebra R X) :
-    (ringConGen r).mk' a ∈
-      AddMonoidHom.mrange (DirectSum.coeAddMonoidHom (quotientGrading deg r)) := by
-  refine Submodule.iSup_induction (weightedHomogeneousSubmodule R deg)
-    (motive := fun a => (ringConGen r).mk' a ∈ _) (mem_iSup_weightedHomogeneousSubmodule a)
-    (fun n a ha => ?_) (by simp) fun a b ha hb => by rw [map_add]; exact add_mem ha hb
-  exact ⟨DirectSum.of _ n ⟨_, mk'_mem_quotientGrading ha⟩, DirectSum.coeAddMonoidHom_of ..⟩
+lemma weightedToDirectSum_prod_map_ι (l : List X) :
+    weightedToDirectSum deg r (l.map (ι R)).prod =
+      of (fun n => quotientGrading deg r n) (l.map deg).sum ⟨(ringConGen r).mk' (l.map (ι R)).prod,
+        mk'_mem_quotientGrading (prod_map_ι_mem_weightedHomogeneousSubmodule l)⟩ := by
+  induction l with
+  | nil => exact map_one _
+  | cons x l ih =>
+    simp only [List.map_cons, List.prod_cons, map_mul, ih]
+    rw [weightedToDirectSum, lift_ι_apply, of_mul_of]
+    exact of_eq_of_coe_eq (map_mul (ringConGen r).mk' _ _).symm (.inl rfl)
 
-/-- The quotient is the internal direct sum of its components. -/
-theorem isInternal_quotientGrading : DirectSum.IsInternal (quotientGrading deg r) :=
-  DirectSum.isInternal_of_coaction (φ := (quotientCoaction deg r hr).toAddMonoidHom)
-    (fun _ _ hq => quotientCoaction_of_mem hr hq)
-    ((ringConGen r).mk'_surjective.forall.2 mk'_mem_mrange_coeAddMonoidHom)
+/-- The map into the direct sum sends a homogeneous element of degree `n` to its class in degree
+`n`. -/
+lemma weightedToDirectSum_of_mem {n : M} {a : FreeAlgebra R X}
+    (ha : a ∈ weightedHomogeneousSubmodule R deg n) :
+    weightedToDirectSum deg r a =
+      of (fun n => quotientGrading deg r n) n ⟨_, mk'_mem_quotientGrading ha⟩ := by
+  induction ha using Submodule.span_induction with
+  | mem a ha =>
+    obtain ⟨l, rfl, rfl⟩ := ha
+    exact weightedToDirectSum_prod_map_ι l
+  | zero => exact (map_zero _).trans (map_zero _).symm
+  | add a b _ _ ha hb => rw [map_add, ha, hb, ← map_add]; rfl
+  | smul c a _ ha => rw [_root_.map_smul, ha, ← lof_eq_of R, ← _root_.map_smul]; rfl
+
+end ToDirectSum
+
+/-! ## The grading of the quotient -/
+
+variable (hr : ∀ x y, r x y → IsHomogeneousRelPair deg (ringConGen r) x y)
+  [DecidableEq M]
+include hr
+
+/-- Related elements have the same image in the direct sum. -/
+lemma weightedToDirectSum_eq_of_rel {x y : FreeAlgebra R X} (h : r x y) :
+    weightedToDirectSum deg r x = weightedToDirectSum deg r y := by
+  obtain ⟨m, n, hx, hy, hmn⟩ := hr x y h
+  rw [weightedToDirectSum_of_mem hx, weightedToDirectSum_of_mem hy]
+  exact of_eq_of_coe_eq ((RingCon.eq _).2 (RingConGen.Rel.of x y h)) hmn
+
+variable (deg r) in
+/-- The decomposition of the quotient of the free algebra by the relations `r` into its homogeneous
+components: the algebra map that sends the class of a generator `x` to itself, in degree
+`deg x`. -/
+def quotientDecompose : (ringConGen r).Quotient →ₐ[R] ⨁ n, quotientGrading deg r n :=
+  (ringConGen r).liftₐ (weightedToDirectSum deg r)
+    (RingCon.ringConGen_le.2 fun _ _ h => weightedToDirectSum_eq_of_rel hr h)
+
+/-- The decomposition sends a homogeneous element of degree `n` to itself, in degree `n`. -/
+lemma quotientDecompose_coe (n : M) (q : quotientGrading deg r n) :
+    quotientDecompose deg r hr q = of (fun n => quotientGrading deg r n) n q := by
+  obtain ⟨_, a, ha, rfl⟩ := q
+  exact weightedToDirectSum_of_mem ha
+
+/-- The sum of the components of an element of the quotient is the element. -/
+lemma coeAlgHom_comp_quotientDecompose :
+    (DirectSum.coeAlgHom (quotientGrading deg r)).comp (quotientDecompose deg r hr) =
+      AlgHom.id R (ringConGen r).Quotient := by
+  refine RingCon.Quotient.hom_extₐ (FreeAlgebra.hom_ext (funext fun x => ?_))
+  change DirectSum.coeAlgHom _ (weightedToDirectSum deg r (ι R x)) = _
+  rw [weightedToDirectSum, lift_ι_apply, coeAlgHom_of]
+  rfl
 
 variable (deg r) in
 /-- The quotient of the free algebra by relations `r` between homogeneous elements is graded by
 the images of the homogeneous elements. The hypothesis `hr` asks that related elements be
 homogeneous, of the same degree unless they vanish in the quotient. -/
-abbrev quotientGradedAlgebra : GradedAlgebra (quotientGrading deg r) where
-  __ := quotientGrading.gradedMonoid
-  __ := (isInternal_quotientGrading hr).chooseDecomposition
+abbrev quotientGradedAlgebra : GradedAlgebra (quotientGrading deg r) :=
+  GradedAlgebra.ofAlgHom _ (quotientDecompose deg r hr) (coeAlgHom_comp_quotientDecompose hr)
+    (quotientDecompose_coe hr)
 
-/-- The homogeneous components of an element of the quotient are the coefficients of its image
-under the coaction. -/
-theorem coe_decompose_quotientGrading_apply [DirectSum.Decomposition (quotientGrading deg r)]
-    (q : (ringConGen r).Quotient) (m : M) :
-    (DirectSum.decompose (quotientGrading deg r) q m : (ringConGen r).Quotient) =
-      (quotientCoaction deg r hr q).coeff m := by
-  rw [← coeff_quotientCoaction_coeAddMonoidHom hr]
-  exact congr((quotientCoaction deg r hr
-    $(((DirectSum.decompose (quotientGrading deg r)).symm_apply_apply q))).coeff m)
+/-- The quotient is the internal direct sum of its components. -/
+theorem isInternal_quotientGrading : DirectSum.IsInternal (quotientGrading deg r) :=
+  letI := quotientGradedAlgebra deg r hr
+  Decomposition.isInternal _
+
+omit hr in
+/-- The class of a homogeneous element of degree `n` has only a component of degree `n`, whichever
+decomposition of the quotient is used. -/
+lemma decompose_quotientGrading_mk' [Decomposition (quotientGrading deg r)] {n : M}
+    {a : FreeAlgebra R X} (ha : a ∈ weightedHomogeneousSubmodule R deg n) :
+    decompose (quotientGrading deg r) ((ringConGen r).mk' a) =
+      of (fun n => quotientGrading deg r n) n ⟨_, mk'_mem_quotientGrading ha⟩ :=
+  decompose_of_mem _ _
+
+/-- Every decomposition of the quotient into its components is `FreeAlgebra.quotientDecompose`. -/
+theorem decompose_quotientGrading_apply [Decomposition (quotientGrading deg r)]
+    (q : (ringConGen r).Quotient) :
+    decompose (quotientGrading deg r) q = quotientDecompose deg r hr q :=
+  (Equiv.eq_symm_apply _).1 (AlgHom.congr_fun (coeAlgHom_comp_quotientDecompose hr) q).symm
 
 end FreeAlgebra

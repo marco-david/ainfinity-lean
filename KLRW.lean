@@ -209,9 +209,9 @@ import KLRW.ForMathlib.Finset
 import KLRW.ForMathlib.FreeAlgebra
 import KLRW.ForMathlib.FreeAlgebraQuotientGrading
 import KLRW.ForMathlib.GradedBasis
-import KLRW.ForMathlib.GradedCoaction
 import KLRW.ForMathlib.GradedCoefficients
 import KLRW.ForMathlib.GradedModule
+import KLRW.ForMathlib.GradedRing
 import KLRW.ForMathlib.HashSet
 import KLRW.ForMathlib.Ideal
 import KLRW.ForMathlib.LinearCombination

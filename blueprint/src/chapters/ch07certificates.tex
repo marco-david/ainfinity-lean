@@ -538,10 +538,11 @@ degree $n$ is the image of the homogeneous elements of degree $n$.
 
 \begin{proof}
 \leanok
-Let $Q$ be the quotient. The algebra map $R\langle X \rangle \to Q[M]$, $x \mapsto
-[x] \cdot \deg x$, sends a homogeneous element $a$ of degree $n$ to $[a] \cdot n$, so it respects
-$r$ and descends to a coaction $Q \to Q[M]$. The coefficient of $m$ in the image of $q$ is the
-component of degree $m$ of $q$, which shows that the sum of the components is direct.
+Let $Q$ be the quotient and $Q_n$ its components. As for the tensor and the exterior algebra,
+the decomposition comes from the universal property: the algebra map
+$R\langle X \rangle \to \bigoplus_n Q_n$ that sends $x$ to $[x]$ in degree $\deg x$ sends a
+homogeneous element $a$ of degree $n$ to $[a]$ in degree $n$, so it respects $r$ and descends to
+$Q$. It is inverse to the canonical map $\bigoplus_n Q_n \to Q$.
 \end{proof}
 
 \begin{definition}[Degrees of the generators]

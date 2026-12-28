@@ -2387,4 +2387,50 @@ declaration depends on an axiom that it did not depend on before. The tags of th
 (1062 names) all name declarations of the library.
 
 *What stays open now.* 26 statement findings (24 restatements, XD1-01, GR1-01), 15 deletions, 4 of
-other kinds and 9 module moves. No pull request is open.
+other kinds and 9 module moves. No pull request is open. (GR1-01 was approved later the same
+day; see 13.7.)
+
+### 13.7 The gradings in the style of Mathlib (GR1-01)
+
+Finding GR1-01 asked that the grading of a quotient of a free algebra be built as Mathlib builds
+the gradings of the tensor, exterior and Clifford algebras, and not through a coaction into a
+monoid algebra. It was approved on 2026-12-28 for both files ("try B with A as fallback"; "Exterior
+grading is preferred"). Both files are rewritten; the fallback was not needed.
+
+*The construction now.* Let `Q` be the quotient of the free algebra `R⟨X⟩` by the relations `r`,
+and `Q_n` its component of degree `n` (the image of the homogeneous elements of degree `n`).
+
+* `KLRW/ForMathlib/FreeAlgebraQuotientGrading.lean` (generators have degrees, `R` is in degree
+  0). The universal property of the free algebra gives the algebra map `R⟨X⟩ → ⨁ n, Q_n` that
+  sends a generator `x` to its class in degree `deg x` (`FreeAlgebra.weightedToDirectSum`). It
+  sends related elements to the same element, so it descends to `Q`
+  (`FreeAlgebra.quotientDecompose`), and Mathlib's `GradedAlgebra.ofAlgHom` makes the grading
+  from it.
+* `KLRW/ForMathlib/GradedCoefficients.lean` (the ring `R` is graded too). Here the components
+  are only additive subgroups, and the decomposition is only a ring homomorphism, so
+  `GradedAlgebra.ofAlgHom` does not apply. The direct sum `⨁ n, Q_n` is made an `R`-algebra
+  through the map that sends `c ∈ ℛ i` to its class in degree `i`
+  (`FreeAlgebra.coefficientToDirectSum`, `FreeAlgebra.directSumAlgebra`); then the same two steps
+  give `FreeAlgebra.totalToDirectSum` and `FreeAlgebra.quotientTotalDecompose`.
+* `KLRW/ForMathlib/GradedRing.lean` (new, nothing about KLRW algebras, a candidate for Mathlib):
+  `GradedRing.ofRingHom`, the version of `GradedAlgebra.ofAlgHom` for a ring homomorphism
+  `A →+* ⨁ i, 𝒜 i` and components that are only closed under addition;
+  `GradedRingHom.toDirectSum`, the ring homomorphism into the direct sum of the components of
+  the target that a homomorphism of graded rings induces; and `DirectSum.of_eq_of_coe_eq`, which
+  compares elements of two components whose degrees are equal only by a proof.
+
+*What users see.* The 23 declarations that the rest of the library and the blueprint use keep
+their names and types: the components, the membership lemmas, the two `gradedMonoid` instances,
+the two predicates on relations, `FreeAlgebra.quotientGradedAlgebra`,
+`FreeAlgebra.quotientTotalGradedRing` and the two `isInternal` theorems. The decompositions are
+now explicit maps and no longer chosen from a proof that the sum is direct, so the two gradings
+have other values than before. The 27 declarations of the coaction are removed, with the file
+`KLRW/ForMathlib/GradedCoaction.lean`; nothing outside the three files used them. The two lemmas
+`coe_decompose_quotientGrading_apply` and `coe_decompose_quotientTotalGrading_apply`, which
+computed a component as a coefficient of the coaction, are replaced by
+`decompose_quotientGrading_mk'` and `decompose_quotientGrading_apply` (and the same two for the
+total grading): the class of a homogeneous element of degree `n` has only a component of degree
+`n`, and every decomposition is the explicit map.
+
+*What stays open now.* 25 statement findings (24 restatements, XD1-01), 15 deletions, 4 of other
+kinds and 9 module moves. No pull request is open.
