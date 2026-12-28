@@ -366,7 +366,14 @@ status:
     then the morphisms between two objects are the polynomials in the dots
     (`KLRW.sourceEquiv`), and composition multiplies polynomials (`KLRW.sourceEquiv_mul`). The
     cup states of type E have labels with up to 4 and 6 strands, so this proof does not apply
-    to them (`docs/plan-type-e.md`, §9).
+    to them (`docs/plan-type-e.md`, §9). For parameters that are not units (`docs/plan-type-e.md`,
+    §9.6): for all parameters the cup module is the polynomial ring in the dots modulo the edge
+    polynomials, as a module over the coefficients (`KLRW.SlOmega1.cupModuleEquiv`); if the
+    complex is the complex of a projective resolution, its coefficients are units
+    (`isUnit_of_projectiveResolution`), so for n ≥ 1 it is not one over the ring of polynomials
+    in the parameters (`complex_ne_leftChainComplex_univParams`); for sl₂ it resolves the cup
+    module exactly when the coefficients are units and u is not a zero divisor
+    (`exists_projectiveResolution_oneStrand_iff`).
     Not formalized: the identification of A e_X / A f A e_X with the modules L_λ of
     the project, that the image of the differential lies in the graded radical, generic
     parameters (other than units), and larger cases in the build. For sl₅ with ω₂ (over ℤ, 143 base
@@ -1511,6 +1518,28 @@ alignment:
         (`projectiveResolution_extMk_bijective`, `KLRW/SlOmega1/Minimal.lean`). The resolution
         is also linear (`isGradedComplex_cupComplex`, `KLRW/SlOmega1/Graded.lean`). Not
         proved: the ring structure of Ext, and the S-module structure of the isomorphism.
+    - source: "Blueprint, Theorem (Exactness forces unit coefficients)"
+      lean: "KLRW.SlOmega1.isUnit_of_projectiveResolution"
+      module: "KLRW.SlOmega1.UnitCoefficients"
+      status: "proved"
+      note: >-
+        For all parameters: if the complex `cupComplex θ c` is the complex of a projective
+        resolution of some module, every coefficient c_e is a unit, and the two parameters at
+        each black strand differ by a unit (`associated_edgeHead_edgeTail`). For n ≥ 1 and the
+        parameters equal to the variables of a polynomial ring it is therefore not one
+        (`complex_ne_leftChainComplex_univParams`). This concerns this complex only, not every
+        resolution of the cup module.
+    - source: "Blueprint, Theorem (The cup module for all parameters)"
+      lean: "KLRW.SlOmega1.cupModuleEquiv"
+      module: "KLRW.SlOmega1.AllParameters"
+      status: "proved"
+      note: >-
+        No hypothesis on the parameters: the cup module is S[x_1..x_{n+1}] modulo the edge
+        polynomials as an S-module, and the idempotents of the other objects act by zero
+        (`idemMorph_smul_cupModule_eq_zero`). For sl₂ (`KLRW/SlOmega1/OneStrand.lean`) it is
+        S[y]/(u y), the complex resolves it if and only if its coefficients are units and u is
+        not a zero divisor (`exists_projectiveResolution_oneStrand_iff`), and it is finite over
+        S only if u is a unit (`finite_cupModule_iff`).
     - source: "Webster, Lemma 7.3 (the modules L_λ)"
       lean: ""
       module: "KLRW.ViolatedIdempotents"

@@ -1018,8 +1018,8 @@ label, `X` the cup state and `L = A e_X / A f A e_X` (all *proved*):
 The summands are the pairs `(R, j)` of a set `R` of edges of the path
 `ω₁ — 1 — 2 — … — n+1 — ω_{n+1}` and a number `j` with `|R| + j ≤ n + 1`, in degree `|R| + 2j`,
 at the state in which exactly the edges of `R` are reversed. The ranks of `Ext` are those of
-the cohomology of `P^{n+1}`. Not proved: the ring structure of `Ext`, and the same for
-parameters that are not units.
+the cohomology of `P^{n+1}`. Not proved: the ring structure of `Ext`. For parameters that are
+not units the complex is in general not a resolution: §9.6.
 
 The proof has three ingredients (blueprint, Section "The resolution for `sl_n` and `ω₁`"):
 
@@ -1156,9 +1156,60 @@ and none of the mathematical ones.
   (started in §10), the cluster project of route 1, or stopping at the presentation and the
   rank.
 * Whether "all parameters that are units" is enough as "generic parameters" (the pilot, like
-  §8, needs units).
+  §8, needs units; what holds without them is in §9.6).
 * The merge of the branch `L_lambda` (you said "Wait for master") and a pull request for this
   branch: neither is done.
+
+### 9.6 Parameters that are not units (2026-12-28)
+
+You asked for the theorems at parameters that are not units ("Run 1 and 2", item 2). For
+`sl_{n+2} ω₁` the question is now answered in Lean as far as the complex `cupComplex θ c` of the
+pilot goes. Five modules, no change to existing declarations (commit `1665483`):
+`KLRW/Exactness/ExactAtIff.lean`, `KLRW/SlOmega1/Model/Unit.lean`,
+`KLRW/SlOmega1/UnitCoefficients.lean`, `KLRW/SlOmega1/AllParameters.lean`,
+`KLRW/SlOmega1/OneStrand.lean`.
+
+| statement | Lean |
+| --- | --- |
+| For all parameters, `e_Y L = 0` for `Y ≠ X`, and `L ≅ S[x_1..x_{n+1}] / (Q_0, …, Q_{n+1})` as an `S`-module, with the edge polynomials `Q_e` | `idemMorph_smul_cupModule_eq_zero`, `cupModuleEquiv`, `cupPolyIdeal_eq_edgeIdeal` |
+| Over the polynomial ring in the parameters no dot acts by zero on the class of `e_X` | `polyToCupModule_X_ne_zero_univParams` |
+| The complex is exact in degree 0 away from `X` for all parameters, so its first differential presents `L` | `isExactInDegree_zero_cupComplex`, `ker_leftEvalMk_cupComplex` |
+| If the complex is exact in degree `n + 1`, every coefficient `c_e` is a unit | `isUnit_of_isExactInDegree`, `isUnit_of_projectiveResolution` |
+| Then the two parameters at each black strand (`u_1` and `t_{1,2}` at the first one) differ by a unit | `associated_edgeHead_edgeTail` |
+| For `n ≥ 1`, over the polynomial ring in the parameters, the complex is the complex of no projective resolution, for any coefficients | `complex_ne_leftChainComplex_univParams` |
+| `sl₂`: the complex resolves `L` if and only if `c_0, c_1` are units and `u` is not a zero divisor | `exists_projectiveResolution_oneStrand_iff`, `cupResolutionOneStrand` |
+| `sl₂`: `L = S[y]/(u y)`; the dot class is zero iff `u` is a unit; `L` is finite over `S` iff `u` is a unit; for `u` not a zero divisor, `L` is flat iff `u` is a unit | `dotClass_eq_zero_iff`, `finite_cupModule_iff`, `flat_cupModule_iff` |
+
+So "units" can be weakened, but not to "all parameters":
+
+* For `sl₂` the right hypothesis is "`u` is not a zero divisor". With `c = (1, -1)` the complex is
+  a resolution over `k[u]`. The coefficients `edgeCoeff = (u, -u)` of the library are not units
+  there, so `projectiveResolution` as stated does not cover this case; `cupResolutionOneStrand`
+  does. The module that is resolved is no longer free of rank one over `S`.
+* For two or more black strands the complex of the pilot is a resolution only if the parameters
+  at each strand agree up to units. This is a statement about this complex. It does **not** say
+  that `L` has no finite projective resolution over the polynomial ring in the parameters.
+
+*Not in Lean* (the agent's report, kept outside the repository, has the arguments):
+
+* On paper: if the `c_e` are units and `Q_0, …, Q_n` is a regular sequence, the complex resolves
+  `L`. Example: one variable `s_i` for each strand `i`, all parameters at the strand `i` equal to
+  `s_i`, `c = (1, -1, 1, …)`. Computed for `sl₃` up to bidegree (4, 3): no positive homology; with
+  `s_0 = s_1` there is `H₁ ≠ 0`, so "not a zero divisor" alone is not enough.
+* Computed, `sl₃` with generic polynomial parameters and `c = edgeCoeff`, modulo 32003, bidegrees
+  up to (6, 4): `H₂ ≠ 0` at the cup object and at objects with one and two reversed edges.
+* On paper, for every certificate case: clearing denominators in the generic resolution over the
+  Laurent ring gives a complex over the polynomial ring whose positive homology is killed by a
+  power of the product of the parameters. In general it is not exact.
+* A candidate for the right object at all parameters: `M = A e_X / (A · exits + A · dots)`. On
+  paper (an outline) the far morphisms are a basis of `M` for all parameters, so `M` commutes
+  with base change, and `M = L` at units. Neither this nor a resolution of `M` is formalized.
+* Guesses: which hypothesis the general theorems (standard modules, binding a strand, the cubes)
+  need. For `sl₂` each of them is "unit" or "not a zero divisor" (table in the report); in general
+  it is open.
+
+The script of the computed items ran again with the same output (0.1 s). The paper arguments
+were not read by a second reader.
 
 ## 10. The `sl₄ ω₂` test: a resolution by standard modules (2026-12-23)
 
@@ -3184,13 +3235,14 @@ By the degree of the summand in its cube:
 | 16 | 1 | 0.00 | 1 | 1 | 1 | 1 / 0 / 0 / 0 | 1 |
 | all | 65 536 | 1 067 | 2 452 815 | 18 587 893 | 2 120 011 | 1 974 577 / 141 222 / 3 940 / 272 | 202 904 |
 
-All 2 120 011 targets were solved by the division, 93 % of them in the first round; none needed
-all basis words. The last column is the sum of the unknowns over all targets of one summand: with
+All 2 120 011 targets were solved by the division, 93 % of them in the first round; none needed all
+basis words. The last column is the sum of the unknowns over all targets of one summand: with
 `--lift` the program printed this sum under the name "largest system" (found in the review of
-2026-12-26 and corrected; the largest single system of this run was not recorded). The coefficients are at most 14 in absolute value (92 % are ±1, 7 % ±2). A
-summand has 37 components to the first cube on average, with 284 terms; inside its own cube it
-has about 19 components with about 20 terms. So the maps between the cubes are the larger part
-of the data, by the number of terms by a factor of 14.
+2026-12-26 and corrected; the largest single system of this run was not recorded). The coefficients
+are at most 14 in absolute value (92 % are ±1, 7 % ±2). A summand has 37 components to the first
+cube on average, with 284 terms; inside its own cube it has about 19 components with about 20 terms.
+So the maps between the cubes are the larger part of the data, by the number of terms by a factor of
+14.
 
 A second run of the same command with two threads gave the same numbers and then ran the test
 of the generator on the result: the differential of the two cubes together (131 072 summands,
