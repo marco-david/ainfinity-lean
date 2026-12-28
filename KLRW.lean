@@ -182,6 +182,7 @@ import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.DiagonalCube
 import KLRW.Exactness.DirectSumResolution
 import KLRW.Exactness.ExactAt
+import KLRW.Exactness.ExactAtIff
 import KLRW.Exactness.HomFrom
 import KLRW.Exactness.HomLeftModule
 import KLRW.Exactness.IdemQuotientEval
@@ -315,6 +316,7 @@ import KLRW.Rescaling.Category
 import KLRW.Rescaling.Generic
 import KLRW.Rescaling.Normalization
 import KLRW.RootLattice
+import KLRW.SlOmega1.AllParameters
 import KLRW.SlOmega1.Complex
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
@@ -325,8 +327,11 @@ import KLRW.SlOmega1.Model
 import KLRW.SlOmega1.Model.Contraction
 import KLRW.SlOmega1.Model.Koszul
 import KLRW.SlOmega1.Model.Operators
+import KLRW.SlOmega1.Model.Unit
+import KLRW.SlOmega1.OneStrand
 import KLRW.SlOmega1.Resolution
 import KLRW.SlOmega1.Structure
+import KLRW.SlOmega1.UnitCoefficients
 import KLRW.SlOmega1.Violated
 import KLRW.Standard.Basic
 import KLRW.Standard.Basis
