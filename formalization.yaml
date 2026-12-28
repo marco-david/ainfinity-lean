@@ -865,7 +865,7 @@ alignment:
       note: >-
         A homotopy that is given modulo the dots at the state only, and passes the check
         (which also tests the degrees), lifts to a contracting homotopy: the error of
-        the lift is nilpotent (`KLRW.exists_mul_add_mul_eq_of_isNilpotent`,
+        the lift is nilpotent (`IsNilpotent.exists_mul_add_mul_eq`,
         `KLRW.Certificate.isNilpotent_error`). Uses the grading of the KLRW algebra. The
         same holds for the form of the check that computes the boundaries itself
         (`KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDotsAuto`).

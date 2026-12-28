@@ -184,7 +184,7 @@ theorem familyEntry_equations {fam : RawFamilyWitness S V numRed} {a : (𝕋).ι
     (∀ t ∈ e.boundary, checkFamilyTerm cert fam.blocks (𝕐(a, σ)).toList t = true) ∧
     (𝕋).homD S _ 𝕤(𝕐(a, σ), a, ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) =
       RawVec.toHomFrom hcert _ (familyBoundaryVec (𝕐(a, σ)).toList e.boundary) ∧
-    (𝕋).homD S _ (RawVec.toHomFrom hcert 𝕐(a, σ) (boundaryVec (𝕐(a, σ)).toList e.image)) +
+    (𝕋).homD S _ (RawVec.toHomFrom hcert 𝕐(a, σ) (basisTermsVec (𝕐(a, σ)).toList e.image)) +
         RawVec.toHomFrom hcert _ (e.boundary.flatMap (fam.termImage (𝕐(a, σ)).toList)) =
       (𝕋).homIdem S _ 𝕤(𝕐(a, σ), a, ⟨shuffleMorph θ _ σ, shuffleMorph_mem_klrwHom θ _ σ⟩) := by
   have hst := endState_word_eq_toList_shuffleSource (hcert := hcert) (a := a) hword
@@ -265,7 +265,7 @@ noncomputable def precompBilin (T : IdempotentSumComplex (KLRWCat θ P)) (Y Z : 
 `(a, σ)`. -/
 noncomputable def familyImage (a : (𝕋).ι) (σ : Equiv.Perm (Fin P.numStrands)) :
     (𝕋).HomFrom (KLRWCat.of θ 𝕐(a, σ)) :=
-  RawVec.toHomFrom hcert _ (boundaryVec (𝕐(a, σ)).toList
+  RawVec.toHomFrom hcert _ (basisTermsVec (𝕐(a, σ)).toList
     (fam.imageTerms (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val))))
 
 /-- There is a linear map on the morphisms from `Y` to the summand `a` that sends
@@ -392,7 +392,7 @@ lemma familyImage_eq_of_entry? {a : (𝕋).ι} {σ : Equiv.Perm (Fin P.numStrand
     (he : fam.entry? (Fin.val (n := cert.summands.length) a) ((normalWord σ).map (·.val)) =
       some e) :
     familyImage hcert fam a σ = RawVec.toHomFrom hcert _
-      (boundaryVec (𝕐(a, σ)).toList e.image) := by
+      (basisTermsVec (𝕐(a, σ)).toList e.image) := by
   rw [familyImage, RawFamilyWitness.imageTerms, he]
   rfl
 

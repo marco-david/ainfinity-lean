@@ -182,8 +182,8 @@ $\mathfrak{m} M$ the span of the basis elements with at least one dot. It contai
 a dot at $Y$ in front, and $D$ and $G$ preserve it.
 
 \begin{theorem}[Lifting a contracting homotopy up to a nilpotent error]
-\lean{KLRW.exists_mul_add_mul_eq_of_isNilpotent, LinearMap.isNilpotent_of_lt}
-\label{KLRW.exists_mul_add_mul_eq_of_isNilpotent}
+\lean{IsNilpotent.exists_mul_add_mul_eq, LinearMap.isNilpotent_of_lt}
+\label{IsNilpotent.exists_mul_add_mul_eq}
 \leanok
 Let $D$ and $G$ be elements of a ring with $D^2 = 0$, $G^2 = G$ and $D G = G D = D$. If $k$ is
 an element for which $\varepsilon = G (G - D k - k D) G$ is nilpotent, then there is an $h$ with
@@ -230,7 +230,7 @@ basis elements, and then runs the same three tests: the candidate is not trusted
 \label{KLRW.Certificate.hasContractingHomotopy_of_checkStateHomotopyModDots}
 \leanok
 \uses{KLRW.Certificate.checkStateHomotopyModDots,
-  KLRW.exists_mul_add_mul_eq_of_isNilpotent, KLRW.KLRWAlg.gradedAlgebra,
+  IsNilpotent.exists_mul_add_mul_eq, KLRW.KLRWAlg.gradedAlgebra,
   KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading}
 If the data passes either form of the check, the complex of morphisms from $Y$ has a
 contracting homotopy.

@@ -87,7 +87,7 @@ variable [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 /-- The weight of the basis element $ψ_{\bar w}\, y^{dots}$ of the term `t` of an expansion of a
 family of morphisms from the state `st`: its `q`-degree plus the weight shift of its summand. -/
 def termWeight (P : KLRWStructure Γ numRed) (cert : RawCertificate S V numRed)
-    (st : List (StrandData V numRed)) (t : RawBoundaryTerm S) : ℤ :=
+    (st : List (StrandData V numRed)) (t : RawBasisTerm S) : ℤ :=
   (conormalWord st t.dots t.word).degree P + cert.weightShift t.tgt
 
 /-- Whether the raw word `w` starts at the state `st` with a dot at a black position of `st`:
@@ -120,8 +120,8 @@ def checkEntryModDots (cert : RawCertificate S V numRed) (hom : RawStateHomotopy
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
   let b : RawVec S V numRed := [(e.src, straightAt θ P tbl hom.state e.word)]
   let wt := termWeight P cert hom.state ⟨e.src, 1, [], e.word⟩
-  e.image.all (checkBoundaryTerm cert hom.state) && e.defect.isEmpty &&
-    e.boundary.all (checkBoundaryTerm cert hom.state) &&
+  e.image.all (checkBasisTerm cert hom.state) && e.defect.isEmpty &&
+    e.boundary.all (checkBasisTerm cert hom.state) &&
     e.image.all (fun t => termWeight P cert hom.state t = wt) &&
     RawVec.isZeroModDots θ P hom.state
       ((RawVec.applyD cert b).sub (termsVec θ P tbl hom.state e.boundary)) &&
@@ -224,7 +224,7 @@ at the summand `src`, computed by `expandModDots` in each summand, with the base
 def boundaryModDots (cert : RawCertificate S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
     (bases : Array (List (List ℕ × RawElt S V numRed × Option (S × RawWord V numRed))))
-    (src : ℕ) (v : List ℕ) : List (RawBoundaryTerm S) :=
+    (src : ℕ) (v : List ℕ) : List (RawBasisTerm S) :=
   let d := RawVec.applyD cert [(src, straightAt θ P tbl st v)]
   (d.map (·.1)).dedup.flatMap fun c =>
     let basis := bases.getD c []

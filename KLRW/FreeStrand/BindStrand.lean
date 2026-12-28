@@ -105,7 +105,8 @@ lemma mem_cyclotomicIdeal_of_forall_shuffle (hblk : Monotone blk) (hblkF : Monot
         ∀ p, Y.strandSeq p = (shuffleSource Z σ).strandSeq (π p)) →
       (shuffleSource Z σ).IsBlockViolated blkF)
     {x : KLRWAlg θ P} (hx : x ∈ blockHom θ blk Y Z) : x ∈ cyclotomicIdeal θ blkF Y := by
-  refine mem_of_mem_span_of_subset (blockHom_le_span_shuffleMorph_mul θ hblk hblkF hfine Z Y hx) ?_
+  refine Ideal.mem_of_mem_span_of_subset
+    (blockHom_le_span_shuffleMorph_mul θ hblk hblkF hfine Z Y hx) ?_
   rintro _ ⟨σ, hσ, hσb, v, hv, rfl⟩
   refine Ideal.mul_mem_left _ _ ?_
   by_cases h0 : v = 0
@@ -222,7 +223,7 @@ lemma mem_sup_span_pullLeftMorph_of_color_eq_red (hblk : Monotone blk) (hblkF : 
     x ∈ cyclotomicIdeal θ blkF Y ⊔ Ideal.span {pullLeftMorph θ Y ρ q} := by
   have hρq : ρ ≤ q := ((hblock r).1 hr).1.trans ((hblock r).1 hr).2
   have hbρ : blk ρ = blk q := (hblock ρ).2 ⟨le_rfl, hρq⟩
-  refine mem_of_mem_span_of_subset (blockHom_le_span_mul_flip_shuffleMorph θ hblk hblkB
+  refine Ideal.mem_of_mem_span_of_subset (blockHom_le_span_mul_flip_shuffleMorph θ hblk hblkB
     (fun p p' h => ((hB p p').1 h).1) Z Y hx) ?_
   rintro _ ⟨σ, hσ, hσb, v, hv, rfl⟩
   have hcyc := eq_cyclePerm_of_mem_shuffleSet hblk

@@ -257,7 +257,7 @@ theorem wordMorph_cross_mul_interPushMorph_of_mem {k' : Fin (P.numStrands - 1)}
     wordMorph θ W [.cross k] * interPushMorph θ W a q.val =
       interPushMorph θ (W.afterCross k) a q.val *
         wordMorph θ (W.pullLeft a q.val) [.cross k'] := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk.symm
   rw [val_braidCrossLeft] at hak hkq
   have hN := (KLRWObject.atBraid_pullLeft hq hkq).1
   have hL := W.pullLeft_afterCross (k := braidCrossLeft b) (Nat.lt_of_succ_lt hkq)

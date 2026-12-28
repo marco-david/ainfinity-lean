@@ -365,7 +365,7 @@ degree of the basis element, so it is nilpotent and the series is finite.
   (`HomotopyModDotsSoundness.lean`): a witness that passes gives a contracting homotopy of
   the complex at the state. The error of the lift is nilpotent because it lowers a weight
   that is bounded on each degree; the lifting statement itself is
-  `KLRW.exists_mul_add_mul_eq_of_isNilpotent` (`KLRW/Exactness/NilpotentLift.lean`). No
+  `IsNilpotent.exists_mul_add_mul_eq` (`KLRW/Exactness/NilpotentLift.lean`). No
   axioms beyond the three standard ones.
 * A third kind of witness, `RawStateWitness.homotopyModDots`, next to the homotopy and the
   comparison; the JSON kind `"homotopy_mod_dots"`; the solver options `--mod-dots` (boundaries

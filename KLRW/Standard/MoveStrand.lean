@@ -237,7 +237,8 @@ theorem exists_isFarWord_pullLeft (hq : (W.strandSeq q).color = .black) (hk : W.
     have hak : a.val ≤ k.val := haq.le
     have hs := W.pullLeft_afterCross_of_eq hak
     refine ⟨[], trivial, by rw [adjSwap_adjLeft]; exact hs.symm, ?_⟩
-    rw [adjSwap_adjLeft, List.map_nil, wordMorph_nil, cross_mul_pushRightMorph_adjLeft θ hak]
+    rw [adjSwap_adjLeft, List.map_nil, wordMorph_nil, val_adjLeft, val_adjRight,
+      wordMorph_cross_mul_pushRightMorph_of_eq θ W hak]
     exact (mul_idemMorph_of_mem _ (hs ▸ pushRightMorph_mem_klrwHom θ _ _ _)).symm
   by_cases hr : q = adjRight k
   · subst hr

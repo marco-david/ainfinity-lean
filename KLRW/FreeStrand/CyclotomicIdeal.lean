@@ -167,7 +167,7 @@ lemma mem_of_mem_blockHom_of_forall_dot_notMem (hp₀ : ∀ q, blk q = blk p₀ 
     {J : Ideal (KLRWAlg θ P)} (hJ : ∀ ops : List (StrandGenOp P), IsBlockWord blk ops →
       StrandGenOp.dot p₀ ∉ ops → strandGenSeqEnd Y ops = Z → wordMorph θ Y ops ∈ J)
     (hx : x ∈ blockHom θ blk Y Z) : x ∈ J := by
-  refine mem_of_mem_span_of_subset hx ?_
+  refine Ideal.mem_of_mem_span_of_subset hx ?_
   rintro _ ⟨ops, h, hZ, rfl⟩
   exact wordMorph_mem_of_forall_dot_notMem hp₀ hJ ops h hZ
 

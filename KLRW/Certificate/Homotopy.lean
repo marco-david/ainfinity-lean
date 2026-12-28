@@ -174,7 +174,7 @@ def conormalWord (st : List (StrandData V numRed)) (ds v : List ℕ) : RawWord V
 variable (S) in
 /-- A term of the expansion of a family of morphisms in the basis: the basis element
 $ψ_{\bar w}\, y^{dots}$ at the summand `tgt`, with the coefficient `coeff`. -/
-structure RawBoundaryTerm where
+structure RawBasisTerm where
   /-- The index of the summand. -/
   tgt : ℕ
   /-- The coefficient. -/
@@ -184,6 +184,34 @@ structure RawBoundaryTerm where
   /-- The crossing word, a normal word from the state of the summand `tgt`. -/
   word : List ℕ
 
+@[deprecated (since := "2026-12-28"), reducible]
+alias RawBoundaryTerm := RawBasisTerm
+
+/-- **Alias** of `RawBasisTerm.mk`. -/
+@[deprecated RawBasisTerm.mk (since := "2026-12-28"), match_pattern]
+abbrev RawBoundaryTerm.mk (tgt : ℕ) (coeff : S) (dots word : List ℕ) : RawBoundaryTerm S :=
+  RawBasisTerm.mk tgt coeff dots word
+
+/-- **Alias** of `RawBasisTerm.tgt`. -/
+@[deprecated RawBasisTerm.tgt (since := "2026-12-28")]
+abbrev RawBoundaryTerm.tgt (self : RawBoundaryTerm S) : ℕ :=
+  RawBasisTerm.tgt self
+
+/-- **Alias** of `RawBasisTerm.coeff`. -/
+@[deprecated RawBasisTerm.coeff (since := "2026-12-28")]
+abbrev RawBoundaryTerm.coeff (self : RawBoundaryTerm S) : S :=
+  RawBasisTerm.coeff self
+
+/-- **Alias** of `RawBasisTerm.dots`. -/
+@[deprecated RawBasisTerm.dots (since := "2026-12-28")]
+abbrev RawBoundaryTerm.dots (self : RawBoundaryTerm S) : List ℕ :=
+  RawBasisTerm.dots self
+
+/-- **Alias** of `RawBasisTerm.word`. -/
+@[deprecated RawBasisTerm.word (since := "2026-12-28")]
+abbrev RawBoundaryTerm.word (self : RawBoundaryTerm S) : List ℕ :=
+  RawBasisTerm.word self
+
 variable (S V numRed) in
 /-- The entry of a homotopy for one basis element $ψ_{\bar v}$ at the summand `src`. -/
 structure RawHomotopyEntry where
@@ -192,9 +220,9 @@ structure RawHomotopyEntry where
   /-- The crossing word `v`, a normal word from the state of the summand `src`. -/
   word : List ℕ
   /-- The expansion of the value of the homotopy on the basis element in the basis. -/
-  image : List (RawBoundaryTerm S)
+  image : List (RawBasisTerm S)
   /-- The expansion of the differential of the basis element in the basis. -/
-  boundary : List (RawBoundaryTerm S)
+  boundary : List (RawBasisTerm S)
   /-- The value of the defect on the basis element; empty for a contracting homotopy. -/
   defect : RawVec S V numRed
 
@@ -219,7 +247,7 @@ def RawStateHomotopy.entry? (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : L
 /-- The expansion in the basis of the value of the homotopy on the basis element with the word
 `v` at the summand `a` (empty if there is no entry). -/
 def RawStateHomotopy.imageTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
-    List (RawBoundaryTerm S) :=
+    List (RawBasisTerm S) :=
   ((hom.entry? a v).map (·.image)).getD []
 
 /-- The value of the defect on the basis element with the word `v` at the summand `a` (empty if
@@ -229,33 +257,36 @@ def RawStateHomotopy.defect (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : L
   ((hom.entry? a v).map (·.defect)).getD []
 
 /-- The raw family with the expansion `bd` in the basis of the morphisms from `st`. -/
-def boundaryVec (st : List (StrandData V numRed)) (bd : List (RawBoundaryTerm S)) :
+def basisTermsVec (st : List (StrandData V numRed)) (bd : List (RawBasisTerm S)) :
     RawVec S V numRed :=
   bd.map fun t => (t.tgt, [(t.coeff, conormalWord st t.dots t.word)])
+
+@[deprecated (since := "2026-12-28")]
+alias boundaryVec := basisTermsVec
 
 /-- The value of the homotopy on the basis element with the word `v` at the summand `a`. -/
 def RawStateHomotopy.image (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
     RawVec S V numRed :=
-  boundaryVec hom.state (hom.imageTerms a v)
+  basisTermsVec hom.state (hom.imageTerms a v)
 
 /-- The expansion in the basis of the differential of the basis element with the word `v` at
 the summand `a` (empty if there is no entry). -/
 def RawStateHomotopy.boundaryTerms (hom : RawStateHomotopy S V numRed) (a : ℕ) (v : List ℕ) :
-    List (RawBoundaryTerm S) :=
+    List (RawBasisTerm S) :=
   ((hom.entry? a v).map (·.boundary)).getD []
 
 /-- The expansion in the basis of the value, on the family with the expansion `bd`, of the map
 that commutes with dots at the state and has the expansion `f a v` on the basis element
 $ψ_{\bar v}$ at the summand `a`: the term `c · ψ_{\bar w} y^{ds}` at the summand `b` goes to
 `f b w`, multiplied by `c` and with the dots `ds` added. -/
-def dotsExtendTerms (f : ℕ → List ℕ → List (RawBoundaryTerm S))
-    (bd : List (RawBoundaryTerm S)) : List (RawBoundaryTerm S) :=
+def dotsExtendTerms (f : ℕ → List ℕ → List (RawBasisTerm S))
+    (bd : List (RawBasisTerm S)) : List (RawBasisTerm S) :=
   bd.flatMap fun t => (f t.tgt t.word).map fun u =>
     ⟨u.tgt, t.coeff * u.coeff, u.dots ++ t.dots, u.word⟩
 
 /-- Merge neighbouring terms of the same basis element (the same summand, dots and word) of an
 expansion, adding up their coefficients. -/
-def mergeTerms : List (RawBoundaryTerm S) → List (RawBoundaryTerm S)
+def mergeTerms : List (RawBasisTerm S) → List (RawBasisTerm S)
   | [] => []
   | t :: l =>
     match mergeTerms l with
@@ -268,19 +299,22 @@ def mergeTerms : List (RawBoundaryTerm S) → List (RawBoundaryTerm S)
 /-- Collect the terms of an expansion: sort the dots of each term, bring the terms of the same
 basis element next to each other (sorting by a hash), add up their coefficients, and drop the
 terms with coefficient `0`. The result has the same family (`RawVec.toHomFrom_collectTerms`). -/
-def collectTerms [DecidableEq S] (bd : List (RawBoundaryTerm S)) : List (RawBoundaryTerm S) :=
-  let ts := bd.map fun t => (⟨t.tgt, t.coeff, t.dots.mergeSort, t.word⟩ : RawBoundaryTerm S)
+def collectTerms [DecidableEq S] (bd : List (RawBasisTerm S)) : List (RawBasisTerm S) :=
+  let ts := bd.map fun t => (⟨t.tgt, t.coeff, t.dots.mergeSort, t.word⟩ : RawBasisTerm S)
   let hs := (ts.map fun t => (hash (t.tgt, t.dots, t.word), t)).mergeSort fun t u => t.1 ≤ u.1
   (mergeTerms (hs.map (·.2))).filter fun t => t.coeff ≠ 0
 
 /-- Whether the term `t` is a multiple of a basis element of the morphisms from the state `st`:
 its summand exists, its word is a word of the basis, and its dots are on black strands of
 `st`. -/
-def checkBoundaryTerm (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
-    (t : RawBoundaryTerm S) : Bool :=
+def checkBasisTerm (cert : RawCertificate S V numRed) (st : List (StrandData V numRed))
+    (t : RawBasisTerm S) : Bool :=
   match cert.summands[t.tgt]? with
   | some s => isBasisWord s.state st t.word && t.dots.all fun p => p < st.length && !isRedAt st p
   | none => false
+
+@[deprecated (since := "2026-12-28")]
+alias checkBoundaryTerm := checkBasisTerm
 
 /-- Build the data of a contracting homotopy at the state `st` from compact data: for each basis
 element, `(src, word, image, boundary)`, where the image and the boundary are expansions in the
@@ -334,9 +368,9 @@ def straightAt (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (St
 /-- The raw family with the expansion `bd` in the basis of the morphisms from `st`, built from
 straightened basis elements: the term `c · ψ_{\bar w} y^{ds}` gives the dots `ds` at `st`, with
 the coefficient `c`, followed by the straightened `ψ_{\bar w}`. It has the same family of
-morphisms as `boundaryVec st bd`, and is much closer to the normal form. -/
+morphisms as `basisTermsVec st bd`, and is much closer to the normal form. -/
 def termsVec (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (st : List (StrandData V numRed))
-    (bd : List (RawBoundaryTerm S)) : RawVec S V numRed :=
+    (bd : List (RawBasisTerm S)) : RawVec S V numRed :=
   bd.map fun t =>
     (t.tgt, RawElt.comp [(t.coeff, ⟨st, t.dots.map .dot⟩)] (straightAt θ P tbl st t.word))
 
@@ -350,8 +384,8 @@ before it is straightened. -/
 def checkEntry (cert : RawCertificate S V numRed) (hom : RawStateHomotopy S V numRed)
     (tbl : Std.HashMap (List ℕ) (RawElt S V numRed)) (e : RawHomotopyEntry S V numRed) : Bool :=
   let b : RawVec S V numRed := [(e.src, straightAt θ P tbl hom.state e.word)]
-  e.image.all (checkBoundaryTerm cert hom.state) && RawVec.isFrom cert hom.state e.defect &&
-    e.boundary.all (checkBoundaryTerm cert hom.state) &&
+  e.image.all (checkBasisTerm cert hom.state) && RawVec.isFrom cert hom.state e.defect &&
+    e.boundary.all (checkBasisTerm cert hom.state) &&
     RawVec.isZero θ P
       ((RawVec.applyD cert b).sub (termsVec θ P tbl hom.state e.boundary)) &&
     RawVec.isZero θ P

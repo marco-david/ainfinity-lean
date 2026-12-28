@@ -159,7 +159,7 @@ def termsOfJson? (j : Json) : Except String (List (ℕ × S × List ℕ × List 
   listOfJson? termOfJson? j
 
 /-- Read a list of terms `[tgt, coeff, dots, word]` as terms of an expansion in the basis. -/
-def boundaryTermsOfJson? (j : Json) : Except String (List (RawBoundaryTerm S)) := do
+def basisTermsOfJson? (j : Json) : Except String (List (RawBasisTerm S)) := do
   pure ((← termsOfJson? j).map fun t => ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩)
 
 /-- Read an entry `[src, word, image, boundary]` of a homotopy. -/
@@ -218,8 +218,8 @@ def RawKoszulComparison.ofJson? [DecidableEq V] (decV : ℕ → Option V) (j : J
   let lift ← j |> listFieldOfJson? "lift" fun t => do
     match (← t.getArr?).toList with
     | [J, terms] =>
-      let ts ← boundaryTermsOfJson? terms
-      pure (← fromJson? J, boundaryVec hom.state ts)
+      let ts ← basisTermsOfJson? terms
+      pure (← fromJson? J, basisTermsVec hom.state ts)
     | _ => throw "a lift is [J, terms]"
   let proj ← j |> listFieldOfJson? "proj" fun t => do
     match (← t.getArr?).toList with
@@ -265,7 +265,7 @@ def familyTermOfJson? (j : Json) : Except String (RawFamilyTerm S) := do
 def familyEntryOfJson? (j : Json) : Except String (RawFamilyEntry S V numRed) := do
   match (← j.getArr?).toList with
   | [src, word, image, boundary] =>
-    let image ← boundaryTermsOfJson? image
+    let image ← basisTermsOfJson? image
     pure { src := ← src.getNat?, word := ← fromJson? word, image
            boundary := ← listOfJson? familyTermOfJson? boundary }
   | _ => throw "an entry of a family witness is [src, word, image, boundary]"

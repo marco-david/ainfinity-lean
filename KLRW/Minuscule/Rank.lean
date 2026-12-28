@@ -100,6 +100,7 @@ lemma redStrands_eq_one_of_black_red (hX : X.IsMinuscule) (hP : P.weight = 0 ∨
 
 /-- In a minuscule state, a black strand to the right of a red strand pairs to `1` with its
 label. -/
+@[deprecated redStrands_eq_one +typeChanged (since := "2026-12-28")]
 lemma redStrands_eq_one_of_red_black (hX : X.IsMinuscule) {k : Fin (P.numStrands - 1)} {i : V}
     {m : Fin numRed} (h : X.AtCross k (.red m) (.black i)) : P.redStrands m i = 1 :=
   hX.redStrands_eq_one h
@@ -114,7 +115,7 @@ theorem isHomogeneousClass (hX : X.IsMinuscule) (hP : P.weight = 0 ∨ numRed = 
   redStrands_ne_one_of_braidRed hM h :=
     absurd h ((IsFarReachable.isMinuscule hM hX).not_braidRed _ _ _)
   redStrands_pos_of_red_black hM h :=
-    ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_red_black h).symm ▸ one_pos
+    ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one h).symm ▸ one_pos
   redStrands_pos_of_black_red hM h :=
     ((IsFarReachable.isMinuscule hM hX).redStrands_eq_one_of_black_red hP h).symm ▸ one_pos
 

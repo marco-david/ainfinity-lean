@@ -144,7 +144,7 @@ structure RawFamilyEntry (S V : Type*) (numRed : ℕ) where
   word : List ℕ
   /-- The expansion in the basis of the value of the homotopy on the generator, from its
   source. -/
-  image : List (RawBoundaryTerm S)
+  image : List (RawBasisTerm S)
   /-- The differential of the generator. -/
   boundary : List (RawFamilyTerm S)
 
@@ -183,7 +183,7 @@ def entry? (a : ℕ) (v : List ℕ) : Option (RawFamilyEntry S V numRed) :=
 
 /-- The expansion of the value of the homotopy on the generator with the word `v` at the summand
 `a`. -/
-def imageTerms (a : ℕ) (v : List ℕ) : List (RawBoundaryTerm S) :=
+def imageTerms (a : ℕ) (v : List ℕ) : List (RawBasisTerm S) :=
   ((fam.entry? a v).map (·.image)).getD []
 
 end RawFamilyWitness
@@ -223,7 +223,7 @@ blocks. -/
 def RawFamilyWitness.termImage (fam : RawFamilyWitness S V numRed)
     (st : List (StrandData V numRed)) (t : RawFamilyTerm S) : RawVec S V numRed :=
   RawVec.precomp [(t.coeff, t.blockWord st)]
-    (boundaryVec (t.midState st) (fam.imageTerms t.tgt t.shuffle))
+    (basisTermsVec (t.midState st) (fam.imageTerms t.tgt t.shuffle))
 
 /-- The check of a term of a boundary from the state `st`: its summand exists, its dots are at
 black positions of `st`, its block word only crosses strands inside blocks, and its shuffle word
@@ -250,10 +250,10 @@ def checkFamilyEntry (cert : RawCertificate S V numRed) (fam : RawFamilyWitness 
     (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) : Bool :=
   let st := endState X (e.word.map .cross)
   let gen : RawVec S V numRed := [(e.src, [(1, conormalWord st [] e.word)])]
-  RawVec.isFrom cert st (boundaryVec st e.image) &&
+  RawVec.isFrom cert st (basisTermsVec st e.image) &&
     e.boundary.all (checkFamilyTerm cert fam.blocks st) &&
     RawVec.isZero θ P ((RawVec.applyD cert gen).sub (familyBoundaryVec st e.boundary)) &&
-    RawVec.isZero θ P ((RawVec.applyD cert (boundaryVec st e.image) ++
+    RawVec.isZero θ P ((RawVec.applyD cert (basisTermsVec st e.image) ++
       e.boundary.flatMap (fam.termImage st)).sub (RawVec.applyIdem cert gen))
 
 /-- **The check of a family witness.** The state of the family is valid, the sizes of the blocks
@@ -282,7 +282,7 @@ source state `st` of the generator, and every boundary term passes `checkFamilyT
 def checkFamilyEntryShape (cert : RawCertificate S V numRed) (fam : RawFamilyWitness S V numRed)
     (X : List (StrandData V numRed)) (e : RawFamilyEntry S V numRed) : Bool :=
   let st := endState X (e.word.map .cross)
-  RawVec.isFrom cert st (boundaryVec st e.image) &&
+  RawVec.isFrom cert st (basisTermsVec st e.image) &&
     e.boundary.all (checkFamilyTerm cert fam.blocks st)
 
 omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
@@ -294,7 +294,7 @@ def familyEntryEquations (cert : RawCertificate S V numRed) (fam : RawFamilyWitn
   let st := endState X (e.word.map .cross)
   let gen : RawVec S V numRed := [(e.src, [(1, conormalWord st [] e.word)])]
   ((RawVec.applyD cert gen).sub (familyBoundaryVec st e.boundary)).components ++
-    ((RawVec.applyD cert (boundaryVec st e.image) ++
+    ((RawVec.applyD cert (basisTermsVec st e.image) ++
       e.boundary.flatMap (fam.termImage st)).sub (RawVec.applyIdem cert gen)).components
 
 omit [Fintype V] in

@@ -141,15 +141,18 @@ lemma RawVec.toHomFrom_singleton_mem_weightSpan {n : ℤ} (c : ℕ) (coeff : S) 
   · exact zero_mem _
 
 /-- An expansion all of whose terms have the weight `n` has weight `n`. -/
-lemma RawVec.toHomFrom_boundaryVec_mem_weightSpan {n : ℤ} {bd : List (RawBoundaryTerm S)}
+lemma RawVec.toHomFrom_basisTermsVec_mem_weightSpan {n : ℤ} {bd : List (RawBasisTerm S)}
     (h : ∀ t ∈ bd, termWeight P cert Y.toList t = n) :
-    RawVec.toHomFrom hcert Y (boundaryVec Y.toList bd) ∈ weightSpan hcert Y n := by
+    RawVec.toHomFrom hcert Y (basisTermsVec Y.toList bd) ∈ weightSpan hcert Y n := by
   induction bd with
-  | nil => rw [boundaryVec, List.map_nil, RawVec.toHomFrom_nil]; exact zero_mem _
+  | nil => rw [basisTermsVec, List.map_nil, RawVec.toHomFrom_nil]; exact zero_mem _
   | cons t bd ih =>
-    rw [boundaryVec_cons, RawVec.toHomFrom_cons]
+    rw [basisTermsVec_cons, RawVec.toHomFrom_cons]
     exact add_mem (RawVec.toHomFrom_singleton_mem_weightSpan _ _ (h t List.mem_cons_self))
       (ih fun u hu => h u (List.mem_cons_of_mem t hu))
+
+@[deprecated (since := "2026-12-28")]
+alias RawVec.toHomFrom_boundaryVec_mem_weightSpan := RawVec.toHomFrom_basisTermsVec_mem_weightSpan
 
 variable (hcert Y) in
 /-- The weight of the basis element $ψ_{\bar v}$ without dots under the basis element with index

@@ -156,7 +156,7 @@ def applyLift (c : RawKoszulComparison S V numRed) (x : RawKoszulVec S) : RawVec
 
 /-- The map `p` on the family with the expansion `bd` in the basis: `p` commutes with the
 dots. -/
-def applyProj (c : RawKoszulComparison S V numRed) (bd : List (RawBoundaryTerm S)) :
+def applyProj (c : RawKoszulComparison S V numRed) (bd : List (RawBasisTerm S)) :
     RawKoszulVec S :=
   bd.flatMap fun t => (c.projAt t.tgt t.word).map fun u => (u.1, u.2.mulMonomial t.coeff t.dots)
 

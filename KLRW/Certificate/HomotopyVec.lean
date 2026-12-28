@@ -415,11 +415,11 @@ lemma RawVec.toHomFrom_applyIdem (x : RawVec S V numRed) :
 /-- The family built from the straightened basis elements of the table is the family of the
 expansion. -/
 lemma RawVec.toHomFrom_termsVec (st : List (StrandData V numRed)) (ws : List (List ℕ))
-    (bd : List (RawBoundaryTerm S)) :
+    (bd : List (RawBasisTerm S)) :
     RawVec.toHomFrom hcert Y (termsVec θ P (straightTable θ P st ws) st bd) =
-      RawVec.toHomFrom hcert Y (boundaryVec st bd) :=
+      RawVec.toHomFrom hcert Y (basisTermsVec st bd) :=
   RawVec.toHomFrom_congr fun c => by
-    simp only [termsVec, boundaryVec, RawVec.interp_component_map, interp_comp_straightAt]
+    simp only [termsVec, basisTermsVec, RawVec.interp_component_map, interp_comp_straightAt]
 
 /-- A straightened basis element of the table has the family of the basis element. -/
 lemma RawVec.toHomFrom_straightAt (st : List (StrandData V numRed)) (ws : List (List ℕ)) (c : ℕ)

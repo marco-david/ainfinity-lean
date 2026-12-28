@@ -129,6 +129,7 @@ lemma exists_braidCross_eq {n : ℕ} {k l : Fin (n - 1)} (h : l.val + 1 = k.val)
   ⟨⟨l.val, by omega⟩, rfl, Fin.ext h⟩
 
 /-- Two crossings at consecutive positions are the two crossings of a braid. -/
+@[deprecated exists_braidCross_eq +typeChanged (since := "2026-12-28")]
 lemma exists_eq_braidCross {n : ℕ} {k k' : Fin (n - 1)} (hk : k'.val = k.val + 1) :
     ∃ b : Fin (n - 2), k = braidCrossLeft b ∧ k' = braidCrossRight b :=
   (exists_braidCross_eq hk.symm).imp fun _ h => ⟨h.1.symm, h.2.symm⟩

@@ -62,7 +62,8 @@ lemma mul_mem_asIdeal (a : KLRWAlg θ P) : ∀ x ∈ I.asIdeal, x * a ∈ I.asId
   TwoSidedIdeal.mem_asIdeal.2
     (TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mem_asIdeal.1 hx))
 
-/-- A unit scalar does not affect membership in a two-sided ideal. -/
+/-- If the multiple `c • x` of an element `x` by a unit `c` of the ring of coefficients lies in a
+two-sided ideal, then so does `x`. Stated for the ideals of a KLRW algebra, the case used here. -/
 lemma _root_.TwoSidedIdeal.mem_of_isUnit_smul_mem {c : S} (hc : IsUnit c) {x : KLRWAlg θ P}
     (h : c • x ∈ I) : x ∈ I :=
   TwoSidedIdeal.mem_asIdeal.1

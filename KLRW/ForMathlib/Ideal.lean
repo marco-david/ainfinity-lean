@@ -17,8 +17,8 @@ multiplication with an element `x` maps the first ideal into `J` if it maps the 
 
 * `Ideal.mul_mem_of_mem_span`: the statement for the elements of the ideal.
 * `Ideal.mul_mem_of_sub_mem_span`: the statement for two elements that agree up to the ideal.
-* `KLRW.mem_of_mem_span_of_subset`: a left ideal of an algebra that contains a set contains its span
-  over the ring of coefficients.
+* `Ideal.mem_of_mem_span_of_subset`: a left ideal of an algebra that contains a set contains its
+  span over the ring of coefficients.
 
 For a module `M` over an algebra `A` over `R`, an `R`-linear map on `M` that vanishes on an
 `A`-submodule `N` gives an `R`-linear map on `M ⧸ N` (`Submodule.liftQRestrictScalars`,
@@ -60,9 +60,13 @@ lemma _root_.Ideal.mul_mem_of_sub_mem_span {A : Type*} [Ring A] {T : Set A} {J :
 alias mul_mem_of_sub_mem_span := Ideal.mul_mem_of_sub_mem_span
 
 /-- A left ideal of an `S`-algebra that contains a set `T` contains the `S`-span of `T`. -/
-lemma mem_of_mem_span_of_subset {S A : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
-    {T : Set A} {J : Ideal A} {x : A} (hx : x ∈ Submodule.span S T) (h : ∀ t ∈ T, t ∈ J) : x ∈ J :=
+lemma _root_.Ideal.mem_of_mem_span_of_subset {S A : Type*} [CommSemiring S] [Semiring A]
+    [Algebra S A] {T : Set A} {J : Ideal A} {x : A} (hx : x ∈ Submodule.span S T)
+    (h : ∀ t ∈ T, t ∈ J) : x ∈ J :=
   (Submodule.span_le (p := J.restrictScalars S)).2 h hx
+
+@[deprecated (since := "2026-12-28")]
+alias mem_of_mem_span_of_subset := Ideal.mem_of_mem_span_of_subset
 
 /-! ## Linear maps on the quotient over the ring of coefficients -/
 

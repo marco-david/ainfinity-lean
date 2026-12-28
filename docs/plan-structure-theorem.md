@@ -1580,7 +1580,7 @@ or fewer and almost none over 30.)
 * *Witnesses (homotopies, Koszul comparison).* A block of 5 lines that occurred in three proofs
   is a definition with a lemma (`dotlessIndex`, `homBasis_eq_homPrecomp_dotlessIndex`); the two
   entry loops of the checks share one soundness lemma; hand-made liftings of lists use the
-  `lift` tactic; `checkBoundaryTerm` has an `iff` lemma; the soundness theorem of a homotopy
+  `lift` tactic; `checkBasisTerm` has an `iff` lemma; the soundness theorem of a homotopy
   is stated for an object with the given state.
 * *Commands and readers.* No way was found for a wrong data file to give a false theorem. The
   main finding was about the statement: a term of type `ProjectiveResolution M` says little,

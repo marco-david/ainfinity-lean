@@ -70,7 +70,7 @@ lemma RawStateHomotopy.entry?_spec {hom : RawStateHomotopy S V numRed} {a : ℕ}
 omit [CommRing S] [DecidableEq V] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawStateHomotopy.image_eq_of_entry? {hom : RawStateHomotopy S V numRed} {a : ℕ}
     {v : List ℕ} {en : RawHomotopyEntry S V numRed} (h : hom.entry? a v = some en) :
-    hom.image a v = boundaryVec hom.state en.image := by
+    hom.image a v = basisTermsVec hom.state en.image := by
   rw [RawStateHomotopy.image, RawStateHomotopy.imageTerms, h]
   rfl
 
@@ -89,14 +89,17 @@ lemma RawStateHomotopy.defect_eq_of_entry? {hom : RawStateHomotopy S V numRed} {
   rfl
 
 omit [Fintype V] [DecidableRel Γ.Adj] [CommRing S] [DecidableEq S] in
-/-- A term passes `checkBoundaryTerm` if and only if its target is a summand, its word is a basis
+/-- A term passes `checkBasisTerm` if and only if its target is a summand, its word is a basis
 word from the state of the summand, and its dots are at black positions. -/
-lemma checkBoundaryTerm_eq_true_iff {st : List (StrandData V numRed)} {t : RawBoundaryTerm S} :
-    checkBoundaryTerm cert st t = true ↔ ∃ s, cert.summands[t.tgt]? = some s ∧
+lemma checkBasisTerm_eq_true_iff {st : List (StrandData V numRed)} {t : RawBasisTerm S} :
+    checkBasisTerm cert st t = true ↔ ∃ s, cert.summands[t.tgt]? = some s ∧
       isBasisWord s.state st t.word = true ∧
         ∀ p ∈ t.dots, p < st.length ∧ isRedAt st p = false := by
-  unfold checkBoundaryTerm
+  unfold checkBasisTerm
   cases cert.summands[t.tgt]? <;> simp
+
+@[deprecated (since := "2026-12-28")]
+alias checkBoundaryTerm_eq_true_iff := checkBasisTerm_eq_true_iff
 
 variable (hcert : cert.check θ P = true) (Y : KLRWObject P)
 
@@ -146,13 +149,13 @@ lemma count_eq_zero_of_isRedAt_eq_false {ds : List (Fin P.numStrands)}
   List.count_eq_zero_of_not_mem fun hm => by simpa [isRedAt_toList Y p p.2, hp] using h p hm
 
 /-- A checked term of a boundary is a multiple of a basis element. -/
-lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawBoundaryTerm S}
-    (ht : checkBoundaryTerm cert hom.state t = true) :
+lemma exists_homBasis_of_checkBasisTerm (hY : Y.toList = hom.state) {t : RawBasisTerm S}
+    (ht : checkBasisTerm cert hom.state t = true) :
     ∃ (a : (𝕋).ι) (j : normalIndexSet ((𝕋).obj a).toKLRWObject Y) (ds : List (Fin P.numStrands)),
       Fin.val (n := cert.summands.length) a = t.tgt ∧ j.1.2.map (·.val) = t.word ∧
         ds.map (·.val) = t.dots ∧ ∀ p, ds.count p = j.1.1 p := by
   obtain ⟨tgt, coeff, dots, word⟩ := t
-  obtain ⟨s, hs, hw, hd⟩ := checkBoundaryTerm_eq_true_iff.1 ht
+  obtain ⟨s, hs, hw, hd⟩ := checkBasisTerm_eq_true_iff.1 ht
   dsimp only at hs hw hd ⊢
   obtain ⟨htgt, rfl⟩ := List.getElem?_eq_some_iff.1 hs
   obtain ⟨a, rfl⟩ : ∃ a : (𝕋).ι, Fin.val (n := cert.summands.length) a = tgt :=
@@ -164,6 +167,9 @@ lemma exists_homBasis_of_checkBoundaryTerm (hY : Y.toList = hom.state) {t : RawB
     (KLRWObject.length_toList Y) ▸ hY ▸ (hd p hp).1 with ds
   exact ⟨a, ⟨(fun p => ds.count p, w), hn, hc, he, fun p => count_eq_zero_of_isRedAt_eq_false
     fun q hq => hY ▸ (hd q.val (List.mem_map_of_mem hq)).2⟩, ds, rfl, hw, rfl, fun p => rfl⟩
+
+@[deprecated (since := "2026-12-28")]
+alias exists_homBasis_of_checkBoundaryTerm := exists_homBasis_of_checkBasisTerm
 
 end Check
 
@@ -193,53 +199,62 @@ lemma toHomFrom_straightAt_eq_homBasis (hY : Y.toList = hom.state) {a : (𝕋).�
 
 /-- The first test of `checkEntry`: the differential of a basis element without dots is the
 family of the boundary of its entry. -/
-lemma homD_homBasis_eq_toHomFrom_boundaryVec (hY : Y.toList = hom.state) {a : (𝕋).ι}
+lemma homD_homBasis_eq_toHomFrom_basisTermsVec (hY : Y.toList = hom.state) {a : (𝕋).ι}
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
     {en : RawHomotopyEntry S V numRed} {ws : List (List ℕ)}
     (hen : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en)
     (hchk : checkEntry θ P cert hom (straightTable θ P hom.state ws) en = true) :
     (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
-      RawVec.toHomFrom hcert Y (boundaryVec hom.state en.boundary) := by
+      RawVec.toHomFrom hcert Y (basisTermsVec hom.state en.boundary) := by
   simp only [checkEntry, Bool.and_eq_true] at hchk
   have e1 := RawVec.toHomFrom_eq_zero_of_isZero (hcert := hcert) (Y := Y) hchk.1.2
   rwa [RawVec.toHomFrom_sub, RawVec.toHomFrom_applyD, toHomFrom_straightAt_eq_homBasis hY hi hen,
     RawVec.toHomFrom_termsVec, sub_eq_zero] at e1
 
+@[deprecated (since := "2026-12-28")]
+alias homD_homBasis_eq_toHomFrom_boundaryVec := homD_homBasis_eq_toHomFrom_basisTermsVec
+
 /-- The map that commutes with the dots and is given on the basis elements without dots by
 expansions `f`, on a checked term: the family of its terms in `dotsExtendTerms`. -/
-lemma dotsExtension_toHomFrom_boundaryTerm (hY : Y.toList = hom.state)
-    (f : ℕ → List ℕ → List (RawBoundaryTerm S)) {t : RawBoundaryTerm S}
-    (ht : checkBoundaryTerm cert hom.state t = true) :
-    dotsExtension hcert Y (fun a v => boundaryVec hom.state (f a v))
+lemma dotsExtension_toHomFrom_basisTerm (hY : Y.toList = hom.state)
+    (f : ℕ → List ℕ → List (RawBasisTerm S)) {t : RawBasisTerm S}
+    (ht : checkBasisTerm cert hom.state t = true) :
+    dotsExtension hcert Y (fun a v => basisTermsVec hom.state (f a v))
         (RawVec.toHomFrom hcert Y [(t.tgt, [(t.coeff, conormalWord hom.state t.dots t.word)])]) =
-      RawVec.toHomFrom hcert Y (boundaryVec hom.state ((f t.tgt t.word).map
+      RawVec.toHomFrom hcert Y (basisTermsVec hom.state ((f t.tgt t.word).map
         fun u => ⟨u.tgt, t.coeff * u.coeff, u.dots ++ t.dots, u.word⟩)) := by
-  rw [← RawVec.precomp_boundaryVec]
-  obtain ⟨a, j, ds, ha, hj, hds, hc⟩ := exists_homBasis_of_checkBoundaryTerm hY ht
+  rw [← RawVec.precomp_basisTermsVec]
+  obtain ⟨a, j, ds, ha, hj, hds, hc⟩ := exists_homBasis_of_checkBasisTerm hY ht
   rw [← ha, ← hj, ← hds, ← hY, RawVec.toHomFrom_conormalWord a j hc, map_smul,
     dotsExtension_homBasis _ a j hc, ← homPrecomp_smul, RawVec.toHomFrom_precomp]
   rw [RawElt.interp_singleton, interp_mk_map_dot]
   rfl
 
+@[deprecated (since := "2026-12-28")]
+alias dotsExtension_toHomFrom_boundaryTerm := dotsExtension_toHomFrom_basisTerm
+
 /-- The map that commutes with the dots and is given on the basis elements without dots by
 expansions `f`, on a checked expansion: the family of `dotsExtendTerms f`. -/
-lemma dotsExtension_toHomFrom_boundaryVec (hY : Y.toList = hom.state)
-    (f : ℕ → List ℕ → List (RawBoundaryTerm S)) {bd : List (RawBoundaryTerm S)}
-    (hbd : ∀ t ∈ bd, checkBoundaryTerm cert hom.state t = true) :
-    dotsExtension hcert Y (fun a v => boundaryVec hom.state (f a v))
-        (RawVec.toHomFrom hcert Y (boundaryVec hom.state bd)) =
-      RawVec.toHomFrom hcert Y (boundaryVec hom.state (dotsExtendTerms f bd)) := by
+lemma dotsExtension_toHomFrom_basisTermsVec (hY : Y.toList = hom.state)
+    (f : ℕ → List ℕ → List (RawBasisTerm S)) {bd : List (RawBasisTerm S)}
+    (hbd : ∀ t ∈ bd, checkBasisTerm cert hom.state t = true) :
+    dotsExtension hcert Y (fun a v => basisTermsVec hom.state (f a v))
+        (RawVec.toHomFrom hcert Y (basisTermsVec hom.state bd)) =
+      RawVec.toHomFrom hcert Y (basisTermsVec hom.state (dotsExtendTerms f bd)) := by
   induction bd with
   | nil =>
-    rw [boundaryVec, List.map_nil, RawVec.toHomFrom_nil, map_zero, dotsExtendTerms,
-      List.flatMap_nil, boundaryVec, List.map_nil, RawVec.toHomFrom_nil]
+    rw [basisTermsVec, List.map_nil, RawVec.toHomFrom_nil, map_zero, dotsExtendTerms,
+      List.flatMap_nil, basisTermsVec, List.map_nil, RawVec.toHomFrom_nil]
   | cons t bd ih =>
     have hab : dotsExtendTerms f (t :: bd) = (f t.tgt t.word).map (fun u =>
         ⟨u.tgt, t.coeff * u.coeff, u.dots ++ t.dots, u.word⟩) ++ dotsExtendTerms f bd :=
       List.flatMap_cons
-    rw [hab, boundaryVec_append, RawVec.toHomFrom_append, boundaryVec_cons,
+    rw [hab, basisTermsVec_append, RawVec.toHomFrom_append, basisTermsVec_cons,
       RawVec.toHomFrom_cons, map_add, ih fun s hs => hbd s (List.mem_cons_of_mem t hs),
-      dotsExtension_toHomFrom_boundaryTerm hY f (hbd t List.mem_cons_self)]
+      dotsExtension_toHomFrom_basisTerm hY f (hbd t List.mem_cons_self)]
+
+@[deprecated (since := "2026-12-28")]
+alias dotsExtension_toHomFrom_boundaryVec := dotsExtension_toHomFrom_basisTermsVec
 
 /-- **The differential from the boundaries.** For a checked homotopy, the differential is the
 map that commutes with the dots and is given on the basis elements without dots by the
@@ -247,11 +262,11 @@ boundaries of the entries. -/
 lemma homD_eq_dotsExtension (hY : Y.toList = hom.state)
     (hhom : checkStateHomotopy θ P cert hom = true) :
     (𝕋).homD S _ =
-      dotsExtension hcert Y fun a v => boundaryVec hom.state (hom.boundaryTerms a v) := by
+      dotsExtension hcert Y fun a v => basisTermsVec hom.state (hom.boundaryTerms a v) := by
   refine (commutesWithDots_homD Y _).ext_dotless (commutesWithDots_dotsExtension _) fun a i hi => ?_
   obtain ⟨en, hen, hchk⟩ := exists_checkEntry hY hhom a i
   rw [dotsExtension_homBasis_of_dotless _ hi, RawStateHomotopy.boundaryTerms_eq_of_entry? hen,
-    homD_homBasis_eq_toHomFrom_boundaryVec hY hi hen hchk]
+    homD_homBasis_eq_toHomFrom_basisTermsVec hY hi hen hchk]
 
 /-- The raw family `D (image) + h (boundary)` that the check of an entry computes is the value of
 `B h + h B` on its basis element, for the maps `B` and `h` given on the basis elements without
@@ -260,22 +275,22 @@ lemma toHomFrom_termsVec_dotsExtendTerms (hY : Y.toList = hom.state) {a : (𝕋)
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
     {en : RawHomotopyEntry S V numRed} {ws : List (List ℕ)}
     (hen : hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some en)
-    (him : ∀ t ∈ en.image, checkBoundaryTerm cert hom.state t = true)
-    (hbd : ∀ t ∈ en.boundary, checkBoundaryTerm cert hom.state t = true) :
+    (him : ∀ t ∈ en.image, checkBasisTerm cert hom.state t = true)
+    (hbd : ∀ t ∈ en.boundary, checkBasisTerm cert hom.state t = true) :
     RawVec.toHomFrom hcert Y (termsVec θ P (straightTable θ P hom.state ws) hom.state
         (collectTerms (dotsExtendTerms hom.boundaryTerms en.image ++
           dotsExtendTerms hom.imageTerms en.boundary))) =
-      dotsExtension hcert Y (fun a v => boundaryVec hom.state (hom.boundaryTerms a v))
+      dotsExtension hcert Y (fun a v => basisTermsVec hom.state (hom.boundaryTerms a v))
           (dotsExtension hcert Y hom.image (homBasis Y (𝕋) ⟨a, i⟩)) +
         dotsExtension hcert Y hom.image
-          (dotsExtension hcert Y (fun a v => boundaryVec hom.state (hom.boundaryTerms a v))
+          (dotsExtension hcert Y (fun a v => basisTermsVec hom.state (hom.boundaryTerms a v))
             (homBasis Y (𝕋) ⟨a, i⟩)) := by
-  rw [RawVec.toHomFrom_termsVec, RawVec.toHomFrom_collectTerms, boundaryVec_append,
+  rw [RawVec.toHomFrom_termsVec, RawVec.toHomFrom_collectTerms, basisTermsVec_append,
     RawVec.toHomFrom_append, dotsExtension_homBasis_of_dotless _ hi,
     dotsExtension_homBasis_of_dotless _ hi, RawStateHomotopy.image_eq_of_entry? hen,
-    RawStateHomotopy.boundaryTerms_eq_of_entry? hen, dotsExtension_toHomFrom_boundaryVec hY _ him,
-    show hom.image = fun a v => boundaryVec hom.state (hom.imageTerms a v) from rfl,
-    dotsExtension_toHomFrom_boundaryVec hY _ hbd]
+    RawStateHomotopy.boundaryTerms_eq_of_entry? hen, dotsExtension_toHomFrom_basisTermsVec hY _ him,
+    show hom.image = fun a v => basisTermsVec hom.state (hom.imageTerms a v) from rfl,
+    dotsExtension_toHomFrom_basisTermsVec hY _ hbd]
 
 /-- The identity `D h + h D + r = G` on a basis element without dots, from the check of its
 entry. -/

@@ -188,7 +188,7 @@ after the strand has moved to the left. -/
 lemma pullLeft_afterCross_of_mem (hk : k'.val = k.val + 1) (hak : a ≤ k.val)
     (hkq : k.val + 1 < q) :
     (W.afterCross k).pullLeft a q = (W.pullLeft a q).afterCross k' := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk.symm
   rw [← pullLeft_pullLeft _ hak (by omega), ← pullLeft_pullLeft W hak (by omega),
     ← pullLeft_afterCross_of_far _ (.inr (by omega))]
   congr 1

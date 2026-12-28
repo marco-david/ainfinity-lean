@@ -58,11 +58,14 @@ section Check
 variable {c : RawKoszulComparison S V numRed}
 
 omit [CommRing S] [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
-lemma mem_blackPositions_of_checkBoundaryTerm {st : List (StrandData V numRed)}
-    {t : RawBoundaryTerm S} (ht : checkBoundaryTerm cert st t = true) {p : ℕ} (hp : p ∈ t.dots) :
+lemma mem_blackPositions_of_checkBasisTerm {st : List (StrandData V numRed)}
+    {t : RawBasisTerm S} (ht : checkBasisTerm cert st t = true) {p : ℕ} (hp : p ∈ t.dots) :
     p ∈ blackPositions st := by
-  obtain ⟨-, -, -, hd⟩ := checkBoundaryTerm_eq_true_iff.1 ht
+  obtain ⟨-, -, -, hd⟩ := checkBasisTerm_eq_true_iff.1 ht
   exact mem_blackPositions.2 (hd p hp)
+
+@[deprecated (since := "2026-12-28")]
+alias mem_blackPositions_of_checkBoundaryTerm := mem_blackPositions_of_checkBasisTerm
 
 omit [Fintype V] [DecidableRel Γ.Adj] [DecidableEq S] in
 lemma RawKoszulComparison.toStateHomotopy_entry? (a : ℕ) (v : List ℕ) :
@@ -317,50 +320,56 @@ theorem homD_koszulLift (hY : Y.toList = c.hom.state)
 
 /-- `p` maps a checked term of a boundary to the image of its basis element without dots,
 multiplied by the coefficient and the dots of the term. -/
-lemma koszulProj_toHomFrom_boundaryTerm (hY : Y.toList = c.hom.state) {t : RawBoundaryTerm S}
-    (ht : checkBoundaryTerm cert c.hom.state t = true) :
+lemma koszulProj_toHomFrom_basisTerm (hY : Y.toList = c.hom.state) {t : RawBasisTerm S}
+    (ht : checkBasisTerm cert c.hom.state t = true) :
     koszulProj hcert Y c
         (RawVec.toHomFrom hcert Y [(t.tgt, [(t.coeff, conormalWord c.hom.state t.dots t.word)])]) =
       RawKoszulVec.toKoszul Y ((c.projAt t.tgt t.word).map fun u =>
         (u.1, u.2.mulMonomial t.coeff t.dots)) := by
   obtain ⟨a, j, ds, ha, hj, hds, hcnt⟩ :=
-    exists_homBasis_of_checkBoundaryTerm (hcert := hcert) hY ht
+    exists_homBasis_of_checkBasisTerm (hcert := hcert) hY ht
   have hblack := color_ne_red_of_count_eq Y hcnt j.2.2.2.2
   rw [← ha, ← hj, ← hds, ← hY, RawVec.toHomFrom_conormalWord a j hcnt, map_smul,
     koszulProj_homBasis, RawKoszulVec.toKoszul_map_mulMonomial, ← dotMono_count hblack,
     show (fun p => ds.count p) = j.1.1 from funext hcnt, mul_smul, ← algebraMap_eq,
     algebraMap_smul]
 
+@[deprecated (since := "2026-12-28")]
+alias koszulProj_toHomFrom_boundaryTerm := koszulProj_toHomFrom_basisTerm
+
 /-- `p` on a checked boundary is `applyProj`. -/
-lemma koszulProj_toHomFrom_boundaryVec (hY : Y.toList = c.hom.state)
-    {bd : List (RawBoundaryTerm S)} (hbd : ∀ t ∈ bd, checkBoundaryTerm cert c.hom.state t = true) :
-    koszulProj hcert Y c (RawVec.toHomFrom hcert Y (boundaryVec c.hom.state bd)) =
+lemma koszulProj_toHomFrom_basisTermsVec (hY : Y.toList = c.hom.state)
+    {bd : List (RawBasisTerm S)} (hbd : ∀ t ∈ bd, checkBasisTerm cert c.hom.state t = true) :
+    koszulProj hcert Y c (RawVec.toHomFrom hcert Y (basisTermsVec c.hom.state bd)) =
       RawKoszulVec.toKoszul Y (c.applyProj bd) := by
   induction bd with
   | nil =>
-    rw [boundaryVec, List.map_nil, RawVec.toHomFrom_nil, map_zero,
+    rw [basisTermsVec, List.map_nil, RawVec.toHomFrom_nil, map_zero,
       RawKoszulComparison.applyProj, List.flatMap_nil, RawKoszulVec.toKoszul_nil]
   | cons t bd ih =>
     have he : c.applyProj (t :: bd) = (c.projAt t.tgt t.word).map (fun u =>
         (u.1, u.2.mulMonomial t.coeff t.dots)) ++ c.applyProj bd := List.flatMap_cons
-    rw [boundaryVec_cons, RawVec.toHomFrom_cons, map_add,
+    rw [basisTermsVec_cons, RawVec.toHomFrom_cons, map_add,
       ih fun s hs => hbd s (List.mem_cons_of_mem t hs),
-      koszulProj_toHomFrom_boundaryTerm hY (hbd t List.mem_cons_self), he,
+      koszulProj_toHomFrom_basisTerm hY (hbd t List.mem_cons_self), he,
       RawKoszulVec.toKoszul_append]
+
+@[deprecated (since := "2026-12-28")]
+alias koszulProj_toHomFrom_boundaryVec := koszulProj_toHomFrom_basisTermsVec
 
 include hcert in
 /-- `applyProj` of a checked boundary is valid. -/
 lemma isValid_applyProj (hY : Y.toList = c.hom.state)
-    (hc : checkKoszulComparison θ P cert c = true) {bd : List (RawBoundaryTerm S)}
-    (hbd : ∀ t ∈ bd, checkBoundaryTerm cert c.hom.state t = true) :
+    (hc : checkKoszulComparison θ P cert c = true) {bd : List (RawBasisTerm S)}
+    (hbd : ∀ t ∈ bd, checkBasisTerm cert c.hom.state t = true) :
     (c.applyProj bd).isValid Y.toList = true := by
   rw [RawKoszulVec.isValid_iff]
   intro u hu
   obtain ⟨t, ht, hu⟩ := List.mem_flatMap.1 hu
   obtain ⟨a, j, -, ha, hj, -, -⟩ :=
-    exists_homBasis_of_checkBoundaryTerm (hcert := hcert) hY (hbd t ht)
+    exists_homBasis_of_checkBasisTerm (hcert := hcert) hY (hbd t ht)
   have hv := RawKoszulVec.isValid_map_mulMonomial (isValid_projAt hY hc a j) t.coeff
-    (ds := t.dots) fun p hp => hY ▸ mem_blackPositions_of_checkBoundaryTerm (hbd t ht) hp
+    (ds := t.dots) fun p hp => hY ▸ mem_blackPositions_of_checkBasisTerm (hbd t ht) hp
   rw [ha, hj] at hv
   exact RawKoszulVec.isValid_iff.1 hv u hu
 
@@ -371,15 +380,15 @@ lemma homD_homBasis_of_checkKoszulComparison (hY : Y.toList = c.hom.state)
     {i : normalIndexSet ((𝕋).obj a).toKLRWObject Y} (hi : i.1.1 = 0)
     {e : RawHomotopyEntry S V numRed}
     (he : c.hom.entry? (Fin.val (n := cert.summands.length) a) (i.1.2.map (·.val)) = some e) :
-    (∀ t ∈ e.boundary, checkBoundaryTerm cert c.hom.state t = true) ∧
+    (∀ t ∈ e.boundary, checkBasisTerm cert c.hom.state t = true) ∧
       (𝕋).homD S _ (homBasis Y (𝕋) ⟨a, i⟩) =
-        RawVec.toHomFrom hcert Y (boundaryVec c.hom.state e.boundary) := by
+        RawVec.toHomFrom hcert Y (basisTermsVec c.hom.state e.boundary) := by
   obtain ⟨en, hen, hchk⟩ := exists_checkEntry (hom := c.toStateHomotopy) hY
     (checkStateHomotopy_of_checkKoszulComparison hc) a i
   have hen2 := hen
   rw [RawKoszulComparison.toStateHomotopy_entry?, he, Option.map_some, Option.some_inj] at hen2
   subst hen2
-  refine ⟨?_, homD_homBasis_eq_toHomFrom_boundaryVec (hom := c.toStateHomotopy)
+  refine ⟨?_, homD_homBasis_eq_toHomFrom_basisTermsVec (hom := c.toStateHomotopy)
     (en := { e with defect := c.applyLift (c.projAt e.src e.word) }) hY hi hen hchk⟩
   simp only [checkEntry, Bool.and_eq_true, List.all_eq_true] at hchk
   exact hchk.1.1.2
@@ -398,7 +407,7 @@ lemma koszulProj_homD_homBasis_of_eq_zero (hY : Y.toList = c.hom.state)
   have e0 := RawKoszulVec.toKoszul_eq_zero_of_isZero θ (RawKoszulVec.isValid_sub
     (RawKoszulVec.isValid_applyD hv) (isValid_applyProj (hcert := hcert) hY hc hbd)) hz
   rw [RawKoszulVec.toKoszul_sub, sub_eq_zero, RawKoszulVec.toKoszul_applyD hv] at e0
-  rw [hD, koszulProj_toHomFrom_boundaryVec hY hbd, koszulProj_homBasis, hi, dotMono_zero,
+  rw [hD, koszulProj_toHomFrom_basisTermsVec hY hbd, koszulProj_homBasis, hi, dotMono_zero,
     one_smul, ← hsrc, ← hword, e0]
 
 end Identities

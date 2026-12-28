@@ -39,7 +39,7 @@ the weights (test 2) says that `h̃` preserves the weight, so `ε` does. A famil
 `𝔪M` is a combination of basis elements of weight `n` with at least one dot, whose weight without
 dots is smaller than `n`. So `ε` lowers the weight without dots of the basis elements, which is
 bounded because there are finitely many basis elements without dots: `ε` is nilpotent. Then
-`exists_mul_add_mul_eq_of_isNilpotent` (`KLRW/Exactness/NilpotentLift.lean`) gives the contracting
+`IsNilpotent.exists_mul_add_mul_eq` (`KLRW/Exactness/NilpotentLift.lean`) gives the contracting
 homotopy `G h̃ G (1 + ε + ε² + ⋯)`.
 -/
 
@@ -69,7 +69,8 @@ local notation "𝕥" => straightTable θ P hom.state (hom.entries.map RawHomoto
 
 /-- The map `B` that commutes with the dots and is given on the basis elements without dots by
 the boundaries of the entries. -/
-local notation "𝔹" => dotsExtension hcert Y fun a v => boundaryVec hom.state (hom.boundaryTerms a v)
+local notation "𝔹" =>
+  dotsExtension hcert Y fun a v => basisTermsVec hom.state (hom.boundaryTerms a v)
 
 /-- The map `h̃` that commutes with the dots and is given on the basis elements without dots by
 the images of the entries. -/
@@ -129,7 +130,7 @@ lemma dotsExtension_image_mem_weightSpan (hY : Y.toList = hom.state)
   simp only [checkEntryModDots, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hchk
   obtain ⟨-, hsrc, hword⟩ := RawStateHomotopy.entry?_spec hen
   rw [dotsExtension_homBasis_of_dotless _ rfl, RawStateHomotopy.image_eq_of_entry? hen, ← hY]
-  refine RawVec.toHomFrom_boundaryVec_mem_weightSpan fun t ht => ?_
+  refine RawVec.toHomFrom_basisTermsVec_mem_weightSpan fun t ht => ?_
   rw [hY, hchk.1.1.2 t ht, termWeight, hsrc, hword, ← hY]
   rfl
 
@@ -166,7 +167,7 @@ lemma error_mem_dotsSpan (hY : Y.toList = hom.state)
   have h2 := homD_sub_boundaries_mem_dotsSpan hY hhom (𝕙 (homBasis Y (𝕋) ⟨a, i⟩))
   have h3 := (commutesWithDots_dotsExtension hom.image).apply_mem_dotsSpan
     (homD_sub_boundaries_mem_dotsSpan hY hhom (homBasis Y (𝕋) ⟨a, i⟩))
-  rw [sub_mul_add_mul_eq 𝔹]
+  rw [sub_mul_add_mul_eq_neg_sub_sub 𝔹]
   exact sub_mem (sub_mem h1 h2) h3
 
 /-- The error `ε = G E G` maps everything into `𝔪M`. -/
@@ -238,7 +239,7 @@ theorem hasContractingHomotopy_of_checkStateHomotopyModDots (hcert : cert.check 
     (hhom : checkStateHomotopyModDots θ P cert hom = true) :
     (cert.toIdempotentSumComplexOfCheck θ P hcert).HasContractingHomotopy S
       (KLRWCat.of θ Y) := by
-  obtain ⟨h, hh⟩ := exists_mul_add_mul_eq_of_isNilpotent (LinearMap.ext fun z => homD_homD z)
+  obtain ⟨h, hh⟩ := IsNilpotent.exists_mul_add_mul_eq (LinearMap.ext fun z => homD_homD z)
     (LinearMap.ext fun z => homIdem_homIdem z) (LinearMap.ext fun z => homD_homIdem z)
     (LinearMap.ext fun z => homIdem_homD z) (isNilpotent_error hY hhom)
   exact ⟨h, LinearMap.congr_fun hh⟩

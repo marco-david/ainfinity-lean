@@ -87,7 +87,7 @@ theorem wordMorph_cross_mul_pushRightMorph_sub_of_adj {i j : V} (hij : Γ.Adj i 
           wordMorph θ (W.pullLeft a q.val) [.cross k'] =
       (θ.r i * θ.t ⟨(i, j), hij⟩) • conormalMorph θ (W.pullLeft a q.val) []
         (cycleWord (k.val + 2) q.val ++ cycleWord a k.val) := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk.symm
   have hb := KLRWObject.atBraid_pullLeft (by rw [hq, StrandData.color_black]) hkq
   rw [hq, ← adjLeft_braidCrossLeft, hkL, ← adjRight_braidCrossLeft, hkR] at hb
   exact wordMorph_cross_mul_pushRightMorph_sub_of_braid θ hak hkq
@@ -108,7 +108,7 @@ theorem wordMorph_cross_mul_pushRightMorph_sub_of_red {i : V} {m : Fin numRed}
           wordMorph θ (W.pullLeft a q.val) [.cross k'] =
       (θ.r i * θ.u i) • conormalMorph θ (W.pullLeft a q.val) []
         (cycleWord (k.val + 2) q.val ++ cycleWord a k.val) := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk.symm
   have hb := KLRWObject.atBraid_pullLeft (by rw [hq, StrandData.color_black]) hkq
   rw [hq, ← adjLeft_braidCrossLeft, hkL, ← adjRight_braidCrossLeft, hkR] at hb
   have hbraid := wordMorph_braid_red' θ (k := b) (m := m) (i := i) hb

@@ -225,6 +225,7 @@ lemma wordMorph_cross_mul_pushRightMorph_sub {q : ℕ} {b : Fin (P.numStrands - 
 variable {W}
 
 /-- The crossing of the moving strand with its right neighbour makes the path longer. -/
+@[deprecated wordMorph_cross_mul_pushRightMorph_of_eq +typeChanged (since := "2026-12-28")]
 lemma cross_mul_pushRightMorph_adjLeft (hak : a ≤ k.val) :
     wordMorph θ W [.cross k] * pushRightMorph θ W a (adjLeft k) =
       pushRightMorph θ (W.afterCross k) a (adjRight k) := by
@@ -243,7 +244,7 @@ theorem wordMorph_cross_mul_pushRightMorph_of_mem {q : Fin P.numStrands}
     wordMorph θ W [.cross k] * pushRightMorph θ W a q.val =
       pushRightMorph θ (W.afterCross k) a q.val *
         wordMorph θ (W.pullLeft a q.val) [.cross k'] := by
-  obtain ⟨b, rfl, rfl⟩ := exists_eq_braidCross hk
+  obtain ⟨b, rfl, rfl⟩ := exists_braidCross_eq hk.symm
   have hno := (KLRWObject.atBraid_pullLeft hq hkq).not_braidHasCorrection h
   rw [← sub_eq_zero, wordMorph_cross_mul_pushRightMorph_sub θ W hak hkq, wordMorph_braid θ hno,
     sub_self, mul_zero, zero_mul]

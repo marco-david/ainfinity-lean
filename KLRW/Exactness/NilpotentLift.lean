@@ -22,7 +22,7 @@ in terms of a spanning family and a bounded potential that the endomorphism lowe
 
 ## Main statements
 
-* `KLRW.exists_mul_add_mul_eq_of_isNilpotent`: the lift. With `ε = G * (G - (D * k + k * D)) * G`
+* `IsNilpotent.exists_mul_add_mul_eq`: the lift. With `ε = G * (G - (D * k + k * D)) * G`
   nilpotent, `h = G * k * G * (1 + ε + ε² + ⋯)` satisfies `D * h + h * D = G`.
 * `LinearMap.isNilpotent_of_lt`: an endomorphism that maps each element `b i` of a spanning
   family into the span of the `b j` with smaller potential `φ j < φ i`, for a bounded potential
@@ -30,8 +30,6 @@ in terms of a spanning family and a bounded potential that the endomorphism lowe
 -/
 
 @[expose] public section
-
-namespace KLRW
 
 section Lift
 
@@ -44,9 +42,12 @@ lemma sub_mul_geom_sum_of_pow_eq_zero {ε : A} (hGε : G * ε = ε) {N : ℕ} (h
   have h : G - ε = G * (1 - ε) := by rw [mul_sub, mul_one, hGε]
   rw [h, mul_assoc, mul_neg_geom_sum, hN, sub_zero, mul_one]
 
+@[deprecated (since := "2026-12-28")]
+alias KLRW.sub_mul_geom_sum_of_pow_eq_zero := sub_mul_geom_sum_of_pow_eq_zero
+
 /-- If `D * h₁ + h₁ * D = G - ε` for a nilpotent `ε` that commutes with `D` and satisfies
 `G * ε = ε`, then `D * h + h * D = G` for `h = h₁ * (1 + ε + ε² + ⋯)`. -/
-lemma exists_mul_add_mul_eq_of_sub {h₁ ε : A} (hh : D * h₁ + h₁ * D = G - ε)
+lemma IsNilpotent.exists_mul_add_mul_eq_of_eq_sub {h₁ ε : A} (hh : D * h₁ + h₁ * D = G - ε)
     (hεD : Commute ε D) (hGε : G * ε = ε) (hε : IsNilpotent ε) : ∃ h, D * h + h * D = G := by
   obtain ⟨N, hN⟩ := hε
   refine ⟨h₁ * ∑ i ∈ Finset.range N, ε ^ i, ?_⟩
@@ -55,16 +56,26 @@ lemma exists_mul_add_mul_eq_of_sub {h₁ ε : A} (hh : D * h₁ + h₁ * D = G -
   rw [mul_assoc, ← mul_assoc, hs, ← mul_assoc, ← add_mul, hh,
     sub_mul_geom_sum_of_pow_eq_zero hGε hN]
 
+@[deprecated (since := "2026-12-28")]
+alias KLRW.exists_mul_add_mul_eq_of_sub := IsNilpotent.exists_mul_add_mul_eq_of_eq_sub
+
 /-- If `D * D = 0`, then `D * k + k * D` commutes with `D`. -/
-lemma commute_mul_add_mul (hDD : D * D = 0) (k : A) : Commute (D * k + k * D) D := by
+lemma Commute.mul_add_mul_of_mul_self_eq_zero (hDD : D * D = 0) (k : A) :
+    Commute (D * k + k * D) D := by
   rw [Commute, SemiconjBy, add_mul, mul_add, mul_assoc k, hDD, ← mul_assoc D D, hDD, mul_zero,
     zero_mul, add_zero, zero_add, mul_assoc]
 
+@[deprecated (since := "2026-12-28")]
+alias KLRW.commute_mul_add_mul := Commute.mul_add_mul_of_mul_self_eq_zero
+
 /-- The error `G - (D * k + k * D)` of `k` in terms of an approximation `B` of `D`. -/
-lemma sub_mul_add_mul_eq (B D G k : A) :
+lemma sub_mul_add_mul_eq_neg_sub_sub (B D G k : A) :
     G - (D * k + k * D) = -(B * k + k * B - G) - (D - B) * k - k * (D - B) := by
   simp only [sub_mul, mul_sub]
   abel
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.sub_mul_add_mul_eq := sub_mul_add_mul_eq_neg_sub_sub
 
 variable (hDD : D * D = 0) (hGG : G * G = G) (hDG : D * G = D) (hGD : G * D = D)
 include hDD hGG hDG hGD
@@ -72,30 +83,40 @@ include hDD hGG hDG hGD
 omit hDD in
 /-- The error of `G * k * G`, as an approximate contracting homotopy, is `G * E * G` for the
 error `E = G - (D * k + k * D)` of `k`. -/
-lemma mul_add_mul_eq_sub (k : A) :
+lemma mul_conj_add_conj_mul_eq_sub (k : A) :
     D * (G * k * G) + G * k * G * D = G - G * (G - (D * k + k * D)) * G := by
   have hDG' (x : A) : D * (G * x) = D * x := by rw [← mul_assoc, hDG]
   have hGD' (x : A) : G * (D * x) = D * x := by rw [← mul_assoc, hGD]
   simp only [mul_sub, sub_mul, mul_add, add_mul, mul_assoc, hDG, hGD, hGG, hDG', hGD',
     sub_sub_cancel]
 
+@[deprecated (since := "2026-12-28")]
+alias KLRW.mul_add_mul_eq_sub := mul_conj_add_conj_mul_eq_sub
+
 /-- The error `G * E * G` commutes with `D`. -/
-lemma commute_mul_sub_mul (k : A) : Commute (G * (G - (D * k + k * D)) * G) D := by
+lemma Commute.mul_sub_mul_of_mul_self_eq_zero (k : A) :
+    Commute (G * (G - (D * k + k * D)) * G) D := by
   have h : Commute G D := hGD.trans hDG.symm
-  rw [← sub_sub_cancel G (G * (G - (D * k + k * D)) * G), ← mul_add_mul_eq_sub hGG hDG hGD k]
-  exact h.sub_left (commute_mul_add_mul hDD _)
+  rw [← sub_sub_cancel G (G * (G - (D * k + k * D)) * G),
+    ← mul_conj_add_conj_mul_eq_sub hGG hDG hGD k]
+  exact h.sub_left (Commute.mul_add_mul_of_mul_self_eq_zero hDD _)
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.commute_mul_sub_mul := Commute.mul_sub_mul_of_mul_self_eq_zero
 
 /-- **Lifting an approximate contracting homotopy.** Let `D * D = 0`, `G * G = G` and
 `D * G = G * D = D`. If the error `G * (G - (D * k + k * D)) * G` of an element `k` is nilpotent,
 then there is a contracting homotopy: an `h` with `D * h + h * D = G`. -/
-theorem exists_mul_add_mul_eq_of_isNilpotent {k : A}
+theorem IsNilpotent.exists_mul_add_mul_eq {k : A}
     (hk : IsNilpotent (G * (G - (D * k + k * D)) * G)) : ∃ h, D * h + h * D = G :=
-  exists_mul_add_mul_eq_of_sub (mul_add_mul_eq_sub hGG hDG hGD k)
-    (commute_mul_sub_mul hDD hGG hDG hGD k) (by rw [← mul_assoc, ← mul_assoc, hGG]) hk
+  IsNilpotent.exists_mul_add_mul_eq_of_eq_sub (mul_conj_add_conj_mul_eq_sub hGG hDG hGD k)
+    (Commute.mul_sub_mul_of_mul_self_eq_zero hDD hGG hDG hGD k)
+    (by rw [← mul_assoc, ← mul_assoc, hGG]) hk
+
+@[deprecated (since := "2026-12-28")]
+alias KLRW.exists_mul_add_mul_eq_of_isNilpotent := IsNilpotent.exists_mul_add_mul_eq
 
 end Lift
-
-end KLRW
 
 namespace LinearMap
 

@@ -92,7 +92,8 @@ lemma lastBlockFirst_eq (hB : B.Nonempty) {k : Fin (n - 1)}
 
 end LastBlockFirst
 
-/-- Without the last glued crossing, there is one glued crossing less. -/
+/-- Without its largest element, a nonempty finite set has one element less. Stated for sets of
+elements of `Fin (n - 1)`, the case used here. -/
 lemma _root_.Finset.card_erase_max' {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
     (B.erase (B.max' hB)).card = B.card - 1 :=
   Finset.card_erase_of_mem (B.max'_mem hB)

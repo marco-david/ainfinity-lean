@@ -92,8 +92,8 @@ lemma cubeStates_of_nonempty (Y : KLRWObject P) (hB : B.Nonempty) :
 
 end KLRWObject
 
-/-- The number `2 ^ B.card` of states of a cube is the sum of the numbers of states of its two
-halves. -/
+/-- For a nonempty finite set `B`, the power `2 ^ B.card` is the sum of two copies of
+`2 ^ (B.card - 1)`. Stated for sets of elements of `Fin (n - 1)`, the case used here. -/
 lemma _root_.Finset.two_pow_card_eq {n : ℕ} {B : Finset (Fin (n - 1))} (hB : B.Nonempty) :
     2 ^ B.card = 2 ^ (B.card - 1) + 2 ^ (B.card - 1) :=
   (Nat.two_pow_pred_add_two_pow_pred hB.card_pos).symm
