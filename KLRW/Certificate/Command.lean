@@ -12,7 +12,7 @@ public import KLRW.Certificate.FamilyStates
 public import KLRW.Certificate.GradedResolution
 public import KLRW.Certificate.Minimal
 public import KLRW.Certificate.ResolutionCommand
-public import KLRW.Certificate.ResolutionRescaling
+public import KLRW.Certificate.ResolutionGeneric
 public import KLRW.Certificate.SolverCommand
 public import KLRW.Certificate.WitnessCommand
 public meta import Lean.Elab.Command

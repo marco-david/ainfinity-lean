@@ -227,6 +227,13 @@ lemma map_idem_eq_id (F : C ⥤ D) [F.Additive] {a : S.ι} (h : S.idem a = 𝟙 
 
 end map
 
+/-- Equal functors have equal images of a complex of formal direct summands. -/
+lemma map_congr {C D : Type*} [Category* C] [Preadditive C] [Category* D] [Preadditive D]
+    (𝕋 : IdempotentSumComplex C) {F G : C ⥤ D} [F.Additive] [G.Additive] (h : F = G) :
+    𝕋.map F = 𝕋.map G := by
+  subst h
+  rfl
+
 end IdempotentSumComplex
 
 end CategoryTheory

@@ -45,6 +45,7 @@ scalars differ. Both words are zero in the KLRW algebra.
   every generator by its scalar.
 * `KLRW.KLRWRescaling.IsCompatible`: the condition under which the rescaling carries the
   relations for `θ` to those for `θ'`.
+* `KLRW.KLRWRescaling.map φ ρ`: the image of the rescaling `ρ` under a ring homomorphism `φ`.
 
 ## Main statements
 
@@ -52,6 +53,8 @@ scalars differ. Both words are zero in the KLRW algebra.
   of its generators.
 * `KLRW.KLRWRescaling.klrwRel_freeMap`: the rescaling carries the KLRW congruence for `θ` into
   the one for `θ'`.
+* `KLRW.KLRWRescaling.IsCompatible.map`: if `ρ` carries `θ` to `θ'`, then its image under `φ`
+  carries `θ.map φ` to `θ'.map φ`.
 -/
 
 @[expose] public section
@@ -121,6 +124,52 @@ lemma IsCompatible.symm {θ θ' : KLRWParams S Γ} {ρ' : KLRWRescaling S Γ}
   cross_mul_cross i j hij hadj := by
     linear_combination (-(ρ'.cross i j * ρ'.cross j i)) * hρ.cross_mul_cross i j hij hadj +
       ρ.cross j i * ρ'.cross j i * h.cross_mul i j + h.cross_mul j i
+
+/-! ## The image under a ring homomorphism -/
+
+section Map
+
+variable {T : Type*} [CommRing T] (φ : S →+* T)
+
+/-- The image of a rescaling under a ring homomorphism: `φ` is applied to every scalar. -/
+def map (ρ : KLRWRescaling S Γ) : KLRWRescaling T Γ where
+  dot i := φ (ρ.dot i)
+  cross i j := φ (ρ.cross i j)
+  red i := φ (ρ.red i)
+
+@[simp] lemma map_dot (ρ : KLRWRescaling S Γ) (i : V) :
+    (ρ.map φ).dot i = φ (ρ.dot i) := rfl
+
+@[simp] lemma map_cross (ρ : KLRWRescaling S Γ) (i j : V) :
+    (ρ.map φ).cross i j = φ (ρ.cross i j) := rfl
+
+@[simp] lemma map_red (ρ : KLRWRescaling S Γ) (i : V) :
+    (ρ.map φ).red i = φ (ρ.red i) := rfl
+
+/-- If `ρ` carries the parameters `θ` to `θ'`, then its image under `φ` carries `θ.map φ` to
+`θ'.map φ`. -/
+lemma IsCompatible.map {θ θ' : KLRWParams S Γ} (hρ : ρ.IsCompatible θ θ') :
+    (ρ.map φ).IsCompatible (θ.map φ) (θ'.map φ) where
+  r_eq i := by simpa using congrArg φ (hρ.r_eq i)
+  t_eq d := by simpa using congrArg φ (hρ.t_eq d)
+  u_eq i := by simpa using congrArg φ (hρ.u_eq i)
+  cross_mul_cross i j hij hadj := by simpa using congrArg φ (hρ.cross_mul_cross i j hij hadj)
+
+/-- `IsCompatible.map` for parameters that are themselves a specialization `θ.map f`: the image of
+`ρ` carries `θ.map (φ.comp f)` to `θ'.map φ`. -/
+lemma IsCompatible.map_comp {R : Type*} [CommRing R] {f : R →+* S} {θ : KLRWParams R Γ}
+    {θ' : KLRWParams S Γ} (hρ : ρ.IsCompatible (θ.map f) θ') :
+    (ρ.map φ).IsCompatible (θ.map (φ.comp f)) (θ'.map φ) :=
+  hρ.map φ
+
+/-- The images of inverse rescalings are inverse. -/
+lemma IsInverse.map {ρ' : KLRWRescaling S Γ} (h : ρ.IsInverse ρ') :
+    (ρ.map φ).IsInverse (ρ'.map φ) where
+  dot_mul i := by simpa using congrArg φ (h.dot_mul i)
+  cross_mul i j := by simpa using congrArg φ (h.cross_mul i j)
+  red_mul i := by simpa using congrArg φ (h.red_mul i)
+
+end Map
 
 variable (ρ)
 
@@ -356,6 +405,26 @@ lemma freeMap_dotMonomial (M : KLRWObject P) (p : Fin P.numStrands) (a : ℕ)
         dotMonomial S M p a q b := by
   rw [dotMonomial, freeMap_strandGenSeq, seqScale_append, seqScale_replicate_dot,
     strandGenSeqEnd_replicate_dot, seqScale_replicate_dot]
+
+/-- The scalars of the generators for the image of `ρ` are the images of those for `ρ`. -/
+@[simp] lemma opScale_map {T : Type*} [CommRing T] (φ : S →+* T)
+    (ρ : KLRWRescaling S Γ) (M : KLRWObject P) (op : StrandGenOp P) :
+    (ρ.map φ).opScale M op = φ (ρ.opScale M op) := by
+  cases op with
+  | dot p => rcases h : M.strandSeq p with i | m <;> simp [h]
+  | cross k =>
+    rcases ha : M.strandSeq (adjLeft k) with i | m <;>
+      rcases hb : M.strandSeq (adjRight k) with j | m' <;> simp [ha, hb]
+  | idem => simp
+
+/-- On the free algebra, base change after the rescaling by `ρ` is the rescaling by the image of
+`ρ` after base change. -/
+lemma map_freeMap {T : Type*} [CommRing T] (φ : S →+* T) (ρ : KLRWRescaling S Γ)
+    (x : KLRWFreeAlg S P) :
+    FreeAlgebra.map φ (ρ.freeMap x) = (ρ.map φ).freeMap (FreeAlgebra.map φ x) :=
+  RingHom.congr_fun (f := (FreeAlgebra.map φ).comp ρ.freeMap.toRingHom)
+    (g := (ρ.map φ).freeMap.toRingHom.comp (FreeAlgebra.map φ))
+    (FreeAlgebra.ringHom_ext (fun c => by simp) fun g => by simp) x
 
 /-! ## The relations -/
 

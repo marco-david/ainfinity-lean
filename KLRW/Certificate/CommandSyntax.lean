@@ -10,7 +10,7 @@ public import KLRW.Certificate.Export
 public import KLRW.Certificate.FamilyStates
 public import KLRW.Certificate.GradedResolution
 public import KLRW.Certificate.Minimal
-public import KLRW.Certificate.ResolutionRescaling
+public import KLRW.Certificate.ResolutionGeneric
 public meta import KLRW.Certificate.Json
 public meta import Lean.Elab.Command
 public meta import Lean.PrettyPrinter

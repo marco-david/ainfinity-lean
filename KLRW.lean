@@ -101,6 +101,7 @@ import KLRW.Certificate.ReflectElt
 import KLRW.Certificate.Resolution
 import KLRW.Certificate.ResolutionBaseChange
 import KLRW.Certificate.ResolutionCommand
+import KLRW.Certificate.ResolutionGeneric
 import KLRW.Certificate.ResolutionRescaling
 import KLRW.Certificate.Retract
 import KLRW.Certificate.RetractCommand
@@ -307,6 +308,7 @@ import KLRW.PolynomialRep.WordAction
 import KLRW.Rescaling.Algebra
 import KLRW.Rescaling.Basic
 import KLRW.Rescaling.Category
+import KLRW.Rescaling.Generic
 import KLRW.Rescaling.Normalization
 import KLRW.RootLattice
 import KLRW.SlOmega1.Complex

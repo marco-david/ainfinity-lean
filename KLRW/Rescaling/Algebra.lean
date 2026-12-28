@@ -39,6 +39,7 @@ itself.
   `KLRW.KLRWRescaling.algEquiv_mem_span_violatedIdem_iff`: the violated idempotent and its
   two-sided ideal are preserved.
 * `KLRW.KLRWRescaling.algEquiv_mem_grading_iff`: the `q`-grading is preserved.
+* `KLRW.KLRWRescaling.baseChange_algHom`: rescaling commutes with base change.
 -/
 
 @[expose] public section
@@ -96,6 +97,15 @@ lemma algHom_mem_span_violatedIdem {x : KLRWAlg θ P}
     ρ.algHom hρ x ∈ TwoSidedIdeal.span {violatedIdem θ' P} := by
   have h := TwoSidedIdeal.apply_mem_span_image_of_mem_span (ρ.algHom hρ) hx
   rwa [Set.image_singleton, algHom_violatedIdem] at h
+
+/-- **Rescaling commutes with base change.** On the KLRW algebra, base change along `φ` after the
+rescaling by `ρ` is the rescaling by the image of `ρ` after base change. -/
+theorem baseChange_algHom {T : Type*} [CommRing T] (φ : S →+* T) (ρ : KLRWRescaling S Γ)
+    (hρ : ρ.IsCompatible θ θ') (a : KLRWAlg θ P) :
+    KLRWAlg.baseChange φ θ' (ρ.algHom hρ a) =
+      (ρ.map φ).algHom (hρ.map φ) (KLRWAlg.baseChange φ θ a) := by
+  obtain ⟨x, rfl⟩ := (klrwRel θ P).mk'_surjective a
+  rw [algHom_mk', KLRWAlg.baseChange_mk', KLRWAlg.baseChange_mk', algHom_mk', map_freeMap]
 
 /-! ## The grading -/
 

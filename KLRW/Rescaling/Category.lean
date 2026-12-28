@@ -21,6 +21,11 @@ by the inverse scalars.
   the identity on objects, for `hρ : ρ.IsCompatible θ θ'`.
 * `KLRW.KLRWCat.rescaleEquiv hρ hinv : KLRWCat θ P ≌ KLRWCat θ' P`: the rescaling equivalence,
   for `hinv : ρ.IsInverse ρ'`.
+
+## Main statements
+
+* `KLRW.KLRWCat.baseChange_comp_rescale_comp_baseChange`: rescaling commutes with base change, as
+  functors.
 -/
 
 @[expose] public section
@@ -60,6 +65,18 @@ instance : (rescale (P := P) hρ).Additive where
 /-- The rescaling functor is `S`-linear. -/
 instance : (rescale (P := P) hρ).Linear S where
   map_smul g c := hom_ext (map_smul (ρ.algHom hρ) c g.val)
+
+/-- **Rescaling commutes with base change**, as functors of KLRW categories: base change along `f`,
+rescaling by `ρ` and base change along `φ` compose to base change along `φ.comp f` and rescaling by
+the image of `ρ`. All these functors are the identity on objects, so this is an equality. -/
+theorem baseChange_comp_rescale_comp_baseChange {T U : Type*} [CommRing T] [CommRing U]
+    (f : S →+* T) (φ : T →+* U) {θ : KLRWParams S Γ} {θ' : KLRWParams T Γ} {ρ : KLRWRescaling T Γ}
+    (hρ : ρ.IsCompatible (θ.map f) θ') :
+    (baseChange (P := P) f θ ⋙ rescale hρ) ⋙ baseChange φ θ' =
+      baseChange (φ.comp f) θ ⋙ rescale (hρ.map_comp φ) :=
+  Functor.hext (fun _ => rfl) fun _ _ g => heq_of_eq <| hom_ext <|
+    (ρ.baseChange_algHom φ hρ _).trans <|
+      congrArg ((ρ.map φ).algHom (hρ.map φ)) (KLRWAlg.baseChange_comp f θ φ g.val).symm
 
 variable {ρ' : KLRWRescaling S Γ} (hinv : ρ.IsInverse ρ')
 
