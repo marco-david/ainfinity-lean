@@ -45,9 +45,9 @@ dropped (see the implementation notes of `KLRW/SimpleReflection.lean`).
   weight are permutations of each other, so they have the same length and end at the same weight.
 * `KLRW.IsMinuscule.exists_isCompleteMinusculeWord_append`: for a nondegenerate Cartan matrix,
   every minuscule word for a minuscule weight extends to a complete one.
-* `KLRW.IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord`: for a nondegenerate
-  Cartan matrix, the letters of the greedy reflection word for a minuscule weight form a complete
-  minuscule word.
+* `KLRW.IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord`: for a nondegenerate Cartan
+  matrix, the letters of the greedy reflection word for a minuscule weight form a complete minuscule
+  word.
 * `KLRW.BasisSpan.toInt_dual`: for a nondegenerate Cartan matrix, the dual $λ^*$ of a
   minuscule dominant weight `λ` is the negative of the weight at which any complete minuscule word
   for `λ` ends.
@@ -80,8 +80,7 @@ dropped (see the implementation notes of `KLRW/SimpleReflection.lean`).
   labels in `{-1, 0, 1}`, so the word is shorter than $3^{|V|}$
   (`IsMinuscule.length_lt_of_isMinusculeWord`). `IsMinuscule.exists_isCompleteMinusculeWord_append`
   proves existence without an algorithm, by extending a minuscule word one letter at a time, and
-  `IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord` gives a canonical complete
-  word.
+  `IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord` gives a canonical complete word.
 * The weights are integral (`WeightSpan Γ ℤ`): a word lowers a dominant weight out of the
   dominant cone.
 * The finite sets take the length `n` as an argument, so they need no bound on the length of
@@ -539,7 +538,7 @@ lemma IsMinuscule.snd_eq_one_of_mem_greedyReflectionWord (hμ : IsMinuscule μ) 
     · simp at hp
 
 /-- For a minuscule weight, the letters of the greedy reflection word form a minuscule word. -/
-lemma IsMinuscule.isMinusculeWord_map_fst_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
+lemma IsMinuscule.isMinusculeWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
     IsMinusculeWord μ ((greedyReflectionWord μ n).map Prod.fst) := by
   induction n generalizing μ with
   | zero => exact isMinusculeWord_nil
@@ -558,13 +557,12 @@ lemma IsMinuscule.flattenWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : �
 
 /-- For a nondegenerate Cartan matrix, the letters of the greedy reflection word with at most
 $3^{|V|}$ letters for a minuscule weight form a complete minuscule word. -/
-lemma IsMinuscule.isCompleteMinusculeWord_map_fst_greedyReflectionWord
-    (hΓ : Γ.cartanMatrix.det ≠ 0) (hμ : IsMinuscule μ) :
+lemma IsMinuscule.isCompleteMinusculeWord_greedyReflectionWord (hΓ : Γ.cartanMatrix.det ≠ 0)
+    (hμ : IsMinuscule μ) :
     IsCompleteMinusculeWord μ ((greedyReflectionWord μ (3 ^ Fintype.card V)).map Prod.fst) := by
-  have hw := hμ.isMinusculeWord_map_fst_greedyReflectionWord (3 ^ Fintype.card V)
+  have hw := hμ.isMinusculeWord_greedyReflectionWord (3 ^ Fintype.card V)
   refine ⟨hw, fun i => ?_⟩
-  obtain h | h :=
-    lowerAlong_flattenWord_greedyReflectionWord_nonpos_or_length_eq μ (3 ^ Fintype.card V)
+  obtain h | h := lowerAlong_greedyReflectionWord_nonpos_or_length_eq μ (3 ^ Fintype.card V)
   · have := h i
     rw [hμ.flattenWord_greedyReflectionWord] at this
     omega
@@ -580,7 +578,7 @@ lemma BasisSpan.toInt_dual (hΓ : Γ.cartanMatrix.det ≠ 0) {lam : DominantWeig
   have := hlam.lowerAlong_apply_nonpos hw i
   simp only [BasisSpan.dual, toInt_apply, map_apply, neg_apply,
     hlam.flattenWord_greedyReflectionWord, (hlam.perm_of_isCompleteMinusculeWord
-      (hlam.isCompleteMinusculeWord_map_fst_greedyReflectionWord hΓ) hw).lowerAlong_eq]
+      (hlam.isCompleteMinusculeWord_greedyReflectionWord hΓ) hw).lowerAlong_eq]
   omega
 
 end Dual
