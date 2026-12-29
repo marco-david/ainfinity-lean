@@ -107,8 +107,8 @@ it is fine to break them temporarily while working, but finished code should fol
 * **No new axioms.** Use only the three standard axioms, `Classical.choice`, `propext` and
   `Quot.sound`. Do not use `native_decide` or `bv_decide`, which depend on additional trust.
   The one exception is a certificate check in `KLRW/Certificate/` that is too large for the
-  kernel: it may use `native_decide`, and every declaration that depends on it says so in its
-  docstring.
+  kernel: it may use `native_decide`, and the module docstring and the docstring of every
+  declaration that depends on it say so.
 * **Docstrings.** Every definition needs a `/-- ... -/` docstring that explains the
   mathematical idea, and every file needs a `/-! ... -/` module docstring. Major theorems should
   have docstrings too.

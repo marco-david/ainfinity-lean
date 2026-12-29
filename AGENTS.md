@@ -16,7 +16,7 @@ The project is currently organized into four Lake libraries:
 | `Util/` | The `Texify` class and the `#texify` command for rendering terms and chain complexes as LaTeX. |
 | `ComputableCochainComplex/` | Computable biproducts and zero objects, the additive completion `CMat_`, bounded cochain complexes. |
 | `AInfinity/` | Gradings and their homomorphisms, graded linear maps, graded linear quivers, the Stasheff identities, A∞-categories, A∞-functors. |
-| `KLRW/` | KLRW algebras and categories, the braiding functor, examples. |
+| `KLRW/` | KLRW algebras and categories of a simply-laced graph, the basis theorem, and projective resolutions of the cup modules of minuscule weights: proved in general where possible, and otherwise obtained from certificates that are computed outside Lean and checked in Lean (`KLRW/Certificate/`). |
 
 Supporting files:
 
@@ -24,6 +24,11 @@ Supporting files:
   declarations.
 * `formalization.yaml` holds project metadata (scope, status, `sorry` counts). CI validates it.
 * `README.md` describes the repository layout.
+* `scripts/` holds the programs that compute certificates outside Lean (Python, and the Rust
+  crate `scripts/klrw_gen`). They are not trusted: Lean checks what they produce.
+* `data/` holds archives of checked cases that are too large for the default build;
+  `data/README.md` says how to check one again.
+* `docs/` holds the plans and the overview of the commands (`docs/commands.md`).
 
 ## Build and check
 
