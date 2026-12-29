@@ -173,7 +173,6 @@ def greedyReflectionWord (μ : WeightSpan Γ ℤ) : ℕ → List (V × ℕ)
   | n + 1 =>
     match Finset.univ.sort.find? (0 < μ ·) with
     | none => []
-    -- The new weight is `simpleReflection i μ`, written out because this evaluates much faster.
     | some i => (i, (μ i).toNat) :: greedyReflectionWord (μ - μ i • (simpleRoot Γ i).toWeight) n
 
 -- TODO: once there is an ordering on `WeightSpan` (see the TODO in `KLRW/RootLattice.lean`),
