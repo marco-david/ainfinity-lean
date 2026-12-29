@@ -5204,14 +5204,15 @@ The minimal complex of `E₆ ω₁` has up to 600 million components (§11.24), 
 10¹¹ products [guess]. It would need a table of the products of two arrows that is checked
 once, and arithmetic with numbers after that.
 
-**A proposal of the subagent** [guess, not tested]. Compare one strand at a time: the cube of
+**A proposal of the subagent** [measured afterwards, §11.29]. Compare one strand at a time: the cube of
 a block with the strands `i₁ … i_N` is the cone of a map between two copies of the cube without
 the last strand, with that strand put to the left and to the right. So the minimal block of
 `N` strands would be compared with a cone of two copies of the minimal block of `N - 1`
 strands, and never with the cube. The matrices should then have few entries. Lean would need
 two new theorems (putting a strand next to a complex keeps it exact; that cone resolves the
-next standard module) and a new format of the certificate. It should be measured on
-`D₅ ω₅` and `sl₇ ω₃` first.
+next standard module) and a new format of the certificate. The measurement on `D₅ ω₅` and
+`sl₇ ω₃` is in §11.29: the matrices are small, and a further comparison is needed for the states
+with two blocks.
 
 **What I checked.**
 
@@ -5230,10 +5231,165 @@ next standard module) and a new format of the certificate. It should be measured
   tested rows `d · d = 0` is known modulo that prime only), that the list of §11.24 is
   complete, the matrices `f` and `g` of the other cases, and the estimates.
 
-**The decision.** Either measure the proposal (a changed format in Lean, about two new
+**The decision** (the proposal was measured on the same day; what is open now is at the end of
+§11.29). Either measure the proposal (a changed format in Lean, about two new
 theorems), or keep the present format and give up the minimal certificate for `E₆ ω₁`, or stop
 at what exists: the cone of cubes as far as it can be generated (§11.20), the 27 verified
 cubes, the count of §11.24 and the groups `Ext` of §11.25.
+
+### 11.28 The ring `Ext^*(L, L)` for `sl_{n+2}` and `ω₁`, in Lean (2026-12-29)
+
+Marks as in §11.25.
+
+**What is proved [Lean].** Let `S` be a commutative ring, `t` and `u` parameters that are units,
+`A` the KLRW algebra of §9.1 for `sl_{n+2}` with `ω₁`, and `L` its cup module. With the Yoneda
+product,
+
+    Ext^*_A(L, L)  ≅  S[x] / (x^(n+2))      as S-algebras, x of degree 2
+
+(`KLRW.SlOmega1.extAlgEquiv`, in `KLRW/SlOmega1/ExtRing.lean`). For `sl_{N+1}` this is
+`S[x]/(x^(N+1))`, the cohomology ring of `P^N` with coefficients in `S`; the comparison with
+the projective space is a remark and not in Lean. The proof uses the three standard axioms only,
+no certificate and no compiled evaluation.
+
+The generator is explicit. The resolution has the summands `(R, j)` of §9.1, and `x` is the
+class of the map `ε_1 : P_2 → L` that sends the generator of `(∅, 1)` to the class of `e_X` and
+the other generators to zero. More generally `x^j` is the class of the same map `ε_j` for the
+summand `(∅, j)`, and it is a basis of `Ext^{2j}` over `S` (`extGenerator_pow`,
+`smul_cupExt_bijective`).
+
+**The argument.** It is the one of the theory note (`docs/theory-cup-modules.md`, 2.1). The shift
+`(R, j) ↦ (R, j - 1)` of the summands commutes with the differential (`leftD_cupShift`), because the
+differential depends on the numbers `j` through their differences only. It lifts `ε_1`, and followed
+by `ε_j` it is `ε_{j+1}`. So `x · [ε_j] = [ε_{j+1}]`.
+
+**The general part.** Mathlib has the Yoneda product and the class of a cocycle on a projective
+resolution, but not the product of two such classes. The file
+`KLRW/ForMathlib/ProjectiveResolutionExtMul.lean` supplies it for every abelian category: if the
+maps `σ_j : R_{j+k} → R_j` commute with the differentials and lift the cocycle `f` of degree `k`,
+then `[f] · [g] = (-1)^(k m) [σ_m followed by g]` for a cocycle `g` of degree `m`
+(`extMk_comp_extMk`). Here `k = 2`, so there is no sign. The product is in the order "first `f`,
+then `g`"; the ring is commutative, so the order does not matter for the result.
+
+**What comes from Tau Ceti.** Before the proof was started the library Tau Ceti
+(https://github.com/TauCetiProject/TauCeti, commit `871ed0a`, Apache 2.0) was searched. It has
+the graded ring on the groups `Ext^n(X, X)` and the criterion for a graded ring with one generator
+of degree 1 to be a truncated polynomial ring. Both were adapted, the second one to a generator of
+any positive degree (`KLRW/ForMathlib/ExtRing.lean`, `KLRW/ForMathlib/TruncatedPolynomial.lean`).
+The two files keep the copyright notice of Tau Ceti and list what was taken and what was changed.
+A formula for the product of two classes given by cocycles was not found there, nor the structure of
+an algebra over `S` on this ring. Tau Ceti is not a dependency of this repository.
+
+**What is not done.** The ring for the other minuscule weights: the resolution of §11.6 has no
+explicit maps that lift the classes. The internal grading of `Ext`.
+
+**Checks by me.** I read the four new files and the change of `KLRW/SlOmega1/Ext.lean` in full. The
+full build passes (9536 jobs; the only warnings are the 14 known `sorry` warnings of the team's
+files). `#print axioms` on 21 of the declarations, among them all statements named here, gives the
+three standard axioms. The declarations of the library before and after were compared: 60 new
+ones, none removed, no type changed. I wrote the main statement out by hand, without the notation of
+the file, and the library proves it; and I derived from it that `x^(n+1) ≠ 0` if `S` is not the
+zero ring, so there is no smaller relation (a test outside the library).
+
+### 11.29 One strand at a time, measured (2026-12-29)
+
+This is the measurement of the proposal at the end of §11.27. Marks as in §11.25, and
+**[paper]** for an argument that is written down in the subagent's note and not in Lean.
+
+**The result in short.**
+
+* **The comparison one strand at a time is much cheaper than the comparison with the cube**: for
+  `sl₇ ω₃` 257 pairs of terms per piece in place of 20 900, for `D₅ ω₅` 131 in place of 996
+  [computed]. The cost still grows, by about 1.5 with each strand, where the comparison with
+  the cube grew by 2 to 4.
+* **For `E₆ ω₁` all retracts together would cost about 50 to 200 CPU-hours in Lean** [guess].
+  §11.27 had 10⁴ to 10⁵. The weak point of the guess is named below.
+* **This is not the cost of the whole certificate.** The test `d · d = 0` for the whole minimal
+  complex (10¹⁰ to 10¹¹ products [guess], §11.27) is not in this number, nor is the time to
+  generate the data. At 0.05 ms for a product that test alone would be 140 to 1400 CPU-hours; the
+  table of products of arrows of §11.27, which would make it cheap, does not exist.
+* Nothing is in Lean, and nothing is proved about `E₆ ω₁`.
+
+**The construction** [paper]. Take a block of black strands `i_1 … i_N` to the right of a red
+strand. Let `M` be the minimal complex of the first `n - 1` strands and `i = i_n`. Write `M i` for
+`M` with a strand of colour `i` at the right end, and `i M` for `M` with this strand at the left
+end. The next step compares the minimal complex `M'` of the first `n` strands with
+
+    K = cone of φ : i M → M i,      f : M' → K,   g : K → M',   f followed by g = 1.
+
+In degree 0 the map `φ` is the strand that moves from the left end to the right end. In the other
+degrees it is found by lifting. Lean would test that `φ`, `f` and `g` are maps of complexes, that
+`f` followed by `g` is the identity, and that `g` followed by `f` is homotopic to the identity
+in degree 0. That `d · d = 0` for `M'` follows from these.
+
+**The cost of one block** [computed]. For the block of the first cube, all levels `n` added, per
+piece of the last level, as products of entries / pairs of terms:
+
+| case | strands | pieces | one strand at a time | last level alone | against the cube (§11.27) |
+| --- | --- | --- | --- | --- | --- |
+| `D₅ ω₅` | 10 | 1040 | 120 / 131 | 68 / 75 | 241 / 996 |
+| `sl₇ ω₃` | 12 | 4248 | 196 / 257 | 136 / 187 | 1042 / 20 900 |
+| `E₆ ω₁`, first 13 strands | 13 | 8496 | 189 / 236 | 102 / 126 | – |
+
+The levels 11 to 14 of `E₆ ω₁` cost 76, 151, 126 and 496 pairs per piece of the level. The
+levels 15 and 16 were reached in low degrees only; in the inner degree 2 the level 16 costs 30 / 45,
+where the comparison with the cube costs 185 / 1422.
+
+**States with two blocks need one more comparison.** The state of most cubes has two blocks `a` and
+`b`. There the minimal complex is compared with the product of the two complexes `M_a` and
+`M_b`. This step is the larger part [computed]:
+
+* all 16 cubes of `D₅ ω₅` (20 108 pieces): 286 392 pairs for the 30 different levels and 1 750 443
+  for the last step, together 101 pairs per piece;
+* four cubes of `sl₇ ω₃`, the last step only: 167, 174, 231 and 303 pairs per piece;
+* one middle cube of `E₆ ω₁` (8 and 8 strands), the inner degrees 0 to 3 only: 4, 39, 127 and 404
+  pairs per piece.
+
+**The estimate for `E₆ ω₁`** [guess]. The levels are about 10⁸ pairs, a few CPU-hours. The last
+steps are 2.6 million pieces with 1400 to 5000 pairs each, at 0.05 ms for a pair (§11.17, one
+measured part) 50 to 200 CPU-hours. The number 1400 is 404 times 3.5, the ratio of the average to
+the degree 3 in a middle cube of `sl₇ ω₃`; the upper end allows for the longer range of degrees in
+`E₆`. *The weak point:* only the degrees up to 3 of 16 of one middle cube were reached, and the
+cost per piece still grew by a factor of 3 from one degree to the next.
+
+**What Lean would need.**
+
+| statement | state |
+| --- | --- |
+| The exact sequence for one more strand (`IsGluedMinuscule.cyclotomicIdeal_eq_sup_span`, …), the cone lemma (`IsResolutionOn.cone`), a retract of a resolution is one (`IsBlockRetract.isResolutionOn`) | in the library |
+| Putting a diagram next to further strands, as a homomorphism of algebras | new, looks routine |
+| The cone lemma with an augmentation in the place of one lowest summand | new, looks routine |
+| The induction over the strands, for all sets of free strands left and right | new, looks routine |
+| The product of `M_a` and `M_b` resolves the module of the state with two blocks | new, open |
+| A version of `RetractCone` that does not read its leading maps from the cube | new, open |
+
+"Looks routine" is the subagent's judgement and mine from reading; none of the five was started.
+
+**Two variants are not better** [computed]. Two strands at a time cost 232 (`D₅ ω₅`) and 429 (`sl₇
+ω₃`) pairs in place of 131 and 257; another order of the strands of `sl₇ ω₃` costs 263.
+
+**What I checked.**
+
+* I ran `D₄ ω₁`, `D₅ ω₅` and `sl₇ ω₃` again; the logs (apart from times) and the data files are
+  the same. With a script of my own I counted products and pairs again from the data files,
+  identity by identity: equal at every level of the three cases.
+* Exactly over `ℚ`, with the Python normalizer of the repository, which shares no code with the
+  generator: all identities of `D₄ ω₁`; a part (3 of 8) of the levels 9 and 10 of `D₅ ω₅`; and a
+  part (7 of 30) of the levels 1 to 11 of `sl₇ ω₃`, which the subagent had not tested over `ℚ`. No
+  failure. Data with one changed coefficient, and runs with a wrong label of the red strand, are
+  rejected.
+* A middle cube of `D₅ ω₅` with two blocks (5 and 5 strands), which the subagent had tested modulo
+  a prime only: with a script of my own, 205 sampled rows (one in 12) of the four identities hold
+  exactly over `ℚ`; data with changed coefficients are rejected.
+* I added up the totals for the 16 cubes of `D₅ ω₅` from the log, and read the lines for `E₆ ω₁`.
+  The factor 3.5 comes out of a run of mine (66 pairs in the degree 3, 231 on average).
+* Not checked by me: the data of `E₆ ω₁` (known modulo the prime 2 147 483 647 only), the paper
+  arguments beyond reading them, and the estimate.
+
+**What is open now.** Three steps, in this order; none was started. (1) Measure one middle cube of
+`E₆ ω₁` through its middle degrees, several CPU-hours: this decides between the two ends of the
+estimate. (2) Write out the statement for two blocks and the new version of `RetractCone`. (3)
+Design the table of products of arrows, without which `d · d = 0` is the largest cost.
 
 ## Appendix: the scripts of this study
 
@@ -5289,57 +5445,3 @@ cubes, the count of §11.24 and the groups `Ext` of §11.25.
   data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
-
-### 11.28 The ring `Ext^*(L, L)` for `sl_{n+2}` and `ω₁`, in Lean (2026-12-29)
-
-Marks as in §11.25.
-
-**What is proved [Lean].** Let `S` be a commutative ring, `t` and `u` parameters that are units,
-`A` the KLRW algebra of §9.1 for `sl_{n+2}` with `ω₁`, and `L` its cup module. With the Yoneda
-product,
-
-    Ext^*_A(L, L)  ≅  S[x] / (x^(n+2))      as S-algebras, x of degree 2
-
-(`KLRW.SlOmega1.extAlgEquiv`, in `KLRW/SlOmega1/ExtRing.lean`). For `sl_{N+1}` this is
-`S[x]/(x^(N+1))`, the cohomology ring of `P^N` with coefficients in `S`; the comparison with
-the projective space is a remark and not in Lean. The proof uses the three standard axioms only,
-no certificate and no compiled evaluation.
-
-The generator is explicit. The resolution has the summands `(R, j)` of §9.1, and `x` is the
-class of the map `ε_1 : P_2 → L` that sends the generator of `(∅, 1)` to the class of `e_X` and
-the other generators to zero. More generally `x^j` is the class of the same map `ε_j` for the
-summand `(∅, j)`, and it is a basis of `Ext^{2j}` over `S` (`extGenerator_pow`,
-`smul_cupExt_bijective`).
-
-**The argument.** It is the one of the theory note (`docs/theory-cup-modules.md`, 2.1). The shift
-`(R, j) ↦ (R, j - 1)` of the summands commutes with the differential (`leftD_cupShift`), because the
-differential depends on the numbers `j` through their differences only. It lifts `ε_1`, and followed
-by `ε_j` it is `ε_{j+1}`. So `x · [ε_j] = [ε_{j+1}]`.
-
-**The general part.** Mathlib has the Yoneda product and the class of a cocycle on a projective
-resolution, but not the product of two such classes. The file
-`KLRW/ForMathlib/ProjectiveResolutionExtMul.lean` supplies it for every abelian category: if the
-maps `σ_j : R_{j+k} → R_j` commute with the differentials and lift the cocycle `f` of degree `k`,
-then `[f] · [g] = (-1)^(k m) [σ_m followed by g]` for a cocycle `g` of degree `m`
-(`extMk_comp_extMk`). Here `k = 2`, so there is no sign. The product is in the order "first `f`,
-then `g`"; the ring is commutative, so the order does not matter for the result.
-
-**What comes from Tau Ceti.** Before the proof was started the library Tau Ceti
-(https://github.com/TauCetiProject/TauCeti, commit `871ed0a`, Apache 2.0) was searched. It has
-the graded ring on the groups `Ext^n(X, X)` and the criterion for a graded ring with one generator
-of degree 1 to be a truncated polynomial ring. Both were adapted, the second one to a generator of
-any positive degree (`KLRW/ForMathlib/ExtRing.lean`, `KLRW/ForMathlib/TruncatedPolynomial.lean`).
-The two files keep the copyright notice of Tau Ceti and list what was taken and what was changed.
-A formula for the product of two classes given by cocycles was not found there, nor the structure of
-an algebra over `S` on this ring. Tau Ceti is not a dependency of this repository.
-
-**What is not done.** The ring for the other minuscule weights: the resolution of §11.6 has no
-explicit maps that lift the classes. The internal grading of `Ext`.
-
-**Checks by me.** I read the four new files and the change of `KLRW/SlOmega1/Ext.lean` in full. The
-full build passes (9536 jobs; the only warnings are the 14 known `sorry` warnings of the team's
-files). `#print axioms` on 21 of the declarations, among them all statements named here, gives the
-three standard axioms. The declarations of the library before and after were compared: 60 new
-ones, none removed, no type changed. I wrote the main statement out by hand, without the notation of
-the file, and the library proves it; and I derived from it that `x^(n+1) ≠ 0` if `S` is not the
-zero ring, so there is no smaller relation (a test outside the library).
