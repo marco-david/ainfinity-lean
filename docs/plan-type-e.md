@@ -4012,9 +4012,9 @@ much better one can do. In short:
   and 543 MB and has 1.97 million terms (6.7 million without size reduction, §11.19).
 * **The obstacle that is left is the size of the answer.** Computed one degree of the cone after
   the other, the components between the cubes have 15 times as many terms in the degree 6 as in
-  the degree 5, and take 18 times as long. The cone has 33 degrees. This is measured for the
-  degrees 1 to 6 only; what it means for the whole cone is an estimate, at the end of this
-  section.
+  the degree 5, and 12 times as many in the degree 7 as in the degree 6. The cone has 33 degrees.
+  This is measured for the degrees 1 to 7 only; what it means for the whole cone is an estimate,
+  at the end of this section.
 
 "Slice `(k, h)`" is the cube `k` in the inner degree `h`, as before; the cubes are numbered from
 0. The *level* of a cube is the degree of its standard module in the complex of standard modules
@@ -4119,10 +4119,11 @@ words (with dots) and the return from them to division are used on `E₆` but co
 the crate; beyond 128 bits the generator stops with an error, as before; the type `Leaf` serves
 both methods and should be split when the old method is removed.
 
-**The cone, one degree after the other.** A slice needs all slices one degree lower in the cone.
-So I computed the cone by its degrees, for all cubes: the degrees 1 to 6 (27 slices, 6.6
-CPU-minutes). The table has the summands of the cubes 1 and later (the cube 0 has no components
-to earlier cubes), their components to earlier cubes and the terms of these.
+**The cone, one degree after the other.** A slice needs all slices one degree lower in the cone. So
+I computed the cone by its degrees, for all cubes: the degrees 1 to 6 (27 slices, 6.6 CPU-minutes)
+and, on 2026-12-29, the degree 7 (11 slices, 2.5 CPU-hours, three or four runs at a time; the
+largest run used 2.3 GB). The table has the summands of the cubes 1 and later (the cube 0 has no
+components to earlier cubes), their components to earlier cubes and the terms of these.
 
 | degree of the cone | summands | components to earlier cubes | terms | seconds | terms / component | of all pairs |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -4132,6 +4133,7 @@ to earlier cubes), their components to earlier cubes and the terms of these.
 | 4 | 698 | 8191 | 23 546 | 1 | 2.9 | 2.0 % |
 | 5 | 2534 | 78 374 | 360 890 | 21 | 4.6 | 1.6 % |
 | 6 | 7022 | 592 740 | 5 654 058 | 375 | 9.5 | 1.6 % |
+| 7 | 15 590 | 3 400 243 | 67 723 154 | 9121 | 19.9 | 2.1 % |
 
 "Of all pairs": the components as a share of all pairs (a summand, a summand of a cube of lower
 level one degree below). The whole cone has 1.0 · 10¹¹ such pairs.
@@ -4160,10 +4162,11 @@ and 11 % of the pairs of summands in question. In the small cones this is not vi
 their cubes are small: by the order `r` = 1, 2, … the components are 1181, 760, 474, 79, 17 for `D₄
 ω₁` and 12 266, 11 925, 7468, 3280, 725, 15, 1 for `sl₆ ω₂`.
 
-**What this means for `E₆ ω₁` (an estimate, not a measurement).** The time is close to
-proportional to the terms (about 60 µs for a term in the degrees 5 and 6). If the share of 1.6 %
-of all pairs stays, the cone has about 1.6 · 10⁹ components between the cubes. The terms of a
-component have doubled from the degree 5 to the degree 6 and I see no reason why they should stop
+**What this means for `E₆ ω₁` (an estimate, not a measurement).** The time grows a little
+faster than the terms (about 60 µs for a term in the degrees 5 and 6, 135 µs in the degree 7,
+where several runs shared the machine). If the share of all pairs stays near 2 %, the cone has
+about 2 · 10⁹ components between the cubes. The terms of a component have doubled from the
+degree 5 to the degree 6 and again to the degree 7, and I see no reason why they should stop
 soon, so 10¹¹ terms is a low guess for the whole cone: at least some thousand CPU-hours for the
 generator, a certificate of the order of a terabyte, and a check in Lean whose cost grows faster
 than the terms (it multiplies two components for every path of two steps; the rows of the second
