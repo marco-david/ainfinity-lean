@@ -4055,15 +4055,21 @@ targets, 31 s the rest (right sides, rows, files). No part dominates any more.
 
 | stage | goal | result |
 | --- | --- | --- |
-| G1 | same bytes; `(2, 3)` below 60 s and 0.6 GB | met: 16 cone files and 13 files of slices equal; 51 s on the idle machine (59 s beside other runs), 453 MB |
+| G1 | same bytes; `(2, 3)` below 60 s and 0.6 GB | met: 16 cone files and 13 files of `E₆ ω₁` equal; 51 to 59 s, 453 MB |
 | G2 | no system built twice; the solver's part of `(2, 3)` below 5 s | met with `--by-need`: 0.4 s |
-| G3 | at most 5 % more terms than today on every slice that finishes today | met on the slices of the table (5 to 46 % fewer terms) and on the second cube as a whole (below); not compared slice by slice above `(1, 5)` |
+| G3 | at most 5 % more terms than today on every slice that finishes today | **missed** on five slices of the second cube: 13 to 20 % more terms on `(1, 9)` to `(1, 12)`, 8 % on `(1, 2)`; 4 to 46 % fewer on `(1, 3)` to `(1, 7)` and on `(2, 1)` to `(2, 3)`; the second cube as a whole the same (below) |
 | G4 | on `(2, 4)` no system above 150 000 unknowns; the 17 slices of the third cube with at most 4 GB each | **missed** on the first count (197 130, against 616 083 before); the second is not tested beyond `(2, 5)` (below) |
 
 **The complete second cube** (all 17 slices, two threads): with `--by-need` 2 538 163 components
 and 18 572 586 terms in at most 910 thread-seconds; with `--lift` (§11.15) 2 452 815 components
-and 18 587 893 terms in 1069 s. So where the systems are small the new method gives the same
-size and little speed; its gain is on the large systems of the later cubes.
+and 18 587 893 terms in 1069 s. By the inner degree, the terms with `--by-need` against those
+with `--lift`: 5 to 25 % fewer in the degrees 3 to 7 (at 6: 1 629 419 against 2 078 328), 2 %
+more at 8, and 13 to 20 % more in the degrees 9 to 12 (at 10: 2 179 784 against 1 811 099).
+There the systems of the old method are small, and its size reduction, which sees the whole
+system, does better than the reduction near the solution in a system with fewer unknowns. A
+simple gain is open here (the whole-system reduction for small systems); it would not change
+what follows. So on the second cube the new method gives the same size and little speed; its
+gain is on the large systems of the later cubes.
 
 **The complete small cones** (components and terms of the whole differential):
 
@@ -4076,16 +4082,17 @@ size and little speed; its gain is on the large systems of the later cubes.
 | `D₅ ω₁` | 31 307, 34 623 | 30 814, 33 359 |
 | `sl₆ ω₂` | 54 580, 63 139 | 52 456, 59 137 |
 
-**The constants do not matter much.** On `(2, 3)` (150 185 terms): ten passes instead of three,
-the same; parts of 1000 with 10 000 neighbours, 149 005; 4 or 128 parts of the words that are
-left instead of 32, 151 011 and 150 969. Without any size reduction: 198 057. So the size
+**The constants do not matter much.** On `(2, 3)` (150 185 terms): ten passes instead of three, the
+same; ten passes on parts of 1000 with 10 000 neighbours, 149 005; 4 or 128 parts of the words that
+are left instead of 32, 151 011 and 150 969. Without any size reduction: 198 057. So the size
 reduction gives a quarter, and tuning it less than 1 %.
 
 **Tests.** (1) The 54 tests of the crate, 13 of them new. (2) Old methods: 16 cone files (`sl₃
-ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`; with and without `--lift`; `--out` and `--chunks`) and the 13
-files of the slices `(1, 0)` to `(2, 3)` of `E₆ ω₁` are the same bytes as those of the generator
-before the change. (3) `--by-need`: the cones above pass the generator's test `d ∘ d = 0`; the
-slices `(2, 3)` and `(2, 4)` pass it with `--check`; one and two threads give the same bytes.
+ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`; with and without `--lift`; `--out` and `--chunks`) and 13
+files of `E₆ ω₁` (the nine slices `(1, 0)` to `(2, 3)`, three cubes, `case.json`) are the same
+bytes as those of the generator before the change. (3) `--by-need`: the slices `(2, 3)` and
+`(2, 4)` pass the generator's test of `d ∘ d = 0` (`--check`), and they are the same bytes with
+one and with two threads.
 (4) Lean: the cone of `D₄ ω₁` made with `--by-need` (4143 components), written as a case by
 `scripts/klrw_cone.py`, is accepted (`lake env lean`, 42 s; axioms: the three standard ones and
 the two `native_decide` checks of a cone case). It is not in the build.
@@ -4144,14 +4151,14 @@ The cube 0 has `C(16, 5)` = 4368 summands in the degree 5.
 | `(8, 0)` | 1 | 1808 | 1334 | 1334 | 31 % |
 | `(9, 0)` | 1 | 2252 | 1598 | 1598 | 37 % |
 
-So three quarters of the components go to the cube that is farthest away, and the first summand
-of a cube of level 6 maps to a third of all summands of the cube 0 in its degree. In the language
-of the iterated cone: the component from a cube of level `L` to a cube of level `L - r` is the
-correction of order `r`, the corrections of the highest order are the most numerous, and from one
-order to the next their number grows about fivefold (for `(4, 2)`: 344, 2534, 15 286, 58 686
-for `r` = 1, 2, 3, 4). In the small cones this is not visible, because their cubes are small: by
-the order `r` = 1, 2, … the components are 1181, 760, 474, 79, 17 for `D₄ ω₁` and 12 266,
-11 925, 7468, 3280, 725, 15, 1 for `sl₆ ω₂`.
+So 84 % of the components of this degree go to the cube that is farthest away, and the first
+summand of a cube of level 6 maps to a third of all summands of the cube 0 in its degree. In the
+language of the iterated cone: the component from a cube of level `L` to a cube of level `L - r` is
+the correction of order `r`, and the corrections of the highest order are the most numerous: for
+`(4, 2)` there are 344, 2534, 15 286, 58 686 of the orders 1, 2, 3, 4, which is 2.4 %, 3.8 %, 7.0 %
+and 11 % of the pairs of summands in question. In the small cones this is not visible, because
+their cubes are small: by the order `r` = 1, 2, … the components are 1181, 760, 474, 79, 17 for `D₄
+ω₁` and 12 266, 11 925, 7468, 3280, 725, 15, 1 for `sl₆ ω₂`.
 
 **What this means for `E₆ ω₁` (an estimate, not a measurement).** The time is close to
 proportional to the terms (about 60 µs for a term in the degrees 5 and 6). If the share of 1.6 %
