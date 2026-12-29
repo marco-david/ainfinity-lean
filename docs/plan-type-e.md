@@ -3882,6 +3882,8 @@ The files of the test case are not in the repository. `slurm.sh` has not run on 
 
 ### 11.19 The generator: what is missing, and a plan (2026-12-28)
 
+(The stages G0 to G4 of this plan are done, and their results are in §11.20.)
+
 You asked what exactly is missing in the generator, and for a plan. The numbers of this section
 are my own measurements, with a copy of the crate that prints a line for each large linear system
 (the copy is not in the repository; the generator of the repository is unchanged). One thread,
@@ -3998,6 +4000,192 @@ the third cube turns out too large (G5), the remaining options are the ones of �
 the existence theorem with explicit summands and leading terms, which is proved for `E₆ ω₁`, or
 the minimal complex, whose differential is smaller and for which no generator of this size
 exists.
+
+### 11.20 The generator after the remedies 1 to 4, and how the cone grows (2026-12-29)
+
+You asked to run the remedies 1 to 4, to test them, to have them reviewed, and then to see how
+much better one can do. In short:
+
+* **The remedies are in the generator** (`scripts/klrw_gen`, new option `--by-need`; stages G0 to
+  G4 of §11.19) and do what a solver can do. The slice `(2, 3)` takes 11 s and 223 MB instead of
+  59 s and 453 MB. The slice `(2, 4)`, which did not finish with a size reduction, takes 124 s
+  and 543 MB and has 1.97 million terms (6.7 million without size reduction, §11.19).
+* **The obstacle that is left is the size of the answer.** Computed one degree of the cone after
+  the other, the components between the cubes have 15 times as many terms in the degree 6 as in
+  the degree 5, and take 18 times as long. The cone has 33 degrees. This is measured for the
+  degrees 1 to 6 only; what it means for the whole cone is an estimate, at the end of this
+  section.
+
+"Slice `(k, h)`" is the cube `k` in the inner degree `h`, as before; the cubes are numbered from
+0. The *level* of a cube is the degree of its standard module in the complex of standard modules
+(0, 1, 2, 3, 4, 4, 5, 5, 6, 6, … for the cubes 0, 1, 2, …, up to 16), and the slice `(k, h)` lies
+in the degree `level(k) + h` of the cone. All numbers are my own runs on this machine, one thread
+unless said, with the generator of this commit.
+
+**What is in the crate.**
+
+| stage | what | where |
+| --- | --- | --- |
+| G0 | With the variable `KLRW_TRACE=N`: a line for each system with at least `N` unknowns and one for each slice (time by part, most memory). A script with a fixed list of cones and slices. | `src/trace.rs`, `benchmark.py` |
+| G1 | The old methods test first whether a system has a solution, without the record of the column operations; only then the size reduction. Their output is the same byte for byte. | `solver::solvable`, `System::solve` |
+| G2 | One elimination for a target that takes new columns round after round, with numbers of 32 bits and a second pass with 128 bits. | `src/growing.rs` |
+| G3 | Size reduction near the solution: at most 200 unknowns of the solution that share rows, with at most 2000 unknowns near them, all others fixed; up to three passes. | `need::shorten_near` |
+| G4 | Division by need: after a round without solution only the words that are left of the right side ask for new unknowns; when division gives none, the words near them, then basis words in batches of 2000. | `src/cone/need.rs` |
+
+`--by-need` (for `cone` and `slices start`) turns G2 to G4 on. It finds other components than
+`--lift`, so the method is kept in `case.json` and in the hash of the binary files, and the files
+of the two methods do not mix. The driver of `scripts/cluster` has the key `by_need`.
+
+**The slices, old and new method.** One thread; `largest` is the most unknowns of one system.
+
+| slice | summands | `--lift`: components | terms | seconds | MB | largest | `--by-need`: components | terms | seconds | MB | largest |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `(1, 3)` | 560 | 3745 | 13 067 | 2.1 | 212 | 77 199 | 4115 | 12 410 | 0.4 | 109 | 2005 |
+| `(1, 4)` | 1820 | 23 863 | 112 863 | 8.6 | 221 | 80 774 | 24 633 | 91 167 | 2.6 | 115 | 4234 |
+| `(1, 5)` | 4368 | 101 304 | 619 594 | 28.8 | 248 | 76 310 | 101 197 | 463 532 | 14.1 | 137 | 4975 |
+| `(2, 2)` | 120 | 2688 | 10 243 | 1.6 | 125 | 14 923 | 2707 | 8395 | 0.8 | 117 | 9520 |
+| `(2, 3)` | 560 | 28 736 | 280 405 | 58.7 | 453 | 293 370 | 25 831 | 150 185 | 11.2 | 223 | 94 376 |
+| `(2, 4)` | 1820 | does not finish in 12 GB | | | | | 156 117 | 1 966 673 | 124.0 | 543 | 197 130 |
+
+Of the 124 s of `(2, 4)`: 20 s division, 0.4 s the search for near words, 15 s the products for
+the columns, 4 s the elimination, 24 s the size reduction, 30 s the products for the later
+targets, 31 s the rest (right sides, rows, files). No part dominates any more.
+
+**The goals of §11.19 against the results.**
+
+| stage | goal | result |
+| --- | --- | --- |
+| G1 | same bytes; `(2, 3)` below 60 s and 0.6 GB | met: 16 cone files and 13 files of slices equal; 51 s on the idle machine (59 s beside other runs), 453 MB |
+| G2 | no system built twice; the solver's part of `(2, 3)` below 5 s | met with `--by-need`: 0.4 s |
+| G3 | at most 5 % more terms than today on every slice that finishes today | met on the slices of the table (5 to 46 % fewer terms) and on the second cube as a whole (below); not compared slice by slice above `(1, 5)` |
+| G4 | on `(2, 4)` no system above 150 000 unknowns; the 17 slices of the third cube with at most 4 GB each | **missed** on the first count (197 130, against 616 083 before); the second is not tested beyond `(2, 5)` (below) |
+
+**The complete second cube** (all 17 slices, two threads): with `--by-need` 2 538 163 components
+and 18 572 586 terms in at most 910 thread-seconds; with `--lift` (§11.15) 2 452 815 components
+and 18 587 893 terms in 1069 s. So where the systems are small the new method gives the same
+size and little speed; its gain is on the large systems of the later cubes.
+
+**The complete small cones** (components and terms of the whole differential):
+
+| case | `--lift` | `--by-need` |
+| --- | --- | --- |
+| `sl₃ ω₁` | 24, 24 | 24, 24 |
+| `sl₄ ω₂` | 450, 460 | 450, 460 |
+| `D₄ ω₁` | 4138, 4387 | 4143, 4365 |
+| `sl₅ ω₂` | 5479, 5879 | 5421, 5786 |
+| `D₅ ω₁` | 31 307, 34 623 | 30 814, 33 359 |
+| `sl₆ ω₂` | 54 580, 63 139 | 52 456, 59 137 |
+
+**The constants do not matter much.** On `(2, 3)` (150 185 terms): ten passes instead of three,
+the same; parts of 1000 with 10 000 neighbours, 149 005; 4 or 128 parts of the words that are
+left instead of 32, 151 011 and 150 969. Without any size reduction: 198 057. So the size
+reduction gives a quarter, and tuning it less than 1 %.
+
+**Tests.** (1) The 54 tests of the crate, 13 of them new. (2) Old methods: 16 cone files (`sl₃
+ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`; with and without `--lift`; `--out` and `--chunks`) and the 13
+files of the slices `(1, 0)` to `(2, 3)` of `E₆ ω₁` are the same bytes as those of the generator
+before the change. (3) `--by-need`: the cones above pass the generator's test `d ∘ d = 0`; the
+slices `(2, 3)` and `(2, 4)` pass it with `--check`; one and two threads give the same bytes.
+(4) Lean: the cone of `D₄ ω₁` made with `--by-need` (4143 components), written as a case by
+`scripts/klrw_cone.py`, is accepted (`lake env lean`, 42 s; axioms: the three standard ones and
+the two `native_decide` checks of a cone case). It is not in the build.
+
+**Review.** Two reviewers (linear algebra; lifting, options, tests and documents) read the patch
+and ran their own tests. Their findings and what was done:
+
+* A solution with entries beyond 64 bits made the new solvability test of the *old* method stop
+  with an error where the old code had an answer (seen on a constructed chain of 70 columns, not
+  on our data): the test no longer computes a solution; the growing elimination computes such a
+  solution again with all columns; the size reduction keeps the solution when its numbers exceed
+  128 bits.
+* No solution was tested against its system unless `--check` was given: now every solution of
+  `--by-need` is (the times of the table include this test).
+* The lists of chunks of a folder that was started again with the other method were accepted by
+  `slices index`: they now carry the hash of the case.
+* Missing tests: the option, the search for near words, the basis words. Added; in the runs of
+  the reviewer a binary without the search, without the basis words or with other constants
+  fails them.
+* Wording ("fewer terms" was too strong), the meaning of `largest`, the variable in the usage.
+
+Both looked at the repairs again: nothing blocking. **Left open:** the later steps of the basis
+words (with dots) and the return from them to division are used on `E₆` but covered by no test of
+the crate; beyond 128 bits the generator stops with an error, as before; the type `Leaf` serves
+both methods and should be split when the old method is removed.
+
+**The cone, one degree after the other.** A slice needs all slices one degree lower in the cone.
+So I computed the cone by its degrees, for all cubes: the degrees 1 to 6 (27 slices, 6.6
+CPU-minutes). The table has the summands of the cubes 1 and later (the cube 0 has no components
+to earlier cubes), their components to earlier cubes and the terms of these.
+
+| degree of the cone | summands | components to earlier cubes | terms | seconds | terms / component | of all pairs |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1 | 1 | 0 | 1.0 | |
+| 2 | 17 | 36 | 63 | 0 | 1.8 | 13 % |
+| 3 | 137 | 654 | 1469 | 0.2 | 2.2 | 3.9 % |
+| 4 | 698 | 8191 | 23 546 | 1 | 2.9 | 2.0 % |
+| 5 | 2534 | 78 374 | 360 890 | 21 | 4.6 | 1.6 % |
+| 6 | 7022 | 592 740 | 5 654 058 | 375 | 9.5 | 1.6 % |
+
+"Of all pairs": the components as a share of all pairs (a summand, a summand of a cube of lower
+level one degree below). The whole cone has 1.0 · 10¹¹ such pairs.
+
+*Where the components go.* The slices of the degree 6, with the components to the cube 0 alone.
+The cube 0 has `C(16, 5)` = 4368 summands in the degree 5.
+
+| slice | summands | components | to the cube 0 | per summand | of the 4368 |
+| --- | --- | --- | --- | --- | --- |
+| `(1, 5)` | 4368 | 101 197 | 101 197 | 23 | 0.5 % |
+| `(2, 4)` | 1820 | 156 117 | 133 846 | 74 | 1.7 % |
+| `(3, 3)` | 560 | 129 894 | 104 633 | 187 | 4.3 % |
+| `(4, 2)` | 120 | 76 850 | 58 686 | 489 | 11 % |
+| `(5, 2)` | 120 | 82 254 | 63 806 | 532 | 12 % |
+| `(6, 1)` | 16 | 22 088 | 16 389 | 1024 | 23 % |
+| `(7, 1)` | 16 | 20 280 | 14 957 | 935 | 21 % |
+| `(8, 0)` | 1 | 1808 | 1334 | 1334 | 31 % |
+| `(9, 0)` | 1 | 2252 | 1598 | 1598 | 37 % |
+
+So three quarters of the components go to the cube that is farthest away, and the first summand
+of a cube of level 6 maps to a third of all summands of the cube 0 in its degree. In the language
+of the iterated cone: the component from a cube of level `L` to a cube of level `L - r` is the
+correction of order `r`, the corrections of the highest order are the most numerous, and from one
+order to the next their number grows about fivefold (for `(4, 2)`: 344, 2534, 15 286, 58 686
+for `r` = 1, 2, 3, 4). In the small cones this is not visible, because their cubes are small: by
+the order `r` = 1, 2, … the components are 1181, 760, 474, 79, 17 for `D₄ ω₁` and 12 266,
+11 925, 7468, 3280, 725, 15, 1 for `sl₆ ω₂`.
+
+**What this means for `E₆ ω₁` (an estimate, not a measurement).** The time is close to
+proportional to the terms (about 60 µs for a term in the degrees 5 and 6). If the share of 1.6 %
+of all pairs stays, the cone has about 1.6 · 10⁹ components between the cubes. The terms of a
+component have doubled from the degree 5 to the degree 6 and I see no reason why they should stop
+soon, so 10¹¹ terms is a low guess for the whole cone: at least some thousand CPU-hours for the
+generator, a certificate of the order of a terabyte, and a check in Lean whose cost grows faster
+than the terms (it multiplies two components for every path of two steps; the rows of the second
+cube, with 18.6 million terms, are estimated at 7 CPU-hours, §11.17). The estimate of §11.6, 10⁸
+components for the whole cone, was too low by a factor of ten or more. **I do not think the cone
+of all 27
+cubes with these lifts is a certificate that can be checked, on a cluster or not**, and I would
+not run G5 (the third cube alone is within reach, an estimated 1 to 2 · 10⁹ terms, but it decides
+nothing any more).
+
+**What could be tried instead.** None of this is started.
+
+1. *Lifts with fewer far corrections.* The lifts are not unique: any two differ by a change of
+   basis that is triangular for the order of the cubes. The generator takes each solution as
+   short as it can, but does not look at what its choice costs the later targets. The data says
+   where the size is: in the corrections of high order to the first cubes. A test on the small
+   cones would tell whether these can be made to vanish or to be few by a better choice (an
+   integer program on `D₄ ω₁` and `sl₅ ω₂`, minutes of computing). If the answer is no for the
+   small cones, the route is closed.
+2. *The minimal complex without the cone.* The minimal resolution of `E₆ ω₁` is estimated at 2.6
+   to 3.2 million indecomposable summands and about 10⁸ components (§2.2, extrapolated), each of
+   one or two terms: at least a thousand times fewer terms than the cone. What is missing is the
+   complex itself for a state with a label three times (§11.12) and a proof of its exactness
+   that does not pass through the cone (the retract of §11.12 needs the cone and two maps
+   between the two). No method for 18 strands is known to me.
+3. *What is proved stays.* For `E₆ ω₁`: the resolution exists, with explicit summands and
+   leading terms (`exists_projectiveResolution_cupModule`); the 27 cubes are verified one by one
+   (§11.16, §11.17); the presentation and the rank of the cup module (§8). Explicit resolutions
+   with their proofs exist up to 10 strands.
 
 ## Appendix: the scripts of this study
 
