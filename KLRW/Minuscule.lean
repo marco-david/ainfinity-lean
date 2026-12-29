@@ -384,14 +384,13 @@ lemma IsMinuscule.exists_eq_append_cons (hμ : IsMinuscule μ) {w : List V}
   induction w generalizing μ with
   | nil => exact absurd hj (isCompleteMinusculeWord_nil.mp hw j)
   | cons k w ih =>
-    rw [isCompleteMinusculeWord_cons] at hw
-    by_cases hkj : k = j
-    · exact ⟨[], w, by rw [hkj, List.nil_append], by simp⟩
-    · have hk : Γᶜ.Adj k j := (Γ.compl_adj k j).mpr ⟨hkj, hμ.not_adj hw.1 hj⟩
-      obtain ⟨a, b, rfl, ha⟩ := ih (hμ.sub_simpleRoot hw.1) hw.2
-        (by rw [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply_of_compl_adj hk,
-          sub_zero, hj])
-      exact ⟨k :: a, b, rfl, List.forall_mem_cons.mpr ⟨hk, ha⟩⟩
+    obtain ⟨hk, hw⟩ := isCompleteMinusculeWord_cons.mp hw
+    obtain rfl | hkj := eq_or_ne k j
+    · exact ⟨[], w, by simp⟩
+    · have hadj : Γᶜ.Adj k j := ⟨hkj, hμ.not_adj hk hj⟩
+      obtain ⟨a, b, rfl, ha⟩ := ih (hμ.sub_simpleRoot hk) hw
+        (by simp [BasisSpan.sub_apply, BasisSpan.toWeight_simpleRoot_apply_of_compl_adj hadj, hj])
+      exact ⟨k :: a, b, rfl, List.forall_mem_cons.mpr ⟨hadj, ha⟩⟩
 
 /-- If the `j`-th Dynkin label of a minuscule weight `μ` is `1`, commutation moves bring every
 complete minuscule word for `μ` to the form `j :: w'`, with `w'` complete for $μ - α_j$. -/
@@ -447,36 +446,27 @@ $3^{|V|}$: the weights along it are pairwise distinct, and their Dynkin labels l
 lemma IsMinuscule.length_lt_of_isMinusculeWord (hΓ : Γ.cartanMatrix.det ≠ 0)
     (hμ : IsMinuscule μ) {w : List V} (hw : IsMinusculeWord μ w) :
     w.length < 3 ^ Fintype.card V := by
-  let f (k : ℕ) : V → ℤ := ⇑(μ.lowerAlong (w.take k))
-  have hf : Set.MapsTo f (Finset.range (w.length + 1))
-      (Fintype.piFinset fun _ : V => ({-1, 0, 1} : Finset ℤ)) := fun k _ => by
-    simp only [f, Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
-    intro j
-    have := abs_le.mp ((hμ.lowerAlong (hw.take k)).abs_apply_le_one j)
-    omega
-  have := Finset.card_le_card_of_injOn f hf fun k hk l hl hkl => by
-    have h := ((BasisSpan.lowerAlong_eq_iff_perm hΓ).mp (DFunLike.coe_injective hkl)).length_eq
-    simp only [List.length_take, Finset.coe_range, Set.mem_Iio] at h hk hl
-    omega
-  simp only [Finset.card_range, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ] at this
-  exact Nat.lt_of_succ_le this
+  let f (k : Fin (w.length + 1)) (j : V) : ({-1, 0, 1} : Finset ℤ) :=
+    ⟨μ.lowerAlong (w.take k) j, by grind [(hμ.lowerAlong (hw.take k)).abs_apply_le_one j]⟩
+  have hf : Function.Injective f := fun k l hkl => by
+    have h : μ.lowerAlong (w.take k) = μ.lowerAlong (w.take l) :=
+      BasisSpan.ext fun j => congrArg Subtype.val (congrFun hkl j)
+    have := ((BasisSpan.lowerAlong_eq_iff_perm hΓ).mp h).length_eq
+    grind
+  simpa [Nat.succ_le_iff] using Fintype.card_le_of_injective f hf
 
 /-- For a nondegenerate Cartan matrix, every minuscule word for a minuscule weight extends to a
 complete one. -/
 lemma IsMinuscule.exists_isCompleteMinusculeWord_append (hΓ : Γ.cartanMatrix.det ≠ 0)
     (hμ : IsMinuscule μ) {w : List V} (hw : IsMinusculeWord μ w) :
     ∃ w', IsCompleteMinusculeWord μ (w ++ w') := by
-  obtain ⟨n, hn⟩ : ∃ n, 3 ^ Fintype.card V - w.length ≤ n := ⟨_, le_rfl⟩
-  induction n generalizing w with
-  | zero => exact absurd (hμ.length_lt_of_isMinusculeWord hΓ hw) (by omega)
-  | succ n ih =>
-    by_cases hc : ∀ i, μ.lowerAlong w i ≠ 1
-    · exact ⟨[], by rw [List.append_nil]; exact ⟨hw, hc⟩⟩
-    · obtain ⟨i, hi⟩ := not_forall_not.mp hc
-      obtain ⟨w', hw'⟩ := ih
-        (isMinusculeWord_append.mpr ⟨hw, isMinusculeWord_cons.mpr ⟨hi, isMinusculeWord_nil⟩⟩)
-        (by simp only [List.length_append, List.length_singleton]; omega)
-      exact ⟨i :: w', by simpa using hw'⟩
+  by_cases h : ∃ i, IsMinusculeWord μ (w ++ [i])
+  · obtain ⟨i, hi⟩ := h
+    obtain ⟨w', hw'⟩ := hμ.exists_isCompleteMinusculeWord_append hΓ hi
+    exact ⟨i :: w', by simpa using hw'⟩
+  · exact ⟨[], by simpa [isCompleteMinusculeWord_iff_forall_not_append, hw] using h⟩
+termination_by 3 ^ Fintype.card V - w.length
+decreasing_by grind [hμ.length_lt_of_isMinusculeWord hΓ hi]
 
 /-- For a nondegenerate Cartan matrix, every minuscule weight has a complete minuscule word. -/
 lemma IsMinuscule.exists_isCompleteMinusculeWord (hΓ : Γ.cartanMatrix.det ≠ 0)
@@ -526,30 +516,22 @@ variable [LinearOrder V] {μ : WeightSpan Γ ℤ}
 /-- For a minuscule weight, every letter of the greedy reflection word has exponent `1`. -/
 lemma IsMinuscule.snd_eq_one_of_mem_greedyReflectionWord (hμ : IsMinuscule μ) {n : ℕ}
     {p : V × ℕ} (hp : p ∈ greedyReflectionWord μ n) : p.2 = 1 := by
-  induction n generalizing μ with
-  | zero => simp [greedyReflectionWord] at hp
-  | succ n ih =>
-    rw [greedyReflectionWord] at hp
-    split at hp
-    · simp at hp
-    · next i h =>
-      have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
-      obtain rfl | hp := List.mem_cons.mp hp
-      · simp [hi]
-      · exact ih (hμ.simpleReflection i) hp
+  fun_induction greedyReflectionWord μ n with
+  | case1 | case2 => simp at hp
+  | case3 μ n i h ih =>
+    have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
+    obtain rfl | hp := List.mem_cons.mp hp
+    · simp [hi]
+    · exact ih (hμ.simpleReflection i) hp
 
 /-- For a minuscule weight, the letters of the greedy reflection word form a minuscule word. -/
 lemma IsMinuscule.isMinusculeWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
     IsMinusculeWord μ ((greedyReflectionWord μ n).map Prod.fst) := by
-  induction n generalizing μ with
-  | zero => exact isMinusculeWord_nil
-  | succ n ih =>
-    rw [greedyReflectionWord]
-    split
-    · exact isMinusculeWord_nil
-    · next i h =>
-      have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
-      exact ⟨hi, simpleReflection_of_apply_eq_one hi ▸ ih (hμ.simpleReflection i)⟩
+  fun_induction greedyReflectionWord μ n with
+  | case1 | case2 => exact isMinusculeWord_nil
+  | case3 μ n i h ih =>
+    have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
+    exact ⟨hi, simpleReflection_of_apply_eq_one hi ▸ ih (hμ.simpleReflection i)⟩
 
 /-- For a minuscule weight, every exponent of the greedy reflection word is `1`, so its flattening
 is the word of its letters. -/

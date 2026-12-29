@@ -184,18 +184,12 @@ lowers the weight by $a α_i$. -/
 lemma lowerAlong_greedyReflectionWord_nonpos_or_length_eq (μ : WeightSpan Γ ℤ) (n : ℕ) :
     (∀ i, μ.lowerAlong (flattenWord (greedyReflectionWord μ n)) i ≤ 0) ∨
       (greedyReflectionWord μ n).length = n := by
-  induction n generalizing μ with
-  | zero => exact .inr rfl
-  | succ n ih =>
-    rw [greedyReflectionWord]
-    split
-    · next h => exact .inl (by simpa using h)
-    · next i h =>
-      have hi : 0 < μ i := by simpa using List.find?_some h
-      simp only [flattenWord_cons, BasisSpan.lowerAlong_append,
-        ← simpleReflection_of_apply_nonneg hi.le, ← simpleReflection_apply, List.length_cons,
-        Nat.add_right_cancel_iff]
-      exact ih _
+  fun_induction greedyReflectionWord μ n with
+  | case1 => exact .inr rfl
+  | case2 μ n h => exact .inl (by simpa using h)
+  | case3 μ n i h ih =>
+    have hi : 0 < μ i := by simpa using List.find?_some h
+    simpa [← simpleReflection_of_apply_nonneg hi.le, simpleReflection_apply] using ih
 
 /-- The dual $λ^* = -w_0 λ$ of a dominant weight `λ`, the highest weight of the dual of the
 irreducible representation of highest weight `λ`. It is computed as the negative of the weight at
