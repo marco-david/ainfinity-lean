@@ -1,10 +1,12 @@
 //! The cone of cubes: the resolution of the cup module, glued from the cubes of the standard
 //! modules one summand at a time.  A port of the class `Cone` of `scripts/klrw_cone.py` with
 //! `product=True`; with [`Run::lift_cone`] the components between the cubes are found by a
-//! triangular lifting instead (`Cone::lift`), and differ from those of Python.  [`slices`] computes
+//! triangular lifting instead (`Cone::lift`), and differ from those of Python; with
+//! [`Run::by_need`] by the variant of the module `need`.  [`slices`] computes
 //! the same cone in many runs of the program, with files in between.
 
 mod lift;
+mod need;
 pub mod slices;
 
 use crate::algebra::Algebra;
@@ -14,6 +16,7 @@ use crate::cube::{product_cube, ProductCube, ShortState};
 use crate::dynkin::{sequences, MinusculeWeight};
 use crate::grading::{Deg, Multigrading};
 use crate::system::System;
+use crate::trace;
 use crate::types::{Elt, Op, Row, RowElt, State, Strand, Word};
 use lift::DIVISIONS;
 use rayon::prelude::*;
@@ -153,7 +156,8 @@ struct Found {
     /// each step of the candidates.
     leaves: usize,
     leaf_stages: [usize; LEAF_STAGES],
-    /// The numbers of leaves that were solved in each round of the division.
+    /// The numbers of leaves that were solved in each round of the division; the last number is
+    /// that of all later rounds with [`Run::by_need`].
     divisions: [usize; DIVISIONS],
 }
 
@@ -300,8 +304,9 @@ impl<'a> Cone<'a> {
         order.sort_by_key(|&a| glued.cube.h(a));
         let (mut products, mut columns) = (0, 0);
         for part in order.chunk_by(|&a, &b| glued.cube.h(a) == glued.cube.h(b)) {
-            let clock = Instant::now();
+            let (clock, traced) = (Instant::now(), trace::start());
             let found = self.components_of(&glued, part);
+            trace::slice(tag, glued.cube.h(part[0]) as usize, traced);
             if self.run.progress > 0 {
                 report(tag, glued.cube.h(part[0]), clock.elapsed().as_secs_f64(), &found);
             }

@@ -22,20 +22,27 @@ klrw_gen blocks TYPE RANK K [--max M] [--left WORD] [--right WORD] [--all] [--du
           the tables finished so far (exit code 2)
 klrw_gen cone TYPE RANK K \"STATE\" [--out FILE] [--chunks DIR [--chunk-bits T]]
                 [--max-level L] [--no-check] [--jobs N] [--progress N]
-                [--time-limit SECONDS] [--lift]
+                [--time-limit SECONDS] [--lift | --by-need]
   --chunks: the cone in several files, for scripts/klrw_cone_chunks.py: for each cube, the
           components from its summands of one homological degree in two files (inside the
           cube, to other cubes); with --chunk-bits T, from 2^T summands that follow each other
   --lift: the components between the cubes by the triangular lifting (for E6), not by the
           systems of scripts/klrw_cone.py
-klrw_gen slices start TYPE RANK K \"STATE\" --dir DIR [--max-level L] [--jobs N] [--lift]
+  --by-need: as --lift, with only the unknowns that the right sides need, and solutions that are
+          made short in small subsystems; other components than --lift, usually with fewer
+          terms; faster and with less memory on large cases
+klrw_gen slices start TYPE RANK K \"STATE\" --dir DIR [--max-level L] [--jobs N]
+                [--lift | --by-need]
 klrw_gen slices attach --dir DIR --cube K --degree H [--check] [--jobs N] [--time-limit SECONDS]
 klrw_gen slices chunks --dir DIR --cube K --out OUT [--chunk-bits T]
 klrw_gen slices index --dir DIR --out OUT [--chunk-bits T]
   the cone of `cone --chunks OUT` in many runs, for a cluster: the cubes; the components between
   the cubes from the summands of the degree H of the cube K, which need those of the same cube and
   of the cubes of a lower level that start one degree lower in the cone; the chunks of one cube;
-  the summands and the index of the chunks
+  the summands and the index of the chunks.  The method of `start` is kept in DIR/case.json, and
+  `attach` uses it.  With the environment variable KLRW_TRACE=N, `cone` with --lift or --by-need
+  and `slices attach` print measurements on standard error: a line for each linear system with at
+  least N unknowns and one for each slice (see scripts/klrw_gen/benchmark.py)
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
 METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
                 [--keep-leading] [--frontier | --lift-only]
@@ -106,9 +113,19 @@ impl<'a> Args<'a> {
             swaps_only: self.get("--matchings").is_none(),
             normalize: self.get("--keep-leading").is_none(),
             lift_cone: false,
+            by_need: false,
             progress: self.number("--progress", 0)?,
             deadline: self.deadline(start)?,
         })
+    }
+
+    /// How the components between the cubes are found: whether by the triangular lifting, and
+    /// whether with unknowns by need.
+    fn lifting(&self) -> Result<(bool, bool), String> {
+        match (self.get("--lift"), self.get("--by-need")) {
+            (Some(_), Some(_)) => Err("--lift and --by-need exclude each other".into()),
+            (lift, need) => Ok((lift.is_some() || need.is_some(), need.is_some())),
+        }
     }
 
     /// The end of the time limit, if there is one.
@@ -387,7 +404,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
         "--progress",
         "--time-limit",
     ];
-    let args = Args::parse(args, &values, &["--no-check", "--lift"])?;
+    let args = Args::parse(args, &values, &["--no-check", "--lift", "--by-need"])?;
     let bits = args.chunk_bits()?;
     let (typ, rank, k) = args.case()?;
     let [_, _, _, state] = args.positional[..] else {
@@ -396,7 +413,8 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
     let start = Instant::now();
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
-    let run = Run { lift_cone: args.get("--lift").is_some(), ..args.run(start)? };
+    let (lift_cone, by_need) = args.lifting()?;
+    let run = Run { lift_cone, by_need, ..args.run(start)? };
     let max_level = args.number("--max-level", usize::MAX)?;
     let case = format!("{typ}{rank}");
     let label = format!("{case}, w{k}, cone of cubes");
@@ -439,7 +457,7 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
 pub fn slices(args: &[&str]) -> Result<(), String> {
     let [step, args @ ..] = args else { return Err(USAGE.into()) };
     let (values, flags): (&[&str], &[&str]) = match *step {
-        "start" => (&["--dir", "--max-level", "--jobs"], &["--lift"]),
+        "start" => (&["--dir", "--max-level", "--jobs"], &["--lift", "--by-need"]),
         "attach" => (&["--dir", "--cube", "--degree", "--jobs", "--time-limit"], &["--check"]),
         "chunks" => (&["--dir", "--cube", "--out", "--chunk-bits"], &[]),
         "index" => (&["--dir", "--out", "--chunk-bits"], &[]),
@@ -455,11 +473,11 @@ pub fn slices(args: &[&str]) -> Result<(), String> {
             return Err(format!("a cup state is needed\n{USAGE}"));
         };
         let max_level = args.get("--max-level").map(number).transpose()?;
-        let lift = args.get("--lift").is_some();
+        let (lift, by_need) = args.lifting()?;
         let state = state.to_string();
-        let case = Case { typ, rank, weight, state, lift, max_level, cubes: Vec::new() };
+        let case = Case { typ, rank, weight, state, lift, by_need, max_level, cubes: Vec::new() };
         let (wt, seq) = case.data()?;
-        let run = Run { lift_cone: lift, ..Run::default() };
+        let run = Run { lift_cone: lift, by_need, ..Run::default() };
         let case = args.in_pool(|| Slices::start(dir, case, (&wt, &seq), &run))??;
         println!("{} cubes ({:.2} s)", case.cubes.len(), start.elapsed().as_secs_f64());
         return Ok(());
@@ -579,6 +597,15 @@ mod tests {
         assert!(parse(&["--max"]).is_err());
         // an option is not a value
         assert!(parse(&["--left", "--all"]).is_err());
+    }
+
+    #[test]
+    fn methods_of_the_lifting() {
+        let lifting = |args: &[&str]| Args::parse(args, &[], &["--lift", "--by-need"])?.lifting();
+        assert_eq!(lifting(&[]), Ok((false, false)));
+        assert_eq!(lifting(&["--lift"]), Ok((true, false)));
+        assert_eq!(lifting(&["--by-need"]), Ok((true, true)));
+        assert!(lifting(&["--lift", "--by-need"]).is_err());
     }
 
     #[test]

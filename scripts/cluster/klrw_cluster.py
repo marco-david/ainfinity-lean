@@ -60,8 +60,8 @@ LIBRARY = ['KLRW.Certificate.ConeChunks', 'KLRW.Certificate.ExportChunks',
 CASE_KEYS = dict(
     type=None, rank=None, weight=None, state=None, name=None, label=None, structure=None,
     params=None, vertices=None, imports=None, package='KLRW.Certificate', ring='ℤ', lift=True,
-    check=True, chunk_bits=None, rows=0, data_group=8, parts_per_module=8, threads=1,
-    estimate={})
+    by_need=False, check=True, chunk_bits=None, rows=0, data_group=8, parts_per_module=8,
+    threads=1, estimate={})
 
 # The estimates of a case file and their default values: CPU seconds and megabytes.
 ESTIMATE_KEYS = dict(
@@ -176,7 +176,8 @@ class Plan:
         case, est, slices = self.case, self.case.estimate, '{work}/slices'
         self.add('start', 'start', [
             ['{gen}', 'slices', 'start', case['type'], str(case['rank']), str(case['weight']),
-             case['state'], '--dir', slices] + ['--lift'] * bool(case['lift'])],
+             case['state'], '--dir', slices] + (
+                 ['--by-need'] if case['by_need'] else ['--lift'] * bool(case['lift']))],
             ['{gen}'], [slices + '/case.json', slices + '/cube_*.bin'], ['setup'],
             est['start_cpu'], 2000)
         n, top = case.strands, 2 * case.strands

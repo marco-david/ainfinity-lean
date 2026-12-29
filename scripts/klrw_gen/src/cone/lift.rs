@@ -1,12 +1,14 @@
 //! The triangular lifting for the cone: the components from a summand, one target at a time, with
 //! the unknowns found by division.
 
+use super::need::Need;
 use super::{Cone, Found, Glued};
 use crate::algebra::Algebra;
 use crate::basis::{basis_word, strands_of, HomSpace, LEAF_STAGES};
 use crate::grading::{Deg, Multigrading};
 use crate::solver::Sparse;
 use crate::system::System;
+use crate::trace::{self, Attempt, Part};
 use crate::types::{Elt, Op, Row, RowElt, Strand, Word, MAX_STRANDS};
 use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
@@ -31,7 +33,7 @@ struct Source<'a> {
 
 /// One system of the triangular lifting: the components from the state `st` to the summands whose
 /// last target is `c`, with the row of `c` only.
-struct Leaf<'a> {
+pub(super) struct Leaf<'a> {
     grad: &'a Multigrading,
     st: &'a [Strand],
     /// The positions of the black strands of `st`.
@@ -68,20 +70,40 @@ impl<'a> Leaf<'a> {
         }
     }
 
-    /// Adds the unknown `word` to the source `i`, if it is new; its column is the product with
-    /// the component to the target.  Returns the words of the column that were not seen yet.
-    fn push(&mut self, alg: &mut Algebra, i: usize, word: Word) -> Vec<Word> {
+    /// The number of sources.
+    pub(super) fn sources(&self) -> usize {
+        self.sources.len()
+    }
+
+    /// The basis words to the source `i` in the step `step < LEAF_STAGES`.
+    pub(super) fn basis_step(&self, i: usize, step: usize) -> Vec<Word> {
+        let Source { space, deg, .. } = &self.sources[i];
+        space.basis_step(self.grad, deg, step)
+    }
+
+    /// Adds the unknown `word` to the source `i` and returns its column, the product with the
+    /// component to the target; `None` if it is not new.
+    pub(super) fn column(&mut self, alg: &mut Algebra, i: usize, word: Word) -> Option<Elt> {
         let Source { summand, edge, sign, .. } = self.sources[i];
         if !self.tried.insert((summand, word.clone())) {
-            return Vec::new();
+            return None;
         }
+        let clock = trace::start();
         let first = alg.first_factor(self.st, [(word.as_slice(), 1)], 0);
         let mut xy = alg.times(&first, edge.iter(), 0);
         xy.scale(sign);
+        trace::stop(Part::Columns, clock);
+        self.cands.push((summand, word));
+        Some(xy)
+    }
+
+    /// Adds the unknown `word` to the source `i` with its column, if it is new.  Returns the words
+    /// of the column that were not seen yet.
+    fn push(&mut self, alg: &mut Algebra, i: usize, word: Word) -> Vec<Word> {
+        let Some(xy) = self.column(alg, i, word) else { return Vec::new() };
         let seen = &mut self.seen;
         let new = xy.iter().filter(|t| seen.insert(t.0.clone())).map(|t| t.0.clone()).collect();
         self.system.push([(0, xy)]);
-        self.cands.push((summand, word));
         new
     }
 
@@ -89,7 +111,7 @@ impl<'a> Leaf<'a> {
     /// term of the product of `x` with a term `t` of the component to the target: the strands
     /// of `x` go where those of `w` go, followed backwards along `t`.  The degree gives the
     /// number of dots of `x`: the dots of `w`, or some of them, or at most [`EXTRA_DOTS`] more.
-    fn divide(&self, i: usize, w: &[Op]) -> Vec<Word> {
+    pub(super) fn divide(&self, i: usize, w: &[Op]) -> Vec<Word> {
         let Source { space, deg, edge, .. } = &self.sources[i];
         let n = self.st.len();
         let (target, dots) = strands_of(n, w);
@@ -114,6 +136,24 @@ impl<'a> Leaf<'a> {
         out
     }
 
+    /// `System::solve`, with the measurements of `trace`.
+    fn attempt(
+        &self,
+        rhs: &[(u32, Elt)],
+        reduced: bool,
+        round: impl FnOnce() -> String,
+    ) -> Option<Sparse> {
+        let clock = trace::start();
+        let sol = self.system.solve(rhs, reduced);
+        trace::stop(Part::Solve, clock);
+        trace::attempt(clock, || Attempt {
+            round: round(),
+            size: (self.system.len(), self.system.rows(), self.system.entries()),
+            terms: sol.as_ref().map(|s| s.len()),
+        });
+        sol
+    }
+
     /// A solution with the right side `rhs`; `stat` counts how it was found.  The unknowns come
     /// from [`Leaf::divide`], first for the words of `rhs`, then for the new words of their
     /// columns, at most [`DIVISIONS`] rounds; after that all basis words are tried by their number
@@ -128,7 +168,10 @@ impl<'a> Leaf<'a> {
             let mut next = Vec::new();
             for w in &pending {
                 for i in 0..self.sources.len() {
-                    for x in self.divide(i, w) {
+                    let clock = trace::start();
+                    let words = self.divide(i, w);
+                    trace::stop(Part::Divide, clock);
+                    for x in words {
                         next.extend(self.push(alg, i, x));
                     }
                 }
@@ -136,7 +179,7 @@ impl<'a> Leaf<'a> {
             if self.system.len() == before {
                 break;
             }
-            if let Some(sol) = self.system.solve(&rhs, true) {
+            if let Some(sol) = self.attempt(&rhs, true, || round.to_string()) {
                 stat.divisions[round] += 1;
                 return Some(sol);
             }
@@ -145,13 +188,12 @@ impl<'a> Leaf<'a> {
         for step in 0..LEAF_STAGES {
             let before = self.system.len();
             for i in 0..self.sources.len() {
-                let Source { space, deg, .. } = &self.sources[i];
-                for w in space.basis_step(self.grad, deg, step) {
+                for w in self.basis_step(i, step) {
                     self.push(alg, i, w);
                 }
             }
             if self.system.len() > before {
-                if let Some(sol) = self.system.solve(&rhs, false) {
+                if let Some(sol) = self.attempt(&rhs, false, || format!("words{step}")) {
                     stat.leaf_stages[step] += 1;
                     return Some(sol);
                 }
@@ -195,7 +237,8 @@ fn multisets(list: &[u8], k: usize) -> Vec<Vec<u8>> {
 
 impl Cone<'_> {
     /// The components from the summand `a` of `glued` with `x ; d = flat`, one target at a time
-    /// from the last to the first, as in `BlockCube::lift`; `out` is the statistics so far.
+    /// from the last to the first, as in `BlockCube::lift`; `out` is the statistics so far.  With
+    /// [`Run::by_need`](crate::blockcube::Run::by_need) the systems are those of `need`.
     ///
     /// The unknowns at a target `c` are the components to the summands whose last target is `c`;
     /// their other components go to earlier targets, since every component lowers the position,
@@ -227,25 +270,31 @@ impl Cone<'_> {
                 .collect();
             sources.sort_unstable();
             let mut leaf = Leaf::new(self, &st, shift, c as usize, &sources);
-            let Some(sol) = leaf.solve(alg, rhs, &mut out) else {
+            let sol = if self.run.by_need {
+                Need::new(&mut leaf, &rhs).solve(alg, &mut out)
+            } else {
+                leaf.solve(alg, rhs, &mut out)
+            };
+            let Some(sol) = sol else {
                 return Err(format!(
                     "no components found for the summand {a} of the cube of {:?}: the lifting \
                      has no solution at the target {c} ({} sources, {} unknowns)",
                     glued.cube.state(0),
                     sources.len(),
-                    leaf.system.len()
+                    leaf.cands.len()
                 ));
             };
             // each unknown is one product
-            out.products += leaf.system.len();
-            out.columns += leaf.system.len();
-            out.largest = out.largest.max(leaf.system.len());
+            out.products += leaf.cands.len();
+            out.columns += leaf.cands.len();
+            out.largest = out.largest.max(leaf.cands.len());
             let mut lifts: BTreeMap<u32, Elt> = BTreeMap::new();
             for (k, v) in sol {
                 out.coefficients.push(v.unsigned_abs());
                 let (b, w) = &leaf.cands[k as usize];
                 lifts.entry(*b).or_default().add_term(w, v);
             }
+            let clock = trace::start();
             for (b, x) in lifts {
                 let first = alg.first_factor(&st, x.words(), 0);
                 for (c2, y, sign) in self.outgoing(b as usize) {
@@ -257,6 +306,7 @@ impl Cone<'_> {
                 }
                 row.entry(b).or_default().absorb(x, 1);
             }
+            trace::stop(Part::Later, clock);
         }
         out.row = Row::new(row.into_iter().filter(|e| !e.1.is_empty()).collect());
         Ok(out)

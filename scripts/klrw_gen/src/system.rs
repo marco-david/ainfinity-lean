@@ -1,7 +1,7 @@
 //! The linear systems of the block cubes and of the cone: columns indexed by the unknowns, rows
 //! indexed by pairs of a target and a word.
 
-use crate::solver::{solve, solve_reduced, Sparse};
+use crate::solver::{solvable, solve, solve_reduced, Sparse};
 use crate::types::{Elt, Word};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -35,6 +35,11 @@ impl System {
         self.ids.len()
     }
 
+    /// The number of entries of the columns.
+    pub fn entries(&self) -> usize {
+        self.columns.iter().map(|c| c.len()).sum()
+    }
+
     /// Adds an unknown with the given column: the entries to pairwise different targets.
     pub fn push(&mut self, column: impl IntoIterator<Item = (u32, Elt)>) {
         let mut out = Sparse::new();
@@ -53,7 +58,9 @@ impl System {
     }
 
     /// The solution that Python finds for the right side `rhs`, or `None`: `IntSolver.solve`, or
-    /// with `reduced` the function `solve` of `scripts/klrw_lift.py`.
+    /// with `reduced` the function `solve` of `scripts/klrw_lift.py`.  Whether there is a solution
+    /// is tested first without the matrix of the column operations, which only the size reduction
+    /// needs: it has many more entries than the system.
     pub fn solve(&self, rhs: &[(u32, Elt)], reduced: bool) -> Option<Sparse> {
         // a row of the right side in which all columns are zero: no solution
         let mut right = Sparse::new();
@@ -78,10 +85,11 @@ impl System {
         };
         let columns: Vec<Sparse> = self.columns.iter().map(ranked).collect();
         let right = ranked(&right);
-        if reduced {
-            solve_reduced(&columns, &right)
-        } else {
-            solve(&columns, &right)
+        if !reduced {
+            return solve(&columns, &right);
         }
+        // the test first: most systems of the cone have no solution, and the reduced solution
+        // needs far more memory and time
+        solvable(&columns, &right).then(|| solve_reduced(&columns, &right)).flatten()
     }
 }

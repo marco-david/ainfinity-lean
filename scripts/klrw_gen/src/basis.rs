@@ -207,6 +207,14 @@ pub struct HomSpace {
     blacks: usize,
     /// The degree of the crossings of the bijection that keeps the order in each class.
     base: Deg,
+    /// For each class the classes before it whose crossings with it have the degree `q`.
+    near: Vec<Vec<usize>>,
+    /// The tables for the enumeration, computed when they are used for the first time.
+    counts: OnceLock<Counts>,
+}
+
+/// The numbers of crossings for all permutations of the classes of a [`HomSpace`].
+struct Counts {
     /// For each class and permutation, twice the number of the crossings inside the class.
     inside: Vec<Vec<i32>>,
     /// For each class the pairs with the earlier classes whose crossings have the degree `q`.
@@ -220,45 +228,21 @@ pub struct HomSpace {
     best: Vec<Vec<i32>>,
 }
 
-impl HomSpace {
-    /// The data for `e_src A e_tgt`; `None` if the states do not have the same strands.  Panics
-    /// if a label occurs more than 8 times, or if there are more than [`MAX_STRANDS`] strands.
-    pub fn new(grad: &Multigrading, src: &[Strand], tgt: &[Strand]) -> Option<HomSpace> {
-        let classes = classes(src, tgt)?;
-        let mut pos = [0u8; MAX_STRANDS];
-        for c in &classes {
-            for (&p, &q) in c.src.iter().zip(&c.tgt) {
-                pos[p as usize] = q;
-            }
-        }
-        let mut base = Deg::ZERO;
-        for (p, q, entries) in grad.pair_table(src) {
-            if pos[p] > pos[q] {
-                for (i, x) in entries {
-                    base[i] += x;
-                }
-            }
-        }
+impl Counts {
+    /// The tables for the classes, with the lists [`HomSpace::near`].
+    fn new(classes: &[Class], near: &[Vec<usize>]) -> Counts {
         let count = classes.len();
         let inside = classes.iter().map(Self::inside).collect();
-        let mut earlier = Vec::with_capacity(count);
-        for b in 0..count {
-            let near = |a: &usize| grad.cross(classes[*a].label, classes[b].label)[0] == 1;
-            earlier.push((0..b).filter(near).map(|a| Self::pair(&classes, a, b)).collect());
-        }
-        let parent: Vec<Option<usize>> =
-            earlier.iter().map(|ps: &Vec<Pair>| ps.last().map(|p| p.a)).collect();
+        let pairs = |b: usize| near[b].iter().map(|&a| Self::pair(classes, a, b)).collect();
+        let earlier: Vec<Vec<Pair>> = (0..count).map(pairs).collect();
+        let parent: Vec<Option<usize>> = near.iter().map(|list| list.last().copied()).collect();
         let children =
             (0..count).map(|a| (0..count).filter(|&b| parent[b] == Some(a)).collect()).collect();
-        let blacks = classes.iter().filter(|c| !c.label.is_red()).count();
-        let best = vec![Vec::new(); count];
-        let n = src.len();
-        let mut out =
-            HomSpace { n, classes, blacks, base, inside, earlier, parent, children, best };
+        let mut out = Counts { inside, earlier, parent, children, best: vec![Vec::new(); count] };
         for b in (0..count).rev() {
             out.best[b] = out.bound(b);
         }
-        Some(out)
+        out
     }
 
     fn inside(c: &Class) -> Vec<i32> {
@@ -311,6 +295,41 @@ impl HomSpace {
         let row = |r: &[u8]| own.iter().zip(r).map(|(v, &c)| v - c as i32).max().unwrap_or(0);
         last.count.chunks_exact(last.width).map(row).collect()
     }
+}
+
+impl HomSpace {
+    /// The data for `e_src A e_tgt`; `None` if the states do not have the same strands.  Panics
+    /// if there are more than [`MAX_STRANDS`] strands.  The functions that enumerate words panic if
+    /// a label occurs more than 8 times.
+    pub fn new(grad: &Multigrading, src: &[Strand], tgt: &[Strand]) -> Option<HomSpace> {
+        let classes = classes(src, tgt)?;
+        let mut pos = [0u8; MAX_STRANDS];
+        for c in &classes {
+            for (&p, &q) in c.src.iter().zip(&c.tgt) {
+                pos[p as usize] = q;
+            }
+        }
+        let mut base = Deg::ZERO;
+        for (p, q, entries) in grad.pair_table(src) {
+            if pos[p] > pos[q] {
+                for (i, x) in entries {
+                    base[i] += x;
+                }
+            }
+        }
+        let near = |b: usize| {
+            let near = |a: &usize| grad.cross(classes[*a].label, classes[b].label)[0] == 1;
+            (0..b).filter(near).collect()
+        };
+        let near = (0..classes.len()).map(near).collect();
+        let blacks = classes.iter().filter(|c| !c.label.is_red()).count();
+        Some(HomSpace { n: src.len(), classes, blacks, base, near, counts: OnceLock::new() })
+    }
+
+    /// The tables, computed at the first call.
+    fn counts(&self) -> &Counts {
+        self.counts.get_or_init(|| Counts::new(&self.classes, &self.near))
+    }
 
     /// The number of dots of the basis elements of multidegree `deg` (up to a Laurent monomial
     /// in the parameters) whose strand `i` of `src` goes to the position `pos[i]`; `None` if
@@ -358,18 +377,27 @@ impl HomSpace {
         if grad.defect(deg) != 0 || !grad.even_difference(deg, &self.base) {
             return out;
         }
-        let bound = (0..self.classes.len()).filter(|&b| self.parent[b].is_none());
-        let bound: i32 = bound.map(|b| self.best[b][0]).sum();
+        let counts = self.counts();
+        let bound = (0..self.classes.len()).filter(|&b| counts.parent[b].is_none());
+        let bound: i32 = bound.map(|b| counts.best[b][0]).sum();
         let (least, only) = (dots.map_or(0, |k| 2 * k as i32), dots.is_some());
         let choice = vec![0; self.classes.len()];
         let mut state = Search { choice, dots: Vec::new(), least, only };
-        self.search(0, deg[0] as i32, bound, &mut state, &mut out);
+        self.search(counts, 0, deg[0] as i32, bound, &mut state, &mut out);
         out
     }
 
     /// Chooses the permutations of the classes from `b` on.  `res` is the residual `q`-degree
     /// after the crossings among the earlier classes, `rest` the bound for the other ones.
-    fn search(&self, b: usize, res: i32, rest: i32, state: &mut Search, out: &mut Vec<Word>) {
+    fn search(
+        &self,
+        counts: &Counts,
+        b: usize,
+        res: i32,
+        rest: i32,
+        state: &mut Search,
+        out: &mut Vec<Word>,
+    ) {
         if res + rest < state.least {
             return;
         }
@@ -380,15 +408,15 @@ impl HomSpace {
             debug_assert!(res % 2 == 0);
             return self.emit(res as usize / 2, state, out);
         }
-        let rest = rest - self.best[b][self.parent[b].map_or(0, |a| state.choice[a])];
-        for y in 0..self.inside[b].len() {
-            let mut res = res + self.inside[b][y];
-            for p in &self.earlier[b] {
+        let rest = rest - counts.best[b][counts.parent[b].map_or(0, |a| state.choice[a])];
+        for y in 0..counts.inside[b].len() {
+            let mut res = res + counts.inside[b][y];
+            for p in &counts.earlier[b] {
                 res -= p.count[state.choice[p.a] * p.width + y] as i32;
             }
-            let more: i32 = self.children[b].iter().map(|&e| self.best[e][y]).sum();
+            let more: i32 = counts.children[b].iter().map(|&e| counts.best[e][y]).sum();
             state.choice[b] = y;
-            self.search(b + 1, res, rest + more, state, out);
+            self.search(counts, b + 1, res, rest + more, state, out);
         }
     }
 

@@ -34,6 +34,9 @@ pub struct Run {
     /// between the cubes by the triangular lifting, not by the method of Python (systems over
     /// growing sets of targets).
     pub lift_cone: bool,
+    /// With [`Run::lift_cone`]: ask only for the unknowns that the right side needs, and reduce the
+    /// solutions in small subsystems.  This is faster and finds other, shorter components.
+    pub by_need: bool,
     /// Report on stderr after this many vertices of a block (0: never).  The vertices are solved
     /// in parallel in batches of this size, so a small number is slow.
     pub progress: usize,
@@ -50,6 +53,7 @@ impl Default for Run {
             swaps_only: true,
             normalize: true,
             lift_cone: false,
+            by_need: false,
             progress: 0,
             deadline: None,
         }

@@ -21,6 +21,7 @@
 //! another name first, so a file with its final name is complete.  A binary file starts with a hash
 //! of the case and ends with a checksum, and is rejected if one of them is wrong.
 
+use super::need::METHOD;
 use super::{product_cubes, Cone, Found, Glued};
 use crate::blockcube::Run;
 use crate::cube::ProductCube;
@@ -29,6 +30,7 @@ use crate::export::{
     state_str, write_chunk_index, write_cube_chunks, write_file, write_summands, Chunk,
 };
 use crate::grading::Deg;
+use crate::trace;
 use crate::types::Row;
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -158,6 +160,9 @@ pub struct Case {
     pub state: String,
     /// Whether the components between the cubes are found by the triangular lifting.
     pub lift: bool,
+    /// Whether this lifting takes the unknowns by need, see [`Run::by_need`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_need: bool,
     /// The largest level of a cube, if there is a bound.
     pub max_level: Option<usize>,
     /// The cubes in their order.
@@ -186,7 +191,7 @@ impl Case {
     /// A hash of all fields but `cubes`, which follow from the others.
     fn hash(&self) -> u64 {
         let state: Vec<&str> = self.state.split_whitespace().collect();
-        let text = format!(
+        let mut text = format!(
             "{VERSION}|{}|{}|{}|{}|{}|{:?}",
             self.typ,
             self.rank,
@@ -195,6 +200,9 @@ impl Case {
             self.lift,
             self.max_level
         );
+        if self.by_need {
+            text += &format!("|by need {METHOD}");
+        }
         let mut hash = Hash::START;
         hash.add(text.as_bytes());
         hash.0
@@ -234,7 +242,8 @@ pub struct SliceStat {
     pub products: u64,
     /// The number of targets for which a system was solved.
     pub targets: u64,
-    /// The largest system.
+    /// The most unknowns of a system, with those that `--by-need` adds after the solution for
+    /// the size reduction.
     pub largest: u64,
     /// The largest absolute value of a coefficient of a solution.
     pub coefficient: u64,
@@ -301,7 +310,8 @@ impl<'a> Slices<'a> {
         wt: &'a MinusculeWeight,
         run: &Run,
     ) -> Result<Slices<'a>, String> {
-        let mut cone = Cone::empty(wt, &Run { lift_cone: case.lift, ..*run });
+        let mut cone =
+            Cone::empty(wt, &Run { lift_cone: case.lift, by_need: case.by_need, ..*run });
         let mut leading = Vec::new();
         for (k, entry) in case.cubes.iter().enumerate() {
             let path = format!("{dir}/cube_{k:02}.bin");
@@ -379,9 +389,10 @@ impl<'a> Slices<'a> {
             _ => self.load(k, h - 1)?,
         }
         let part = self.members(k, h);
-        let clock = Instant::now();
+        let (clock, traced) = (Instant::now(), trace::start());
         let found = self.cone.components_of(&self.cone.cubes[k], &part);
         let found = found.into_iter().collect::<Result<Vec<Found>, String>>()?;
+        trace::slice(k, h, traced);
         let mut stat = SliceStat {
             cube: k,
             degree: h,
@@ -451,7 +462,7 @@ impl<'a> Slices<'a> {
         }
         std::fs::create_dir_all(out).map_err(|e| format!("cannot create {out}: {e}"))?;
         let chunks = write_cube_chunks(out, self.cone.wt, &self.cone, bits, k)?;
-        let list = ChunkList { bits, chunks };
+        let list = ChunkList { case: self.case.hash(), bits, chunks };
         let text = serde_json::to_string(&list).map_err(|e| e.to_string())?;
         write_file(&format!("{}/chunks_{k:02}.json", self.dir), |out| writeln!(out, "{text}"))?;
         Ok(list.chunks.len())
@@ -466,6 +477,10 @@ impl<'a> Slices<'a> {
             let text = std::fs::read(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
             let list: ChunkList =
                 serde_json::from_slice(&text).map_err(|e| format!("{path}: {e}"))?;
+            if list.case != self.case.hash() {
+                let hint = "run `slices chunks` for this cube again";
+                return Err(format!("{path}: the list is of another case or method; {hint}"));
+            }
             if list.bits != bits {
                 return Err(format!("{path}: the chunks have other labels"));
             }
@@ -478,9 +493,12 @@ impl<'a> Slices<'a> {
     }
 }
 
-/// The content of `chunks_KK.json`: the value of `--chunk-bits` and the chunks of a cube.
+/// The content of `chunks_KK.json`: the hash of the case, the value of `--chunk-bits` and the
+/// chunks of a cube.  A list without the hash, of an older version, is not accepted.
 #[derive(Serialize, Deserialize)]
 struct ChunkList {
+    #[serde(default)]
+    case: u64,
     bits: Option<u32>,
     chunks: Vec<Chunk>,
 }

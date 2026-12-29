@@ -3,7 +3,8 @@
 //! pieces, and sparse linear algebra over the integers.
 //!
 //! On top of it: the cubes of blocks ([`blockcube`]), their mirror images and products
-//! ([`cube`]), the cone of cubes ([`cone`]) and its export ([`export`]).
+//! ([`cube`]), the cone of cubes ([`cone`]) and its export ([`export`]).  The systems of the
+//! lifting by need grow round after round ([`growing`]).
 //!
 //! This is a port of parts of `scripts/klrw_weights.py`, `scripts/klrw_projectives.py` (both
 //! imported by `scripts/klrw_brane.py`), `scripts/klrw_reference_check.py`,
@@ -37,9 +38,11 @@ pub mod cube;
 pub mod dynkin;
 pub mod export;
 pub mod grading;
+pub mod growing;
 mod normal_form;
 pub mod solver;
 pub mod system;
+mod trace;
 pub mod types;
 
 pub use algebra::{end_state, Algebra, FirstFactor};

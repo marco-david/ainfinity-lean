@@ -1,9 +1,10 @@
 //! Exact sparse linear algebra over the integers: a column echelon form with solutions and
 //! kernel.
 //!
-//! The arithmetic is checked.  A computation starts with 64-bit integers ([`solve`]: 32-bit) and
-//! is done again with a wider type, at most 128 bits, if a number does not fit.  The functions
-//! panic if 128 bits do not suffice, or if an entry of an answer does not fit into 64 bits.
+//! The arithmetic is checked.  A computation starts with 64-bit integers ([`IntSolver`]) or with
+//! 32-bit integers (the functions) and is done again with a wider type, at most 128 bits, if a
+//! number does not fit.  The functions panic if 128 bits do not suffice, or if an entry of an
+//! answer does not fit into 64 bits.
 
 use std::cell::OnceCell;
 use std::cmp::Ordering;
@@ -13,10 +14,10 @@ pub type Sparse = Vec<(u32, i64)>;
 
 /// A number does not fit into the integer type; then the wider type is tried.
 #[derive(Debug)]
-struct Overflow;
+pub(crate) struct Overflow;
 
 /// Integers with checked operations.
-trait Int: Copy + Ord + Default {
+pub(crate) trait Int: Copy + Ord + Default {
     fn from_i64(v: i64) -> Result<Self, Overflow>;
     fn to_i64(self) -> Option<i64>;
     fn is_zero(self) -> bool;
@@ -157,6 +158,10 @@ fn multiples<T: Int>(x: &[T], k: &[(u32, T)]) -> Result<Vec<(T, T)>, Overflow> {
 /// Subtracts from `x` the multiple of the kernel vector `k` that makes it smallest, see
 /// [`size_after`]; returns whether `x` changed.
 fn shorten<T: Int>(x: &mut [T], k: &[(u32, T)]) -> Result<bool, Overflow> {
+    if k.iter().all(|&(j, _)| x[j as usize].is_zero()) {
+        // every multiple of `k` would make `x` larger
+        return Ok(false);
+    }
     let (mut best, mut arg) = (size_after(x, k, T::default())?, None);
     for (_, t) in multiples(x, k)?.into_iter().filter(|t| !t.1.is_zero()) {
         let new = size_after(x, k, t)?;
@@ -311,16 +316,22 @@ impl<T: Int> Core<T> {
     /// The solution of [`Core::solve`], made smaller with the kernel vectors in at most 20 rounds.
     fn solve_reduced(&self, rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
         let Some(mut x) = self.solve(rhs)? else { return Ok(None) };
+        self.reduce_size(&mut x)?;
+        Ok(Some(x))
+    }
+
+    /// Makes the solution `x` smaller with the kernel vectors in at most 20 rounds.
+    fn reduce_size(&self, x: &mut [T]) -> Result<(), Overflow> {
         for _ in 0..20 {
             let mut better = false;
             for k in self.kernel() {
-                better |= shorten(&mut x, k)?;
+                better |= shorten(x, k)?;
             }
             if !better {
                 break;
             }
         }
-        Ok(Some(x))
+        Ok(())
     }
 }
 
@@ -330,13 +341,15 @@ struct Elimination<T> {
     l: Vec<Column<T>>,
     /// The columns that are not pivot columns, by the row of their first entry.
     leading: Vec<Vec<u32>>,
-    /// The operations `(q, p, k)`: `column q -= k * column p`.
+    /// The operations `(q, p, k)`: `column q -= k * column p`, if they are recorded.
     operations: Vec<(u32, u32, T)>,
+    /// Whether the operations are recorded.
+    record: bool,
     buffer: Column<T>,
 }
 
 impl<T: Int> Elimination<T> {
-    fn new(columns: &[Sparse], rows: usize) -> Result<Elimination<T>, Overflow> {
+    fn new(columns: &[Sparse], rows: usize, record: bool) -> Result<Elimination<T>, Overflow> {
         let l: Vec<Column<T>> = convert(columns)?;
         let mut leading: Vec<Vec<u32>> = vec![Vec::new(); rows];
         for (j, c) in l.iter().enumerate() {
@@ -344,7 +357,7 @@ impl<T: Int> Elimination<T> {
                 leading[e.0 as usize].push(j as u32);
             }
         }
-        Ok(Elimination { l, leading, operations: Vec::new(), buffer: Vec::new() })
+        Ok(Elimination { l, leading, operations: Vec::new(), record, buffer: Vec::new() })
     }
 
     /// Reduces the columns with an entry in the row `r` until at most one is left, the pivot
@@ -374,7 +387,7 @@ impl<T: Int> Elimination<T> {
     }
 
     /// Subtracts from the column `q` the multiple of the column `p`, given as `lp`, that leaves
-    /// the remainder of the division of their leading entries, and records this.
+    /// the remainder of the division of their leading entries, and records this if asked.
     fn subtract(&mut self, q: u32, p: u32, lp: &Column<T>) -> Result<(), Overflow> {
         let lq = &mut self.l[q as usize];
         let k = lq[0].1.div_floor(lp[0].1)?.0;
@@ -383,7 +396,9 @@ impl<T: Int> Elimination<T> {
         lq.clear();
         lq.shrink_to(self.buffer.len());
         lq.extend_from_slice(&self.buffer);
-        self.operations.push((q, p, k));
+        if self.record {
+            self.operations.push((q, p, k));
+        }
         Ok(())
     }
 
@@ -399,17 +414,25 @@ impl<T: Int> Elimination<T> {
     }
 }
 
-/// The solution of [`IntSolver::solve`] for one right side, as a dense vector, with less memory.
+/// A right side in the pivot columns of an [`Elimination`]: the coefficients, and the elimination.
+type Reduced<T> = (Vec<T>, Elimination<T>);
+
+/// Reduces the right side along with the columns, see [`Elimination`]; `None` if it cannot be
+/// reduced to 0, which means that there is no solution.  With `record` the column operations are
+/// kept, which turn the coefficients of the pivot columns into a solution.
 ///
-/// The right side is reduced along with the columns, see [`Elimination`].  So a pivot column can be
-/// forgotten as soon as it is found, and the elimination ends when the right side is 0 (the later
-/// pivot columns have the coefficient 0) or cannot be reduced at a row.
-fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
+/// A pivot column can be forgotten as soon as it is found, and the elimination ends when the right
+/// side is 0 (the later pivot columns have the coefficient 0) or cannot be reduced at a row.
+fn eliminate<T: Int>(
+    columns: &[Sparse],
+    rhs: &[(u32, i64)],
+    record: bool,
+) -> Result<Option<Reduced<T>>, Overflow> {
     let rows = row_count(columns);
     let Some(mut res) = dense::<T>(rows, rhs)? else { return Ok(None) };
     // the number of nonzero entries of the right side
     let mut left = res.iter().filter(|v| !v.is_zero()).count();
-    let mut elimination = Elimination::new(columns, rows)?;
+    let mut elimination = Elimination::new(columns, rows, record)?;
     let mut x = vec![T::default(); columns.len()];
     for r in 0..rows {
         if left == 0 {
@@ -432,9 +455,12 @@ fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<V
         }
         x[p as usize] = t;
     }
-    if left > 0 {
-        return Ok(None);
-    }
+    Ok((left == 0).then_some((x, elimination)))
+}
+
+/// The solution of [`IntSolver::solve`] for one right side, as a dense vector, with less memory.
+fn solve_once<T: Int>(columns: &[Sparse], rhs: &[(u32, i64)]) -> Result<Option<Vec<T>>, Overflow> {
+    let Some((mut x, elimination)) = eliminate::<T>(columns, rhs, true)? else { return Ok(None) };
     elimination.apply_operations(&mut x)?;
     Ok(Some(x))
 }
@@ -462,7 +488,7 @@ fn sparse<T: Int>(x: &[T]) -> Sparse {
     x.iter().enumerate().filter(|e| !e.1.is_zero()).map(|(j, &v)| entry(j, v)).collect()
 }
 
-fn checked<R>(x: Result<R, Overflow>) -> R {
+pub(crate) fn checked<R>(x: Result<R, Overflow>) -> R {
     x.unwrap_or_else(|_| panic!("klrw_gen: a number in the integer solver exceeds 128 bits"))
 }
 
@@ -535,10 +561,46 @@ pub fn solve(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
     }
 }
 
+/// Whether `A x = rhs` has an integer solution: the elimination of [`solve`] without the solution,
+/// whose numbers can be much larger than those of the elimination.  Panics if a column is not
+/// sorted.
+pub fn solvable(columns: &[Sparse], rhs: &[(u32, i64)]) -> bool {
+    assert_sorted(columns);
+    if let Ok(x) = eliminate::<i32>(columns, rhs, false) {
+        return x.is_some();
+    }
+    match eliminate::<i64>(columns, rhs, false) {
+        Ok(x) => x.is_some(),
+        Err(Overflow) => checked(eliminate::<i128>(columns, rhs, false)).is_some(),
+    }
+}
+
 /// A small integer solution of `A x = rhs`; `solve(columns, rhs, True)` of
 /// `scripts/klrw_lift.py`.  Panics if a column is not sorted.
 pub fn solve_reduced(columns: &[Sparse], rhs: &[(u32, i64)]) -> Option<Sparse> {
+    assert_sorted(columns);
+    // as in `solve`, first with 32 bits
+    if let Ok(x) = Core::<i32>::new(columns).and_then(|c| c.solve_reduced(rhs)) {
+        return x.map(|x| sparse(&x));
+    }
     IntSolver::new(columns).solve_reduced(rhs)
+}
+
+/// The solution `x` of a system, made smaller with the kernel as in [`solve_reduced`]; its sum of
+/// absolute values does not grow.  If the numbers of the elimination exceed 128 bits, the result
+/// is `x` itself.  Panics if a column is not sorted.
+pub fn shorten_solution(columns: &[Sparse], x: &[(u32, i64)]) -> Sparse {
+    assert_sorted(columns);
+    let wide = |_| shortened::<i128>(columns, x);
+    let same = |_| x.iter().filter(|e| e.1 != 0).copied().collect();
+    shortened::<i32>(columns, x).or_else(wide).unwrap_or_else(same)
+}
+
+/// The size reduction of [`shorten_solution`] with numbers of one width.
+fn shortened<T: Int>(columns: &[Sparse], x: &[(u32, i64)]) -> Result<Sparse, Overflow> {
+    let mut y = dense::<T>(columns.len(), x)?.expect("a solution of the system");
+    Core::<T>::new(columns)?.reduce_size(&mut y)?;
+    Ok(sparse(&y))
 }
 
 #[cfg(test)]
@@ -585,7 +647,7 @@ mod tests {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             (seed >> 33) % n
         };
-        let mut solvable = [0, 0];
+        let mut count = [0, 0];
         for round in 0..4000 {
             let (rows, cols) = (1 + random(12) as u32, 1 + random(14));
             let mut columns: Vec<Sparse> = Vec::new();
@@ -606,8 +668,9 @@ mod tests {
             }
             let rhs: Vec<(u32, i64)> = (0..rows).zip(dense).filter(|e| e.1 != 0).collect();
             let expected = IntSolver::new(&columns).solve(&rhs);
-            solvable[expected.is_some() as usize] += 1;
+            count[expected.is_some() as usize] += 1;
             assert_eq!(solve(&columns, &rhs), expected);
+            assert_eq!(solvable(&columns, &rhs), expected.is_some());
         }
         // numbers that need more than 32 and 64 bits on the way
         for bits in [20, 40] {
@@ -617,6 +680,59 @@ mod tests {
             let expected = Some(vec![(0, 1), (1, 1)]);
             assert_eq!(solve(&columns, &[(0, big + 1), (1, big + 1)]), expected);
         }
-        assert!(solvable[0] > 500 && solvable[1] > 500, "{solvable:?}");
+        assert!(count[0] > 500 && count[1] > 500, "{count:?}");
+    }
+
+    #[test]
+    fn solvable_with_a_large_solution() {
+        // the columns `e_0`, `2 e_(j-1) + e_j` and `e_n` with the right side `e_n`: the solution
+        // that the elimination finds has the entries `2^j`, the reduced one is the last column
+        for n in [20u32, 70, 100] {
+            let chain = (1..=n).map(|j| vec![(j - 1, 2), (j, 1)]);
+            let columns: Vec<Sparse> =
+                [vec![(0, 1)]].into_iter().chain(chain).chain([vec![(n, 1)]]).collect();
+            assert!(solvable(&columns, &[(n, 1)]));
+            assert!(!solvable(&columns[..n as usize], &[(n, 1)]));
+            assert_eq!(solve_reduced(&columns, &[(n, 1)]), Some(vec![(n + 1, 1)]));
+        }
+    }
+
+    #[test]
+    fn shorter_solutions() {
+        // x + 2 y + 3 z = b: the solution (5, 0, 0) of b = 5 becomes (1, 2, 0); the kernel vectors
+        // are used one after the other, so this is not the smallest solution (0, 1, 1)
+        let columns = [vec![(0, 1)], vec![(0, 2)], vec![(0, 3)]];
+        assert_eq!(shorten_solution(&columns, &[(0, 5)]), [(0, 1), (1, 2)]);
+        // pseudo-random systems whose elimination exceeds 128 bits: the solution stays
+        let mut seed = 5u64;
+        let mut random = |n: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let (mut kept, mut shorter) = (0, 0);
+        for _ in 0..6 {
+            let mut columns: Vec<Sparse> = Vec::new();
+            for _ in 0..90 {
+                let entry = |r| (random(5) == 0).then(|| (r, random(7) as i64 - 3));
+                columns.push((0..60).filter_map(entry).filter(|e| e.1 != 0).collect());
+            }
+            let x: Sparse = (0..90).filter(|_| random(3) == 0).map(|j| (j, 1)).collect();
+            let y = shorten_solution(&columns, &x);
+            let image = |x: &Sparse| {
+                let mut out = [0i64; 60];
+                for &(j, v) in x {
+                    columns[j as usize].iter().for_each(|e| out[e.0 as usize] += v * e.1);
+                }
+                out
+            };
+            let size = |x: &Sparse| x.iter().map(|e| e.1.abs()).sum::<i64>();
+            assert!(image(&x) == image(&y) && size(&y) <= size(&x));
+            // where the numbers exceed 128 bits the solution is the given one
+            let over = shortened::<i128>(&columns, &x).is_err();
+            assert!(!over || y == x);
+            kept += over as usize;
+            shorter += (size(&y) < size(&x)) as usize;
+        }
+        assert!(kept > 0, "{kept} {shorter}");
     }
 }

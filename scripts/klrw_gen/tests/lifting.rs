@@ -58,10 +58,10 @@ fn blocks_of_type_e() {
 /// returns the numbers of summands and of components between the cubes.  The first number is the
 /// number of weights times `2^strands`.  The second number is recorded from a run: it depends on
 /// the choices of the lifting, and may change with them.  The proper test is `Cone::check`.
-fn lifted_cone(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) {
+fn lifted_cone(typ: char, rank: usize, k: usize, state: &str, by_need: bool) -> (usize, usize) {
     let tokens: Vec<&str> = state.split_whitespace().collect();
     let (wt, seq) = cup_data(typ, rank, Some(k), &tokens).unwrap();
-    let run = Run { lift_cone: true, ..Run::default() };
+    let run = Run { lift_cone: true, by_need, ..Run::default() };
     let cone = Cone::new(&wt, &seq, usize::MAX, &run, |_| ()).unwrap();
     cone.check().unwrap();
     (cone.len(), cone.count().1)
@@ -69,8 +69,44 @@ fn lifted_cone(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) 
 
 #[test]
 fn lifted_cones() {
-    assert_eq!(lifted_cone('A', 2, 1, "W1 V1 V2 W2"), (12, 12));
-    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2"), (96, 250));
-    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1"), (512, 2506));
-    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3"), (640, 3423));
+    assert_eq!(lifted_cone('A', 2, 1, "W1 V1 V2 W2", false), (12, 12));
+    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2", false), (96, 250));
+    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1", false), (512, 2506));
+    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3", false), (640, 3423));
+}
+
+#[test]
+fn cones_lifted_by_need() {
+    assert_eq!(lifted_cone('A', 2, 1, "W1 V1 V2 W2", true), (12, 12));
+    assert_eq!(lifted_cone('A', 3, 2, "W2 V2 V1 V3 V2 W2", true), (96, 250));
+    assert_eq!(lifted_cone('D', 4, 1, "W1 V1 V2 V4 V3 V2 V1 W1", true), (512, 2511));
+    assert_eq!(lifted_cone('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3", true), (640, 3365));
+}
+
+/// The cone of a cup state by need: the numbers of components between the cubes and of unknowns
+/// of all systems, which is taken from the lines of the log.  Both are recorded from a run.  The
+/// second number changes when the rounds of the division ask for other words, when the search
+/// for the words near those that are left is not made, or when the basis words come in much
+/// smaller batches.  The two cones use only the first batch of the words without dots: the later
+/// steps of the basis words and the return to the division are not tested here.
+fn unknowns_by_need(typ: char, rank: usize, k: usize, state: &str) -> (usize, usize) {
+    let tokens: Vec<&str> = state.split_whitespace().collect();
+    let (wt, seq) = cup_data(typ, rank, Some(k), &tokens).unwrap();
+    let run = Run { lift_cone: true, by_need: true, ..Run::default() };
+    let mut unknowns = 0;
+    let count = |line: &str| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let at = words.iter().position(|w| *w == "candidate").unwrap();
+        unknowns += words[at - 1].parse::<usize>().unwrap();
+    };
+    let cone = Cone::new(&wt, &seq, usize::MAX, &run, count).unwrap();
+    cone.check().unwrap();
+    (cone.count().1, unknowns)
+}
+
+#[test]
+fn unknowns_of_cones_by_need() {
+    // 27 systems of the first cone are solved only with basis words that division does not give
+    assert_eq!(unknowns_by_need('A', 5, 2, "W2 V2 V1 V3 V2 V4 V3 V5 V4 W4"), (35680, 52784));
+    assert_eq!(unknowns_by_need('D', 5, 1, "W1 V1 V2 V3 V5 V4 V3 V2 V1 W1"), (19806, 26135));
 }

@@ -76,10 +76,12 @@ archive of the case would hold and how to write it, in the format of `data/`. It
 degrees. The same folder can be planned again without `--max-degree`; the slices that are there
 are kept.
 
-**Do not submit the whole manifest of `E₆ ω₁`.** Its cost is not known, the estimates in
-`e6_omega1.json` are a guess, and the generator needs more than 12 GB for one slice of the
-third cube already (§11.18 of the plan). The first thing to run is that cube, on one node with much
-memory:
+**Do not submit the whole manifest of `E₆ ω₁`.** The estimates in `e6_omega1.json` are a guess, and
+what was measured speaks against the run: with `lift` the generator needs more than 12 GB for one
+slice of the third cube (§11.18 of the plan); with `by_need` (set in `e6_omega1.json`) the slices
+finish, but from one degree of the cone to the next the terms grow about 15 times and the time about
+18 times, over the first six of the 33 degrees (§11.20). To measure further, plan up to a degree
+with `--max-degree`, or run one cube, here the third, on one node with much memory:
 
 ```bash
 python3 scripts/cluster/klrw_cluster.py plan scripts/cluster/e6_omega1.json --work DIR
@@ -108,14 +110,29 @@ calls `run --wave W --index I`.
 The environment variables `KLRW_GEN` and `KLRW_LAKE` name another generator and another command for
 Lake, for instance one with a limit for the number of its processes; `LEAN_NUM_THREADS` limits the
 threads of Lake. `KLRW_GEN_MEMORY` limits the memory of the generator, in megabytes. **Set it
-before running a large case on a machine that others use**: a slice of the third cube of `E₆ ω₁`
-needs more than 12 GB, and the generator does not stop by itself.
+before running a large case on a machine that others use**: with `lift` a slice of the third cube of
+`E₆ ω₁` needs more than 12 GB, and the generator does not stop by itself.
 
 ## A case file
 
-The fields are those of `klrw_gen cone` (`type`, `rank`, `weight`, `state`, `lift`, `chunk_bits`)
+The fields are those of `klrw_gen cone` (`type`, `rank`, `weight`, `state`, `lift`, `by_need`,
+`chunk_bits`)
 and of `klrw_cone_chunks.py` (`name`, `package`, `label`, `structure`, `params`, `ring`, `vertices`,
 `imports`, `rows`, `data_group`, `parts_per_module`), and `threads` (of an `attach` job), `check`
 (whether the generator tests `d ∘ d = 0`) and `estimate`; the defaults are at the top of
 `klrw_cluster.py`. The structure must exist in Lean with the red strands in the order of the mirror
 image of `state`.
+
+`lift` (the default) is the option `--lift` of the generator, the triangular lifting.
+`by_need: true` is the option `--by-need`: the same lifting with only the unknowns that the right
+sides need, and with solutions that are made short in small subsystems. It finds other components,
+usually with fewer terms on the low degrees of a cube (on the complete second cube of `E₆ ω₁` about
+as many), and large slices take less time and memory. The generator keeps the method in
+`DIR/slices/case.json`, and the slices of one folder are all computed with it; to change the method
+start again with an empty `DIR`. The numbers of §11.18 are those of `--lift`.
+
+Use one work folder `DIR` for one case name: the chunks are written to the folder of the case in the
+repository, and only their lists in `DIR/slices` carry the hash of the case, so a second work folder
+with the same name and another method would mix its chunks with those of the first. The lists
+written by a generator before this hash was added are refused by the job `index`; in such a folder
+run the jobs `chunks-KK` again with `--force`.

@@ -7,6 +7,7 @@
  "params": "KLRWParams.one ℤ (dynkinE 6)",
  "vertices": 6,
  "imports": "KLRW.Certificate.Cases.E6Omega1Structure,KLRW.Certificate.TypeE",
+ "by_need": true,
  "chunk_bits": 8,
  "data_group": 8,
  "parts_per_module": 1,
