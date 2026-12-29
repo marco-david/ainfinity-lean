@@ -5379,8 +5379,9 @@ cost per piece still grew by a factor of 3 from one degree to the next.
   failure. Data with one changed coefficient, and runs with a wrong label of the red strand, are
   rejected.
 * A middle cube of `D₅ ω₅` with two blocks (5 and 5 strands), which the subagent had tested modulo
-  a prime only: with a script of my own, 205 sampled rows (one in 12) of the four identities hold
-  exactly over `ℚ`; data with changed coefficients are rejected.
+  a prime only: all identities hold exactly over `ℚ` (the subagent's script, 11 minutes). With a
+  script of my own, 205 sampled rows (one in 12) of the four main identities hold as well, and data
+  with changed coefficients are rejected.
 * I added up the totals for the 16 cubes of `D₅ ω₅` from the log, and read the lines for `E₆ ω₁`.
   The factor 3.5 comes out of a run of mine (66 pairs in the degree 3, 231 on average).
 * Not checked by me: the data of `E₆ ω₁` (known modulo the prime 2 147 483 647 only), the paper
