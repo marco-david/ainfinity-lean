@@ -4138,16 +4138,17 @@ components to earlier cubes), their components to earlier cubes and the terms of
 "Of all pairs": the components as a share of all pairs (a summand, a summand of a cube of lower
 level one degree below). The whole cone has 1.0 · 10¹¹ such pairs.
 
-*The degree 8 (running; state of 2026-12-29, 06:00 UTC).* Eight of its 14 slices are done, with
-1 798 934 components and 39 640 085 terms: `(12, 0)`, `(13, 0)`, `(14, 0)`, `(10, 1)`, `(11, 1)`,
-`(8, 2)`, `(9, 2)`, `(1, 7)`. Still to compute: `(6, 3)`, `(7, 3)`, `(2, 6)`, `(4, 4)`, `(3, 5)`,
-`(5, 4)`, an estimated 400 to 550 million terms and about a day on the four cores. A run of the
-degree 8 holds all of the degree 7 in memory, 4.3 GB, and needs 0.35 to 0.4 GB more for each
-million terms that it finds, so the six slices that are left do not fit into the 16 GB in one
-piece. They are computed in 16 or 32 pieces each (a scratch change of the crate: a run takes a
-range of the summands of a slice; two slices computed in pieces and joined are, byte for byte,
-the files of the run in one piece). The degree 9 does not fit on this machine by any such means:
-each of its runs would hold all of the degree 8.
+*The degree 8 (running; state of 2026-12-29, 09:00 UTC).* Nine of its 14 slices are done, with
+3 380 115 components and 102 889 927 terms: `(12, 0)`, `(13, 0)`, `(14, 0)`, `(10, 1)`, `(11, 1)`,
+`(8, 2)`, `(9, 2)`, `(1, 7)`, `(6, 3)`. The slice `(6, 3)` alone has 1 581 181 components and
+63 249 842 terms (11 243 s of computing, in 15 pieces). Still to compute: `(7, 3)`, `(2, 6)`,
+`(4, 4)`, `(3, 5)`, `(5, 4)`. My estimate for the six slices from `(6, 3)` on was 400 to 550
+million terms and about a day on the four cores. A run of the degree 8 holds all of the degree 7 in
+memory, 4.3 GB, and needs 0.35 to 0.4 GB more for each million terms that it finds, so these slices
+do not fit into the 16 GB in one piece. They are computed in 16 or 32 pieces each (a scratch change
+of the crate: a run takes a range of the summands of a slice; two slices computed in pieces and
+joined are, byte for byte, the files of the run in one piece). The degree 9 does not fit on this
+machine by any such means: each of its runs would hold all of the degree 8.
 
 *Where the components go.* The slices of the degree 6, with the components to the cube 0 alone.
 The cube 0 has `C(16, 5)` = 4368 summands in the degree 5.
