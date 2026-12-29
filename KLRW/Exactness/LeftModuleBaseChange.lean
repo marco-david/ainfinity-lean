@@ -19,7 +19,7 @@ retract. (Exactness is not of this form.)
 
 ## Main statements
 
-* `KLRW.unop_flip_baseChange`: base change commutes with the reflection of diagrams.
+* `KLRW.KLRWAlg.unop_flip_baseChange`: base change commutes with the reflection of diagrams.
 * `KLRW.leftIdem_map_baseChange`, `KLRW.leftComponent_map_baseChange`: the matrices of the base
   change.
 * `KLRW.IsTriangular.map_baseChange`, `KLRW.IsBlockRetract.map_baseChange`: base change of the two
@@ -37,7 +37,7 @@ variable {S S' : Type*} [CommRing S] [CommRing S'] (φ : S →+* S') {θ : KLRWP
 variable {P : KLRWStructure Γ numRed}
 
 /-- Base change commutes with the reflection of diagrams in a horizontal line. -/
-lemma unop_flip_baseChange (a : KLRWAlg θ P) :
+lemma KLRWAlg.unop_flip_baseChange (a : KLRWAlg θ P) :
     (KLRWAlg.flip (θ.map φ) (KLRWAlg.baseChange φ θ a)).unop =
       KLRWAlg.baseChange φ θ (KLRWAlg.flip θ a).unop := by
   have ha := (span_wordMorph_eq_top θ (P := P)).ge (Submodule.mem_top (x := a))
@@ -55,13 +55,13 @@ variable (T : IdempotentSumComplex (KLRWCat θ P))
 /-- The idempotents of the base change are the images of the idempotents. -/
 lemma leftIdem_map_baseChange (a : T.ι) :
     leftIdem (T.map (KLRWCat.baseChange φ θ)) a = KLRWAlg.baseChange φ θ (leftIdem T a) :=
-  unop_flip_baseChange φ _
+  KLRWAlg.unop_flip_baseChange φ _
 
 /-- The components of the base change are the images of the components. -/
 lemma leftComponent_map_baseChange (a b : T.ι) :
     leftComponent (T.map (KLRWCat.baseChange φ θ)) a b =
       KLRWAlg.baseChange φ θ (leftComponent T a b) :=
-  unop_flip_baseChange φ _
+  KLRWAlg.unop_flip_baseChange φ _
 
 variable {T} {rank : T.ι → ℕ}
 

@@ -7,14 +7,17 @@ module
 
 public import KLRW.FreeStrand.AugmentedCone
 public import KLRW.FreeStrand.CupModuleEquiv
+public import KLRW.FreeStrand.NamedCone
 
 /-! # The resolution of a cup module by an iterated cone with general augmentations
 
 Let `P` have two red strands and weight zero, and let the parameters be units. An iterated cone `T`
 of resolutions of the standard modules of *named* states `Y k`, one in every far class of states
-whose blocks are minuscule words, resolves the cup module of the state `Y k₀` of degree zero. In
+whose blocks are minuscule words, resolves the cup module of the state `Y k₀`, if no other
+named state has degree zero. In
 `KLRW/FreeStrand/NamedCone.lean` the first summand of the block of `k` is `A e_{Y k}`; here the
-augmentations of the blocks are arbitrary (`KLRW.IsAugmentedCone`).
+augmentations of the blocks are arbitrary (`KLRW.IsAugmentedCone`). The first kind of cone is a
+special case of the second (`KLRW.IsNamedCone.isAugmentedCone`).
 
 The case of interest is a cone over *retracts* of cubes (`KLRW/FreeStrand/RetractCone.lean`).
 
@@ -22,13 +25,17 @@ The case of interest is a cone over *retracts* of cubes (`KLRW/FreeStrand/Retrac
 
 * `KLRW.IsNamedFamily Y`: the states `Y k` represent every far class of states whose blocks are
   minuscule words exactly once.
+* `KLRW.namedCupAugmentation`: the augmentation to the cup module.
 * `KLRW.IsAugmentedCone.projectiveResolution`: the projective resolution of the cup module.
 
 ## Main statements
 
 * `KLRW.IsAugmentedCone.withFarReps`: from named states to the chosen states of the far classes.
-* `KLRW.IsAugmentedCone.coe_cupAugmentation`, `KLRW.IsAugmentedCone.cupAugmentation_surjective`,
-  `KLRW.IsAugmentedCone.ker_cupAugmentation`: the augmentation to the cup module.
+* `KLRW.IsAugmentedCone.coe_namedCupAugmentation`,
+  `KLRW.IsAugmentedCone.namedCupAugmentation_surjective`,
+  `KLRW.IsAugmentedCone.ker_namedCupAugmentation`: the augmentation to the cup module.
+* `KLRW.IsNamedCone.isAugmentedCone`: the cones of `KLRW/FreeStrand/NamedCone.lean` satisfy the
+  conditions of this file.
 -/
 
 @[expose] public section
@@ -53,6 +60,15 @@ structure IsNamedFamily (Y : κ → KLRWObject P) : Prop where
   eq_of_isFarReachable : ∀ k l, (Y k).IsFarReachable (Y l) → k = l
   /-- Every state whose blocks are minuscule words is in the far class of a named state. -/
   exists_isFarReachable : ∀ X : KLRWObject P, X.IsBlockMinuscule → ∃ k, X.IsFarReachable (Y k)
+
+/-- A family of named states with other names. -/
+lemma IsNamedFamily.comp_equiv {κ' : Type*} {Y : κ → KLRWObject P} (hY : IsNamedFamily Y)
+    (e : κ' ≃ κ) : IsNamedFamily (Y ∘ e) where
+  isBlockMinuscule k := hY.isBlockMinuscule (e k)
+  eq_of_isFarReachable k l h := e.injective (hY.eq_of_isFarReachable (e k) (e l) h)
+  exists_isFarReachable X hX :=
+    let ⟨k, hk⟩ := hY.exists_isFarReachable X hX
+    ⟨e.symm k, by rwa [Function.comp_apply, e.apply_symm_apply]⟩
 
 /-- **The bijection between the names and the chosen states**: it sends `k` to the chosen state of
 the far class of `Y k`. -/
@@ -91,6 +107,26 @@ lemma farRepColumns_repEquiv {ι : Type*} {Y : κ → KLRWObject P} (hY : IsName
 
 variable [LinearOrder V] {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ}
 variable {Y : κ → KLRWObject P} {lo hi : κ → ℕ}
+
+section Augmentation
+
+variable {w : κ → T.ι → KLRWAlg θ P} (hY : IsNamedFamily Y)
+variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+
+variable (T w) in
+/-- **The augmentation to the cup module of `Y k₀`**: a tuple `x` of degree zero is sent to the
+class of `∑ a, x a * w k₀ a` in `A / A f A`, where `f` is the violated idempotent
+(`KLRW.IsAugmentedCone.coe_namedCupAugmentation`). -/
+noncomputable def namedCupAugmentation (k₀ : κ) :
+    leftModule T 0 →ₗ[KLRWAlg θ P] Submodule.span (KLRWAlg θ P)
+      {(Submodule.Quotient.mk (idemMorph θ (Y k₀)) :
+        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} :=
+  ((hY.isFarReachable_repEquiv k₀).cupModuleEquiv θ).toLinearMap ∘ₗ
+    (LinearMap.proj (hY.repEquiv k₀) ∘ₗ totalAugmentation hr ht hu ∘ₗ
+      augmentedClasses (farRepColumns hY w)) ∘ₗ
+    (leftModule T 0).subtype
+
+end Augmentation
 
 namespace IsAugmentedCone
 
@@ -168,20 +204,6 @@ variable (hY : IsNamedFamily Y) (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
 omit hT in
-variable (T w) in
-/-- **The augmentation to the cup module of `Y k₀`**: a tuple `x` of degree zero is sent to the
-class of `∑ a, x a * w k₀ a` in `A / A f A`, where `f` is the violated idempotent
-(`KLRW.IsAugmentedCone.coe_cupAugmentation`). -/
-noncomputable def cupAugmentation (k₀ : κ) :
-    leftModule T 0 →ₗ[KLRWAlg θ P] Submodule.span (KLRWAlg θ P)
-      {(Submodule.Quotient.mk (idemMorph θ (Y k₀)) :
-        KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)} :=
-  ((hY.isFarReachable_repEquiv k₀).cupModuleEquiv θ).toLinearMap ∘ₗ
-    (LinearMap.proj (hY.repEquiv k₀) ∘ₗ totalAugmentation hr ht hu ∘ₗ
-      augmentedClasses (farRepColumns hY w)) ∘ₗ
-    (leftModule T 0).subtype
-
-omit hT in
 /-- The augmentation of the complex of standard modules, after the classes of a tuple. -/
 lemma coe_totalAugmentation_augmentedClasses {lo hi : BlockRep P → ℕ}
     {w : BlockRep P → T.ι → KLRWAlg θ P}
@@ -192,8 +214,8 @@ lemma coe_totalAugmentation_augmentedClasses {lo hi : BlockRep P → ℕ}
   coe_totalAugmentation hr ht hu (hT.coe_augmentedClasses x i)
 
 /-- The augmentation sends `x` to the class of `∑ a, x a * w k₀ a`. -/
-lemma coe_cupAugmentation (k₀ : κ) (x : leftModule T 0) :
-    (cupAugmentation T w hY hr ht hu k₀ x :
+lemma coe_namedCupAugmentation (k₀ : κ) (x : leftModule T 0) :
+    (namedCupAugmentation T w hY hr ht hu k₀ x :
       KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal) =
         Submodule.Quotient.mk (∑ a, x.1 a * w k₀ a) := by
   have h := (hT.withFarReps hY).coe_totalAugmentation_augmentedClasses hr ht hu x.1
@@ -204,8 +226,8 @@ lemma coe_cupAugmentation (k₀ : κ) (x : leftModule T 0) :
     farMorph_mul_farMorph_symm θ (Y k₀).isFarReachable_farRep.symm, hT.mul_idemMorph]
 
 /-- **The augmentation is surjective.** -/
-theorem cupAugmentation_surjective (k₀ : κ) :
-    Function.Surjective (cupAugmentation T w hY hr ht hu k₀) := fun z => by
+theorem namedCupAugmentation_surjective (k₀ : κ) :
+    Function.Surjective (namedCupAugmentation T w hY hr ht hu k₀) := fun z => by
   obtain ⟨z, rfl⟩ := ((hY.isFarReachable_repEquiv k₀).cupModuleEquiv θ).surjective z
   obtain ⟨z, rfl⟩ := Function.surjective_eval (β := fun i : BlockRep P => Submodule.span
     (KLRWAlg θ P) {(Submodule.Quotient.mk (idemMorph θ i.1) :
@@ -218,12 +240,13 @@ theorem cupAugmentation_surjective (k₀ : κ) :
 include hw in
 /-- **Exactness in degree zero.** If no named state other than `Y k₀` has degree zero, the kernel of
 the augmentation is the image of the first differential. -/
-theorem ker_cupAugmentation {k₀ : κ} (h₀ : ∀ l, (Y l).lastBlockLength = 0 → l = k₀) :
-    LinearMap.ker (cupAugmentation T w hY hr ht hu k₀) = LinearMap.range (leftDRestrict T 0) := by
+theorem ker_namedCupAugmentation {k₀ : κ} (h₀ : ∀ l, (Y l).lastBlockLength = 0 → l = k₀) :
+    LinearMap.ker (namedCupAugmentation T w hY hr ht hu k₀) =
+      LinearMap.range (leftDRestrict T 0) := by
   have hT' := hT.withFarReps hY
   ext x
   rw [mem_range_leftDRestrict_iff, hT'.exists_leftD_eq_iff hw hr ht hu x.2, LinearMap.mem_ker,
-    cupAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+    namedCupAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
   refine ⟨fun h => funext fun i => ?_, fun h => congrFun h _⟩
   by_cases hi : i = hY.repEquiv k₀
   · exact hi ▸ h
@@ -243,9 +266,10 @@ noncomputable def projectiveResolution {k₀ : κ} (h₀ : ∀ l, (Y l).lastBloc
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk (idemMorph θ (Y k₀)) :
         KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})) :=
-  leftProjectiveResolutionOfSurjective T (cupAugmentation T w hY hr ht hu k₀)
+  leftProjectiveResolutionOfSurjective T (namedCupAugmentation T w hY hr ht hu k₀)
     ((hT.withFarReps hY).exists_leftD_eq hw ht hu)
-    (hT.cupAugmentation_surjective hY hr ht hu k₀) (hT.ker_cupAugmentation hY hw hr ht hu h₀)
+    (hT.namedCupAugmentation_surjective hY hr ht hu k₀)
+    (hT.ker_namedCupAugmentation hY hw hr ht hu h₀)
 
 /-- The complex of `projectiveResolution` is the complex of projective left modules of `T`. -/
 @[simp] lemma projectiveResolution_complex {k₀ : κ}
@@ -253,5 +277,60 @@ noncomputable def projectiveResolution {k₀ : κ} (h₀ : ∀ l, (Y l).lastBloc
     (hT.projectiveResolution hY hw hr ht hu h₀).complex = leftChainComplex T := rfl
 
 end IsAugmentedCone
+
+/-! ## Cones with one summand of lowest degree in every block -/
+
+namespace IsNamedCone
+
+variable {v : κ → T.ι} (hT : IsNamedCone T rank Y lo hi v)
+include hT
+
+/-- The states of an iterated cone over named states are a named family. -/
+theorem isNamedFamily : IsNamedFamily Y :=
+  ⟨hT.isBlockMinuscule, hT.eq_of_isFarReachable, hT.exists_isFarReachable⟩
+
+omit [DecidableRel Γ.Adj] [LinearOrder V] hT in
+open Classical in
+/-- The sum of the augmentation with a single entry. -/
+lemma sum_mul_single (k : κ) (x : T.ι → KLRWAlg θ P) : ∑ a, x a *
+    (Pi.single (v k) (idemMorph θ (Y k)) : T.ι → KLRWAlg θ P) a = x (v k) * idemMorph θ (Y k) := by
+  rw [Finset.sum_eq_single (v k) (fun a _ ha => by rw [Pi.single_eq_of_ne ha, mul_zero])
+    (by simp), Pi.single_eq_same]
+
+/-- The summand `v k` is the module `A e_{Y k}`. -/
+lemma leftIdem_eq (k : κ) : leftIdem T (v k) = idemMorph θ (Y k) := by
+  rw [leftIdem_eq_idemMorph (hT.idem_eq k), hT.obj_eq]
+
+open Classical in
+/-- **An iterated cone over named states is an iterated cone with general augmentations**: the
+augmentation of the block of `k` has the single entry `e_{Y k}` at the summand `v k`. -/
+theorem isAugmentedCone :
+    IsAugmentedCone T rank Y lo hi fun k => Pi.single (v k) (idemMorph θ (Y k)) := by
+  refine ⟨hT.exists_mem, hT.disjoint, hT.hi_le_lo, hT.isTriangular, hT.leftComponent_eq_zero,
+    fun k a => ?_, fun k a h => Pi.single_eq_of_ne ?_ _, fun k => ?_, fun k => ?_,
+    fun k l hkl a h₁ h₂ hd => ?_⟩
+  · by_cases ha : a = v k
+    · rw [ha, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq]
+    · rw [Pi.single_eq_of_ne ha, zero_mul]
+  · rintro rfl
+    exact h ⟨⟨(hT.rank_eq k).ge, (hT.rank_eq k).trans_lt (hT.lo_lt_hi k)⟩, hT.deg_eq k⟩
+  · refine (hT.isResolutionOn_block k).congr fun x hx => ?_
+    have hx' := hT.leftIdem_eq k ▸ hx.1.1 (v k)
+    rw [Submodule.mem_comap, Submodule.mem_comap, Fintype.linearCombination_apply]
+    simp only [smul_eq_mul, sum_mul_single, hx', LinearMap.proj_apply]
+  · refine ⟨Pi.single (v k) (idemMorph θ (Y k)), ⟨?_, fun a ha => Pi.single_eq_of_ne ?_ _⟩, ?_⟩
+    · rw [← hT.deg_eq k, ← hT.leftIdem_eq k]
+      exact single_leftIdem_mem_leftModule (v k)
+    · rintro rfl
+      exact ha ⟨(hT.rank_eq k).ge, (hT.rank_eq k).trans_lt (hT.lo_lt_hi k)⟩
+    · rw [sum_mul_single, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq, sub_self]
+      exact zero_mem _
+  · obtain rfl := hT.eq_of_deg_eq k a h₁ h₂ hd
+    rw [sum_mul_single, Pi.single_eq_same, ← hT.leftComponent_eq_moveElt k l hkl,
+      ← hT.leftIdem_eq l, ← hT.leftIdem_eq k, leftIdem_mul_leftComponent,
+      leftComponent_mul_leftIdem, sub_self]
+    exact zero_mem _
+
+end IsNamedCone
 
 end KLRW

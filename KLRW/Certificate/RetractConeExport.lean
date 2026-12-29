@@ -19,9 +19,14 @@ the matrices that were read, so nothing is proved about the reader.
 An object with the fields `"inclusion"`, `"retraction"`, `"homotopy"` and `"leading"`, four lists of
 components in the format of `KLRW/Certificate/RetractCommand.lean`. The sources of `"inclusion"` and
 `"leading"` and the targets of `"retraction"` are indices of summands of the complex; the other
-sources and targets are indices of summands of the cube. A field that cannot be read gives the
-matrix `[]`. The tests of a block fail for an empty inclusion or retraction, unless the block and
-the cube are zero.
+sources and targets are indices of summands of the cube (`KLRW.Certificate.RetractBlock`).
+
+**Errors of the reader.** A field that is missing or cannot be read gives the matrix `[]`, without a
+message. For `"inclusion"` and `"retraction"` the tests of the block then fail, unless the
+idempotents of the block are zero and the idempotent of the state is a boundary of the cube, that
+is, unless the standard module is zero. For `"homotopy"` and `"leading"` the tests can still
+succeed, namely if no witness is needed. If they fail, `rawMatrixOfExport?` gives the message of the
+reader.
 -/
 
 @[expose] public section
@@ -29,12 +34,6 @@ the cube are zero.
 namespace KLRW.Certificate
 
 open Lean KLRW.Straightening
-
-/-- The certificate with its coefficients mapped by `φ`. -/
-def RawCertificate.mapCoeff {S₀ S V : Type*} {numRed : ℕ} (φ : S₀ → S)
-    (cert : RawCertificate S₀ V numRed) : RawCertificate S V numRed where
-  summands := cert.summands.map fun s => { s with idem := s.idem.mapCoeff φ }
-  components := RawMatrix.mapCoeff φ cert.components
 
 variable {S₀ S V : Type} [FromJson S] [DecidableEq V] [Fintype V] {Γ : SimpleGraph V}
 variable {P : KLRWStructure Γ 2}

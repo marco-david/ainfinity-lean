@@ -68,6 +68,17 @@ lemma interp_entry_eq_of_checkRowEq {st : List (StrandData V numRed)} {a : ℕ}
     rw [List.filter_append, List.append_eq_nil_iff] at hz
     rw [RawMatrix.entry, RawMatrix.entry, hz.1, hz.2]
 
+/-- **Two composites with the same row.** If the row `a` of "first `x`, then `y`" passes the
+comparison with that of "first `z`, then `w`", the products of the matrices have the same row. -/
+lemma RawMatrix.sum_leftInterp_eq_of_checkRowEq {st : List (StrandData V numRed)}
+    {x y z w : RawMatrix S V numRed} {l m m' n : ℕ} (hx : ∀ u ∈ x, u.tgt < m)
+    (hz : ∀ u ∈ z, u.tgt < m') {a : Fin l}
+    (h : checkRowEq θ P st a (x.rowComp y a) (z.rowComp w a) = true) (c : Fin n) :
+    ∑ b, x.leftInterp θ P l m a b * y.leftInterp θ P m n b c =
+      ∑ b, z.leftInterp θ P l m' a b * w.leftInterp θ P m' n b c := by
+  rw [sum_leftInterp_mul_leftInterp θ P hx, sum_leftInterp_mul_leftInterp θ P hz,
+    interp_entry_eq_of_checkRowEq h]
+
 end Entries
 
 /-! ## Chain maps -/
@@ -143,11 +154,9 @@ theorem isLeftChainMap_of_checkChainMapRows (hS : certS.check θ P = true)
   comm (a : Fin certS.summands.length) (c : Fin certT.summands.length) := by
     have hr := List.all_eq_true.1 h a (List.mem_range'_1.2 ⟨Nat.zero_le _, by simp⟩)
     rw [checkChainMapRow, List.getElem?_eq_getElem a.2, Option.any_some] at hr
-    have h₁ := RawMatrix.sum_leftInterp_mul_leftInterp θ P
-      (fun u hu => tgt_lt_of_checkMapEntries hf hu) certT.components a c
-    have h₂ := RawMatrix.sum_leftInterp_mul_leftInterp θ P
-      (fun u hu => tgt_lt_of_mem_components hS hu) f a c
-    rw [interp_entry_eq_of_checkRowEq hr, ← h₂] at h₁
+    have h₁ := RawMatrix.sum_leftInterp_eq_of_checkRowEq
+      (fun _ hu => tgt_lt_of_checkMapEntries hf hu)
+      (fun _ hu => tgt_lt_of_mem_components hS hu) hr c
     refine (Finset.sum_congr rfl fun b _ => ?_).trans
       (h₁.trans (Finset.sum_congr rfl fun b _ => ?_))
     · exact congrArg (_ * ·) (leftComponent_eq_leftInterp hT b c)

@@ -29,7 +29,11 @@ the cup module over `R`, for weight zero and parameters that are units in `R`. W
 ## Main statements
 
 * `isBlockRetract_of_checkBlockRows`: the soundness of the tests of a retract.
-* `isRetractCone_of_checkRetractCone`: the soundness of `checkRetractCone`.
+* `isRetractCone_of_checks`: the soundness of all tests of a cone over retracts, with one hypothesis
+  for every block and for every pair of blocks. `isRetractCone_of_checkRetractCone` is the case of
+  the single test `checkRetractCone`.
+* `checkRetractCone_iff`: `checkRetractCone` succeeds if and only if these tests do. So the theorems
+  about `checkRetractCone` apply to tests that were evaluated in separate modules.
 * `isStandardResolution_map_complex`: over every ring in which the parameters are units, the cube
   of a block is a resolution of the standard module.
 -/
@@ -39,55 +43,6 @@ the cup module over `R`, for weight zero and parameters that are units in `R`. W
 namespace KLRW.Certificate
 
 open CategoryTheory KLRW.Straightening KLRWObject
-
-/-! ## Entries of raw matrices -/
-
-section Entries
-
-variable {S₀ S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
-variable [CommRing S₀] [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
-variable {x : RawMatrix S V numRed} {m n : ℕ}
-
-omit [DecidableEq V] [Fintype V] in
-/-- The entries of a matrix with mapped coefficients. -/
-lemma RawMatrix.entry_mapCoeff (φ : S₀ →+* S) (x : RawMatrix S₀ V numRed) (a b : ℕ) :
-    (x.mapCoeff φ).entry a b = (x.entry a b).mapCoeff φ := by
-  simp only [entry, mapCoeff, RawElt.mapCoeff, List.filter_map, List.flatMap_map,
-    List.map_flatMap, Function.comp_def]
-
-/-- The matrix with mapped coefficients is the base change of the matrix. -/
-lemma RawMatrix.leftInterp_mapCoeff (φ : S₀ →+* S) (θ₀ : KLRWParams S₀ Γ)
-    (x : RawMatrix S₀ V numRed) (a : Fin m) (b : Fin n) :
-    (x.mapCoeff φ).leftInterp (θ₀.map φ) P m n a b =
-      KLRWAlg.baseChange φ θ₀ (x.leftInterp θ₀ P m n a b) := by
-  rw [leftInterp, entry_mapCoeff, RawElt.interp_mapCoeff, unop_flip_baseChange, leftInterp]
-
-/-- An entry without components is zero. -/
-lemma RawMatrix.leftInterp_eq_zero {a : Fin m} {b : Fin n}
-    (h : ∀ u ∈ x, u.src = a → u.tgt ≠ b) : x.leftInterp θ P m n a b = 0 := by
-  rw [leftInterp, entry, List.filter_eq_nil_iff.2 fun u hu hab => ?_, List.flatMap_nil,
-    RawElt.interp_nil, map_zero, MulOpposite.unop_zero]
-  exact h u hu (of_decide_eq_true hab).1 (of_decide_eq_true hab).2
-
-/-- If all components with target `b` absorb the element `e`, so do the entries of the matrix. -/
-lemma RawMatrix.leftInterp_mul_of_forall [DecidableRel Γ.Adj] [DecidableEq S] {a : Fin m}
-    {b : Fin n} {e : RawElt S V numRed} (h : ∀ u ∈ x, u.tgt = b →
-      (normalize θ P ((u.elt.comp e).sub u.elt)).isZero = true) :
-    x.leftInterp θ P m n a b * (KLRWAlg.flip θ (RawElt.interp θ P e)).unop =
-      x.leftInterp θ P m n a b := by
-  rw [leftInterp, ← unop_flip_mul, entry, RawElt.interp_flatMap, ← List.sum_map_mul_left]
-  refine congrArg (fun z => (KLRWAlg.flip θ (List.sum z)).unop) (List.map_congr_left fun u hu => ?_)
-  obtain ⟨hu, hab⟩ := List.mem_filter.1 hu
-  simpa [RawElt.interp_comp, sub_eq_zero] using
-    interp_eq_zero_of_isZero_normalize θ (h u hu (of_decide_eq_true hab).2)
-
-/-- The entries of a sum of two matrices. -/
-lemma RawMatrix.interp_entry_append (x y : RawMatrix S V numRed) (a b : ℕ) :
-    RawElt.interp θ P ((x ++ y).entry a b) =
-      RawElt.interp θ P (x.entry a b) + RawElt.interp θ P (y.entry a b) := by
-  rw [entry, List.filter_append, List.flatMap_append, RawElt.interp_append, entry, entry]
-
-end Entries
 
 section Soundness
 
@@ -143,7 +98,7 @@ lemma checkInclusionEntry_spec {x : RawComponent S V 2}
       cert.summands[a.1].hdeg = B.state.lastBlockLength + B.cube.summands[b.1].hdeg ∧
       (normalize (θ₀.map φ) P
         ((x.elt.comp (B.cube.summands[b.1].idem.mapCoeff φ)).sub x.elt)).isZero := by
-  unfold checkInclusionEntry at h
+  unfold checkInclusionEntry checkInclusionBetween at h
   split at h
   · rename_i s t hs ht
     obtain ⟨ha, rfl⟩ := List.getElem?_eq_some_iff.1 hs
@@ -160,7 +115,7 @@ lemma checkRetractionEntry_spec {θ : KLRWParams S Γ} {x : RawComponent S V 2}
       (B.lo ≤ a.1 ∧ a.1 < B.hi) ∧
       cert.summands[a.1].hdeg = B.state.lastBlockLength + B.cube.summands[b.1].hdeg ∧
       (normalize θ P ((x.elt.comp cert.summands[a.1].idem).sub x.elt)).isZero := by
-  unfold checkRetractionEntry at h
+  unfold checkRetractionEntry checkRetractionBetween at h
   split at h
   · rename_i s t hs ht
     obtain ⟨ha, rfl⟩ := List.getElem?_eq_some_iff.1 hs
@@ -174,11 +129,32 @@ omit [DecidableEq S₀] in
 lemma checkBlockEntries_iff : checkBlockEntries φ (θ₀.map φ) P cert B = true ↔
     (∀ x ∈ B.inclusion, checkInclusionEntry φ (θ₀.map φ) P cert B x = true) ∧
     (∀ x ∈ B.retraction, checkRetractionEntry (θ₀.map φ) P cert B x = true) ∧
-    (∀ x ∈ B.homotopy, x.tgt < B.cube.summands.length) ∧
-    (∀ x ∈ B.leading, x.tgt < B.cube.summands.length) ∧
+    (∀ x ∈ B.homotopy, x.src = 0 ∧ B.cube.summands[x.tgt]?.any (·.hdeg = 1) = true) ∧
+    (∀ x ∈ B.leading,
+      cert.summands[x.src]?.any (·.hdeg = B.state.lastBlockLength + 1) = true ∧
+        B.cube.summands[x.tgt]?.any (·.hdeg = 1) = true) ∧
     ∀ a ∈ List.range' B.lo (B.hi - B.lo),
       (cert.summands[a]?.any fun s => B.state.lastBlockLength ≤ s.hdeg) = true := by
   simp only [checkBlockEntries, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, and_assoc]
+
+omit [DecidableEq V] [Fintype V] in
+/-- If a test of the entry of a list at an index succeeds, the index is in range. -/
+lemma lt_length_of_any_getElem? {α : Type*} {l : List α} {i : ℕ} {p : α → Bool}
+    (h : l[i]?.any p = true) : i < l.length := by
+  obtain ⟨x, hx, -⟩ := (Option.any_eq_true _ _).1 h
+  exact (List.getElem?_eq_some_iff.1 hx).1
+
+omit [DecidableEq S₀] in
+/-- The targets of the homotopy are summands of the cube. -/
+lemma tgt_lt_of_mem_homotopy (h : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    {u : RawComponent S V 2} (hu : u ∈ B.homotopy) : u.tgt < B.cube.summands.length :=
+  lt_length_of_any_getElem? ((checkBlockEntries_iff.1 h).2.2.1 u hu).2
+
+omit [DecidableEq S₀] in
+/-- The targets of the matrix `leading` are summands of the cube. -/
+lemma tgt_lt_of_mem_leading (h : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    {u : RawComponent S V 2} (hu : u ∈ B.leading) : u.tgt < B.cube.summands.length :=
+  lt_length_of_any_getElem? ((checkBlockEntries_iff.1 h).2.2.2.1 u hu).2
 
 omit [DecidableEq S₀] in
 /-- The targets of the inclusion are summands of the cube. -/
@@ -227,11 +203,8 @@ lemma inclusion_comm_of_checkInclusionRow (he : checkBlockEntries φ (θ₀.map 
       ∑ b, leftComponent (𝕋) a b * B.inclusion.leftInterp (θ₀.map φ) P _ _ b c := by
   have hr := (Bool.and_eq_true_iff.1 h).1
   rw [List.getElem?_eq_getElem a.2, Option.any_some] at hr
-  have h₁ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
-    (fun u hu => tgt_lt_of_mem_inclusion he hu) (B.components φ) a c
-  have h₂ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
-    (fun u hu => tgt_lt_of_mem_components hcert hu) B.inclusion a c
-  rw [interp_entry_eq_of_checkRowEq hr, ← h₂] at h₁
+  have h₁ := RawMatrix.sum_leftInterp_eq_of_checkRowEq (fun _ hu => tgt_lt_of_mem_inclusion he hu)
+    (fun _ hu => tgt_lt_of_mem_components hcert hu) hr c
   refine (Finset.sum_congr rfl fun b _ => ?_).trans (h₁.trans (Finset.sum_congr rfl fun b _ => ?_))
   · exact congrArg (_ * ·) (leftComponent_complex hB b c)
   · exact congrArg (· * _) (leftComponent_eq_leftInterp hcert a b).symm
@@ -244,16 +217,82 @@ lemma retraction_comm_of_checkRetractionRow (he : checkBlockEntries φ (θ₀.ma
       ∑ b', leftComponent (B.complex φ hB) b b' *
         B.retraction.leftInterp (θ₀.map φ) P _ _ b' c := by
   rw [checkRetractionRow, List.getElem?_eq_getElem b.2, Option.any_some] at h
-  have h₃ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
-    (fun u hu => tgt_lt_of_mem_retraction he hu)
-    (cert.components.filter fun x => B.lo ≤ x.tgt ∧ x.tgt < B.hi) b c
-  have h₄ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
-    (fun u hu => tgt_lt_of_mem_components_cube (φ := φ) hB hu) B.retraction b c
-  rw [interp_entry_eq_of_checkRowEq h, ← h₄] at h₃
+  have h₃ := RawMatrix.sum_leftInterp_eq_of_checkRowEq (fun _ hu => tgt_lt_of_mem_retraction he hu)
+    (fun _ hu => tgt_lt_of_mem_components_cube (φ := φ) hB hu) h c
   refine (Finset.sum_congr rfl fun a _ => ?_).trans (h₃.trans (Finset.sum_congr rfl fun a _ => ?_))
   · exact congrArg (_ * ·) ((leftComponent_eq_leftInterp hcert a c).trans
       (leftInterp_filter_components h₁ h₂).symm)
   · exact congrArg (· * _) (leftComponent_complex hB b a).symm
+
+omit [DecidableEq S₀] in
+/-- The degrees of the summands of a block are at least the degree of the state. -/
+lemma le_hdeg_of_checkBlockEntries (he : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    (a : Fin cert.summands.length) (h₁ : B.lo ≤ a.1) (h₂ : a.1 < B.hi) :
+    B.state.lastBlockLength ≤ cert.summands[a.1].hdeg := by
+  have h := (checkBlockEntries_iff.1 he).2.2.2.2 a (mem_range'_block h₁ h₂)
+  rw [List.getElem?_eq_getElem a.isLt, Option.any_some] at h
+  exact of_decide_eq_true h
+
+omit [DecidableEq S₀] in
+/-- The entries of the inclusion outside the block and between other degrees are zero. -/
+lemma leftInterp_inclusion_eq_zero (he : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    {a : Fin cert.summands.length} {b : Fin B.cube.summands.length}
+    (hab : ¬((B.lo ≤ a.1 ∧ a.1 < B.hi) ∧
+      cert.summands[a.1].hdeg = B.state.lastBlockLength + B.cube.summands[b.1].hdeg)) :
+    B.inclusion.leftInterp (θ₀.map φ) P _ _ a b = 0 := by
+  refine RawMatrix.leftInterp_eq_zero fun u hu ha hb => hab ?_
+  obtain ⟨a', b', ha', hb', h₁, h₂, -⟩ :=
+    checkInclusionEntry_spec ((checkBlockEntries_iff.1 he).1 u hu)
+  obtain rfl := Fin.ext (ha'.symm.trans ha)
+  obtain rfl := Fin.ext (hb'.symm.trans hb)
+  exact ⟨h₁, h₂⟩
+
+omit [DecidableEq S₀] in
+/-- The entries of the retraction outside the block and between other degrees are zero. -/
+lemma leftInterp_retraction_eq_zero (he : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    {a : Fin cert.summands.length} {b : Fin B.cube.summands.length}
+    (hab : ¬((B.lo ≤ a.1 ∧ a.1 < B.hi) ∧
+      cert.summands[a.1].hdeg = B.state.lastBlockLength + B.cube.summands[b.1].hdeg)) :
+    B.retraction.leftInterp (θ₀.map φ) P _ _ b a = 0 := by
+  refine RawMatrix.leftInterp_eq_zero fun u hu hb ha => hab ?_
+  obtain ⟨a', b', ha', hb', h₁, h₂, -⟩ :=
+    checkRetractionEntry_spec ((checkBlockEntries_iff.1 he).2.1 u hu)
+  obtain rfl := Fin.ext (ha'.symm.trans ha)
+  obtain rfl := Fin.ext (hb'.symm.trans hb)
+  exact ⟨h₁, h₂⟩
+
+/-- The entries of the inclusion absorb the idempotents of the cube. -/
+lemma leftInterp_inclusion_mul_leftIdem (he : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    (a : Fin cert.summands.length) (b : Fin B.cube.summands.length) :
+    B.inclusion.leftInterp (θ₀.map φ) P _ _ a b * leftIdem (B.complex φ hB) b =
+      B.inclusion.leftInterp (θ₀.map φ) P _ _ a b := by
+  refine (congrArg (_ * ·) (leftIdem_complex hB b)).trans
+    (RawMatrix.leftInterp_mul_of_forall fun u hu hb => ?_)
+  obtain ⟨-, b', -, hb', -, -, h⟩ := checkInclusionEntry_spec ((checkBlockEntries_iff.1 he).1 u hu)
+  obtain rfl := Fin.ext (hb'.symm.trans hb)
+  exact h
+
+omit [DecidableEq S₀] in
+/-- The entries of the retraction absorb the idempotents of the complex. -/
+lemma leftInterp_retraction_mul_leftIdem (he : checkBlockEntries φ (θ₀.map φ) P cert B = true)
+    (b : Fin B.cube.summands.length) (a : Fin cert.summands.length) :
+    B.retraction.leftInterp (θ₀.map φ) P _ _ b a * leftIdem (𝕋) a =
+      B.retraction.leftInterp (θ₀.map φ) P _ _ b a := by
+  refine RawMatrix.leftInterp_mul_of_forall fun u hu ha => ?_
+  obtain ⟨a', -, ha', -, -, -, h⟩ :=
+    checkRetractionEntry_spec ((checkBlockEntries_iff.1 he).2.1 u hu)
+  obtain rfl := Fin.ext (ha'.symm.trans ha)
+  exact h
+
+omit [DecidableEq S₀] in
+/-- The rows of the inclusion followed by the retraction are those of the matrix of idempotents. -/
+lemma sum_leftInterp_inclusion_mul_leftInterp_retraction
+    (he : checkBlockEntries φ (θ₀.map φ) P cert B = true) (a c : Fin cert.summands.length)
+    (h : checkInclusionRow φ (θ₀.map φ) P cert B a = true) :
+    ∑ b, B.inclusion.leftInterp (θ₀.map φ) P _ B.cube.summands.length a b *
+      B.retraction.leftInterp (θ₀.map φ) P _ _ b c = if a = c then leftIdem (𝕋) a else 0 :=
+  sum_leftInterp_mul_leftInterp_of_checkCompEqIdemRow hcert
+    (fun _ hu => tgt_lt_of_mem_inclusion he hu) a c (Bool.and_eq_true_iff.1 h).2
 
 /-- **Soundness of the tests of a retract.** If a block passes `checkBlockEntries` and
 `checkBlockRows`, it is a retract of its cube, with the degrees raised by the degree of the
@@ -263,41 +302,27 @@ theorem isBlockRetract_of_checkBlockRows (he : checkBlockEntries φ (θ₀.map �
     IsBlockRetract (𝕋) (B.complex φ hB) (Fin.val (n := cert.summands.length)) B.lo B.hi
       B.state.lastBlockLength (B.inclusion.leftInterp (θ₀.map φ) P _ _)
       (B.retraction.leftInterp (θ₀.map φ) P _ _) := by
-  obtain ⟨hi, hr⟩ := Bool.and_eq_true_iff.1 h
-  obtain ⟨hf, hg, -, -, hd⟩ := checkBlockEntries_iff.1 he
+  obtain ⟨hf, hg⟩ := Bool.and_eq_true_iff.1 h
   have hrow (a : Fin cert.summands.length) (h₁ : B.lo ≤ a.1) (h₂ : a.1 < B.hi) :=
-    List.all_eq_true.1 hi a (mem_range'_block h₁ h₂)
-  have hid (a c : Fin cert.summands.length) (h₁ : B.lo ≤ a.1) (h₂ : a.1 < B.hi) :=
-    sum_leftInterp_mul_leftInterp_of_checkCompEqIdemRow hcert
-      (fun u hu => tgt_lt_of_mem_inclusion he hu) a c (Bool.and_eq_true_iff.1 (hrow a h₁ h₂)).2
-  refine ⟨fun a h₁ h₂ => ?_, fun a b => ?_, fun b a => ?_, fun a b hab => ?_, fun b a hab => ?_,
-    fun a h₁ h₂ c => inclusion_comm_of_checkInclusionRow hB hcert he a c (hrow a h₁ h₂),
-    fun b c h₁ h₂ => retraction_comm_of_checkRetractionRow hB hcert he b c h₁ h₂
-      (List.all_eq_true.1 hr b.1 (List.mem_range.2 (Fin.isLt (n := B.cube.summands.length) b))),
-    fun a h₁ h₂ => (hid a a h₁ h₂).trans (ite_eq_left rfl),
-    fun a c h₁ h₂ hac => (hid a c h₁ h₂).trans (ite_eq_right hac)⟩
-  · have := hd (Fin.val (n := cert.summands.length) a) (mem_range'_block h₁ h₂)
-    rw [List.getElem?_eq_getElem (Fin.isLt (n := cert.summands.length) a), Option.any_some] at this
-    exact of_decide_eq_true this
-  · refine (congrArg (_ * ·) (leftIdem_complex hB b)).trans
-      (RawMatrix.leftInterp_mul_of_forall fun u hu hb => ?_)
-    obtain ⟨-, b', -, hb', -, -, h0⟩ := checkInclusionEntry_spec (hf u hu)
-    obtain rfl := Fin.ext (hb'.symm.trans hb)
-    exact h0
-  · refine RawMatrix.leftInterp_mul_of_forall fun u hu ha => ?_
-    obtain ⟨a', -, ha', -, -, -, h0⟩ := checkRetractionEntry_spec (hg u hu)
-    obtain rfl := Fin.ext (ha'.symm.trans ha)
-    exact h0
-  · refine RawMatrix.leftInterp_eq_zero fun u hu ha hb => hab ?_
-    obtain ⟨a', b', ha', hb', h1, h2, -⟩ := checkInclusionEntry_spec (hf u hu)
-    obtain rfl := Fin.ext (ha'.symm.trans ha)
-    obtain rfl := Fin.ext (hb'.symm.trans hb)
-    exact ⟨h1, h2⟩
-  · refine RawMatrix.leftInterp_eq_zero fun u hu hb ha => hab ?_
-    obtain ⟨a', b', ha', hb', h1, h2, -⟩ := checkRetractionEntry_spec (hg u hu)
-    obtain rfl := Fin.ext (ha'.symm.trans ha)
-    obtain rfl := Fin.ext (hb'.symm.trans hb)
-    exact ⟨h1, h2⟩
+    List.all_eq_true.1 hf a (mem_range'_block h₁ h₂)
+  constructor
+  case le_deg => exact le_hdeg_of_checkBlockEntries he
+  case inclusion_mul_leftIdem => exact leftInterp_inclusion_mul_leftIdem hB he
+  case retraction_mul_leftIdem => exact leftInterp_retraction_mul_leftIdem hcert he
+  case inclusion_eq_zero => exact fun _ _ => leftInterp_inclusion_eq_zero he
+  case retraction_eq_zero => exact fun _ _ => leftInterp_retraction_eq_zero he
+  case inclusion_comm =>
+    exact fun a h₁ h₂ c => inclusion_comm_of_checkInclusionRow hB hcert he a c (hrow a h₁ h₂)
+  case retraction_comm =>
+    exact fun b c h₁ h₂ => retraction_comm_of_checkRetractionRow hB hcert he b c h₁ h₂
+      (List.all_eq_true.1 hg b.1 (List.mem_range'_1.2 ⟨Nat.zero_le _, by
+        simpa using Fin.isLt (n := B.cube.summands.length) b⟩))
+  case sum_mul_self =>
+    exact fun a h₁ h₂ => (sum_leftInterp_inclusion_mul_leftInterp_retraction hcert he a a
+      (hrow a h₁ h₂)).trans (ite_eq_left rfl)
+  case sum_mul_of_ne =>
+    exact fun a c h₁ h₂ hac => (sum_leftInterp_inclusion_mul_leftInterp_retraction hcert he a c
+      (hrow a h₁ h₂)).trans (ite_eq_right hac)
 
 /-! ## The standard modules -/
 
@@ -317,7 +342,7 @@ theorem sum_retraction_mul_inclusion_of_checkAugmentation (h0 : 0 < B.cube.summa
   have h₁ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
     (fun u hu => tgt_lt_of_mem_retraction he hu) B.inclusion (⟨0, h0⟩ : Fin _) (⟨0, h0⟩ : Fin _)
   have h₂ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P (l := 1)
-    (checkBlockEntries_iff.1 he).2.2.1 (B.components φ) 0 (⟨0, h0⟩ : Fin _)
+    (fun _ hu => tgt_lt_of_mem_homotopy he hu) (B.components φ) 0 (⟨0, h0⟩ : Fin _)
   have h₃ := congrArg (fun z => (KLRWAlg.flip (θ₀.map φ) z).unop)
     (interp_entry_eq_of_checkRowEq h 0)
   simp only [RawMatrix.interp_entry_append, map_add, MulOpposite.unop_add] at h₃
@@ -365,7 +390,7 @@ theorem sum_leftComponent_mul_inclusion_of_checkLeading (h0 : 0 < B.cube.summand
   have h₃ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
     (fun u hu => tgt_lt_of_mem_components hcert hu) B'.inclusion a (⟨0, h0'⟩ : Fin _)
   have h₄ := RawMatrix.sum_leftInterp_mul_leftInterp (θ₀.map φ) P
-    (checkBlockEntries_iff.1 he').2.2.2.1 (B'.components φ) a (⟨0, h0'⟩ : Fin _)
+    (fun _ hu => tgt_lt_of_mem_leading he' hu) (B'.components φ) a (⟨0, h0'⟩ : Fin _)
   rw [interp_entry_eq_of_checkRowEq hr', RawMatrix.interp_entry_append, map_add,
     MulOpposite.unop_add, ← h₄, leftInterp_rowComp_singleton hB h0 he a x,
     interp_moveRawElt (θ₀.map φ) hx] at h₃
@@ -385,22 +410,16 @@ omit [CommRing S] [DecidableEq S]
 variable (hc : checkCube θ₀ P B.cube B.state B.state.blackCrossings = true)
 include hc
 
-/-- The three tests of `checkCube`. -/
-lemma checkCube_and : (checkCubeShape θ₀ P B.cube B.state B.state.blackCrossings = true ∧
-    checkTriangular B.cube = true) ∧
-      checkCubeMaps θ₀ P B.cube 0 B.state B.state.blackCrossings = true := by
-  simpa only [checkCube, Bool.and_eq_true] using hc
-
 /-- A cube has a summand. -/
 lemma length_cube_pos : 0 < B.cube.summands.length :=
-  (length_summands_of_checkCubeShape (checkCube_and hc).1.1).symm ▸ Nat.two_pow_pos _
+  (length_summands_of_checkCubeShape (checkCube_iff.1 hc).1.1).symm ▸ Nat.two_pow_pos _
 
 include hB in
 /-- The first summand of the cube has degree zero. -/
 lemma hdeg_cubeFirst : (B.cube.summands[0]'(length_cube_pos hc)).hdeg = 0 := by
   have h : (B.cube.toIdempotentSumComplexOfCheck θ₀ P hB).deg
       (⟨0, length_cube_pos hc⟩ : Fin B.cube.summands.length) = 0 :=
-    (isCubeShape_of_checkCubeShape hB (checkCube_and hc).1.1).deg_of_rank_eq rfl
+    (isCubeShape_of_checkCubeShape hB (checkCube_iff.1 hc).1.1).deg_of_rank_eq rfl
   exact h
 
 end Cube
@@ -411,10 +430,10 @@ omit [DecidableEq S] in
 /-- The first summand of the cube is the module of the idempotent of the state. -/
 lemma leftIdem_cubeFirst : leftIdem (B.complex φ hB) (cubeFirst φ hB (length_cube_pos hc)) =
     idemMorph (θ₀.map φ) B.state := by
-  have hs := isCubeShape_of_checkCubeShape hB (checkCube_and hc).1.1
+  have hs := isCubeShape_of_checkCubeShape hB (checkCube_iff.1 hc).1.1
   have h := leftIdem_eq_idemMorph (T := B.cube.toIdempotentSumComplexOfCheck θ₀ P hB)
     (a := (⟨0, length_cube_pos hc⟩ : Fin B.cube.summands.length))
-    (idem_eq_of_checkCubeShape hB (checkCube_and hc).1.1 _)
+    (idem_eq_of_checkCubeShape hB (checkCube_iff.1 hc).1.1 _)
   rw [hs.obj_of_rank_eq (a := (⟨0, length_cube_pos hc⟩ : Fin B.cube.summands.length)) rfl] at h
   exact (leftIdem_map_baseChange φ _ _).trans ((congrArg _ h).trans
     (KLRWAlg.baseChange_idemMorph φ θ₀ _))
@@ -427,9 +446,11 @@ theorem isStandardResolution_map_complex {R : Type*} [CommRing R] (ψ : S →+* 
     (hu : ∀ i, IsUnit (((θ₀.map φ).map ψ).u i)) (hY : B.state.IsBlockMinuscule) :
     IsStandardResolution ((B.complex φ hB).map (KLRWCat.baseChange ψ (θ₀.map φ))) B.state
       (cubeFirst φ hB (length_cube_pos hc)) := by
-  obtain ⟨⟨hs, ht'⟩, hm⟩ := checkCube_and hc
-  refine ⟨Fin.val (n := B.cube.summands.length), 2 ^ B.state.blackCrossings.card, fun b =>
-    (Fin.isLt b).trans_eq (length_summands_of_checkCubeShape hs), ?_⟩
+  obtain ⟨⟨hs, ht'⟩, hm⟩ := checkCube_iff.1 hc
+  refine ⟨hdeg_cubeFirst hB hc, ?_, Fin.val (n := B.cube.summands.length),
+    2 ^ B.state.blackCrossings.card, fun b =>
+      (Fin.isLt b).trans_eq (length_summands_of_checkCubeShape hs), ?_⟩
+  · rw [leftIdem_map_baseChange, leftIdem_cubeFirst hB hc, KLRWAlg.baseChange_idemMorph]
   have h := hY.isResolutionOn_standardIdeal (v := cubeFirst φ hB (length_cube_pos hc)) hr ht hu
     (((isTriangular_of_checkTriangular hB ht').map_baseChange φ).map_baseChange ψ)
     (((isCubeShape_of_checkCubeShape hB hs).map_baseChange φ).map_baseChange ψ)
@@ -451,30 +472,36 @@ variable {φ : S₀ →+* S} {θ₀ : KLRWParams S₀ Γ} {P : KLRWStructure Γ 
 variable {cert : RawCertificate S V 2} {blocks : List (RetractBlock S₀ S P)}
 
 omit [DecidableEq S₀] in
-/-- The five tests of `checkRetractCone`, as separate conditions. -/
+/-- **The tests of `checkRetractCone`, as separate conditions**: three tests of the whole
+certificate, one for every block, and one for every pair of blocks of consecutive degrees. -/
 lemma checkRetractCone_iff : checkRetractCone φ (θ₀.map φ) P cert blocks = true ↔
     checkNamedStates (blocks.map (·.state)) = true ∧ checkTriangular cert = true ∧
       checkBlockOrder cert blocks = true ∧
         (∀ k : Fin blocks.length, checkRetractBlock φ (θ₀.map φ) P cert blocks[k] = true) ∧
-          checkAllLeading φ (θ₀.map φ) P cert blocks = true := by
-  simp only [checkRetractCone, Bool.and_eq_true, and_assoc, List.all_eq_true,
-    List.forall_mem_iff_forall_getElem, Fin.forall_iff, Fin.getElem_fin]
+          ∀ k l : Fin blocks.length,
+            blocks[k].state.lastBlockLength = blocks[l].state.lastBlockLength + 1 →
+              checkLeading φ (θ₀.map φ) P cert blocks[k] blocks[l] = true := by
+  simp only [checkRetractCone, checkAllLeading, Bool.and_eq_true, and_assoc, List.all_eq_true,
+    List.forall_mem_iff_forall_getElem, Fin.forall_iff, Fin.getElem_fin, List.mem_finRange,
+    true_implies, Bool.or_eq_true, decide_eq_true_eq, ne_eq, ← imp_iff_not_or]
 
 omit [LinearOrder V] [CommRing S₀] [CommRing S] [DecidableEq S₀]
   [DecidableEq S] in
-/-- **Soundness of the test of the named states**, for the states of the blocks. -/
-lemma isNamedFamily_of_checkNamedStates
+/-- **Soundness of the test of the named states**: they are a named family. -/
+lemma isNamedFamily_of_checkNamedStates {Ys : List (KLRWObject P)}
+    (h : checkNamedStates Ys = true) : IsNamedFamily fun k : Fin Ys.length => Ys[k] :=
+  ⟨isBlockMinuscule_getElem_of_checkNamedStates h,
+    fun _ _ => eq_of_isFarReachable_getElem_of_checkNamedStates h,
+    exists_isFarReachable_getElem_of_checkNamedStates h⟩
+
+omit [LinearOrder V] [CommRing S₀] [CommRing S] [DecidableEq S₀]
+  [DecidableEq S] in
+/-- The states of the blocks are a named family. -/
+lemma isNamedFamily_state_of_checkNamedStates
     (h : checkNamedStates (blocks.map (·.state)) = true) :
     IsNamedFamily fun k : Fin blocks.length => blocks[k].state := by
-  have he (k : Fin blocks.length) : (blocks.map (·.state))[k.1]'(by simp) = blocks[k].state :=
-    List.getElem_map _
-  refine ⟨fun k => he k ▸ isBlockMinuscule_getElem_of_checkNamedStates h ⟨k, by simp⟩,
-    fun k l hkl => ?_, fun X hX => ?_⟩
-  · have := eq_of_isFarReachable_getElem_of_checkNamedStates h (k := ⟨k, by simp⟩)
-      (l := ⟨l, by simp⟩) (by simpa using hkl)
-    exact Fin.ext (Fin.mk.inj this)
-  · obtain ⟨k, hk⟩ := exists_isFarReachable_getElem_of_checkNamedStates h X hX
-    exact ⟨⟨k, by simpa using k.isLt⟩, by simpa using hk⟩
+  simpa [Function.comp_def] using (isNamedFamily_of_checkNamedStates h).comp_equiv
+    (finCongr (List.length_map (as := blocks) (·.state)).symm)
 
 omit [LinearOrder V] [DecidableRel Γ.Adj] [CommRing S₀] [CommRing S] [DecidableEq S₀]
   [DecidableEq S] in
@@ -500,6 +527,41 @@ variable (hB : ∀ k : Fin blocks.length, blocks[k].cube.check θ₀ P = true)
 variable (hc : ∀ k : Fin blocks.length,
   checkCube θ₀ P blocks[k].cube blocks[k].state blocks[k].state.blackCrossings = true)
 
+/-- **Soundness of the tests of a cone over retracts**, with a separate hypothesis for every block
+and for every pair of blocks, so that the tests of a large certificate can be evaluated in separate
+modules. The complex of the certificate is a cone over retracts of the complexes of the cubes. -/
+theorem isRetractCone_of_checks (hT : checkTriangular cert = true)
+    (ho : checkBlockOrder cert blocks = true)
+    (hb : ∀ k : Fin blocks.length, checkRetractBlock φ (θ₀.map φ) P cert blocks[k] = true)
+    (hl : ∀ k l : Fin blocks.length,
+      blocks[k].state.lastBlockLength = blocks[l].state.lastBlockLength + 1 →
+        checkLeading φ (θ₀.map φ) P cert blocks[k] blocks[l] = true) :
+    IsRetractCone (cert.toIdempotentSumComplexOfCheck (θ₀.map φ) P hcert)
+      (Fin.val (n := cert.summands.length)) (fun k : Fin blocks.length => blocks[k].state)
+      (fun k => blocks[k].lo) (fun k => blocks[k].hi) (fun k => blocks[k].complex φ (hB k))
+      (fun k => cubeFirst φ (hB k) (length_cube_pos (hc k)))
+      (fun k => blocks[k].inclusion.leftInterp (θ₀.map φ) P _ _)
+      (fun k => blocks[k].retraction.leftInterp (θ₀.map φ) P _ _)
+      (fun k => blocks[k].homotopy.leftInterp (θ₀.map φ) P 1 _ 0)
+      (fun k => blocks[k].leading.leftInterp (θ₀.map φ) P _ _) := by
+  obtain ⟨hm, ho⟩ := checkBlockOrder_spec ho
+  simp only [checkRetractBlock, Bool.and_eq_true] at hb
+  constructor
+  case exists_mem => exact fun a => hm _ (Fin.isLt (n := cert.summands.length) a)
+  case disjoint => exact fun k l => (ho k l).1
+  case hi_le_lo => exact fun k l => (ho k l).2.1
+  case isTriangular => exact isTriangular_of_checkTriangular hcert hT
+  case leftComponent_eq_zero =>
+    exact fun k l hkl he a b ha ha' hb hb' => leftComponent_eq_zero_of_forall_ne hcert a b
+      fun x hx hxa hxb => (ho k l).2.2 hkl he x hx (by rw [hxa, hxb]; exact ⟨⟨ha, ha'⟩, hb, hb'⟩)
+  case isBlockRetract =>
+    exact fun k => isBlockRetract_of_checkBlockRows (hB k) hcert (hb k).1.1 (hb k).1.2
+  case sum_retraction_mul_inclusion =>
+    exact fun k => sum_retraction_mul_inclusion_of_checkAugmentation (hB k) _ (hb k).1.1 (hb k).2
+  case sum_leftComponent_mul_inclusion =>
+    exact fun k l hkl => sum_leftComponent_mul_inclusion_of_checkLeading (hB k) hcert (hB l) _ _
+      (hb k).1.1 (hb l).1.1 (hl k l hkl)
+
 /-- **Soundness of `checkRetractCone`.** The complex of the certificate is a cone over retracts of
 the complexes of the cubes. -/
 theorem isRetractCone_of_checkRetractCone
@@ -511,31 +573,9 @@ theorem isRetractCone_of_checkRetractCone
       (fun k => blocks[k].inclusion.leftInterp (θ₀.map φ) P _ _)
       (fun k => blocks[k].retraction.leftInterp (θ₀.map φ) P _ _)
       (fun k => blocks[k].homotopy.leftInterp (θ₀.map φ) P 1 _ 0)
-      (fun k => blocks[k].leading.leftInterp (θ₀.map φ) P _ _) := by
-  obtain ⟨-, hT, ho, hb, hl⟩ := checkRetractCone_iff.1 h
-  obtain ⟨hm, ho⟩ := checkBlockOrder_spec ho
-  simp only [checkRetractBlock, Bool.and_eq_true] at hb
-  constructor
-  case exists_mem => exact fun a => hm _ (Fin.isLt (n := cert.summands.length) a)
-  case disjoint => exact fun k l => (ho k l).1
-  case hi_le_lo => exact fun k l => (ho k l).2.1
-  case isTriangular => exact isTriangular_of_checkTriangular hcert hT
-  case leftComponent_eq_zero =>
-    exact fun k l hkl he a b ha ha' hb hb' => leftComponent_eq_zero_of_forall_ne hcert a b
-      fun x hx hxa hxb => (ho k l).2.2 hkl he x hx (by rw [hxa, hxb]; exact ⟨⟨ha, ha'⟩, hb, hb'⟩)
-  case deg_eq => exact fun k => hdeg_cubeFirst (hB k) (hc k)
-  case leftIdem_eq => exact fun k => leftIdem_cubeFirst (hB k) (hc k)
-  case isBlockRetract =>
-    exact fun k => isBlockRetract_of_checkBlockRows (hB k) hcert (hb k).1.1 (hb k).1.2
-  case sum_retraction_mul_inclusion =>
-    exact fun k => sum_retraction_mul_inclusion_of_checkAugmentation (hB k) _ (hb k).1.1 (hb k).2
-  case sum_leftComponent_mul_inclusion =>
-    intro k l hkl a ha ha' hd
-    have h' := List.all_eq_true.1 (List.all_eq_true.1 hl k (List.mem_finRange k)) l
-      (List.mem_finRange l)
-    exact sum_leftComponent_mul_inclusion_of_checkLeading (hB k) hcert (hB l) _ _ (hb k).1.1
-      (hb l).1.1 ((Bool.or_eq_true_iff.1 h').resolve_left fun hne => of_decide_eq_true hne hkl)
-      a ha ha' hd
+      (fun k => blocks[k].leading.leftInterp (θ₀.map φ) P _ _) :=
+  have ⟨_, hT, ho, hb, hl⟩ := checkRetractCone_iff.1 h
+  isRetractCone_of_checks hcert hB hc hT ho hb hl
 
 variable (ψ : S →+* R) (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (((θ₀.map φ).map ψ).r i)) (ht : ∀ d, IsUnit (((θ₀.map φ).map ψ).t d))
@@ -558,7 +598,8 @@ weight zero. Let the cubes of the blocks pass `RawCertificate.check` and `checkC
 let `cert` pass `RawCertificate.check` and `checkRetractCone` over `S`. Then for every homomorphism
 `ψ : S →+* R` to a commutative ring in which the images of the parameters are units, the complex of
 projective left modules of the base change of `cert` is a projective resolution of the cup module
-over `R` of the named state of degree zero. For `S = ℚ` and `ψ = algebraMap ℚ R` this is a
+over `R` of the named state of degree zero. If the tests were evaluated separately,
+`checkRetractCone_iff` gives the hypothesis `h`. For `S = ℚ` and `ψ = algebraMap ℚ R` this is a
 resolution over the `ℚ`-algebra `R`. -/
 noncomputable def retractConeResolution :
     ProjectiveResolution (ModuleCat.of (KLRWAlg ((θ₀.map φ).map ψ) P)
@@ -567,7 +608,7 @@ noncomputable def retractConeResolution :
           KLRWAlg ((θ₀.map φ).map ψ) P ⧸
             (TwoSidedIdeal.span {violatedIdem ((θ₀.map φ).map ψ) P}).asIdeal)})) :=
   have hN := (checkRetractCone_iff.1 h).1
-  have hY := isNamedFamily_of_checkNamedStates hN
+  have hY := isNamedFamily_state_of_checkNamedStates hN
   ((isRetractCone_of_checkRetractCone hcert hB hc h).map_baseChange ψ).projectiveResolution
     (fun k => isStandardResolution_map_complex (hB k) (hc k) ψ hr ht hu (hY.isBlockMinuscule k))
     hY hw hr ht hu (eq_of_lastBlockLength_state_eq_zero k₀ hk₀ hN)

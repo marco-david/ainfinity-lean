@@ -48,6 +48,12 @@ variable {B : Finset (Fin (P.numStrands - 1))}
 
 local notation "𝕋" => cert.toIdempotentSumComplexOfCheck θ P hcert
 
+/-- The three tests of `checkCube`, as separate conditions. -/
+lemma checkCube_iff : checkCube θ P cert Y B = true ↔
+    (checkCubeShape θ P cert Y B = true ∧ checkTriangular cert = true) ∧
+      checkCubeMaps θ P cert 0 Y B = true := by
+  simp only [checkCube, Bool.and_eq_true]
+
 /-- **Soundness of the test of triangularity.** The index of a summand is a rank function for which
 the differential is triangular. -/
 theorem isTriangular_of_checkTriangular (h : checkTriangular cert = true) :
@@ -131,9 +137,7 @@ and `checkCube` for `Y` and all crossings with a black right strand, then its co
 left modules is a projective resolution of the standard module of `Y`. -/
 noncomputable def cubeCertificateResolution :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (standardModule θ Y)) :=
-  have h' : (checkCubeShape θ P cert Y Y.blackCrossings = true ∧ checkTriangular cert = true) ∧
-      checkCubeMaps θ P cert 0 Y Y.blackCrossings = true := by
-    simpa only [checkCube, Bool.and_eq_true] using h
+  have h' := checkCube_iff.1 h
   standardModuleResolution hr ht hu hY (isTriangular_of_checkTriangular hcert h'.1.2)
     (isCubeShape_of_checkCubeShape hcert h'.1.1) (hasCubeMaps_of_checkCubeMaps hcert h'.2)
     fun a => (Fin.isLt a).trans_eq (length_summands_of_checkCubeShape h'.1.1)

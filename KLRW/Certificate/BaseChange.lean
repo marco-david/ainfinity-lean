@@ -5,7 +5,8 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Certificate.Soundness
+public import KLRW.Certificate.RawMatrixSoundness
+public import KLRW.Exactness.LeftModuleBaseChange
 public import KLRW.Straightening.BaseChange
 
 /-! # Base change of the complex of a checked certificate
@@ -53,6 +54,13 @@ lemma RawCertificate.map_baseChange_d_val (a b : Fin cert.summands.length) :
     (((cert.toIdempotentSumComplexOfCheck θ P h).map (KLRWCat.baseChange f θ)).d a b).val =
       RawElt.interp (θ.map f) P (RawElt.mapCoeff f (cert.dElt a b)) :=
   (RawElt.interp_mapCoeff ..).symm
+
+omit [DecidableRel Γ.Adj] [DecidableEq S] in
+/-- The matrix with mapped coefficients is the base change of the matrix. -/
+lemma RawMatrix.leftInterp_mapCoeff (x : RawMatrix S V numRed) {m n : ℕ} (a : Fin m) (b : Fin n) :
+    (x.mapCoeff f).leftInterp (θ.map f) P m n a b =
+      KLRWAlg.baseChange f θ (x.leftInterp θ P m n a b) := by
+  rw [leftInterp, entry_mapCoeff, RawElt.interp_mapCoeff, KLRWAlg.unop_flip_baseChange, leftInterp]
 
 /-- The complex of a checked certificate over another coefficient ring: its base change along
 `f`, a chain complex of formal direct summands of the KLRW category over `T` with the parameters

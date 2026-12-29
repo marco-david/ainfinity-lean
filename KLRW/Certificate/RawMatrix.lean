@@ -21,6 +21,8 @@ defines the operations on them that the checks of rigidity and of retracts use. 
 * `RawMatrix`: matrices over the KLRW algebra as lists of components, with the operations
   `RawMatrix.mul`, `RawMatrix.smul`, and the zero test `RawMatrix.isZero`.
 * `RawMatrix.rowComp x y a`: the row `a` of the composite "first `x`, then `y`".
+* `RawMatrix.mapCoeff`, `RawCertificate.mapCoeff`: raw matrices and certificates with their
+  coefficients mapped by a function.
 * `checkIdemEqOne`: the test that the idempotent of a summand is the identity of its state.
 -/
 
@@ -66,6 +68,30 @@ def isZero (θ : KLRWParams S Γ) (P : KLRWStructure Γ numRed) (x : RawMatrix S
   ((x.map fun u => (u.src, u.tgt)).dedup).all fun k => (normalize θ P (x.entry k.1 k.2)).isZero
 
 end RawMatrix
+
+/-! ## Mapped coefficients -/
+
+section MapCoeff
+
+variable {S₀ : Type*}
+
+/-- The raw matrix `x` with its coefficients mapped by `φ`. -/
+def RawMatrix.mapCoeff (φ : S₀ → S) (x : RawMatrix S₀ V numRed) : RawMatrix S V numRed :=
+  x.map fun u => ⟨u.src, u.tgt, u.elt.mapCoeff φ⟩
+
+/-- The certificate with its coefficients mapped by `φ`. -/
+def RawCertificate.mapCoeff (φ : S₀ → S) (cert : RawCertificate S₀ V numRed) :
+    RawCertificate S V numRed where
+  summands := cert.summands.map fun s => { s with idem := s.idem.mapCoeff φ }
+  components := RawMatrix.mapCoeff φ cert.components
+
+/-- The entries of a matrix with mapped coefficients. -/
+lemma RawMatrix.entry_mapCoeff (φ : S₀ → S) (x : RawMatrix S₀ V numRed) (a b : ℕ) :
+    (x.mapCoeff φ).entry a b = (x.entry a b).mapCoeff φ := by
+  simp only [entry, mapCoeff, RawElt.mapCoeff, List.filter_map, List.flatMap_map,
+    List.map_flatMap, Function.comp_def]
+
+end MapCoeff
 
 /-! ## The rows of a composite -/
 

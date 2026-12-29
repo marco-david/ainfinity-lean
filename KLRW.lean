@@ -87,6 +87,9 @@ import KLRW.Certificate.Cases.Sl4Omega2Data
 import KLRW.Certificate.Cases.Sl4Omega2Envelopes
 import KLRW.Certificate.Cases.Sl4Omega2Families
 import KLRW.Certificate.Cases.Sl4Omega2MinimalCone
+import KLRW.Certificate.Cases.Sl4Omega2MinimalConeAway
+import KLRW.Certificate.Cases.Sl4Omega2MinimalConeInt
+import KLRW.Certificate.Cases.Sl4Omega2MinimalConeScaled
 import KLRW.Certificate.Cases.Sl4Omega2Retract
 import KLRW.Certificate.Cases.Sl4Omega2Structure
 import KLRW.Certificate.Cases.Sl5Omega1
@@ -136,6 +139,7 @@ import KLRW.Certificate.HomotopySoundness
 import KLRW.Certificate.HomotopyTerms
 import KLRW.Certificate.HomotopyVec
 import KLRW.Certificate.IdempotentSumComplex
+import KLRW.Certificate.IntAway
 import KLRW.Certificate.Json
 import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
@@ -158,6 +162,8 @@ import KLRW.Certificate.Retract
 import KLRW.Certificate.RetractCommand
 import KLRW.Certificate.RetractCone
 import KLRW.Certificate.RetractConeExport
+import KLRW.Certificate.RetractConeParams
+import KLRW.Certificate.RetractConeScaled
 import KLRW.Certificate.RetractConeSoundness
 import KLRW.Certificate.RetractSoundness
 import KLRW.Certificate.Rigidity
@@ -213,6 +219,7 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.MorphismValue
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
+import KLRW.Exactness.RescaleResolution
 import KLRW.Exactness.Rescaling
 import KLRW.Exactness.SpanningFamily
 import KLRW.Flip

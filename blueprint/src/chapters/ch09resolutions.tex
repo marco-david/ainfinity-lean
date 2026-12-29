@@ -4147,9 +4147,10 @@ then $x = x f g = (y g) d$.
 \lean{KLRW.IsAugmentedCone, KLRW.augmentedClasses, KLRW.IsAugmentedCone.isResolutionOn,
   KLRW.IsAugmentedCone.exists_leftD_eq, KLRW.IsAugmentedCone.exists_leftD_eq_iff,
   KLRW.IsNamedFamily, KLRW.IsNamedFamily.repEquiv, KLRW.IsAugmentedCone.withFarReps,
-  KLRW.IsAugmentedCone.cupAugmentation, KLRW.IsAugmentedCone.cupAugmentation_surjective,
-  KLRW.IsAugmentedCone.ker_cupAugmentation, KLRW.IsAugmentedCone.projectiveResolution,
-  KLRW.IsAugmentedCone.projectiveResolution_complex}
+  KLRW.namedCupAugmentation, KLRW.IsAugmentedCone.namedCupAugmentation_surjective,
+  KLRW.IsAugmentedCone.ker_namedCupAugmentation,
+  KLRW.IsAugmentedCone.projectiveResolution,
+  KLRW.IsAugmentedCone.projectiveResolution_complex, KLRW.IsNamedCone.isAugmentedCone}
 \label{KLRW.IsAugmentedCone.projectiveResolution}
 \leanok
 \uses{KLRW.IsNamedCone.projectiveResolution, KLRW.standardComplex_exact}
@@ -4210,12 +4211,18 @@ Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution} applies.
 
 \begin{theorem}[A resolution from retracts of cubes]
 \lean{KLRW.Certificate.RetractBlock, KLRW.Certificate.checkBlockEntries,
-  KLRW.Certificate.checkBlockRows, KLRW.Certificate.checkBlockRows_eq_checkBlockRowsImpl,
+  KLRW.Certificate.checkBlockEntries_eq_checkBlockEntriesImpl,
+  KLRW.Certificate.checkBlockRows, KLRW.Certificate.checkInclusionRows,
+  KLRW.Certificate.checkRetractionRows,
+  KLRW.Certificate.checkInclusionRows_eq_checkInclusionRowsImpl,
+  KLRW.Certificate.checkRetractionRows_eq_checkRetractionRowsImpl,
+  KLRW.Certificate.checkBlockRows_of_rows,
   KLRW.Certificate.checkAugmentation, KLRW.Certificate.checkLeading,
   KLRW.Certificate.checkLeading_eq_checkLeadingImpl, KLRW.Certificate.checkBlockOrder,
   KLRW.Certificate.checkRetractBlock, KLRW.Certificate.checkRetractCone,
   KLRW.Certificate.isBlockRetract_of_checkBlockRows,
   KLRW.Certificate.isStandardResolution_map_complex,
+  KLRW.Certificate.isRetractCone_of_checks, KLRW.Certificate.checkRetractCone_iff,
   KLRW.Certificate.isRetractCone_of_checkRetractCone,
   KLRW.Certificate.retractConeResolution, KLRW.Certificate.retractConeResolution_complex,
   KLRW.Certificate.retractBlockOfExport,
@@ -4251,6 +4258,61 @@ interpretations satisfy the equations of
 Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} over $S$, and hence over $R$. The cubes
 are resolutions of the standard modules over $R$ by
 Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}.
+\end{proof}
+
+The test is a conjunction of one test for every block and one for every pair of blocks of
+consecutive degrees, and the tests of the rows of a block can be run on ranges of rows; the
+soundness theorem is stated for the separate tests as well. Nothing in this subsection states
+that the complex is minimal.
+
+\begin{theorem}[Other rings of coefficients and all unit parameters]
+\lean{KLRW.Certificate.intAway, KLRW.Certificate.intAway.isLocalizationAway,
+  KLRW.Certificate.intAwayLift, KLRW.Certificate.isUnit_natCast_of_algebraRat,
+  KLRW.KLRWRescaling.leftRingEquiv, KLRW.KLRWRescaling.rescaleAugmentation,
+  KLRW.KLRWRescaling.exists_projectiveResolution_map_rescale,
+  KLRW.IsAugmentedCone.exists_projectiveResolution_rescale,
+  KLRW.Certificate.exists_projectiveResolution_of_checkRetractCone,
+  KLRW.Certificate.exists_projectiveResolution_of_isUnit_natCast,
+  KLRW.Certificate.exists_projectiveResolution_of_checkRetractCone_int,
+  KLRW.Certificate.RawCertificate.divRows, KLRW.Certificate.RetractBlock.divRows,
+  KLRW.Certificate.Sl4Omega2MinimalConeAway.exists_projectiveResolution,
+  KLRW.Certificate.Sl4Omega2MinimalConeAway.nonempty_projectiveResolution_of_algebraRat,
+  KLRW.Certificate.Sl4Omega2MinimalConeInt.exists_projectiveResolution,
+  KLRW.Certificate.Sl4Omega2MinimalConeScaled.cert_eq,
+  KLRW.Certificate.Sl4Omega2MinimalConeScaled.mapCoeff_cert,
+  KLRW.Certificate.Sl4Omega2MinimalConeScaled.exists_projectiveResolution}
+\label{KLRW.Certificate.exists_projectiveResolution_of_isUnit_natCast}
+\leanok
+\uses{KLRW.Certificate.retractConeResolution, KLRW.KLRWRescaling.exists_isCompatible_one}
+Let the graph have no cycles and let $P$ have weight zero. Let the data of
+Theorem~\ref{KLRW.Certificate.retractConeResolution} pass the test with all parameters equal
+to $1$, the cubes over $\mathbb{Z}$ and the complex over $S$.
+\begin{enumerate}
+\item For every homomorphism from $S$ to a commutative ring $R$ and all parameters over $R$
+  that are units, the base change of the complex to $R$, followed by a rescaling of the
+  generators, is a projective resolution of the cup module for these parameters.
+\item Let $N \ne 0$ and $S = \mathbb{Z}[1/N]$, as the subring of $\mathbb{Q}$ of the
+  fractions whose denominators divide a power of $N$. Then this holds over every commutative
+  ring in which $N$ is a unit, in particular over every $\mathbb{Q}$-algebra.
+\item For $S = \mathbb{Z}$ it holds over every commutative ring.
+\end{enumerate}
+Data over $\mathbb{Z}[1/N]$ can be given by integers: every row of the matrices comes with
+an integer by which it is divided. For $\mathfrak{sl}_4$ with $\omega_2$ there are three
+cases: the complex of Theorem~\ref{KLRW.Certificate.retractConeResolution} with
+coefficients in $\mathbb{Z}[1/2]$, the same complex from integers with divisors, and a
+complex with integer coefficients, which gives the resolution over every commutative ring
+in which the parameters are units. The checks of the cases are run by compiled code
+(\texttt{native\_decide}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+A rescaling of the generators is an isomorphism of the algebras for two families of
+parameters; it maps the ideal of the violated idempotents to itself and commutes with the
+differentials, so it transports the resolution and its augmentation. On a graph without
+cycles every family of unit parameters is a rescaling of the parameters $1$. The ring
+$\mathbb{Z}[1/N]$ maps to every ring in which $N$ is a unit, and
+Theorem~\ref{KLRW.Certificate.retractConeResolution} applies to this homomorphism.
 \end{proof}
 
 \subsection{The extensions of the cup module by itself}

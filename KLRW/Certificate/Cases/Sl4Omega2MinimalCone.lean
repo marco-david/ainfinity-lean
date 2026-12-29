@@ -15,7 +15,7 @@ meta import KLRW.Certificate.Cases.Sl4Omega2Cubes
 meta import KLRW.Certificate.RetractConeExport
 meta import KLRW.Certificate.TypeA
 
-/-! # The cup module for `sl₄`, `ω₂`: a cone over minimal cubes, over `ℚ`-algebras
+/-! # The cup module for `sl₄`, `ω₂`: a cone over retracts of cubes, over `ℚ`-algebras
 
 The KLRW algebra `A` of type `A₃` with black strands `α₁ + 2α₂ + α₃` and two red strands labeled
 `ω₂`, as in `KLRW/Certificate/Cases/Sl4Omega2.lean`, and the cup module of the state `R 2 3 1 2 R`.
@@ -29,7 +29,11 @@ This is the test case for `KLRW/Certificate/RetractCone.lean`. The cone of the s
 * `block0`, …, `block5`: the retracts of the six cubes.
 * `check_retractCone`: `cert` is a cone over retracts of the cubes (`checkRetractCone`).
 * `resolution`: **over every commutative `ℚ`-algebra, `cert` is a projective resolution of the cup
-  module**.
+  module**, for all parameters equal to `1` (and for weight zero, which is part of `structureA3`).
+  Other parameters are treated in `KLRW/Certificate/Cases/Sl4Omega2MinimalConeAway.lean`.
+
+The data is meant to be minimal: the program cancels all pairs of isomorphic pieces that it finds.
+This is not checked here, and no theorem of this file states it.
 
 One summand of each block is rescaled by `2`, so that the coefficient `1 / 2` occurs in the
 differential and in the maps. This case does not need it (all data can be chosen integral), but it
@@ -41,9 +45,10 @@ pairs of isomorphic pieces were cancelled inside each cube. The program is not t
 are about the data that Lean read and checked.
 
 **The checks are compiled evaluations** (`native_decide`): the declarations `cert_summands_length`,
-`check_cert`, `complex`, `check_retractCone`, `resolution` and `resolution_complex` depend on the
-axioms that `native_decide` adds for these evaluations, that is, on the correctness of the Lean
-compiler. The last two also depend on those of `check_cert` and `check_cube` of the six cubes.
+`check_cert`, `complex`, `check_retractCone`, `check_cubes_cert`, `check_cubes`, their forms
+`…_of_mem`, `resolution` and `resolution_complex` depend on the axioms that `native_decide` adds
+for these evaluations, that is, on the correctness of the Lean compiler. All but the first four
+depend on those of `check_cert` and `check_cube` of the six cubes.
 
 Lake does not track the data files. Their SHA-256 hashes are recorded here, so that this module is
 rebuilt when the data is regenerated (`minimal.json`, `block_0.json`, …, `block_5.json`):
@@ -111,24 +116,29 @@ theorem check_retractCone : checkRetractCone (Int.castRingHom ℚ)
 
 /-- The six cubes are complexes over `ℤ`. It depends on the `native_decide` axioms of the
 theorems `check_cert` of the cubes. -/
+theorem check_cubes_cert_of_mem :
+    ∀ B ∈ blocks, B.cube.check θ₀ structureA3 = true := by
+  simp only [blocks, List.forall_mem_cons]
+  exact ⟨Cube0.check_cert, Cube1.check_cert, Cube2.check_cert, Cube3.check_cert, Cube4.check_cert,
+    Cube5.check_cert, fun _ h => nomatch h⟩
+
+/-- The form of `check_cubes_cert_of_mem` for the `k`-th cube, with the same axioms. -/
 theorem check_cubes_cert (k : Fin blocks.length) :
-    blocks[k].cube.check θ₀ structureA3 = true := by
-  have h : ∀ B ∈ blocks, B.cube.check θ₀ structureA3 = true := by
-    simp only [blocks, List.forall_mem_cons]
-    exact ⟨Cube0.check_cert, Cube1.check_cert, Cube2.check_cert, Cube3.check_cert,
-      Cube4.check_cert, Cube5.check_cert, fun _ h => nomatch h⟩
-  exact h _ (List.getElem_mem k.isLt)
+    blocks[k].cube.check θ₀ structureA3 = true :=
+  check_cubes_cert_of_mem _ (List.getElem_mem k.isLt)
 
 /-- The six cubes are the cubes of the named states. It depends on the `native_decide` axioms of
 the theorems `check_cube` of the cubes. -/
+theorem check_cubes_of_mem :
+    ∀ B ∈ blocks, checkCube θ₀ structureA3 B.cube B.state B.state.blackCrossings = true := by
+  simp only [blocks, List.forall_mem_cons]
+  exact ⟨Cube0.check_cube, Cube1.check_cube, Cube2.check_cube, Cube3.check_cube, Cube4.check_cube,
+    Cube5.check_cube, fun _ h => nomatch h⟩
+
+/-- The form of `check_cubes_of_mem` for the `k`-th cube, with the same axioms. -/
 theorem check_cubes (k : Fin blocks.length) : checkCube θ₀ structureA3 blocks[k].cube
-    blocks[k].state blocks[k].state.blackCrossings = true := by
-  have h : ∀ B ∈ blocks,
-      checkCube θ₀ structureA3 B.cube B.state B.state.blackCrossings = true := by
-    simp only [blocks, List.forall_mem_cons]
-    exact ⟨Cube0.check_cube, Cube1.check_cube, Cube2.check_cube, Cube3.check_cube,
-      Cube4.check_cube, Cube5.check_cube, fun _ h => nomatch h⟩
-  exact h _ (List.getElem_mem k.isLt)
+    blocks[k].state blocks[k].state.blackCrossings = true :=
+  check_cubes_of_mem _ (List.getElem_mem k.isLt)
 
 universe v
 
@@ -139,9 +149,10 @@ variable (R : Type v) [CommRing R] [Algebra ℚ R]
 local notation "θ[" R "]" =>
   KLRWParams.map (algebraMap ℚ R) (KLRWParams.map (Int.castRingHom ℚ) θ₀)
 
-/-- **The projective resolution of the cup module of the state `R 2 3 1 2 R` over a `ℚ`-algebra**
-by the cone over the minimal cubes. It depends on the `native_decide` axioms of `check_cert` and
-`check_retractCone`, and on those of the six cubes. -/
+/-- **The projective resolution of the cup module of the state `R 2 3 1 2 R` over a `ℚ`-algebra**,
+for all parameters equal to `1`, by the cone over retracts of the cubes. It depends on the
+`native_decide` axioms of `check_cert` and `check_retractCone`, and on those of the six
+cubes. -/
 noncomputable def resolution : ProjectiveResolution (ModuleCat.of (KLRWAlg θ[R] structureA3)
     (Submodule.span (KLRWAlg θ[R] structureA3)
       {(Submodule.Quotient.mk (idemMorph θ[R] Cube0.base) : KLRWAlg θ[R] structureA3 ⧸

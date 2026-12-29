@@ -54,8 +54,9 @@ variable {S : Type u'} [CommRing S] {θ : KLRWParams S Γ}
 with general augmentations. The summands of `T` are divided into blocks, one for every name `k`: the
 block of `k` consists of the summands with rank in the interval `[lo k, hi k)`. The augmentation of
 the block of `k` sends a tuple `x` to the class of `∑ a, x a * w k a` in the standard module of
-`Y k`. For blocks with one summand `A e_{Y k}` of lowest degree and `w k` equal to `e_{Y k}` there,
-these are the conditions of `KLRW.IsStandardCone` and `KLRW.IsNamedCone`. -/
+`Y k`. A cone `KLRW.IsNamedCone`, whose blocks have one summand `v k` of lowest degree with the
+module `A e_{Y k}`, satisfies this for the `w k` with the single entry `e_{Y k}` at `v k`
+(`KLRW.IsNamedCone.isAugmentedCone`). -/
 structure IsAugmentedCone [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
     (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ) (Y : κ → KLRWObject P)
     (lo hi : κ → ℕ) (w : κ → T.ι → KLRWAlg θ P) : Prop where
@@ -154,6 +155,16 @@ lemma sum_rankProj_mul {l h : ℕ} (hl : l ≤ lo i) (hh : hi i ≤ h) (x : T.ι
   · rw [rankProj_apply_of_mem x ha]
   · rw [hT.eq_zero i a fun h' => ha (by omega), mul_zero, mul_zero]
 
+/-- The classes of a tuple on the block of `i` are zero at all other names. -/
+lemma augmentedClasses_eq_zero_of_mem {i j : BlockRep P}
+    (hx : x ∈ leftModuleOn T rank (lo i) (hi i) n) (hij : i ≠ j) : augmentedClasses w x j = 0 := by
+  refine (hT.augmentedClasses_eq_zero_iff x).2 ?_
+  rw [Finset.sum_eq_zero fun a _ => ?_]
+  · exact zero_mem _
+  · by_cases ha : lo i ≤ rank a ∧ rank a < hi i
+    · rw [hT.eq_zero j a fun h' => by have := hT.disjoint i j hij; omega, mul_zero]
+    · rw [hx.2 a ha, zero_mul]
+
 /-- **Lifting classes.** Every element of degree `n` of the complex of standard modules is the tuple
 of classes of a tuple on the blocks of degree `n`. -/
 lemma exists_augmentedClasses_eq {z : (i : BlockRep P) → standardModule θ i.1}
@@ -168,13 +179,7 @@ lemma exists_augmentedClasses_eq {z : (i : BlockRep P) → standardModule θ i.1
   · obtain rfl := (Finset.mem_filter.1 hi).2
     exact Submodule.smul_mem _ _ (leftModuleOn_mono (hT.blockStart_le le_rfl)
       (le_blockStart _ (Nat.lt_succ_self _)) (hx i))
-  · have hij (i : BlockRep P) (h : i ≠ j) : augmentedClasses w (x i) j = 0 := by
-      refine (hT.augmentedClasses_eq_zero_iff _).2 ?_
-      rw [Finset.sum_eq_zero fun a _ => ?_]
-      · exact zero_mem _
-      · by_cases ha : lo i ≤ rank a ∧ rank a < hi i
-        · rw [hT.eq_zero j a fun h' => by have := hT.disjoint i j h; omega, mul_zero]
-        · rw [(hx i).2 a ha, zero_mul]
+  · have hij (i : BlockRep P) (h : i ≠ j) := hT.augmentedClasses_eq_zero_of_mem (hx i) h
     rw [map_sum, Finset.sum_apply]
     simp only [map_smul, Pi.smul_apply]
     by_cases hj : j.1.lastBlockLength = n
@@ -221,6 +226,16 @@ section Step
 variable (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
+omit hT in
+/-- The difference of the two sums in `augmentedClasses_leftDOn`, by the summands of `T`. -/
+lemma sum_leftD_mul_sub (w : BlockRep P → T.ι → KLRWAlg θ P) (y : T.ι → KLRWAlg θ P)
+    (j : BlockRep P) :
+    ∑ b, leftD T y b * w j b - ∑ i, (∑ a, y a * w i a) * moveElt θ i.1 j.1 =
+      ∑ a, y a * (∑ b, leftComponent T a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1) := by
+  simp only [leftD_apply, Finset.sum_mul, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib,
+    mul_assoc]
+  rw [Finset.sum_comm, Finset.sum_comm (γ := BlockRep P)]
+
 /-- One summand `a` of the blocks of degree at least `n + 1`: its leading components induce the
 differential of the complex of standard modules. -/
 lemma sum_leftComponent_mul_sub_mem (hj : j.1.lastBlockLength = n) (hd : T.deg a = n + 1)
@@ -245,12 +260,7 @@ lemma augmentedClasses_leftDOn
       (coe_standardDifferential hw ht hu (hT.coe_augmentedClasses y) j).symm))
     rw [leftDOn_apply, hT.sum_rankProj_mul (hT.blockStart_le hj.ge) (le_blockStart hi (by omega)),
       Submodule.Quotient.eq]
-    have h : ∑ b, leftD T y b * w j b - ∑ i, (∑ a, y a * w i a) * moveElt θ i.1 j.1 =
-        ∑ a, y a * (∑ b, leftComponent T a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1) := by
-      simp only [leftD_apply, Finset.sum_mul, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib,
-        mul_assoc]
-      rw [Finset.sum_comm, Finset.sum_comm (γ := BlockRep P)]
-    rw [h]
+    rw [sum_leftD_mul_sub]
     refine sum_mem fun a _ => ?_
     by_cases ha : T.deg a = n + 1 ∧ blockStart hi (n + 1) ≤ rank a
     · exact Ideal.mul_mem_left _ _ (hT.sum_leftComponent_mul_sub_mem hj ha.1 ha.2)

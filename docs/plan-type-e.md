@@ -4553,13 +4553,12 @@ end). The marks are: **[Lean]** proved in the library, **[computed]** a run of a
   ring to which the coefficients of the data map and in which the parameters are units.
 * **[Lean] One case in the build:** `sl₄ ω₂`, a complex with 100 summands and 426 components, a
   projective resolution of the cup module over every commutative `ℚ`-algebra (parameters 1).
-* **Not done.** The data for `E₆ ω₁` (the generator, items 1 and 3 of §11.21). A statement over
-  `ℤ[1/N]` next to the one over `ℚ` (in work). That the complex of the case is minimal and linear
-  is computed (§11.21), not stated in Lean. The theorem itself does not say that `T` is
-  minimal: `T` is minimal if no component between two blocks is an isomorphism of summands,
-  which held in the eight cases of §11.21 [computed] and is not known for `E₆ ω₁`. The
-  program that wrote the data of the case is a scratch program and not in the repository
-  yet.
+* **Not done.** The data for `E₆ ω₁` (the generator, items 1 and 3 of §11.21). The statement over
+  `ℤ[1/N]` exists since the follow-on at the end of this section. That the complex of the case is
+  minimal and linear is computed (§11.21), not stated in Lean. The theorem itself does not say that
+  `T` is minimal: `T` is minimal if no component between two blocks is an isomorphism of summands,
+  which held in the eight cases of §11.21 [computed] and is not known for `E₆ ω₁`. The program that
+  wrote the data of the case is a scratch program and not in the repository yet.
 
 **Words.** `A` is the KLRW algebra, `e_Y` the idempotent of a state `Y`, `L` the cup module. The
 *named states* `Y k` are the representatives of the far classes of the states whose blocks are
@@ -4638,7 +4637,8 @@ treatment of denominators is tested.
 (§11.17). What is missing is the minimal complex with its 27 retracts, that is the generator. The
 Lean cost is then the rows of the 27 inclusions and retractions (each row of a cube once, as in
 the check of a cube) and the rows of the minimal complex; the cone of cubes with its hundreds of
-millions of terms (§11.20) does not occur. The size of one retract of `E₆` is being measured.
+millions of terms (§11.20) does not occur. The size of one retract of `E₆` was measured
+afterwards: in this format it is too large (§11.27).
 
 **The checks** (mine, 2026-12-29).
 
@@ -4672,7 +4672,7 @@ millions of terms (§11.20) does not occur. The size of one retract of `E₆` is
 * **Independent review** of the ten files by a second subagent (27 findings; its report was read
   by me, its three test files not compiled again by me). No wrong theorem and no hole in the
   checker: every field of `KLRW.IsRetractCone` is covered by a test, and a failed lookup rejects.
-  The findings are **open** in this commit and go to the subagent that continues on these files:
+  The findings were **open** in that commit; the follow-on below says which of them are done:
   * *Speed* [timed by the reviewer]: `RawMatrix.rows` builds its table again at every lookup,
     so the two table-based tests are quadratic (30 s for 4000 rows instead of 0.02 s). It does
     not affect soundness, and `sl₄ ω₂` is too small to show it.
@@ -4685,6 +4685,94 @@ millions of terms (§11.20) does not occur. The size of one retract of `E₆` is
   * *Structure*: `unop_flip_baseChange` exists twice; `KLRW.IsNamedCone` implies
     `KLRW.IsAugmentedCone` (proved by the reviewer in a test file), so the older cone files
     could be derived from the new ones; some lemmas are in the wrong file; one proof of 35 lines.
+
+
+**The follow-on (2026-12-29, later the same day).** The same subagent continued on these files
+after the review; the result is in the library since the commit of this paragraph.
+
+* **[Lean] Coefficients.** `ℤ[1/N]` is the subring `KLRW.Certificate.intAway N` of `ℚ` (the
+  fractions whose denominators divide a power of `N`; `KLRW/Certificate/IntAway.lean`). The
+  same checker runs over it, with the arithmetic of `ℚ`, and it maps to every ring in which `N`
+  is a unit (`intAwayLift`). So no second soundness proof was needed.
+* **[Lean] All unit parameters.** The data are checked with the parameters 1. On a graph
+  without cycles the resolution follows for all parameters that are units, by the rescaling of
+  §9.9 of the other plan (`KLRW.KLRWRescaling.exists_projectiveResolution_map_rescale`,
+  `KLRW/Exactness/RescaleResolution.lean`). The three theorems are in
+  `KLRW/Certificate/RetractConeParams.lean`:
+  `exists_projectiveResolution_of_checkRetractCone` (any `ψ : S → R`),
+  `exists_projectiveResolution_of_isUnit_natCast` (data over `ℤ[1/N]`, every commutative ring
+  in which `N` and the parameters are units) and
+  `exists_projectiveResolution_of_checkRetractCone_int` (data over `ℤ`, every commutative ring
+  in which the parameters are units).
+* **[Lean] Data by integers.** A certificate over `ℤ[1/N]` can be given by integers with one
+  divisor for each row (`RawCertificate.divRows`, `RetractBlock.divRows`,
+  `KLRW/Certificate/RetractConeScaled.lean`); it is turned into an ordinary certificate over
+  `ℤ[1/N]`, and the ordinary tests run on that.
+* **[Lean] Three more cases for `sl₄ ω₂`**, next to the one over `ℚ`:
+  `Sl4Omega2MinimalConeAway` (the same data over `ℤ[1/2]`: every commutative ring in which 2
+  and the parameters are units, in particular every `ℚ`-algebra), `Sl4Omega2MinimalConeInt`
+  (data without the artificial factor 2, over `ℤ`: every commutative ring in which the
+  parameters are units) and `Sl4Omega2MinimalConeScaled` (integers with divisors; `cert_eq`
+  and `mapCoeff_cert` say that it is the complex of the other two files). `E₆ ω₁` will need
+  `N = 2` (§11.26).
+* **The review findings.** Done: the table of rows is built once (`RawMatrix.rowTable`; the
+  subagent measured 4000 rows in 22 ms instead of 6.4 s); the test of the entries of a block
+  has a table version and tests more (entries of `homotopy` and `leading` must have the right
+  source and target degrees); the soundness theorem has a form with one hypothesis for each
+  block and each pair of blocks (`isRetractCone_of_checks`), and the tests of the rows of a
+  block take ranges (`checkBlockRows_of_rows`); `KLRW.IsStandardResolution` is a structure
+  that contains the conditions on degree and idempotent; the docstrings no longer say
+  "minimal" where nothing proves it; the duplicate `unop_flip_baseChange` is gone;
+  `KLRW.IsNamedCone` implies `KLRW.IsAugmentedCone` (`IsNamedCone.isAugmentedCone`).
+  **Not done:** the older cone files are not derived from the new ones, and three structural
+  findings on older files are untouched (they wait for a decision); every test still takes
+  the whole complex `cert`, so for `E₆ ω₁` the complex cannot yet be split over modules;
+  `checkLeading` has no ranges of rows.
+* **A test of the leading witness with valid data** exists outside the library: the cone of the
+  six unsplit cubes with one changed basis (96 summands, homogeneous, one `leading` entry).
+  It is not a case of the build.
+
+*Changes to declarations that were already in the library.* Removed: `RawMatrix.rows` with
+its two lemmas, `checkBlockRowsImpl` with its `csimp` lemma, `checkCube_and` (now
+`checkCube_iff`), and the fields `deg_eq` and `leftIdem_eq` of `KLRW.IsRetractCone` (now in
+`KLRW.IsStandardResolution`). Renamed: `unop_flip_baseChange` to
+`KLRWAlg.unop_flip_baseChange`; `IsAugmentedCone.cupAugmentation` and its three lemmas to
+`namedCupAugmentation`. Restated: `isNamedFamily_of_checkNamedStates` (for a list of states),
+`checkRetractCone_iff` (one condition for each pair of blocks), `checkBlockEntries` (tests
+more). Some lemmas moved to the files of their definitions.
+
+*My checks of the follow-on.*
+
+* The patch (16 changed and 7 new Lean files) was read in full before it was applied.
+* Full build of the library: 9532 jobs, no error, and no warning other than the 14 known
+  `sorry` warnings of older files.
+* `#print axioms` on 36 declarations. The 27 general ones depend on `propext`,
+  `Classical.choice` and `Quot.sound` only. Of the cases: each `check_retractCone` and each of
+  `cert_eq`, `mapCoeff_cert` depends on one compiled evaluation; the resolutions of
+  `Sl4Omega2MinimalConeAway` and `Sl4Omega2MinimalConeInt` on 14 (the complex, the cone test,
+  two for each of the six cubes), the one of `Sl4Omega2MinimalConeScaled` on 15 (also
+  `cert_eq`). This is what their docstrings say.
+* All declarations of the library before and after (9123 and 9251): 142 are new, 14 are gone
+  (the removed and renamed ones above, with their generated companions), 16 have another type
+  (the restated ones, the structure `KLRW.IsRetractCone` without its two fields, and lemmas
+  on `mapCoeff` and `leftInterp` that were generalized when they moved), 11 have another body
+  and the same type. Nothing else changed.
+* Controls, compiled by me against the built library. The data with divisors: the unchanged
+  data are accepted; rejected are the data with the divisors of the summands dropped, with one
+  divisor changed from 1 to 4, with the divisors of the cubes dropped, with one entry of an
+  inclusion dropped, with one entry of the differential dropped, and with one block dropped.
+  With `N = 3` the reader refuses the coefficient `1/2` with a message; with `N = 6` it reads
+  the data. The test data for the leading witness (96 summands, 454 components): the basic
+  check and the cone test are true, and the cone test is false with the witness dropped, with
+  the other sign, with a wrong source, with a homotopy entry at a wrong source, and with an
+  extra entry from a wrong degree.
+* Time, five runs each on this machine while two other cores were busy: the basic check of the
+  complex 7.3 s over `ℤ`, 7.6 s over `ℚ`, 7.6 s over `ℤ[1/2]`; the cone test 2.5 s, 2.5 s,
+  2.6 s. So at this size the arithmetic of `ℤ[1/2]` costs the same as that of `ℤ` and `ℚ`.
+* The `\lean` tags of the blueprint resolve against the list of declarations (1255 tags; two
+  wrong names in the new text were found by this and corrected).
+* Not checked by me: the subagent's own timings of the table of rows, and its list of which
+  review findings are done beyond what the declarations show.
 
 ### 11.24 The size of the minimal resolution of `E₆ ω₁`, from the canonical basis (2026-12-29)
 

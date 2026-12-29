@@ -65,6 +65,41 @@ lemma RawMatrix.sum_leftInterp_mul_leftInterp {x : RawMatrix S V numRed} {l m n 
 
 end LeftInterp
 
+/-! ## Entries of raw matrices -/
+
+section Entries
+
+variable {S V : Type*} [DecidableEq V] [Fintype V] {numRed : ℕ} {Γ : SimpleGraph V}
+variable [CommRing S] {θ : KLRWParams S Γ} {P : KLRWStructure Γ numRed}
+variable {x : RawMatrix S V numRed} {m n : ℕ}
+
+/-- An entry without components is zero. -/
+lemma RawMatrix.leftInterp_eq_zero {a : Fin m} {b : Fin n}
+    (h : ∀ u ∈ x, u.src = a → u.tgt ≠ b) : x.leftInterp θ P m n a b = 0 := by
+  rw [leftInterp, entry, List.filter_eq_nil_iff.2 fun u hu hab => ?_, List.flatMap_nil,
+    RawElt.interp_nil, map_zero, MulOpposite.unop_zero]
+  exact h u hu (of_decide_eq_true hab).1 (of_decide_eq_true hab).2
+
+/-- If all components with target `b` absorb the element `e`, so do the entries of the matrix. -/
+lemma RawMatrix.leftInterp_mul_of_forall [DecidableRel Γ.Adj] [DecidableEq S] {a : Fin m}
+    {b : Fin n} {e : RawElt S V numRed} (h : ∀ u ∈ x, u.tgt = b →
+      (normalize θ P ((u.elt.comp e).sub u.elt)).isZero = true) :
+    x.leftInterp θ P m n a b * (KLRWAlg.flip θ (RawElt.interp θ P e)).unop =
+      x.leftInterp θ P m n a b := by
+  rw [leftInterp, ← unop_flip_mul, entry, RawElt.interp_flatMap, ← List.sum_map_mul_left]
+  refine congrArg (fun z => (KLRWAlg.flip θ (List.sum z)).unop) (List.map_congr_left fun u hu => ?_)
+  obtain ⟨hu, hab⟩ := List.mem_filter.1 hu
+  simpa [RawElt.interp_comp, sub_eq_zero] using
+    interp_eq_zero_of_isZero_normalize θ (h u hu (of_decide_eq_true hab).2)
+
+/-- The entries of a sum of two matrices. -/
+lemma RawMatrix.interp_entry_append (x y : RawMatrix S V numRed) (a b : ℕ) :
+    RawElt.interp θ P ((x ++ y).entry a b) =
+      RawElt.interp θ P (x.entry a b) + RawElt.interp θ P (y.entry a b) := by
+  rw [entry, List.filter_append, List.flatMap_append, RawElt.interp_append, entry, entry]
+
+end Entries
+
 /-! ## The components of a certificate -/
 
 /-- If the certificate has no component from the summand `a` to the summand `b`, the entry of its

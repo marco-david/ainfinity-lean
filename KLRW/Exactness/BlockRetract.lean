@@ -87,29 +87,36 @@ lemma inclusion_mem (hx : x ∈ leftModuleOn M rank lo hi (k + n)) :
     · rw [h.inclusion_eq_zero a b fun h' => hb (by omega), mul_zero]
     · rw [hx.1.2 a ha, zero_mul]
 
+/-- The image of the retraction is zero outside the block and in other degrees. -/
+lemma linearCombination_retraction_eq_zero (hy : y ∈ leftModule T n) {a : M.ι}
+    (ha : ¬((lo ≤ rank a ∧ rank a < hi) ∧ M.deg a = k + n)) :
+    Fintype.linearCombination (KLRWAlg θ P) g y a = 0 := by
+  refine (linearCombination_matrix_apply g y a).trans (Finset.sum_eq_zero fun b _ => ?_)
+  by_cases hb : T.deg b = n
+  · rw [h.retraction_eq_zero b a (hb ▸ ha), mul_zero]
+  · rw [hy.2 b hb, zero_mul]
+
 /-- The retraction maps `T` to the block. -/
 lemma retraction_mem (hy : y ∈ leftModule T n) :
     Fintype.linearCombination (KLRWAlg θ P) g y ∈ leftModuleOn M rank lo hi (k + n) := by
-  have h0 a (ha : ¬((lo ≤ rank a ∧ rank a < hi) ∧ M.deg a = k + n)) :
-      Fintype.linearCombination (KLRWAlg θ P) g y a = 0 := by
-    refine (linearCombination_matrix_apply g y a).trans (Finset.sum_eq_zero fun b _ => ?_)
-    by_cases hb : T.deg b = n
-    · rw [h.retraction_eq_zero b a (hb ▸ ha), mul_zero]
-    · rw [hy.2 b hb, zero_mul]
-  refine ⟨⟨fun a => ?_, fun a ha => h0 a fun h' => ha h'.2⟩, fun a ha => h0 a fun h' => ha h'.1⟩
+  refine ⟨⟨fun a => ?_, fun a ha => h.linearCombination_retraction_eq_zero hy fun h' => ha h'.2⟩,
+    fun a ha => h.linearCombination_retraction_eq_zero hy fun h' => ha h'.1⟩
   simp only [linearCombination_matrix_apply, Finset.sum_mul, mul_assoc, h.retraction_mul_leftIdem]
+
+/-- The inclusion only sees the block. -/
+lemma sum_leftDOn_mul_inclusion (x : M.ι → KLRWAlg θ P) (c : T.ι) :
+    ∑ b, leftDOn M rank lo hi x b * f b c = ∑ b, leftD M x b * f b c := by
+  refine Finset.sum_congr rfl fun b _ => ?_
+  by_cases hb : lo ≤ rank b ∧ rank b < hi
+  · rw [leftDOn_apply, rankProj_apply_of_mem _ hb]
+  · rw [h.inclusion_eq_zero b c fun h' => hb h'.1, mul_zero, mul_zero]
 
 /-- The inclusion is a chain map. -/
 lemma leftD_inclusion (hx : x ∈ leftModuleOn M rank lo hi n) :
     leftD T (Fintype.linearCombination (KLRWAlg θ P) f x) =
       Fintype.linearCombination (KLRWAlg θ P) f (leftDOn M rank lo hi x) := by
   ext c
-  have h₁ : ∑ b, leftDOn M rank lo hi x b * f b c = ∑ b, leftD M x b * f b c := by
-    refine Finset.sum_congr rfl fun b _ => ?_
-    by_cases hb : lo ≤ rank b ∧ rank b < hi
-    · rw [leftDOn_apply, rankProj_apply_of_mem _ hb]
-    · rw [h.inclusion_eq_zero b c fun h' => hb h'.1, mul_zero, mul_zero]
-  rw [linearCombination_matrix_apply, h₁]
+  rw [linearCombination_matrix_apply, h.sum_leftDOn_mul_inclusion]
   simp only [leftD_apply, linearCombination_matrix_apply, Finset.sum_mul, mul_assoc]
   rw [Finset.sum_comm]
   conv_rhs => rw [Finset.sum_comm]

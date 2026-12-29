@@ -16,8 +16,13 @@ Let `P` have two red strands and weight zero, and let the parameters be units. F
 `A e_{Y k}`, for instance its cube. Let `T` be a triangular complex whose diagonal blocks are
 retracts of the complexes `C k`, by matrices `f k` and `g k`. If the leading components of `T`
 induce the maps between the standard modules, then `T` is a projective resolution of the cup module
-of the named state of degree zero. This gives the minimal resolution of the cup module from minimal
-versions of the cubes, without the cone of the cubes.
+of the named state `Y k₀`, if at most the state `Y k₀` has degree zero. The cone of the cubes is not
+used.
+
+The case of interest is that of the minimal versions of the cubes. If moreover no component between
+two blocks is an isomorphism of summands, `T` is the minimal resolution of the cup module. This is
+not part of the statements. A pair of isomorphic summands in two different blocks cannot be
+cancelled inside this set-up, since every block is a retract of its own `C k`.
 
 The augmentation of the block of `k` is the column of `f k` at the first summand of `C k`. The block
 can start with a proper summand of `A e_{Y k}`, or with several summands.
@@ -51,11 +56,18 @@ variable {S : Type u'} [CommRing S] {θ : KLRWParams S Γ}
 /-! ## Resolutions of the standard modules -/
 
 /-- The complex `C` is a resolution of the standard module of `Y`, which starts with the summand
-`A e_Y` at the index `v`: it is exact in positive degrees, and a tuple of degree zero is a boundary
-if and only if its component at `v` is in the ideal of the standard module. -/
-def IsStandardResolution {numRed : ℕ} {P : KLRWStructure Γ numRed}
-    (C : IdempotentSumComplex (KLRWCat θ P)) (Y : KLRWObject P) (v : C.ι) : Prop :=
-  ∃ (rankC : C.ι → ℕ) (hiC : ℕ), (∀ b, rankC b < hiC) ∧
+`A e_Y` at the index `v`: this summand has degree zero, the complex is exact in positive degrees,
+and a tuple of degree zero is a boundary if and only if its component at `v` is in the ideal of the
+standard module. -/
+structure IsStandardResolution {numRed : ℕ} {P : KLRWStructure Γ numRed}
+    (C : IdempotentSumComplex (KLRWCat θ P)) (Y : KLRWObject P) (v : C.ι) : Prop where
+  /-- The summand `v` has degree zero. -/
+  deg_eq : C.deg v = 0
+  /-- The summand `v` is the module `A e_Y`. -/
+  leftIdem_eq : leftIdem C v = idemMorph θ Y
+  /-- The complex is exact in positive degrees, and its boundaries of degree zero are the tuples
+  whose component at `v` is in the ideal of the standard module. -/
+  exists_isResolutionOn : ∃ (rankC : C.ι → ℕ) (hiC : ℕ), (∀ b, rankC b < hiC) ∧
     IsResolutionOn C rankC 0 hiC 0 (Submodule.comap (LinearMap.proj v) (standardIdeal θ Y))
 
 /-! ## Cones over retracts -/
@@ -64,15 +76,18 @@ variable [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
 variable {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ}
 variable {Y : κ → KLRWObject P} {lo hi : κ → ℕ}
 
-/-- The complex `T` is an iterated cone over retracts of the complexes `C k`. Each `C k` has a
-summand `v k` of degree zero that is the module `A e_{Y k}`, and is meant to be a resolution of the
-standard module of `Y k` (`KLRW.IsStandardResolution`, which is not part of this definition: all
-conditions here are equations, so they survive base change). The block of `k` in `T` is a retract of
-`C k`, by the matrices `f k` and `g k`. The two families `h₀` and `h₁` are witnesses of congruences
-modulo the ideals of the standard modules, which contain the components
-`leftComponent (C k) c (v k)`:
+/-- The complex `T` is an iterated cone over retracts of the complexes `C k`. Each `C k` is meant to
+be a resolution of the standard module of `Y k` that starts with the summand `v k`
+(`KLRW.IsStandardResolution`). That is not part of this definition: all conditions here are
+equations, so they survive base change. The block of `k` in `T` is a retract of `C k`, by the
+matrices `f k` and `g k`. The two families `h₀` and `h₁` are witnesses of congruences modulo the
+ideals of the standard modules. If `C k` is a resolution of the standard module, this ideal contains
+the components `leftComponent (C k) c (v k)`:
 * the retraction followed by the inclusion is the identity at `v k`, up to boundaries;
-* the leading components of `T` induce the maps `KLRW.moveElt` between the standard modules. -/
+* the leading components of `T` induce the maps `KLRW.moveElt` between the standard modules.
+
+Such witnesses always exist if the two congruences hold, since the components at `v k` then generate
+the ideal. -/
 structure IsRetractCone (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ)
     (Y : κ → KLRWObject P) (lo hi : κ → ℕ) (C : κ → IdempotentSumComplex (KLRWCat θ P))
     (v : ∀ k, (C k).ι) (f : ∀ k, T.ι → (C k).ι → KLRWAlg θ P)
@@ -89,10 +104,6 @@ structure IsRetractCone (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι �
   /-- There are no components between different blocks of the same degree. -/
   leftComponent_eq_zero : ∀ k l, k ≠ l → (Y k).lastBlockLength = (Y l).lastBlockLength → ∀ a b,
     lo k ≤ rank a → rank a < hi k → lo l ≤ rank b → rank b < hi l → leftComponent T a b = 0
-  /-- The summand `v k` has degree zero. -/
-  deg_eq : ∀ k, (C k).deg (v k) = 0
-  /-- The summand `v k` is the module `A e_{Y k}`. -/
-  leftIdem_eq : ∀ k, leftIdem (C k) (v k) = idemMorph θ (Y k)
   /-- The block of `k` is a retract of `C k`. -/
   isBlockRetract : ∀ k, IsBlockRetract T (C k) rank (lo k) (hi k) (Y k).lastBlockLength (f k) (g k)
   /-- The retraction followed by the inclusion is the identity at `v k`, up to boundaries. -/
@@ -117,17 +128,17 @@ section
 variable (hC : ∀ k, IsStandardResolution (C k) (Y k) (v k))
 include hC
 
-omit [DecidableRel Γ.Adj] in
+omit [DecidableRel Γ.Adj] [LinearOrder V] hT in
 /-- The components of `C k` that end at `v k` lie in the ideal of the standard module. -/
 lemma leftComponent_mem (k : κ) (c : (C k).ι) :
     leftComponent (C k) c (v k) ∈ standardIdeal θ (Y k) := by
   classical
   by_cases hc : (C k).deg c = 1
-  · obtain ⟨rankC, hiC, hall, h⟩ := hC k
+  · obtain ⟨rankC, hiC, hall, h⟩ := (hC k).exists_isResolutionOn
     have hm := hc ▸ single_leftIdem_mem_leftModule (T := C k) c
     have := (h.exists_leftD_eq_iff hall _ (leftD_mem_leftModule (n := 0) hm)).1 ⟨_, hm, rfl⟩
     rwa [leftD_single_leftIdem] at this
-  · rw [_root_.KLRW.leftComponent_eq_zero (C k) (by rw [hT.deg_eq k]; exact hc)]
+  · rw [_root_.KLRW.leftComponent_eq_zero (C k) (by rw [(hC k).deg_eq]; exact hc)]
     exact zero_mem _
 
 omit [DecidableRel Γ.Adj] in
@@ -137,19 +148,14 @@ lemma exists_sub_mem (k : κ) :
       ∑ a, x a * f k a (v k) - idemMorph θ (Y k) ∈ standardIdeal θ (Y k) := by
   classical
   have hm : Pi.single (v k) (idemMorph θ (Y k)) ∈ leftModule (C k) 0 := by
-    rw [← hT.deg_eq k, ← hT.leftIdem_eq k]
+    rw [← (hC k).deg_eq, ← (hC k).leftIdem_eq]
     exact single_leftIdem_mem_leftModule (v k)
-  have hx (a : T.ι) : Fintype.linearCombination (KLRWAlg θ P) (g k)
-      (Pi.single (v k) (idemMorph θ (Y k))) a = idemMorph θ (Y k) * g k (v k) a :=
-    (linearCombination_matrix_apply _ _ _).trans ((Finset.sum_eq_single (v k)
-      (fun b _ hb => by rw [Pi.single_eq_of_ne hb, zero_mul]) (by simp)).trans
-        (by rw [Pi.single_eq_same]))
   have hs : ∑ c, h₀ k c * leftComponent (C k) c (v k) ∈ standardIdeal θ (Y k) :=
-    sum_mem fun c _ => Ideal.mul_mem_left _ _ (hT.leftComponent_mem hC k c)
+    sum_mem fun c _ => Ideal.mul_mem_left _ _ (leftComponent_mem hC k c)
   have hy := (hT.isBlockRetract k).retraction_mem hm
   rw [Nat.add_zero] at hy
   refine ⟨_, hy, ?_⟩
-  simp only [hx, mul_assoc, ← Finset.mul_sum]
+  simp only [linearCombination_matrix_single, mul_assoc, ← Finset.mul_sum]
   rw [eq_sub_of_add_eq (hT.sum_retraction_mul_inclusion k), mul_sub,
     (isIdempotentElem_idemMorph (Y k)).eq, sub_sub_cancel_left]
   exact neg_mem (Ideal.mul_mem_left _ _ hs)
@@ -163,17 +169,18 @@ theorem isAugmentedCone : IsAugmentedCone T rank Y lo hi fun k a => f k a (v k) 
   hi_le_lo := hT.hi_le_lo
   isTriangular := hT.isTriangular
   leftComponent_eq_zero := hT.leftComponent_eq_zero
-  mul_idemMorph k a := hT.leftIdem_eq k ▸ (hT.isBlockRetract k).inclusion_mul_leftIdem a (v k)
-  eq_zero k a h := (hT.isBlockRetract k).inclusion_eq_zero a (v k) (by rwa [hT.deg_eq, add_zero])
+  mul_idemMorph k a := (hC k).leftIdem_eq ▸ (hT.isBlockRetract k).inclusion_mul_leftIdem a (v k)
+  eq_zero k a h := (hT.isBlockRetract k).inclusion_eq_zero a (v k)
+    (by rwa [(hC k).deg_eq, add_zero])
   isResolutionOn_block k := by
-    obtain ⟨rankC, hiC, hall, h⟩ := hC k
+    obtain ⟨rankC, hiC, hall, h⟩ := (hC k).exists_isResolutionOn
     refine ((hT.isBlockRetract k).isResolutionOn h hall).congr fun x _ => ?_
     simp only [Submodule.mem_comap, LinearMap.proj_apply, Fintype.linearCombination_apply,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   exists_sub_mem := hT.exists_sub_mem hC
   sum_sub_mem k l hkl a ha ha' hd := by
     rw [hT.sum_leftComponent_mul_inclusion k l hkl a ha ha' hd, add_sub_cancel_left]
-    exact sum_mem fun c _ => Ideal.mul_mem_left _ _ (hT.leftComponent_mem hC l c)
+    exact sum_mem fun c _ => Ideal.mul_mem_left _ _ (leftComponent_mem hC l c)
 
 variable (hY : IsNamedFamily Y) (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
@@ -181,9 +188,9 @@ variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i
 /-- **The projective resolution of a cup module by a cone over retracts.** Let `P` have two red
 strands and weight zero, and let the parameters be units. If the diagonal blocks of the triangular
 complex `T` are retracts of resolutions of the standard modules of the named states `Y k`, and the
-leading components of `T` induce the maps between the standard modules, then the complex of
-projective left modules of `T` is a projective resolution of the cup module of the state `Y k₀` of
-degree zero. The idempotents of the summands of `T` are arbitrary. -/
+leading components of `T` induce the maps between the standard modules, and at most the state `Y k₀`
+has degree zero, then the complex of projective left modules of `T` is a projective resolution of
+the cup module of `Y k₀`. The idempotents of the summands of `T` are arbitrary. -/
 noncomputable def projectiveResolution {k₀ : κ} (hk₀ : ∀ l, (Y l).lastBlockLength = 0 → l = k₀) :
     ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
       {(Submodule.Quotient.mk (idemMorph θ (Y k₀)) :
@@ -213,9 +220,6 @@ theorem map_baseChange {S' : Type*} [CommRing S'] (φ : S →+* S') :
   leftComponent_eq_zero k l hkl h a b ha ha' hb hb' :=
     (leftComponent_map_baseChange φ T a b).trans
       (by rw [hT.leftComponent_eq_zero k l hkl h a b ha ha' hb hb', map_zero])
-  deg_eq := hT.deg_eq
-  leftIdem_eq k := (leftIdem_map_baseChange φ (C k) (v k)).trans
-    (by rw [hT.leftIdem_eq, KLRWAlg.baseChange_idemMorph])
   isBlockRetract k := (hT.isBlockRetract k).map_baseChange φ
   sum_retraction_mul_inclusion k := by
     have h := congrArg (KLRWAlg.baseChange φ θ) (hT.sum_retraction_mul_inclusion k)

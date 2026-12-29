@@ -5,6 +5,7 @@ Authors: Marco David
 -/
 module
 
+public import KLRW.Exactness.LeftModuleBaseChange
 public import KLRW.Grading.TotalFlip
 public import KLRW.ZeroParams.CubeDeformation
 public import KLRW.ZeroParams.DualCube
@@ -34,22 +35,6 @@ variable {numRed : ℕ} {P : KLRWStructure Γ numRed}
 variable {S : Type*} [CommRing S] {θ : KLRWParams S Γ} {ι : Type*}
 
 /-! ## The reflection and base change -/
-
-/-- The reflection commutes with base change. -/
-lemma KLRWAlg.unop_flip_baseChange {T : Type*} [CommRing T] (f : S →+* T) (x : KLRWAlg θ P) :
-    (KLRWAlg.flip (θ.map f) (KLRWAlg.baseChange f θ x)).unop =
-      KLRWAlg.baseChange f θ (KLRWAlg.flip θ x).unop := by
-  obtain ⟨x, rfl⟩ := (klrwRel θ P).mk'_surjective x
-  rw [KLRWAlg.baseChange_mk', KLRWAlg.flip_mk', KLRWAlg.flip_mk']
-  induction x using FreeAlgebra.induction with
-  | grade0 r =>
-    simp only [Algebra.algebraMap_eq_smul_one, FreeAlgebra.map_smul, map_smul, map_one,
-      MulOpposite.unop_smul, MulOpposite.unop_one, KLRWAlg.baseChange_smul]
-  | grade1 g =>
-    rw [FreeAlgebra.map_ι, KLRWFreeAlg.flip_ι, KLRWFreeAlg.flip_ι]
-    exact (congrArg (klrwRel (θ.map f) P).mk' (FreeAlgebra.map_ι f g.flip)).symm
-  | mul a b ha hb => simp only [map_mul, MulOpposite.unop_mul, ha, hb]
-  | add a b ha hb => simp only [map_add, MulOpposite.unop_add, ha, hb]
 
 /-- The reflection of matrices commutes with base change. -/
 lemma flipMatrix_map_baseChange {T : Type*} [CommRing T] (f : S →+* T)

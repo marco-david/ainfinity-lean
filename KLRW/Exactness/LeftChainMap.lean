@@ -70,6 +70,12 @@ lemma linearCombination_matrix_apply (f : M.ι → T.ι → KLRWAlg θ P) (x : M
     (b : T.ι) : Fintype.linearCombination (KLRWAlg θ P) f x b = ∑ a, x a * f a b :=
   Fintype.linearCombination_pi_apply f x b
 
+/-- The image of a tuple with a single entry under the right multiplication by a matrix. -/
+lemma linearCombination_matrix_single [DecidableEq M.ι] (f : M.ι → T.ι → KLRWAlg θ P) (a : M.ι)
+    (c : KLRWAlg θ P) (b : T.ι) :
+    Fintype.linearCombination (KLRWAlg θ P) f (Pi.single a c) b = c * f a b := by
+  rw [Fintype.linearCombination_apply_single, Pi.smul_apply, smul_eq_mul]
+
 /-- The right multiplication by two matrices in turn is that by their product. -/
 lemma linearCombination_linearCombination_apply (f : M.ι → T.ι → KLRWAlg θ P)
     (g : T.ι → M.ι → KLRWAlg θ P) (x : M.ι → KLRWAlg θ P) (c : M.ι) :

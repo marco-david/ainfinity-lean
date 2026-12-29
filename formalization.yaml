@@ -390,7 +390,14 @@ status:
     cone over retracts of the single cubes (`KLRW.Certificate.retractConeResolution`), with
     coefficients in a ring that contains the denominators of its idempotents; for sl₄ with
     ω₂ this gives a projective resolution over every commutative ℚ-algebra
-    (`KLRW/Certificate/Cases/Sl4Omega2MinimalCone.lean`, by `native_decide`).
+    (`KLRW/Certificate/Cases/Sl4Omega2MinimalCone.lean`, by `native_decide`). The coefficients
+    can be in ℤ[1/N] (`KLRW.Certificate.intAway`), also given by integers with divisors, and
+    data checked at the parameters 1 give the resolution for all unit parameters on a graph
+    without cycles (`KLRW.Certificate.exists_projectiveResolution_of_isUnit_natCast`); for
+    sl₄ with ω₂ over every commutative ring in which 2 and the parameters are units, and
+    with integral data over every commutative ring in which the parameters are units
+    (`Sl4Omega2MinimalConeAway.lean`, `Sl4Omega2MinimalConeScaled.lean`,
+    `Sl4Omega2MinimalConeInt.lean`, by `native_decide`).
     No resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
@@ -450,7 +457,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2ComputedCertificate, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract, Sl4Omega2MinimalCone and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2ComputedCertificate, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract, Sl4Omega2MinimalCone, Sl4Omega2MinimalConeAway, Sl4Omega2MinimalConeInt, Sl4Omega2MinimalConeScaled, Sl4Omega2ConeDeformation and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -1593,6 +1600,21 @@ alignment:
         of this case were written by a program that is not in the repository yet. Not yet
         used for a case that needs it: the minimal complex of E₆ with ω₁ has not been
         generated.
+    - source: "Blueprint, Theorem (Other rings of coefficients and all unit parameters)"
+      lean: "KLRW.Certificate.exists_projectiveResolution_of_isUnit_natCast"
+      module: "KLRW.Certificate.RetractConeParams"
+      status: "proved"
+      note: >-
+        Data over ℤ[1/N] (`KLRW.Certificate.intAway`, a subring of ℚ) checked at the
+        parameters 1 give the resolution over every commutative ring in which N and the
+        parameters are units, on a graph without cycles; the general form is
+        `KLRW.Certificate.exists_projectiveResolution_of_checkRetractCone`, and data over ℤ
+        need no N (`exists_projectiveResolution_of_checkRetractCone_int`). The transport to
+        other parameters is `KLRW.KLRWRescaling.exists_projectiveResolution_map_rescale`.
+        Cases for sl₄ with ω₂, by `native_decide`:
+        `KLRW.Certificate.Sl4Omega2MinimalConeAway.exists_projectiveResolution`,
+        `Sl4Omega2MinimalConeInt.exists_projectiveResolution` and
+        `Sl4Omega2MinimalConeScaled.exists_projectiveResolution`.
     - source: "Blueprint, Theorem (Minimality at a minuscule state)"
       lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
       module: "KLRW.Certificate.MinimalFarClass"
