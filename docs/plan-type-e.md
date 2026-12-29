@@ -5103,6 +5103,137 @@ of candidates, and the numbers over `ℚ` (the subagent compared them with §11.
 difference on 10 553 words). Not computed: the 66 classes at 2, explicit idempotents over
 `ℤ[1/2]`, and anything for `E₇`.
 
+### 11.27 Two tests for a generator of the minimal complex (2026-12-29)
+
+§11.21 to §11.24 left one thing missing for `E₆ ω₁`: a program that writes the minimal complex
+and the data of the certificate of §11.23. Before building it, a subagent ran two tests. The
+result in short:
+
+* **Test 1 passed: the minimal complex can be built directly, without the cone of cubes.** For
+  `E₆ ω₁` the degrees 0 to 3 were built: 1, 180, 1060 and 3200 summands with 180, 4017 and
+  21 646 components. Kind by kind these are the numbers of the count of §11.24, and
+  `d · d = 0` holds exactly on the rows that were tested. What is built is the linear part
+  of the minimal resolution; that there is nothing else is the assumption (L) below, and the
+  test found nothing against it.
+* **Test 2 failed: the certificate of §11.23 is too expensive for `E₆ ω₁`.** In that format
+  each block of the minimal complex is compared with the cube of its state by two matrices
+  `f` and `g`. The number of products that Lean would have to straighten grows by a factor of
+  2 to 4 with each strand. For the 27 blocks of `E₆ ω₁` the estimate is 10⁴ to 10⁵ CPU-hours
+  [guess], ten to a hundred times what was planned.
+* **No stage of the generator was started**, as agreed for this outcome. What to do next is a
+  decision (end of this section).
+
+Everything here is **[computed]** by programs of the subagent (a changed copy of the crate and
+a Python script in the scratch folder of the session; not in the repository) unless marked
+otherwise. Nothing is in Lean, and nothing is proved about `E₆ ω₁`.
+
+**Words.** A *kind* is an indecomposable projective module up to shift and isomorphism
+(§11.24); `E₆ ω₁` has 50 604. An *arrow* is a map of degree 1 between two kinds. The
+assumption (L) says that the minimal resolution is linear: its summands of degree `h` are
+kinds with the shift `h`.
+
+**Test 1: rows as kernels.** If (L) holds, a summand of degree `h` of the minimal complex is a
+kernel vector of a small matrix of numbers, built from the rows of degree `h - 1` and the
+products of two arrows. The program finds these kernels modulo the prime 2 147 483 647 and
+compares their dimensions with the list of §11.24.
+
+| degree | summands found | §11.24 | kinds tried | of these not in the list | different |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 1 | | | |
+| 1 | 180 | 180 | 448 (all candidates) | 268 | 0 |
+| 2 | 1060 | 1060 | 2818 (all candidates) | 1761 | 0 |
+| 3 | 3200 | 3200 | 3160 | 360 (a sample, 1 in 20) | 0 |
+
+A candidate is a kind with an arrow to a summand of the degree before; for the other kinds the
+kernel is 0. That the 448 and the 2818 are all candidates is the subagent's account.
+
+* What the comparison says about (L) [paper, my argument; the subagent's note claims more, see
+  below]. Write `b(i, j)` for the number of summands of one kind with the degree `i` and the
+  shift `j` in the minimal resolution; `b(i, j) = 0` for `j < i`, and (L) says that
+  `b(i, j) = 0` for `j > i` as well. The kernel of the program is `b(h, h)`, whether (L) holds
+  or not: a summand of degree `h - 1` with a larger shift cannot contribute to the kernel in
+  the shift `h`, because there are no maps of negative degree between kinds and none of
+  degree 0 between different kinds. The list of §11.24 is the alternating sum of the `b(i, h)`
+  over `i`. So:
+  * agreement at `h = 2` for every kind proves `b(1, 2) = 0`: no summand of degree 1 has the
+    shift 2;
+  * agreement at `h = 3` proves `b(1, 3) = b(2, 3)` for the kinds that were tried. (L) says
+    that both are 0; the test does not prove that.
+
+  So the test found no failure of (L), and a failure in one degree alone would have been
+  seen. (L) is still an assumption for `E₆ ω₁`. The subagent's note says that agreement up
+  to `h` proves (L) up to `h` by induction; that step is wrong from `h = 3` on, for the
+  reason above.
+* The coefficients of the components are 1 in most places. The denominators 2 and 4 occur in
+  the degree 2, and 2, 3 and 4 in the degree 3 (130 components with the denominator 3). So
+  with this choice of the arrows the data would need the number 6 inverted and not only 2
+  (§11.26). Whether another choice avoids the 3 was not tested.
+* The cover of `L` occurs once in the degree 0 and once in the degree 2, and not in the degrees
+  1 and 3, as §11.24 says.
+* Cost: with the idempotents of the kinds stored, the degree 3 took about 5 minutes. Before
+  that, the time goes into the idempotents of the kinds that are not whole words (up to two
+  minutes for one kind).
+
+**Test 2: the retract.** For the block of the first cube, the matrices `f` (block to cube) and
+`g` (cube to block) were computed and the products counted that the tests of §11.23 need. A
+*pair of terms* is one product of two diagrams.
+
+| case | black strands | pieces of the block | products per piece | pairs of terms per piece |
+| --- | --- | --- | --- | --- |
+| `sl₄ ω₂` | 4 | 16 | 13 | 13 |
+| `D₄ ω₁` | 6 | 64 | 25 | 26 |
+| `sl₅ ω₂` | 6 | 64 | 27 | 28 |
+| `D₅ ω₁` | 8 | 256 | 46 | 52 |
+| `sl₆ ω₂` | 8 | 256 | 53 | 62 |
+| `sl₆ ω₃` | 9 | 520 | 127 | 258 |
+| `D₅ ω₅` | 10 | 1040 | 241 | 996 |
+| `sl₇ ω₃` | 12 | 4248 | 1042 | 20 900 |
+| `E₆ ω₁`, inner degree 2 only | 16 | 923 | 185 | 1422 |
+
+For `E₆ ω₁` only the inner degrees 0 to 2 of the first cube were reached (the matrix `g` for
+the 120 summands of the cube in the inner degree 2 took 15 minutes). At the same inner degree
+`D₅ ω₅` has 30 and 35 and `sl₇ ω₃` has 44 and 82, and the cost of the complete cases is
+largest in the middle degrees. [guess, the subagent's extrapolation] The 27 blocks of `E₆ ω₁`
+together (2 744 870 pieces, §11.24) would cost 10⁴ to 10⁵ CPU-hours in Lean. Most of it is the
+test that `f` followed by `g` is the identity. The earlier guess of 50 to 500 CPU-hours for
+all retracts is withdrawn.
+
+**A second cost.** The basic check of a certificate tests `d · d = 0` for the whole complex.
+The minimal complex of `E₆ ω₁` has up to 600 million components (§11.24), so this is 10¹⁰ to
+10¹¹ products [guess]. It would need a table of the products of two arrows that is checked
+once, and arithmetic with numbers after that.
+
+**A proposal of the subagent** [guess, not tested]. Compare one strand at a time: the cube of
+a block with the strands `i₁ … i_N` is the cone of a map between two copies of the cube without
+the last strand, with that strand put to the left and to the right. So the minimal block of
+`N` strands would be compared with a cone of two copies of the minimal block of `N - 1`
+strands, and never with the cube. The matrices should then have few entries. Lean would need
+two new theorems (putting a strand next to a complex keeps it exact; that cone resolves the
+next standard module) and a new format of the certificate. It should be measured on
+`D₅ ω₅` and `sl₇ ω₃` first.
+
+**What I checked.**
+
+* The two tables: I computed the numbers of the second table again from the totals in the
+  subagent's logs, and read the lines of the first in its logs. In the file of rows I counted
+  the summands per degree (1, 180, 1060, 3200), the denominators, and the places of the cover
+  of `L`.
+* `d · d = 0` over `ℚ`: the subagent's test uses the Python normalizer of the repository and
+  not the crate. It tested 60 rows of the degree 2 and 6 of the degree 3. I read the script
+  and ran it with another seed: 12 rows of the degree 2 (48 idempotents) and 3 rows of the
+  degree 3 (57 idempotents). In both runs no row fails, and every idempotent used squares to
+  itself.
+* The measurement for `sl₆ ω₃` run again by me: the same output as the subagent's log, line
+  for line, apart from the times.
+* Not checked by me: the kernels themselves (they are computed modulo a prime; outside the
+  tested rows `d · d = 0` is known modulo that prime only), that the list of §11.24 is
+  complete, the matrices `f` and `g` of the other cases, and the estimates.
+
+**The decision.** Either measure the proposal (a changed format in Lean, about two new
+theorems), or keep the present format and give up the minimal certificate for `E₆ ω₁`, or stop
+at what exists: the cone of cubes as far as it can be generated (§11.20), the 27 verified
+cubes, the count of §11.24 and the groups `Ext` of §11.25.
+
 ## Appendix: the scripts of this study
 
 * `count.py`: root systems of types `A`, `D`, `E`; weights of a minuscule representation;
