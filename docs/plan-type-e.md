@@ -4138,6 +4138,17 @@ components to earlier cubes), their components to earlier cubes and the terms of
 "Of all pairs": the components as a share of all pairs (a summand, a summand of a cube of lower
 level one degree below). The whole cone has 1.0 · 10¹¹ such pairs.
 
+*The degree 8 (running; state of 2026-12-29, 06:00 UTC).* Eight of its 14 slices are done, with
+1 798 934 components and 39 640 085 terms: `(12, 0)`, `(13, 0)`, `(14, 0)`, `(10, 1)`, `(11, 1)`,
+`(8, 2)`, `(9, 2)`, `(1, 7)`. Still to compute: `(6, 3)`, `(7, 3)`, `(2, 6)`, `(4, 4)`, `(3, 5)`,
+`(5, 4)`, an estimated 400 to 550 million terms and about a day on the four cores. A run of the
+degree 8 holds all of the degree 7 in memory, 4.3 GB, and needs 0.35 to 0.4 GB more for each
+million terms that it finds, so the six slices that are left do not fit into the 16 GB in one
+piece. They are computed in 16 or 32 pieces each (a scratch change of the crate: a run takes a
+range of the summands of a slice; two slices computed in pieces and joined are, byte for byte,
+the files of the run in one piece). The degree 9 does not fit on this machine by any such means:
+each of its runs would hold all of the degree 8.
+
 *Where the components go.* The slices of the degree 6, with the components to the cube 0 alone.
 The cube 0 has `C(16, 5)` = 4368 summands in the degree 5.
 
@@ -4179,12 +4190,13 @@ nothing any more).
 
 **What could be tried instead.** None of this is started.
 
-1. *Lifts with fewer far corrections.* The lifts are not unique: any two differ by a change of
-   basis that is triangular for the order of the cubes. The generator takes each solution as
-   short as it can, but does not look at what its choice costs the later targets. The data says
-   where the size is: in the corrections of high order to the first cubes. Whether a better
-   choice makes them few is not known. The degrees 1 to 6 of `E₆ ω₁` are the place to test it,
-   since the small cones do not show the effect, and a run of them takes minutes.
+1. *Lifts with fewer far corrections.* (Tested on 2026-12-29: §11.22. Another choice saves a
+   constant factor and does not change the growth.) The lifts are not unique: any two differ by a
+   change of basis that is triangular for the order of the cubes. The generator takes each solution
+   as short as it can, but does not look at what its choice costs the later targets. The data says
+   where the size is: in the corrections of high order to the first cubes. Whether a better choice
+   makes them few is not known. The degrees 1 to 6 of `E₆ ω₁` are the place to test it, since the
+   small cones do not show the effect, and a run of them takes minutes.
 2. *Cancel after each cube.* (Tested on 2026-12-29: §11.21, which also corrects this paragraph.)
    The far corrections exist because the cone keeps every summand of every cube. One can instead
    attach one cube, cancel the contractible parts (pairs of summands joined by an isomorphism), and
@@ -4352,6 +4364,122 @@ On the Lean side the cone lemma of §11.3 would be used with the minimal cubes i
 the cubes: each minimal cube is a retract of its cube (§11.12 has the check for retracts, and
 the 27 cubes of `E₆ ω₁` are verified, §11.17), and the certificate would be the 27 retracts and
 the components between the minimal cubes. This is a design, not a tested route.
+
+### 11.22 Test: other lifts (2026-12-29)
+
+This is the test of the option 1 of §11.20: can another choice of the lifts make the corrections to
+the far cubes few? The result in short:
+
+* **Another choice saves a constant factor and no more.** The best method found gives 27 % fewer
+  components and 35 % fewer terms in the degree 5 of the cone of `E₆ ω₁`, and an estimated 24 %
+  and 34 % in the degree 6.
+* **The growth stays.** From one degree to the next the components grow by a factor of 8 to 9 and
+  the terms by a factor of 13 to 16, with the best method as with the present one.
+* **The corrections of high order shrink least**: by nothing if only the lower degrees are
+  improved, and by an estimated 15 % with the best method.
+* **For one summand most components cannot be removed** while the lower degrees are kept: in the
+  degree 4 at most 13 to 14 % of them can go, by a bound that holds for every solution.
+* **Not proved:** that no choice does better in the degrees from 6 on. The bounds are weak there,
+  and there is no bound over all choices of the lower degrees at once.
+
+So the size of the cone is not a matter of how the lifts are chosen, as far as this test reaches.
+With §11.21 this leaves one route to an explicit resolution of `E₆ ω₁`: the minimal complex.
+
+Nothing of this section is in the repository: the test is a changed copy of the crate in a scratch
+folder, written by a subagent. What I checked myself is listed at the end.
+
+**The freedom.** *Order* means the difference of the levels of the two cubes that a component
+joins; the far corrections are the components of high order. The row of a summand `s` of the cone
+degree `n` is determined up to this: two rows with the same leading terms differ by `w ∘ d`, where
+`w` is any map from `s` to the summands of the cone degree `n` in the cubes of lower level. (The
+difference of two rows is a cycle, the cone is exact, and `s` is projective.) A change of the row
+of `s` changes what the later summands have to solve, so a choice is paid for or pays off later.
+
+**The methods.** All of them use the same test of `d ∘ d = 0`.
+
+* *Present*: the method of §11.20. Each target is solved in turn and each solution is made short.
+* *Old*: the method before the remedies of §11.20.
+* *No shortening*: the present method without the step that makes a solution short.
+* *Look-ahead*: the shortening counts the terms that a solution causes in the right sides of the
+  targets that come after it in the same row (second version: these and its own terms).
+* *Joint*: when the row of a summand is found, the whole row is made shorter at once, by adding
+  `w ∘ d` for the maps `w` that the program finds, as long as the row shrinks.
+* *Smallest support*, for one summand: all maps `w` up to a bound are written into one linear
+  system modulo a prime, a solution with few components is searched, and the row is then solved
+  over `ℤ` with these components only. One summand of the degree 6 takes 15 to 20 minutes, so
+  this measures what is possible and is not a method for whole slices.
+
+**Whole degrees.** Components / terms between the cubes, cone of `E₆ ω₁`. The degree 6 is
+computed with the present method on top of the lower degrees of each row, except in the last row.
+"est." is an estimate: some or all of the slices are computed for a sample of their summands.
+
+| method in the degrees 1 to 5 | degree 4 | degree 5 | degree 6 |
+|---|---|---|---|
+| present | 8191 / 23 546 | 78 374 / 360 890 | 592 740 / 5 654 058 |
+| old | 7927 / 26 525 | 83 079 / 561 635 | est. 713 000 / 9.44 M |
+| no shortening | 8774 / 27 138 | 88 044 / 497 663 | est. 655 000 / 6.98 M |
+| look-ahead | 8256 / 23 572 | 78 789 / 354 959 | not run |
+| look-ahead, second version | 8242 / 23 472 | 78 677 / 352 216 | est. 609 000 / 5.80 M |
+| joint | 6409 / 17 539 | 57 271 / 235 118 | 526 224 / 4 770 491 |
+| joint, and joint in the degree 6 | | | est. 449 000 / 3.71 M |
+
+* The look-ahead changes nothing (under 3 %), so the cost is not that a solution ignores the
+  later targets of its own row.
+* The joint method is the only one that helps: factors 0.78 / 0.74 in the degree 4, 0.73 / 0.65 in
+  the degree 5, and in the degree 6 0.89 / 0.84 if only the lower degrees are joint and an
+  estimated 0.76 / 0.66 if the degree 6 is joint too. It takes 142 s for the degree 5, where the
+  present method takes 21 s.
+* Growth of the joint method: 8.9 / 13.4 from the degree 4 to 5 and an estimated 7.8 / 15.8 from 5
+  to 6. The present method has 9.6 / 15.3 and 7.6 / 15.7.
+* Components of the degree 6 by order 1 to 6. Present: 127 597, 161 132, 137 257, 131 514, 32 308,
+  2932. Joint in the lower degrees only: 120 307, 125 668, 112 325, 132 570, 32 428, 2926. Joint
+  in the degree 6 too (est.): 108 000, 101 000, 97 000, 112 000, 28 000, 2400. The orders 4 to 6
+  hold 28 % of the components before and 32 % after.
+* On the two small complete cones that were run with the joint method, `D₄ ω₁` and `sl₆ ω₃`, it
+  does not help at all (2562 components against 2511, and 188 917 against 186 987).
+
+**Single summands, lower degrees kept.** Components to the earlier cubes of the one summand of
+the degree 0 of a cube, without the leading ones. *Forced*: the component is non-zero in every
+solution. *Lower bound*: forced, plus one for each of a family of disjoint sets of components that
+cannot all vanish. Both are computed modulo the prime 2 147 483 647, which is enough: a row over
+`ℤ` gives a row modulo the prime with at most as many components.
+
+| summand | cone degree | now | forced | lower bound | fewest found | over `ℤ` |
+|---|---|---|---|---|---|---|
+| (4, 0) | 4 | 171 | 104 | 149 | 153 | 153 |
+| (5, 0) | 4 | 228 | 136 | 196 | 197 | 198 |
+| (6, 0) | 5 | 810 | 103 | 425 | 595 | 595 |
+| (8, 0) | 6 | 1807 | 23 | 134 | 1193 | 1193 |
+| (9, 0) | 6 | 2250 | 136 | 767 | 1538 | not tried |
+
+* For (8, 0) and (9, 0) only the maps `w` with at most 4 dots and 150 terms on the way are in the
+  system, so "fewest found" is what this restricted search finds. Their forced components and
+  lower bounds come from a coarser computation (modulo the dots at the source), which is valid
+  but weak. For the other three summands all maps `w` are in the system.
+* Fewer components are paid with longer ones: the row of (6, 0) goes from 3230 terms to 3946, the
+  row of (8, 0) from 9200 to 13 323.
+* For (4, 0) and (5, 0) the lower bounds on top of the lower degrees of the joint method are
+  almost the same (142 and 188 modulo the dots, against 144 and 190), so the joint method does
+  not open room in the next degree.
+
+**What I checked.** I built the committed generator with one added mode that reads a stored slice
+and tests `d ∘ d = 0` on each of its rows, so the data of the subagent are tested by a program it
+did not write. A control (a slice of the joint method on top of the lower degrees of the present
+method) is rejected.
+
+* The present-method slices of the subagent, degrees 1 to 6, are the files of the run of §11.20,
+  byte for byte.
+* All slices of the degrees 1 to 5 of the methods old, no shortening, look-ahead (both) and joint
+  pass, on every row, and so do the nine slices of the degree 6 on top of the joint method. The
+  counts of the table for the joint method are those that my program reads from the stored rows.
+* The rows over `ℤ` of (6, 0) and (8, 0) with 595 and 1193 components, written again into a
+  folder of mine, pass.
+* The forced components and the lower bounds of (4, 0) and (5, 0) come out the same when I run
+  the program of the subagent again.
+* Not checked by me: that this program computes the forced components and the lower bounds
+  correctly (I read how they are defined, I did not recompute them with a second program); the
+  estimates of the degree 6, which I only recomputed from the logs of the samples; the two small
+  cones, which passed the test inside the changed program.
 
 ## Appendix: the scripts of this study
 
