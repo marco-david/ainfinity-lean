@@ -1579,15 +1579,38 @@ to chain homotopy?).** Three statements have to be kept apart.
     modulo 1000003: 1, 1, 1 for `sl₂ ω₁`; 3, 6, 7 for `sl₃ ω₁`; 4, 12, 21 for `sl₄ ω₁`;
     5, 29, 95 for `sl₄ ω₂`. So neither hypothesis holds for the cones, and the theorems above
     say nothing about them.
-  * [paper, by the agent, not checked by me] The literal statements fail for the cones: for
-    `sl₂` the square of the uncorrected cone is a multiple of `u y`, an obstruction that is not
-    a coboundary, and the cone of `sl₃ ω₁` is not conjugate to the direct sum of its envelopes
-    although both have the same value at the origin.
-  * [guess] The origin is the wrong base point for the cones. The connecting maps have negative
-    powers of the parameters before they are made primitive, so the statement that replaces
-    the two hypotheses should be relative to the ring in which the parameters are units: the
-    maps of degree 0 from an envelope to the cone of the earlier ones form a module of rank
-    one. This is the follow-on task.
+  * [computed by a second subagent, a referee, with a program of its own; its four runs
+    repeated by me with the same output; the two hand arguments checked by me] **The cones in
+    the small cases.**
+    - `sl₂ ω₁`: nothing needs a correction. The cone has four components, single crossings with
+      coefficients `±1` and no parameters. For coefficients `a, b, c, d` its square is
+      `(ab + cd) u y` (`y` a dot), and the signs of the cone give `0`. So the corrected
+      differential exists (it is the cone) and is unique, although `H¹` and `H²` have rank 1.
+      What `H² ≠ 0` detects is another differential at the origin: with all four coefficients
+      `1` the square is `2 u y`, and this differential has no lift, not even modulo `u²`.
+    - `sl₃ ω₁` and `sl₄ ω₁`: uniqueness fails at the origin. The cone (24 components for `sl₃`)
+      and the direct sum of its envelopes (12 components) are differentials over the polynomial
+      ring, homogeneous for the same gradings, with the same value at the origin. They are not
+      conjugate by any invertible matrix: at all parameters `1` the ranks of `H⁰, H¹, H²` of
+      the endomorphisms are 1, 0, 0 for the cone and 3, 2, 0 for the sum (4, 3, 0 for `sl₄`).
+      In `sl₂ ω₁` and `sl₄ ω₂` connecting terms survive at the origin, so this is not a
+      statement about all cones.
+    - Correction: an earlier version of this item said that for `sl₂` the square of the
+      uncorrected cone is a multiple of `u y` that is not a coboundary. That was the claim of
+      the subagent, marked as not checked, and it is wrong for the cone.
+  * [computed by the referee and repeated by me; that it is the right general statement is a
+    guess] **Good base points.** For `sl₂`, `sl₃`, `sl₄` with `ω₁`, set every parameter to `0`
+    or `1` (2, 16 and 64 points). At each point the following three hold together or fail
+    together: the endomorphisms of the cone have `H⁰, H¹, H²` of ranks 1, 0, 0; at every step
+    the maps from the envelope to the cone of the earlier ones have `H⁰, H¹` of ranks 1, 0;
+    some maximal minor of the matrix of the coefficients of the edge polynomials is not zero
+    (the minors are `u` for `sl₂` and `t₁₂u₂`, `u₁u₂`, `t₂₁u₁` for `sl₃`). There are 1, 8 and
+    20 such points. So the origin is a bad base point, unit parameters are good, and they are
+    not the only good ones. At a good point the hypotheses of the theorems above hold for the
+    cone. The earlier guess in this place was not right: there are no negative powers of the
+    parameters for `sl₂ ω₁`, and the maps from an envelope to the earlier cone, modulo
+    homotopy, are a free module of rank one already over the polynomial ring; what fails at
+    the origin is that its generator becomes `0` there. The follow-on task works from this.
 
 **Also on 2026-12-21:** the archives of `data/` can be checked again by a script and a
 workflow (`data/README.md`, "Checking an archive again"), and a study of type `E` is in

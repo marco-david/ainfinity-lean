@@ -1494,10 +1494,11 @@ shift of the vertex $T$ the degree of the crossings that return the strands of $
 
 It is not claimed that the corrected differential is a resolution, at any parameters.
 The homogeneity for the total degree cannot be dropped from the uniqueness in statement 2:
-over $k[u]$ for a field $k$, a differential $D$ and $(1 + u)D$ agree at the origin, and if
-two summands joined by an entry of $D$ that is not killed by $u$ have only the scalars as
-graded endomorphisms of degree $0$, no invertible $1 + H$ conjugates the two, since
-$1 + u$ is not a quotient of units of $k[u]$ (a remark, not formalized).
+over $k[u]$ for a non-zero commutative ring $k$, a differential $D \ne 0$ and $(1 + u)D$ agree at
+the origin, and no invertible matrices $G$, $G'$ satisfy $G D = (1 + u) D G'$. Indeed the
+algebra is a free module over $k[u]$, so $D = (1 + u)^m D'$ with $D'$ not divisible by $1 + u$;
+cancelling $(1 + u)^m$ and reducing modulo $1 + u$ gives $\bar G \bar D' = 0$, hence
+$\bar D' = 0$, a contradiction (a remark, not formalized).
 
 For the complex of the cup state, which is built from the stable envelopes by cones, the
 argument does not apply: a computation outside Lean (ranks modulo the prime $1000003$) finds
@@ -1505,7 +1506,13 @@ at the parameters zero the cohomology groups of the graded endomorphisms of rank
 $1, 1, 1$ in the degrees $0, 1, 2$ for $\mathfrak{sl}_2$ with $\omega_1$, then $3, 6, 7$ for
 $\mathfrak{sl}_3$ with $\omega_1$, $4, 12, 21$ for $\mathfrak{sl}_4$ with $\omega_1$ and
 $5, 29, 95$ for $\mathfrak{sl}_4$ with $\omega_2$. So neither rigidity nor unobstructedness
-holds there at the origin.
+holds there at the origin. This does not decide the conclusions (computations outside Lean): for
+$\mathfrak{sl}_2$ with $\omega_1$ the complex has no parameters in its entries, and existence
+and uniqueness hold; for $\mathfrak{sl}_3$ with $\omega_1$ uniqueness fails, since the complex
+and the direct sum of its stable envelopes agree at the origin and are not conjugate. In the
+cases $\mathfrak{sl}_2$, $\mathfrak{sl}_3$, $\mathfrak{sl}_4$ with $\omega_1$ the three groups
+have ranks $1, 0, 0$ exactly at the points with parameters in $\{0, 1\}$ where the edge
+polynomials generate the ideal of the dots, for instance where all parameters are $1$.
 
 What is not formalized: that the stable envelopes of
 the certificates are the reflected cubes of this section (a computation outside Lean finds
