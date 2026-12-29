@@ -4381,14 +4381,16 @@ for `E₆` more than half of its pieces are of the kind the simple rules do not 
 magnitude (guesses): about 2 million summands, and 55 to 80 million components if a summand has 30
 to 40 of them (the complete cases have 12 to 14, the reference project counts 22.6 for `sl₇ ω₃`),
 almost all of one term. The cone has an estimated 2 · 10⁹ components and more than 10¹¹ terms
-(§11.20).
+(§11.20). (Since then the summands are counted: 2 744 870, §11.24. The guess for the components
+stays a guess.)
 
 **What follows for a generator.** The minimal complex is the object to compute, and it can be
 computed cube by cube. Three things are missing, none started:
 
 1. The pieces of the summands of `E₆ ω₁` without a search in the endomorphisms of 18-strand
    words: their list and multiplicities from the combinatorics of the canonical basis, as the
-   reference project does it (its notes count 50 604 kinds of pieces for `E₆ ω₁`).
+   reference project does it (its notes count 50 604 kinds of pieces for `E₆ ω₁`). Done since
+   this was written: §11.24 (50 604 kinds, 2 744 870 pieces).
 2. Coefficients in which 2 is invertible, in the generator and in the statement. For the
    statement this exists now: §11.23.
 3. The components as unknown numbers: one number for each pair of pieces with a map of degree 1,
@@ -4683,6 +4685,138 @@ millions of terms (§11.20) does not occur. The size of one retract of `E₆` is
   * *Structure*: `unop_flip_baseChange` exists twice; `KLRW.IsNamedCone` implies
     `KLRW.IsAugmentedCone` (proved by the reviewer in a test file), so the older cone files
     could be derived from the new ones; some lemmas are in the wrong file; one proof of 35 lines.
+
+### 11.24 The size of the minimal resolution of `E₆ ω₁`, from the canonical basis (2026-12-29)
+
+This is item 1 of the list "What follows for a generator" in §11.21: the pieces of the summands
+without a search for idempotents. The result in short:
+
+* **The number of summands is known.** A projective resolution of the cup module `L` of `E₆ ω₁`
+  by graded modules has at least **2 744 870** indecomposable summands, and the minimal one has
+  exactly this number if the minimal resolutions of the 27 standard modules are linear (which
+  is expected and holds in every case that was computed completely). The numbers per degree are
+  in the table below.
+* **The same program gives the right numbers in all eight complete cases**: degree by degree
+  they are the numbers of summands of the minimal complexes that the cancellation of §11.21
+  produced (12, 100, 554, 692, 2854, 4273, 12 366 and 20 108 summands).
+* **It is a count.** No idempotent, no map and no differential is computed; nothing of this
+  section is in Lean, and nothing here is proved about `E₆`.
+
+Everything in this section is **[computed]** unless marked otherwise: by a program of a
+subagent (Rust, standard library only; it is in the scratch folder of the session and not in the
+repository), which I read in its counting parts, built again from its source and ran again as
+said under "What I checked".
+
+**Words used.** A *piece* is an indecomposable graded projective module that is a direct summand
+of some `A e_Y`, with its shift of the degree. A *kind* is a piece up to shift and isomorphism.
+`q` stands for the shift of the degree by one. The algebra is the one of the cone: black strands
+of the 16 labels of the cup state, and two red strands (of the labels 1 and 6 for `E₆ ω₁`).
+
+**Method.**
+
+1. *The pairing* [paper argument of the subagent, tested by its program against the basis
+   theorem: 20 000 pairs of states in each of four cases and 300 pairs for `E₆`, up to degree
+   24; not re-run by me]. Let `M = U⁻ ⊗ V' ⊗ V` be the tensor product of the negative half of the
+   quantum group with the two minuscule representations of the red strands. A word `Y` gives a
+   vector of `M` (a black strand of label `i` acts by `F_i`, a red strand tensors with the
+   highest weight vector), and for a suitable bilinear form on `M` the pairing of the vectors of
+   `Y` and `Y'` is the graded rank of `e_Y A e_Y'`.
+2. *The canonical basis.* `M` has a basis that is invariant under the bar involution and almost
+   orthonormal for the form. The program computes it exactly: 50 604 elements up to the weight
+   of the cup state for `E₆ ω₁`.
+3. *Kinds are canonical basis elements* **[literature]**. Over a field of characteristic 0 the
+   classes of the kinds are the elements of this basis. The subagent took this from the notes of
+   the reference project (its Theorem 30.1, statement read only); the published statements are
+   the ones cited in `docs/theory-cup-modules.md`, 4.1. Whether they cover exactly this algebra
+   was not checked by anyone in this session. For 40 051 of the kinds no theorem is needed (see
+   "whole" below).
+4. *The class of `L`.* By the complex of standard modules (§10; exact in Lean) the class of `L`
+   is the alternating sum of the classes of the 27 standard modules, with the shifts of their
+   degrees. The program expands this sum in the canonical basis. The coefficient of a kind `b`
+   is a polynomial `Σ_j c(b, j) q^j`.
+
+**What the coefficients say** [paper, by me; it is the usual Euler characteristic argument]. In
+any resolution of `L` by finitely many graded projective modules, the alternating sum over the
+homological degrees of the number of copies of `b⟨j⟩` is `c(b, j)`. So the resolution has at
+least `Σ |c(b, j)|` pieces. For `E₆ ω₁` this sum is 2 744 870. A *linear* resolution (the pieces
+of homological degree `h` all have the shift `h`) has exactly `|c(b, h)|` copies of `b` in
+degree `h`, and the sign of `c(b, h)` is then `(-1)^h`. The program finds this sign for every
+coefficient, in `E₆ ω₁` and in the eight complete cases; this is necessary for linearity and
+does not prove it. Linearity of the minimal resolution is a theorem only where a complete
+complex was computed; for `E₆ ω₁` it is an assumption (`docs/theory-cup-modules.md`, 4.3, gives
+an argument from the positivity and a duality that is only sketched there).
+
+**The numbers for `E₆ ω₁`.**
+
+| degree `h` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pieces | 1 | 180 | 1060 | 3200 | 7069 | 13 998 | 24 696 | 40 640 | 60 282 |
+
+| degree `h` | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pieces | 85 707 | 113 236 | 142 298 | 167 815 | 192 123 | 203 970 | 210 807 | 210 706 |
+
+The degrees 17 to 32 repeat these numbers backwards (the number in degree `32 - h` is the
+number in degree `h`), and the total is 2 744 870. More from the same run:
+
+* All 50 604 kinds occur. A kind occurs at most 126 times in one degree.
+* The cover of `L` occurs once in the degrees 0, 2, 4, 6, twice in 8, 10, 12, 14, three times
+  in 16, and symmetrically above: 27 times in all. These are the ranks of the groups
+  `Ext^n(L, L)` that §11.21 ("The referee") gets from the cone of cubes, as they must be.
+* *Cube by cube.* The same expansion for each standard module alone gives between 72 624 and
+  112 959 pieces, again with the sign `(-1)^h` everywhere, and the 27 numbers add up to
+  2 744 870. So if the minimal resolution of each standard module has only as many pieces as
+  its own count demands, then the cone of these 27 minimal resolutions is already the minimal
+  resolution of `L`: nothing cancels between two cubes. This is what §11.21 found in the
+  complete cases, and it is what the certificate of §11.23 needs. Inside one cube a kind occurs
+  at most 28 times in one degree.
+* *The first term.* For the cup state `Y`, the module `A e_Y` is the sum of two pieces without
+  shift: the cover of `L`, and the piece of the divided-power word
+  `5 R 1 3⁽²⁾ 2 4⁽⁴⁾ 5 6⁽²⁾ 5 1 3 2 R'` (`R`, `R'` the red strands). This agrees with §11.21,
+  where the first term splits into two exactly when 2 is invertible.
+* *Whole kinds.* 40 051 kinds are the whole module of a word of divided powers: their
+  idempotent is the known one, and they are indecomposable over every field (the endomorphisms
+  of degree 0 have rank 1 and there are none of negative degree, by the pairing). They
+  make up 2 354 996 of the pieces. The other 10 553 kinds (389 874 pieces, the cover of `L`
+  among them) are a summand of such a module and not all of it; the program gives a word that
+  contains the kind once and the list of the other pieces, and not the idempotent. Which primes
+  must be inverted for these idempotents is not known; only the 2 of the first term is.
+* *The differential, an upper bound.* Between two kinds the maps of degree 1 form a space of
+  rank at most 1 (564 039 pairs of kinds have rank 1). In a linear complex of these pieces a
+  component is therefore one number, and there are at most 600 402 476 components. In the eight
+  complete cases the minimal complexes of §11.21 have 100, 77, 72, 60, 66, 47, 34 and 40 % of
+  the corresponding bound (in the order of the list above), so the share falls as the cases
+  grow. I have no reliable estimate for `E₆ ω₁`; the guess of §11.21 (55 to 80 million) is
+  neither supported nor excluded.
+* *The cone, for comparison* [run of the subagent, 2.5 hours; not re-run by me]. The 1 769 472
+  summands of the cone of cubes have 338 782 002 pieces, 123 times the minimal number.
+
+**What I checked.**
+
+* I built the program again from its source and ran the eight complete cases. The numbers per
+  degree are equal, in every degree of every case, to the numbers of summands of the minimal
+  complexes in my logs of §11.21 (comparison by a script of my own). The numbers of components
+  of those complexes are below the bound of the program in all eight cases.
+* For `E₆ ω₁` I ran the program again myself, without the list of whole words that the
+  subagent's final run read from a file (so the canonical basis is found along another path):
+  it finds the same canonical basis (437 831 736 terms in both runs), the same 50 604 kinds
+  and the total 2 744 870, and its file of the multiplicities per kind and degree is byte for
+  byte the file of the subagent's run. The 564 039 pairs of kinds and the bound 600 402 476 are
+  the same too. I stopped my run before it split the summands of the cone.
+* I read the output files of the subagent's `E₆` run with a script of my own: 50 604 kinds,
+  total 2 744 870, the table above, its symmetry, the 27 copies of the cover, 40 051 whole
+  kinds with 2 354 996 pieces, and the 27 cube counts with their sum. The search for the
+  whole words and the run cube by cube were not repeated by me when this was written.
+* Not re-run by me: the pairing against the basis theorem, the case `D₆ ω₆` (1 666 274 pieces,
+  which the subagent compared with a table in the notes of the reference project), the split of
+  all summands of the cone, and the subagent's comparison on 100 states of `E₆` of its pieces
+  with the splittings that the test program of §11.21 finds (95 agree, 5 ran out of time).
+
+**What it means for the generator.** The list of pieces, with multiplicities per degree and per
+cube, is the frame of the minimal complex: 2.7 million pieces in place of the 339 million
+pieces of the cone. Still missing are the idempotents of the 10 553 kinds that are not whole,
+the maps of degree 1 as elements of the algebra, and the numbers on them with `d² = 0`. This is
+with the subagent that builds the generator (design in a scratch folder; nothing merged).
 
 ## Appendix: the scripts of this study
 

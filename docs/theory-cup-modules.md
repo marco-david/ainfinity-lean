@@ -22,13 +22,14 @@ second time, by the lead of the session:
   checked (the agent says the same).
 * **6.2**: checked by hand (`b (b - 2) = 0`).
 
-Not checked a second time: 2.5 to 2.8, 3, 4.2, 4.3, 5 and 7. The counts cited from the agent
-`pieces` in 5.1 come from an agent that had not reported when this note was added.
+Not checked a second time: 2.5 to 2.8, 3, 4.2, 4.3, 5 and 7, with one exception: the counts
+cited from the agent `pieces` in 5.1 were run again afterwards (the eight complete cases and
+`E₆ ω₁`); see `docs/plan-type-e.md`, §11.24, which also says what was not run again.
 
 The programs named `tests/…` and the data they read are in the scratch folder of that session
 and are **not in this repository**, except where a later commit says so. `agents/pieces`,
 `agents/hbar` and `gendesign` are other agents of the same session; `docs/plan-type-e.md`
-(sections 11.21 to 11.23) and `docs/plan-structure-theorem.md` record what was verified of their
+(sections 11.21 to 11.24) and `docs/plan-structure-theorem.md` record what was verified of their
 work.
 
 Marks. **[proof]**: argument complete here from the named inputs. **[Lean]**: in the repository.
