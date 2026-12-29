@@ -3912,6 +3912,155 @@ to $X$ lies in $A f A$ unless both its states are in the far class, where the hy
 applies.
 \end{proof}
 
+\subsection{A cone over retracts of cubes}
+
+Theorem~\ref{KLRW.Certificate.retractCertificateResolution} needs the cone of cubes as a
+certificate, and for $E_6$ this cone is too large. The following version needs the cubes one
+at a time: the complex is a cone over retracts of the cubes. In the cases computed so far
+the minimal complex has this form; minimality is not part of the statements below.
+
+\begin{definition}[A block that is a retract]
+\lean{KLRW.IsBlockRetract}
+\label{KLRW.IsBlockRetract}
+\leanok
+\uses{KLRW.IsResolutionOn}
+Let $M$ and $C$ be complexes of idempotent summands, let the summands of $M$ carry ranks, and
+let $[\mathit{lo}, \mathit{hi})$ be an interval of ranks, the \emph{block}. The block is a
+\emph{retract of $C$ with the degrees raised by $k$} by matrices $f$ and $g$ over $A$ if $f$
+goes from the summands of the block to those of $C$ and $g$ back, both vanish unless the
+degree of the summand of $M$ is $k$ plus the degree of the summand of $C$, both absorb the
+idempotents of their targets and commute with the differentials (for the block, the
+components inside the block), and $f g$ is the matrix of the idempotents of the block.
+\end{definition}
+
+\begin{proposition}[A retract of a resolution]
+\lean{KLRW.IsBlockRetract.isResolutionOn, KLRW.IsBlockRetract.map_baseChange}
+\label{KLRW.IsBlockRetract.isResolutionOn}
+\leanok
+\uses{KLRW.IsBlockRetract}
+Let the block of $M$ be a retract of $C$ by $f$ and $g$, and let $C$ be a resolution in the
+sense of Definition~\ref{KLRW.IsResolutionOn}, with a submodule $N$ as its boundaries of degree
+$0$. Then the block is a resolution, with the preimage of $N$ under $f$ as its boundaries of
+lowest degree. The conditions of the definition are equations, so they are preserved by a
+change of the ring of coefficients.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A cycle $x$ of the block has the cycle $x f$ of $C$ as its image, which is a boundary $y d$;
+then $x = x f g = (y g) d$.
+\end{proof}
+
+\begin{theorem}[Cones with general augmentations]
+\lean{KLRW.IsAugmentedCone, KLRW.augmentedClasses, KLRW.IsAugmentedCone.isResolutionOn,
+  KLRW.IsAugmentedCone.exists_leftD_eq, KLRW.IsAugmentedCone.exists_leftD_eq_iff,
+  KLRW.IsNamedFamily, KLRW.IsNamedFamily.repEquiv, KLRW.IsAugmentedCone.withFarReps,
+  KLRW.IsAugmentedCone.cupAugmentation, KLRW.IsAugmentedCone.cupAugmentation_surjective,
+  KLRW.IsAugmentedCone.ker_cupAugmentation, KLRW.IsAugmentedCone.projectiveResolution,
+  KLRW.IsAugmentedCone.projectiveResolution_complex}
+\label{KLRW.IsAugmentedCone.projectiveResolution}
+\leanok
+\uses{KLRW.IsNamedCone.projectiveResolution, KLRW.standardComplex_exact}
+Let $P$ have two red strands and weight zero, and let the parameters be units. Let
+$(Y_k)_k$ be named states: states whose blocks are minuscule words, one in every far class of
+such states. Let $T$ be a triangular complex whose summands are divided into blocks, one for
+every $k$, ordered by the degrees of the states. Let the block of $k$ be a resolution whose
+boundaries of lowest degree are the kernel of an augmentation
+$x \mapsto \sum_a x_a w_{k,a}$ onto the standard module of $Y_k$, for elements
+$w_{k,a} \in A e_{Y_k}$, and let the leading components between two blocks commute with the
+augmentations and the maps between the standard modules, modulo the ideals of the standard
+modules. Then the complex of projective left modules of $T$ is a projective resolution of the
+cup module of the named state of degree zero. A block may start with several summands, or
+with a proper summand of $A e_{Y_k}$; for one summand $A e_{Y_k}$ and $w_k = e_{Y_k}$ these
+are the conditions of Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}.
+\end{theorem}
+
+\begin{proof}
+\leanok
+As for Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}: degree by degree the blocks are
+glued by the cone lemma, and the augmentations identify the cokernels with the terms of the
+complex of standard modules, which is exact by Theorem~\ref{KLRW.standardComplex_exact}.
+\end{proof}
+
+\begin{theorem}[A cone over retracts]
+\lean{KLRW.IsStandardResolution, KLRW.IsRetractCone, KLRW.IsRetractCone.isAugmentedCone,
+  KLRW.IsRetractCone.projectiveResolution, KLRW.IsRetractCone.map_baseChange,
+  KLRW.IsCubeShape.map_baseChange, KLRW.HasCubeMaps.map_baseChange}
+\label{KLRW.IsRetractCone.projectiveResolution}
+\leanok
+\uses{KLRW.IsAugmentedCone.projectiveResolution, KLRW.IsBlockRetract.isResolutionOn,
+  KLRW.standardModuleResolution}
+In the situation of Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution}, let $C_k$ be a
+resolution of the standard module of $Y_k$ that starts with the summand $A e_{Y_k}$ at an
+index $v_k$, for instance the cube. Let the block of $k$ in $T$ be a retract of $C_k$ by
+matrices $f_k$ and $g_k$, and let there be elements $h_0$ and $h_1$ with
+\[
+  \sum_a g_k(v_k, a)\, f_k(a, v_k) + \sum_c h_0(c)\, d_{C_k}(c, v_k) = e_{Y_k},
+\]
+\[
+  \sum_b d_T(a, b)\, f_l(b, v_l) = f_k(a, v_k)\, m_{k l} + \sum_c h_1(a, c)\, d_{C_l}(c, v_l)
+\]
+for all $a$ of lowest degree in the block of $k$ and all $l$ of degree one less, where
+$m_{kl}$ is the element of Definition~\ref{KLRW.moveElt} between the standard modules. Then
+the complex of $T$ is a projective resolution of the cup module, with the columns
+$f_k(\cdot, v_k)$ as augmentations of the blocks. All conditions on $T$, $f$, $g$, $h_0$,
+$h_1$ are equations, so they are preserved by a change of the ring of coefficients.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By Proposition~\ref{KLRW.IsBlockRetract.isResolutionOn} the block of $k$ is a resolution with
+the augmentation $f_k(\cdot, v_k)$. The first equation shows that this augmentation is onto
+the standard module, since the components of $C_k$ that end at $v_k$ lie in its ideal; the
+second is the compatibility of the leading components. So
+Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution} applies.
+\end{proof}
+
+\begin{theorem}[A resolution from retracts of cubes]
+\lean{KLRW.Certificate.RetractBlock, KLRW.Certificate.checkBlockEntries,
+  KLRW.Certificate.checkBlockRows, KLRW.Certificate.checkBlockRows_eq_checkBlockRowsImpl,
+  KLRW.Certificate.checkAugmentation, KLRW.Certificate.checkLeading,
+  KLRW.Certificate.checkLeading_eq_checkLeadingImpl, KLRW.Certificate.checkBlockOrder,
+  KLRW.Certificate.checkRetractBlock, KLRW.Certificate.checkRetractCone,
+  KLRW.Certificate.isBlockRetract_of_checkBlockRows,
+  KLRW.Certificate.isStandardResolution_map_complex,
+  KLRW.Certificate.isRetractCone_of_checkRetractCone,
+  KLRW.Certificate.retractConeResolution, KLRW.Certificate.retractConeResolution_complex,
+  KLRW.Certificate.retractBlockOfExport,
+  KLRW.Certificate.Sl4Omega2MinimalCone.check_retractCone,
+  KLRW.Certificate.Sl4Omega2MinimalCone.resolution,
+  KLRW.Certificate.Sl4Omega2MinimalCone.resolution_complex}
+\label{KLRW.Certificate.retractConeResolution}
+\leanok
+\uses{KLRW.IsRetractCone.projectiveResolution, KLRW.Certificate.cubeCertificateResolution,
+  KLRW.checkNamedStates, KLRW.Certificate.checkMoveElt}
+Let $S_0 \to S$ be a homomorphism of commutative rings with decidable equality, for instance
+$\mathbb{Z} \to \mathbb{Q}$. The data are a certificate over $S$, and for every named state
+its cube as a certificate over $S_0$ that passes the checks of
+Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}, an interval of summands, and
+four raw matrices over $S$: $f$, $g$, the row of $h_0$ and $h_1$. A Boolean function tests
+the hypotheses of Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} with the
+straightening, row by row. If it succeeds and $P$ has weight zero, then for every
+homomorphism from $S$ to a commutative ring $R$ in which the images of the parameters are
+units, the base change of the certificate to $R$ is a projective resolution of the cup module
+over $R$. The cone of the cubes does not occur. The ring $S$ is there for denominators: the
+summands of a minimal complex are $A g$ for idempotents $g$ that can have the denominator
+$2$. For $\mathfrak{sl}_4$ with $\omega_2$ the certificate has $100$ summands and $426$
+components over $\mathbb{Q}$, in six blocks, and the result is a projective resolution over
+every commutative $\mathbb{Q}$-algebra, for all parameters equal to $1$; one summand of
+every block is rescaled by $2$ there,
+so that denominators occur. The checks are run by compiled code (\texttt{native\_decide}).
+\end{theorem}
+
+\begin{proof}
+\leanok
+The entries of the products of the raw matrices straighten to the entries compared, so the
+interpretations satisfy the equations of
+Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} over $S$, and hence over $R$. The cubes
+are resolutions of the standard modules over $R$ by
+Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}.
+\end{proof}
+
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 
 The resolutions of the sections above are computed case by case, and checked. For

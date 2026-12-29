@@ -4228,14 +4228,18 @@ This is the test of the option 2 of §11.20. The result in short:
   enough to make each cube minimal on its own.
 * **For `E₆ ω₁` it was not finished**, in any degree of the cone: the summands of `E₆` could not be
   split fast enough by the method of the test.
-* **`E₆ ω₁` needs the number 2 inverted.** Over `ℤ`, and in characteristic 2, the first term of
-  the cone does not split; where 2 is invertible it splits into two. So the minimal resolution of
-  `E₆ ω₁` depends on the characteristic. None of the smaller cases shows this.
+* **`E₆ ω₁` needs the number 2 inverted.** Over `ℤ` the first term of the cone does not split;
+  where 2 is invertible it splits into two. None of the smaller cases shows this. Decision of
+  2026-12-29: the minimal resolution is stated in characteristic 0, with coefficients in `ℚ`, or
+  in `ℤ[1/N]` for a number `N` that the computation finds; there is no separate case for the
+  characteristic 2.
 
 Nothing of this section is in the repository: the test is a changed copy of the crate in a
 scratch folder, written by a subagent. I re-ran its eight complete cases myself and read the
 parts of the program that count and test; the statement about the number 2 I computed with two
-other programs. No statement of this section is proved in Lean.
+other programs. No statement of this section is proved in Lean. A second subagent refereed the
+section on 2026-12-29; its corrections are worked in, and its findings are in the paragraph
+"The referee" below.
 
 **What cancels.** I first looked for the easy case, two summands `A e_Y` of the cone joined by
 an isomorphism. There are none: in the cones of `sl₃ ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`, `D₅ ω₁`
@@ -4246,25 +4250,42 @@ summands. A summand `A e_Y` in which a label occurs twice is a direct sum of sma
 modules, with shifts of the degree. The two rules that give most pieces are
 
 ```
-i i   = i⁽²⁾⟨-1⟩ ⊕ i⁽²⟩⟨1⟩          i j i = i⁽²⁾ j ⊕ j i⁽²⁾      (i and j joined in the diagram)
+i i   = i⁽²⁾⟨-1⟩ ⊕ i⁽²⁾⟨1⟩          i j i = i⁽²⁾ j ⊕ j i⁽²⁾      (i and j joined in the diagram)
 ```
 
 where `i⁽²⁾` is two strands of the label `i` with the idempotent of the divided power. With a
 label three times there are pieces that are not of this kind (the test finds them by solving for
 idempotents in the endomorphisms of degree 0).
 
-**Why the cancellation itself is cheap (an argument on paper, not checked by anyone else).**
-Write a piece that sits in the degree `h` of the cone as `P⟨h + D⟩`: the number `D` says how far
-its shift is from the shift of a linear complex. Between two indecomposable pieces there are no
-elements of negative degree, and in degree 0 only the multiples of the identity of one piece
-(the positivity of these algebras in characteristic 0). So a component of the differential
-lowers `D` by at most 1, and the part that lowers it by exactly 1 is a matrix of numbers. The
-minimal complex is the homology of this matrix of numbers, with the differential that the other
-components induce on it. If the minimal resolution is linear, it sits at `D = 0`. Then only
-the pieces with `D = -1, 0, 1` are needed, the elimination is one of numbers, and the corrections
-of higher order of the usual formula vanish (they would end in `D ≥ 1`, where there is no
-homology). The program does this: it splits the summands, keeps the pieces with
+**Why the cancellation itself is cheap (an argument on paper; read by the referee, who found
+the conclusion right and corrected the sign and two justifications).** A *piece* is an
+indecomposable projective module `P` with the shift of the degree in which it is equal to its
+own dual (for a divided power `i⁽²⁾` this is the shift of the rules above). Write a piece that
+sits in the degree `h` of the cone as `P⟨h - D⟩`: the number `D` says how far its shift is from
+the shift of a linear complex. Over a field of characteristic 0, between two pieces there are no
+elements of negative degree, and in degree 0 only the multiples of the identity of one piece.
+This positivity is a theorem about these algebras: Webster, *Weighted Khovanov–Lauda–Rouquier
+algebras*, arXiv:1209.2463, the corollary on positive gradings (4.7 in the referee's count), and
+*Canonical bases and higher representation theory*, arXiv:1209.0051, the proposition that
+identifies the algebra with free strands with an algebra of extensions of perverse sheaves (8.6)
+and what follows it. Both need a field of characteristic 0 and a symmetric Cartan matrix; they
+are stated for one choice of the parameters, and for a diagram without cycles all unit
+parameters give isomorphic algebras (in Lean, §9.9 of `docs/plan-structure-theorem.md`). I
+checked that the two statements are in the sources and say this; I did not read their proofs.
+So a component of the differential lowers `D` by at most 1, and the part that lowers it by
+exactly 1 is a matrix of numbers. The minimal complex is the homology of this matrix of numbers,
+with the differential that the other components induce on it. *If the minimal resolution is
+linear*, it sits at `D = 0`. Then only the pieces with `D = -1, 0, 1` are needed, the
+elimination is one of numbers, and the corrections of higher order of the usual formula vanish
+(they would end in `D ≥ 1`, where there is no homology). Linearity is known for the eight cases
+below from their complexes; for `E₆ ω₁` it is an assumption (it is what the geometry predicts, and
+nothing here proves it). The program does this: it splits the summands, keeps the pieces with
 `D = -1, 0, 1`, and eliminates the entries that are numbers, with pivots inside one cube only.
+The pieces with `|D| = 2` that the program drops matter for one line of its log: in six of the
+eight cases some pieces with `D = ±1` are left over at the end. They are not homology: they
+cancel against the dropped pieces with `|D| = 2` (computed by the referee with all pieces kept:
+the homology of the numbers at every `D ≠ 0` is zero in all eight cases; I re-ran `D₄ ω₁` and
+`sl₅ ω₂`).
 
 **The eight cases (computed; re-run by me).** "Cone" is the cone of cubes made with
 `--by-need`, "minimal" is the result. A component is one nonzero entry of the differential, a
@@ -4291,7 +4312,13 @@ term one diagram with its coefficient.
 * In every case: the square of the differential of the result is zero (4.5 million products for
   `D₅ ω₅`), every component of the cone has degree 1, and no entry that is a number is left
   between pieces of the same cube or of different cubes.
-* **Not tested:** that the result is exact. This rests on the cone and on the argument above.
+* **Exactness (computed by the referee on 2026-12-29; `D₄ ω₁` and `sl₅ ω₂` re-run by me on
+  cones that I generated with the other lift).** Given that the cone is a resolution, which Lean
+  proves, the result is exact over `ℚ` in all eight cases: the homology of the matrix of numbers
+  is zero at every `D ≠ 0`, the rows of the result are independent, and for six cases a direct
+  test of the ranks at all classes of states passes with no failure (for `sl₆ ω₃` and `D₅ ω₅` at
+  a sample of the classes). This is a computation, not a proof in Lean; §11.23 has the Lean
+  statement that turns such a complex into a verified resolution.
 * The minimal complex has more summands than the cone (up to 23 % more), because the pieces are
   smaller than the summands `A e_Y`; it has fewer components and terms. The factor grows with
   the case: for the terms 1.08, 1.19, 1.23, 1.28, 1.47, 2.07, 3.77 in the order of the table.
@@ -4305,7 +4332,7 @@ term one diagram with its coefficient.
 
 **Cube by cube.** The program also prints the sizes for the first `k` cubes alone. Since its
 pivots stay inside one cube and no number is left at the end, the minimal complex of the first
-`k` cubes is a part of the final one: the cone of the cubes, each made minimal. Examples
+`k` cubes is a subcomplex of the final one: the cone of the cubes, each made minimal. Examples
 (components, cone / minimal): `sl₆ ω₃`, first cube 3232 / 2890, all 20 cubes 239 195 / 151 626;
 `D₅ ω₅`, first cube 7512 / 6509, all 16 cubes 619 419 / 282 380. The gain is largest in the
 last cubes, where the cone has its corrections of high order: the last cube of `D₅ ω₅` has
@@ -4314,7 +4341,8 @@ the minimal complex; for `sl₆ ω₃` 40 284 with 78 043 against 7466 with 7675
 open question of §11.20: the complexes in between stay sparse.
 
 **`E₆ ω₁`: the number 2 (computed by me with two programs).** Let `Y` be the cup state of
-`E₆ ω₁`. By the basis theorem the part of degree 0 of `e_Y A e_Y` has rank 2: of the 6912
+`E₆ ω₁`; the algebra `A` has two red strands, with the labels `ω₁` and `ω₆` (the dual weight).
+By the basis theorem the part of degree 0 of `e_Y A e_Y` has rank 2: of the 6912
 permutations of the black strands that keep the labels, the identity and exactly one other have
 degree 0, and none has negative degree. The other one exchanges the two strands with the label
 5, the two with the label 3, and two pairs of strands with the label 4. Let `b` be its diagram.
@@ -4332,11 +4360,13 @@ hand:
 * Where 2 is invertible, `b / 2` is an idempotent, and `A e_Y = A (1 - b/2) ⊕ A (b/2)`.
 * `b` acts by 0 on the cup module, because it contains crossings of degree 1 and the cup module
   lives in one degree. So where 2 is invertible the projective cover of the cup module is
-  `A (1 - b/2)`, a proper summand of `A e_Y`; in characteristic 2 it is `A e_Y` itself.
-* So **the minimal resolution of the cup module of `E₆ ω₁` is not the same in every
-  characteristic**, and a complex over `ℤ` cannot be minimal for all of them. A statement about
-  "the minimal resolution" of `E₆ ω₁` needs a ring in which 2 is invertible, or the
-  characteristic 2 as a case of its own. I did not look for other primes. The theorems that are
+  `A (1 - b/2)`, a proper summand of `A e_Y`.
+* So **the minimal resolution of the cup module of `E₆ ω₁` needs coefficients in which 2 is
+  invertible**, and a complex over `ℤ` cannot be minimal. By the decision of 2026-12-29 the
+  minimal resolution is stated in characteristic 0: over `ℚ`, or over `ℤ[1/N]` with a number `N`
+  that the computation finds, and the characteristic 2 is not treated. The number 2 is the one
+  prime that was seen, at the first summand; whether other primes occur at other summands is the
+  subject of a separate examination (not finished when this was written). The theorems that are
   in Lean (existence, the cone of cubes) hold over every commutative ring and are not touched.
 * In `D₄ ω₁` no permutation other than the identity has degree 0 on the cup state, and the eight
   cases above ran over `ℤ` without meeting a number that is not `± 1` where a unit was needed.
@@ -4359,14 +4389,34 @@ computed cube by cube. Three things are missing, none started:
 1. The pieces of the summands of `E₆ ω₁` without a search in the endomorphisms of 18-strand
    words: their list and multiplicities from the combinatorics of the canonical basis, as the
    reference project does it (its notes count 50 604 kinds of pieces for `E₆ ω₁`).
-2. Coefficients in which 2 is invertible, in the generator and in the statement.
+2. Coefficients in which 2 is invertible, in the generator and in the statement. For the
+   statement this exists now: §11.23.
 3. The components as unknown numbers: one number for each pair of pieces with a map of degree 1,
    and the equations `d² = 0`. In the complete cases every such space has rank 1.
 
-On the Lean side the cone lemma of §11.3 would be used with the minimal cubes in the place of
-the cubes: each minimal cube is a retract of its cube (§11.12 has the check for retracts, and
-the 27 cubes of `E₆ ω₁` are verified, §11.17), and the certificate would be the 27 retracts and
-the components between the minimal cubes. This is a design, not a tested route.
+On the Lean side the cone lemma of §11.3 is used with the minimal cubes in the place of the
+cubes: each minimal cube is a retract of its cube (the 27 cubes of `E₆ ω₁` are verified, §11.17),
+and the certificate is the 27 retracts and the components between the minimal cubes. This was a
+design when the test was written; it is built and tested on `sl₄ ω₂` in §11.23.
+
+**The referee (2026-12-29).** A subagent read this section against the programs, the logs and
+the literature. The main result stands. Its corrections are worked into the text above: the sign
+in `P⟨h - D⟩`, what a piece is, the references for the positivity and their hypotheses,
+linearity of `E₆ ω₁` as an assumption, "subcomplex", the left-over pieces in the log, and the
+two red strands. Two findings go beyond this section.
+
+* *Form M3 does not test minimality of a linear complex.* Form M3 (§9.9 of
+  `docs/plan-structure-theorem.md`) says that the differential induces the zero map on the
+  homomorphisms to the cup module `L`. In a complex whose components all have positive degree
+  this holds for the plain reason that `L` lives in one degree, and the cone of cubes is such a
+  complex although it is not minimal: its summands `A e_Y` are not indecomposable. So M3 gives
+  the groups `Ext^n(L, L)` from any such resolution, and minimality is the statement that the
+  summands are indecomposable and no component is an isomorphism, which M3 does not see.
+* *A consequence (paper and count by the referee, not in Lean).* From the cone of cubes,
+  `Ext^n(L, L)` is free on the summands of degree `n` whose state is in the far class of the cup
+  state, and each cube has exactly one such summand, in the degree twice the degree of its named
+  state. For `E₆ ω₁` this gives total rank 27, in even degrees. The referee expects a short proof
+  in Lean from the theorems that are there; it is not started.
 
 ### 11.22 Test: other lifts (2026-12-29)
 
@@ -4483,6 +4533,156 @@ method) is rejected.
   correctly (I read how they are defined, I did not recompute them with a second program); the
   estimates of the degree 6, which I only recomputed from the logs of the samples; the two small
   cones, which passed the test inside the changed program.
+
+### 11.23 The minimal route in Lean: a cone over retracts of cubes (2026-12-29)
+
+This is the Lean side of §11.21: a certificate for the minimal resolution that never names the
+cone of cubes. It was written by a subagent and verified by me (the list of my checks is at the
+end). The marks are: **[Lean]** proved in the library, **[computed]** a run of a program,
+**[guess]** an estimate.
+
+* **[Lean] The theorem.** Let `T` be a complex of summands `A g` (`g` an idempotent) whose
+  summands are divided into blocks, one for each named state `Y k`, with the differential
+  triangular for the blocks. If each block is a *retract* of the cube of `Y k` and the leading
+  components between the blocks induce the maps between the standard modules, then `T` is a
+  projective resolution of the cup module. The cone of the cubes is never built.
+* **[Lean] The certificate.** A Boolean test `checkRetractCone` for data of this form, and its
+  soundness: data that pass give a `ProjectiveResolution` of the cup module over every commutative
+  ring to which the coefficients of the data map and in which the parameters are units.
+* **[Lean] One case in the build:** `sl₄ ω₂`, a complex with 100 summands and 426 components, a
+  projective resolution of the cup module over every commutative `ℚ`-algebra (parameters 1).
+* **Not done.** The data for `E₆ ω₁` (the generator, items 1 and 3 of §11.21). A statement over
+  `ℤ[1/N]` next to the one over `ℚ` (in work). That the complex of the case is minimal and linear
+  is computed (§11.21), not stated in Lean. The theorem itself does not say that `T` is
+  minimal: `T` is minimal if no component between two blocks is an isomorphism of summands,
+  which held in the eight cases of §11.21 [computed] and is not known for `E₆ ω₁`. The
+  program that wrote the data of the case is a scratch program and not in the repository
+  yet.
+
+**Words.** `A` is the KLRW algebra, `e_Y` the idempotent of a state `Y`, `L` the cup module. The
+*named states* `Y k` are the representatives of the far classes of the states whose blocks are
+minuscule words (27 for `E₆ ω₁`, 6 for `sl₄ ω₂`); the *degree* of `Y k` is the length of its last
+block. The *standard module* of `Y k` is `A e_{Y k} / N_k`, and its *cube* `C_k` is the resolution
+of §11.2, which starts with the summand `A e_{Y k}` (§10, §11.2). A matrix `f` of elements of
+`A` between two complexes is a *chain map* if it commutes with the differentials.
+
+**The statement** (`KLRW.IsRetractCone`, `KLRW.IsRetractCone.projectiveResolution` in
+`KLRW/FreeStrand/RetractCone.lean`). The data are a complex `T`, an interval `[lo k, hi k)` of
+its summands for each `k` (the *block* of `k`), and for each `k` four matrices over `A`. The
+conditions are all equations:
+
+1. *Order.* Every summand is in one block; the blocks are ordered by the degrees of the states;
+   the differential goes from a summand to earlier summands only; there are no components
+   between two different blocks of the same degree.
+2. *Retract* (`KLRW.IsBlockRetract`, `KLRW/Exactness/BlockRetract.lean`). Two chain maps: the
+   *inclusion* `f k` from the block to the cube `C_k` and the *retraction* `g k` from the cube to
+   the block, with `f k` followed by `g k` the identity of the block. The degrees of the block
+   are those of the cube raised by the degree of `Y k`.
+3. *Degree zero* (witness `h₀ k`). At the first summand `A e_{Y k}` of the cube, `g k` followed
+   by `f k` is the identity up to a boundary of the cube:
+   `∑ a, g(v, a) f(a, v) + ∑ c, h₀(c) d_C(c, v) = e_{Y k}`.
+4. *Leading components* (witness `h₁`). For two states `Y k`, `Y l` whose degrees differ by one,
+   the components of `T` from the lowest degree of the block of `k` to the block of `l`, followed
+   by `f l`, are `f k` followed by the map `moveElt (Y k) (Y l)` between the standard modules
+   (§10.9), up to a boundary of the cube of `l`.
+
+Why this is enough: a retract of an exact complex is exact, so by 2 each block resolves a module;
+by 3 this module is the standard module, with the column of `f k` at `A e_{Y k}` as augmentation;
+by 4 the blocks are glued along the complex of standard modules, which is exact (§10.12). The
+proof goes through a version of the cone lemma of §11.3 in which a block may start with several
+summands, or with a proper summand of `A e_Y` (`KLRW.IsAugmentedCone`,
+`KLRW/FreeStrand/AugmentedCone.lean` and `NamedAugmentedCone.lean`). The conditions are equations,
+so they survive a change of the ring of coefficients (`KLRW.IsRetractCone.map_baseChange`); that
+the cubes are resolutions is a separate hypothesis (`KLRW.IsStandardResolution`), which the
+library proves for every ring in which the parameters are units.
+
+**The certificate** (`KLRW/Certificate/RetractCone.lean`, `RetractConeSoundness.lean`). Two rings
+occur: `S₀` for the cubes (in practice `ℤ`) and `S` for the complex and the matrices (in practice
+`ℚ`), with a homomorphism `φ : S₀ → S`. The reason is the number 2 of §11.21: the summands of a
+minimal complex are `A g` with idempotents such as `b / 2`. The data:
+
+* the complex `cert` over `S`, in the format of all certificates (§2 of the other plan), with the
+  idempotent of each summand as an element;
+* for each named state a `RetractBlock`: the state, its cube (a certificate over `S₀` that passes
+  the tests of §11.11), the interval of the block, and four lists of entries: `inclusion`,
+  `retraction`, `homotopy` (the row of `h₀` at the first summand of the cube) and `leading`
+  (`h₁`).
+
+`checkRetractCone` is the conjunction of: the test of the named states of §11.11; triangularity;
+the order of the blocks; for each block the tests of its entries, of the two chain maps row by
+row, and of the degree zero; and for each pair of blocks the test of the leading components. The
+tests of rows have table versions for compiled code (`csimp`), as in §11.16. The theorem is
+`KLRW.Certificate.retractConeResolution`: if the cubes pass their tests over `S₀` and `cert`
+passes `RawCertificate.check` and `checkRetractCone` over `S`, then for every homomorphism
+`ψ : S → R` to a commutative ring in which the images of the parameters are units, and for weight
+zero, the base change of `cert` to `R` is a projective resolution of the cup module over `R`.
+The general theorems use the three standard axioms only.
+
+**The case** (`KLRW/Certificate/Cases/Sl4Omega2MinimalCone.lean`). `sl₄ ω₂`, the cup state
+`R 2 3 1 2 R`, all parameters 1. The cone of the six cubes has 96 summands; the complex of the
+case has 100 summands (20 of them with an idempotent of two terms) and 426 components, in six
+blocks of 16, 17, 17, 17, 17 and 16 summands. Each block comes with about 20 entries of the
+inclusion and 20 of the retraction; one block needs one entry of `h₀`, and no block needs `h₁`.
+(The complex of §11.12 for this case also has 100 summands, and 435 components: the two
+programs make different choices when they cancel.)
+`resolution R` is the projective resolution over a commutative `ℚ`-algebra `R`, and
+`resolution_complex` says that its complex is the complex of the data. The checks are compiled
+evaluations (`native_decide`): one for the complex, one for `checkRetractCone`, and those of the
+six cubes. The data could be chosen with integer coefficients in this case; one summand of each
+block is rescaled by 2 on purpose, so that the coefficients `1/2` and `-1/2` occur and the
+treatment of denominators is tested.
+
+**What this means for `E₆ ω₁`** [guess for the sizes]. The 27 cubes are verified and archived
+(§11.17). What is missing is the minimal complex with its 27 retracts, that is the generator. The
+Lean cost is then the rows of the 27 inclusions and retractions (each row of a cube once, as in
+the check of a cube) and the rows of the minimal complex; the cone of cubes with its hundreds of
+millions of terms (§11.20) does not occur. The size of one retract of `E₆` is being measured.
+
+**The checks** (mine, 2026-12-29).
+
+* Read in full: `BlockRetract.lean`, `FreeStrand/RetractCone.lean`, the case; all definitions of
+  `Certificate/RetractCone.lean`; the last part of `RetractConeSoundness.lean` with the main
+  theorem. Not read line by line: `AugmentedCone.lean`, `NamedAugmentedCone.lean`, the two
+  base-change files, the exporter of blocks, and the first 500 lines of the soundness file (their
+  statements are fixed by the theorems that use them, and Lean checks the proofs).
+* Full build of the library with the ten new modules: no error, no new warning.
+* `#print axioms` on twelve declarations: the nine general ones depend on `propext`,
+  `Classical.choice` and `Quot.sound` only; `check_retractCone` on one compiled evaluation;
+  `resolution` and `resolution_complex` on 14 (the complex, the cone test, and two for each of
+  the six cubes).
+* Controls of the case, on copies outside the repository, each compiled against the library:
+  the unchanged copy is accepted; five corrupted copies are rejected. One coefficient of an
+  inclusion changed from 1 to 2, the one homotopy witness removed, one entry of a retraction
+  removed, and the interval of one block shortened by one are each rejected by
+  `check_retractCone`; the sign of one component of the differential flipped is rejected by
+  the test of `d ≫ d = 0` and by `check_retractCone`.
+* The witness `leading` is empty in every block of the case in the build, so the case does not
+  exercise `checkLeading` with a witness. For that there is test data of the subagent (the same
+  100 summands with a changed differential of 430 components; block 0 has one `leading`
+  entry). Evaluated by me against the library: `checkRetractCone` is true with the witness and
+  false without it, false without the homotopy witness, false when one inclusion entry or one
+  retraction entry is dropped (for each of the six blocks), false with a block missing, and
+  false with a component of the differential dropped or emptied. The complex of this test data
+  is not a certificate: it fails the basic check, because some components are not homogeneous
+  (the component from summand 16 to summand 0 has a term without a dot and a term with one).
+  So this tests the function `checkRetractCone` alone; it is not a second case.
+* The 42 `\lean` tags of the new blueprint subsection resolve (`#check` on each, no error).
+* **Independent review** of the ten files by a second subagent (27 findings; its report was read
+  by me, its three test files not compiled again by me). No wrong theorem and no hole in the
+  checker: every field of `KLRW.IsRetractCone` is covered by a test, and a failed lookup rejects.
+  The findings are **open** in this commit and go to the subagent that continues on these files:
+  * *Speed* [timed by the reviewer]: `RawMatrix.rows` builds its table again at every lookup,
+    so the two table-based tests are quadratic (30 s for 4000 rows instead of 0.02 s). It does
+    not affect soundness, and `sl₄ ω₂` is too small to show it.
+  * *Scale*: the soundness theorem takes one Boolean for all blocks. For `E₆ ω₁` it needs a
+    form with one test per block and ranges of rows, as the cone of cubes has (§11.17).
+  * *Docstrings that say more than is proved*: `KLRW.IsStandardResolution` does not contain the
+    conditions `deg_eq` and `leftIdem_eq` (they are fields of `KLRW.IsRetractCone`, so the
+    theorems are right); the files and the case say "minimal" where nothing states minimality;
+    the case's summary omits "all parameters 1".
+  * *Structure*: `unop_flip_baseChange` exists twice; `KLRW.IsNamedCone` implies
+    `KLRW.IsAugmentedCone` (proved by the reviewer in a test file), so the older cone files
+    could be derived from the new ones; some lemmas are in the wrong file; one proof of 35 lines.
 
 ## Appendix: the scripts of this study
 

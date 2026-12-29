@@ -84,6 +84,7 @@ import KLRW.Certificate.Cases.Sl4Omega2Cubes
 import KLRW.Certificate.Cases.Sl4Omega2Data
 import KLRW.Certificate.Cases.Sl4Omega2Envelopes
 import KLRW.Certificate.Cases.Sl4Omega2Families
+import KLRW.Certificate.Cases.Sl4Omega2MinimalCone
 import KLRW.Certificate.Cases.Sl4Omega2Retract
 import KLRW.Certificate.Cases.Sl4Omega2Structure
 import KLRW.Certificate.Cases.Sl5Omega1
@@ -151,6 +152,9 @@ import KLRW.Certificate.ResolutionGeneric
 import KLRW.Certificate.ResolutionRescaling
 import KLRW.Certificate.Retract
 import KLRW.Certificate.RetractCommand
+import KLRW.Certificate.RetractCone
+import KLRW.Certificate.RetractConeExport
+import KLRW.Certificate.RetractConeSoundness
 import KLRW.Certificate.RetractSoundness
 import KLRW.Certificate.Rigidity
 import KLRW.Certificate.RigidityCommand
@@ -175,6 +179,7 @@ import KLRW.Deformation.Polynomial
 import KLRW.Deformation.RigidOfExact
 import KLRW.Deformation.Unobstructed
 import KLRW.Exactness.BaseChange
+import KLRW.Exactness.BlockRetract
 import KLRW.Exactness.ChangeOfDifferential
 import KLRW.Exactness.ChangeOfObjects
 import KLRW.Exactness.ConeComponents
@@ -195,6 +200,7 @@ import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.KoszulFamily
 import KLRW.Exactness.LeftChainMap
 import KLRW.Exactness.LeftModule
+import KLRW.Exactness.LeftModuleBaseChange
 import KLRW.Exactness.Minimal
 import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.MorphismValue
@@ -235,6 +241,7 @@ import KLRW.ForMathlib.TwoSidedIdeal
 import KLRW.ForMathlib.UnitriangularBasis
 import KLRW.ForMathlib.WeightedFreeAlgebra
 import KLRW.ForMathlib.WeightedHomogeneous
+import KLRW.FreeStrand.AugmentedCone
 import KLRW.FreeStrand.BindStrand
 import KLRW.FreeStrand.BindStrandExact
 import KLRW.FreeStrand.BindStrandInjective
@@ -242,6 +249,7 @@ import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
 import KLRW.FreeStrand.Cube
+import KLRW.FreeStrand.CubeBaseChange
 import KLRW.FreeStrand.CubeExistence
 import KLRW.FreeStrand.CubeResolution
 import KLRW.FreeStrand.CupModuleEquiv
@@ -253,8 +261,10 @@ import KLRW.FreeStrand.GluedBlockIdeal
 import KLRW.FreeStrand.Intertwiner
 import KLRW.FreeStrand.IntertwinerPush
 import KLRW.FreeStrand.LastBlock
+import KLRW.FreeStrand.NamedAugmentedCone
 import KLRW.FreeStrand.NamedCone
 import KLRW.FreeStrand.ProjectiveDimension
+import KLRW.FreeStrand.RetractCone
 import KLRW.FreeStrand.StandardCone
 import KLRW.FreeStrand.StandardConeExistence
 import KLRW.FreeStrand.StandardConeSoundness

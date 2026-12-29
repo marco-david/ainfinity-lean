@@ -367,6 +367,11 @@ status:
     (`KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule`); for sl₄ with ω₂ (100
     summands) and D₄ with ω₁ (554 summands, 3770 components) this is part of the build
     (`KLRW/Certificate/Cases/Sl4Omega2Retract.lean`, `D4Omega1Retract.lean`, by `native_decide`).
+    A second certificate, meant for the minimal complex, needs no cone of cubes: the complex as a
+    cone over retracts of the single cubes (`KLRW.Certificate.retractConeResolution`), with
+    coefficients in a ring that contains the denominators of its idempotents; for sl₄ with
+    ω₂ this gives a projective resolution over every commutative ℚ-algebra
+    (`KLRW/Certificate/Cases/Sl4Omega2MinimalCone.lean`, by `native_decide`).
     No resolution of a cup module of type E has been checked from data. Not in
     this build: that the cup state of every minuscule weight is a minuscule state (proved
     against the cup objects of the branch `L_lambda`, `docs/pending/CupObject.lean`; it
@@ -426,7 +431,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2ComputedCertificate, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2ComputedCertificate, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract, Sl4Omega2MinimalCone and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -1495,6 +1500,29 @@ alignment:
         `KLRW.Certificate.D4Omega1Retract.resolution` (554 summands, 3770 components);
         checks by `native_decide`, modules and data written by
         `scripts/klrw_retract.py --case`.
+    - source: "Blueprint, Theorem (A resolution from retracts of cubes)"
+      lean: "KLRW.Certificate.retractConeResolution"
+      module: "KLRW.Certificate.RetractConeSoundness"
+      status: "proved"
+      note: >-
+        A certificate that never names the cone of cubes, meant for the minimal complex
+        (minimality is not part of the statement). The
+        summands are divided into blocks, one for every named state; each block is a
+        retract of the cube of its state by two raw matrices, and two more raw matrices
+        witness that the augmentation is onto the standard module and that the leading
+        components induce the maps between the standard modules
+        (`KLRW.Certificate.checkRetractCone`; the conditions are `KLRW.IsRetractCone`, and
+        `KLRW.IsRetractCone.projectiveResolution` is the theorem without data, through
+        `KLRW.IsAugmentedCone.projectiveResolution`). The cubes are checked over a ring S₀
+        (ℤ) and the complex over a ring S (ℚ) that contains the denominators of the
+        idempotents; the result holds over every commutative ring with a homomorphism from
+        S in which the parameters are units. For sl₄ with ω₂:
+        `KLRW.Certificate.Sl4Omega2MinimalCone.resolution` (100 summands, 426 components,
+        six blocks; over every commutative ℚ-algebra, all parameters 1), checks by
+        `native_decide`. The data
+        of this case were written by a program that is not in the repository yet. Not yet
+        used for a case that needs it: the minimal complex of E₆ with ω₁ has not been
+        generated.
     - source: "Blueprint, Theorem (Minimality at a minuscule state)"
       lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
       module: "KLRW.Certificate.MinimalFarClass"
