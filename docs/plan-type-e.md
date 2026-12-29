@@ -4179,16 +4179,21 @@ nothing any more).
 1. *Lifts with fewer far corrections.* The lifts are not unique: any two differ by a change of
    basis that is triangular for the order of the cubes. The generator takes each solution as
    short as it can, but does not look at what its choice costs the later targets. The data says
-   where the size is: in the corrections of high order to the first cubes. A test on the small
-   cones would tell whether these can be made to vanish or to be few by a better choice (an
-   integer program on `D₄ ω₁` and `sl₅ ω₂`, minutes of computing). If the answer is no for the
-   small cones, the route is closed.
-2. *The minimal complex without the cone.* The minimal resolution of `E₆ ω₁` is estimated at 2.6
-   to 3.2 million indecomposable summands and about 10⁸ components (§2.2, extrapolated), each of
-   one or two terms: at least a thousand times fewer terms than the cone. What is missing is the
-   complex itself for a state with a label three times (§11.12) and a proof of its exactness
-   that does not pass through the cone (the retract of §11.12 needs the cone and two maps
-   between the two). No method for 18 strands is known to me.
+   where the size is: in the corrections of high order to the first cubes. Whether a better
+   choice makes them few is not known. The degrees 1 to 6 of `E₆ ω₁` are the place to test it,
+   since the small cones do not show the effect, and a run of them takes minutes.
+2. *Cancel after each cube.* The far corrections exist because the cone keeps every summand of
+   every cube. One can instead attach one cube, cancel the contractible parts (pairs of summands
+   joined by an isomorphism), and attach the next cube to the smaller complex that is left. Lean
+   has both steps (the cone lemma of §11.3 and the retract of §11.12), so a certificate would be
+   a chain of small steps, and the last complex is the minimal one: an estimated 2.6 to 3.2
+   million indecomposable summands and about 10⁸ components of one or two terms (§2.2,
+   extrapolated), at least a thousand times fewer terms than the cone. Not known: whether the
+   complexes in between stay sparse (they are not resolutions of simple modules, so nothing
+   forces their differentials to be linear), and what the maps of the retracts cost. Missing in
+   the generator: the cancellation, and the summands for a label that occurs three times
+   (§11.12). A test on `D₅ ω₁` and `sl₆ ω₂`, and on the degrees 1 to 6 of `E₆ ω₁`, needs
+   development but little computing.
 3. *What is proved stays.* For `E₆ ω₁`: the resolution exists, with explicit summands and
    leading terms (`exists_projectiveResolution_cupModule`); the 27 cubes are verified one by one
    (§11.16, §11.17); the presentation and the rank of the cup module (§8). Explicit resolutions
