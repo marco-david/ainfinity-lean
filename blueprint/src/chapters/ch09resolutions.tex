@@ -1361,12 +1361,157 @@ contracting homotopy of the column complex.
 At the parameters zero the cube need not be a resolution: for $\mathfrak{sl}_2$ its first
 homology is not zero (a computation by hand, not formalized).
 
-What is not formalized: that a corrected differential exists; that the stable envelopes of
+\subsection{Existence of the corrected differential}
+
+The uniqueness of a corrected differential is controlled by the first cohomology group of the
+graded endomorphisms, its existence by the second one.
+
+\begin{lemma}[Correction of a differential order by order]
+\lean{TwoSidedIdeal.exists_sub_mem_mul_self_mem,
+  TwoSidedIdeal.exists_sub_mem_mul_self_mem_smul_top}
+\label{TwoSidedIdeal.exists_sub_mem_mul_self_mem}
+\leanok
+Let $F_0 \supseteq F_1 \supseteq \dots$ be two-sided ideals of a ring $E$ with
+$F_j F_k \subseteq F_{j+k}$, and let $E_1$, $E_2$ be additive subgroups of $E$ with
+$E_1 E_1 \subseteq E_2$. Let $d \in E_1$ with $d^2 \in F_1$. Suppose that for $1 \le k < N$
+every $y \in E_2 \cap F_k$ with $dy - yd \in F_{k+1}$ is of the form $dc + cd$ modulo
+$F_{k+1}$ for some $c \in E_1 \cap F_k$. Then there is $d' \in E_1$ with $d' - d \in F_1$
+and $d'^2 \in F_N$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+By induction on $N$. The square $y = d'^2$ commutes with $d'$, so $dy - yd \in F_{N+1}$ if
+$y \in F_N$. So $y \equiv dc + cd$ modulo $F_{N+1}$, and the square of $d' - c$ lies in
+$F_{N+1}$.
+\end{proof}
+
+\begin{definition}[Unobstructed summands]
+\lean{KLRW.IsUnobstructed}
+\label{KLRW.IsUnobstructed}
+\leanok
+\uses{KLRW.IsRigid}
+In the situation of Definition~\ref{KLRW.IsRigid}, let $D$ be a graded endomorphism of
+homological degree $-1$ with $D^2 = 0$. The graded endomorphisms of homological degrees
+$0, -1, -2, \dots$ form a complex with the differential $x \mapsto Dx - (-1)^k xD$ on those of
+homological degree $-k$. The summands are rigid if its first cohomology group vanishes. They
+are \emph{unobstructed} if the second one does: every graded endomorphism $y$ of homological
+degree $-2$ with $Dy - yD = 0$ is of the form $Dh + hD$ for a graded endomorphism $h$ of
+homological degree $-1$.
+\end{definition}
+
+\begin{theorem}[Existence of a corrected differential over a polynomial ring of parameters]
+\lean{KLRW.exists_mul_self_mem_of_isUnobstructed,
+  KLRW.exists_mul_self_eq_zero_of_isUnobstructed}
+\label{KLRW.exists_mul_self_eq_zero_of_isUnobstructed}
+\leanok
+\uses{TwoSidedIdeal.exists_sub_mem_mul_self_mem, KLRW.IsUnobstructed, KLRW.normalBasis,
+  KLRW.KLRWAlg.totalGradedRing, KLRW.exists_forall_eq_zero_of_mem_pow}
+In the situation of Theorem~\ref{KLRW.exists_gauge_of_isRigid}, let $D_0$ be a graded
+endomorphism of homological degree $-1$ of $\bigoplus_a g_a A_0$ with $D_0^2 = 0$, for which
+the summands over $A_0$ are unobstructed. Then for every $N$ there is a graded endomorphism
+$D$ of homological degree $-1$ of $\bigoplus_a g_a A$ with the image $D_0$ over $A_0$ such
+that all entries of $D^2$ lie in $I^N A$. If the variables have positive degrees, the
+parameters are homogeneous, the idempotents have total degree $0$, and $D_0$ is the image of
+a graded endomorphism $D_1$ whose entries are homogeneous of total degree $s'_a - s'_b$, as
+in Theorem~\ref{KLRW.exists_gauge_eq_of_isRigid}, then there is such a $D$ that is
+homogeneous for both gradings and satisfies $D^2 = 0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Lemma~\ref{TwoSidedIdeal.exists_sub_mem_mul_self_mem} with $F_k$ the matrices with entries in
+$I^k A$, and the reduction to $A_0$ one monomial at a time as in the proof of
+Theorem~\ref{KLRW.exists_gauge_of_isRigid}. That the products in $A$ differ from those in
+$A_0$ enters only through the square of a lift of $D_0$, which is the first obstruction. In
+the homogeneous case every correction is replaced by its component of the right total
+degree; the square is then homogeneous for both gradings and lies in $I^N A$, so it vanishes
+for large $N$ by Lemma~\ref{KLRW.exists_forall_eq_zero_of_mem_pow}.
+\end{proof}
+
+\begin{theorem}[Vanishing of the cohomology of the graded endomorphisms from exactness]
+\lean{KLRW.IsExactAtDepth, KLRW.exists_eq_commutator_of_isExactAtDepth,
+  KLRW.isUnobstructed_of_isExactAtDepth}
+\label{KLRW.isUnobstructed_of_isExactAtDepth}
+\leanok
+\uses{KLRW.IsUnobstructed, KLRW.isRigid_of_isExactBelow}
+In the situation of Theorem~\ref{KLRW.isRigid_of_isExactBelow}, let $k \ge 0$. Suppose that
+for every summand $a$ with $\deg a \ge k + 1$ every column $\xi$ with entries
+$\xi_b \in g_b A g_a$, supported on the $b$ with $\deg a = \deg b + k + 1$, with $D\xi = 0$
+is of the form $D\eta$. Then every graded endomorphism $x$ of homological degree $-(k + 1)$
+with $Dx + (-1)^k xD = 0$ is of the form $Dh - (-1)^k hD$ for a graded endomorphism $h$ of
+homological degree $-k$: the cohomology group in the degree $k + 1$ vanishes. For $k = 0$
+this is rigidity; for $k = 1$ the summands are unobstructed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+As for Theorem~\ref{KLRW.isRigid_of_isExactBelow}, one homological degree of the summands at
+a time.
+\end{proof}
+
+\begin{theorem}[The corrected differential of the cube of a state exists and is unique]
+\lean{KLRW.isExactAtDepth_cubeMatrix, KLRW.exists_eq_commutator_cubeMatrix,
+  KLRW.isUnobstructed_cubeMatrix, KLRW.exists_mul_self_mem_of_isZero,
+  KLRW.exists_differential_map_eq_cubeMatrix, KLRW.exists_gauge_eq_of_map_eq_cubeMatrix,
+  KLRW.IsCorrectedCube, KLRW.exists_isCorrectedCube, KLRW.IsCorrectedCube.isConj,
+  KLRW.exists_differential_sub_cubeMatrix_mem, KLRW.isUnobstructed_flipMatrix_cubeMatrix,
+  KLRW.exists_differential_map_eq_flipMatrix_cubeMatrix,
+  KLRW.exists_gauge_eq_of_map_eq_flipMatrix_cubeMatrix}
+\label{KLRW.exists_isCorrectedCube}
+\leanok
+\uses{KLRW.isRigid_cubeMatrix, KLRW.isUnobstructed_of_isExactAtDepth,
+  KLRW.exists_mul_self_eq_zero_of_isUnobstructed, KLRW.exists_gauge_eq_of_isRigid}
+Let $Y$ be a state, for any graph, and let all parameters be zero. For every vertex
+$T \ne \emptyset$ of the cube of $Y$ the complex of the columns at $T$ is exact in every
+degree. So the cohomology of the graded endomorphisms of the cube vanishes in all positive
+degrees, and the summands of the cube are unobstructed. Hence:
+\begin{enumerate}
+\item For parameters that are polynomials without constant terms, and for every $N$, there is
+  a graded endomorphism of homological degree $-1$ that is the matrix of the cube at the
+  origin and whose square has all entries in $I^N A$.
+\item If the variables have positive degrees and the parameters are homogeneous, there is a
+  graded differential, homogeneous for the total degree, that is the matrix of the cube at
+  the origin. Two such differentials $D$, $D'$ are conjugate, $D'(1 + H) = (1 + H)D$ with
+  $1 + H$ invertible as in Theorem~\ref{KLRW.exists_gauge_eq_of_isRigid}.
+\item In particular this holds for the universal parameters, where every parameter is a
+  variable of degree $1$.
+\item For all parameters in a commutative ring $S$ there is a graded differential that agrees
+  with the matrix of the cube modulo the ideal of $S$ generated by the parameters: the image
+  of a corrected differential for the universal parameters over $\mathbb{Z}$. (If a
+  parameter is a unit, the last condition is empty.)
+\end{enumerate}
+The statements 1 and 2 also hold for the reflection of the cube.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The contracting homotopy in the proof of Theorem~\ref{KLRW.isRigid_cubeMatrix} contracts the
+whole column complex at a vertex $T \ne \emptyset$, and $\emptyset$ is the only vertex of
+homological degree $0$. The matrix of the cube is homogeneous for the total degree, with the
+shift of the vertex $T$ the degree of the crossings that return the strands of $T$.
+\end{proof}
+
+It is not claimed that the corrected differential is a resolution, at any parameters.
+The homogeneity for the total degree cannot be dropped from the uniqueness in statement 2:
+over $k[u]$ for a field $k$, a differential $D$ and $(1 + u)D$ agree at the origin, and if
+two summands joined by an entry of $D$ that is not killed by $u$ have only the scalars as
+graded endomorphisms of degree $0$, no invertible $1 + H$ conjugates the two, since
+$1 + u$ is not a quotient of units of $k[u]$ (a remark, not formalized).
+
+For the complex of the cup state, which is built from the stable envelopes by cones, the
+argument does not apply: a computation outside Lean (ranks modulo the prime $1000003$) finds
+at the parameters zero the cohomology groups of the graded endomorphisms of ranks
+$1, 1, 1$ in the degrees $0, 1, 2$ for $\mathfrak{sl}_2$ with $\omega_1$, then $3, 6, 7$ for
+$\mathfrak{sl}_3$ with $\omega_1$, $4, 12, 21$ for $\mathfrak{sl}_4$ with $\omega_1$ and
+$5, 29, 95$ for $\mathfrak{sl}_4$ with $\omega_2$. So neither rigidity nor unobstructedness
+holds there at the origin.
+
+What is not formalized: that the stable envelopes of
 the certificates are the reflected cubes of this section (a computation outside Lean finds
 equal states and edges that agree up to sign and the choice of a reduced word), so the cases
 of the build use their witnesses; a test of the total homogeneity of a concrete corrected
-differential; and the same statements for the complex of the cup state, which is built from
-the stable envelopes by cones.
+differential; and existence and uniqueness for the complex of the cup state.
 
 \section{A presentation of the cup module without a list of states}
 \label{sec:presentation}

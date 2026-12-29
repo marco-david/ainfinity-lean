@@ -246,11 +246,24 @@ status:
     a state at parameters zero, rigidity is proved for every graph and every state, without
     a witness (`KLRW.isRigid_cubeMatrix`, `KLRW/ZeroParams/`, with the permutation diagrams
     of `KLRW/Basis/PermDiagram.lean`, from the criterion
-    `KLRW.isRigid_of_isExactBelow` of `KLRW/Deformation/RigidOfExact.lean`). Not formalized
-    there: that a corrected differential exists, a test that a concrete corrected
+    `KLRW.isRigid_of_isExactBelow` of `KLRW/Deformation/RigidOfExact.lean`). Existence of
+    the corrected differential (`KLRW/ForMathlib/FilteredObstruction.lean`,
+    `KLRW/Deformation/Unobstructed.lean`, `Existence.lean`,
+    `KLRW/ZeroParams/CubeDeformation.lean`, `DualCubeDeformation.lean`): if the second
+    cohomology group of the graded endomorphisms vanishes at the origin
+    (`KLRW.IsUnobstructed`), a graded differential at the origin lifts to every order
+    (`KLRW.exists_mul_self_mem_of_isUnobstructed`) and, for homogeneous parameters, to a
+    differential (`KLRW.exists_mul_self_eq_zero_of_isUnobstructed`). For the cube of a state
+    at parameters zero all cohomology groups in positive degrees vanish, for every graph and
+    state (`KLRW.exists_eq_commutator_cubeMatrix`), so its corrected differential exists and
+    is unique up to conjugation for the universal parameters (`KLRW.exists_isCorrectedCube`,
+    `KLRW.IsCorrectedCube.isConj`). Not formalized
+    there: that the corrected differential is a resolution, a test that a concrete corrected
     differential is homogeneous for the second grading, the identification of the stable
     envelopes of the certificates with the cubes of `KLRW/ZeroParams/`, and the cones that
-    build the complex of the cup state from the stable envelopes.
+    build the complex of the cup state from the stable envelopes (for these the first and
+    second cohomology groups at the origin are not zero in the computed cases,
+    `scripts/study/endomorphism_cohomology.py`).
     A presentation of the cup module without a list of states
     (`KLRW/Certificate/CupSpan.lean`, `CupSpanTrees.lean`, the command `klrw_presentation`):
     if the isomorphisms from the states of the cup class span the morphisms into the cup
@@ -1050,6 +1063,28 @@ alignment:
         For every graph and every state, over every commutative ring, with all parameters
         zero. Also for the reflected cube (`KLRW.isRigid_flipMatrix_cubeMatrix`). No theorem
         identifies the stable envelopes of the certificates with these cubes.
+    - source: "Blueprint, Theorem (Existence of a corrected differential over a polynomial ring of parameters)"
+      lean: "KLRW.exists_mul_self_eq_zero_of_isUnobstructed"
+      module: "KLRW.Deformation.Existence"
+      status: "proved"
+      note: >-
+        If the summands are unobstructed at the origin: to every order for all polynomial
+        parameters (`KLRW.exists_mul_self_mem_of_isUnobstructed`), and with square zero for
+        parameters that are homogeneous for a total grading with variables of positive degrees.
+    - source: "Blueprint, Theorem (Vanishing of the cohomology of the graded endomorphisms from exactness)"
+      lean: "KLRW.exists_eq_commutator_of_isExactAtDepth"
+      module: "KLRW.Deformation.Unobstructed"
+      status: "proved"
+    - source: "Blueprint, Theorem (The corrected differential of the cube of a state exists and is unique)"
+      lean: "KLRW.exists_isCorrectedCube"
+      module: "KLRW.ZeroParams.CubeDeformation"
+      status: "proved"
+      note: >-
+        For every graph and every state. Existence and conjugacy for the universal parameters
+        (`KLRW.IsCorrectedCube.isConj`), and a graded differential for all parameters that is
+        the cube modulo the ideal of the parameters
+        (`KLRW.exists_differential_sub_cubeMatrix_mem`). It is not claimed that the corrected
+        differential is a resolution. Not for the cones of the cup state.
     - source: "Blueprint, Theorem (A presentation of the cup module)"
       lean: "KLRW.Certificate.RawCertificate.cokernelEquiv"
       module: "KLRW.Certificate.CupSpan"

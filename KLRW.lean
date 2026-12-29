@@ -168,10 +168,12 @@ import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
 import KLRW.Certificate.WitnessCommand
 import KLRW.Deformation.Exact
+import KLRW.Deformation.Existence
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.MatrixProj
 import KLRW.Deformation.Polynomial
 import KLRW.Deformation.RigidOfExact
+import KLRW.Deformation.Unobstructed
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.ChangeOfDifferential
 import KLRW.Exactness.ChangeOfObjects
@@ -205,6 +207,7 @@ import KLRW.ForMathlib.AntisymmetricSum
 import KLRW.ForMathlib.BasisExtension
 import KLRW.ForMathlib.BigOperators
 import KLRW.ForMathlib.FilteredGauge
+import KLRW.ForMathlib.FilteredObstruction
 import KLRW.ForMathlib.Finset
 import KLRW.ForMathlib.FreeAlgebra
 import KLRW.ForMathlib.FreeAlgebraQuotientGrading
@@ -270,8 +273,10 @@ import KLRW.Grading.QWeights
 import KLRW.Grading.QWeightsDegree
 import KLRW.Grading.Quotient
 import KLRW.Grading.Relations
+import KLRW.Grading.TotalFlip
 import KLRW.Grading.TotalGrading
 import KLRW.Grading.TotalGradingBasis
+import KLRW.Grading.TotalPermDiagram
 import KLRW.Grading.WeightedFreeAlgebra
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
@@ -404,7 +409,9 @@ import KLRW.Straightening.Words
 import KLRW.ViolatedIdempotents
 import KLRW.ZeroParams.CanReturn
 import KLRW.ZeroParams.Cube
+import KLRW.ZeroParams.CubeDeformation
 import KLRW.ZeroParams.CubeRigid
 import KLRW.ZeroParams.DualCube
+import KLRW.ZeroParams.DualCubeDeformation
 import KLRW.ZeroParams.PermMorph
 import KLRW.ZeroParams.Relations

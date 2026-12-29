@@ -20,9 +20,9 @@ constructed degree by degree (`KLRW.isRigid_of_isExactBelow`).
 
 Hence corrections of the cube over a polynomial ring of parameters are unique up to gauge
 equivalence, modulo every power of the ideal of the variables
-(`KLRW.exists_gauge_of_map_eq_cubeMatrix`). The existence of corrections is not addressed. The
-envelope certificates of `KLRW/Certificate/` are not covered: no theorem identifies them with this
-cube or with its reflection.
+(`KLRW.exists_gauge_of_map_eq_cubeMatrix`). The existence of corrections is in
+`KLRW/ZeroParams/CubeDeformation.lean`. The envelope certificates of `KLRW/Certificate/` are not
+covered: no theorem identifies them with this cube or with its reflection.
 -/
 
 @[expose] public section
