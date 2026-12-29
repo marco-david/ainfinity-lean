@@ -80,6 +80,7 @@ import KLRW.Certificate.Cases.Sl4Omega2ConeChunks.Part004
 import KLRW.Certificate.Cases.Sl4Omega2ConeChunks.Part005
 import KLRW.Certificate.Cases.Sl4Omega2ConeChunks.Setup
 import KLRW.Certificate.Cases.Sl4Omega2ConeChunks.Summands
+import KLRW.Certificate.Cases.Sl4Omega2ConeDeformation
 import KLRW.Certificate.Cases.Sl4Omega2CubeProducts
 import KLRW.Certificate.Cases.Sl4Omega2Cubes
 import KLRW.Certificate.Cases.Sl4Omega2Data
@@ -96,6 +97,7 @@ import KLRW.Certificate.Command
 import KLRW.Certificate.CommandSyntax
 import KLRW.Certificate.Cone
 import KLRW.Certificate.ConeChunks
+import KLRW.Certificate.ConeDeformation
 import KLRW.Certificate.ConeExt
 import KLRW.Certificate.ConeSoundness
 import KLRW.Certificate.Cube
@@ -173,10 +175,13 @@ import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
 import KLRW.Certificate.Violated
 import KLRW.Certificate.WitnessCommand
+import KLRW.Deformation.CupComplex
+import KLRW.Deformation.CupComplexDeformation
 import KLRW.Deformation.Exact
 import KLRW.Deformation.Existence
 import KLRW.Deformation.GradedEnd
 import KLRW.Deformation.MatrixProj
+import KLRW.Deformation.NamedCone
 import KLRW.Deformation.Polynomial
 import KLRW.Deformation.RigidOfExact
 import KLRW.Deformation.Unobstructed
@@ -225,6 +230,7 @@ import KLRW.ForMathlib.GradedModule
 import KLRW.ForMathlib.GradedRing
 import KLRW.ForMathlib.HashSet
 import KLRW.ForMathlib.Ideal
+import KLRW.ForMathlib.IteratedCone
 import KLRW.ForMathlib.LinearCombination
 import KLRW.ForMathlib.List
 import KLRW.ForMathlib.PermutationExpansion
@@ -301,6 +307,7 @@ import KLRW.KLRWStrandGens
 import KLRW.Minuscule.Basic
 import KLRW.Minuscule.Check
 import KLRW.Minuscule.Crossing
+import KLRW.Minuscule.CupModuleDegree
 import KLRW.Minuscule.E6Omega1Prefix
 import KLRW.Minuscule.Exit
 import KLRW.Minuscule.Ext
@@ -341,6 +348,7 @@ import KLRW.Rescaling.Normalization
 import KLRW.RootLattice
 import KLRW.SlOmega1.AllParameters
 import KLRW.SlOmega1.Complex
+import KLRW.SlOmega1.Deformation
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
 import KLRW.SlOmega1.Ext

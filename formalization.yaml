@@ -259,7 +259,19 @@ status:
     at parameters zero all cohomology groups in positive degrees vanish, for every graph and
     state (`KLRW.exists_eq_commutator_cubeMatrix`), so its corrected differential exists and
     is unique up to conjugation for the universal parameters (`KLRW.exists_isCorrectedCube`,
-    `KLRW.IsCorrectedCube.isConj`). Not formalized
+    `KLRW.IsCorrectedCube.isConj`). Around unit parameters
+    (`KLRW/Minuscule/CupModuleDegree.lean`, `KLRW/Deformation/CupComplex.lean`,
+    `CupComplexDeformation.lean`, `NamedCone.lean`, `KLRW/SlOmega1/Deformation.lean`,
+    `KLRW/Certificate/ConeDeformation.lean`): a graded resolution of the cup module of a
+    minuscule state is rigid and unobstructed if no summand of degree 1 or 2 has the shift of
+    the summand of degree 0 (`KLRW.isRigid_dMatrix`, `KLRW.isUnobstructed_dMatrix`), so its
+    differential extends to every order in polynomial parameters with that value at the
+    origin, uniquely up to conjugation (`KLRW.exists_deformation_dMatrix`,
+    `KLRW.exists_gauge_dMatrix`); stated for sl_n with ω₁ for all n, for certificates of
+    cones of cubes, and for the cone of sl₄ with ω₂. Iterated cones whose connecting maps
+    are free generators are unique up to conjugation
+    (`KLRW.exists_isGauge_of_forall_isConnectingGenerator`,
+    `KLRW/ForMathlib/IteratedCone.lean`). Not formalized
     there: that the corrected differential is a resolution, a test that a concrete corrected
     differential is homogeneous for the second grading, the identification of the stable
     envelopes of the certificates with the cubes of `KLRW/ZeroParams/`, and the cones that
@@ -1099,6 +1111,37 @@ alignment:
         the cube modulo the ideal of the parameters
         (`KLRW.exists_differential_sub_cubeMatrix_mem`). It is not claimed that the corrected
         differential is a resolution. Not for the cones of the cup state.
+    - source: "Blueprint, Theorem (The graded endomorphisms of a resolution of a cup module)"
+      lean: "KLRW.exists_eq_commutator_dMatrix"
+      module: "KLRW.Deformation.CupComplex"
+      status: "proved"
+      note: >-
+        At parameters where the complex resolves the cup module of a state whose cup module is
+        concentrated in degree 0, for instance a minuscule state at unit parameters
+        (`KLRW.KLRWObject.IsMinuscule.isCupModuleInDegreeZero`). The hypothesis on the shifts is
+        per degree. Not at the origin of the parameters.
+    - source: "Blueprint, Theorem (Deformations of a resolution of a cup module)"
+      lean: "KLRW.exists_gauge_dMatrix"
+      module: "KLRW.Deformation.CupComplexDeformation"
+      status: "proved"
+      note: >-
+        Existence (`KLRW.exists_deformation_dMatrix`) and uniqueness up to conjugation, both to
+        every order in the variables. Formal around the base point.
+    - source: "Blueprint, Theorem (The cones of cubes and the complexes for sl_n and ω₁)"
+      lean: "KLRW.Certificate.exists_gauge_of_checkCone"
+      module: "KLRW.Certificate.ConeDeformation"
+      status: "proved"
+      note: >-
+        Also `KLRW.IsNamedCone.isRigid_dMatrix`, `KLRW.SlOmega1.exists_gauge_cupComplex` for
+        all n, and the case `KLRW.Certificate.Sl4Omega2ConeDeformation`, whose statements
+        depend on compiled evaluations (`native_decide`).
+    - source: "Blueprint, Theorem (Uniqueness of iterated cones whose connecting maps are generators)"
+      lean: "KLRW.exists_isGauge_of_forall_isConnectingGenerator"
+      module: "KLRW.ForMathlib.IteratedCone"
+      status: "proved"
+      note: >-
+        A statement about rings with idempotents. Its hypotheses are not proved for any cone
+        of cubes.
     - source: "Blueprint, Theorem (A presentation of the cup module)"
       lean: "KLRW.Certificate.RawCertificate.cokernelEquiv"
       module: "KLRW.Certificate.CupSpan"

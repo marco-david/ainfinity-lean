@@ -1612,6 +1612,57 @@ to chain homotopy?).** Three statements have to be kept apart.
     homotopy, are a free module of rank one already over the polynomial ring; what fails at
     the origin is that its generator becomes `0` there. The follow-on task works from this.
 
+  **The cones around unit parameters (2026-12-29, the follow-on task).** The right base point
+  for the complex of a cup state is a point where it resolves the cup module `L`. There the
+  cohomology `H^k` of its graded endomorphisms is the part of internal degree 0 of
+  `Ext^k(L, L)`, and `L` sits in internal degree 0.
+
+  * [Lean] For a minuscule state `X` and unit parameters, every homogeneous element of `e_X A`
+    of a degree other than 0 lies in `A f A`
+    (`KLRW.KLRWObject.IsMinuscule.isCupModuleInDegreeZero`,
+    `KLRW/Minuscule/CupModuleDegree.lean`).
+  * [Lean] Let `T` be a graded complex that resolves the cup module of such a state, with one
+    summand `a₀` of degree 0. If no summand of homological degree `k + 1` has the shift of
+    `a₀`, then `H^{k+1} = 0` (`KLRW.exists_eq_commutator_dMatrix`,
+    `KLRW/Deformation/CupComplex.lean`; the cases `k = 0, 1` are `KLRW.isRigid_dMatrix` and
+    `KLRW.isUnobstructed_dMatrix`). The criterion of `Unobstructed.lean` was weakened for
+    this: it now needs the exactness of the columns only for homogeneous families
+    (`KLRW.IsGradedExactAtDepth`; the old statement
+    `KLRW.exists_eq_commutator_of_isExactAtDepth` is unchanged and follows).
+  * [Lean] Hence, for parameters `θ` in a polynomial ring with the value `θ₀` at `x = 0`: for
+    every `N` the differential extends to a graded matrix with `D² ≡ 0` modulo `(x)^N`
+    (`KLRW.exists_deformation_dMatrix`), and two graded differentials with the value of `T` at
+    `x = 0` are conjugate modulo `(x)^N` by some `1 + H` with `H(0) = 0`
+    (`KLRW.exists_gauge_dMatrix`, `KLRW/Deformation/CupComplexDeformation.lean`). This is
+    formal in the variables, order by order; it says nothing about points far from `θ₀`.
+  * [Lean] Cases: the complex of `sl_{n+2}` with `ω₁` for every `n` and every commutative ring
+    (`KLRW/SlOmega1/Deformation.lean`, which also proves that its cup object is minuscule);
+    every graded iterated cone over named states (`KLRW/Deformation/NamedCone.lean`); every
+    certificate of a cone of cubes that passes `checkCone` and the test of the shifts
+    `checkConeShift` (`KLRW/Certificate/ConeDeformation.lean`); and the cone of the six cubes
+    of `sl₄ ω₂` at the parameters 1 over `ℤ`
+    (`KLRW/Certificate/Cases/Sl4Omega2ConeDeformation.lean`; its five statements depend on the
+    compiled evaluations `check_cert`, `check_cone` and `check_shift`).
+  * [Lean] The uniqueness of a cone itself, as a statement about rings with idempotents: two
+    iterated cones with conjugate blocks are conjugate if all connecting maps generate the
+    closed maps modulo homotopy and those of the first cone are free
+    (`KLRW.exists_isGauge_of_forall_isConnectingGenerator`, `KLRW/ForMathlib/IteratedCone.lean`).
+    Its hypotheses are not proved in Lean for any cone of cubes.
+  * [computed by the agent, `cone_hom.py` in its scratch folder; the five steps of `sl₄ ω₂`
+    run again by me with the same output] With polynomial coefficients, the maps from a cube
+    to the cone of the earlier ones have cohomology of ranks 0, 1, 0 in the degrees -1, 0, 1,
+    at all 14 recorded steps (`sl₃`, `sl₄`, `sl₅` with `ω₁`, and `sl₄ ω₂`).
+  * [computed by the agent, `strata.py`; all 64 points of `sl₃ ω₁` and six points of `sl₄ ω₂`
+    run again by me with the same output] Points with parameters in `{0, 1}`. For `sl₃ ω₁`,
+    32 of the 64 points have `H⁰, H¹, H²` of ranks 1, 0, 0; the two parameters `r` do not
+    matter. For `sl₄ ω₂`, 17 points were run: the five where `r₂`, `t₁₂`, `t₃₂`, `u₂` are all
+    1 give 1, 0, 0, and the twelve where one of the four is 0 give other ranks (for instance
+    2, 1, 0 for `r₂ = 0`, and 1, 1, 1 for `t₁₂ = 0` and for `t₃₂ = 0`). [guess] For
+    `sl₄ ω₂` a point is good exactly if `r₂ t₁₂ t₃₂ u₂ ≠ 0`.
+  * Not proved: that the cone of cubes of an arbitrary case is graded (it is for the
+    certificates); which points with some parameters zero are good; the freeness of the
+    connecting maps; the case `D₄ ω₁`, where only the test of the shifts is missing.
+
 **Also on 2026-12-21:** the archives of `data/` can be checked again by a script and a
 workflow (`data/README.md`, "Checking an archive again"), and a study of type `E` is in
 `docs/plan-type-e.md`.

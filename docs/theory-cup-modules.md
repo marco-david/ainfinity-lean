@@ -25,7 +25,12 @@ second time, by the lead of the session:
   checked (the agent says the same).
 * **6.2**: checked by hand (`b (b - 2) = 0`).
 
-Not checked a second time: 2.5 to 2.8, 3, 4.2, 4.3, 5 and 7, with one exception: the counts
+* **7.1**: since then a theorem of the library, under the hypotheses that the complex is
+  graded and that no summand of degree 1 or 2 has the shift of the summand of degree 0
+  (`KLRW.isRigid_dMatrix`, `KLRW.isUnobstructed_dMatrix`; `docs/plan-structure-theorem.md`,
+  "The cones around unit parameters"). 7.2 and 7.3 are not in Lean.
+
+Not checked a second time: 2.5 to 2.8, 3, 4.2, 4.3, 5, 7.2 and 7.3, with one exception: the counts
 cited from the agent `pieces` in 5.1 were run again afterwards (the eight complete cases and
 `E₆ ω₁`); see `docs/plan-type-e.md`, §11.24, which also says what was not run again.
 

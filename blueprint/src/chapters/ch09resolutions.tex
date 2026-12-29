@@ -1518,7 +1518,199 @@ What is not formalized: that the stable envelopes of
 the certificates are the reflected cubes of this section (a computation outside Lean finds
 equal states and edges that agree up to sign and the choice of a reduced word), so the cases
 of the build use their witnesses; a test of the total homogeneity of a concrete corrected
-differential; and existence and uniqueness for the complex of the cup state.
+differential; and existence and uniqueness for the complex of the cup state at the origin
+(around unit parameters see the next subsection).
+
+\subsection{Deformations around unit parameters}
+
+The origin, where all parameters are zero, is not the right base point for the complex of a cup
+state. At parameters that are units it resolves the cup module, and the cohomology of its graded
+endomorphisms is computed by extensions of the cup module by itself.
+
+\begin{definition}[Cup modules concentrated in degree zero]
+\lean{KLRW.IsCupModuleInDegreeZero}
+\label{KLRW.IsCupModuleInDegreeZero}
+\leanok
+The cup module of a state $X$ is \emph{concentrated in degree $0$} if every homogeneous element
+of $e_X A$ of a degree other than $0$ lies in the two-sided ideal $A f A$ of the violated
+idempotent $f$.
+\end{definition}
+
+\begin{proposition}[The cup module of a minuscule state is concentrated in degree zero]
+\lean{KLRW.KLRWObject.IsMinuscule.isCupModuleInDegreeZero, KLRW.farMorph_mem_grading,
+  KLRW.KLRWObject.IsFarWord.strandGenSeqDegree_eq_zero, KLRW.mem_of_sub_mem_of_isHomogeneous}
+\label{KLRW.KLRWObject.IsMinuscule.isCupModuleInDegreeZero}
+\leanok
+\uses{KLRW.IsCupModuleInDegreeZero, KLRW.KLRWObject.IsMinuscule.farMorphBasis, KLRW.farMorph}
+Let $X$ be a minuscule state and let the parameters be units. Then the cup module of $X$ is
+concentrated in degree $0$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+Modulo $A f A$ every element of $e_X A$ is a combination of the elements $\tau_{X,Y}$ of
+Definition~\ref{KLRW.farMorph}. These are products of far crossings, which have degree $0$, and
+the ideal $A f A$ is homogeneous.
+\end{proof}
+
+\begin{theorem}[The graded endomorphisms of a resolution of a cup module]
+\lean{KLRW.IsGradedExactAtDepth, KLRW.IsExactAtDepth.isGradedExactAtDepth,
+  KLRW.exists_eq_commutator_of_isGradedExactAtDepth, KLRW.isExactAt_of_projectiveResolution,
+  KLRW.isGradedExactAtDepth_dMatrix, KLRW.exists_eq_commutator_dMatrix, KLRW.isRigid_dMatrix,
+  KLRW.isUnobstructed_dMatrix}
+\label{KLRW.exists_eq_commutator_dMatrix}
+\leanok
+\uses{KLRW.IsCupModuleInDegreeZero, KLRW.IsGradedComplex, KLRW.IsRigid, KLRW.IsUnobstructed,
+  KLRW.isUnobstructed_of_isExactAtDepth}
+Let $T$ be a graded complex of formal direct summands, with shifts $s_a$, that is exact in
+positive degrees at all states and in degree $0$ at the violated states. Let $a_0$ be its only
+summand of degree $0$, let the idempotent of $a_0$ be the identity of a state $X$, and let the
+cup module of $X$ be concentrated in degree $0$. Let $k \ge 0$. If no summand of the homological
+degree $k + 1$ has the shift $s_{a_0}$, then the cohomology of the graded endomorphisms of $T$
+vanishes in the degree $k + 1$. For $k = 0$ the summands are rigid, for $k = 1$ they are
+unobstructed.
+
+The hypothesis of exactness holds if the complex of left modules of $T$ is a projective
+resolution of a module that $f$ kills.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The criterion of Theorem~\ref{KLRW.isUnobstructed_of_isExactAtDepth} needs the exactness of the
+columns at a summand $a$ only for homogeneous families, whose entry at $b$ has the degree
+$s_b - s_a$. In positive degrees this is the exactness of $T$. In degree $0$ the column has the
+single entry $\xi \in e_X A\, g_a$ of degree $s_{a_0} - s_a \ne 0$, which lies in $A f A$, and
+the elements of $e_X A f A$ are boundaries by the exactness at the violated states. For a
+resolution $P_\bullet \to L$ this is the statement that the cohomology in the degree $k$ is the
+part of internal degree $0$ of $\operatorname{Ext}^k(L, L)$, a subquotient of the homomorphisms
+from $P_k$ to $L$.
+\end{proof}
+
+\begin{theorem}[Deformations of a resolution of a cup module]
+\lean{KLRW.exists_deformation_dMatrix, KLRW.exists_gauge_dMatrix,
+  KLRW.baseChange_idemMorph_eq_idem}
+\label{KLRW.exists_gauge_dMatrix}
+\leanok
+\uses{KLRW.exists_eq_commutator_dMatrix, KLRW.exists_mul_self_eq_zero_of_isUnobstructed,
+  KLRW.exists_gauge_of_isRigid}
+Let the parameters $\theta$ lie in a polynomial ring $k[x_\sigma]$, with the value $\theta_0$
+at $x = 0$, and let $A$ and $A_0$ be the KLRW algebras with the parameters $\theta$ and
+$\theta_0$. Let $T$ be a complex over $A_0$ as in
+Theorem~\ref{KLRW.exists_eq_commutator_dMatrix} whose summands are full objects, with the
+differential $D_0$. Let $I$ be the ideal of the variables.
+\begin{enumerate}
+\item If no summand of degree $2$ has the shift of $a_0$, then for every $N$ there is a graded
+  matrix $D$ over $A$ with the value $D_0$ at $x = 0$ such that all entries of $D^2$ lie in
+  $I^N A$.
+\item If no summand of degree $1$ has the shift of $a_0$, then for two graded differentials
+  $D$, $D'$ over $A$ with the value $D_0$ at $x = 0$ and for every $N$ there is a graded
+  endomorphism $H$ with the value $0$ at $x = 0$ such that all entries of
+  $D'(1 + H) - (1 + H)D$ lie in $I^N A$.
+\end{enumerate}
+Both conditions on the shifts hold for a linear resolution. The statements are formal in the
+variables: they say nothing about points far from $\theta_0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Theorems~\ref{KLRW.exists_mul_self_eq_zero_of_isUnobstructed} and
+\ref{KLRW.exists_gauge_of_isRigid}, which do not use that the base point is the origin of the
+parameters.
+\end{proof}
+
+\begin{theorem}[The cones of cubes and the complexes for $\mathfrak{sl}_n$ and $\omega_1$]
+\lean{KLRW.IsNamedCone.isExactAt, KLRW.IsNamedCone.deg_eq_zero_iff,
+  KLRW.IsNamedCone.isRigid_dMatrix, KLRW.IsNamedCone.isUnobstructed_dMatrix,
+  KLRW.violatedIdem_smul_eq_zero, KLRW.Certificate.checkConeShift,
+  KLRW.Certificate.isRigid_of_checkCone, KLRW.Certificate.isUnobstructed_of_checkCone,
+  KLRW.Certificate.exists_deformation_of_checkCone, KLRW.Certificate.exists_gauge_of_checkCone,
+  KLRW.Certificate.Sl4Omega2ConeDeformation.isRigid,
+  KLRW.Certificate.Sl4Omega2ConeDeformation.isUnobstructed,
+  KLRW.Certificate.Sl4Omega2ConeDeformation.exists_deformation,
+  KLRW.Certificate.Sl4Omega2ConeDeformation.exists_gauge,
+  KLRW.SlOmega1.isMinuscule_cupObject, KLRW.SlOmega1.isRigid_cupComplex,
+  KLRW.SlOmega1.isUnobstructed_cupComplex, KLRW.SlOmega1.exists_deformation_cupComplex,
+  KLRW.SlOmega1.exists_gauge_cupComplex}
+\label{KLRW.Certificate.exists_gauge_of_checkCone}
+\leanok
+\uses{KLRW.exists_gauge_dMatrix, KLRW.KLRWObject.IsMinuscule.isCupModuleInDegreeZero,
+  KLRW.IsNamedCone.projectiveResolution, KLRW.Certificate.coneCertificateResolution,
+  KLRW.SlOmega1.projectiveResolution, KLRW.SlOmega1.isGradedComplex_cupComplex}
+Let the parameters $\theta_0$ be units.
+\begin{enumerate}
+\item A graded iterated cone over named states, as in
+  Theorem~\ref{KLRW.IsNamedCone.projectiveResolution}, for which the named state of degree $0$
+  is minuscule, is rigid if no summand of degree $1$ has the shift of the first summand, and
+  unobstructed if no summand of degree $2$ has it.
+\item A certificate of a cone of cubes that passes the checks of
+  Theorem~\ref{KLRW.Certificate.coneCertificateResolution} and the test of the shifts in the
+  degrees $1$ and $2$ is rigid and unobstructed. So both statements of
+  Theorem~\ref{KLRW.exists_gauge_dMatrix} hold for its differential and all parameters in a
+  polynomial ring with the value $\theta_0$ at the origin. The cone of the six cubes for
+  $\mathfrak{sl}_4$ and $\omega_2$ passes the test at the parameters $1$ (a compiled
+  evaluation).
+\item For every $n$ and every commutative ring, the complex of
+  Definition~\ref{KLRW.SlOmega1.cupComplex} for $\mathfrak{sl}_{n+2}$ and $\omega_1$ is rigid
+  and unobstructed at unit parameters and unit coefficients, and both statements of
+  Theorem~\ref{KLRW.exists_gauge_dMatrix} hold for it.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+The cones are projective resolutions of the cup module, which $f$ kills. The summand
+$(T, j)$ of the complex for $\mathfrak{sl}_{n+2}$ has the homological degree and the shift
+$\lvert T\rvert + 2j$.
+\end{proof}
+
+The second half of the picture is the uniqueness of a cone itself, in terms of its connecting
+maps. It is a statement about rings with idempotents.
+
+\begin{theorem}[Uniqueness of iterated cones whose connecting maps are generators]
+\lean{KLRW.IsGauge, KLRW.cone_mul_cone_eq_zero_iff, KLRW.IsConnectingGenerator,
+  KLRW.IsConnectingFree, KLRW.coneGauge, KLRW.isGauge_coneGauge,
+  KLRW.IsConnectingGenerator.exists_isGauge, KLRW.IsIteratedCone,
+  KLRW.exists_isGauge_of_forall_isConnectingGenerator}
+\label{KLRW.exists_isGauge_of_forall_isConnectingGenerator}
+\leanok
+Let $E$ be an algebra over a commutative ring $S$ with additive subgroups $E_0$, $E_1$ such
+that $E_0 E_0 \subseteq E_0$, $E_0 E_1 \subseteq E_1$ and $E_1 E_0 \subseteq E_1$, and let $p$,
+$e$ be orthogonal idempotents. For $P \in pEp$, $Q \in eEe$ and $f \in pEe$ the square of
+$P + Q + f$ is zero if and only if $P^2 = 0$, $Q^2 = 0$ and $Pf + fQ = 0$. Call $f$ a
+\emph{generator} if every $x \in E_1 \cap pEe$ with $Px + xQ = 0$ is of the form
+$c f + (Ph - hQ)$ with $c \in S$ and $h \in E_0 \cap pEe$, and \emph{free} if $c f$ is of the
+form $Ph - hQ$ only for $c = 0$. A \emph{gauge transformation} of the corner of $p$ is a unit
+$U$ with $U - 1$ and $U^{-1} - 1$ in $E_0 \cap pEp$.
+
+If $P$, $P'$ and $Q$, $Q'$ are conjugate by gauge transformations of their corners, and $f$,
+$f'$ are closed generators for $P, Q$ and for $P', Q'$, with $f$ free, then $P + Q + f$ and
+$P' + Q' + f'$ are conjugate by a gauge transformation. By induction, two iterated cones with
+the same blocks are conjugate if their blocks are conjugate and all their connecting maps are
+generators, those of the first one free.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The image of $f'$ under the conjugations of the two parts is closed for $P$, $Q$, so it is
+$c f$ up to a homotopy, and $f$ is $c' f'$ up to a homotopy in the same way. Freeness gives
+$c c' = 1$. The unit $c$ and the homotopy are absorbed by a gauge transformation that is
+triangular for the two blocks.
+\end{proof}
+
+The hypotheses of the last theorem are not proved in Lean for any cone of cubes. A computation
+outside Lean finds, with polynomial coefficients, that the maps from every cube to the cone of
+the earlier ones have cohomology of ranks $0, 1, 0$ in the degrees $-1, 0, 1$ at all $14$
+steps of the cones for $\mathfrak{sl}_3$, $\mathfrak{sl}_4$, $\mathfrak{sl}_5$ with $\omega_1$
+and for $\mathfrak{sl}_4$ with $\omega_2$. Without the condition the statement fails: for
+$\mathfrak{sl}_3$ and $\mathfrak{sl}_4$ with $\omega_1$ the cone and the direct sum of its
+stable envelopes agree at the origin and are not conjugate (ranks $1, 0, 0$ against $3, 2, 0$
+and $4, 3, 0$ at the parameters $1$).
+
+Also not formalized: which points with some parameters zero are good base points (for
+$\mathfrak{sl}_4$ with $\omega_2$ the computation finds the ranks $1, 0, 0$ at the tested points
+where $r_2$, $t_{12}$, $t_{32}$, $u_2$ are $1$, and other ranks at the tested points where
+one of them is $0$); that the cone of cubes of an arbitrary case is graded; and the case
+$D_4$ with $\omega_1$, where only the test of the shifts is missing.
 
 \section{A presentation of the cup module without a list of states}
 \label{sec:presentation}

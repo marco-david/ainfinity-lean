@@ -29,6 +29,8 @@ differential is an arbitrary integer `c` in this statement; it is used for `c = 
 
 * `KLRW.IsUnobstructed 𝒜 g deg s D`: the second cohomology group vanishes.
 * `KLRW.IsExactAtDepth g deg D a k`: the complex `P g_a` is exact in the degree `deg a - k`.
+* `KLRW.IsGradedExactAtDepth 𝒜 g deg s D a k`: the same for the homogeneous elements of the degrees
+  that occur in graded endomorphisms.
 -/
 
 @[expose] public section
@@ -54,6 +56,22 @@ need not be homogeneous. The condition is empty if `deg a < k`. For `k = 1` it i
 def IsExactAtDepth (g : ι → A) (deg : ι → ℕ) (D : Matrix ι ι A) (a : ι) (k : ℕ) : Prop :=
   ∀ ξ : ι → A, (∀ b, g b * ξ b = ξ b ∧ ξ b * g a = ξ b) → (∀ b, deg a ≠ deg b + k → ξ b = 0) →
     D.mulVec ξ = 0 → ∃ η : ι → A, D.mulVec η = ξ
+
+/-- The column complex of the summand `a` is exact in the homological degree `deg a - k`, for
+homogeneous families: a family `ξ b ∈ g_b A g_a` in this degree with `D ξ = 0`, whose entries have
+the degree `s a - s b` of the entries of a graded endomorphism, is of the form `D η`. This is weaker
+than `KLRW.IsExactAtDepth`, and suffices for the cohomology of the graded endomorphisms. -/
+def IsGradedExactAtDepth (𝒜 : ℤ → σ) (g : ι → A) (deg : ι → ℕ) (s : ι → ℤ) (D : Matrix ι ι A)
+    (a : ι) (k : ℕ) : Prop :=
+  ∀ ξ : ι → A, (∀ b, g b * ξ b = ξ b ∧ ξ b * g a = ξ b ∧ ξ b ∈ 𝒜 (s a - s b)) →
+    (∀ b, deg a ≠ deg b + k → ξ b = 0) → D.mulVec ξ = 0 → ∃ η : ι → A, D.mulVec η = ξ
+
+omit [AddSubgroupClass σ A] in
+/-- Exactness for all families shows exactness for homogeneous families. -/
+lemma IsExactAtDepth.isGradedExactAtDepth {g : ι → A} {deg : ι → ℕ} {D : Matrix ι ι A} {a : ι}
+    {k : ℕ} (h : IsExactAtDepth g deg D a k) (𝒜 : ℤ → σ) (s : ι → ℤ) :
+    IsGradedExactAtDepth 𝒜 g deg s D a k :=
+  fun ξ hξ => h ξ fun b => ⟨(hξ b).1, (hξ b).2.1⟩
 
 lemma isExactAtDepth_one_iff {g : ι → A} {deg : ι → ℕ} {D : Matrix ι ι A} {a : ι} :
     IsExactAtDepth g deg D a 1 ↔ IsExactBelow g deg D a :=
@@ -87,24 +105,26 @@ lemma mul_gradedEndProj_succ (hD : D ∈ gradedEnd 𝒜 g deg s 1) (k : ℕ) (x 
 omit [GradedAlgebra 𝒜] in
 /-- A column of a graded endomorphism of homological degree `-k` that `D` maps to zero is of the
 form `D η`, if the column complex is exact in its degree. -/
-lemma exists_mulVec_eq_of_isExactAtDepth {a : ι} (hex : k ≤ deg a → IsExactAtDepth g deg D a k)
+lemma exists_mulVec_eq_of_isGradedExactAtDepth {a : ι}
+    (hex : k ≤ deg a → IsGradedExactAtDepth 𝒜 g deg s D a k)
     {y : Matrix ι ι A} (hy : y ∈ gradedEnd 𝒜 g deg s k) (hDy : ∀ b, (D * y) b a = 0) :
     ∃ η : ι → A, D.mulVec η = fun b => y b a := by
   by_cases h : k ≤ deg a
-  · exact hex h _ (fun b => (hy b a).2.imp_right (·.1)) (fun b => (hy b a).1) (funext hDy)
+  · exact hex h _ (fun b => (hy b a).2) (fun b => (hy b a).1) (funext hDy)
   · exact ⟨0, by ext b; simp [(hy b a).1 (by omega)]⟩
 
 /-- **Correction in one homological degree.** Let `y` be a graded endomorphism of homological
 degree `-(k + 1)` with `D * y = -c * y * D` that vanishes on the summands of degree less than `n`.
 If the column complexes are exact in the degrees `deg a - (k + 1)`, then there is a graded `h` of
 homological degree `-k` with `y = D * h - c * h * D` on the summands of degree at most `n`. -/
-lemma exists_gradedEnd_eq_of_isExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
+lemma exists_gradedEnd_eq_of_isGradedExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
     (hg0 : ∀ a, g a ∈ 𝒜 0) (hD : D ∈ gradedEnd 𝒜 g deg s 1)
-    (hex : ∀ a, k + 1 ≤ deg a → IsExactAtDepth g deg D a (k + 1)) {n : ℕ} {y : Matrix ι ι A}
+    (hex : ∀ a, k + 1 ≤ deg a → IsGradedExactAtDepth 𝒜 g deg s D a (k + 1)) {n : ℕ}
+    {y : Matrix ι ι A}
     (hy : y ∈ gradedEnd 𝒜 g deg s (k + 1)) (hDy : D * y = -(c • (y * D)))
     (hn : ∀ a, deg a < n → ∀ b, y b a = 0) :
     ∃ h ∈ gradedEnd 𝒜 g deg s k, ∀ a, deg a < n + 1 → ∀ b, y b a = (D * h - c • (h * D)) b a := by
-  choose! η hη using fun a (ha : deg a = n) => exists_mulVec_eq_of_isExactAtDepth (hex a) hy
+  choose! η hη using fun a (ha : deg a = n) => exists_mulVec_eq_of_isGradedExactAtDepth (hex a) hy
     fun b => by rw [hDy, Matrix.neg_apply, Matrix.smul_apply, mul_apply_eq_zero_of_mem_gradedEnd hD
       fun e he => hn e (by omega) b, smul_zero, neg_zero]
   let K : Matrix ι ι A := .of fun b a => if deg a = n then η a b else 0
@@ -128,18 +148,18 @@ lemma mul_sub_smul_commutator_eq_neg {R : Type*} [NonUnitalRing R] {D x : R} (hD
     smul_zero]
   abel
 
-/-- The primitive of `KLRW.exists_eq_commutator_of_isExactAtDepth` on the summands of degree less
-than `n`. -/
-lemma exists_gradedEnd_of_isExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
+/-- The primitive of `KLRW.exists_eq_commutator_of_isGradedExactAtDepth` on the summands of degree
+less than `n`. -/
+lemma exists_gradedEnd_of_isGradedExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
     (hg0 : ∀ a, g a ∈ 𝒜 0) (hD : D ∈ gradedEnd 𝒜 g deg s 1) (hDD : D * D = 0)
-    (hex : ∀ a, k + 1 ≤ deg a → IsExactAtDepth g deg D a (k + 1)) {x : Matrix ι ι A}
+    (hex : ∀ a, k + 1 ≤ deg a → IsGradedExactAtDepth 𝒜 g deg s D a (k + 1)) {x : Matrix ι ι A}
     (hx : x ∈ gradedEnd 𝒜 g deg s (k + 1)) (hDx : D * x = -(c • (x * D))) (n : ℕ) :
     ∃ h ∈ gradedEnd 𝒜 g deg s k, ∀ a, deg a < n → ∀ b, x b a = (D * h - c • (h * D)) b a := by
   induction n with
   | zero => exact ⟨0, zero_mem _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   | succ n ih =>
     obtain ⟨h, hh, hxh⟩ := ih
-    obtain ⟨h', hh', hyh⟩ := exists_gradedEnd_eq_of_isExactAtDepth hgi hg0 hD hex (n := n)
+    obtain ⟨h', hh', hyh⟩ := exists_gradedEnd_eq_of_isGradedExactAtDepth hgi hg0 hD hex (n := n)
       (sub_mem hx (sub_mem (add_comm 1 k ▸ mul_mem_gradedEnd hD hh)
         (zsmul_mem (mul_mem_gradedEnd hh hD) c)))
       (mul_sub_smul_commutator_eq_neg hDD hDx h)
@@ -150,18 +170,29 @@ lemma exists_gradedEnd_of_isExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
 
 /-- **Vanishing of the cohomology of the graded endomorphisms, from exactness.** Suppose that for
 every summand `a` with `deg a ≥ k + 1` the complex of the maps of right modules from `g_a A` to
-`⊕_b g_b A` is exact in the degree `deg a - (k + 1)`. Then every graded endomorphism `x` of
-homological degree `-(k + 1)` with `D * x = -c * x * D` is of the form `D * h - c * h * D`. For
-`c = (-1) ^ k` this is the vanishing of the cohomology group in the degree `k + 1`. -/
+`⊕_b g_b A` is exact in the degree `deg a - (k + 1)`, for the maps of the internal degrees of the
+graded endomorphisms. Then every graded endomorphism `x` of homological degree `-(k + 1)` with
+`D * x = -c * x * D` is of the form `D * h - c * h * D`. For `c = (-1) ^ k` this is the vanishing of
+the cohomology group in the degree `k + 1`. -/
+theorem exists_eq_commutator_of_isGradedExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
+    (hg0 : ∀ a, g a ∈ 𝒜 0) (hD : D ∈ gradedEnd 𝒜 g deg s 1) (hDD : D * D = 0)
+    (hex : ∀ a, k + 1 ≤ deg a → IsGradedExactAtDepth 𝒜 g deg s D a (k + 1)) {x : Matrix ι ι A}
+    (hx : x ∈ gradedEnd 𝒜 g deg s (k + 1)) (hDx : D * x = -(c • (x * D))) :
+    ∃ h ∈ gradedEnd 𝒜 g deg s k, x = D * h - c • (h * D) := by
+  obtain ⟨h, hh, hxh⟩ := exists_gradedEnd_of_isGradedExactAtDepth hgi hg0 hD hDD hex hx hDx
+    (Finset.univ.sup deg + 1)
+  exact ⟨h, hh, Matrix.ext fun b a =>
+    hxh a (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ a))) b⟩
+
+/-- `KLRW.exists_eq_commutator_of_isGradedExactAtDepth` for complexes of maps that are exact for
+all maps, not only for the homogeneous ones. -/
 theorem exists_eq_commutator_of_isExactAtDepth (hgi : ∀ a, IsIdempotentElem (g a))
     (hg0 : ∀ a, g a ∈ 𝒜 0) (hD : D ∈ gradedEnd 𝒜 g deg s 1) (hDD : D * D = 0)
     (hex : ∀ a, k + 1 ≤ deg a → IsExactAtDepth g deg D a (k + 1)) {x : Matrix ι ι A}
     (hx : x ∈ gradedEnd 𝒜 g deg s (k + 1)) (hDx : D * x = -(c • (x * D))) :
-    ∃ h ∈ gradedEnd 𝒜 g deg s k, x = D * h - c • (h * D) := by
-  obtain ⟨h, hh, hxh⟩ := exists_gradedEnd_of_isExactAtDepth hgi hg0 hD hDD hex hx hDx
-    (Finset.univ.sup deg + 1)
-  exact ⟨h, hh, Matrix.ext fun b a =>
-    hxh a (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ a))) b⟩
+    ∃ h ∈ gradedEnd 𝒜 g deg s k, x = D * h - c • (h * D) :=
+  exists_eq_commutator_of_isGradedExactAtDepth hgi hg0 hD hDD
+    (fun a ha => (hex a ha).isGradedExactAtDepth 𝒜 s) hx hDx
 
 /-- **Unobstructedness from exactness.** If, for every summand `a` of homological degree at least
 `2`, the complex of the maps of right modules from `g_a A` to `⊕_b g_b A` is exact in the degree
