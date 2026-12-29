@@ -4232,7 +4232,7 @@ This is the test of the option 2 of §11.20. The result in short:
   where 2 is invertible it splits into two. None of the smaller cases shows this. Decision of
   2026-12-29: the minimal resolution is stated in characteristic 0, with coefficients in `ℚ`, or
   in `ℤ[1/N]` for a number `N` that the computation finds; there is no separate case for the
-  characteristic 2.
+  characteristic 2. For `E₆ ω₁` the computation of §11.26 finds `N = 2`.
 
 Nothing of this section is in the repository: the test is a changed copy of the crate in a
 scratch folder, written by a subagent. I re-ran its eight complete cases myself and read the
@@ -4917,6 +4917,103 @@ the three standard axioms only, among them all rank statements of the four cases
 4 are the statements for the two cone certificates and depend in addition on the two
 `native_decide` axioms of their certificate. So every `\lean` tag of the subsection names a
 declaration of the built library.
+
+### 11.26 Other primes like the 2 (2026-12-29)
+
+§11.21 found that the first term of the cone of `E₆ ω₁` splits into two pieces only where 2 is
+invertible. This section asks which other primes behave like this, for every summand of the
+cone. The result in short:
+
+* **For `E₆ ω₁` the prime 2 is the only one.** Over `ℤ[1/2]` every summand `A e_Y` of the cone
+  splits into as many pieces as over `ℚ`. So the minimal resolution of `E₆ ω₁` can be looked for
+  with coefficients in `ℤ[1/2]`; the number `N` of §11.21 is 2.
+* **The eight complete cases have no such prime.** All their summands split completely over
+  `ℤ`. The coefficients 2 and 3 in their minimal complexes are harmless: modulo 2 or 3 these
+  components become 0 and the summands stay the same.
+* **The 2 is not special to `E₆` or to the red strands.** It already occurs in the algebra of
+  `D₄` without red strands, for the word `2 3 4 2 1⁽²⁾ 2 3 4 2` (2 is the centre of the diagram,
+  the label 1 twice with the idempotent of the divided power).
+
+Decision of 2026-12-29, unchanged: the project works in characteristic 0. Nothing here is a case
+for the characteristic 2, and nothing of this section is in Lean. Everything is **[computed]**
+by a program of a subagent (a changed copy of the crate and Python scripts in the scratch
+folder of the session; not in the repository) unless marked otherwise; what I checked myself is
+said at the end.
+
+**The question.** `Λ_Y` is the ring of the endomorphisms of degree 0 of `A e_Y`, over `ℤ`; it is
+free of finite rank. Over a field `F`, the number of pieces of `A e_Y` is the number of
+primitive idempotents in a decomposition of the unit of `Λ_Y ⊗ F`. A prime `p` is *bad* for `Y`
+if this number is smaller over `𝔽_p` than over `ℚ`. [paper, the subagent's argument, read by
+me] It can never be larger, because idempotents lift from `𝔽_p` to the `p`-adic integers. If
+no prime outside a number `N` is bad, the idempotents exist over `ℤ[1/N]`. A bad prime lowers
+the rank of the trace form of `Λ_Y`, so all candidates for `Y` divide one nonzero minor of that
+form; each candidate, and always 2, 3, 5 and 7, was then tested directly over `𝔽_p`.
+
+**The eight complete cases.** All far classes of states of the cones were examined.
+
+| case | classes in the cone | pieces of one summand | bad primes |
+| --- | --- | --- | --- |
+| `sl₃ ω₁` | 7 | 1 | none |
+| `sl₄ ω₂` | 44 | 1 to 2 | none |
+| `D₄ ω₁` | 206 | 1 to 4 | none |
+| `sl₅ ω₂` | 240 | 1 to 4 | none |
+| `D₅ ω₁` | 942 | 1 to 8 | none |
+| `sl₆ ω₂` | 1244 | 1 to 8 | none |
+| `sl₆ ω₃` | 3264 | 1 to 24 | none |
+| `D₅ ω₅` | 5794 | 1 to 48 | none |
+
+**`E₆ ω₁`.** The cone has 1 769 472 summands in 603 855 far classes; all classes were examined,
+none was sampled.
+
+| | number |
+| --- | --- |
+| classes with no bad prime | 590 479 |
+| classes for which 2 is bad, and no other prime | 13 310 (58 968 summands) |
+| classes not decided at 2 (they are decided at the odd primes) | 66 |
+| pieces of the decided summands over `ℚ`, `𝔽₃`, `𝔽₅`, `𝔽₇` | 338 759 137 |
+| the same over `𝔽₂` | 338 608 432 |
+
+The class of the cup state (degree 0 of the cone) is bad at 2: two pieces over `ℚ`, one over
+`𝔽₂`. In the degrees 1, 2, 3 of the cone 4 of 17, 4 of 136 and 17 of 680 classes are bad at 2.
+The trace forms also gave the candidates 11, 13, 17, 19, 23, 31, 41, 43 and 71 for some
+classes; none of them is bad. Of the 50 604 kinds of pieces of §11.24, at least 711 are not
+summands over the 2-adic integers (the cover of `L` among them), and 131 are not decided.
+
+**Where the 2 comes from.** For the word of `D₄` above, with weight (2, 4, 2, 2) and height 10,
+`Λ = ℤ ⊕ ℤ b` with `b · b = 2 b`: the same relation as for the cup state of `E₆ ω₁` (§11.21).
+The cup state of `E₆ ω₁` has all its black strands between the two red ones, so its `Λ` is that
+of the algebra without red strands. [guess of the subagent] Every bad class of `E₆ ω₁` comes
+from this weight of `D₄`, on the nodes 2, 3, 5 around the node 4; `E₆ ω₁` has the label 4 four
+times, and no complete case has a label more than three times.
+
+**The literature.** [paper; I read the four passages marked "read"] Kleshchev and Ram
+conjectured that the characters of the irreducible graded modules of these algebras in finite
+type do not depend on the characteristic (arXiv:0909.1984, Conjecture 7.3; read). Williamson
+gave a counterexample in type `A₅` at `p = 2`, of height 16 (arXiv:1212.0794; I only located
+the section), and Brundan, Kleshchev and McNamara checked it by algebra (arXiv:1210.6900,
+Example 2.16: dimension 2 in characteristic 2 and 3 otherwise; read). Webster has the relation
+"an element with square 2 times itself" for affine `sl₂` (arXiv:1209.0051, Example 7.9; read).
+The word of `D₄` above is, if its table is right, a counterexample of height 10. The subagent
+did not find it stated in the papers it read and does not claim that it is new; neither do I.
+
+**What I checked.**
+
+* I ran the subagent's script for the word of `D₄` myself. It uses the Python normalizer of the
+  repository and not the crate: 6 nonzero elements of degree 0, all in `ℤ g + ℤ b`, and
+  `b · b = 2 b` for a single diagram `b` with coefficient 1.
+* I counted the result file for `E₆ ω₁` again with my own lines: the numbers of the table
+  above, and no class with fewer pieces over `𝔽₃`, `𝔽₅` or `𝔽₇` than over `ℚ`.
+* I wrote a second program for the number of pieces over `𝔽_p`, by brute force: it lists all
+  elements of `Λ ⊗ 𝔽_p`, finds the idempotents and splits the unit as far as possible. On the
+  subagent's multiplication tables of small rank (at most 11 for `p = 2`, 7 for `p = 3`, 5 for
+  `p = 5`, 4 for `p = 7`) it gives the subagent's numbers in all 58 169 comparisons. They
+  cover 16 680 tables at `p = 2`, and 950 of these have fewer pieces over `𝔽₂` than over `ℚ`.
+
+Not checked by me: the multiplication tables themselves (they come from the normal form of the
+crate), the steps that reduce a summand to smaller words, the tables of larger rank, the list
+of candidates, and the numbers over `ℚ` (the subagent compared them with §11.24: no
+difference on 10 553 words). Not computed: the 66 classes at 2, explicit idempotents over
+`ℤ[1/2]`, and anything for `E₇`.
 
 ## Appendix: the scripts of this study
 
