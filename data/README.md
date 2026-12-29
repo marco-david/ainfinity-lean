@@ -551,8 +551,8 @@ not start the scripts.
 
 ## `sl6_omega2_families.tar.xz`: `sl₆` with `ω₂`, 10 strands with repeated colours
 
-Checked on 2026-12-20 as a tree of modules (see "Large cases" below) and stored at your word
-of 2026-12-21. The case file is the one command
+Checked on 2026-12-20 as a tree of modules (see "Large cases" below) and stored on
+2026-12-21. The case file is the one command
 `klrw_cup_case "A5_w2" in "A5Omega2F" with modules using 3`, followed by
 `#eval IO.println cert.summary` and two `example`s that state the KLRW structure and the cup
 state again. The folder holds the data and the 39 modules that the command had the solver
@@ -767,8 +767,8 @@ construction (4273 finer summands) is a resolution, with 1.1 GB of witnesses of 
 16.6 CPU-hours. This one is a larger resolution with fewer, larger summands (3840 modules
 `A e_Y`), not minimal, proved to be a resolution by its shape alone in 7 CPU-minutes.
 
-These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
-check one again:
+These checks are **not** part of the build. The one of `sl5_omega2_cone` is in the list of the
+workflow on GitHub since 2026-12-28, the other is not. To check one again:
 
 ```
 python3 scripts/klrw_check_archive.py data/sl6_omega2_cone.tar.xz
@@ -904,8 +904,8 @@ versions (for the weight 17, only `Basic.lean` with the table for the rows). The
 the same; for blocks of the same sizes the checks take a sixth of the time. With the weight 13
 these are all cubes of `E₆ ω₁` whose blocks have at most 13 strands, 21 of the 27.
 
-These checks are **not** part of the build, and not in the list of the workflow on GitHub. To
-check one again:
+These checks are **not** part of the build. The one of `e6_omega1_cube06` is in the list of the
+workflow on GitHub since 2026-12-28, the others are not. To check one again:
 
 ```
 python3 scripts/klrw_check_archive.py data/e6_omega1_cube12.tar.xz
@@ -1030,8 +1030,8 @@ For each archive it
 3. has Lean print the axioms of `exists_projectiveResolution` and of
    `exists_projectiveResolution_baseChange` (for a case of `klrw_presentation`, which has no
    resolution: of `cokernelEquiv`, `exists_sub_mem_span_violatedIdem` and
-   `mem_span_violatedIdem_of_forall_ne`; for the cube of a standard module: of `resolution`
-   and `resolution_complex`), and accepts `propext`, `Classical.choice`,
+   `mem_span_violatedIdem_of_forall_ne`; for the cube of a standard module and for a cone of
+   cubes: of `resolution` and `resolution_complex`), and accepts `propext`, `Classical.choice`,
    `Quot.sound` and the axioms that `native_decide` adds for declarations of the namespace
    `KLRW.Certificate`; any other axiom fails the check, and so does a `sorry` (`sorryAx`),
 4. removes what it unpacked (`--keep` leaves the files).
@@ -1052,7 +1052,8 @@ the case file of the same name in `Cases/`; the names of the declarations do not
 **On GitHub.** The workflow `.github/workflows/archives.yml` ("Archived cases") runs the
 script: from the Actions tab with a list of archives, every Monday, on pull requests into
 `master` that change `lean-toolchain` or `lake-manifest.json` (those of the workflow
-`Update Mathlib`), and on a push that changes the script or the workflow. Without a list it
+`Update Mathlib`), a Lake file, the script or the workflow, and on a push that changes
+`lakefile.compiled.toml`, the script or the workflow. Without a list it
 checks `d4_omega3_families`, `d4_omega1_computed_families`, `sl5_omega2_families`,
 `sl8_omega1_families`, (since 2026-12-22) `e7_omega7_presentation` and (since 2026-12-28)
 `sl5_omega2_cone` and `e6_omega1_cube06`, a few minutes each (the presentation about 10)

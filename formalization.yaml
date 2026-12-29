@@ -68,9 +68,9 @@ sources:
     id: "https://marcodavid.net/A∞/"
     type: "blueprint"
     location: >-
-      Chapters 2–8: gradings and graded linear maps, Stasheff data, A∞-categories
+      Chapters 2–9: gradings and graded linear maps, Stasheff data, A∞-categories
       and A∞-functors, A∞-algebras, KLRW category, certificates for complexes over
-      the KLRW algebra, the basis theorem for the KLRW algebra
+      the KLRW algebra, the basis theorem for the KLRW algebra, projective resolutions
     relationship: "formalizes"
     note: >-
       The project's own leanblueprint, which fixes the precise statements and sign
@@ -411,7 +411,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
     - "sorryAx"
-    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
+    - "native_decide (one axiom per use; only in KLRW.Certificate.Cases.NilHecke, KLRW.Certificate.Cases.Sl5Omega2, KLRW.Certificate.Cases.D4Omega1, KLRW.Certificate.Cases.Sl4Omega2, KLRW.Certificate.Cases.Sl4Omega2.Resolution, KLRW.Certificate.Cases.Sl2Omega1 to Sl5Omega1, KLRW.Certificate.Cases.Sl3Omega1Modules and the modules below it, KLRW.Certificate.Cases.Sl4Omega2Computed, KLRW.Certificate.Cases.Sl4Omega2ComputedCertificate, KLRW.Certificate.Cases.Sl4Omega2Families, KLRW.Certificate.Cases.D4Omega1Computed, KLRW.Certificate.Cases.Sl2Omega1Envelopes, Sl3Omega1Envelopes, Sl4Omega2Envelopes, Sl5Omega1Envelopes, KLRW.Certificate.Cases.E6Omega1Presentation, KLRW.Certificate.Cases.Sl4Omega2Cubes, Sl4Omega2CubeProducts, Sl4Omega2Cone, D4Omega1Cone, Sl4Omega2Retract, D4Omega1Retract and KLRW.Certificate.Cases.Sl4Omega2ConeChunks with the modules below it)"
 
 automation:
   methods:
@@ -726,7 +726,7 @@ alignment:
       status: "proved"
       note: >-
         Together with `KLRW.Certificate.RawCertificate.toIdempotentSumComplex`. Exactness of
-        the complex is not formalized.
+        the complex needs more data; see the entries on projective resolutions.
     - source: "Blueprint, Proposition (Base change of the KLRW algebra)"
       lean: "KLRW.KLRWAlg.baseChange"
       module: "KLRW.BaseChange"
@@ -757,9 +757,9 @@ alignment:
         The q-grading by ℤ: dots have degree 2, crossings have the degree given by the
         Cartan pairing (`KLRW.crossDegree`), idempotents have degree 0, and the coefficient
         ring is in degree 0. This is the J-grading of LePage–Shende (Section 2, "Gradings");
-        their other rescaling gradings, in which the parameters have non-zero degree, are
-        not formalized. Homogeneity of the relations is
-        `KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule`.
+        their other rescaling gradings, in which the parameters have non-zero degree, are in
+        the entry on the total grading (`KLRW.KLRWAlg.totalGradedRing`). Homogeneity of the
+        relations is `KLRW.klrwRel_exists_mem_weightedHomogeneousSubmodule`.
     - source: "Blueprint, Theorem (The complex of a checked certificate is graded)"
       lean: "KLRW.Certificate.RawCertificate.toIdempotentSumComplex_d_mem_grading"
       module: "KLRW.Certificate.Grading"
@@ -819,7 +819,7 @@ alignment:
       lean: "KLRW.klrwHom_eq_span_normalMorph"
       module: "KLRW.Basis.Spanning"
       status: "proved"
-    - source: "Blueprint, Theorem (Basis theorem for the KLRW algebra)"
+    - source: "Blueprint, Theorem (Basis theorem)"
       lean: "KLRW.normalBasis"
       module: "KLRW.Basis.Basic"
       status: "proved"
@@ -831,7 +831,7 @@ alignment:
         (`KLRW.linearIndependent_normalMorph_map`, `KLRW.exists_map_univParams`). The
         reduced words are the normal words of `KLRW.IsNormalWord`, one for each
         permutation.
-    - source: "Blueprint, Proposition (Reflection)"
+    - source: "Blueprint, Theorem (Reflection of diagrams)"
       lean: "KLRW.KLRWAlg.flip"
       module: "KLRW.Flip"
       status: "proved"
@@ -1317,7 +1317,8 @@ alignment:
         archive `data/e6_omega1_cube13.tar.xz`, built with `lakefile.compiled.toml` (74
         CPU-minutes, 20 checks by `native_decide`); not part of the default build. In the
         same way the other weights from 3 to 23, which are all weights whose blocks have at
-        most 13 strands (`data/e6_omega1_cubeNN.tar.xz`; 15.0 CPU-hours for the 20 cubes).
+        most 13 strands (`data/e6_omega1_cubeNN.tar.xz`; 15.0 CPU-hours for the 20 cubes), and
+        the six weights with a block of 14 to 16 strands (19.3 CPU-hours): all 27.
         Compiled code runs the checks of a certificate
         with an array of the summands and a table of the components by their source
         (`KLRW.Certificate.checkRows_eq_checkRowsImpl`,
@@ -1378,7 +1379,7 @@ alignment:
         (`KLRW.withObjects`) gives an isomorphic complex of left modules; triangularity,
         resolutions on intervals of ranks and exactness transfer
         (`KLRW.exists_leftD_eq_of_withObjects`). Uses no relation of the KLRW algebra.
-    - source: "Blueprint, Theorem (Far classes of states whose blocks are minuscule words)"
+    - source: "Blueprint, Theorem (Far classes of block-minuscule states)"
       lean: "KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_iff_blockCount_eq"
       module: "KLRW.Standard.BlockFarClass"
       status: "proved"

@@ -46,7 +46,7 @@ checked by listing states in 3 minutes).
 5. **`E₇ ω₇` cannot be reached by any certificate that lists the complex and its witnesses.**
    The family witnesses alone would be 5 × 10¹⁶ rows; at the cost of a row at 10 strands that
    is 10¹² CPU-hours. Even its complex (7.5 × 10⁹ summands or more) is at the edge of what can
-   be stored. What can still be proved about it is in §6.4.
+   be stored. What can still be proved about it is in §6.2.
 6. **The reference project computed no complex for `E₆` or `E₇`** (§4): only the counts of
    types (40 051 "whole" types and a deficit of 10 553 "complement" types for `E₆`), the fact
    that the projective of the cup state of `E₆` is decomposable, geometric cell counts, and
@@ -3764,7 +3764,9 @@ together (1.54, 1.73, 4.69, 4.72, 3.84 and 2.85, the last without its first run)
 cubes with blocks of at most 13 strands other than the weight 13 of §11.9 took 15.0
 CPU-hours. Every archive was checked against the library as it was when the cube was
 built. None has been checked again against the library as the review of §13 of
-`docs/plan-structure-theorem.md` has changed it since.
+`docs/plan-structure-theorem.md` has changed it since. (Added on 2026-12-29: the weight 6
+was checked again on 2026-12-27 and 2026-12-28, see `data/README.md`, and is in the list
+of the workflow on GitHub; the other 26 were not checked again.)
 
 ### 11.18 Preparing the run on a cluster (2026-12-28)
 
