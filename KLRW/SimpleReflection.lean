@@ -29,8 +29,6 @@ highest weight of the dual representation.
 
 ## Main statements
 
-* `KLRW.simpleReflection_of_apply_nonneg`: if the `i`-th Dynkin label `a` of `μ` is nonnegative,
-  then $s_i μ$ is `μ` lowered along the word `[i, …, i]` of length `a`.
 * `KLRW.lowerAlong_greedyReflectionWord_nonpos_or_length_eq`: the greedy reflection word
   ends at an antidominant weight, or uses all its letters.
 
@@ -67,6 +65,8 @@ highest weight of the dual representation.
   is the negative of the weight at which every complete minuscule word ends, but not that this
   weight is $w_0 λ$.
 * Consider tighter bound of steps for `BasisSpan.dual`.
+* Prove that for finite type, BasisSpan.dual, (lam.dual : WeightSpan Γ ℤ) is the negative of the
+  weight the greedy algorithm ends at. Alternatively, rework where the conversion to ℕ comes from.
 
 ## References
 
@@ -136,7 +136,7 @@ variable {α : Type*}
 /-- The flattening of a word with multiplicities: every letter `(i, a)` is replaced by `a` copies
 of `i`. -/
 def flattenWord (l : List (α × ℕ)) : List α :=
-  l.flatMap fun p => List.replicate p.2 p.1
+  l.flatMap fun (i, a) => List.replicate a i
 
 @[simp] lemma flattenWord_nil : flattenWord ([] : List (α × ℕ)) = [] :=
   rfl
