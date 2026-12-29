@@ -530,12 +530,13 @@ lemma IsMinuscule.snd_eq_one_of_mem_greedyReflectionWord (hμ : IsMinuscule μ) 
   | zero => simp [greedyReflectionWord] at hp
   | succ n ih =>
     rw [greedyReflectionWord] at hp
-    split_ifs at hp with h
-    · simp only [List.mem_cons] at hp
-      obtain rfl | hp := hp
-      · simp [hμ.apply_eq_one_of_pos (Finset.mem_filter.mp (Finset.min'_mem _ h)).2]
-      · exact ih (hμ.simpleReflection _) hp
+    split at hp
     · simp at hp
+    · next i h =>
+      have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
+      obtain rfl | hp := List.mem_cons.mp hp
+      · simp [hi]
+      · exact ih (hμ.simpleReflection i) hp
 
 /-- For a minuscule weight, the letters of the greedy reflection word form a minuscule word. -/
 lemma IsMinuscule.isMinusculeWord_greedyReflectionWord (hμ : IsMinuscule μ) (n : ℕ) :
@@ -544,10 +545,11 @@ lemma IsMinuscule.isMinusculeWord_greedyReflectionWord (hμ : IsMinuscule μ) (n
   | zero => exact isMinusculeWord_nil
   | succ n ih =>
     rw [greedyReflectionWord]
-    split_ifs with h
-    · have hi := hμ.apply_eq_one_of_pos (Finset.mem_filter.mp (Finset.min'_mem _ h)).2
-      exact ⟨hi, simpleReflection_of_apply_eq_one hi ▸ ih (hμ.simpleReflection _)⟩
+    split
     · exact isMinusculeWord_nil
+    · next i h =>
+      have hi := hμ.apply_eq_one_of_pos (i := i) (by simpa using List.find?_some h)
+      exact ⟨hi, simpleReflection_of_apply_eq_one hi ▸ ih (hμ.simpleReflection i)⟩
 
 /-- For a minuscule weight, every exponent of the greedy reflection word is `1`, so its flattening
 is the word of its letters. -/

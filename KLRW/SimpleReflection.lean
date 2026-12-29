@@ -171,10 +171,10 @@ $\mathbf{i}^μ_{\mathbf{w}}$ (see the implementation notes). -/
 def greedyReflectionWord (μ : WeightSpan Γ ℤ) : ℕ → List (V × ℕ)
   | 0 => []
   | n + 1 =>
-    if h : (Finset.univ.filter fun i => 0 < μ i).Nonempty then
-      let i := (Finset.univ.filter fun i => 0 < μ i).min' h
-      (i, (μ i).toNat) :: greedyReflectionWord (simpleReflection i μ) n
-    else []
+    match Finset.univ.sort.find? (0 < μ ·) with
+    | none => []
+    -- The new weight is `simpleReflection i μ`, written out because this evaluates much faster.
+    | some i => (i, (μ i).toNat) :: greedyReflectionWord (μ - μ i • (simpleRoot Γ i).toWeight) n
 
 -- TODO: once there is an ordering on `WeightSpan` (see the TODO in `KLRW/RootLattice.lean`),
 -- state the first alternative as an inequality between weights. The order needed here compares
@@ -189,12 +189,14 @@ lemma lowerAlong_greedyReflectionWord_nonpos_or_length_eq (μ : WeightSpan Γ �
   | zero => exact .inr rfl
   | succ n ih =>
     rw [greedyReflectionWord]
-    split_ifs with h
-    · have hi := (Finset.mem_filter.mp (Finset.min'_mem _ h)).2
+    split
+    · next h => exact .inl (by simpa using h)
+    · next i h =>
+      have hi : 0 < μ i := by simpa using List.find?_some h
       simp only [flattenWord_cons, BasisSpan.lowerAlong_append,
-        ← simpleReflection_of_apply_nonneg hi.le, List.length_cons, Nat.add_right_cancel_iff]
+        ← simpleReflection_of_apply_nonneg hi.le, ← simpleReflection_apply, List.length_cons,
+        Nat.add_right_cancel_iff]
       exact ih _
-    · exact .inl (by simpa [Finset.filter_nonempty_iff] using h)
 
 /-- The dual $λ^* = -w_0 λ$ of a dominant weight `λ`, the highest weight of the dual of the
 irreducible representation of highest weight `λ`. It is computed as the negative of the weight at
