@@ -4061,6 +4061,172 @@ are resolutions of the standard modules over $R$ by
 Proposition~\ref{KLRW.Certificate.cubeCertificateResolution}.
 \end{proof}
 
+\subsection{The extensions of the cup module by itself}
+
+The cone of cubes is far from minimal as a complex of modules, but for the homomorphisms to
+the cup module $L$ it is minimal: the complex $\operatorname{Hom}_A(P_\bullet, L)$ has zero
+differential. So the cone of cubes gives the modules $\operatorname{Ext}^n_A(L, L)$ for every
+structure with two red strands and weight zero, with no computation: every cube contributes
+one basis vector.
+
+\begin{proposition}[The state of a cube in the far class of a cup state]
+\lean{KLRW.KLRWObject.IsGluedMinuscule.snd_add_lastBlockLength,
+  KLRW.KLRWObject.IsGluedMinuscule.getElem_cubeStates_red_iff,
+  KLRW.KLRWObject.IsBlockMinuscule.isMinuscule_of_mem_cubeStates,
+  KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff,
+  KLRW.KLRWObject.IsBlockMinuscule.snd_eq_of_isFarReachable}
+\label{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff}
+\leanok
+\uses{KLRW.KLRWObject.cubeStates, KLRW.KLRWObject.IsMinuscule.isFarReachable}
+Two red strands, weight zero. Let $Y$ be a state whose blocks are minuscule words, with $r$
+black strands in its last block and $m$ crossings with a black right strand, and let $X$ be a
+minuscule state. Exactly one state of the cube of $Y$ is in the far class of $X$: the entry
+$2^m - 2^{m - r}$ of the list of the cube. Its degree in the cube is $r$. No ring is involved.
+\end{proposition}
+
+\begin{proof}
+\leanok
+A state in the far class of $X$ is minuscule, so its first and its last strand are red. Each
+step of the recursion of the cube either cuts the last strand of the last glued block or moves
+it to the left of the red strand of its block. A strand that is cut in the last block stays
+to the right of the last red strand, and a strand that is moved out of the first block becomes
+the first strand. So a state with a red first and a red last strand arises in one way only:
+all $r$ strands of the last block are moved, and then all strands of the first block are cut.
+This state is minuscule, and minuscule states form one far class
+(Theorem~\ref{KLRW.KLRWObject.IsMinuscule.isFarReachable}).
+\end{proof}
+
+\begin{proposition}[The cup module at a state]
+\lean{KLRW.farClass, KLRW.KLRWObject.IsMinuscule.idemMorph_smul_eq_zero,
+  KLRW.KLRWObject.IsMinuscule.exists_smul_farClass_eq,
+  KLRW.KLRWObject.IsMinuscule.smul_farClass_injective, KLRW.FarSummand, KLRW.farSummandMap,
+  KLRW.farSummandHom, KLRW.KLRWObject.IsMinuscule.farSummandHom_bijective,
+  KLRW.KLRWObject.IsMinuscule.homBasis}
+\label{KLRW.KLRWObject.IsMinuscule.homBasis}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule.farMorphBasis}
+Any number of red strands, $r$, $t$, $u$ units, $X$ a minuscule state with the cup module
+$L = A e_X / A f A e_X$. For a state $Y$ outside the far class of $X$, $e_Y L = 0$. For $Y$ in
+the far class, every element of $e_Y L$ is a multiple of the class of the far morphism from $X$
+to $Y$, and if the weight is zero, no nonzero scalar kills this class. So, for a complex of
+summands $A e_Z$ and weight zero, $\operatorname{Hom}_A(P_n, L)$ is free over the ring $S$ of
+coefficients, with one basis vector for every summand of degree $n$ at a state of the far
+class of $X$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+From the basis of $L$ by the classes of the far morphisms
+(Theorem~\ref{KLRW.KLRWObject.IsMinuscule.farMorphBasis}) and the orthogonality of the
+idempotents $e_Y$. A homomorphism from $P_n$ is given by its values at the generators of the
+summands, and the value at the generator of $A e_Z$ lies in $e_Z L$.
+\end{proof}
+
+\begin{theorem}[The extensions of the cup module by itself]
+\lean{CategoryTheory.ProjectiveResolution.homLinearEquivExt,
+  KLRW.KLRWObject.IsMinuscule.extBasis, KLRW.IsCubeDecomposition,
+  KLRW.IsNamedCone.isCubeDecomposition, KLRW.isCubeDecomposition_cupStates,
+  KLRW.IsCubeDecomposition.farSummandEquiv, KLRW.IsCubeDecomposition.d_comp_eq_zero,
+  KLRW.IsCubeDecomposition.extMk_bijective, KLRW.IsCubeDecomposition.extBasis,
+  KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule_d_comp_eq_zero,
+  KLRW.KLRWObject.IsMinuscule.cupExtBasis, KLRW.KLRWObject.IsMinuscule.cupExtTotalBasis,
+  KLRW.KLRWObject.IsMinuscule.free_ext, KLRW.KLRWObject.IsMinuscule.finite_ext,
+  KLRW.KLRWObject.IsMinuscule.subsingleton_ext_of_odd,
+  KLRW.KLRWObject.IsMinuscule.finrank_ext, KLRW.KLRWObject.IsMinuscule.finrank_directSum_ext}
+\label{KLRW.KLRWObject.IsMinuscule.cupExtBasis}
+\leanok
+\uses{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff,
+  KLRW.KLRWObject.IsMinuscule.homBasis,
+  KLRW.KLRWObject.IsMinuscule.exists_projectiveResolution_cupModule}
+Two red strands, weight zero, $r$, $t$, $u$ units, over any commutative ring $S$; $X$ a
+minuscule state with the cup module $L$. Let a projective resolution of $L$ have summands
+that are divided into the cubes of states $Y_k$ whose blocks are minuscule words, the cube of
+$Y_k$ starting in the degree $r_k$, the number of black strands of the last block of $Y_k$;
+there is no condition on the differential. Then the differential, followed by any
+homomorphism to $L$, is zero, so $\operatorname{Ext}^n_A(L, L) \cong \operatorname{Hom}_A(P_n,
+L)$ as $S$-modules, and $\operatorname{Ext}^n_A(L, L)$ is free with a basis indexed by the
+$k$ with $2 r_k = n$. The cone of cubes is such a resolution. Hence, for every minuscule state
+$X$: the module $\operatorname{Ext}^n_A(L, L)$ is free of finite rank over $S$, with a basis
+indexed by the far classes of states whose blocks are minuscule words and whose last block
+has $r$ black strands with $2 r = n$; it is zero for odd $n$; and the direct sum over all $n$
+has a basis indexed by all these far classes.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By Proposition~\ref{KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff}
+the cube of $Y_k$ has exactly one summand at a state of the far class of $X$, of degree $r_k$
+in the cube, so of degree $2 r_k$ in the complex. All these degrees are even, so there is no
+component of the differential between two such summands, and a homomorphism to $L$ vanishes on
+the other summands (Proposition~\ref{KLRW.KLRWObject.IsMinuscule.homBasis}). So the
+differential followed by a homomorphism to $L$ is zero, and the class map from
+$\operatorname{Hom}_A(P_n, L)$ to $\operatorname{Ext}^n_A(L, L)$ is a linear bijection. The
+basis of the proposition is indexed by the cubes. The module structure over $S$ is the one of
+the $S$-linear category of left modules over the $S$-algebra $A$.
+\end{proof}
+
+\begin{proposition}[The ranks in four cases]
+\lean{KLRW.checkBlockWords, KLRW.blockWordStates, KLRW.checkNamedStates_blockWordStates,
+  KLRW.map_lastBlockLength_blockWordStates, KLRW.namedStatesEquiv,
+  KLRW.KLRWObject.IsMinuscule.finrank_ext_two_mul_of_checkNamedStates,
+  KLRW.KLRWObject.IsMinuscule.finrank_directSum_ext_of_checkNamedStates,
+  KLRW.Certificate.Sl4Omega2.finrank_ext_two_mul,
+  KLRW.Certificate.Sl4Omega2.finrank_directSum_ext,
+  KLRW.Certificate.D4Omega1.finrank_ext_two_mul,
+  KLRW.Certificate.D4Omega1.finrank_directSum_ext,
+  KLRW.Certificate.E6Omega1Presentation.finrank_ext_two_mul,
+  KLRW.Certificate.E6Omega1Presentation.finrank_directSum_ext,
+  KLRW.Certificate.E7Omega7.finrank_ext_two_mul,
+  KLRW.Certificate.E7Omega7.finrank_directSum_ext}
+\label{KLRW.Certificate.E6Omega1Presentation.finrank_ext_two_mul}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule.cupExtBasis, KLRW.checkNamedStates}
+Let $S$ be a commutative ring that is not zero, and $r$, $t$, $u$ units. The rank of
+$\operatorname{Ext}^{2j}_A(L, L)$ is the number of states with $j$ black strands in the last
+block in a complete list of named states, and the total rank is the length of the list. For
+$\mathfrak{sl}_4$ with $\omega_2$ the ranks in the degrees $0, 2, \dots, 8$ are
+$1, 1, 2, 1, 1$ (total $6$); for $D_4$ with $\omega_1$, in the degrees $0, \dots, 12$, they are
+$1, 1, 1, 2, 1, 1, 1$ (total $8$); for the cup state of $E_6$ with $\omega_1$, in the degrees
+$0, \dots, 32$, they are $1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 1, 1, 1$ (total $27$); for
+the cup state of $E_7$ with $\omega_7$ the total rank is $56$, in the degrees $0, \dots, 54$.
+The lists of named states are computed outside Lean; the kernel checks that they are
+complete, with a test on the words of the two blocks (no compiled evaluation).
+\end{proposition}
+
+\begin{proof}
+\leanok
+A complete list of named states is in bijection with the far classes of the theorem, and the
+number of black strands of the last block is constant on a far class.
+\end{proof}
+
+\begin{proposition}[Cone certificates are minimal for the cup module]
+\lean{KLRW.Certificate.isCubeDecomposition_of_checkCone,
+  KLRW.Certificate.coneCertificateResolution_d_comp_eq_zero,
+  KLRW.Certificate.coneCertificateResolution_extMk_bijective,
+  KLRW.Certificate.coneCertificateExtBasis,
+  KLRW.Certificate.Sl4Omega2Cone.resolution_d_comp_eq_zero,
+  KLRW.Certificate.Sl4Omega2Cone.resolution_extMk_bijective,
+  KLRW.Certificate.D4Omega1Cone.resolution_d_comp_eq_zero,
+  KLRW.Certificate.D4Omega1Cone.resolution_extMk_bijective}
+\label{KLRW.Certificate.coneCertificateExtBasis}
+\leanok
+\uses{KLRW.KLRWObject.IsMinuscule.cupExtBasis, KLRW.Certificate.coneCertificateResolution}
+For a certificate that passes the check of a cone of cubes
+(Theorem~\ref{KLRW.Certificate.coneCertificateResolution}), the resolution of the certificate
+has zero differential after any homomorphism to the cup module, and
+$\operatorname{Ext}^n_A(L, L)$ has a basis indexed by the named states whose last block has
+$j$ black strands with $2 j = n$. No check besides those of the resolution is needed. This
+holds for the two cone certificates of the build, $\mathfrak{sl}_4$ with $\omega_2$ and $D_4$
+with $\omega_1$; these two statements depend on the compiled checks of their certificates
+(\texttt{native\_decide}).
+\end{proposition}
+
+\begin{proof}
+\leanok
+The check gives the shapes of the cubes, so the summands are divided into cubes, and the
+theorem applies.
+\end{proof}
+
 \section{The resolution for $\mathfrak{sl}_n$ and $\omega_1$, for all $n$}
 
 The resolutions of the sections above are computed case by case, and checked. For

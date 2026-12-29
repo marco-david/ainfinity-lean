@@ -10,6 +10,9 @@ second time, by the lead of the session:
   names. The program `minus.py` was run again with the same output: one far class in all 28
   cases, and 78 and 13110 maximal chains for E₆ and E₇, which are the ranks in
   `KLRW/Minuscule/TypeE.lean`.
+  Since then 1.1 is a theorem of the library, for two red strands and weight zero
+  (`KLRW.KLRWObject.IsMinuscule.cupExtBasis`; `docs/plan-type-e.md`, §11.25). The product of
+  `Ext` and its internal grading are still not in Lean.
 * **1.3** (formality): read; it is the usual argument by degrees. It needs the cone to be
   homogeneous, which is in Lean only for the cases given by certificates.
 * **2.1** (`sl_{N+1}`, `ω₁`): the description of the complex agrees with the docstring of

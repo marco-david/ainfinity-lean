@@ -4417,8 +4417,8 @@ two red strands. Two findings go beyond this section.
 * *A consequence (paper and count by the referee, not in Lean).* From the cone of cubes,
   `Ext^n(L, L)` is free on the summands of degree `n` whose state is in the far class of the cup
   state, and each cube has exactly one such summand, in the degree twice the degree of its named
-  state. For `E₆ ω₁` this gives total rank 27, in even degrees. The referee expects a short proof
-  in Lean from the theorems that are there; it is not started.
+  state. For `E₆ ω₁` this gives total rank 27, in even degrees. Done since this was written: it
+  is a theorem of the library, for every graph (§11.25).
 
 ### 11.22 Test: other lifts (2026-12-29)
 
@@ -4806,7 +4806,10 @@ number in degree `h`), and the total is 2 744 870. More from the same run:
 * I read the output files of the subagent's `E₆` run with a script of my own: 50 604 kinds,
   total 2 744 870, the table above, its symmetry, the 27 copies of the cover, 40 051 whole
   kinds with 2 354 996 pieces, and the 27 cube counts with their sum. The search for the
-  whole words and the run cube by cube were not repeated by me when this was written.
+  whole words was not repeated by me.
+* The run cube by cube I repeated afterwards (57 minutes): the 27 counts are the same line by
+  line, with the sum 2 744 870, no coefficient of the wrong sign, and at most 28 copies of a
+  kind in one degree of one cube.
 * Not re-run by me: the pairing against the basis theorem, the case `D₆ ω₆` (1 666 274 pieces,
   which the subagent compared with a table in the notes of the reference project), the split of
   all summands of the cone, and the subagent's comparison on 100 states of `E₆` of its pieces
@@ -4817,6 +4820,103 @@ cube, is the frame of the minimal complex: 2.7 million pieces in place of the 33
 pieces of the cone. Still missing are the idempotents of the 10 553 kinds that are not whole,
 the maps of degree 1 as elements of the algebra, and the numbers on them with `d² = 0`. This is
 with the subagent that builds the generator (design in a scratch folder; nothing merged).
+
+### 11.25 The extensions of the cup module by itself, in Lean (2026-12-29)
+
+Marks as in §11.21: **[Lean]** is a theorem of the library, **[computed]** a number from a
+program outside Lean, **[literature]** a statement that I take from papers and did not check.
+
+**What is proved [Lean].** Let the structure have two red strands and weight zero, let the
+parameters `r`, `t`, `u` be units of a commutative ring `S`, let `X` be a minuscule state and
+`L = A e_X / A f A e_X` its cup module. Then, for every `n`:
+
+* `Ext^n_A(L, L)` is a free `S`-module of finite rank;
+* it is zero if `n` is odd;
+* for `n = 2 j` it has a basis with one vector for each far class of states whose blocks are
+  minuscule words and whose last block has `j` black strands. These classes are the cubes of
+  the cone of cubes, so every cube gives one basis vector, in the degree twice the degree of
+  its named state.
+
+The names are `KLRW.KLRWObject.IsMinuscule.cupExtBasis` (the basis in one degree),
+`cupExtTotalBasis` (the basis of the direct sum over all `n`), `free_ext`, `finite_ext`,
+`subsingleton_ext_of_odd`, `finrank_ext` and `finrank_directSum_ext`, in
+`KLRW/FreeStrand/ConeExt.lean`. This is the consequence that the referee of §11.21 stated
+on paper; it is now a theorem, for every simply-laced graph and not case by case.
+
+**The ranks in four cases [Lean].** From a complete list of named states, the rank of
+`Ext^{2j}(L, L)` is the number of states of the list with `j` black strands in the last block
+(`finrank_ext_two_mul_of_checkNamedStates`). The lists were computed by a program outside
+Lean; that a list is complete is proved in Lean by evaluation in the kernel
+(`decide +kernel`, no compiled evaluation). Over every commutative ring that is not zero, for
+all unit parameters (`KLRW/FreeStrand/ExtCases.lean`):
+
+| case | ranks of `Ext^0, Ext^2, Ext^4, …` | total |
+| --- | --- | --- |
+| `sl₄`, `ω₂` (every minuscule state) | 1, 1, 2, 1, 1 | 6 |
+| `D₄`, `ω₁` (every minuscule state) | 1, 1, 1, 2, 1, 1, 1 | 8 |
+| `E₆`, `ω₁` (cup state) | 1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 1, 1, 1 | 27 |
+| `E₇`, `ω₇` (cup state) | 1 (5 times), 2 (4 times), 3 (10 times), 2 (4 times), 1 (5 times) | 56 |
+
+Two comparisons, neither of them in Lean. The row of `E₆` is the list of the numbers of copies
+of the cover of `L` in the even degrees of the count of §11.24 [computed]: the two agree, as
+they must if that count is the minimal resolution. And all four rows are the Betti numbers of
+the flag varieties `Gr(2, 4)`, the quadric of dimension 6, `E₆/P₁` and `E₇/P₇` [literature].
+
+**The argument.** Four steps, all [Lean].
+
+1. *One summand per cube.* Let `Y` be a state whose blocks are minuscule words, with `j` black
+   strands in the last block and `m` crossings with a black right strand. Exactly one of the
+   `2^m` states of the cube of `Y` is in the far class of `X`: the entry `2^m − 2^(m−j)` of
+   the list, of degree `j` in the cube
+   (`KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff`,
+   `KLRW/FreeStrand/CubeFarClass.lean`). The reason: a state of the far class is minuscule, so
+   its first and last strands are red, and in the recursion of the cube this forces every
+   choice.
+2. *The cup module at a state.* `e_Y L` is zero if `Y` is outside the far class of `X`, and
+   free of rank one, spanned by the class of the far morphism, if `Y` is inside
+   (`KLRW/Minuscule/Ext.lean`; the second half uses weight zero). So `Hom_A(P_n, L)` is free
+   on the summands of degree `n` at states of the far class (`homBasis`).
+3. *No differential.* The cube of `Y` starts in the degree `j`, so its summand of step 1 has
+   the degree `2 j`. All these degrees are even and the differential has degree one, so the
+   differential followed by any homomorphism to `L` is zero
+   (`KLRW.IsCubeDecomposition.d_comp_eq_zero`).
+4. *From homomorphisms to extensions.* For a projective resolution with this property the
+   class map from `Hom_A(P_n, L)` to `Ext^n_A(L, L)` is a bijection, and it is `S`-linear
+   (`CategoryTheory.ProjectiveResolution.homLinearEquivExt`,
+   `KLRW/ForMathlib/ProjectiveResolutionExtLinear.lean`). The `S`-module structure on `Ext`
+   is the one of the `S`-linear category of left modules over the `S`-algebra `A`.
+
+**What the theorem needs.** Only that the summands of a projective resolution of `L` are
+divided into cubes that start in the right degrees (`KLRW.IsCubeDecomposition`); nothing is
+asked of the differential. The cone of cubes of §11.6 is such a resolution
+(`isCubeDecomposition_cupStates`), and so is every complex that passes the check of a cone
+certificate (`KLRW.Certificate.isCubeDecomposition_of_checkCone`). The definition
+`KLRW.IsNamedCone` of §11.11 alone is not enough: it does not say that the blocks have the
+shape of cubes. For the two cone certificates of the build, `sl₄ ω₂` and `D₄ ω₁`, the file
+`KLRW/Certificate/Cases/ConeExt.lean` states that their resolutions have zero differential
+after any homomorphism to `L`; these four statements depend on the compiled checks of the
+certificates (`native_decide`), as the resolutions do.
+
+**What is not done.**
+
+* The product of `Ext^*(L, L)` (the Yoneda product) is not in Lean, so nothing is proved
+  about the ring. For `sl_{N+1}` with `ω₁` the theory note (`docs/theory-cup-modules.md`,
+  2.1) gives a proof on paper that the ring is `S[x]/(x^(N+1))`.
+* The internal grading of `Ext` is not in Lean. On paper the basis vector in the homological
+  degree `2 j` has the internal degree `2 j`.
+* The basis is given abstractly, as the image of the basis of `Hom_A(P_n, L)`; there is no
+  formula for a cocycle on another resolution.
+* The comparison with the cohomology of `G/P` is a remark.
+
+**Checks by me.** I read the files of the two main arguments and of the statements in full
+(`ConeExt.lean`, `Minuscule/Ext.lean`, `ProjectiveResolutionExtLinear.lean`,
+`Certificate/ConeExt.lean`) and the statements of the other four. The full build passes
+(9517 jobs; the only warnings are the 14 known `sorry` warnings of the team's files).
+`#print axioms` on the 54 declarations that the new blueprint subsection names: 50 depend on
+the three standard axioms only, among them all rank statements of the four cases; the other
+4 are the statements for the two cone certificates and depend in addition on the two
+`native_decide` axioms of their certificate. So every `\lean` tag of the subsection names a
+declaration of the built library.
 
 ## Appendix: the scripts of this study
 

@@ -39,6 +39,7 @@ import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
 import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.CaseText
+import KLRW.Certificate.Cases.ConeExt
 import KLRW.Certificate.Cases.D4Omega1
 import KLRW.Certificate.Cases.D4Omega1Computed
 import KLRW.Certificate.Cases.D4Omega1Cone
@@ -95,6 +96,7 @@ import KLRW.Certificate.Command
 import KLRW.Certificate.CommandSyntax
 import KLRW.Certificate.Cone
 import KLRW.Certificate.ConeChunks
+import KLRW.Certificate.ConeExt
 import KLRW.Certificate.ConeSoundness
 import KLRW.Certificate.Cube
 import KLRW.Certificate.CubeProduct
@@ -228,6 +230,7 @@ import KLRW.ForMathlib.List
 import KLRW.ForMathlib.PermutationExpansion
 import KLRW.ForMathlib.ProjectiveDimension
 import KLRW.ForMathlib.ProjectiveResolutionExt
+import KLRW.ForMathlib.ProjectiveResolutionExtLinear
 import KLRW.ForMathlib.ProjectiveResolutionIso
 import KLRW.ForMathlib.ProjectiveResolutionRetract
 import KLRW.ForMathlib.SMulTopFiltration
@@ -248,14 +251,17 @@ import KLRW.FreeStrand.BindStrandInjective
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
+import KLRW.FreeStrand.ConeExt
 import KLRW.FreeStrand.Cube
 import KLRW.FreeStrand.CubeBaseChange
 import KLRW.FreeStrand.CubeExistence
+import KLRW.FreeStrand.CubeFarClass
 import KLRW.FreeStrand.CubeResolution
 import KLRW.FreeStrand.CupModuleEquiv
 import KLRW.FreeStrand.CupResolution
 import KLRW.FreeStrand.CupStates
 import KLRW.FreeStrand.CyclotomicIdeal
+import KLRW.FreeStrand.ExtCases
 import KLRW.FreeStrand.GluedBlock
 import KLRW.FreeStrand.GluedBlockIdeal
 import KLRW.FreeStrand.Intertwiner
@@ -297,6 +303,7 @@ import KLRW.Minuscule.Check
 import KLRW.Minuscule.Crossing
 import KLRW.Minuscule.E6Omega1Prefix
 import KLRW.Minuscule.Exit
+import KLRW.Minuscule.Ext
 import KLRW.Minuscule.FarClass
 import KLRW.Minuscule.FarClassCheck
 import KLRW.Minuscule.FarCycle
@@ -355,6 +362,7 @@ import KLRW.Standard.BlockFarClass
 import KLRW.Standard.BlockMinuscule
 import KLRW.Standard.BlockMove
 import KLRW.Standard.BlockWeight
+import KLRW.Standard.BlockWords
 import KLRW.Standard.Cases
 import KLRW.Standard.Complex
 import KLRW.Standard.CutTypes

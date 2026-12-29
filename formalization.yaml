@@ -347,7 +347,14 @@ status:
     states form one far class, `KLRW.KLRWObject.IsMinuscule.isFarReachable`), stated for the
     cup states of E₆ with ω₁ and E₇ with ω₇. Of its differential the leading maps of the
     cubes and the components between their first summands are explicit; the other
-    components are proved to exist. A complex of this kind given as data, with named
+    components are proved to exist. Every cube has exactly one summand at a state of the
+    far class of the minuscule states, in an even degree, so Hom_A(P_•, L) has zero
+    differential and Ext^n_A(L, L) is a free S-module with one basis vector for each cube
+    that starts in the degree n / 2, zero for odd n
+    (`KLRW.KLRWObject.IsMinuscule.cupExtBasis`, `KLRW/FreeStrand/ConeExt.lean`); the ranks
+    are stated for sl₄ with ω₂ (6), D₄ with ω₁ (8), E₆ with ω₁ (27) and E₇ with ω₇ (56) in
+    `KLRW/FreeStrand/ExtCases.lean`, with no compiled evaluation. The product of Ext is not
+    formalized. A complex of this kind given as data, with named
     states in the place of the chosen ones, is accepted by a Boolean check without
     witnesses of exactness and is then a projective resolution of the cup module
     (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
@@ -1412,6 +1419,26 @@ alignment:
         `KLRW/FreeStrand/Cases.lean`, over every commutative ring. The other components of
         the differential are proved to exist and are not computed; the representatives of
         the far classes are chosen by `Quotient.out`; the complex is not the minimal one.
+    - source: "Blueprint, Theorem (The extensions of the cup module by itself)"
+      lean: "KLRW.KLRWObject.IsMinuscule.cupExtBasis"
+      module: "KLRW.FreeStrand.ConeExt"
+      status: "proved"
+      note: >-
+        Two red strands, weight zero, unit parameters, every commutative ring S, X a minuscule
+        state with cup module L: Ext^n_A(L, L) is a free S-module with a basis indexed by the
+        far classes of block-minuscule states whose last block has r black strands, 2 r = n;
+        it is zero for odd n (`subsingleton_ext_of_odd`), and the rank is the number of these
+        classes (`finrank_ext`, `finrank_directSum_ext`). Proof: a cube has exactly one
+        summand at a state of the far class of X
+        (`KLRW.KLRWObject.IsBlockMinuscule.isFarReachable_getElem_cubeStates_iff`), the cup
+        module vanishes at the other states (`KLRW/Minuscule/Ext.lean`), so the differential
+        of Hom_A(P_•, L) is zero for every resolution whose summands are divided into cubes
+        (`KLRW.IsCubeDecomposition.d_comp_eq_zero`). Ranks from complete lists of named
+        states, checked in the kernel, in `KLRW/FreeStrand/ExtCases.lean`: sl₄ ω₂
+        1, 1, 2, 1, 1; D₄ ω₁ 1, 1, 1, 2, 1, 1, 1; E₆ ω₁ total 27; E₇ ω₇ total 56. The
+        statements for the cone certificates (`KLRW/Certificate/Cases/ConeExt.lean`) depend
+        on the `native_decide` checks of these certificates. Not proved: the Yoneda product,
+        the internal grading of Ext.
     - source: "Blueprint, Proposition (Change of objects)"
       lean: "KLRW.isResolutionOn_withObjects_iff"
       module: "KLRW.Exactness.ChangeOfObjects"
