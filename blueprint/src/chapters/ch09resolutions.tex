@@ -4795,6 +4795,55 @@ polynomials $Q_e$ lie in $A f A$, and the constant coefficient is a ring homomor
 to $S$ that vanishes on $A f A$ and is $1$ at $e_X$.
 \end{proof}
 
+\begin{theorem}[The Yoneda product from a lift]
+\lean{CategoryTheory.ProjectiveResolution.extMk_comp_extMk,
+  CategoryTheory.ProjectiveResolution.extMk_comp_extMk_of_negOnePow,
+  CategoryTheory.ProjectiveResolution.extMk_π}
+\label{CategoryTheory.ProjectiveResolution.extMk_comp_extMk}
+\leanok
+Let $R_\bullet \to X$ be a projective resolution in an abelian category, and let
+$f : R_k \to X$ and $g : R_m \to Y$ be cocycles. Let $\sigma_j : R_{j+k} \to R_j$, for $j \ge 0$, be
+maps that commute with the differentials and such that $\sigma_0$, followed by the augmentation, is
+$f$. Then the product of the classes of $f$ and $g$, first $f$ and then $g$, is $(-1)^{km}$ times
+the class of $\sigma_m$ followed by $g$. The class of the augmentation is the unit.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The maps $(-1)^{kj} \sigma_j$ form a cocycle of degree $k$ of the complex of endomorphisms of the
+resolution. In the derived category its class, followed by the quasi-isomorphism to $X$, is the
+class of $f$. So the product of the classes of $f$ and $g$ is the class of the composition of this
+cocycle with $g$.
+\end{proof}
+
+\begin{theorem}[The Yoneda ring of the cup module]
+\lean{KLRW.SlOmega1.extAlgEquiv, KLRW.SlOmega1.extAlgEquiv_mk, KLRW.SlOmega1.extAlgEquiv_mk_X,
+  KLRW.SlOmega1.extGenerator, KLRW.SlOmega1.extGenerator_pow, KLRW.SlOmega1.smul_cupExt_bijective,
+  KLRW.SlOmega1.extGenerator_pow_eq_zero, KLRW.SlOmega1.ext_mul_comm, KLRW.SlOmega1.leftD_cupShift}
+\label{KLRW.SlOmega1.extAlgEquiv}
+\leanok
+\uses{KLRW.SlOmega1.nonempty_ext_addEquiv, KLRW.SlOmega1.projectiveResolution_extMk_bijective,
+  CategoryTheory.ProjectiveResolution.extMk_comp_extMk}
+Let $L$ be the cup module of Theorem~\ref{KLRW.SlOmega1.projectiveResolution}, over a commutative
+ring $S$ and for unit parameters $t$, $u$. Let $x \in \operatorname{Ext}^2_A(L, L)$ be the class of
+the cocycle $P_2 \to L$ that sends the generator of the summand $(\emptyset, 1)$ to the class of
+$e_X$ and the generators of the other summands to zero. Then the $S$-algebra homomorphism that sends
+the variable to $x$ is an isomorphism
+\[ S[z]/(z^{n+2}) \cong \operatorname{Ext}^*_A(L, L) \]
+for the Yoneda product. The left side is the cohomology ring of the projective space
+$\mathbb{P}^{n+1}$ with coefficients in $S$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The shift $(R, j) \mapsto (R, j - 1)$ of the summands, zero for $j = 0$, is a map of complexes
+$P_{k+2} \to P_k$. It lifts the cocycle of $x$, and followed by the cocycle $\varepsilon_j$ of the
+summand $(\emptyset, j)$ it is $\varepsilon_{j+1}$. By
+Theorem~\ref{CategoryTheory.ProjectiveResolution.extMk_comp_extMk}
+$x \cdot [\varepsilon_j] = [\varepsilon_{j+1}]$, so $x^j = [\varepsilon_j]$, which is a basis of
+$\operatorname{Ext}^{2j}_A(L, L)$ for $j \le n + 1$. The other groups are zero.
+\end{proof}
+
 \begin{theorem}[The resolution is linear]
 \lean{KLRW.inversionDegree, KLRW.strandMorph_mem_grading,
   KLRW.SlOmega1.crossDegree_pathStrand_castSucc_succ, KLRW.SlOmega1.inversionDegree_of_erase,

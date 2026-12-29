@@ -1014,12 +1014,13 @@ label, `X` the cup state and `L = A e_X / A f A e_X` (all *proved*):
 | It is minimal: `Hom_A(P_k, L) → Ext^k_A(L, L)` is a bijection | `projectiveResolution_extMk_bijective` | `8de35d1` |
 | `Ext^{2j}(L, L) ≅ S` for `j ≤ n + 1`, and `Ext^k(L, L) = 0` otherwise | `nonempty_ext_addEquiv`, `subsingleton_ext` | `a1f75c7` |
 | It is linear: every component of the differential has `q`-degree 1 | `isGradedComplex_cupComplex` | `1243b2c` |
+| The ring `Ext^*(L, L)` is `S[x]/(x^(n+2))`, with `x` of degree 2 (§11.28) | `extAlgEquiv` | 2026-12-29 |
 
 The summands are the pairs `(R, j)` of a set `R` of edges of the path
 `ω₁ — 1 — 2 — … — n+1 — ω_{n+1}` and a number `j` with `|R| + j ≤ n + 1`, in degree `|R| + 2j`,
 at the state in which exactly the edges of `R` are reversed. The ranks of `Ext` are those of
-the cohomology of `P^{n+1}`. Not proved: the ring structure of `Ext`. For parameters that are
-not units the complex is in general not a resolution: §9.6.
+the cohomology of `P^{n+1}`, and the ring is its cohomology ring. For parameters that are not
+units the complex is in general not a resolution: §9.6.
 
 The proof has three ingredients (blueprint, Section "The resolution for `sl_n` and `ω₁`"):
 
@@ -4987,9 +4988,9 @@ certificates (`native_decide`), as the resolutions do.
 
 **What is not done.**
 
-* The product of `Ext^*(L, L)` (the Yoneda product) is not in Lean, so nothing is proved
-  about the ring. For `sl_{N+1}` with `ω₁` the theory note (`docs/theory-cup-modules.md`,
-  2.1) gives a proof on paper that the ring is `S[x]/(x^(N+1))`.
+* The product of `Ext^*(L, L)` (the Yoneda product) is computed in Lean for `sl_{N+1}` with
+  `ω₁` only (§11.28, added later on the same day). For the other minuscule weights nothing is
+  proved about the ring.
 * The internal grading of `Ext` is not in Lean. On paper the basis vector in the homological
   degree `2 j` has the internal degree `2 j`.
 * The basis is given abstractly, as the image of the basis of `Hom_A(P_n, L)`; there is no
@@ -5288,3 +5289,57 @@ cubes, the count of §11.24 and the groups `Ext` of §11.25.
   data files.
 * The inspection of the stored complexes of `klrw_project` (§5.2) was an inline script that read
   the JSON files with `python3 -I`; nothing of that project was imported or run.
+
+### 11.28 The ring `Ext^*(L, L)` for `sl_{n+2}` and `ω₁`, in Lean (2026-12-29)
+
+Marks as in §11.25.
+
+**What is proved [Lean].** Let `S` be a commutative ring, `t` and `u` parameters that are units,
+`A` the KLRW algebra of §9.1 for `sl_{n+2}` with `ω₁`, and `L` its cup module. With the Yoneda
+product,
+
+    Ext^*_A(L, L)  ≅  S[x] / (x^(n+2))      as S-algebras, x of degree 2
+
+(`KLRW.SlOmega1.extAlgEquiv`, in `KLRW/SlOmega1/ExtRing.lean`). For `sl_{N+1}` this is
+`S[x]/(x^(N+1))`, the cohomology ring of `P^N` with coefficients in `S`; the comparison with
+the projective space is a remark and not in Lean. The proof uses the three standard axioms only,
+no certificate and no compiled evaluation.
+
+The generator is explicit. The resolution has the summands `(R, j)` of §9.1, and `x` is the
+class of the map `ε_1 : P_2 → L` that sends the generator of `(∅, 1)` to the class of `e_X` and
+the other generators to zero. More generally `x^j` is the class of the same map `ε_j` for the
+summand `(∅, j)`, and it is a basis of `Ext^{2j}` over `S` (`extGenerator_pow`,
+`smul_cupExt_bijective`).
+
+**The argument.** It is the one of the theory note (`docs/theory-cup-modules.md`, 2.1). The shift
+`(R, j) ↦ (R, j - 1)` of the summands commutes with the differential (`leftD_cupShift`), because the
+differential depends on the numbers `j` through their differences only. It lifts `ε_1`, and followed
+by `ε_j` it is `ε_{j+1}`. So `x · [ε_j] = [ε_{j+1}]`.
+
+**The general part.** Mathlib has the Yoneda product and the class of a cocycle on a projective
+resolution, but not the product of two such classes. The file
+`KLRW/ForMathlib/ProjectiveResolutionExtMul.lean` supplies it for every abelian category: if the
+maps `σ_j : R_{j+k} → R_j` commute with the differentials and lift the cocycle `f` of degree `k`,
+then `[f] · [g] = (-1)^(k m) [σ_m followed by g]` for a cocycle `g` of degree `m`
+(`extMk_comp_extMk`). Here `k = 2`, so there is no sign. The product is in the order "first `f`,
+then `g`"; the ring is commutative, so the order does not matter for the result.
+
+**What comes from Tau Ceti.** Before the proof was started the library Tau Ceti
+(https://github.com/TauCetiProject/TauCeti, commit `871ed0a`, Apache 2.0) was searched. It has
+the graded ring on the groups `Ext^n(X, X)` and the criterion for a graded ring with one generator
+of degree 1 to be a truncated polynomial ring. Both were adapted, the second one to a generator of
+any positive degree (`KLRW/ForMathlib/ExtRing.lean`, `KLRW/ForMathlib/TruncatedPolynomial.lean`).
+The two files keep the copyright notice of Tau Ceti and list what was taken and what was changed.
+A formula for the product of two classes given by cocycles was not found there, nor the structure of
+an algebra over `S` on this ring. Tau Ceti is not a dependency of this repository.
+
+**What is not done.** The ring for the other minuscule weights: the resolution of §11.6 has no
+explicit maps that lift the classes. The internal grading of `Ext`.
+
+**Checks by me.** I read the four new files and the change of `KLRW/SlOmega1/Ext.lean` in full. The
+full build passes (9536 jobs; the only warnings are the 14 known `sorry` warnings of the team's
+files). `#print axioms` on 21 of the declarations, among them all statements named here, gives the
+three standard axioms. The declarations of the library before and after were compared: 60 new
+ones, none removed, no type changed. I wrote the main statement out by hand, without the notation of
+the file, and the library proves it; and I derived from it that `x^(n+1) ≠ 0` if `S` is not the
+zero ring, so there is no smaller relation (a test outside the library).

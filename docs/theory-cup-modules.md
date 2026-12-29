@@ -12,11 +12,13 @@ second time, by the lead of the session:
   `KLRW/Minuscule/TypeE.lean`.
   Since then 1.1 is a theorem of the library, for two red strands and weight zero
   (`KLRW.KLRWObject.IsMinuscule.cupExtBasis`; `docs/plan-type-e.md`, §11.25). The product of
-  `Ext` and its internal grading are still not in Lean.
+  `Ext` is in Lean for `sl_{N+1}` with `ω₁` only (2.1); its internal grading is not in Lean.
 * **1.3** (formality): read; it is the usual argument by degrees. It needs the cone to be
   homogeneous, which is in Lean only for the cases given by certificates.
 * **2.1** (`sl_{N+1}`, `ω₁`): the description of the complex agrees with the docstring of
   `KLRW.SlOmega1.cupComplex`, and that `x` commutes with the differential was checked by hand.
+  Since then 2.1 is a theorem of the library, for all unit parameters
+  (`KLRW.SlOmega1.extAlgEquiv`; `docs/plan-type-e.md`, §11.28).
 * **2.3**: `xpower.py` was run again on sl₄ ω₂, sl₅ ω₂ and D₄ ω₁, with the same values 2, 5, 2.
   Its input complexes come from the program of another agent and are not checked by Lean.
   `extring.py` and `ringiso.py` were not run again.
@@ -96,7 +98,7 @@ by `L` is `perf(E)`: the graded ring `E` is a complete invariant of it. The same
 
 ## 2. The ring `E`
 
-**2.1 [proof; the complex is in Lean] Type A, `λ = ω1`.** *For `g = sl_{N+1}` and every commutative
+**2.1 [Lean] Type A, `λ = ω1`.** *For `g = sl_{N+1}` and every commutative
 ring `S`: `E ≅ S[x]/(x^{N+1})`, `x` of degree 2; that is, `H*(P^N; S)`.* Proof. The resolution
 `SlOmega1.cupComplex` has summands `(R, j)`, `|R|+j ≤ N`, in degree `|R|+2j`; the object depends
 only on `R`; the differential removes an edge from `R`, or adds an edge and lowers `j` by one. Let
@@ -300,7 +302,7 @@ For `g` simply laced, `λ` minuscule, unit parameters:
 | (a) `L` is free of rank `deg(G/P_λ)`, with a resolution of length `2N` over every `S` | [Lean] | – |
 | (b) `Ext(L,L)` free, ranks of `H*(G/P_λ)`, on the diagonal | [proof] 1.1 | – |
 | (c) `RHom(L,L)` formal | [proof] 1.3 | – |
-| (d) `E_Z ≅ H*(G/P_λ;Z)` | [proof] sl_n ω1; [computed] 5 cases modulo a large prime, `x^N` in 2 more; else [conjecture] | full ring of sl6 ω3; E6: `x^16 ≠ ±78` |
+| (d) `E_Z ≅ H*(G/P_λ;Z)` | [Lean] sl_n ω1; [computed] 5 cases modulo a large prime, `x^N` in 2 more; else [conjecture] | full ring of sl6 ω3; E6: `x^16 ≠ ±78` |
 | (e) `x` central and nonzero | [proof] 2.6 | – |
 | (f) (P) over `C` | [known] 4.1 | – |
 | (g) duality, (L), `pd = 2N`, char 0 | [sketch] 4.2, then [proof] 4.3 | a kind with `m_b(h) ≠ m_b'(2N−h)`; none in ten cases |
@@ -312,8 +314,7 @@ For `g` simply laced, `λ` minuscule, unit parameters:
 **(i) Lean, with the library as it is.**
 1. 1.1 for all minuscule `λ`: `leftChainComplex_d_comp_eq_zero`, `extMk_bijective_of_isMinuscule`
    and the count of vertices. Replaces every case-by-case Ext computation.
-2. 2.1: `E ≅ S[x]/(x^{N+1})`. One chain map with identity components, on a complex already in Lean;
-   the Yoneda product is needed only against this map.
+2. 2.1: `E ≅ S[x]/(x^{N+1})`. Done on 2026-12-29 (`KLRW/SlOmega1/ExtRing.lean`).
 3. Inputs (i), (ii) of 4.2, then duality; it gives `pd L = 2N` over every nonzero ring.
 4. 1.3, once `AInfinity/` has minimal models (I found none there by a text search).
 

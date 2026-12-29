@@ -365,8 +365,8 @@ status:
     that starts in the degree n / 2, zero for odd n
     (`KLRW.KLRWObject.IsMinuscule.cupExtBasis`, `KLRW/FreeStrand/ConeExt.lean`); the ranks
     are stated for sl₄ with ω₂ (6), D₄ with ω₁ (8), E₆ with ω₁ (27) and E₇ with ω₇ (56) in
-    `KLRW/FreeStrand/ExtCases.lean`, with no compiled evaluation. The product of Ext is not
-    formalized. A complex of this kind given as data, with named
+    `KLRW/FreeStrand/ExtCases.lean`, with no compiled evaluation. The product of Ext is
+    formalized for sl_{n+2} with ω₁ only (below). A complex of this kind given as data, with named
     states in the place of the chosen ones, is accepted by a Boolean check without
     witnesses of exactness and is then a projective resolution of the cup module
     (`KLRW.Certificate.coneCertificateResolution`, by `KLRW.IsNamedCone.projectiveResolution`;
@@ -408,11 +408,13 @@ status:
     A e_X / A f A e_X (`KLRW.SlOmega1.projectiveResolution`); it is minimal
     (`projectiveResolution_extMk_bijective`) and linear (`isGradedComplex_cupComplex`), and
     Ext^{2j}(L, L) ≅ S for j ≤ n + 1, Ext^k(L, L) = 0 otherwise (`nonempty_ext_addEquiv`,
-    `subsingleton_ext`). The proof uses that the cup state has one black strand of each label:
-    then the morphisms between two objects are the polynomials in the dots
-    (`KLRW.sourceEquiv`), and composition multiplies polynomials (`KLRW.sourceEquiv_mul`). The
-    cup states of type E have labels with up to 4 and 6 strands, so this proof does not apply
-    to them (`docs/plan-type-e.md`, §9). For parameters that are not units (`docs/plan-type-e.md`,
+    `subsingleton_ext`). With the Yoneda product, Ext^*(L, L) is S[x]/(x^{n+2}) as an
+    S-algebra, with x an explicit class of degree 2 (`extAlgEquiv`). The proof uses that the
+    cup state has one black strand of each label: then the morphisms between two objects are
+    the polynomials in the dots (`KLRW.sourceEquiv`), and composition multiplies polynomials
+    (`KLRW.sourceEquiv_mul`). The cup states of type E have labels with up to 4 and 6
+    strands, so this proof does not apply to them (`docs/plan-type-e.md`, §9). For
+    parameters that are not units (`docs/plan-type-e.md`,
     §9.6): for all parameters the cup module is the polynomial ring in the dots modulo the edge
     polynomials, as a module over the coefficients (`KLRW.SlOmega1.cupModuleEquiv`); if the
     complex is the complex of a projective resolution, its coefficients are units
@@ -1487,8 +1489,8 @@ alignment:
         states, checked in the kernel, in `KLRW/FreeStrand/ExtCases.lean`: sl₄ ω₂
         1, 1, 2, 1, 1; D₄ ω₁ 1, 1, 1, 2, 1, 1, 1; E₆ ω₁ total 27; E₇ ω₇ total 56. The
         statements for the cone certificates (`KLRW/Certificate/Cases/ConeExt.lean`) depend
-        on the `native_decide` checks of these certificates. Not proved: the Yoneda product,
-        the internal grading of Ext.
+        on the `native_decide` checks of these certificates. Not proved: the Yoneda product
+        (except for sl_n with ω₁, `KLRW.SlOmega1.extAlgEquiv`), the internal grading of Ext.
     - source: "Blueprint, Proposition (Change of objects)"
       lean: "KLRW.isResolutionOn_withObjects_iff"
       module: "KLRW.Exactness.ChangeOfObjects"
@@ -1674,8 +1676,25 @@ alignment:
         With `subsingleton_ext`: Ext^{2j}(L, L) ≅ S as abelian groups for j ≤ n + 1, and
         Ext^k(L, L) = 0 for every other k. Uses minimality
         (`projectiveResolution_extMk_bijective`, `KLRW/SlOmega1/Minimal.lean`). The resolution
-        is also linear (`isGradedComplex_cupComplex`, `KLRW/SlOmega1/Graded.lean`). Not
-        proved: the ring structure of Ext, and the S-module structure of the isomorphism.
+        is also linear (`isGradedComplex_cupComplex`, `KLRW/SlOmega1/Graded.lean`).
+        The bases over S and the product are in the next item.
+    - source: "Blueprint, Theorem (The Yoneda ring of the cup module)"
+      lean: "KLRW.SlOmega1.extAlgEquiv"
+      module: "KLRW.SlOmega1.ExtRing"
+      status: "proved"
+      note: >-
+        sl_{n+2} with ω₁ for every n, every commutative ring S, parameters t and u units: the
+        ring Ext^*(L, L) with the Yoneda product (first x, then y) is S[X]/(X^{n+2}) as an
+        S-algebra. The variable goes to the class of an explicit cocycle of degree 2
+        (`extAlgEquiv_mk_X`), and its powers x^j are bases of Ext^{2j} (`extGenerator_pow`,
+        `smul_cupExt_bijective`). The three standard axioms only. The product of classes given
+        by cocycles is computed from a lift on the resolution
+        (`CategoryTheory.ProjectiveResolution.extMk_comp_extMk`,
+        `KLRW/ForMathlib/ProjectiveResolutionExtMul.lean`). The graded ring on Ext and the
+        truncated polynomial ring (`KLRW/ForMathlib/ExtRing.lean`, `TruncatedPolynomial.lean`)
+        are adapted from the library Tau Ceti (Apache 2.0); the two files name the source and
+        keep its copyright notice. Not proved: the comparison with the cohomology of a
+        projective space, which is a remark, and the internal grading.
     - source: "Blueprint, Theorem (Exactness forces unit coefficients)"
       lean: "KLRW.SlOmega1.isUnit_of_projectiveResolution"
       module: "KLRW.SlOmega1.UnitCoefficients"

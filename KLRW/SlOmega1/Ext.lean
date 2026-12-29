@@ -17,7 +17,8 @@ commutative ring `S` and for parameters `t` and `u` that are units (no condition
 file computes the abelian groups `Ext^k_A(L, L)` for all `n` and all `k`: `Ext^k_A(L, L)` is
 isomorphic to `S` for the even numbers `k ≤ 2 (n + 1)`, and zero otherwise, as is the cohomology
 of the projective space of dimension `n + 1` with coefficients in `S`. The isomorphisms are
-additive; that they are `S`-linear is not proved here.
+additive; that they are `S`-linear is not proved here. The bases over `S` and the Yoneda product
+are in `KLRW/SlOmega1/ExtRing.lean`.
 
 By minimality (`KLRW/SlOmega1/Minimal.lean`), `Ext^k_A(L, L)` is `Hom_A(P_k, L)`. A map from
 the summand `A e_M` of `P_k` to `L` is an element of `e_M L`. This is zero unless `M` is the cup
@@ -33,6 +34,8 @@ object are the pairs `(∅, j)` with `2 j = k` and `j ≤ n + 1`.
 * `KLRW.SlOmega1.exists_sub_mul_idemMorph_mem`: modulo `A f A` every endomorphism of the cup
   object is a multiple of the identity.
 * `KLRW.SlOmega1.idemMorph_smul_eq_zero`: `e_M L = 0` for the other objects `M`.
+* `KLRW.SlOmega1.leftModuleHomOf_comp_cupScalarHom_bijective`: the maps `P_{2j} → L`, for
+  `j ≤ n + 1`, are given by the image of the generator of the summand `(∅, j)`.
 * `KLRW.SlOmega1.nonempty_leftModuleHom_addEquiv`, `KLRW.SlOmega1.subsingleton_leftModuleHom`:
   the computation of `Hom_A(P_k, L)`.
 * `KLRW.SlOmega1.nonempty_ext_addEquiv`: `Ext^{2j}_A(L, L) ≃+ S` for `j ≤ n + 1`.
@@ -274,23 +277,30 @@ lemma leftIdem_cupComplex_empty {c : Fin (n + 2) → S} {hc : ∑ e, C (c e) * e
     leftIdem (cupComplex θ c hc) ⟨(∅, j), hj⟩ = idemMorph θ (cupObject n) :=
   (leftIdem_cupComplex _).trans (congrArg _ repState_empty)
 
-/-- **`Hom_A(P_{2j}, L)` is isomorphic to `S` as an abelian group**, for `j ≤ n + 1`. -/
-theorem nonempty_leftModuleHom_addEquiv (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
-    {c : Fin (n + 2) → S} (hc : ∑ e, C (c e) * edgePoly θ e = 0) {j : ℕ} (hj : j ≤ n + 1) :
-    Nonempty ((leftModule (cupComplex θ c hc) (2 * j) →ₗ[KLRWAlg θ (structureA n)] 𝕃) ≃+ S) := by
-  have hj' : (∅ : Finset (Fin (n + 2))).card + j ≤ n + 1 := by simpa using hj
-  let a₀ : CupIndex n := ⟨(∅, j), hj'⟩
-  have hdeg₀ : a₀.1.1.card + 2 * a₀.1.2 = 2 * j := by simp [a₀]
-  refine ⟨(AddEquiv.ofBijective _ (leftModuleHomOf_comp_bijective
-    (T := cupComplex θ c hc) (a₀ := a₀) hdeg₀
+/-- **The maps `P_{2j} → L`**, for `j ≤ n + 1`: every such map sends the generator of the summand
+`(∅, j)` to `s` times the class of `e_X`, for a unique scalar `s`, and is determined by `s`. -/
+theorem leftModuleHomOf_comp_cupScalarHom_bijective (ht : ∀ d, IsUnit (θ.t d))
+    (hu : ∀ i, IsUnit (θ.u i)) {c : Fin (n + 2) → S} (hc : ∑ e, C (c e) * edgePoly θ e = 0) {j : ℕ}
+    (hj : (∅ : Finset (Fin (n + 2))).card + j ≤ n + 1) :
+    Function.Bijective ((leftModuleHomOf (cupComplex θ c hc) (2 * j) ⟨(∅, j), hj⟩).comp
+      (cupScalarHom θ)) := by
+  have hdeg₀ : (∅ : Finset (Fin (n + 2))).card + 2 * j = 2 * j := by simp
+  refine leftModuleHomOf_comp_bijective (T := cupComplex θ c hc) (a₀ := ⟨(∅, j), hj⟩) hdeg₀
     (fun a hdeg hne => leftIdem_cupComplex_smul_eq_zero ht hu fun ha => hne ?_)
-    (cupScalarHom_injective (θ := θ)) (fun s => ?_) fun l hl => ?_)).symm⟩
+    (cupScalarHom_injective (θ := θ)) (fun s => ?_) fun l hl => ?_
   · change a.1.1.card + 2 * a.1.2 = 2 * j at hdeg
     rw [ha, Finset.card_empty] at hdeg
     exact Subtype.ext (Prod.ext ha (show a.1.2 = j by omega))
-  · exact (congrArg (· • _) (leftIdem_cupComplex_empty hj')).trans (idemMorph_smul_cupScalarHom s)
+  · exact (congrArg (· • _) (leftIdem_cupComplex_empty hj)).trans (idemMorph_smul_cupScalarHom s)
   · exact exists_cupScalarHom_eq ht hu l
-      ((congrArg (· • l) (leftIdem_cupComplex_empty hj')).symm.trans hl)
+      ((congrArg (· • l) (leftIdem_cupComplex_empty hj)).symm.trans hl)
+
+/-- **`Hom_A(P_{2j}, L)` is isomorphic to `S` as an abelian group**, for `j ≤ n + 1`. -/
+theorem nonempty_leftModuleHom_addEquiv (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    {c : Fin (n + 2) → S} (hc : ∑ e, C (c e) * edgePoly θ e = 0) {j : ℕ} (hj : j ≤ n + 1) :
+    Nonempty ((leftModule (cupComplex θ c hc) (2 * j) →ₗ[KLRWAlg θ (structureA n)] 𝕃) ≃+ S) :=
+  ⟨(AddEquiv.ofBijective _
+    (leftModuleHomOf_comp_cupScalarHom_bijective ht hu hc (by simpa using hj))).symm⟩
 
 /-- **`Hom_A(P_k, L)` is zero** unless `k` is even and at most `2 (n + 1)`. -/
 theorem subsingleton_leftModuleHom (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))

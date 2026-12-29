@@ -226,6 +226,7 @@ import KLRW.Flip
 import KLRW.ForMathlib.AntisymmetricSum
 import KLRW.ForMathlib.BasisExtension
 import KLRW.ForMathlib.BigOperators
+import KLRW.ForMathlib.ExtRing
 import KLRW.ForMathlib.FilteredGauge
 import KLRW.ForMathlib.FilteredObstruction
 import KLRW.ForMathlib.Finset
@@ -244,6 +245,7 @@ import KLRW.ForMathlib.PermutationExpansion
 import KLRW.ForMathlib.ProjectiveDimension
 import KLRW.ForMathlib.ProjectiveResolutionExt
 import KLRW.ForMathlib.ProjectiveResolutionExtLinear
+import KLRW.ForMathlib.ProjectiveResolutionExtMul
 import KLRW.ForMathlib.ProjectiveResolutionIso
 import KLRW.ForMathlib.ProjectiveResolutionRetract
 import KLRW.ForMathlib.SMulTopFiltration
@@ -252,6 +254,7 @@ import KLRW.ForMathlib.SemilinearBasis
 import KLRW.ForMathlib.SimpleGraph
 import KLRW.ForMathlib.Span
 import KLRW.ForMathlib.TriangularKernel
+import KLRW.ForMathlib.TruncatedPolynomial
 import KLRW.ForMathlib.Tuple
 import KLRW.ForMathlib.TwoSidedIdeal
 import KLRW.ForMathlib.UnitriangularBasis
@@ -359,6 +362,7 @@ import KLRW.SlOmega1.Deformation
 import KLRW.SlOmega1.EdgePoly
 import KLRW.SlOmega1.EdgeRelation
 import KLRW.SlOmega1.Ext
+import KLRW.SlOmega1.ExtRing
 import KLRW.SlOmega1.Graded
 import KLRW.SlOmega1.Minimal
 import KLRW.SlOmega1.Model
