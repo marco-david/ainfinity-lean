@@ -4185,22 +4185,173 @@ nothing any more).
    where the size is: in the corrections of high order to the first cubes. Whether a better
    choice makes them few is not known. The degrees 1 to 6 of `E₆ ω₁` are the place to test it,
    since the small cones do not show the effect, and a run of them takes minutes.
-2. *Cancel after each cube.* The far corrections exist because the cone keeps every summand of
-   every cube. One can instead attach one cube, cancel the contractible parts (pairs of summands
-   joined by an isomorphism), and attach the next cube to the smaller complex that is left. Lean
-   has both steps (the cone lemma of §11.3 and the retract of §11.12), so a certificate would be
-   a chain of small steps, and the last complex is the minimal one: an estimated 2.6 to 3.2
-   million indecomposable summands and about 10⁸ components of one or two terms (§2.2,
-   extrapolated), at least a thousand times fewer terms than the cone. Not known: whether the
-   complexes in between stay sparse (they are not resolutions of simple modules, so nothing
-   forces their differentials to be linear), and what the maps of the retracts cost. Missing in
-   the generator: the cancellation, and the summands for a label that occurs three times
-   (§11.12). A test on `D₅ ω₁` and `sl₆ ω₂`, and on the degrees 1 to 6 of `E₆ ω₁`, needs
-   development but little computing.
+2. *Cancel after each cube.* (Tested on 2026-12-29: §11.21, which also corrects this paragraph.)
+   The far corrections exist because the cone keeps every summand of every cube. One can instead
+   attach one cube, cancel the contractible parts (pairs of summands joined by an isomorphism), and
+   attach the next cube to the smaller complex that is left. Lean has both steps (the cone lemma of
+   §11.3 and the retract of §11.12), so a certificate would be a chain of small steps, and the last
+   complex is the minimal one: an estimated 2.6 to 3.2 million indecomposable summands and about
+   10⁸ components of one or two terms (§2.2, extrapolated), at least a thousand times fewer terms
+   than the cone. Not known: whether the complexes in between stay sparse (they are not resolutions
+   of simple modules, so nothing forces their differentials to be linear), and what the maps of the
+   retracts cost. Missing in the generator: the cancellation, and the summands for a label that
+   occurs three times (§11.12). A test on `D₅ ω₁` and `sl₆ ω₂`, and on the degrees 1 to 6 of `E₆
+   ω₁`, needs development but little computing.
 3. *What is proved stays.* For `E₆ ω₁`: the resolution exists, with explicit summands and
    leading terms (`exists_projectiveResolution_cupModule`); the 27 cubes are verified one by one
    (§11.16, §11.17); the presentation and the rank of the cup module (§8). Explicit resolutions
    with their proofs exist up to 10 strands.
+
+### 11.21 Test: cancelling after each cube (2026-12-29)
+
+This is the test of the option 2 of §11.20. The result in short:
+
+* **It works where it can be run completely.** On the eight cases that are small enough, the
+  cancellation gives a complex with the summands of the known minimal resolution, and its
+  components are small: at most 5 terms, where the cone has up to 319.
+* **It is simpler than the option said.** Nothing cancels between two different cubes. It is
+  enough to make each cube minimal on its own.
+* **For `E₆ ω₁` it was not finished**, in any degree of the cone: the summands of `E₆` could not be
+  split fast enough by the method of the test.
+* **`E₆ ω₁` needs the number 2 inverted.** Over `ℤ`, and in characteristic 2, the first term of
+  the cone does not split; where 2 is invertible it splits into two. So the minimal resolution of
+  `E₆ ω₁` depends on the characteristic. None of the smaller cases shows this.
+
+Nothing of this section is in the repository: the test is a changed copy of the crate in a
+scratch folder, written by a subagent. I re-ran its eight complete cases myself and read the
+parts of the program that count and test; the statement about the number 2 I computed with two
+other programs. No statement of this section is proved in Lean.
+
+**What cancels.** I first looked for the easy case, two summands `A e_Y` of the cone joined by
+an isomorphism. There are none: in the cones of `sl₃ ω₁`, `sl₄ ω₂`, `D₄ ω₁`, `sl₅ ω₂`, `D₅ ω₁`
+and `sl₆ ω₂` no component between two cubes joins two summands with the same state, and none
+is a diagram of far crossings alone with a coefficient `± 1`. (So the sentence of §11.20 about
+"pairs of summands joined by an isomorphism" was too simple.) What cancels are *pieces* of the
+summands. A summand `A e_Y` in which a label occurs twice is a direct sum of smaller projective
+modules, with shifts of the degree. The two rules that give most pieces are
+
+```
+i i   = i⁽²⁾⟨-1⟩ ⊕ i⁽²⟩⟨1⟩          i j i = i⁽²⁾ j ⊕ j i⁽²⁾      (i and j joined in the diagram)
+```
+
+where `i⁽²⁾` is two strands of the label `i` with the idempotent of the divided power. With a
+label three times there are pieces that are not of this kind (the test finds them by solving for
+idempotents in the endomorphisms of degree 0).
+
+**Why the cancellation itself is cheap (an argument on paper, not checked by anyone else).**
+Write a piece that sits in the degree `h` of the cone as `P⟨h + D⟩`: the number `D` says how far
+its shift is from the shift of a linear complex. Between two indecomposable pieces there are no
+elements of negative degree, and in degree 0 only the multiples of the identity of one piece
+(the positivity of these algebras in characteristic 0). So a component of the differential
+lowers `D` by at most 1, and the part that lowers it by exactly 1 is a matrix of numbers. The
+minimal complex is the homology of this matrix of numbers, with the differential that the other
+components induce on it. If the minimal resolution is linear, it sits at `D = 0`. Then only
+the pieces with `D = -1, 0, 1` are needed, the elimination is one of numbers, and the corrections
+of higher order of the usual formula vanish (they would end in `D ≥ 1`, where there is no
+homology). The program does this: it splits the summands, keeps the pieces with
+`D = -1, 0, 1`, and eliminates the entries that are numbers, with pivots inside one cube only.
+
+**The eight cases (computed; re-run by me).** "Cone" is the cone of cubes made with
+`--by-need`, "minimal" is the result. A component is one nonzero entry of the differential, a
+term one diagram with its coefficient.
+
+| case | summands, cone | summands, minimal | components, cone → minimal | terms, cone → minimal | largest component | seconds |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 12 | 12 | 24 → 24 | 24 → 24 | 1 → 1 | 0 |
+| `sl₄ ω₂` | 96 | 100 | 450 → 426 | 460 → 426 | 3 → 1 | 0 |
+| `D₄ ω₁` | 512 | 554 | 4143 → 3683 | 4365 → 3683 | 8 → 1 | 0 |
+| `sl₅ ω₂` | 640 | 692 | 5421 → 4706 | 5786 → 4706 | 8 → 1 | 0.1 |
+| `D₅ ω₁` | 2560 | 2854 | 30 814 → 26 017 | 33 359 → 26 017 | 8 → 1 | 0.5 |
+| `sl₆ ω₂` | 3840 | 4273 | 52 456 → 40 311 | 59 137 → 40 311 | 12 → 1 | 0.9 |
+| `sl₆ ω₃` | 10 240 | 12 366 | 239 195 → 151 626 | 332 103 → 160 059 | 81 → 5 | 14 |
+| `D₅ ω₅` | 16 384 | 20 108 | 619 419 → 282 380 | 1 144 242 → 303 285 | 319 → 5 | 85 |
+
+* The summands of the result are the numbers of the minimal resolution that were known before:
+  100, 554 and 692 from §11.12, 2854 and 4273 from the cases that Lean has checked
+  (`docs/plan-ten-strands.md`), 12 366 and 20 108 from the complexes stored in the reference
+  project (§5.2). The program does not contain these numbers.
+* The number of components depends on the bases chosen for the pieces. The complexes known
+  before have a few more: 26 816 (`D₅ ω₁`), 42 373 (`sl₆ ω₂`), 170 887 (`sl₆ ω₃`) and 318 706
+  (`D₅ ω₅`).
+* In every case: the square of the differential of the result is zero (4.5 million products for
+  `D₅ ω₅`), every component of the cone has degree 1, and no entry that is a number is left
+  between pieces of the same cube or of different cubes.
+* **Not tested:** that the result is exact. This rests on the cone and on the argument above.
+* The minimal complex has more summands than the cone (up to 23 % more), because the pieces are
+  smaller than the summands `A e_Y`; it has fewer components and terms. The factor grows with
+  the case: for the terms 1.08, 1.19, 1.23, 1.28, 1.47, 2.07, 3.77 in the order of the table.
+  The last two cases are the ones with a label three times, as in `E₆`.
+* **Every component of the result is one diagram.** In the basis of the diagrams with thick
+  strands, each component has one term; the space of maps of degree 1 between its two pieces
+  has rank 1 in every case. The coefficients are `± 1`, except 6 times 2 (`D₄ ω₁`), 142 times
+  (`D₅ ω₁`), once (`sl₆ ω₂`), 225 times 2 and 3 times 3 (`sl₆ ω₃`), 1987 times 2 and 25 times 3
+  (`D₅ ω₅`). The up to 5 terms of the table are these same components written in the basis of
+  the repository.
+
+**Cube by cube.** The program also prints the sizes for the first `k` cubes alone. Since its
+pivots stay inside one cube and no number is left at the end, the minimal complex of the first
+`k` cubes is a part of the final one: the cone of the cubes, each made minimal. Examples
+(components, cone / minimal): `sl₆ ω₃`, first cube 3232 / 2890, all 20 cubes 239 195 / 151 626;
+`D₅ ω₅`, first cube 7512 / 6509, all 16 cubes 619 419 / 282 380. The gain is largest in the
+last cubes, where the cone has its corrections of high order: the last cube of `D₅ ω₅` has
+109 450 components with 316 458 terms in the cone, and 16 572 components with 17 480 terms in
+the minimal complex; for `sl₆ ω₃` 40 284 with 78 043 against 7466 with 7675. This answers the
+open question of §11.20: the complexes in between stay sparse.
+
+**`E₆ ω₁`: the number 2 (computed by me with two programs).** Let `Y` be the cup state of
+`E₆ ω₁`. By the basis theorem the part of degree 0 of `e_Y A e_Y` has rank 2: of the 6912
+permutations of the black strands that keep the labels, the identity and exactly one other have
+degree 0, and none has negative degree. The other one exchanges the two strands with the label
+5, the two with the label 3, and two pairs of strands with the label 4. Let `b` be its diagram.
+Then
+
+```
+b · b = 2 b
+```
+
+(Python normalizer of the repository at parameters 1, and the Rust crate.) Consequences, by
+hand:
+
+* The idempotents of `ℤ ⊕ ℤ b` are 0 and 1. So `A e_Y` does not split over `ℤ`. Over a field of
+  characteristic 2, `b² = 0`, and it does not split either.
+* Where 2 is invertible, `b / 2` is an idempotent, and `A e_Y = A (1 - b/2) ⊕ A (b/2)`.
+* `b` acts by 0 on the cup module, because it contains crossings of degree 1 and the cup module
+  lives in one degree. So where 2 is invertible the projective cover of the cup module is
+  `A (1 - b/2)`, a proper summand of `A e_Y`; in characteristic 2 it is `A e_Y` itself.
+* So **the minimal resolution of the cup module of `E₆ ω₁` is not the same in every
+  characteristic**, and a complex over `ℤ` cannot be minimal for all of them. A statement about
+  "the minimal resolution" of `E₆ ω₁` needs a ring in which 2 is invertible, or the
+  characteristic 2 as a case of its own. I did not look for other primes. The theorems that are
+  in Lean (existence, the cone of cubes) hold over every commutative ring and are not touched.
+* In `D₄ ω₁` no permutation other than the identity has degree 0 on the cup state, and the eight
+  cases above ran over `ℤ` without meeting a number that is not `± 1` where a unit was needed.
+
+**`E₆ ω₁`: sizes.** No size of the minimal complex of `E₆ ω₁` was computed, in any degree. The test
+splits a summand by solving for idempotents in its endomorphisms of degree 0. For words of 18
+strands this took 20 to 157 seconds for single words, and the summands of the degrees up to 9 of
+the cone have 106 989 classes of words. The runs for the degrees up to 1, 2 and 3 were stopped
+after 10 to 15 minutes each. A count of the summands from the simple rules alone gave 1.87 million
+for the whole complex, but it is not reliable (it is 4 and 7 % too low on `sl₆ ω₃` and `D₅ ω₅`, and
+for `E₆` more than half of its pieces are of the kind the simple rules do not cover). As orders of
+magnitude (guesses): about 2 million summands, and 55 to 80 million components if a summand has 30
+to 40 of them (the complete cases have 12 to 14, the reference project counts 22.6 for `sl₇ ω₃`),
+almost all of one term. The cone has an estimated 2 · 10⁹ components and more than 10¹¹ terms
+(§11.20).
+
+**What follows for a generator.** The minimal complex is the object to compute, and it can be
+computed cube by cube. Three things are missing, none started:
+
+1. The pieces of the summands of `E₆ ω₁` without a search in the endomorphisms of 18-strand
+   words: their list and multiplicities from the combinatorics of the canonical basis, as the
+   reference project does it (its notes count 50 604 kinds of pieces for `E₆ ω₁`).
+2. Coefficients in which 2 is invertible, in the generator and in the statement.
+3. The components as unknown numbers: one number for each pair of pieces with a map of degree 1,
+   and the equations `d² = 0`. In the complete cases every such space has rank 1.
+
+On the Lean side the cone lemma of §11.3 would be used with the minimal cubes in the place of
+the cubes: each minimal cube is a retract of its cube (§11.12 has the check for retracts, and
+the 27 cubes of `E₆ ω₁` are verified, §11.17), and the certificate would be the 27 retracts and
+the components between the minimal cubes. This is a design, not a tested route.
 
 ## Appendix: the scripts of this study
 
