@@ -5408,7 +5408,12 @@ to contain the components between different cubes. Steps (1) and (3) are done as
 §11.29 listed two statements that a certificate "one strand at a time" needs and that were open.
 Both are now stated in Lean and proved on paper, with no known gap. The note is
 [`strand-variant.md`](strand-variant.md): definitions, proofs, tests, and the Lean statements.
-**Nothing of it is proved in Lean**, and nothing new is proved about `E₆ ω₁`. Marks as in §11.29.
+Nothing new is proved about `E₆ ω₁`. Marks as in §11.29.
+
+*Since then:* statement 2 is proved in Lean, together with the two general lemmas
+(`KLRW.IsBlockCone.exists_projectiveResolution`, `KLRW.IsResolutionOn.cone_of_augmentation`,
+`KLRW.AugmentedBlock.IsResolution.of_retract`; section 10 of the note). **Statements 1 and 3 are not
+proved in Lean.**
 
 In this section a *block* is a red strand with the black strands behind it, `M_a` and `M_b` are the
 small complexes that a program finds for the blocks `a` and `b`, and a *summand* is a module `A e`
@@ -5447,11 +5452,11 @@ lemma on retracts, and the last part of statement 2: `KLRW.IsAugmentedCone` allo
 New are the map that puts a diagram next to further strands, the product complex, the induction, and
 the soundness of a checker.
 
-**Size of the Lean work** [guess]: about 2300 lines, and 600 to 900 for a checker. Two parts, about
-420 lines, do not depend on the rest and could come first: the two general lemmas (the cone with an
-augmentation, the retract) and the step from statement 2 to `IsAugmentedCone`. The risk is in the
-map that puts a diagram next to further strands: the relations are stated with `Fin n`, and `n`
-changes.
+**Size of the Lean work** [guess]: about 2300 lines, and 600 to 900 for a checker. Two parts,
+guessed at 420 lines, do not depend on the rest: the two general lemmas (the cone with an
+augmentation, the retract) and the step from statement 2 to `IsAugmentedCone`. They are done now and
+took 968 lines, so the guess for the rest is probably too low as well. The risk is in the map that
+puts a diagram next to further strands: the relations are stated with `Fin n`, and `n` changes.
 
 **What I checked.** I compiled the Lean statements again (50 declarations without proof, no other
 message). I followed the proofs of statements 1 and 2 line by line next to the library lemmas that

@@ -4315,6 +4315,165 @@ $\mathbb{Z}[1/N]$ maps to every ring in which $N$ is a unit, and
 Theorem~\ref{KLRW.Certificate.retractConeResolution} applies to this homomorphism.
 \end{proof}
 
+\subsection{A cone over given blocks}
+
+In Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} every block of the complex is
+compared with a resolution that starts with the summand $A e_{Y_k}$. The following version asks
+only that the block is a resolution, by whatever proof, and tests equations between the entries of
+the whole complex and those of the blocks. It is the last step of the plan to build the blocks
+one strand at a time (\texttt{docs/strand-variant.md}). The steps before it, which show that such
+blocks are resolutions, are not formalized.
+
+\begin{theorem}[The cone of two resolutions with augmentations]
+\lean{KLRW.IsResolutionOn.cone_of_augmentation, KLRW.comap_sup_map_leftDOn_eq}
+\label{KLRW.IsResolutionOn.cone_of_augmentation}
+\leanok
+\uses{KLRW.IsResolutionOn.cone}
+Let $T$ be a triangular complex, let $e, m \in A$ with $e m = m$, and let $I, I' \subseteq A$ be
+left ideals. Let a lower block of $T$ be a resolution in the degrees $\ge k$ whose boundaries of
+degree $k$ are the tuples $x$ with $\sum_a x_a u_a \in I$, and the block above it a resolution in
+the degrees $\ge k + 1$ whose boundaries of degree $k + 1$ are the tuples $y$ with
+$\sum_a y_a u'_a \in I'$, where $u'_a e = u'_a$ and some tuple $y$ of degree $k + 1$ has
+$\sum_a y_a u'_a \in e + I'$. Suppose that $I' m \subseteq I$, that $x \in I'$ whenever $x e = x$
+and $x m \in I$, and that the components of lowest degree between the blocks induce the right
+multiplication by $m$:
+\[
+  \sum_b d(a, b)\, u_b - u'_a\, m \in I
+\]
+for all $a$ of degree $k + 1$ in the upper block. Then both blocks together are a resolution in
+the degrees $\ge k$ whose boundaries of degree $k$ are the tuples $x$ with
+$\sum_a x_a u_a \in I + A m$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+This is Theorem~\ref{KLRW.IsResolutionOn.cone} for the submodules of the tuples with
+$\sum_a x_a u_a \in I$ and $\sum_a y_a u'_a \in I'$. On the augmentations the connecting map is
+the multiplication by $m$, so the hypothesis on $x m \in I$ gives the injectivity that the cone
+lemma needs, and the tuple with $\sum_a y_a u'_a \in e + I'$ shows that the boundaries of the
+cone have the stated form.
+\end{proof}
+
+\begin{definition}[Augmented block]
+\lean{KLRW.AugmentedBlock, KLRW.AugmentedBlock.ideal, KLRW.AugmentedBlock.IsResolution,
+  KLRW.AugmentedBlock.ideal_eq_standardIdeal, KLRW.AugmentedBlock.baseChange}
+\label{KLRW.AugmentedBlock}
+\leanok
+\uses{KLRW.cyclotomicIdeal, KLRW.gluedBlock, KLRW.IsResolutionOn}
+An \emph{augmented block} is a complex $M$ of idempotent summands with a state $Y$, a set of
+glued crossings of $Y$, a column $u$ of elements $u_a \in A e_Y$ (the \emph{augmentation}) and a
+tuple $v$ of degree $0$ (the \emph{lift}); $u_a = 0$ unless $a$ has degree $0$. Let $J$ be the
+cyclotomic ideal of $Y$ for the blocks that the glued crossings form. The augmented block
+\emph{is a resolution} if $M$ is exact in positive degrees, a tuple $x$ of degree $0$ is a
+boundary if and only if $\sum_a x_a u_a \in J$, and $\sum_a v_a u_a \in e_Y + J$. Then $M$
+resolves $A e_Y / J$. If the blocks of $Y$ are minuscule words, all crossings with a black right
+strand are glued, and the parameters are units, this is the standard module of $Y$.
+\end{definition}
+
+\begin{theorem}[A retract of an augmented block]
+\lean{KLRW.AugmentedBlock.IsResolution.of_retract,
+  KLRW.AugmentedBlock.IsResolution.of_isBlockRetract}
+\label{KLRW.AugmentedBlock.IsResolution.of_retract}
+\leanok
+\uses{KLRW.AugmentedBlock, KLRW.IsBlockRetract.isResolutionOn}
+Let the augmented block $C = (M_C, u_C, v_C)$ be a resolution, and let $D = (M_D, u_D, v_D)$ be an
+augmented block with the same state and the same glued crossings. Let $M_D$ be a retract of $M_C$
+by matrices $f$ and $g$ (Definition~\ref{KLRW.IsBlockRetract}), and let $u_D = f u_C$. If there is
+a tuple $h$ with
+\[
+  v_D\, f + h\, d_C = v_C
+\]
+in degree $0$, then $D$ is a resolution. The usual choice of the lift is $v_D = v_C\, g$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+By Proposition~\ref{KLRW.IsBlockRetract.isResolutionOn} the complex $M_D$ is a resolution, and
+its boundaries are the tuples $x$ with $x f u_C = x u_D \in J$. The equation gives
+$v_D u_D = v_D f u_C = v_C u_C - h d_C u_C$, and $h d_C u_C \in J$ since $h d_C$ is a boundary.
+\end{proof}
+
+\begin{proposition}[Tuples with a given class]
+\lean{KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff}
+\label{KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff}
+\leanok
+\uses{KLRW.AugmentedBlock}
+Let the augmented block $(M, u, v)$ be a resolution, let $c \in A e_Y$, and let $x$ be a tuple of
+degree $0$. Then $\sum_a x_a u_a \in c + J$ if and only if there is a tuple $w$ with
+$x = c\, v + w\, d$ in degree $0$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The tuple $x - c v$ has the class of $x u - c$, and it is a boundary if and only if this class
+is zero.
+\end{proof}
+
+\begin{theorem}[A cone over given blocks]
+\lean{KLRW.IsBlockCone, KLRW.exists_rank_of_blocks, KLRW.IsBlockCone.isAugmentedCone,
+  KLRW.IsBlockCone.exists_isAugmentedCone, KLRW.IsBlockCone.exists_projectiveResolution,
+  KLRW.IsBlockCone.exists_projectiveResolution_rescale, KLRW.IsBlockCone.map_baseChange,
+  KLRW.isResolutionOn_of_injective, KLRW.sum_comp_eq_zero_of_blocks}
+\label{KLRW.IsBlockCone.exists_projectiveResolution}
+\leanok
+\uses{KLRW.IsAugmentedCone.projectiveResolution, KLRW.AugmentedBlock,
+  KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff, KLRW.moveElt,
+  KLRW.Certificate.exists_projectiveResolution_of_isUnit_natCast}
+Let $P$ have two red strands and weight zero, let the parameters be units, and let $(Y_k)_k$ be
+named states as in Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution}, of which only
+$Y_{k_0}$ has degree zero. Let $D_k = (M_k, u_k, v_k)$ be augmented blocks with the state $Y_k$ and
+all crossings glued that have a black right strand, and let every $D_k$ be a resolution. Let $T$
+be a complex such that
+\begin{enumerate}
+\item the summands of $T$ are those of the $M_k$, with the degrees raised by the degree of $Y_k$,
+  and inside each block the components of $T$ are those of $M_k$;
+\item a component between two different blocks is zero unless it lowers the degree of the state;
+\item for states $Y_k$ and $Y_l$ of consecutive degrees and a summand $a$ of lowest degree in the
+  block of $k$ there is a tuple $w$ with
+  \[
+    d_T(a, b) = u_k(a)\, m_{kl}\, v_l(b) + \sum_c w_c\, d_{M_l}(c, b)
+  \]
+  for all $b$ of lowest degree in the block of $l$, where $m_{kl}$ is the element of
+  Definition~\ref{KLRW.moveElt}.
+\end{enumerate}
+Then the complex of projective left modules of $T$ is a projective resolution of the cup module of
+$Y_{k_0}$. The conditions on $T$ are preserved by a change of the ring of coefficients, and a
+rescaling of the generators carries the resolution to other parameters. That $d_T$ has square
+zero has to be tested only between different blocks.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A block of $T$ is a copy of $M_k$ with the degrees raised, so it is a resolution. By
+Proposition~\ref{KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff} the third condition says that
+the leading components induce the maps between the standard modules. Since the components between
+different blocks lower the degree of the state, there is a rank function for which the
+differential is triangular and the blocks are intervals. So
+Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution} applies.
+\end{proof}
+
+\begin{proposition}[Cones over retracts are cones over blocks]
+\lean{KLRW.IsRetractCone.isBlockCone, KLRW.IsRetractCone.augmentedBlock,
+  KLRW.IsRetractCone.isResolution_augmentedBlock,
+  KLRW.IsStandardResolution.isResolution_augmentedBlock}
+\label{KLRW.IsRetractCone.isBlockCone}
+\leanok
+\uses{KLRW.IsBlockCone.exists_projectiveResolution, KLRW.IsRetractCone.projectiveResolution,
+  KLRW.AugmentedBlock.IsResolution.of_retract}
+In the situation of Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} the diagonal blocks of
+$T$, with the columns $f_k(\cdot, v_k)$ as augmentations and the rows $g_k(v_k, \cdot)$ as lifts,
+are augmented blocks that are resolutions, and $T$ satisfies the conditions of
+Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution} for them.
+\end{proposition}
+
+\begin{proof}
+\leanok
+The blocks are resolutions by Theorem~\ref{KLRW.AugmentedBlock.IsResolution.of_retract}. The
+witness $w$ of the third condition exists by
+Proposition~\ref{KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff}; it is not computed from the
+witness $h_1$ of the cone over retracts.
+\end{proof}
+
 \subsection{The extensions of the cup module by itself}
 
 The cone of cubes is far from minimal as a complex of modules, but for the homomorphisms to

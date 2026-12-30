@@ -1617,6 +1617,22 @@ alignment:
         `KLRW.Certificate.Sl4Omega2MinimalConeAway.exists_projectiveResolution`,
         `Sl4Omega2MinimalConeInt.exists_projectiveResolution` and
         `Sl4Omega2MinimalConeScaled.exists_projectiveResolution`.
+    - source: "Blueprint, Theorem (A cone over given blocks)"
+      lean: "KLRW.IsBlockCone.exists_projectiveResolution"
+      module: "KLRW.FreeStrand.BlockCone"
+      status: "proved"
+      note: >-
+        A complex whose diagonal blocks are any given resolutions of the standard modules
+        (`KLRW.AugmentedBlock.IsResolution`) and whose leading components satisfy one
+        equation of rows is a projective resolution of the cup module, for all parameters
+        that are units (`KLRW.IsBlockCone`; a rank function is constructed, not given).
+        With the cone of two resolutions with augmentations
+        (`KLRW.IsResolutionOn.cone_of_augmentation`) and the lemma on retracts
+        (`KLRW.AugmentedBlock.IsResolution.of_retract`) these are the parts of
+        docs/strand-variant.md that do not depend on placing diagrams next to other strands.
+        That blocks built one strand at a time are resolutions is not formalized. The cones
+        over retracts are an instance (`KLRW.IsRetractCone.isBlockCone`), so the cases for sl₄
+        with ω₂ are too; there is no case with data of its own.
     - source: "Blueprint, Theorem (Minimality at a minuscule state)"
       lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
       module: "KLRW.Certificate.MinimalFarClass"

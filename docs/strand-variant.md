@@ -3,9 +3,13 @@
 **Status (2026-12-30).** This note answers the two points that `docs/plan-type-e.md`, §11.29, calls
 "new, open": the module of a state with two blocks, and a version of
 `KLRW/FreeStrand/RetractCone.lean` that does not read its leading maps from the cube of a state. It
-was written by a subagent of the working session at the request "start both agents". **Nothing in it
-is proved in Lean** unless it is marked [library: name]. The Lean statements at the end were
-compiled against the commit `f58ffb1`, with the proofs left out.
+was written by a subagent of the working session at the request "start both agents". The Lean
+statements at the end were compiled against the commit `f58ffb1`, with the proofs left out.
+
+*Proved in Lean since then:* Lemma AC, Lemma R (section 4), Theorem 2 with the row criterion of 7.3
+and the lemma on `d·d` of 7.2, and the base change of `IsBlockCone`: rows 8 and 11 of the table in
+section 10, where the names are listed. **Not proved in Lean:** everything that needs the placing
+map or the product of two blocks, so Theorem 1 and the step of the induction, and Theorem 3.
 
 *What the lead of the session checked.* The statements were compiled again. The proofs of Lemma AC,
 Lemma R, the step of the induction and Theorem 2 were followed line by line, with the library lemmas
@@ -450,15 +454,44 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 | 5 | `BiPlacement.prod`, its `leftIdem`, `leftComponent`, `d·d = 0` | 180 | **risk 2** |
 | 6 | glued crossings in windows: Lemma 2, `max'`, `lastBlockFirst`, `erase`, `pullLeft`, `m' = e ⊗ m` | 220 | **risk 3** |
 | 7 | `AugmentedBlock`, `place`, `prod`, `single`, change to `IsResolutionOn` | 150 | routine |
-| 8 | Lemma AC, Lemma R | 160 | routine |
+| 8 | Lemma AC, Lemma R | 160 | **proved in Lean**, see below |
 | 9 | cone of a chain map; the two blocks of `Z` with the signs | 180 | medium |
 | 10 | Lemma S, `1 ⊗ f`, `1 ⊗ g`, step, base, glue | 330 | medium |
-| 11 | row criterion, `IsBlockCone` to `IsAugmentedCone`, `d·d` lemma, base change | 260 | routine |
+| 11 | row criterion, `IsBlockCone` to `IsAugmentedCone`, `d·d` lemma, base change | 260 | **proved in Lean**, see below |
 | 12 | Theorem 3 | 200 | medium, copy of `StandardConeExistence.lean` |
 | 13 | checker and soundness on raw data | 600 to 900 | medium, pattern `RetractConeSoundness.lean` |
 
 Order: 8 and 11 first (they do not need placing, and 11 can be tried on today's certificates), then
 1 to 7, 9, 10, 13; 12 when wanted.
+
+**Rows 8 and 11 in Lean** (968 lines with the part of row 7 that they need; the guess was 420):
+
+| statement | declaration | file |
+| --- | --- | --- |
+| Lemma AC | `KLRW.IsResolutionOn.cone_of_augmentation` | `Exactness/AugmentedConeLemma.lean` |
+| augmented block, (E), (B), (S) | `KLRW.AugmentedBlock`, `KLRW.AugmentedBlock.IsResolution` | `FreeStrand/AugmentedBlock.lean` |
+| Lemma R | `KLRW.AugmentedBlock.IsResolution.of_retract` | same file |
+| row criterion (7.3) | `KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff` | same file |
+| (C1) to (C3), Theorem 2 | `KLRW.IsBlockCone`, `.isAugmentedCone`, `.exists_projectiveResolution` | `FreeStrand/BlockCone.lean` |
+| `d·d` only between blocks (7.2) | `KLRW.sum_comp_eq_zero_of_blocks` | same file |
+| base change, other parameters | `KLRW.IsBlockCone.map_baseChange`, `.exists_projectiveResolution_rescale` | same file, `Certificate/BlockConeParams.lean` |
+
+The proofs found no gap in sections 4 and 7. The statements differ from those of section 12, always
+towards fewer hypotheses:
+* Lemma AC has any element `e` with `e m = m` in place of the state `Y'`, and `I_2 + A m` is written
+  into the conclusion.
+* In Lemma R neither `h ∈ C_1` nor `v_M = v g` is assumed, and the equation of rows is needed in
+  degree 0 only.
+* `u` and `v` are called `augmentation` and `lift`. An augmented block does not ask that they absorb
+  idempotents on the left; the step of the induction (row 10) will need this as an extra hypothesis.
+* `IsBlockCone` has no rank function and no intervals: they are constructed
+  (`KLRW.exists_rank_of_blocks`). The witness `w` of (C3) stands inside an existence statement.
+
+*Test of the definition:* every cone over retracts of standard resolutions is an `IsBlockCone`
+(`KLRW.IsRetractCone.isBlockCone`, `FreeStrand/RetractConeBlocks.lean`), so the certificates for
+`sl₄ ω₂` in the build are instances. Theorem 2 gives back the theorem on these cones,
+`KLRW.IsRetractCone.projectiveResolution`.
+
 * **Risk 1:** the homomorphism to a corner. The relations are stated with `Fin (P.numStrands - 1)`,
   and `P'` has another number of strands, so every relation needs a transport of positions. `id_sum`
   is the only one that is not local.
@@ -490,7 +523,9 @@ The file imports `KLRW.FreeStrand.CubeExistence`, `KLRW.FreeStrand.RetractCone` 
 `KLRW.Certificate.RetractConeParams` and opens `CategoryTheory` and `KLRWObject` in `namespace
 KLRW`. Proofs that are missing are left out here; a statement without `:=` has no proof in Lean.
 Where a short proof is shown, Lean accepts it, but it uses statements without a proof. This text is
-not part of the library, and the names are proposals.
+not part of the library, and the names are proposals. The parts on Lemma AC, Lemma R and
+`IsBlockCone` are superseded by the library (section 10); they are kept because the other
+statements refer to them.
 
 ```lean
 universe u u'
