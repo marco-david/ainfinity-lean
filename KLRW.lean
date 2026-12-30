@@ -172,6 +172,8 @@ import KLRW.Certificate.RigidityCommand
 import KLRW.Certificate.RigiditySoundness
 import KLRW.Certificate.RowInsertion
 import KLRW.Certificate.RowInsertionSoundness
+import KLRW.Certificate.RowStrandTree
+import KLRW.Certificate.RowStrandTreeSoundness
 import KLRW.Certificate.Sl5Omega2
 import KLRW.Certificate.SolverCommand
 import KLRW.Certificate.Soundness
@@ -444,6 +446,10 @@ import KLRW.Straightening.RuleSoundness
 import KLRW.Straightening.SingleMoves
 import KLRW.Straightening.Soundness
 import KLRW.Straightening.StepTable
+import KLRW.Straightening.StrandTree
+import KLRW.Straightening.StrandTreeRelations
+import KLRW.Straightening.StrandTreeSoundness
+import KLRW.Straightening.StrandTreeValue
 import KLRW.Straightening.Strands
 import KLRW.Straightening.SwapAdj
 import KLRW.Straightening.Termination
