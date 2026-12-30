@@ -5365,10 +5365,11 @@ cost per piece still grew by a factor of 3 from one degree to the next.
 | Putting a diagram next to further strands, as a homomorphism of algebras | new, looks routine |
 | The cone lemma with an augmentation in the place of one lowest summand | new, looks routine |
 | The induction over the strands, for all sets of free strands left and right | new, looks routine |
-| The product of `M_a` and `M_b` resolves the module of the state with two blocks | new, open |
-| A version of `RetractCone` that does not read its leading maps from the cube | new, open |
+| The product of `M_a` and `M_b` resolves the module of the state with two blocks | new; proved on paper since, §11.30 |
+| A version of `RetractCone` that does not read its leading maps from the cube | new; proved on paper since, §11.30 |
 
-"Looks routine" is the subagent's judgement and mine from reading; none of the five was started.
+"Looks routine" is the subagent's judgement and mine from reading; none of the five was started in
+Lean. All five are written out on paper in [`strand-variant.md`](strand-variant.md) (§11.30).
 
 **Two variants are not better** [computed]. Two strands at a time cost 232 (`D₅ ω₅`) and 429 (`sl₇
 ω₃`) pairs in place of 131 and 257; another order of the strands of `sl₇ ω₃` costs 263.
@@ -5395,7 +5396,68 @@ cost per piece still grew by a factor of 3 from one degree to the next.
 **What is open now.** Three steps, in this order; none was started. (1) Measure one middle cube of
 `E₆ ω₁` through its middle degrees, several CPU-hours: this decides between the two ends of the
 estimate. (2) Write out the statement for two blocks and the new version of `RetractCone`. (3)
-Design the table of products of arrows, without which `d · d = 0` is the largest cost.
+Design the table of products of arrows, without which `d · d = 0` is the largest cost. *Since then:*
+step (2) is done on paper (§11.30), and it shows that step (3) is needed only if the certificate is
+to contain the components between different cubes.
+
+### 11.30 The two missing statements, on paper (2026-12-30)
+
+§11.29 listed two statements that a certificate "one strand at a time" needs and that were open.
+Both are now stated in Lean and proved on paper, with no known gap. The note is
+[`strand-variant.md`](strand-variant.md): definitions, proofs, tests, and the Lean statements.
+**Nothing of it is proved in Lean**, and nothing new is proved about `E₆ ω₁`. Marks as in §11.29.
+
+In this section a *block* is a red strand with the black strands behind it, `M_a` and `M_b` are the
+small complexes that a program finds for the blocks `a` and `b`, and a *summand* is a module `A e`
+for an idempotent `e` of the KLRW algebra `A`.
+
+**The statements** [paper]. The parameters of the algebra are units.
+
+1. *Two blocks.* Let `M_a` and `M_b` be built one strand at a time, and let them pass the tests of
+   §11.29. Then the product complex of `M_a` and `M_b` is a resolution of the module of the state
+   with both blocks. Further strands that take no part in it may stand to the left, between and to
+   the right.
+2. *The whole complex.* The whole complex has one *part* `D_k` for every state `k` in the list of
+   the cubes (27 for `E₆ ω₁`). Let each part be a resolution of the module of its state, with a map
+   `u_k` onto this module and a section `v_k`. Suppose that the components of the lowest degree from
+   a part `k` to the part `l` one step below it are `u_k · m · v_l`, where `m` is the known map
+   between the two modules (`KLRW.moveElt`), and that `d · d = 0`. Then the whole complex is a
+   projective resolution of the cup module.
+3. *Existence of the components.* If each part is a resolution, then components between the parts
+   with all these properties exist.
+
+**What this changes for the cost.**
+
+* **By statement 3, `d · d = 0` has no cost at all if the certificate claims only that a resolution
+  of the cup module with exactly the given summands exists.** The parts are then the whole
+  certificate. Inside a part `d · d = 0` follows from the other tests. What is lost: the components
+  between the parts are not computed, and the proof does not show that they are homogeneous.
+* If the components between the parts are in the claim, `d · d = 0` must be tested between different
+  parts. This is the test that needs the table of products of arrows.
+* The test "`g` followed by `f` is homotopic to the identity in degree 0" of §11.29 is replaced by
+  one equation for one row, `v g f + h d = v`.
+* The lowest components must be tested as rows, as above. The weaker looking form that applies `u_l`
+  on both sides can fail for a correct certificate; `D₄` has an example [computed].
+
+**What is in the library already.** The exact sequence for one more strand, the cone lemma, the
+lemma on retracts, and the last part of statement 2: `KLRW.IsAugmentedCone` allows any augmentation.
+New are the map that puts a diagram next to further strands, the product complex, the induction, and
+the soundness of a checker.
+
+**Size of the Lean work** [guess]: about 2300 lines, and 600 to 900 for a checker. Two parts, about
+420 lines, do not depend on the rest and could come first: the two general lemmas (the cone with an
+augmentation, the retract) and the step from statement 2 to `IsAugmentedCone`. The risk is in the
+map that puts a diagram next to further strands: the relations are stated with `Fin n`, and `n`
+changes.
+
+**What I checked.** I compiled the Lean statements again (50 declarations without proof, no other
+message). I followed the proofs of statements 1 and 2 line by line next to the library lemmas that
+they use, and compared the proof of statement 3 with `KLRW/FreeStrand/StandardConeExistence.lean`,
+which it copies. I ran all tests again: 192 pieces for statement 1 with further black and red
+strands, and one complete case of statement 2 for `sl₃`, with no failure. Four more cases of my own
+for statement 1 (85 pieces) have no failure either. The controls with wrong data fail as they
+should; one of them, leaving out the last summand, is not visible in 4 of 13 runs, because the tests
+reach low degrees only.
 
 ## Appendix: the scripts of this study
 
