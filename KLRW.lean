@@ -37,6 +37,7 @@ import KLRW.Basis.WordPerm
 import KLRW.Basis.WordSpan
 import KLRW.Certificate.BaseChange
 import KLRW.Certificate.Basic
+import KLRW.Certificate.BlockConeParams
 import KLRW.Certificate.CaseCommand
 import KLRW.Certificate.CaseText
 import KLRW.Certificate.Cases.ConeExt
@@ -191,7 +192,9 @@ import KLRW.Deformation.NamedCone
 import KLRW.Deformation.Polynomial
 import KLRW.Deformation.RigidOfExact
 import KLRW.Deformation.Unobstructed
+import KLRW.Exactness.AugmentedConeLemma
 import KLRW.Exactness.BaseChange
+import KLRW.Exactness.BlockComplex
 import KLRW.Exactness.BlockRetract
 import KLRW.Exactness.ChangeOfDifferential
 import KLRW.Exactness.ChangeOfObjects
@@ -260,10 +263,12 @@ import KLRW.ForMathlib.TwoSidedIdeal
 import KLRW.ForMathlib.UnitriangularBasis
 import KLRW.ForMathlib.WeightedFreeAlgebra
 import KLRW.ForMathlib.WeightedHomogeneous
+import KLRW.FreeStrand.AugmentedBlock
 import KLRW.FreeStrand.AugmentedCone
 import KLRW.FreeStrand.BindStrand
 import KLRW.FreeStrand.BindStrandExact
 import KLRW.FreeStrand.BindStrandInjective
+import KLRW.FreeStrand.BlockCone
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases
@@ -287,6 +292,7 @@ import KLRW.FreeStrand.NamedAugmentedCone
 import KLRW.FreeStrand.NamedCone
 import KLRW.FreeStrand.ProjectiveDimension
 import KLRW.FreeStrand.RetractCone
+import KLRW.FreeStrand.RetractConeBlocks
 import KLRW.FreeStrand.StandardCone
 import KLRW.FreeStrand.StandardConeExistence
 import KLRW.FreeStrand.StandardConeSoundness
