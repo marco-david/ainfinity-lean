@@ -5479,8 +5479,8 @@ second; `f` and `g` are the maps between the cone and the small complex, as in �
 
 * **`E₆ ω₁` is not affordable with the present row test in Lean**: about 40 000 CPU-hours [guess].
 * **It would be with a faster one: about 200 CPU-hours** [guess], between 130 and 440, against the
-  limit of 1000. The faster test exists only as a program for this measurement. It is not proved
-  correct, and it is not in the repository.
+  limit of 1000. For this measurement the faster test was only a scratch program without a proof.
+  *Since then* the library has a proved test that is as fast (§11.32).
 * Version (b) costs only about 25 CPU-hours more [guess], but 1.1·10⁸ more numbers in the data.
 * The differential of the whole small complex is now computed: 2 744 870 summands and 144 308 297
   components, modulo a prime, in 9 minutes [computed]. Nothing is proved in Lean about `E₆ ω₁`.
@@ -5537,7 +5537,7 @@ above perhaps 3.
 **What Lean would need in addition to §11.30.** A row test on the terms of the generator, with a
 proof that every step is a relation of the algebra. The present test has the same structure and is
 proved (1450 lines); new is the form of the terms. Arrays would be easier to prove than machine
-words, and cost about twice the time.
+words, and cost about twice the time. *Since then* this is done, with trees (§11.32).
 
 **A smaller saving** [computed]. A map between two summands `A e` and `A e'` can be stored as a
 short diagram `y` with `e y e'` in the place of the map, and `e'` applied once at the end of a row.
@@ -5559,6 +5559,67 @@ This saves 37 to 45 % of the steps in the rows of the degrees 2 to 6. It is not 
   entry of `d` the scratch program rejects 106 of 120 rows.
 * *Not checked:* summands outside the list of 50 604 kinds, exactness, and `d · d = 0` for all rows
   over `ℚ`. The rows were tested at the parameters `1`.
+
+### 11.32 The faster row test, in Lean (2026-12-30)
+
+The row test that §11.31 asks for is now in the library, with a proof that it is sound. Marks as
+in §11.29. A subagent wrote it; I read all of it and checked it.
+
+**The statement** [Lean]. `KLRW.Certificate.checkRowByStrands` has the arguments of the present
+test `checkRowByInsertion`. A row that it accepts passes `checkRow`, if the summands and the
+components of the certificate pass their tests
+(`KLRW.Certificate.checkRow_of_checkRowByStrands`). The hypotheses are those of the present test:
+every graph, every commutative ring with decidable equality, all parameters, any red strands. Only
+the three standard axioms are used. As for the present test, it is not proved that every valid row
+is accepted.
+
+**How it works.** A diagram is stored by two numbers for each strand: its dots, and the place to
+which it runs. A sum of diagrams is a tree: first the numbers of the last strand, then a tree for
+the other strands. Diagrams that agree on the last strands share the work on them, and equal
+diagrams meet at the same coefficient. All recursion is on the number of strands, so there is no
+fuel and no measure for termination. The numbers are `ℕ`, so nothing can overflow. The machine
+words of §11.31 are not needed: the tree is as fast.
+
+**Times** [computed], compiled, on one core, for the rows of `E₆ ω₁` of §11.31. "Scratch" is the
+unproved program of §11.31. A star marks times from the subagent's runs, which I did not repeat.
+
+| rows | pairs | new test, for a pair | present test, for a pair | scratch |
+| --- | --- | --- | --- | --- |
+| `f · d = d · f`, degree 2 | 319 | 0.10 ms | 8 ms | 0.07 ms |
+| degree 3 | 1034 | 0.11 ms | 23 ms | 0.10 ms |
+| degree 4 | 2115 | 0.11 ms | 33 ms* (24 of 40 rows) | 0.11 ms* |
+| degree 5 | 5171 | 0.08 ms | 25 ms* (20 of 40 rows) | 0.08 ms* |
+| degree 6 | 17 882 | 0.08 ms | not run | 0.10 ms |
+| degree 7 | 20 885 | 0.12 ms | not run | 0.14 ms |
+| `d · d = 0`, three samples | 9508 | 0.13 to 0.18 ms | 41 ms* (first sample) | 0.14* to 0.22 ms |
+| products of the table | 6709 | 0.26 ms | not run | 0.29 ms |
+
+On the same rows the new test is between 80 and 700 times faster than the present one. The longest
+row takes 0.4 s.
+
+**What this means for `E₆ ω₁`.** The column "packed terms" of the estimate in §11.31 now belongs to
+a proved test: about 200 CPU-hours [guess]. The other weak points stay: one cube is measured, and
+the products `f · g`, the largest part, are still not timed. Nothing is proved about `E₆ ω₁`.
+
+**Where it does not help** [computed]. On short words the two tests are close: equal on `sl₄ ω₂`,
+the new one 1.9 times faster on `D₄ ω₁`, and up to 2.7 times slower on tiny random rows, since the
+constants of the relations are tabulated for every row. In the chunked case `Sl4Omega2ConeChunks`
+it would change 14 ms into 16 ms. The certificates in the repository keep the present test. To
+switch the chunked check, two names and one import in `KLRW/Certificate/Chunks.lean` change; a
+scratch copy of the check and its soundness theorem compiles.
+
+**What I checked.**
+
+* Full build; the axioms of all 523 constants of the six files; the times of the new test on all
+  twelve files of rows.
+* *Against the present test, rows of `E₆ ω₁`:* 365 rows, 210 of them rejected by both, no
+  difference. In 125 of the rows I had made one mistake of a new kind: a sign changed, a dot moved
+  to a neighbouring strand, or a component left out.
+* *Against the present test, other rows:* all rows of `Sl4Omega2` and `D4Omega1Computed`, over `ℤ`
+  and over `ℚ` with random parameters, with and without a mistake, and 5000 random rows on five
+  graphs over five rings. No difference.
+* *Against the scratch program, only by the number of rejected rows:* six files with my mistakes,
+  2285 rows, the same numbers.
 
 ## Appendix: the scripts of this study
 

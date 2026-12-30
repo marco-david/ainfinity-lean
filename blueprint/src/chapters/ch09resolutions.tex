@@ -3899,6 +3899,47 @@ every recursive call decreases a measure in the lexicographic order (the number 
 then a crossing is smaller than a dot; then the position of the crossing, or the length of the
 word for a dot).
 
+\begin{lemma}[A faster test of a row, on trees of strands]
+\lean{KLRW.Straightening.StrandTree, KLRW.Straightening.StrandTree.insertCross,
+  KLRW.Straightening.StrandTree.insertDot, KLRW.Straightening.StrandTree.insertWord,
+  KLRW.Straightening.StrandRules.Relations,
+  KLRW.Straightening.StrandTree.insertsCross_and_insertsDot,
+  KLRW.Straightening.StrandTree.represents_insertWord,
+  KLRW.Straightening.relations_ofState,
+  KLRW.Certificate.checkRowByStrands,
+  KLRW.Certificate.sum_interp_eq_zero_of_checkRowByStrands,
+  KLRW.Certificate.checkRow_of_checkRowByStrands}
+\label{KLRW.Certificate.checkRow_of_checkRowByStrands}
+\leanok
+\uses{KLRW.Certificate.checkRow_of_checkRowByInsertion}
+A straightened diagram is given by two numbers for every strand $n$ of its source: its dots,
+and the place $m \le n$ to which it runs across the strands $0, \dots, n - 1$, after these have
+made their crossings. A linear combination of diagrams is stored as a tree: the branches at the
+root are the pairs of numbers of the last strand, each with a tree for the other strands, and the
+leaves are the coefficients. The value of a branch $(m, d)$ with the tree $x$ is
+\[
+  \psi_m \psi_{m + 1} \cdots \psi_{n - 1}\, x_n^d \cdot \operatorname{value}(x).
+\]
+A crossing or a dot is multiplied to all diagrams of a tree by recursion on the number of
+strands, and this multiplies the value by the generator. The test of the row $a$ of
+$d \circ d = 0$ is as in Lemma~\ref{KLRW.Certificate.checkRow_of_checkRowByInsertion}, with trees
+in place of lists of words. A row that passes it passes the test of the row of the certificate, if
+the summands and the components pass theirs.
+\end{lemma}
+
+\begin{proof}
+\leanok
+At the last strand the generator commutes with the run of this strand and its dots, up to the
+corrections of the dot, bigon and braid relations. The corrections depend only on the labels of
+the strands at the places, which are the same for all diagrams of a tree. All other generators
+act on the tree of the other strands, where the statement holds by induction. The statement is
+proved in every algebra whose elements satisfy these relations, and the KLRW algebra is one.
+\end{proof}
+
+This test is not shown to accept every valid row either. The certificates of this chapter use the
+test by insertion; the faster test is for diagrams with many strands of the same label, where it
+takes about a hundredth of the time.
+
 \begin{proposition}[A certificate in chunks]
 \lean{KLRW.Certificate.RawCertificate.ofChunks, KLRW.Certificate.checkChunkKeys,
   KLRW.Certificate.checkChunk, KLRW.Certificate.ChunkPart, KLRW.Certificate.checkPartRows,
