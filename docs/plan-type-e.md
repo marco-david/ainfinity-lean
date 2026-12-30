@@ -5534,9 +5534,9 @@ proof that every step is a relation of the algebra. The present test has the sam
 proved (1450 lines); new is the form of the terms. Arrays would be easier to prove than machine
 words, and cost about twice the time.
 
-**A smaller saving** [computed]. A map between two summands `A e` and `A e'` can be stored as a short
-diagram `y` with `e y e'` in the place of the map, and `e'` applied once at the end of a row. This
-saves 37 to 45 % of the steps in the rows of the degrees 2 to 6. It is not in the estimate.
+**A smaller saving** [computed]. A map between two summands `A e` and `A e'` can be stored as a
+short diagram `y` with `e y e'` in the place of the map, and `e'` applied once at the end of a row.
+This saves 37 to 45 % of the steps in the rows of the degrees 2 to 6. It is not in the estimate.
 
 **What I checked.**
 
