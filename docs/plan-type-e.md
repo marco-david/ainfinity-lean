@@ -4137,21 +4137,27 @@ components to earlier cubes), their components to earlier cubes and the terms of
 | 5 | 2534 | 78 374 | 360 890 | 21 | 4.6 | 1.6 % |
 | 6 | 7022 | 592 740 | 5 654 058 | 375 | 9.5 | 1.6 % |
 | 7 | 15 590 | 3 400 243 | 67 723 154 | 9121 | 19.9 | 2.1 % |
+| 8 | 28 851 | 14 115 319 | 516 936 841 | 86394 | 36.6 | 2.7 % |
 
 "Of all pairs": the components as a share of all pairs (a summand, a summand of a cube of lower
 level one degree below). The whole cone has 1.0 · 10¹¹ such pairs.
 
-*The degree 8 (running; state of 2026-12-29, 09:00 UTC).* Nine of its 14 slices are done, with
-3 380 115 components and 102 889 927 terms: `(12, 0)`, `(13, 0)`, `(14, 0)`, `(10, 1)`, `(11, 1)`,
-`(8, 2)`, `(9, 2)`, `(1, 7)`, `(6, 3)`. The slice `(6, 3)` alone has 1 581 181 components and
-63 249 842 terms (11 243 s of computing, in 15 pieces). Still to compute: `(7, 3)`, `(2, 6)`,
-`(4, 4)`, `(3, 5)`, `(5, 4)`. My estimate for the six slices from `(6, 3)` on was 400 to 550
-million terms and about a day on the four cores. A run of the degree 8 holds all of the degree 7 in
-memory, 4.3 GB, and needs 0.35 to 0.4 GB more for each million terms that it finds, so these slices
-do not fit into the 16 GB in one piece. They are computed in 16 or 32 pieces each (a scratch change
-of the crate: a run takes a range of the summands of a slice; two slices computed in pieces and
-joined are, byte for byte, the files of the run in one piece). The degree 9 does not fit on this
-machine by any such means: each of its runs would hold all of the degree 8.
+*The degree 8 (2026-12-28 to 2026-12-30).* All 14 slices are done; the times of the runs add up to
+24 hours, most of them with two threads. The degree has 4.2 times the components and 7.6 times the
+terms of the degree 7. The largest slices are `(3, 5)` with 108, `(5, 4)` with 101 and `(4, 4)`
+with 89 million terms. A run of the degree 8 holds all of the degree 7 in memory, 4.3 GB, and
+needs 0.35 to 0.4 GB more for each million terms that it finds, so the six slices from `(6, 3)` on
+do not fit into the 16 GB in one piece. They were computed in 15 to 33 pieces each (a scratch
+change of the crate, not committed: a run takes a range of the summands of a slice; two slices
+computed in pieces and joined are, byte for byte, the files of the run in one piece). Every
+solution was tested against its system; the test of `d ∘ d = 0` (`--check`) was run on five small
+parts only, the slices `(12, 0)`, `(13, 0)`, `(14, 0)` and two of the 32 pieces of `(5, 4)`, and
+they pass.
+
+**This is the limit of this machine.** A run of the degree 9 would hold all of the degree 8 in
+memory, about 33 GB by the ratio of the terms, before it finds a single term. The data of the
+degree 8 are on the scratch disk of the session only; they are not archived, because the cone of
+all cubes is not the route any more (below, and §11.21 to §11.29).
 
 *Where the components go.* The slices of the degree 6, with the components to the cube 0 alone.
 The cube 0 has `C(16, 5)` = 4368 summands in the degree 5.
@@ -4177,20 +4183,19 @@ and 11 % of the pairs of summands in question. In the small cones this is not vi
 their cubes are small: by the order `r` = 1, 2, … the components are 1181, 760, 474, 79, 17 for `D₄
 ω₁` and 12 266, 11 925, 7468, 3280, 725, 15, 1 for `sl₆ ω₂`.
 
-**What this means for `E₆ ω₁` (an estimate, not a measurement).** The time grows a little
-faster than the terms (about 60 µs for a term in the degrees 5 and 6, 135 µs in the degree 7,
-where several runs shared the machine). If the share of all pairs stays near 2 %, the cone has
-about 2 · 10⁹ components between the cubes. The terms of a component have doubled from the
-degree 5 to the degree 6 and again to the degree 7, and I see no reason why they should stop
-soon, so 10¹¹ terms is a low guess for the whole cone: at least some thousand CPU-hours for the
-generator, a certificate of the order of a terabyte, and a check in Lean whose cost grows faster
-than the terms (it multiplies two components for every path of two steps; the rows of the second
-cube, with 18.6 million terms, are estimated at 7 CPU-hours, §11.17). The estimate of §11.6, 10⁸
-components for the whole cone, was too low by a factor of ten or more. **I do not think the cone
-of all 27
-cubes with these lifts is a certificate that can be checked, on a cluster or not**, and I would
-not run G5 (the third cube alone is within reach, an estimated 1 to 2 · 10⁹ terms, but it decides
-nothing any more).
+**What this means for `E₆ ω₁` (an estimate, not a measurement).** The time grows a little faster
+than the terms (about 60 µs for a term in the degrees 5 and 6, 135 µs in the degree 7 and 167 µs
+in the degree 8, where several threads or runs shared the machine). If the share of all pairs
+stays between 2 and 3 %, the cone has 2 to 3 · 10⁹ components between the cubes. The terms of a
+component have doubled from the degree 5 to the degree 6 and again to the degree 7, and grew by a
+factor of 1.8 to the degree 8; I see no reason why they should stop soon, so 10¹¹ terms is a low
+guess for the whole cone: at least some thousand CPU-hours for the generator, a certificate of the
+order of a terabyte, and a check in Lean whose cost grows faster than the terms (it multiplies two
+components for every path of two steps; the rows of the second cube, with 18.6 million terms, are
+estimated at 7 CPU-hours, §11.17). The estimate of §11.6, 10⁸ components for the whole cone, was
+too low by a factor of ten or more. **I do not think the cone of all 27 cubes with these lifts is
+a certificate that can be checked, on a cluster or not**, and I would not run G5 (the third cube
+alone is within reach, an estimated 1 to 2 · 10⁹ terms, but it decides nothing any more).
 
 **What could be tried instead.** None of this is started.
 
