@@ -5308,7 +5308,9 @@ This is the measurement of the proposal at the end of §11.27. Marks as in §11.
   [computed]. The cost still grows, by about 1.5 with each strand, where the comparison with
   the cube grew by 2 to 4.
 * **For `E₆ ω₁` all retracts together would cost about 50 to 200 CPU-hours in Lean** [guess].
-  §11.27 had 10⁴ to 10⁵. The weak point of the guess is named below.
+  §11.27 had 10⁴ to 10⁵. The weak point of the guess is named below. *Since then:* the number of
+  products is confirmed, but the time for a product in Lean was wrong by a factor of about 500;
+  §11.31 has the corrected estimate.
 * **This is not the cost of the whole certificate.** The test `d · d = 0` for the whole minimal
   complex (10¹⁰ to 10¹¹ products [guess], §11.27) is not in this number, nor is the time to
   generate the data. At 0.05 ms for a product that test alone would be 140 to 1400 CPU-hours; the
@@ -5398,7 +5400,8 @@ Lean. All five are written out on paper in [`strand-variant.md`](strand-variant.
 estimate. (2) Write out the statement for two blocks and the new version of `RetractCone`. (3)
 Design the table of products of arrows, without which `d · d = 0` is the largest cost. *Since then:*
 step (2) is done on paper (§11.30), and it shows that step (3) is needed only if the certificate is
-to contain the components between different cubes.
+to contain the components between different cubes. Steps (1) and (3) are done as measurements
+(§11.31).
 
 ### 11.30 The two missing statements, on paper (2026-12-30)
 
@@ -5458,6 +5461,99 @@ strands, and one complete case of statement 2 for `sl₃`, with no failure. Four
 for statement 1 (85 pieces) have no failure either. The controls with wrong data fail as they
 should; one of them, leaving out the last summand, is not visible in 4 of 13 runs, because the tests
 reach low degrees only.
+
+### 11.31 What an `E₆ ω₁` certificate would cost, corrected (2026-12-30)
+
+A subagent measured the two costs that §11.29 left open, and I checked its report. Marks as in
+§11.29. A *pair* is a product of two diagrams, one term of the first factor times one term of the
+second; `f` and `g` are the maps between the cone and the small complex, as in §11.29. "Version
+(a)" is the certificate that claims a resolution with the given summands (§11.30, statement 3);
+"version (b)" contains also the components between the parts.
+
+**The result in short.**
+
+* **`E₆ ω₁` is not affordable with the present row test in Lean**: about 40 000 CPU-hours [guess].
+* **It would be with a faster one: about 200 CPU-hours** [guess], between 130 and 440, against the
+  limit of 1000. The faster test exists only as a program for this measurement. It is not proved
+  correct, and it is not in the repository.
+* Version (b) costs only about 25 CPU-hours more [guess], but 1.1·10⁸ more numbers in the data.
+* The differential of the whole small complex is now computed: 2 744 870 summands and 144 308 297
+  components, modulo a prime, in 9 minutes [computed]. Nothing is proved in Lean about `E₆ ω₁`.
+
+**The number of products** [computed].
+
+* *The last step of the middle cube* (8 + 8 strands, 106 562 pieces), all 16 degrees: 2119 pairs per
+  piece, at most 3030 in one degree. All rows of `f` are computed; the count for `g` comes from the
+  symmetry of the cube under reflection [paper], and a sample of `g` in the degrees 13 to 16 agrees
+  with it within 9 %.
+* *All last steps together:* 5.5·10⁹ pairs, if this cube is an average one [guess]. In `sl₇ ω₃` the
+  cubes differ from each other by factors between 0.7 and 1.8.
+* *The table of products for `d · d = 0`:* 32 778 282 products of arrows between the 50 604 kinds of
+  summands, 72 919 651 pairs. With the table, `d · d = 0` is a statement about numbers, with
+  9.7·10⁹ terms between different cubes. Without it, 1.6·10¹⁰ pairs.
+
+**The time for a pair in Lean** [computed]. §11.29 used 0.05 ms, from a part of the cone of cubes
+whose diagrams have few dots. The diagrams here have thick strands, that is, several equal strands
+side by side with dots and crossings that make them an idempotent. A product runs through sums
+with up to thousands of terms, and one pair takes 600 to 1000 elementary steps (one generator
+applied to one term). Rows of `f · d = d · f` of the middle cube, degrees 2 to 7 (the
+library's test: 2 to 5, without the rows that it did not finish):
+
+| program | for a pair | for a step |
+| --- | --- | --- |
+| row test of the library (`checkRowByInsertion`) | 8 to 33 ms | 10 to 70 µs |
+| generator (Rust) | 0.03 to 0.08 ms | 0.06 µs |
+| scratch Lean program, terms as in the generator, packed into machine words | 0.09 to 0.14 ms | 0.14 µs |
+| the same with arrays of numbers in the place of machine words | 0.15 to 0.31 ms | 0.3 µs |
+
+The library and the generator make the same steps. The difference is the form of a term. The library
+keeps the whole word of generators as a list and walks through it again for every relation. The
+generator keeps, for each strand, the number of dots and the number of strands that it crosses.
+
+**The estimate** [guess].
+
+| | present test | packed terms | arrays |
+| --- | --- | --- | --- |
+| last steps of all cubes, versions (a) and (b) | 38 000 | 190 to 240 | 410 |
+| the same, if the other cubes differ as in `sl₇ ω₃` | | 130 to 440 | 280 to 730 |
+| table of products, version (b) only | | 7 | 17 |
+| `d · d = 0` with numbers, version (b) only | | 15 | 15 |
+
+All numbers are CPU-hours. *The weak points:* one cube is measured; the time for a pair is measured
+up to degree 7 and not for the products `f · g`, which are the largest part; the line on numbers
+rests on a test with made-up rows. Not included: the comparison one strand at a time inside the
+blocks (a few CPU-hours), reading the data, and the generator (2.5 CPU-hours for `f` of the middle
+cube, and about the same for `g` [guess]).
+
+*The data* [guess]. `f` has 10 entries with 15 words per piece in the middle cube, so `f` and `g`
+for all cubes have about 8·10⁷ words. As plain text this is about 15 GB, in the form of the terms
+above perhaps 3.
+
+**What Lean would need in addition to §11.30.** A row test on the terms of the generator, with a
+proof that every step is a relation of the algebra. The present test has the same structure and is
+proved (1450 lines); new is the form of the terms. Arrays would be easier to prove than machine
+words, and cost about twice the time.
+
+**A smaller saving** [computed]. A map between two summands `A e` and `A e'` can be stored as a short
+diagram `y` with `e y e'` in the place of the map, and `e'` applied once at the end of a row. This
+saves 37 to 45 % of the steps in the rows of the degrees 2 to 6. It is not in the estimate.
+
+**What I checked.**
+
+* I computed the whole differential again and counted it with a program of my own: pieces,
+  components, paths inside and between the cubes. All numbers agree. So do my counts of the table
+  and of the pairs for `f` in the degrees 2 to 7 of the middle cube. I ran the program for the
+  symmetry again.
+* *Over `ℚ`, which the subagent had not done for `E₆`.* For these tests the numbers modulo the
+  prime are taken back to fractions. The library's proved row test accepts 118 random products of
+  the table, 120 random rows of `d · d = 0`, each at up to six ends, in the degrees 3 to 30, and 124
+  rows of `f · d = d · f` in the degrees 2 to 5. The scratch program accepts these and more: 2000
+  products of the table, 360 rows of `d · d = 0`, and 1140 rows of `f · d = d · f`.
+* *Controls.* I doubled one factor in each of 200 relations of the table. This changes 99 of them.
+  The library's test and the scratch program reject these 99 and accept the others. With a doubled
+  entry of `d` the scratch program rejects 106 of 120 rows.
+* *Not checked:* summands outside the list of 50 604 kinds, exactness, and `d · d = 0` for all rows
+  over `ℚ`. The rows were tested at the parameters `1`.
 
 ## Appendix: the scripts of this study
 
