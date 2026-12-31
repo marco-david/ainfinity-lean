@@ -1,3 +1,4 @@
+import KLRW.FiniteType
 import KLRW.KLRWAlgebra
 import KLRW.KLRWCategory
 import KLRW.KLRWObjects

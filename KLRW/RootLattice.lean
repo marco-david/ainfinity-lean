@@ -92,7 +92,8 @@ weights, and $C$ for the Cartan matrix. In the terms of Lusztig (see References)
   identifies the basis vectors with them.
 
 ## TODO
-* Orderings on `RootSpan` and `WeightSpan`
+* Orderings on `RootSpan` and `WeightSpan`. Retroactively simplify where appropriate, as in
+ `toDominant`
 * Compatibility with mathlib's ADE Cartans
 * Consider upstreaming to Mathlib
 
