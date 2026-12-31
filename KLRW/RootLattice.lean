@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
@@ -27,10 +28,14 @@ fundamental weights $ω_i$.
   fundamental weight $ω_i$, i.e. `single i 1` in the root and in the weight lattice.
 * `KLRW.BasisSpan.toInt`: the coercion from natural to integer coefficients, e.g. from dominant
   weights to weights.
+* `KLRW.BasisSpan.toDominant`: a weight with nonnegative Dynkin labels as a dominant weight.
 * `KLRW.BasisSpan.lapply i`: the `i`-th coefficient as a linear map; on weights, the pairing with
   the simple coroot $α_i^∨$.
 * `KLRW.BasisSpan.toWeight`: the linear map sending an element $β$ of the root lattice to its
   Dynkin labels $Cβ$.
+* `KLRW.BasisSpan.pairing`: the pairing $⟨β^∨, μ⟩ = ∑_i β_i μ_i$ of the root lattice with the weight
+  lattice, as a bilinear map.
+* `KLRW.BasisSpan.form`: the symmetric bilinear form $(β, γ) = β^T C γ$ on the root lattice.
 * `KLRW.BasisSpan.height`: the height of an element of the root lattice, i.e. the sum of its
   coefficients.
 * `KLRW.wordContent Γ w`: the content $α_{i_1} + ⋯ + α_{i_n}$ of a word `[i₁, …, iₙ]`.
@@ -326,6 +331,15 @@ lemma toInt_injective : Function.Injective (toInt : BasisSpan k Γ ℕ → Basis
     (x : BasisSpan k Γ ℤ) = y ↔ x = y :=
   toInt_injective.eq_iff
 
+/-- A weight with nonnegative Dynkin labels as a dominant weight. The hypothesis ensures that
+`Int.toNat` does not change any label (`toInt_toDominant`). -/
+def toDominant (μ : WeightSpan Γ ℤ) (_h : ∀ i, 0 ≤ μ i) : DominantWeight Γ :=
+  μ.map Int.toNat
+
+@[simp] lemma toInt_toDominant (μ : WeightSpan Γ ℤ) (h : ∀ i, 0 ≤ μ i) :
+    (μ.toDominant h : WeightSpan Γ ℤ) = μ :=
+  ext fun i => Int.toNat_of_nonneg (h i)
+
 end ToInt
 
 /-! ### Basis vectors -/
@@ -474,6 +488,54 @@ lemma toWeight_injective (hΓ : Γ.cartanMatrix.det ≠ 0) :
     Matrix.eq_zero_of_mulVec_eq_zero hΓ (by simpa using congrArg (⇑) hβ)
 
 end ToWeight
+
+/-! ### The pairing and the bilinear form -/
+
+section Pairing
+
+variable {Γ : SimpleGraph V} [Fintype V]
+
+/-- The pairing $⟨β^∨, μ⟩ = ∑_i β_i μ_i$ of the root lattice with the weight lattice, as a bilinear
+map. For $β = α_i$ it is the `i`-th Dynkin label of `μ` (`pairing_simpleRoot`). -/
+def pairing : RootSpan Γ ℤ →ₗ[ℤ] WeightSpan Γ ℤ →ₗ[ℤ] ℤ :=
+  (dotProductBilin ℤ ℤ).compl₁₂ BasisSpan.linearEquiv.toLinearMap BasisSpan.linearEquiv.toLinearMap
+
+lemma pairing_apply (β : RootSpan Γ ℤ) (μ : WeightSpan Γ ℤ) : β.pairing μ = ⇑β ⬝ᵥ ⇑μ := rfl
+
+variable [DecidableEq V]
+
+/-- $⟨α_i^∨, μ⟩$ is the `i`-th Dynkin label of `μ`. -/
+@[simp] lemma pairing_simpleRoot (i : V) (μ : WeightSpan Γ ℤ) :
+    pairing (simpleRoot Γ i) μ = μ i := by
+  simp [pairing_apply]
+
+variable [DecidableRel Γ.Adj]
+
+/-- The bilinear form $(β, γ) = ⟨β^∨, γ⟩ = β^T C γ$ on the root lattice. -/
+def form : LinearMap.BilinForm ℤ (RootSpan Γ ℤ) :=
+  pairing.compl₂ toWeight
+
+lemma form_apply (β γ : RootSpan Γ ℤ) : β.form γ = β.pairing γ.toWeight := rfl
+
+/-- The form $(β, γ) = β^T C γ$ is symmetric, because the Cartan matrix is. -/
+lemma isSymm_form : (form (Γ := Γ)).IsSymm := ⟨fun β γ => by
+  rw [form_apply, form_apply, pairing_apply, pairing_apply, coe_toWeight, coe_toWeight,
+    Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, Γ.isSymm_cartanMatrix, dotProduct_comm]⟩
+
+/-- $(α_i, β) = ⟨α_i^∨, β⟩$ is the `i`-th Dynkin label of $β$. -/
+lemma form_simpleRoot (i : V) (β : RootSpan Γ ℤ) : form (simpleRoot Γ i) β = β.toWeight i :=
+  pairing_simpleRoot i _
+
+/-- $(β, α_i) = ⟨α_i^∨, β⟩$ is the `i`-th Dynkin label of $β$. -/
+lemma form_simpleRoot_right (i : V) (β : RootSpan Γ ℤ) :
+    β.form (simpleRoot Γ i) = β.toWeight i := by
+  rw [isSymm_form.eq, form_simpleRoot]
+
+/-- $(α_i, α_i) = 2$. -/
+lemma form_simpleRoot_self (i : V) : form (simpleRoot Γ i) (simpleRoot Γ i) = 2 := by
+  rw [form_simpleRoot, toWeight_simpleRoot_apply_self]
+
+end Pairing
 
 /-! ### Height -/
 
