@@ -31,17 +31,15 @@ weight. This file bounds the number of positive roots of such a graph.
 
 ## Implementation notes
 
-* The roots are usually defined as the Weyl group translates of the simple roots. In finite type
-  they are exactly the vectors of the root lattice with $(β, β) = 2$ (Kleshchev, Proposition
-  5.2.2). `positiveRoots` takes this as the definition, as in Crawley-Boevey, §4, because it needs
-  no Weyl group. The equivalence is not formalized, and it fails outside finite type.
+* `positiveRoots` follows Etingof et al., Definitions 5.13 and 5.17: the roots of a graph of finite
+  type are the vectors of the root lattice with $(β, β) = 2$, and a root is positive if its
+  coefficients are nonnegative. This needs no Weyl group. The definition is only meant for graphs
+  of finite type.
 
 ## References
 
-* W. Crawley-Boevey, *Lectures on representations of quivers*, 1992,
-  <https://www.math.uni-bielefeld.de/~wcrawley/quivlecs.pdf>.
-* A. Kleshchev, *Lectures on infinite dimensional Lie algebras*,
-  <https://darkwing.uoregon.edu/~klesh/teaching/IDLALN1.pdf>.
+* P. Etingof, O. Golberg, S. Hensel, T. Liu, A. Schwendner, D. Vaintrob, E. Yudovina,
+  *Introduction to representation theory*, [arXiv:0901.0827v5](https://arxiv.org/abs/0901.0827v5).
 -/
 
 @[expose] public section
@@ -55,8 +53,8 @@ variable {V : Type*} [DecidableEq V] {Γ : SimpleGraph V} [DecidableRel Γ.Adj]
 section IsFiniteType
 
 /-- A graph is of *finite type* if its Cartan matrix is positive definite. For a finite graph, this
-means that all its connected components are Dynkin diagrams of type A, D or E (Crawley-Boevey, §4;
-not formalized). -/
+means that all its connected components are Dynkin diagrams in the sense of Etingof et al., Problem
+5.3, i.e. of type A, D or E (this classification is not formalized). -/
 class IsFiniteType (Γ : SimpleGraph V) [DecidableRel Γ.Adj] : Prop where
   posDef : Γ.cartanMatrix.PosDef
 
