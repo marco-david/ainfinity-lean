@@ -43,8 +43,8 @@ def degreesExceed (P : KLRWStructure Γ numRed) (X Y : List (StrandData V numRed
 
 variable [Fintype V] {P : KLRWStructure Γ numRed} {X Y : KLRWObject P} {d : ℤ}
 
-/-- The degree of a reduced word of crossings, as raw generators, is the degree of the diagram of its
-permutation. -/
+/-- The degree of a reduced word of crossings, as raw generators, is the degree of the diagram of
+its permutation. -/
 lemma gensDegree_map_cross_eq_permDegree {v : List (Fin (P.numStrands - 1))} (hv : IsReducedWord v)
     (hc : X.IsCrossable v) :
     gensDegree P X.toList ((v.map (·.val)).map .cross) = X.permDegree (wordPerm v) := by

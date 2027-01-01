@@ -622,9 +622,9 @@ complex, each without compiling the library and with reading the file:
   matrices between the blocks are deleted: 10 s in all. With the cone of cubes this case has 512
   summands.
 * *Controls:* 63 files for `sl₄ ω₂` and 6 for `D₄ ω₁`, each with one mistake, are all rejected.
-* *At 10 strands the program is too slow.* Stopped after 25 minutes, it had 11 of the 15 blocks of
-  `sl₆ ω₂`, and for `D₅ ω₁` all 10 blocks, but not the matrices between them. The theorem with the
-  blocks alone does not need these. Lean has not read any of these blocks.
+* *At 10 strands that program is too slow.* Since then `klrw_gen strands` computes the blocks alone in
+  a compiled program. From its files Lean accepts `D₅ ω₁` and `sl₆ ω₂` in about 70 s each, by the
+  theorem with the blocks alone (`docs/plan-type-e.md`, §11.35).
 * *For `E₆ ω₁`* the checker still looks up summands in lists, from the front. That is fine for some
   hundred summands. For 10⁵ it needs tables or a file in parts.
 

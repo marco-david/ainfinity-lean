@@ -5678,12 +5678,9 @@ whatever `f` and `g` are.
   degree 9, 51 of 60 mistakes are rejected.
 
 **What could be saved.** If Lean knew that maps of degree 0 between different kinds are zero, the
-test of `f · g = 1` could leave out the entries between different kinds. This is not proved here,
-neither in Lean nor on paper. A test for each pair of kinds may cost as much as it saves, since an
-entry of `f · g` has only between three and nine pairs of terms on average. What is needed is a
-general argument, for instance from the degrees of the basis elements. It would lower the estimate
+test of `f · g = 1` could leave out the entries between different kinds. That would lower the estimate
 once, from about 160 to about 115 CPU-hours [guess]. No result depends on it: the tests can be run
-without it. So it can wait.
+without it. What is proved about this, and what is not, is in §11.36.
 
 **What is not done.** `g` is not computed in the degrees 0 to 7. `g` was first known only up to one
 factor for the whole cube, which is `-1` here. The programs are not in the repository. Nothing is
@@ -5722,6 +5719,155 @@ version:
 3. *The run.* About 160 CPU-hours [guess], between 110 and 280 (§11.33).
 
 Nothing is proved about `E₆ ω₁` by this route.
+
+### 11.35 A faster generator for the blocks (2027-01-01)
+
+`klrw_gen strands` computes blocks that are built one strand at a time, in the compiled generator
+(`scripts/klrw_gen/src/strands/`, commit `ca05b4c`). It writes only the blocks, because Lean proves
+that the matrices between them exist (§11.34). Marks as in §11.29. For example, for `D₅ ω₁`:
+
+    klrw_gen strands D 5 1 "W1 V1 V2 V3 V4 V5 V3 V2 V1 W1" --check --out FILE
+
+* **The two cases that were out of reach are done** [computed]. The blocks of `D₅ ω₁` take 0.17 s
+  and those of `sl₆ ω₂` 0.23 s. The program in Python had not finished either case after 25 minutes.
+* **A case with 12 strands is done as well:** `D₅ ω₅`, 8873 summands, 109 s in the generator and
+  41 minutes in Lean. No certificate for a resolution of a cup module had reached 12 strands before
+  [computed].
+* **Lean accepts all three** [computed, in scratch files]: it concludes the existence of a projective
+  resolution of the cup module with the summands of the file, in 66 s and 71 s on one core for the
+  first two. The complete families of witnesses for these two took 5.5 and 16.6 CPU-hours
+  (`data/README.md`). That check gives a completely explicit complex; this one proves that the
+  matrices between the blocks exist.
+
+*Method.* A step adds one strand: the chain map from `i M` to `M i` by lifting, its cone, and the
+retract that is left after cancelling. Coefficients are residues modulo `2³¹ - 1`. At the end they
+are read back as fractions with small numerator and denominator; in all cases below they are
+integers, at most 3 in the blocks of `D₅ ω₅`. Which idempotent parts cancel is found by testing
+whether products are nilpotent, not from a list of known summands. With `--check` the program tests
+all identities modulo the prime. Lean does not trust any of this; it tests the identities of the file
+over `ℤ`.
+
+| case | strands | blocks | summands | generator | size of the file | Lean |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 4 | 3 | 12 | 0.00 s | 3 kB | |
+| `sl₄ ω₂` | 6 | 6 | 88 | 0.00 s | 19 kB | |
+| `sl₅ ω₂` | 8 | 10 | 525 | 0.04 s | 0.2 MB | |
+| `D₄ ω₁` | 8 | 8 | 418 | 0.03 s | 0.1 MB | accepted, 27 s |
+| `D₅ ω₁` | 10 | 10 | 1842 | 0.17 s | 1.0 MB | accepted, 66 s |
+| `sl₆ ω₂` | 10 | 15 | 2775 | 0.23 s | 1.4 MB | accepted, 71 s |
+| `sl₆ ω₃` | 11 | 20 | 6608 | 11 s | not written | |
+| `D₅ ω₅` | 12 | 16 | 8873 | 109 s | 19 MB | accepted, 41 min |
+
+The strands include the two red ones. The times of the generator are with its own test, on two
+cores; the times of Lean are on one core, without compiling the library, and include loading it and
+reading the file.
+
+*Controls.* 15 files for `D₅ ω₁` and 15 for `sl₆ ω₂`, each with one mistake in a random place: a sign,
+a coefficient doubled, or an entry missing, in every kind of matrix; a block missing; a block twice; a
+wrong degree. Lean rejects all 30. The Rust tests reject wrong retracts as well, and compare the
+numbers of summands of the small cases.
+
+**Where it stops** [computed]. The time is spent where a third strand of the same label enters. Then
+idempotents appear that are sums of several diagrams, and the test whether a part cancels multiplies
+them many times.
+
+* `sl₇ ω₃` (14 strands): the first 11 steps of the towers take seconds. The last step, the twelfth,
+  had not finished after 36 minutes on two cores, and I stopped it.
+* `E₆ ω₁` (18 strands): the eleven towers up to 8 strands take under a second, up to 10 strands 51 s.
+  The longest have 16.
+* *The size.* A summand is kept as a whole state with divided powers, also when it is a sum of
+  smaller pieces. For the blocks of `D₅ ω₅` this gives about 8.5 million pairs of terms, where a
+  representation by pieces had 2.0 million (§11.29).
+
+So the generator is not ready for `E₆ ω₁`. The next step would be to split the summands into pieces
+during the construction. That makes the idempotents smaller, the cancellation simpler and the file
+about four times smaller [guess, from `D₅ ω₅`].
+
+### 11.36 Maps of degree 0 between different kinds (2027-01-01)
+
+The statement that §11.33 asked for. Let `A e_s` and `A e_t` be two indecomposable summands, each
+shifted so that its graded dimensions are symmetric. **Claim:** if they are not isomorphic, all maps
+of degree `≤ 0` between them are zero. Marks as in §11.29.
+
+A state `s` with divided powers is a list of runs of `m` neighbouring strands of the same label. It
+has the idempotent `e_s` and the number `δ_s`, the sum of `m (m - 1) / 2` over its runs. The diagrams
+from `s` to `t` without dots belong to the bijections that carry the strands of `s` to those of `t`.
+The degree of a diagram is the sum of the degrees of its crossings: `-2` for equal labels, `1` for
+neighbours in the graph, `0` for the other labels.
+
+**What the degrees prove** [Lean], for every graph, ring and all parameters:
+
+* *Criterion.* Let `m` be the least degree of a diagram from `s` to `t`. Every map of degree
+  `d < m + δ_s + δ_t` from `A e_s` to `A e_t` is zero (`KLRWAlg.eq_zero_of_mem_grading_of_lt` and
+  `KLRWAlg.mul_mul_mul_mul_eq_zero_of_lt`, `KLRW/Grading/LeastDegree.lean`; the second in the form
+  for idempotents that factor through homogeneous elements). For states without divided powers the
+  bound is proved to be sharp (`KLRWAlg.forall_klrwHom_inf_grading_eq_bot_iff`).
+* *A computable test* that is equivalent to the hypothesis of the criterion
+  (`KLRW.Certificate.degreesExceed_toList_iff`, `KLRW/Certificate/LeastDegree.lean`). It lists all
+  diagrams. For three pairs of states of `E₆ ω₁`, with 6912 diagrams each, it finds the least degree
+  that my program finds [computed].
+* *The whole claim if no label is repeated*, as for `slₙ ω₁`: then there are no crossings of
+  negative degree, and those of degree 0 are isomorphisms
+  (`KLRWAlg.nonempty_iso_of_mem_grading_of_nonpos`, `KLRW/MultiplicityFree/DegreeZero.lean`).
+
+**What is proved on paper, with citations** [paper]. The claim holds over every field for two states
+`s` and `t` for which exactly one bijection of `s` to itself, and one of `t` to itself, has the least
+degree, and this least degree is `-2 δ_s`, or `-2 δ_t`. This says that the maps from `A e_s` to
+itself of degree 0 are the scalars and that there are none of negative degree. Proof:
+
+1. A red strand is a strand with a new label that occurs once, for a graph with one more vertex. The
+   order of the red strands is fixed, so this changes the graded dimensions only by the dots on the
+   red strands. So we may work in the algebras of Khovanov and Lauda for the larger graph.
+2. The class of `A e_s` in the Grothendieck group is a product `θ_s` of divided powers in the half
+   quantum group, and the graded dimension of `Hom(A e_s, A e_t)` is the inner product
+   `(θ_s, θ_t)` (arXiv 0803.4121, Proposition 3.4).
+3. By the hypothesis `(θ_s, θ_s)` is in `1 + q ℤ[[q]]`. So `θ_s` is an element of Lusztig's
+   canonical basis, a *tight monomial* (loc. cit., §3.3, which refers to Lusztig and Reineke).
+4. Two different elements of this basis have an inner product in `q ℤ[[q]]` (Lusztig,
+   *Introduction to Quantum Groups*, Theorem 14.2.3). So if `θ_s ≠ θ_t`, there are no maps of degree
+   `≤ 0`. If `θ_s = θ_t`, the two modules have the same class, and they are isomorphic (loc. cit.,
+   Proposition 3.4).
+
+I read the steps 2 and 3 in the paper of Khovanov and Lauda. The theorem in step 4 is quoted from
+memory. A proof in Lean needs this theorem, and with it a good part of the theory of canonical or
+crystal bases. I know no short proof.
+
+**What is not proved.** The claim for summands that are only a part of some `A e_s`. In
+characteristic 0 it is known in general, from memory: Varagnolo and Vasserot, and Rouquier, for the
+algebras without red strands, and Webster with red strands, with geometric proofs. In characteristic 2
+it is false for a weight inside `E₆ ω₁` [paper]: there a state with `b · b = 2b` (§11.21) splits into
+two summands in characteristic 0 and does not split in characteristic 2. The classes of the
+indecomposable summands are a basis of the Grothendieck group, so another summand must contain one
+of the two parts, and then it has a nonzero map of degree `≤ 0` to this state. So the degrees alone,
+which do not see the characteristic, cannot prove the claim for all summands.
+
+**How much of `E₆ ω₁` this covers** [computed].
+
+* Of the 50 604 kinds, 40 051 are given by a state with divided powers, and all of these satisfy the
+  hypothesis of the paper argument. The other 10 553 are parts of a larger state.
+* In random rows of `f · g` for the middle cube, the criterion of Lean excludes most of the pairs of
+  terms. A program of mine evaluated it for each pair of kinds, and for a part of a larger state with
+  the degrees of that state. 200 rows each in degrees 9, 12 and 14, 250 each in degrees 8 and 10:
+
+| degree | pairs of terms | same kind | excluded | not excluded | entries between different kinds | of these not excluded |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 268 782 | 6660 | 241 899 | 20 223 | 32 713 | 477 |
+| 9 | 197 916 | 3512 | 181 546 | 12 858 | 25 683 | 446 |
+| 10 | 287 923 | 7322 | 251 572 | 29 029 | 32 076 | 540 |
+| 12 | 58 105 | 1651 | 53 863 | 2591 | 12 470 | 161 |
+| 14 | 10 341 | 298 | 9602 | 441 | 6708 | 86 |
+
+* In degrees 8 and 10 I also counted the entries between two kinds that are both given by a state:
+  43 222, all excluded, as the paper argument says. So every entry that is not excluded has an end
+  that is a part of a larger state.
+
+**What it saves.** Not much as it stands. The test takes about 0.11 ms for an entry in a compiled
+program outside Lean, and multiplying out an entry takes about 0.5 ms in Lean (eight pairs, §11.33).
+The test in Lean lists all diagrams and is slower than that. To save time the test would have to run
+once for each pair of kinds that occurs, in a faster form. No certificate uses it. A simpler saving
+needs no theorem on kinds [idea, not implemented]: order the summands; if the entries of `f · g - 1`
+on the diagonal and on one side of it are zero, `f · g` is invertible, and that is enough for a
+retract after a change of `g`. This leaves out up to half of the entries.
 
 ## Appendix: the scripts of this study
 

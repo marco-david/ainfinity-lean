@@ -136,7 +136,8 @@ without `--json-dir`) in `klrw_family_costs.py`. `klrw_cone.py` and `klrw_retrac
 their maps one summand at a time with `klrw_lift.py`. `klrw_strand_blocks.py` uses it too; it
 writes blocks that are built one strand at a time, for which there is no command: the case module
 reads the file with `KLRW.Certificate.blockConeOfString`, as in
-`KLRW/Certificate/Cases/Sl4Omega2Strand.lean`.
+`KLRW/Certificate/Cases/Sl4Omega2Strand.lean`. For larger cases `klrw_gen strands` in
+`scripts/klrw_gen` writes the same format, with the blocks only (`docs/plan-type-e.md`, §11.35).
 The scripts that write Lean modules share `klrw_lean_module.py`: the header, the
 hashes of the data files, the tests of names and labels that come from the input, and a writer
 that tests all modules of a case before it writes one and that replaces or removes only files
