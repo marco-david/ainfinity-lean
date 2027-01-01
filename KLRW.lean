@@ -246,6 +246,7 @@ import KLRW.ForMathlib.Ideal
 import KLRW.ForMathlib.IteratedCone
 import KLRW.ForMathlib.LinearCombination
 import KLRW.ForMathlib.List
+import KLRW.ForMathlib.NonUnitalAlgHom
 import KLRW.ForMathlib.PermutationExpansion
 import KLRW.ForMathlib.ProjectiveDimension
 import KLRW.ForMathlib.ProjectiveResolutionExt
@@ -352,6 +353,15 @@ import KLRW.MultiplicityFree.StrandOrder
 import KLRW.MultiplicityFree.Transition
 import KLRW.OneBlackStrand
 import KLRW.Parameters
+import KLRW.Placement.Basic
+import KLRW.Placement.BiPlacement
+import KLRW.Placement.Examples
+import KLRW.Placement.Functor
+import KLRW.Placement.Grading
+import KLRW.Placement.Hom
+import KLRW.Placement.OfList
+import KLRW.Placement.ProductComplex
+import KLRW.Placement.TensorProduct
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
 import KLRW.PolynomialRep.Expansion
