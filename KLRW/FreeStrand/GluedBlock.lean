@@ -118,6 +118,13 @@ lemma gluedBlock_eq_iff (h : p ≤ p') : gluedBlock B p = gluedBlock B p' ↔
     ∀ k, p ≤ adjLeft k → adjRight k ≤ p' → k ∈ B := by
   simp only [blk_eq_iff_forall_adj (gluedBlock_monotone B) h, gluedBlock_adjLeft_eq_adjRight_iff]
 
+/-- Strands in one block stay in one block if more crossings are glued. -/
+lemma gluedBlock_eq_of_subset {B' : Finset (Fin (n - 1))} (hB : B ⊆ B')
+    (h : gluedBlock B p = gluedBlock B p') : gluedBlock B' p = gluedBlock B' p' := by
+  wlog hp : p ≤ p' generalizing p p'
+  · exact (this h.symm (le_of_not_ge hp)).symm
+  · exact (gluedBlock_eq_iff hp).2 fun k hk hk' => hB ((gluedBlock_eq_iff hp).1 h k hk hk')
+
 /-- Without glued crossings, every position is a block of its own. -/
 lemma gluedBlock_empty_injective :
     Function.Injective (gluedBlock (∅ : Finset (Fin (n - 1)))) := by

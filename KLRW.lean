@@ -197,6 +197,7 @@ import KLRW.Deformation.Unobstructed
 import KLRW.Exactness.AugmentedConeLemma
 import KLRW.Exactness.BaseChange
 import KLRW.Exactness.BlockComplex
+import KLRW.Exactness.BlockEmbedding
 import KLRW.Exactness.BlockRetract
 import KLRW.Exactness.ChangeOfDifferential
 import KLRW.Exactness.ChangeOfObjects
@@ -217,14 +218,15 @@ import KLRW.Exactness.Koszul
 import KLRW.Exactness.KoszulComparison
 import KLRW.Exactness.KoszulFamily
 import KLRW.Exactness.LeftChainMap
+import KLRW.Exactness.LeftMappingCone
 import KLRW.Exactness.LeftModule
 import KLRW.Exactness.LeftModuleBaseChange
+import KLRW.Exactness.MappingCone
 import KLRW.Exactness.Minimal
 import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.MorphismValue
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
-import KLRW.Exactness.Reindex
 import KLRW.Exactness.RescaleResolution
 import KLRW.Exactness.Rescaling
 import KLRW.Exactness.SpanningFamily
@@ -268,6 +270,7 @@ import KLRW.ForMathlib.UnitriangularBasis
 import KLRW.ForMathlib.WeightedFreeAlgebra
 import KLRW.ForMathlib.WeightedHomogeneous
 import KLRW.FreeStrand.AugmentedBlock
+import KLRW.FreeStrand.AugmentedBlockCone
 import KLRW.FreeStrand.AugmentedCone
 import KLRW.FreeStrand.BindStrand
 import KLRW.FreeStrand.BindStrandExact
@@ -363,7 +366,11 @@ import KLRW.Placement.GluedCrossings
 import KLRW.Placement.Grading
 import KLRW.Placement.Hom
 import KLRW.Placement.OfList
+import KLRW.Placement.ProductAugmented
+import KLRW.Placement.ProductChainMap
 import KLRW.Placement.ProductComplex
+import KLRW.Placement.StrandTower
+import KLRW.Placement.StrandTowerExample
 import KLRW.Placement.TensorProduct
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference

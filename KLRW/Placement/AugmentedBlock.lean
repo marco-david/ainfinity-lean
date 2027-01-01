@@ -5,7 +5,7 @@ Authors: Marco David
 -/
 module
 
-public import KLRW.Exactness.Reindex
+public import KLRW.Exactness.BlockEmbedding
 public import KLRW.FreeStrand.AugmentedBlock
 public import KLRW.Placement.GluedCrossings
 public import KLRW.Placement.ProductComplex
@@ -172,6 +172,13 @@ to the left of, between and to the right of the two windows. -/
 def ResolvesBeside (D₁ : AugmentedBlock θ P₁) (D₂ : AugmentedBlock θ P₂) : Prop :=
   ∀ ⦃n' : ℕ⦄ ⦃P' : KLRWStructure Γ n'⦄ (β : BiPlacement P₁ P₂ P'), (D₁.prod D₂ β).IsResolution
 
+/-- If `D₁` resolves beside `D₂`, their product is a resolution next to all fixed strands. -/
+lemma ResolvesBeside.isUniversalResolution_prod {D₁ : AugmentedBlock θ P₁}
+    {D₂ : AugmentedBlock θ P₂} (h : D₁.ResolvesBeside D₂) (β : BiPlacement P₁ P₂ P') :
+    (D₁.prod D₂ β).IsUniversalResolution := fun _ _ κ => by
+  rw [place_prod]
+  exact h _
+
 /-- An augmented block with all summands in degree zero is a resolution if the augmentation is
 injective modulo the ideal and maps the lift to the class of the idempotent of the state. -/
 lemma isResolution_of_deg_eq_zero {D : AugmentedBlock θ P} (hdeg : ∀ a, D.complex.deg a = 0)
@@ -218,28 +225,24 @@ theorem isUniversalResolution_single (Y : KLRWObject P) :
 /-- An augmented block is a resolution if it is one after a renaming of the summands that respects
 all data. -/
 theorem IsResolution.of_equiv {C D : AugmentedBlock θ P} (hC : C.IsResolution)
-    (e : D.complex.ι ≃ C.complex.ι) (hdeg : ∀ a, C.complex.deg (e a) = D.complex.deg a)
-    (hidem : ∀ a, leftIdem C.complex (e a) = leftIdem D.complex a)
-    (hd : ∀ a b, leftComponent C.complex (e a) (e b) = leftComponent D.complex a b)
+    (e : C.complex.ι ≃ D.complex.ι) (hdeg : ∀ a, D.complex.deg (e a) = C.complex.deg a)
+    (hidem : ∀ a, leftIdem D.complex (e a) = leftIdem C.complex a)
+    (hd : ∀ a b, leftComponent D.complex (e a) (e b) = leftComponent C.complex a b)
     (hstate : D.state = C.state) (hglued : D.glued = C.glued)
-    (hu : D.augmentation = C.augmentation ∘ e) (hv : D.lift = C.lift ∘ e) : D.IsResolution := by
+    (hu : D.augmentation ∘ e = C.augmentation) (hv : D.lift ∘ e = C.lift) : D.IsResolution := by
   have hI : D.ideal = C.ideal := by rw [ideal, ideal, hstate, hglued]
-  have hsum (w : C.complex.ι → KLRWAlg θ P) :
-      ∑ a, (w ∘ e) a * D.augmentation a = ∑ a, w a * C.augmentation a := by
-    rw [hu]
-    exact e.sum_comp fun a => w a * C.augmentation a
-  have hsurj : Function.Surjective fun w : C.complex.ι → KLRWAlg θ P => w ∘ e :=
-    fun x => ⟨x ∘ e.symm, by simp [Function.comp_assoc]⟩
-  refine ⟨fun m => hsurj.forall.2 fun x hx h => ?_, hsurj.forall.2 fun x hx => ?_, ?_⟩
-  · rw [comp_equiv_mem_leftModule_iff e hdeg hidem] at hx
-    rw [leftD_comp_equiv e hd] at h
-    obtain ⟨w, hw, rfl⟩ := hC.exists_leftD_eq m x hx (e.surjective.injective_comp_right h)
-    exact ⟨w ∘ e, (comp_equiv_mem_leftModule_iff e hdeg hidem).2 hw, leftD_comp_equiv e hd w⟩
-  · rw [comp_equiv_mem_leftModule_iff e hdeg hidem] at hx
-    rw [hsurj.exists, hsum, hI, ← hC.exists_leftD_eq_iff x hx]
-    simp only [comp_equiv_mem_leftModule_iff e hdeg hidem, leftD_comp_equiv e hd,
-      e.surjective.injective_comp_right.eq_iff]
-  · rw [hv, hsum, hI, hstate]
+  have hsum (x : D.complex.ι → KLRWAlg θ P) :
+      ∑ a, x a * D.augmentation a = ∑ a, (x ∘ e) a * C.augmentation a := by
+    rw [← hu]
+    exact (e.sum_comp fun a => x a * D.augmentation a).symm
+  have hdeg' (a) : D.complex.deg (e a) = 0 + C.complex.deg a := (hdeg a).trans (zero_add _).symm
+  refine isResolution_of_isResolutionOn (rank := 0) (hi := 1) (fun _ => one_pos)
+    (isResolutionOn_of_embedding e.injective (by simp) hdeg' hidem hd hC.exists_leftD_eq
+      fun x hx => ?_) ?_
+  · rw [hC.exists_leftD_eq_iff _ (comp_embedding_mem_leftModule hdeg' hidem hx.1),
+      Submodule.mem_comap, Fintype.linearCombination_apply, hI]
+    exact iff_of_eq (congrArg (· ∈ _) (hsum x).symm)
+  · rw [hsum, hv, hI, hstate]
     exact hC.sum_sub_mem
 
 /-! The products of a complex with one summand are the placed complexes. -/
@@ -280,11 +283,11 @@ built. -/
 theorem IsUniversalResolution.resolvesBeside_single {D₁ : AugmentedBlock θ P₁}
     (hD₁ : D₁.IsUniversalResolution) (Y : KLRWObject P₂) : D₁.ResolvesBeside (single θ Y) :=
   fun n' P' β => by
-  refine (hD₁ (β.fst Y)).of_equiv (Equiv.prodUnique D₁.complex.ι (single θ Y).complex.ι)
+  refine (hD₁ (β.fst Y)).of_equiv (Equiv.prodUnique D₁.complex.ι (single θ Y).complex.ι).symm
     (fun _ => rfl) (fun a => ?_) (fun a b => ?_) rfl ?_ (funext fun a => ?_) (funext fun a => ?_)
-  · exact ((β.fst Y).leftIdem_map_functor _ _).trans (leftIdem_prod_single _ Y β a).symm
-  · exact ((β.fst Y).leftComponent_map_functor _ _ _).trans
-      (leftComponent_prod_single _ Y β a b).symm
+  · exact (leftIdem_prod_single _ Y β _).trans ((β.fst Y).leftIdem_map_functor _ _).symm
+  · exact (leftComponent_prod_single _ Y β _ _).trans
+      ((β.fst Y).leftComponent_map_functor _ _ _).symm
   · rw [prod_glued, single_glued, Finset.image_empty, Finset.union_empty]
     rfl
   · exact β.tmul_idemMorph_right θ _ Y
@@ -296,12 +299,13 @@ resolution next to all fixed strands. -/
 theorem ResolvesBeside.isUniversalResolution {Y : KLRWObject P₁} {D : AugmentedBlock θ P₂}
     (hD : (single θ Y).ResolvesBeside D) (h : P₁.numStrands = 0) : D.IsUniversalResolution :=
   fun n' P' κ => by
-  refine (hD (κ.ofEmptyFst h)).of_equiv
-    (Equiv.uniqueProd D.complex.ι (single θ Y).complex.ι).symm
-    (fun _ => Nat.zero_add _) (fun a => ?_) (fun a b => ?_) rfl ?_ (funext fun a => ?_)
-    (funext fun a => ?_)
-  · exact (leftIdem_single_prod _ Y _ _).trans (κ.leftIdem_map_functor _ _).symm
-  · exact (leftComponent_single_prod _ Y _ _ _).trans (κ.leftComponent_map_functor _ _ _).symm
+  refine (hD (κ.ofEmptyFst h)).of_equiv (Equiv.uniqueProd D.complex.ι (single θ Y).complex.ι)
+    (fun a => (Nat.zero_add (D.complex.deg a.2)).symm) (fun a => ?_) (fun a b => ?_) rfl ?_
+    (funext fun a => ?_) (funext fun a => ?_)
+  · exact (κ.leftIdem_map_functor _ a.2).trans
+      (leftIdem_single_prod D.complex Y (κ.ofEmptyFst h) a).symm
+  · exact (κ.leftComponent_map_functor _ a.2 b.2).trans
+      (leftComponent_single_prod D.complex Y (κ.ofEmptyFst h) a b).symm
   · rw [prod_glued, single_glued, Finset.image_empty, Finset.empty_union]
     rfl
   · exact ((κ.ofEmptyFst h).tmul_idemMorph_left θ Y _).symm

@@ -92,8 +92,9 @@ variable (β : BiPlacement P₁ P₂ P') (M₁ : IdempotentSumComplex (KLRWCat �
   (M₂ : IdempotentSumComplex (KLRWCat θ P₂))
 
 /-- The product of two Kronecker products of matrices with entries in the two algebras. -/
-lemma kronecker_tmul_mul {I₁ I₂ : Type*} [Fintype I₁] [Fintype I₂]
-    (A B : Matrix I₁ I₁ (KLRWAlg θ P₁)) (A' B' : Matrix I₂ I₂ (KLRWAlg θ P₂)) :
+lemma kronecker_tmul_mul {I₁ I₂ I₂' I₂'' : Type*} [Fintype I₁] [Fintype I₂']
+    (A B : Matrix I₁ I₁ (KLRWAlg θ P₁)) (A' : Matrix I₂ I₂' (KLRWAlg θ P₂))
+    (B' : Matrix I₂' I₂'' (KLRWAlg θ P₂)) :
     Matrix.kroneckerMapBilinear (β.tmul θ) A A' * Matrix.kroneckerMapBilinear (β.tmul θ) B B' =
       Matrix.kroneckerMapBilinear (β.tmul θ) (A * B) (A' * B') :=
   (Matrix.kroneckerMapBilinear_mul_mul (β.tmul θ)
