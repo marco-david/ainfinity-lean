@@ -6,13 +6,12 @@
 was written by a subagent of the working session at the request "start both agents". The Lean
 statements at the end were compiled against the commit `f58ffb1`, with the proofs left out.
 
-*Proved in Lean since then (state of 2027-01-01):* the placing map and its functor (Proposition 1),
-two windows (Lemma 3), and the product of two complexes, which squares to zero (sections 2 and 3);
-Lemma AC, Lemma R (section 4), Theorem 2 with the row criterion of 7.3 and the lemma on `d·d` of
-7.2, and the base change of `IsBlockCone`. These are the rows 1 to 5, 8 and 11 of the table in
-section 10, where the names are listed. **Not proved in Lean:** Lemma 2 (glued crossings in a
-window), the step of the induction and with it Theorem 1, and Theorem 3. In particular it is not
-proved in Lean that a product of two resolutions is a resolution.
+*Proved in Lean since then (state of 2027-01-01):* **Theorem 1** with everything that it uses
+(sections 2 to 5), and **Theorem 2** with the row criterion of 7.3 and the lemma on `d·d` of 7.2.
+These are the rows 1 to 11 of the table in section 10, where the names are listed. **Not proved in
+Lean:** Theorem 3, and that a program which tests raw data is sound (rows 12 and 13). So there is no
+case with data yet, apart from one small example. Theorem 1', which is not needed, is not proved in
+Lean either.
 
 *What the lead of the session checked.* The statements were compiled again. The proofs of Lemma AC,
 Lemma R, the step of the induction and Theorem 2 were followed line by line, with the library lemmas
@@ -30,12 +29,13 @@ The setting: a *block* is a red strand followed by black strands. For each block
 complex of projective modules, found by a program strand by strand, and Lean is meant to test
 identities between its entries only.
 
-* **Two blocks** (Theorem 1) [paper]. If `M_a` and `M_b` are built strand by strand and pass the
-  tests of one strand (section 5), then the product complex `M_a ⊠ M_b` resolves the module of the
-  state with both blocks, with any fixed strands to the left, between and to the right.
-* **The whole complex** (Theorem 2) [paper]. If the blocks are resolutions, and the components
-  between the blocks satisfy a leading identity and `d·d = 0`, then the whole complex is a
-  projective resolution of the cup module. Most of this is in the library already:
+* **Two blocks** (Theorem 1) [paper, and proved in Lean]. If `M_a` and `M_b` are built strand by
+  strand and pass the tests of one strand (section 5), then the product complex `M_a ⊠ M_b` resolves
+  the module of the state with both blocks, with any fixed strands to the left, between and to the
+  right.
+* **The whole complex** (Theorem 2) [paper, and proved in Lean]. If the blocks are resolutions, and
+  the components between the blocks satisfy a leading identity and `d·d = 0`, then the whole complex
+  is a projective resolution of the cup module. Most of this is in the library already:
   `KLRW.IsAugmentedCone` (`FreeStrand/AugmentedCone.lean`) allows a general augmentation. Only the
   way to its hypotheses is new.
 * **The components between the blocks need not be given** (Theorem 3) [paper]. If only the
@@ -455,18 +455,17 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 | 3 | functor, additivity, `hom_unop_flip`, entries of placed complexes, base change | 90 | **proved in Lean** |
 | 4 | `BiPlacement`, `tmul`, Lemma 3, `compSnd`, `tmul x (κ y)` | 200 | **proved in Lean** |
 | 5 | `BiPlacement.prod`, its `leftIdem`, `leftComponent`, `d·d = 0` | 180 | **proved in Lean** |
-| 6 | glued crossings in windows: Lemma 2, `max'`, `lastBlockFirst`, `erase`, `pullLeft`, `m' = e ⊗ m` | 220 | **risk 3** |
-| 7 | `AugmentedBlock`, `place`, `prod`, `single`, change to `IsResolutionOn` | 150 | routine |
+| 6 | glued crossings in windows: Lemma 2, `max'`, `lastBlockFirst`, `erase`, `pullLeft`, `m' = e ⊗ m` | 220 | **proved in Lean**, see below |
+| 7 | `AugmentedBlock`, `place`, `prod`, `single`, change to `IsResolutionOn` | 150 | **proved in Lean** |
 | 8 | Lemma AC, Lemma R | 160 | **proved in Lean**, see below |
-| 9 | cone of a chain map; the two blocks of `Z` with the signs | 180 | medium |
-| 10 | Lemma S, `1 ⊗ f`, `1 ⊗ g`, step, base, glue | 330 | medium |
+| 9 | cone of a chain map; the two blocks of `Z` with the signs | 180 | **proved in Lean** |
+| 10 | Lemma S, `1 ⊗ f`, `1 ⊗ g`, step, base, glue | 330 | **proved in Lean** |
 | 11 | row criterion, `IsBlockCone` to `IsAugmentedCone`, `d·d` lemma, base change | 260 | **proved in Lean**, see below |
 | 12 | Theorem 3 | 200 | medium, copy of `StandardConeExistence.lean` |
 | 13 | checker and soundness on raw data | 600 to 900 | medium, pattern `RetractConeSoundness.lean` |
 
 Order: 8 and 11 first (they do not need placing, and 11 can be tried on today's certificates), then
-1 to 7, 9, 10, 13; 12 when wanted. Open now: 6, 7 (the parts `place`, `prod`, `single`), 9, 10, 13
-and 12.
+1 to 7, 9, 10, 13; 12 when wanted. Open now: 12 and 13.
 
 **Rows 1 to 5 in Lean** (2119 lines in ten files; the guess was 840). Of these, about 490 lines are
 not in the plan: placements from lists of strands, examples, degrees, general lemmas on
@@ -522,14 +521,53 @@ towards fewer hypotheses:
 `sl₄ ω₂` in the build are instances. Theorem 2 gives back the theorem on these cones,
 `KLRW.IsRetractCone.projectiveResolution`.
 
+**Rows 6, 7, 9 and 10 in Lean** (1908 lines in nine files, and 141 for the example; the guess was
+880):
+
+| statement | declaration | file |
+| --- | --- | --- |
+| Lemma 2, the last block, the diagram of the moving strand in a window | `KLRW.Placement.isGluedMinuscule_obj`, `.lastBlockFirst_union_image_crossing`, `.hom_pullLeftMorph`, `KLRW.BiPlacement.isGluedMinuscule_obj` | `Placement/GluedCrossings.lean` |
+| blocks in windows, products, one summand | `KLRW.AugmentedBlock.place`, `.prod`, `.single` | `Placement/AugmentedBlock.lean` |
+| (R1), (R2), the base | `KLRW.AugmentedBlock.IsUniversalResolution`, `.ResolvesBeside`, `.IsUniversalResolution.resolvesBeside_single` | same file |
+| cone of a chain map | `CategoryTheory.IdempotentSumComplex.ChainMap.cone` | `Exactness/MappingCone.lean` |
+| chain maps give retracts of blocks | `KLRW.isBlockRetract_of_chainMap` | `Exactness/LeftMappingCone.lean` |
+| a block of a complex that is given by an injection of summands | `KLRW.isResolutionOn_of_embedding` | `Exactness/BlockEmbedding.lean` |
+| the cone resolves the module with one more glued crossing (steps 1, 3, 5, 6) | `KLRW.AugmentedBlock.IsResolution.cone`, `.cone_of_isGluedMinuscule` | `FreeStrand/AugmentedBlockCone.lean` |
+| `1 ⊗ φ`; the product with a cone is a cone | `KLRW.BiPlacement.prodMap`, `.prodConeEquiv`, `.leftComponent_prod_cone` | `Placement/ProductChainMap.lean` |
+| Lemma S; product with a retract (steps 4, 7) | `KLRW.AugmentedBlock.IsResolution.tmul_sum_sub_mem`, `.prod_cone`, `.prod_of_retract` | `Placement/ProductAugmented.lean` |
+| tests of one strand, the step | `KLRW.AugmentedBlock.StrandStep`, `.ResolvesBeside.of_strandStep` | `Placement/StrandTower.lean` |
+| Theorem 1 (a) | `KLRW.AugmentedBlock.IsStrandTower.isMinusculeResolution` | same file |
+| Theorem 1 (b), also for more than two blocks | `KLRW.AugmentedBlock.IsMinusculeResolution.resolvesBeside`, `.prod` | same file |
+
+Theorem 1 (c) is Lemma R applied to the product and has no name of its own. The parameters are
+units, as in section 5; the graph and the commutative ring are arbitrary. The proofs found no gap in
+section 5. Differences from sections 5 and 12:
+* *Signs.* The differential of the cone is `d` on the summands `b`, `d` on the summands `c`, and
+  `(-1)^{|c|} φ` between them, where (T2) has `-d` and `φ`. The two complexes are isomorphic by
+  signs on the summands `c`. **A program that writes data for Lean has to use the signs of Lean, for
+  `f`, `g` and `h` too.**
+* `StrandStep` is the list of tests (T1) to (T4), without `v⁺ = v g` and without absorption on the
+  left for the lifts: the proof does not use them. It is data, not a proposition: the maps `φ`, `f`,
+  `g`, `h` are part of it.
+* It is not assumed that all crossings are glued. `D` and `E` can have several blocks and free
+  strands; the new strand is the last one of the last block.
+* What the step needs of `D_1` is one property, `IsMinusculeResolution`: minuscule blocks, (R1), and
+  an augmentation that absorbs idempotents on the left. The product of `D_1` with a tower has it
+  again.
+* If `φ` satisfies (T1), the cone itself is a step, with `f = g = 1` and `h = 0`
+  (`KLRW.AugmentedBlock.StrandStep.ofCone`). So the other tests ask for nothing that is not there.
+
+*Test of the definition:* the smallest step for two adjacent labels, the complex of two summands
+that binds one black strand to a red one, written out in `Placement/StrandTowerExample.lean`
+(`KLRW.Placement.Examples.stepR1`).
+
 * **Risk 1** (settled): the homomorphism to a corner. The relations are stated with `Fin (P.numStrands - 1)`,
   and `P'` has another number of strands, so every relation needs a transport of positions. `id_sum`
   is the only one that is not local.
 * **Risk 2** (settled): objects of the product depend on both indices, the entries contain `if a = a'`. Work
   with values in `A_{P'}` and `tmul`, never with casts of morphisms.
-* **Risk 3:** `lastBlockFirst`, `max'`, `erase` of images of `Finset`s. If this grows, state the
-  step with explicit crossings, as the explicit form behind `IsGluedMinuscule.exists_lastBlock`
-  (`FreeStrand/LastBlock.lean`).
+* **Risk 3** (settled): `lastBlockFirst`, `max'`, `erase` of images of `Finset`s. It took 248 lines,
+  for a union of an image with glued crossings to the left of the window.
 
 ## 11. Tests
 

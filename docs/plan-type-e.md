@@ -5412,10 +5412,10 @@ Nothing new is proved about `E₆ ω₁`. Marks as in §11.29.
 
 *Since then:* statement 2 is proved in Lean, together with the two general lemmas
 (`KLRW.IsBlockCone.exists_projectiveResolution`, `KLRW.IsResolutionOn.cone_of_augmentation`,
-`KLRW.AugmentedBlock.IsResolution.of_retract`; section 10 of the note). Also in Lean are the
-constructions that statement 1 speaks about: diagrams next to fixed strands
-(`KLRW.Placement.hom`) and the product of two complexes (`KLRW.BiPlacement.prod`). **Statements 1
-and 3 are not proved in Lean.**
+`KLRW.AugmentedBlock.IsResolution.of_retract`; section 10 of the note). **Statement 1 is proved in
+Lean as well** (2027-01-01): `KLRW.AugmentedBlock.IsStrandTower.isMinusculeResolution` for one
+block, `KLRW.AugmentedBlock.IsMinusculeResolution.prod` for the product with a further block.
+Statement 3 is not proved in Lean, and there is no program in Lean that tests such data.
 
 In this section a *block* is a red strand with the black strands behind it, `M_a` and `M_b` are the
 small complexes that a program finds for the blocks `a` and `b`, and a *summand* is a module `A e`
@@ -5457,8 +5457,9 @@ the soundness of a checker.
 **Size of the Lean work** [guess]: about 2300 lines, and 600 to 900 for a checker. Two parts,
 guessed at 420 lines, do not depend on the rest: the two general lemmas (the cone with an
 augmentation, the retract) and the step from statement 2 to `IsAugmentedCone`. They are done now and
-took 968 lines, so the guess for the rest is probably too low as well. The risk is in the map that
-puts a diagram next to further strands: the relations are stated with `Fin n`, and `n` changes.
+took 968 lines. *Since then:* statement 1 is done too, in about 4000 lines where 1720 were guessed.
+Open are statement 3 (guess: 200) and the checker (guess: 600 to 900). By this experience the
+guesses are too low by a factor of about two.
 
 **What I checked.** I compiled the Lean statements again (50 declarations without proof, no other
 message). I followed the proofs of statements 1 and 2 line by line next to the library lemmas that

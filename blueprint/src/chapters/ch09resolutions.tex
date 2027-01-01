@@ -4602,8 +4602,93 @@ $|a| + |b|$, with the idempotent $g_a \otimes g_b$ and the differential
 \]
 It squares to zero, since $\otimes$ is multiplicative without signs and the first summand changes
 the sign $(-1)^{|a|}$. For tuples $x$ and $y$ the differential of $x \otimes y$ is given by the
-Leibniz rule. That the product of two resolutions is a resolution is not formalized.
+Leibniz rule.
 \end{definition}
+
+\subsection{Blocks that are built one strand at a time}
+
+Let $D$ be an augmented block over $P$, with the state $Y$, the glued crossings $B$ and the complex
+$M$. A placement $\iota$ of $P$ in $P'$ gives the augmented block $\iota D$ over $P'$, with the
+state $\iota Y$, the crossings of $B$ in the window, and the placed complex. Two augmented blocks
+$D_1$ and $D_2$ in two windows $\beta$ of $P'$ give a product $D_1 \boxtimes_\beta D_2$, with the
+augmentation $u_1 \otimes u_2$.
+
+\begin{definition}[Resolutions next to fixed strands]
+\lean{KLRW.AugmentedBlock.place, KLRW.AugmentedBlock.prod, KLRW.AugmentedBlock.single,
+  KLRW.AugmentedBlock.IsUniversalResolution, KLRW.AugmentedBlock.ResolvesBeside,
+  KLRW.AugmentedBlock.IsMinusculeResolution, KLRW.Placement.isGluedMinuscule_obj,
+  KLRW.BiPlacement.isGluedMinuscule_obj}
+\label{KLRW.AugmentedBlock.IsMinusculeResolution}
+\leanok
+\uses{KLRW.AugmentedBlock, KLRW.Placement.hom, KLRW.BiPlacement.prod}
+$D$ is a resolution \emph{next to all fixed strands} if $\iota D$ is a resolution of its module for
+all placements $\iota$ into all KLRW structures of the graph. $D_1$ \emph{resolves beside} $D_2$ if
+$D_1 \boxtimes_\beta D_2$ is a resolution for all $\beta$. If the blocks of $D$ are minuscule
+words, then so are those of $\iota D$, and the same holds for products.
+\end{definition}
+
+\begin{definition}[One more strand]
+\lean{KLRW.AugmentedBlock.StrandStep, KLRW.AugmentedBlock.IsStrandTower,
+  KLRW.AugmentedBlock.StrandStep.ofCone, CategoryTheory.IdempotentSumComplex.ChainMap,
+  CategoryTheory.IdempotentSumComplex.ChainMap.cone}
+\label{KLRW.AugmentedBlock.StrandStep}
+\leanok
+\uses{KLRW.AugmentedBlock, KLRW.Placement.hom}
+Let $E$ be an augmented block over $Q$ whose blocks are minuscule words, with the state $Y^+$ and
+the complex $M^+$, where $Q$ has one strand more than $P$. Let $D_r$ and $D_l$ be $D$ in two windows
+of $Q$: for $D_r$ the new strand is the last one of the last block of $Y^+$, for $D_l$ it has moved
+to the left end of this block. Let $m$ be the diagram of this move. A \emph{step} from $D$ to $E$
+consists of
+\begin{itemize}
+\item a chain map $\varphi$ from the complex of $D_l$ to that of $D_r$ that is $u_l\, m\, v_r$ in
+  degree zero, where $u_l$ is the augmentation of $D_l$ and $v_r$ the lift of $D_r$;
+\item chain maps $f \colon M^+ \to K$ and $g \colon K \to M^+$, where $K$ is the cone of
+  $\varphi$, with $f g = 1$ and $u^+ = f u$, where $u$ is $u_r$ on the summands of $D_r$ in degree
+  zero;
+\item a row $h$ with $v^+ f + h\, d_K = v_r$ in degree zero.
+\end{itemize}
+The products are products of matrices, in the order of the diagrams. A \emph{tower} is an augmented
+block that arises by steps from one summand with no glued crossing. The cone itself is a step, with
+$f = g = 1$ and $h = 0$.
+\end{definition}
+
+\begin{theorem}[Towers and their products are resolutions]
+\lean{KLRW.AugmentedBlock.IsResolution.cone,
+  KLRW.AugmentedBlock.IsResolution.cone_of_isGluedMinuscule,
+  KLRW.AugmentedBlock.IsResolution.tmul_sum_sub_mem,
+  KLRW.AugmentedBlock.IsUniversalResolution.resolvesBeside_single,
+  KLRW.AugmentedBlock.ResolvesBeside.of_strandStep,
+  KLRW.AugmentedBlock.IsMinusculeResolution.resolvesBeside,
+  KLRW.AugmentedBlock.IsStrandTower.isMinusculeResolution,
+  KLRW.AugmentedBlock.IsMinusculeResolution.prod}
+\label{KLRW.AugmentedBlock.IsMinusculeResolution.prod}
+\leanok
+\uses{KLRW.AugmentedBlock.StrandStep, KLRW.AugmentedBlock.IsMinusculeResolution,
+  KLRW.IsResolutionOn.cone_of_augmentation, KLRW.AugmentedBlock.IsResolution.of_retract,
+  KLRW.BiPlacement.prod}
+Let the parameters $r_i$, $t_{ij}$ and $u_i$ be units. Every tower is a resolution next to all fixed
+strands. If $D_1$ is a resolution next to all fixed strands, its blocks are minuscule words, and its
+augmentation absorbs the idempotents of the summands on the left, then the product of $D_1$ with a
+tower has the same three properties.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Fix $D_1$. We show by induction on the tower that $D_1$ resolves beside it. For one summand with no
+glued crossing the product is $D_1$ next to further fixed strands. For a step from $D$ to $E$ use
+the hypothesis twice: the products $R$ and $L$ of $D_1$ with $D_r$ and with $D_l$ are products of
+$D_1$ with $D$, where the new strand is a fixed strand. The product of $D_1$ with $K$ is the cone of
+a chain map from $L$ to $R$ that is the diagram $e \otimes m$ of the moving strand in degree zero,
+up to elements of the ideal of $R$. The right multiplication by this diagram is the injective map in
+the exact sequence that glues the last crossing of the last block, so the cone is a resolution of
+the module of the product with $E$. The maps $1 \otimes f$ and $1 \otimes g$ make the product of
+$D_1$ with $M^+$ a retract of the cone. So it is a resolution of the same module. The first
+statement is the case where $D_1$ has no strands.
+\end{proof}
+
+With Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution} this reduces a resolution of the cup
+module to identities between matrices: those of the steps, a leading component and $d^2 = 0$ for the
+whole complex. A program in Lean that tests these identities on data is not written.
 
 \subsection{The extensions of the cup module by itself}
 

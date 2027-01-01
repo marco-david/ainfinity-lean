@@ -1633,7 +1633,7 @@ alignment:
         (`KLRW.IsResolutionOn.cone_of_augmentation`) and the lemma on retracts
         (`KLRW.AugmentedBlock.IsResolution.of_retract`) these are the parts of
         docs/strand-variant.md that do not depend on placing diagrams next to other strands.
-        That blocks built one strand at a time are resolutions is not formalized. The cones
+        The cones
         over retracts are an instance (`KLRW.IsRetractCone.isBlockCone`), so the cases for sl₄
         with ω₂ are too; there is no case with data of its own.
     - source: "Blueprint, Theorem (The placing map)"
@@ -1652,8 +1652,18 @@ alignment:
       note: >-
         For two disjoint windows, the product of diagrams
         (`KLRW.BiPlacement.tmul_mul_tmul`: it is multiplicative without signs) and the product
-        of two complexes of idempotent summands, with the differential d ⊗ 1 ± 1 ⊗ d. That
-        the product of two resolutions is a resolution is not formalized.
+        of two complexes of idempotent summands, with the differential d ⊗ 1 ± 1 ⊗ d.
+    - source: "Blueprint, Theorem (Towers and their products are resolutions)"
+      lean: "KLRW.AugmentedBlock.IsMinusculeResolution.prod"
+      module: "KLRW.Placement.StrandTower"
+      status: "proved"
+      note: >-
+        A complex that is built one strand at a time, where every step is a retract of a cone
+        (`KLRW.AugmentedBlock.StrandStep`, identities between matrices, no exactness), resolves
+        the module of its state, also next to fixed strands
+        (`KLRW.AugmentedBlock.IsStrandTower.isMinusculeResolution`), and so do products of such
+        complexes. For parameters that are units. This is Theorem 1 of docs/strand-variant.md.
+        The only example is a step with two summands; a checker for data is not formalized.
     - source: "Blueprint, Theorem (Minimality at a minuscule state)"
       lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
       module: "KLRW.Certificate.MinimalFarClass"
