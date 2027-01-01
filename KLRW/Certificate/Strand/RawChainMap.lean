@@ -7,6 +7,7 @@ module
 
 public import KLRW.Certificate.RetractSoundness
 public import KLRW.Certificate.Strand.GivenComplex
+public import KLRW.Certificate.Strand.RowSum
 
 /-! # Complexes and chain maps from raw matrices that satisfy equations
 
@@ -17,21 +18,19 @@ the KLRW algebra, and not tests. So they can also come from other equations: in 
 `d ≫ d = 0` follows from the equations of a retract.
 
 The equations are written with matrices over the KLRW algebra (`RawMatrix.leftMatrix`). The
-comparison of two lists of raw rows (`checkRowsEq`) gives them.
+comparison of sums of products of raw matrices (`checkRowsEq`) gives them.
 
 ## Main definitions
 
 * `RawMatrix.leftMatrix`: the matrix of the reflected entries of a raw matrix.
 * `RawCertificate.toComplex`: the complex of a raw certificate that satisfies the equations.
 * `RawMatrix.toChainMap`: the chain map of a raw matrix that satisfies the equations.
-* `checkRowsEq`: the comparison of two families of raw rows.
 * `checkIsChainMap`: the test of a chain map.
 
 ## Main statements
 
 * `RawCertificate.isGivenBy_toComplex`: the complex is given by the certificate.
 * `RawMatrix.leftApp_toChainMap`: the entries of the chain map.
-* `leftEntry_eq_of_checkRowsEq`: soundness of the comparison.
 * `RawMatrix.isChainMap_of_check`: soundness of the test of a chain map.
 -/
 
@@ -254,42 +253,11 @@ noncomputable def RawMatrix.toChainMap (hL : IsGivenBy L CL eL) (hR : IsGivenBy 
 
 end ChainMap
 
-/-! ## The comparison of rows -/
+/-! ## What the comparison of rows gives -/
 
 section Rows
 
 variable [DecidableRel Γ.Adj] [DecidableEq S]
-
-/-- The test that two families of raw rows, one for every summand of `A`, have the same entries. The
-words of the row `a` start at the state of the summand `a`. -/
-def checkRowsEq (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (A : List (RawSummand S V n))
-    (x y : ℕ → RawMatrix S V n) : Bool :=
-  A.zipIdx.all fun s => checkRowEq θ P s.1.state s.2 (x s.2) (y s.2)
-
-/-- **Soundness of the comparison of rows.** -/
-lemma leftEntry_eq_of_checkRowsEq {A : List (RawSummand S V n)} {x y : ℕ → RawMatrix S V n}
-    (h : checkRowsEq θ P A x y = true) {a : ℕ} (ha : a < A.length) (c : ℕ) :
-    (x a).leftEntry θ P a c = (y a).leftEntry θ P a c := by
-  have := List.all_eq_true.1 h (A[a], a) (List.mk_mem_zipIdx_iff_getElem?.2
-    (List.getElem?_eq_getElem ha))
-  rw [RawMatrix.leftEntry, RawElt.leftInterp, interp_entry_eq_of_checkRowEq this]
-  rfl
-
-/-- The comparison of the rows whose summands have degree zero. -/
-def checkZeroRowsEq (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (A : List (RawSummand S V n))
-    (x y : ℕ → RawMatrix S V n) : Bool :=
-  A.zipIdx.all fun s => decide (s.1.hdeg ≠ 0) ||
-    checkRowEq θ P s.1.state s.2 (x s.2) (y s.2)
-
-/-- **Soundness of the comparison of the rows of degree zero.** -/
-lemma leftEntry_eq_of_checkZeroRowsEq {A : List (RawSummand S V n)} {x y : ℕ → RawMatrix S V n}
-    (h : checkZeroRowsEq θ P A x y = true) {a : ℕ} {s : RawSummand S V n} (ha : A[a]? = some s)
-    (hs : s.hdeg = 0) (c : ℕ) : (x a).leftEntry θ P a c = (y a).leftEntry θ P a c := by
-  have := List.all_eq_true.1 h (s, a) (List.mk_mem_zipIdx_iff_getElem?.2 ha)
-  rw [Bool.or_eq_true, decide_eq_true_eq] at this
-  rw [RawMatrix.leftEntry, RawElt.leftInterp,
-    interp_entry_eq_of_checkRowEq (this.resolve_left (not_not.2 hs))]
-  rfl
 
 variable {ι ι₁ ι₂ ι' : Type*} [Fintype ι₁] [Fintype ι₂] {e : ι → ℕ} {e₁ : ι₁ → ℕ} {e₂ : ι₂ → ℕ}
 variable {e' : ι' → ℕ} {N₁ N₂ : ℕ} {A : List (RawSummand S V n)} (he : ∀ a, e a < A.length)
@@ -302,21 +270,22 @@ variable (hx : ∀ u ∈ x, u.tgt < N₁) (hx' : ∀ u ∈ x', u.tgt < N₂)
 include he h₁ hx
 
 /-- What the comparison of the rows of a product and of a matrix gives. -/
-lemma leftMatrix_mul_eq_of_checkRowsEq (h : checkRowsEq θ P A (x.rowComp y) (fun _ => z) = true) :
+lemma leftMatrix_mul_eq_of_checkRowsEq (h : checkRowsEq θ P A [.comp x y] [.single z] = true) :
     x.leftMatrix θ P e e₁ * y.leftMatrix θ P e₁ e' = z.leftMatrix θ P e e' := by
   ext a c
-  rw [RawMatrix.leftMatrix_mul_apply h₁ hx, leftEntry_eq_of_checkRowsEq h (he a)]
+  rw [RawMatrix.leftMatrix_mul_apply h₁ hx, ← RawTerm.rows_comp,
+    leftEntry_eq_of_checkRowsEq h (he a), RawTerm.rows_single]
   rfl
 
 include h₂ hx' in
 /-- What the comparison of the rows of two products gives. -/
 lemma leftMatrix_mul_eq_mul_of_checkRowsEq
-    (h : checkRowsEq θ P A (x.rowComp y) (x'.rowComp y') = true) :
+    (h : checkRowsEq θ P A [.comp x y] [.comp x' y'] = true) :
     x.leftMatrix θ P e e₁ * y.leftMatrix θ P e₁ e' =
       x'.leftMatrix θ P e e₂ * y'.leftMatrix θ P e₂ e' := by
   ext a c
   rw [RawMatrix.leftMatrix_mul_apply h₁ hx, RawMatrix.leftMatrix_mul_apply h₂ hx',
-    leftEntry_eq_of_checkRowsEq h (he a)]
+    ← RawTerm.rows_comp, leftEntry_eq_of_checkRowsEq h (he a), RawTerm.rows_comp]
 
 end Products
 
@@ -348,7 +317,7 @@ include he in
 /-- A matrix to a given complex absorbs the idempotents, if the comparison of rows says so. -/
 lemma leftEntry_mul_leftIdem_of_checkRowsEq (hT : IsGivenBy T C t)
     (hx : ∀ u ∈ x, u.tgt < C.summands.length)
-    (h : checkRowsEq θ P A (x.rowComp (C.idemMatrix 1)) (fun _ => x) = true) (a : ι) (b : T.ι) :
+    (h : checkRowsEq θ P A [.comp x (C.idemMatrix 1)] [.single x] = true) (a : ι) (b : T.ι) :
     x.leftEntry θ P (e a) (t b) * leftIdem T b = x.leftEntry θ P (e a) (t b) := by
   classical
   have := congrFun₂ (leftMatrix_mul_eq_of_checkRowsEq (e' := t) he hT.numbering hx h) a b
@@ -356,7 +325,7 @@ lemma leftEntry_mul_leftIdem_of_checkRowsEq (hT : IsGivenBy T C t)
 
 /-- A matrix from a given complex absorbs the idempotents, if the comparison of rows says so. -/
 lemma leftIdem_mul_leftEntry_of_checkRowsEq (hT : IsGivenBy T C t)
-    (h : checkRowsEq θ P C.summands (RawMatrix.rowComp (C.idemMatrix 1) x) (fun _ => x) = true)
+    (h : checkRowsEq θ P C.summands [.comp (C.idemMatrix 1) x] [.single x] = true)
     (b : T.ι) (a : ι') :
     leftIdem T b * x.leftEntry θ P (t b) (e' a) = x.leftEntry θ P (t b) (e' a) := by
   classical
@@ -371,9 +340,9 @@ sources, the targets and the degrees of the components, both idempotents, and th
 def checkIsChainMap (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (CL CR : RawCertificate S V n)
     (x : RawMatrix S V n) : Bool :=
   x.all (isMapEntry 0 CL.summands CR.summands) &&
-    (checkRowsEq θ P CL.summands (RawMatrix.rowComp (CL.idemMatrix 1) x) (fun _ => x) &&
-    (checkRowsEq θ P CL.summands (x.rowComp (CR.idemMatrix 1)) (fun _ => x) &&
-    checkRowsEq θ P CL.summands (x.rowComp CR.components) (RawMatrix.rowComp CL.components x)))
+    (checkRowsEq θ P CL.summands [.comp (CL.idemMatrix 1) x] [.single x] &&
+    (checkRowsEq θ P CL.summands [.comp x (CR.idemMatrix 1)] [.single x] &&
+    checkRowsEq θ P CL.summands [.comp x CR.components] [.comp CL.components x]))
 
 /-- **Soundness of the test of a chain map.** -/
 theorem RawMatrix.isChainMap_of_check {L R : IdempotentSumComplex (KLRWCat θ P)}

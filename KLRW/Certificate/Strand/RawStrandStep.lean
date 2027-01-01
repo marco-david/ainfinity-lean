@@ -114,8 +114,8 @@ def cone (s : RawStrandStep S V) (B : RawBlock S V 1) : RawBlock S V 1 :=
 augmentation, the moving word and the lift. -/
 def checkLeading (θ : KLRWParams S Γ) (P : KLRWStructure Γ 1) (B : RawBlock S V 1)
     (s : RawStrandStep S V) : Bool :=
-  checkZeroRowsEq θ P (s.left B).cert.summands (fun _ => s.map) (RawMatrix.rowComp
-    ((s.left B).augmentation.compElt [(1, movingWord s.letter B.state)]) (s.right B).lift)
+  checkZeroRowsEq θ P (s.left B).cert.summands [.single s.map]
+    [.comp ((s.left B).augmentation.compElt [(1, movingWord s.letter B.state)]) (s.right B).lift]
 
 /-- **The test of a step** that adds a strand to the block with the raw data `B` for the word
 `l`. -/
@@ -146,8 +146,9 @@ lemma leftEntry_map_of_checkLeading (hD : D.state = .ofWord ω l)
   have hl := hB.place hB' (describes_addLeft ω s.letter l)
   have hr := hB.place hB' (describes_addRight ω s.letter l)
   obtain ⟨t, ht, hd, -⟩ := hl.isGivenBy.exists_summand c
-  refine (leftEntry_eq_of_checkZeroRowsEq h ht (hd.symm.trans hc) (e b)).trans ?_
-  rw [leftEntry_rowComp_compElt fun u hu => by
+  have h := leftEntry_eq_of_checkZeroRowsEq h ht (hd.symm.trans hc) (e b)
+  rw [RawTerm.rows_single, RawTerm.rows_comp] at h
+  rw [h, leftEntry_rowComp_compElt fun u hu => by
     rw [(hl.isPlaceable_augmentation hL hu).2.2]; exact Nat.zero_lt_one,
     ← hB.toList_state, hD, leftInterp_movingWord]
   exact congrArg₂ (· * _ * ·) (hl.augmentation_eq c).symm (hr.lift_eq b).symm

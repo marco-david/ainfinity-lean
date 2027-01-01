@@ -9,12 +9,10 @@ public import KLRW.Certificate.Strand.RawRetract
 
 /-! # The test of a raw retract
 
-The equations of a raw retract (`RawRetract.Equations`) are tested by the comparison of raw rows
-(`checkRowsEq`). There are twelve comparisons: six for the rows of the new block, three for the rows
-of the given block, and three for the single rows of the lifts. There is none for `d ≫ d = 0`.
-
-The comparison of rows is used only through `leftEntry_eq_of_checkRowsEq`. So another test of rows
-with the same conclusion can take its place.
+The equations of a raw retract (`RawRetract.Equations`) are tested by the comparison of sums of
+products of raw matrices (`checkRowsEq`). There are twelve comparisons: six for the rows of the new
+block, three for the rows of the given block, and three for the single rows of the lifts. There is
+none for `d ≫ d = 0`.
 
 ## Main definitions
 
@@ -65,13 +63,13 @@ def checkBlockRows (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (CK : RawBloc
     (r : RawRetract S V n) : Bool :=
   let E := r.block.cert
   let f := r.inclusion
-  checkRowsEq θ P E.summands (f.rowComp (CK.cert.idemMatrix 1)) (fun _ => f) &&
-    (checkRowsEq θ P E.summands (RawMatrix.rowComp (E.idemMatrix 1) f) (fun _ => f) &&
-    (checkRowsEq θ P E.summands (f.rowComp CK.cert.components) (RawMatrix.rowComp E.components f) &&
-    (checkRowsEq θ P E.summands (f.rowComp r.retraction) (fun _ => E.idemMatrix 1) &&
-    (checkRowsEq θ P E.summands (RawMatrix.rowComp E.components (E.idemMatrix 1))
-      (fun _ => E.components) &&
-    checkRowsEq θ P E.summands (fun _ => r.block.augmentation) (f.rowComp CK.augmentation)))))
+  checkRowsEq θ P E.summands [.comp f (CK.cert.idemMatrix 1)] [.single f] &&
+    (checkRowsEq θ P E.summands [.comp (E.idemMatrix 1) f] [.single f] &&
+    (checkRowsEq θ P E.summands [.comp f CK.cert.components] [.comp E.components f] &&
+    (checkRowsEq θ P E.summands [.comp f r.retraction] [.single (E.idemMatrix 1)] &&
+    (checkRowsEq θ P E.summands [.comp E.components (E.idemMatrix 1)]
+      [.single E.components] &&
+    checkRowsEq θ P E.summands [.single r.block.augmentation] [.comp f CK.augmentation]))))
 
 /-- The comparisons for the rows of the given block: the retraction absorbs the idempotents and
 commutes with the differentials. -/
@@ -79,10 +77,10 @@ def checkGivenRows (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (CK : RawBloc
     (r : RawRetract S V n) : Bool :=
   let E := r.block.cert
   let g := r.retraction
-  checkRowsEq θ P CK.cert.summands (g.rowComp (E.idemMatrix 1)) (fun _ => g) &&
-    (checkRowsEq θ P CK.cert.summands (RawMatrix.rowComp (CK.cert.idemMatrix 1) g) (fun _ => g) &&
-    checkRowsEq θ P CK.cert.summands (g.rowComp E.components)
-      (RawMatrix.rowComp CK.cert.components g))
+  checkRowsEq θ P CK.cert.summands [.comp g (E.idemMatrix 1)] [.single g] &&
+    (checkRowsEq θ P CK.cert.summands [.comp (CK.cert.idemMatrix 1) g] [.single g] &&
+    checkRowsEq θ P CK.cert.summands [.comp g E.components]
+      [.comp CK.cert.components g])
 
 /-- The comparisons for the lifts of the generator: both rows absorb the idempotents, and the lifts
 agree up to the boundary of the row `homotopy`. -/
@@ -90,10 +88,10 @@ def checkLiftRows (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (CK : RawBlock
     (r : RawRetract S V n) : Bool :=
   let v := r.block.lift
   let h := r.homotopy
-  checkRowsEq θ P (CK.point 0) (v.rowComp (r.block.cert.idemMatrix 1)) (fun _ => v) &&
-    (checkRowsEq θ P (CK.point 0) (h.rowComp (CK.cert.idemMatrix 1)) (fun _ => h) &&
+  checkRowsEq θ P (CK.point 0) [.comp v (r.block.cert.idemMatrix 1)] [.single v] &&
+    (checkRowsEq θ P (CK.point 0) [.comp h (CK.cert.idemMatrix 1)] [.single h] &&
     checkRowsEq θ P (CK.point 0)
-      (fun a => v.rowComp r.inclusion a ++ h.rowComp CK.cert.components a) (fun _ => CK.lift))
+      [.comp v r.inclusion, .comp h CK.cert.components] [.single CK.lift])
 
 /-- **The test of a retract** of the block with the raw data `CK`. -/
 def check (θ : KLRWParams S Γ) (P : KLRWStructure Γ n) (CK : RawBlock S V n)
@@ -110,19 +108,21 @@ include hK hs
 
 /-- The augmentation of the new block. -/
 lemma augmentation_eq_of_checkRowsEq (h : checkRowsEq θ P r.block.cert.summands
-    (fun _ => r.block.augmentation) (r.inclusion.rowComp CK.augmentation) = true)
+    [.single r.block.augmentation] [.comp r.inclusion CK.augmentation] = true)
     (a : Fin r.block.cert.summands.length) : r.block.augmentation.leftEntry θ P a.1 0 =
       ∑ b, r.inclusionMatrix K eK a b * K.augmentation b := by
   have hf (u) (hu : u ∈ r.inclusion) :=
     (src_lt_and_tgt_lt_of_isMapEntry ((checkShape_iff.1 hs).2.2.2.1 u hu)).2
   simp only [hK.augmentation_eq]
-  exact (leftEntry_eq_of_checkRowsEq h a.2 0).trans
+  have := leftEntry_eq_of_checkRowsEq h a.2 0
+  rw [RawTerm.rows_single, RawTerm.rows_comp] at this
+  exact this.trans
     (hK.isGivenBy.numbering.sum_leftEntry_mul_leftEntry hf _ _ _).symm
 
 omit hK in
 /-- The lift of the new block absorbs the idempotents. -/
 lemma lift_mul_idem_of_checkRowsEq (h : checkRowsEq θ P (CK.point 0)
-    (r.block.lift.rowComp (r.block.cert.idemMatrix 1)) (fun _ => r.block.lift) = true)
+    [.comp r.block.lift (r.block.cert.idemMatrix 1)] [.single r.block.lift] = true)
     (a : Fin r.block.cert.summands.length) : r.block.lift.leftEntry θ P 0 a.1 *
       r.block.cert.summands[a].idem.leftInterp θ P = r.block.lift.leftEntry θ P 0 a.1 := by
   have hv (u) (hu : u ∈ r.block.lift) := (src_lt_and_tgt_lt_of_isMapEntry
@@ -134,8 +134,8 @@ lemma lift_mul_idem_of_checkRowsEq (h : checkRowsEq θ P (CK.point 0)
 
 /-- The lifts of the generator agree up to the boundary of the row. -/
 lemma sum_lift_add_of_checkRowsEq (h : checkRowsEq θ P (CK.point 0)
-    (fun a => r.block.lift.rowComp r.inclusion a ++ r.homotopy.rowComp CK.cert.components a)
-      (fun _ => CK.lift) = true) (b : K.complex.ι) :
+    [.comp r.block.lift r.inclusion, .comp r.homotopy CK.cert.components]
+      [.single CK.lift] = true) (b : K.complex.ι) :
     ∑ a : Fin r.block.cert.summands.length,
       r.block.lift.leftEntry θ P 0 a.1 * r.inclusionMatrix K eK a b +
     ∑ c, r.homotopy.leftEntry θ P 0 (eK c) * leftComponent K.complex c b = K.lift b := by
@@ -144,7 +144,9 @@ lemma sum_lift_add_of_checkRowsEq (h : checkRowsEq θ P (CK.point 0)
   have hh (u) (hu : u ∈ r.homotopy) :=
     (src_lt_and_tgt_lt_of_isMapEntry ((checkShape_iff.1 hs).2.2.2.2.2 u hu)).2
   simp only [hK.isGivenBy.leftComponent_eq, hK.lift_eq]
-  rw [← leftEntry_eq_of_checkRowsEq h Nat.zero_lt_one, RawMatrix.leftEntry_append]
+  have := leftEntry_eq_of_checkRowsEq h Nat.zero_lt_one (eK b)
+  rw [RawTerm.rows_single, RawTerm.rows_cons, RawTerm.rows_comp, RawMatrix.leftEntry_append] at this
+  rw [← this]
   exact congrArg₂ _ ((IsNumbering.fin_val _).sum_leftEntry_mul_leftEntry hv _ _ _)
     (hK.isGivenBy.numbering.sum_leftEntry_mul_leftEntry hh _ _ _)
 

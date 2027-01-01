@@ -56,10 +56,10 @@ def RawCertificate.checkIsComplex (θ : KLRWParams S Γ) (P : KLRWStructure Γ n
     (C : RawCertificate S V n) : Bool :=
   let e := C.idemMatrix 1
   let d := C.components
-  checkRowsEq θ P C.summands (RawMatrix.rowComp e e) (fun _ => e) &&
-    (checkRowsEq θ P C.summands (RawMatrix.rowComp e d) (fun _ => d) &&
-    (checkRowsEq θ P C.summands (RawMatrix.rowComp d e) (fun _ => d) &&
-    checkRowsEq θ P C.summands (RawMatrix.rowComp d d) (fun _ => [])))
+  checkRowsEq θ P C.summands [.comp e e] [.single e] &&
+    (checkRowsEq θ P C.summands [.comp e d] [.single d] &&
+    (checkRowsEq θ P C.summands [.comp d e] [.single d] &&
+    checkRowsEq θ P C.summands [.comp d d] [.single []]))
 
 /-- **Soundness of the test of the equations of a complex.** -/
 lemma RawCertificate.isComplex_of_checkIsComplex {C : RawCertificate S V n}
@@ -232,8 +232,8 @@ variable [DecidableRel Γ.Adj] [DecidableEq S] [LinearOrder V]
 degree zero the matrix `x` is `augmentation · moveElt · lift`. -/
 def checkLeading (θ : KLRWParams S Γ) (b b' : RawPairBlock P S) (x : RawMatrix S V 2) : Bool :=
   match moveRawElt S b.state b'.state with
-  | some m => checkZeroRowsEq θ P b.retract.block.cert.summands (fun _ => x)
-      ((b.retract.block.augmentation.compElt (reflectElt m)).rowComp b'.retract.block.lift)
+  | some m => checkZeroRowsEq θ P b.retract.block.cert.summands [.single x]
+      [.comp (b.retract.block.augmentation.compElt (reflectElt m)) b'.retract.block.lift]
   | none => false
 
 /-- The test `checkLeading` for all pairs of blocks whose last parts differ by one strand. -/
@@ -269,7 +269,9 @@ lemma leftEntry_eq_of_checkLeading {b b' : RawPairBlock P S} {x : RawMatrix S V 
     obtain ⟨s, hs, hd, -⟩ := hE.isGivenBy.exists_summand i
     have hx (u) (hu : u ∈ b.retract.block.augmentation) : u.tgt < 1 :=
       (hE.isPlaceable_augmentation hb hu).2.2 ▸ Nat.zero_lt_one
-    rw [leftEntry_eq_of_checkZeroRowsEq h hs (hd.symm.trans hi), leftEntry_rowComp_compElt hx,
+    have h := leftEntry_eq_of_checkZeroRowsEq h hs (hd.symm.trans hi) (t' j)
+    rw [RawTerm.rows_single, RawTerm.rows_comp] at h
+    rw [h, leftEntry_rowComp_compElt hx,
       hE.augmentation_eq, hE'.lift_eq, RawElt.leftInterp, interp_reflectElt,
       KLRWAlg.unop_flip_unop_flip, interp_moveRawElt θ hm]
   · exact absurd h Bool.false_ne_true
@@ -345,17 +347,19 @@ lemma eq_of_lastBlockLength_eq_zero (h : checkNamedStates (c.blocks.map (·.stat
 
 /-- **The projective resolution of a cup module from blocks that are built one strand at a time.**
 Let `P` have weight zero, and let the parameters be units. If the towers, the blocks and the whole
-complex pass their tests, then the complex of the certificate is the complex of a projective
-resolution of the cup module of the state of the block `k₀` whose last part is empty. -/
+complex pass their tests, and `X` is the state of a block and has an empty last part, then the
+complex of the certificate is the complex of a projective resolution of the cup module of `X`. -/
 theorem exists_projectiveResolution (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d))
     (hu : ∀ i, IsUnit (θ.u i)) (hw : P.weight = 0)
     (hT : ∀ b ∈ c.blocks, checkTower θ (P.redStrands 0) b.fst = true ∧
       checkTower θ (P.redStrands 1) b.snd = true ∧ b.check θ = true) (h : c.check θ = true)
-    (k₀ : Fin c.blocks.length) (hk₀ : c.blocks[k₀].state.lastBlockLength = 0) :
+    {X : KLRWObject P} (hX : X ∈ c.blocks.map (·.state)) (hX₀ : X.lastBlockLength = 0) :
     ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
-        {(Submodule.Quotient.mk (idemMorph θ c.blocks[k₀].state) :
+        {(Submodule.Quotient.mk (idemMorph θ X) :
           KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})),
       R.complex = leftChainComplex (complexOfCheck h) := by
+  obtain ⟨_, hb₀, rfl⟩ := List.mem_map.1 hX
+  obtain ⟨k₀, hk₀, rfl⟩ := List.getElem_of_mem hb₀
   have hb (k : Fin c.blocks.length) := hT _ (List.getElem_mem k.2)
   choose D e hD hs hG hR using fun k =>
     RawPairBlock.exists_isResolution hr ht hu (hb k).1 (hb k).2.1 (hb k).2.2
@@ -365,9 +369,9 @@ theorem exists_projectiveResolution (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, I
   have hC := isBlockCone hD hs (fun k => RawPairBlock.checkShape_block (hb k).2.2) h hG' hemb
   have hY : IsNamedFamily fun k => (D k).state :=
     (funext hs).symm ▸ isNamedFamily_state (check_iff.1 h).1
-  have h₀ (l) (hl : (D l).state.lastBlockLength = 0) : l = k₀ :=
-    eq_of_lastBlockLength_eq_zero (check_iff.1 h).1 hk₀ (hs l ▸ hl)
-  exact hs k₀ ▸ hC.exists_projectiveResolution hr ht hu hY hG hR hw h₀
+  have h₀ (l) (hl : (D l).state.lastBlockLength = 0) : l = ⟨k₀, hk₀⟩ :=
+    eq_of_lastBlockLength_eq_zero (check_iff.1 h).1 hX₀ (hs l ▸ hl)
+  exact hs ⟨k₀, hk₀⟩ ▸ hC.exists_projectiveResolution hr ht hu hY hG hR hw h₀
 
 end Soundness
 
