@@ -4362,8 +4362,8 @@ In Theorem~\ref{KLRW.IsRetractCone.projectiveResolution} every block of the comp
 compared with a resolution that starts with the summand $A e_{Y_k}$. The following version asks
 only that the block is a resolution, by whatever proof, and tests equations between the entries of
 the whole complex and those of the blocks. It is the last step of the plan to build the blocks
-one strand at a time (\texttt{docs/strand-variant.md}). The steps before it, which show that such
-blocks are resolutions, are not formalized.
+one strand at a time (\texttt{docs/strand-variant.md}). The constructions that the steps before it
+need are in the next subsection. That blocks built in this way are resolutions is not formalized.
 
 \begin{theorem}[The cone of two resolutions with augmentations]
 \lean{KLRW.IsResolutionOn.cone_of_augmentation, KLRW.comap_sup_map_leftDOn_eq}
@@ -4514,6 +4514,96 @@ witness $w$ of the third condition exists by
 Proposition~\ref{KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff}; it is not computed from the
 witness $h_1$ of the cone over retracts.
 \end{proof}
+
+\subsection{Diagrams next to other strands, and the product of two complexes}
+
+The blocks of Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution} are meant to be built one
+strand at a time. This uses diagrams of a small KLRW algebra inside a larger one, next to strands
+that do not move. The constructions of this subsection hold for every graph, every commutative ring
+and all parameters.
+
+\begin{definition}[Placement]
+\lean{KLRW.Placement, KLRW.Placement.crossing, KLRW.Placement.obj_injective,
+  KLRW.Placement.obj_strandGenSeqEnd, KLRW.Placement.ofList}
+\label{KLRW.Placement}
+\leanok
+Let $P$ and $P'$ be two KLRW structures of the same graph. A \emph{placement} of $P$ in $P'$ is a
+window of consecutive positions of $P'$, an injection of the red strands of $P$ into those of $P'$
+that keeps the labels, and for every state $X$ of $P$ a state $\iota X$ of $P'$ that has the strands
+of $X$ in the window. The strands outside of the window, black or red, are the same for all $X$. For
+instance, two lists $L$ and $R$ of strands give the placement $X \mapsto L\, X\, R$, if the numbers
+of strands of each label add up and the red strands come in the right order.
+\end{definition}
+
+\begin{theorem}[The placing map]
+\lean{KLRW.Placement.hom, KLRW.Placement.hom_wordMorph, KLRW.Placement.existsUnique_hom,
+  KLRW.Placement.hom_one, KLRW.Placement.comp_hom, KLRW.Placement.hom_mem_grading,
+  KLRW.Placement.hom_unop_flip, KLRW.Placement.hom_baseChange, KLRW.Placement.functor,
+  KLRW.Placement.leftComponent_map_functor}
+\label{KLRW.Placement.hom}
+\leanok
+\uses{KLRW.Placement, KLRW.wordMorph, KLRW.KLRWAlg.gradedAlgebra, KLRW.KLRWAlg.flip,
+  KLRW.KLRWAlg.baseChange, CategoryTheory.IdempotentSumComplex}
+Let $\iota$ be a placement of $P$ in $P'$. For every commutative ring and all parameters there is
+exactly one linear and multiplicative map from the KLRW algebra of $P$ to the one of $P'$ that maps
+the diagram of a word at $X$ to the diagram of the same word, in the window, at $\iota X$. It maps
+$1$ to $\sum_X e_{\iota X}$. It preserves the degree, and it commutes with the reflection of
+diagrams, with base change, and with the composition of placements. It gives a linear functor
+between the KLRW categories. So a complex of idempotent summands of $P$ gives one of $P'$, whose
+idempotents and components are the placed ones.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The words span the algebra, so there is at most one such map. Let $F$ be the unital homomorphism
+from the free algebra of $P$ to the KLRW algebra of $P'$ that maps a generator to the placed
+generator. The defining relations of $P$ are equations between words at a state $X$, and their
+images are the same relations at $\iota X$: the coefficients depend only on the labels of the
+strands in the window. The one exception is $\sum_X e_X = 1$. Different states are placed at
+different states, so $c = \sum_X e_{\iota X}$ is an idempotent, and it commutes with the image of
+$F$. So $x \mapsto c\, F(x)$ is multiplicative and respects all relations.
+\end{proof}
+
+\begin{theorem}[Diagrams in two windows]
+\lean{KLRW.BiPlacement, KLRW.BiPlacement.tmul, KLRW.BiPlacement.tmul_wordMorph,
+  KLRW.BiPlacement.commute_homFst_homSnd, KLRW.BiPlacement.tmul_mul_tmul,
+  KLRW.BiPlacement.tmul_idemMorph_idemMorph, KLRW.BiPlacement.tmul_hom_left,
+  KLRW.BiPlacement.tmul_hom_right, KLRW.BiPlacement.tmul_mem_grading, KLRW.BiPlacement.ofList,
+  KLRW.BiPlacement.append}
+\label{KLRW.BiPlacement.tmul}
+\leanok
+\uses{KLRW.Placement.hom}
+Let $P_1$ and $P_2$ be placed in two disjoint windows of $P'$, the first one to the left. For
+elements $x$ and $y$ of the KLRW algebras of $P_1$ and $P_2$ let $x \otimes y$ be the element of
+the KLRW algebra of $P'$ with $x$ in the first window and $y$ in the second one. It is bilinear,
+$(x \otimes y)(x' \otimes y') = x x' \otimes y y'$, and $e_{X_1} \otimes e_{X_2}$ is the
+idempotent of the state with $X_1$ and $X_2$ in the windows.
+\end{theorem}
+
+\begin{proof}
+\leanok
+A crossing in one window and a crossing or a dot in the other one act on different strands, so
+the corresponding generators commute, and then all diagrams in different windows commute.
+\end{proof}
+
+\begin{definition}[The product of two complexes]
+\lean{KLRW.BiPlacement.prod, KLRW.BiPlacement.prodD, KLRW.BiPlacement.prod_d_val,
+  KLRW.BiPlacement.leftIdem_prod, KLRW.BiPlacement.leftComponent_prod,
+  KLRW.BiPlacement.leftD_prod_tmul, KLRW.BiPlacement.prod_map_functor_right,
+  KLRW.BiPlacement.prod_map_functor_left, KLRW.BiPlacement.map_functor_prod}
+\label{KLRW.BiPlacement.prod}
+\leanok
+\uses{KLRW.BiPlacement.tmul, CategoryTheory.IdempotentSumComplex}
+Let $M_1$ and $M_2$ be complexes of idempotent summands of $P_1$ and $P_2$. Their \emph{product} is
+the complex of idempotent summands of $P'$ with a summand for every pair $(a, b)$, in the degree
+$|a| + |b|$, with the idempotent $g_a \otimes g_b$ and the differential
+\[
+  d \otimes 1 + (-1)^{|a|}\, 1 \otimes d .
+\]
+It squares to zero, since $\otimes$ is multiplicative without signs and the first summand changes
+the sign $(-1)^{|a|}$. For tuples $x$ and $y$ the differential of $x \otimes y$ is given by the
+Leibniz rule. That the product of two resolutions is a resolution is not formalized.
+\end{definition}
 
 \subsection{The extensions of the cup module by itself}
 

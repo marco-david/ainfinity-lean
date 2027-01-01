@@ -6,10 +6,13 @@
 was written by a subagent of the working session at the request "start both agents". The Lean
 statements at the end were compiled against the commit `f58ffb1`, with the proofs left out.
 
-*Proved in Lean since then:* Lemma AC, Lemma R (section 4), Theorem 2 with the row criterion of 7.3
-and the lemma on `d·d` of 7.2, and the base change of `IsBlockCone`: rows 8 and 11 of the table in
-section 10, where the names are listed. **Not proved in Lean:** everything that needs the placing
-map or the product of two blocks, so Theorem 1 and the step of the induction, and Theorem 3.
+*Proved in Lean since then (state of 2027-01-01):* the placing map and its functor (Proposition 1),
+two windows (Lemma 3), and the product of two complexes, which squares to zero (sections 2 and 3);
+Lemma AC, Lemma R (section 4), Theorem 2 with the row criterion of 7.3 and the lemma on `d·d` of
+7.2, and the base change of `IsBlockCone`. These are the rows 1 to 5, 8 and 11 of the table in
+section 10, where the names are listed. **Not proved in Lean:** Lemma 2 (glued crossings in a
+window), the step of the induction and with it Theorem 1, and Theorem 3. In particular it is not
+proved in Lean that a product of two resolutions is a resolution.
 
 *What the lead of the session checked.* The statements were compiled again. The proofs of Lemma AC,
 Lemma R, the step of the induction and Theorem 2 were followed line by line, with the library lemmas
@@ -447,11 +450,11 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 
 | no. | lemma | lines | kind |
 | --- | --- | --- | --- |
-| 1 | `Placement`: moves, states, `obj_strandGenSeqEnd`, transfer of `SameBlack`, `AtCross`, `BothRed`, braid conditions | 150 | routine, `Fin` arithmetic |
-| 2 | `S`-algebra structure on `IsIdempotentElem.Corner` (not in Mathlib), `existsUnique_hom` | 220 | **risk 1** |
-| 3 | functor, additivity, `hom_unop_flip`, entries of placed complexes, base change | 90 | routine, pattern `BaseChange.lean` |
-| 4 | `BiPlacement`, `tmul`, Lemma 3, `compSnd`, `tmul x (κ y)` | 200 | routine |
-| 5 | `BiPlacement.prod`, its `leftIdem`, `leftComponent`, `d·d = 0` | 180 | **risk 2** |
+| 1 | `Placement`: moves, states, `obj_strandGenSeqEnd`, transfer of `SameBlack`, `AtCross`, `BothRed`, braid conditions | 150 | **proved in Lean**, see below |
+| 2 | `S`-algebra structure on `IsIdempotentElem.Corner` (not in Mathlib), `existsUnique_hom` | 220 | **proved in Lean**, without the corner |
+| 3 | functor, additivity, `hom_unop_flip`, entries of placed complexes, base change | 90 | **proved in Lean** |
+| 4 | `BiPlacement`, `tmul`, Lemma 3, `compSnd`, `tmul x (κ y)` | 200 | **proved in Lean** |
+| 5 | `BiPlacement.prod`, its `leftIdem`, `leftComponent`, `d·d = 0` | 180 | **proved in Lean** |
 | 6 | glued crossings in windows: Lemma 2, `max'`, `lastBlockFirst`, `erase`, `pullLeft`, `m' = e ⊗ m` | 220 | **risk 3** |
 | 7 | `AugmentedBlock`, `place`, `prod`, `single`, change to `IsResolutionOn` | 150 | routine |
 | 8 | Lemma AC, Lemma R | 160 | **proved in Lean**, see below |
@@ -462,7 +465,34 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 | 13 | checker and soundness on raw data | 600 to 900 | medium, pattern `RetractConeSoundness.lean` |
 
 Order: 8 and 11 first (they do not need placing, and 11 can be tried on today's certificates), then
-1 to 7, 9, 10, 13; 12 when wanted.
+1 to 7, 9, 10, 13; 12 when wanted. Open now: 6, 7 (the parts `place`, `prod`, `single`), 9, 10, 13
+and 12.
+
+**Rows 1 to 5 in Lean** (2119 lines in ten files; the guess was 840). Of these, about 490 lines are
+not in the plan: placements from lists of strands, examples, degrees, general lemmas on
+homomorphisms that do not preserve the unit.
+
+| statement | declaration | file |
+| --- | --- | --- |
+| placement, moves, a window in a window | `KLRW.Placement`, `.obj_strandGenSeqEnd`, `.comp` | `Placement/Basic.lean` |
+| Proposition 1 | `KLRW.Placement.hom`, `.hom_wordMorph`, `.existsUnique_hom` | `Placement/Hom.lean` |
+| functor, reflection, base change, entries of placed complexes | `KLRW.Placement.functor`, `.hom_unop_flip`, `.hom_baseChange`, `.leftComponent_map_functor` | `Placement/Functor.lean` |
+| degrees | `KLRW.Placement.hom_mem_grading`, `KLRW.BiPlacement.tmul_mem_grading` | `Placement/Grading.lean` |
+| two windows | `KLRW.BiPlacement`, `.compFst`, `.compSnd`, `KLRW.Placement.compBi`, `.ofEmptyFst` | `Placement/BiPlacement.lean` |
+| Lemma 3, `x ⊗ κ(y)` | `KLRW.BiPlacement.tmul`, `.tmul_mul_tmul`, `.tmul_hom_right` | `Placement/TensorProduct.lean` |
+| product complex | `KLRW.BiPlacement.prod`, `.leftComponent_prod`, `.leftD_prod_tmul`, `.prod_map_functor_right` | `Placement/ProductComplex.lean` |
+| states `L x R` and `L x₁ M x₂ R` from lists | `KLRW.Placement.ofList`, `KLRW.BiPlacement.ofList`, `.append` | `Placement/OfList.lean` |
+
+Everything holds for every graph, every commutative ring and all parameters. The proofs found no
+error in sections 2 and 3. Differences from section 12:
+* The homomorphism is `x ↦ c · F x`, where `F` is the unital homomorphism from the free algebra and
+  `c = Σ_X e_{ιX}` commutes with its image. So no algebra structure on a corner is needed, and only
+  the relation `id_sum` uses `c`. This settles risk 1.
+* `redMap` is a plain function. That it is injective follows from the states
+  (`KLRW.Placement.redMap_injective`), and that it is increasing is not used.
+* `tmul` is a bilinear map. `tmul_idemMorph` is called `tmul_idemMorph_idemMorph`.
+* `d·d = 0` comes from Mathlib's Kronecker products of matrices, with no casts. This settles risk 2.
+  The signs are those of `RawCertificate.cubeProduct`, compared by reading, not by a theorem.
 
 **Rows 8 and 11 in Lean** (968 lines with the part of row 7 that they need; the guess was 420):
 
@@ -492,10 +522,10 @@ towards fewer hypotheses:
 `sl₄ ω₂` in the build are instances. Theorem 2 gives back the theorem on these cones,
 `KLRW.IsRetractCone.projectiveResolution`.
 
-* **Risk 1:** the homomorphism to a corner. The relations are stated with `Fin (P.numStrands - 1)`,
+* **Risk 1** (settled): the homomorphism to a corner. The relations are stated with `Fin (P.numStrands - 1)`,
   and `P'` has another number of strands, so every relation needs a transport of positions. `id_sum`
   is the only one that is not local.
-* **Risk 2:** objects of the product depend on both indices, the entries contain `if a = a'`. Work
+* **Risk 2** (settled): objects of the product depend on both indices, the entries contain `if a = a'`. Work
   with values in `A_{P'}` and `tmul`, never with casts of morphisms.
 * **Risk 3:** `lastBlockFirst`, `max'`, `erase` of images of `Finset`s. If this grows, state the
   step with explicit crossings, as the explicit form behind `IsGluedMinuscule.exists_lastBlock`
@@ -523,9 +553,9 @@ The file imports `KLRW.FreeStrand.CubeExistence`, `KLRW.FreeStrand.RetractCone` 
 `KLRW.Certificate.RetractConeParams` and opens `CategoryTheory` and `KLRWObject` in `namespace
 KLRW`. Proofs that are missing are left out here; a statement without `:=` has no proof in Lean.
 Where a short proof is shown, Lean accepts it, but it uses statements without a proof. This text is
-not part of the library, and the names are proposals. The parts on Lemma AC, Lemma R and
-`IsBlockCone` are superseded by the library (section 10); they are kept because the other
-statements refer to them.
+not part of the library, and the names are proposals. The parts on placements, two windows, the
+product, Lemma AC, Lemma R and `IsBlockCone` are superseded by the library (section 10); they are
+kept because the other statements refer to them.
 
 ```lean
 universe u u'

@@ -5412,8 +5412,10 @@ Nothing new is proved about `E₆ ω₁`. Marks as in §11.29.
 
 *Since then:* statement 2 is proved in Lean, together with the two general lemmas
 (`KLRW.IsBlockCone.exists_projectiveResolution`, `KLRW.IsResolutionOn.cone_of_augmentation`,
-`KLRW.AugmentedBlock.IsResolution.of_retract`; section 10 of the note). **Statements 1 and 3 are not
-proved in Lean.**
+`KLRW.AugmentedBlock.IsResolution.of_retract`; section 10 of the note). Also in Lean are the
+constructions that statement 1 speaks about: diagrams next to fixed strands
+(`KLRW.Placement.hom`) and the product of two complexes (`KLRW.BiPlacement.prod`). **Statements 1
+and 3 are not proved in Lean.**
 
 In this section a *block* is a red strand with the black strands behind it, `M_a` and `M_b` are the
 small complexes that a program finds for the blocks `a` and `b`, and a *summand* is a module `A e`

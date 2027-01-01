@@ -1636,6 +1636,24 @@ alignment:
         That blocks built one strand at a time are resolutions is not formalized. The cones
         over retracts are an instance (`KLRW.IsRetractCone.isBlockCone`), so the cases for sl₄
         with ω₂ are too; there is no case with data of its own.
+    - source: "Blueprint, Theorem (The placing map)"
+      lean: "KLRW.Placement.hom"
+      module: "KLRW.Placement.Hom"
+      status: "proved"
+      note: >-
+        The homomorphism of KLRW algebras, not preserving the unit, that puts a diagram into
+        a window next to fixed strands, for every graph, commutative ring and parameters; it
+        is the only one with the given values on words (`KLRW.Placement.existsUnique_hom`),
+        and it gives a linear functor (`KLRW.Placement.functor`).
+    - source: "Blueprint, Definition (The product of two complexes)"
+      lean: "KLRW.BiPlacement.prod"
+      module: "KLRW.Placement.ProductComplex"
+      status: "proved"
+      note: >-
+        For two disjoint windows, the product of diagrams
+        (`KLRW.BiPlacement.tmul_mul_tmul`: it is multiplicative without signs) and the product
+        of two complexes of idempotent summands, with the differential d ⊗ 1 ± 1 ⊗ d. That
+        the product of two resolutions is a resolution is not formalized.
     - source: "Blueprint, Theorem (Minimality at a minuscule state)"
       lean: "KLRW.Certificate.RawCertificate.extMk_bijective_of_isMinuscule"
       module: "KLRW.Certificate.MinimalFarClass"
