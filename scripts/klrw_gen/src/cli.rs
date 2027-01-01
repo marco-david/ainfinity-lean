@@ -1,4 +1,4 @@
-//! The subcommands `blocks`, `cone`, `slices` and `cube`.
+//! The subcommands `blocks`, `cone`, `slices`, `cube` and `strands`.
 
 use klrw_gen::blockcube::{
     check_length, stage_text, BlockCube, BlockError, BlockStat, LiftStat, Method, Run, Side,
@@ -8,6 +8,7 @@ use klrw_gen::cone::slices::{Case, Slices};
 use klrw_gen::cone::Cone;
 use klrw_gen::cube::ReflectedBlock;
 use klrw_gen::export::{state_str, write_block_json, write_chunks, write_file, write_json};
+use klrw_gen::strands::{json, Options, Resolution};
 use klrw_gen::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
@@ -44,6 +45,11 @@ klrw_gen slices index --dir DIR --out OUT [--chunk-bits T]
   and `slices attach` print measurements on standard error: a line for each linear system with at
   least N unknowns and one for each slice (see scripts/klrw_gen/benchmark.py)
 klrw_gen cube TYPE RANK K \"STATE\" --weight W --out PREFIX [--check] [METHOD]
+klrw_gen strands TYPE RANK K \"STATE\" [--out FILE] [--check] [--jobs N] [--max-steps N]
+  the blocks of the standard modules, built one strand at a time, for
+  KLRW/Certificate/Strand/Json.lean; without the components between the blocks
+  --check: test all identities that Lean tests, modulo a prime
+  --max-steps N: only the towers, with at most N strands, and no blocks
 METHOD: [--jobs N] [--progress N] [--time-limit SECONDS] [--steps N] [--matchings]
                 [--keep-leading] [--frontier | --lift-only]
   default: swaps at the first set of targets, then the triangular lifting
@@ -449,6 +455,39 @@ pub fn cone(args: &[&str]) -> Result<(), String> {
             println!("wrote {dir}: {} chunks, at most {largest} terms in a chunk", chunks.len());
         }
         println!("total {:.2} s", start.elapsed().as_secs_f64());
+        Ok(())
+    })?
+}
+
+/// `klrw_gen strands`: the blocks that are built one strand at a time, see [`klrw_gen::strands`].
+pub fn strands(args: &[&str]) -> Result<(), String> {
+    let args = Args::parse(args, &["--out", "--jobs", "--max-steps"], &["--check"])?;
+    let (typ, rank, k) = args.case()?;
+    let [_, _, _, state] = args.positional[..] else {
+        return Err(format!("a cup state is needed\n{USAGE}"));
+    };
+    let max_steps = args.number("--max-steps", 0)?;
+    if max_steps != 0 && args.get("--out").is_some() {
+        return Err("--max-steps computes no blocks, so there is no file for --out".into());
+    }
+    let options = Options { check: args.get("--check").is_some(), max_steps };
+    let start = Instant::now();
+    let tokens: Vec<&str> = state.split_whitespace().collect();
+    let (wt, seq) = cup_data(typ, rank, Some(k), &tokens)?;
+    args.in_pool(|| -> Result<(), String> {
+        let r = Resolution::new(&wt, &seq, options, &|line| println!("{line}"))?;
+        let summands: usize = r.blocks.iter().map(|b| b.retract.small.len()).sum();
+        let case = format!("{typ}{rank}, w{k}, blocks built one strand at a time");
+        println!(
+            "{case}: {} towers, {} blocks, {summands} summands ({:.2} s)",
+            r.towers.len(),
+            r.blocks.len(),
+            start.elapsed().as_secs_f64()
+        );
+        if let Some(path) = args.get("--out") {
+            write_file(path, |out| json::write(out, &case, &r))?;
+            println!("wrote {path}");
+        }
         Ok(())
     })?
 }

@@ -243,6 +243,12 @@ impl Elt {
         }
     }
 
+    /// Replaces every coefficient `c` by `f(c)`, and leaves out the terms that become 0.
+    pub fn map_coefficients(&mut self, f: impl Fn(i64) -> i64) {
+        self.0.iter_mut().for_each(|t| t.1 = f(t.1));
+        self.0.retain(|t| t.1 != 0);
+    }
+
     /// The terms as a vector, sorted by the word.
     pub fn into_terms(self) -> Vec<(Word, i64)> {
         self.0

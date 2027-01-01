@@ -6,6 +6,8 @@
 //! ([`cube`]), the cone of cubes ([`cone`]) and its export ([`export`]).  The systems of the
 //! lifting by need grow round after round ([`growing`]).
 //!
+//! On a second way: blocks that are built one strand at a time ([`strands`]), which have no cube.
+//!
 //! This is a port of parts of `scripts/klrw_weights.py`, `scripts/klrw_projectives.py` (both
 //! imported by `scripts/klrw_brane.py`), `scripts/klrw_reference_check.py`,
 //! `scripts/klrw_homotopy.py`, `scripts/klrw_block_cube.py`, `scripts/klrw_cube.py`,
@@ -41,6 +43,7 @@ pub mod grading;
 pub mod growing;
 mod normal_form;
 pub mod solver;
+pub mod strands;
 pub mod system;
 mod trace;
 pub mod types;

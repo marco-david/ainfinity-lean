@@ -31,6 +31,21 @@ pub struct FirstFactor {
 pub struct Algebra {
     rules: Rules,
     pool: Pool,
+    /// The characteristic of the coefficients, 0 for the integers.
+    prime: i64,
+}
+
+/// The representative of least absolute value of `a` modulo the odd prime `p`.
+#[inline]
+pub fn residue(a: i64, p: i64) -> i64 {
+    let r = a % p;
+    if 2 * r > p {
+        r - p
+    } else if 2 * r < -p {
+        r + p
+    } else {
+        r
+    }
 }
 
 impl Algebra {
@@ -64,7 +79,23 @@ impl Algebra {
                 });
             }
         }
-        Algebra { rules: Rules { rank, labels, rel }, pool: Pool::default() }
+        Algebra { rules: Rules { rank, labels, rel }, pool: Pool::default(), prime: 0 }
+    }
+
+    /// The same algebra with coefficients modulo the odd prime `p < 2^31`, as representatives of
+    /// least absolute value.  The coefficients of the factors must be such representatives.
+    pub fn modulo(mut self, p: i64) -> Algebra {
+        assert!(p > 2 && p < 1 << 31, "not an odd prime below 2^31: {p}");
+        self.prime = p;
+        self
+    }
+
+    /// Takes the coefficients modulo the characteristic.
+    fn reduce(&self, terms: &mut Vec<Term>) {
+        if self.prime != 0 {
+            terms.iter_mut().for_each(|t| t.coeff = residue(t.coeff, self.prime));
+            terms.retain(|t| t.coeff != 0);
+        }
     }
 
     fn start(&self, src: &[Strand]) -> Position {
@@ -132,8 +163,9 @@ impl Algebra {
     }
 
     /// The terms as an element; `terms` need not be merged.
-    fn collect(terms: &mut Vec<Term>, n: usize) -> Elt {
+    fn collect(&self, terms: &mut Vec<Term>, n: usize) -> Elt {
         merge(terms);
+        self.reduce(terms);
         Elt::from_terms(terms.iter().map(|t| (t.word(n), t.coeff)).collect())
     }
 
@@ -160,7 +192,7 @@ impl Algebra {
                 all.append(&mut cur);
             }
         }
-        let out = Self::collect(&mut all, src.len());
+        let out = self.collect(&mut all, src.len());
         self.pool.put(all);
         self.pool.put(cur);
         out
@@ -201,6 +233,7 @@ impl Algebra {
             end.top = end.top.max(pos.top);
         }
         merge(&mut out.terms);
+        self.reduce(&mut out.terms);
         self.pool.put(cur);
         out
     }
@@ -218,12 +251,13 @@ impl Algebra {
         for (word, coeff) in y {
             cur.clear();
             cur.extend(x.terms.iter().map(|t| Term { coeff: mul(t.coeff, coeff), ..*t }));
+            self.reduce(&mut cur);
             let word = word.iter().map(|op| op.moved(by));
             if self.apply(&x.lab, x.n, &mut cur, &mut { end }, word) {
                 all.append(&mut cur);
             }
         }
-        let out = Self::collect(&mut all, x.n);
+        let out = self.collect(&mut all, x.n);
         self.pool.put(all);
         self.pool.put(cur);
         out
