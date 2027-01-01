@@ -224,6 +224,7 @@ import KLRW.Exactness.ModuleComplex
 import KLRW.Exactness.MorphismValue
 import KLRW.Exactness.NilpotentLift
 import KLRW.Exactness.QuotientSpan
+import KLRW.Exactness.Reindex
 import KLRW.Exactness.RescaleResolution
 import KLRW.Exactness.Rescaling
 import KLRW.Exactness.SpanningFamily
@@ -353,10 +354,12 @@ import KLRW.MultiplicityFree.StrandOrder
 import KLRW.MultiplicityFree.Transition
 import KLRW.OneBlackStrand
 import KLRW.Parameters
+import KLRW.Placement.AugmentedBlock
 import KLRW.Placement.Basic
 import KLRW.Placement.BiPlacement
 import KLRW.Placement.Examples
 import KLRW.Placement.Functor
+import KLRW.Placement.GluedCrossings
 import KLRW.Placement.Grading
 import KLRW.Placement.Hom
 import KLRW.Placement.OfList
