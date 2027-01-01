@@ -1331,6 +1331,49 @@ At the parameters zero a bigon of strands with equal or adjacent labels is zero,
 other strands is the identity, and the braid relation has no correction.
 \end{proof}
 
+The same basis bounds the degrees of the morphisms, for all parameters.
+
+\begin{theorem}[Morphisms of small degree are zero]
+\lean{KLRW.KLRWObject.permDegree, KLRW.KLRWAlg.eq_zero_of_mem_grading_of_lt,
+  KLRW.KLRWAlg.forall_klrwHom_inf_grading_eq_bot_iff,
+  KLRW.KLRWAlg.mul_mul_mul_mul_eq_zero_of_lt, KLRW.Certificate.degreesExceed,
+  KLRW.Certificate.degreesExceed_toList_iff}
+\label{KLRW.KLRWAlg.eq_zero_of_mem_grading_of_lt}
+\leanok
+\uses{KLRW.permMorph_mul_permMorph}
+Let $X$ and $Y$ be states, and let $m$ be the least degree of a diagram $\psi_\pi$ from $X$ to $Y$.
+Over every commutative ring and for all parameters, a homogeneous morphism from $X$ to $Y$ of degree
+$d < m$ is zero. This is sharp: over a nontrivial ring, if all homogeneous morphisms of degree at
+most $d$ are zero, then $d < m$. Now let $x$ be a morphism of degree $d$ from $X_1$ to $Y_1$, let $c$
+and $c'$ be morphisms from $X$ to $X_1$ and from $Y_1$ to $Y$ of degrees $n$ and $n'$, and let
+$e = c b$ and $e' = b' c'$ for any elements $b$ and $b'$. If $n' + d + n < m$, then $e' x e = 0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The elements $\psi_\pi y^a$ are a homogeneous basis of the morphisms, and a dot has degree $2$. For
+the last statement apply the first one to $c' x c$.
+\end{proof}
+
+\begin{theorem}[Morphisms of degree zero if no label is repeated]
+\lean{KLRW.crossIso, KLRW.nonempty_iso_of_forall_isOrthogonal,
+  KLRW.KLRWAlg.nonempty_iso_of_mem_grading_of_nonpos,
+  KLRW.KLRWAlg.eq_zero_of_mem_grading_of_nonpos}
+\label{KLRW.KLRWAlg.nonempty_iso_of_mem_grading_of_nonpos}
+\leanok
+\uses{KLRW.KLRWAlg.eq_zero_of_mem_grading_of_lt}
+Suppose that every label occurs on at most one black strand. Then, over every commutative ring and
+for all parameters, a nonzero homogeneous morphism of degree $d \le 0$ between two states has degree
+$0$, and the two states are isomorphic.
+\end{theorem}
+
+\begin{proof}
+\leanok
+All crossings have degrees $\ge 0$. Those of degree $0$ are the crossings of strands that do not
+interact, and these are isomorphisms. By Theorem~\ref{KLRW.KLRWAlg.eq_zero_of_mem_grading_of_lt}
+there is a diagram of degree $\le d$, so all its crossings have degree $0$.
+\end{proof}
+
 \begin{theorem}[The cube of a state is rigid at the parameters zero]
 \lean{KLRW.cubeMatrix, KLRW.cubeMatrix_mul_cubeMatrix, KLRW.isExactBelow_cubeMatrix,
   KLRW.isRigid_cubeMatrix, KLRW.isRigid_flipMatrix_cubeMatrix,

@@ -1728,6 +1728,26 @@ alignment:
         times a transition polynomial of the three objects (`KLRW.sourceEquiv_mul`,
         `KLRW/MultiplicityFree/Transition.lean`). The diagram without double crossings is
         homogeneous (`KLRW.strandMorph_mem_grading`, `KLRW/MultiplicityFree/Degree.lean`).
+    - source: "Blueprint, Theorem (Morphisms of small degree are zero)"
+      lean: "KLRW.KLRWAlg.eq_zero_of_mem_grading_of_lt"
+      module: "KLRW.Grading.LeastDegree"
+      status: "proved"
+      note: >-
+        For every graph, commutative ring and all parameters: a homogeneous morphism between two
+        states is zero if its degree is smaller than the degrees of all diagrams without dots, and
+        this is sharp (`KLRW.KLRWAlg.forall_klrwHom_inf_grading_eq_bot_iff`); also for idempotents
+        that factor through elements of given degrees, such as divided powers
+        (`KLRW.KLRWAlg.mul_mul_mul_mul_eq_zero_of_lt`). A computable test that is equivalent to
+        the hypothesis: `KLRW.Certificate.degreesExceed_toList_iff`. No certificate uses it yet.
+    - source: "Blueprint, Theorem (Morphisms of degree zero if no label is repeated)"
+      lean: "KLRW.KLRWAlg.nonempty_iso_of_mem_grading_of_nonpos"
+      module: "KLRW.MultiplicityFree.DegreeZero"
+      status: "proved"
+      note: >-
+        If every label occurs on at most one black strand, a nonzero homogeneous morphism of degree
+        ≤ 0 has degree 0 and its two states are isomorphic, over every commutative ring and for all
+        parameters. For states with repeated labels the corresponding statement on indecomposable
+        summands is not proved in Lean (`docs/plan-type-e.md`, §11.36).
     - source: "Blueprint, Theorem (Projective resolution of the cup module, for all n)"
       lean: "KLRW.SlOmega1.projectiveResolution"
       module: "KLRW.SlOmega1.Resolution"

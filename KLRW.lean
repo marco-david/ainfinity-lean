@@ -146,6 +146,7 @@ import KLRW.Certificate.Json
 import KLRW.Certificate.Koszul
 import KLRW.Certificate.KoszulInterpretation
 import KLRW.Certificate.KoszulSoundness
+import KLRW.Certificate.LeastDegree
 import KLRW.Certificate.Minimal
 import KLRW.Certificate.MinimalFarClass
 import KLRW.Certificate.MoveElt
@@ -328,6 +329,7 @@ import KLRW.Grading.Basis
 import KLRW.Grading.Degree
 import KLRW.Grading.Flip
 import KLRW.Grading.Hom
+import KLRW.Grading.LeastDegree
 import KLRW.Grading.LeftModule
 import KLRW.Grading.ParameterDegree
 import KLRW.Grading.PermDiagram
@@ -368,6 +370,7 @@ import KLRW.Minuscule.TypeE
 import KLRW.Minuscule.Vanishing
 import KLRW.Minuscule.Weight
 import KLRW.MultiplicityFree.Degree
+import KLRW.MultiplicityFree.DegreeZero
 import KLRW.MultiplicityFree.OrientedRep
 import KLRW.MultiplicityFree.SourceEquiv
 import KLRW.MultiplicityFree.StrandOrder
