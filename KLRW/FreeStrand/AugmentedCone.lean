@@ -24,10 +24,13 @@ components is no longer an equation with the elements `KLRW.moveElt`, but the co
 
 ## Main definitions
 
-* `KLRW.IsAugmentedCone T rank Y lo hi w`: the block of the name `k` consists of the summands with
-  rank in `[lo k, hi k)`, it is a resolution of the standard module of `Y k` with the augmentation
-  given by `w k`, and the leading components induce the differential of the complex of standard
-  modules.
+* `KLRW.IsAugmentedDecomposition T rank Y lo hi w`: the block of the name `k` consists of the
+  summands with rank in `[lo k, hi k)`, and it is a resolution of the standard module of `Y k` with
+  the augmentation given by `w k`.
+* `KLRW.InducesMoves T rank Y lo hi w F`: the matrix `F` induces the differential of the complex of
+  standard modules on the summands of lowest degree of the blocks.
+* `KLRW.IsAugmentedCone T rank Y lo hi w`: a decomposition whose leading components induce the
+  differential of the complex of standard modules.
 * `KLRW.augmentedClasses w`: the tuple of the classes of the sums `∑ a, x a * w i a`.
 
 ## Main statements
@@ -50,14 +53,12 @@ variable {S : Type u'} [CommRing S] {θ : KLRWParams S Γ}
 
 /-! ## The conditions -/
 
-/-- The complex `T` is an iterated cone of resolutions of the standard modules of the states `Y k`,
-with general augmentations. The summands of `T` are divided into blocks, one for every name `k`: the
-block of `k` consists of the summands with rank in the interval `[lo k, hi k)`. The augmentation of
-the block of `k` sends a tuple `x` to the class of `∑ a, x a * w k a` in the standard module of
-`Y k`. A cone `KLRW.IsNamedCone`, whose blocks have one summand `v k` of lowest degree with the
-module `A e_{Y k}`, satisfies this for the `w k` with the single entry `e_{Y k}` at `v k`
-(`KLRW.IsNamedCone.isAugmentedCone`). -/
-structure IsAugmentedCone [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
+/-- The summands of the complex `T` are divided into resolutions of the standard modules of the
+states `Y k`, with general augmentations. There is one block for every name `k`: the summands with
+rank in the interval `[lo k, hi k)`. The augmentation of the block of `k` sends a tuple `x` to the
+class of `∑ a, x a * w k a` in the standard module of `Y k`. The components between blocks of
+different degrees are arbitrary, as long as they lower the rank. -/
+structure IsAugmentedDecomposition {P : KLRWStructure Γ 2} {κ : Type*}
     (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ) (Y : κ → KLRWObject P)
     (lo hi : κ → ℕ) (w : κ → T.ι → KLRWAlg θ P) : Prop where
   /-- Every summand lies in a block. -/
@@ -82,10 +83,75 @@ structure IsAugmentedCone [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
   /-- The augmentation of the block of `k` is surjective. -/
   exists_sub_mem : ∀ k, ∃ x ∈ leftModuleOn T rank (lo k) (hi k) (Y k).lastBlockLength,
     ∑ a, x a * w k a - idemMorph θ (Y k) ∈ standardIdeal θ (Y k)
+
+/-- The sum of the products of a tuple with a family that has a single entry. -/
+lemma sum_mul_single {ι A : Type*} [Fintype ι] [DecidableEq ι] [NonUnitalNonAssocSemiring A]
+    (x : ι → A) (v : ι) (c : A) : ∑ a, x a * Pi.single (M := fun _ => A) v c a = x v * c := by
+  rw [Finset.sum_eq_single v (fun a _ ha => by rw [Pi.single_eq_of_ne ha, mul_zero]) (by simp),
+    Pi.single_eq_same]
+
+omit [DecidableRel Γ.Adj] in
+open Classical in
+/-- **Blocks with a first summand.** If the block of every `k` has exactly one summand `v k` of
+lowest degree, this summand is the module `A e_{Y k}`, and the boundaries of the block are the
+tuples whose component at `v k` is in the ideal of the standard module, then the augmentations with
+the single entry `e_{Y k}` at `v k` make the blocks resolutions of the standard modules. -/
+theorem isAugmentedDecomposition_single {P : KLRWStructure Γ 2} {κ : Type*}
+    {T : IdempotentSumComplex (KLRWCat θ P)} {rank : T.ι → ℕ}
+    {Y : κ → KLRWObject P} {lo hi : κ → ℕ} {v : κ → T.ι}
+    (hv : ∀ k, lo k ≤ rank (v k) ∧ rank (v k) < hi k)
+    (hdeg : ∀ k, T.deg (v k) = (Y k).lastBlockLength)
+    (hidem : ∀ k, leftIdem T (v k) = idemMorph θ (Y k))
+    (hmem : ∀ a, ∃ k, lo k ≤ rank a ∧ rank a < hi k)
+    (hdisj : ∀ k l, k ≠ l → hi k ≤ lo l ∨ hi l ≤ lo k)
+    (hle : ∀ k l, (Y k).lastBlockLength < (Y l).lastBlockLength → hi k ≤ lo l)
+    (hT : IsTriangular T rank)
+    (h0 : ∀ k l, k ≠ l → (Y k).lastBlockLength = (Y l).lastBlockLength → ∀ a b, lo k ≤ rank a →
+      rank a < hi k → lo l ≤ rank b → rank b < hi l → leftComponent T a b = 0)
+    (hres : ∀ k, IsResolutionOn T rank (lo k) (hi k) (Y k).lastBlockLength
+      (Submodule.comap (LinearMap.proj (v k)) (standardIdeal θ (Y k)))) :
+    IsAugmentedDecomposition T rank Y lo hi fun k => Pi.single (v k) (idemMorph θ (Y k)) := by
+  refine ⟨hmem, hdisj, hle, hT, h0, fun k a => ?_, fun k a h => Pi.single_eq_of_ne ?_ _,
+    fun k => (hres k).congr fun x hx => ?_, fun k => ⟨Pi.single (v k) (idemMorph θ (Y k)),
+      ⟨?_, fun a ha => Pi.single_eq_of_ne ?_ _⟩, ?_⟩⟩
+  · by_cases ha : a = v k
+    · rw [ha, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq]
+    · rw [Pi.single_eq_of_ne ha, zero_mul]
+  · rintro rfl
+    exact h ⟨hv k, hdeg k⟩
+  · have hx' := hidem k ▸ hx.1.1 (v k)
+    rw [Submodule.mem_comap, Submodule.mem_comap, Fintype.linearCombination_apply]
+    simp only [smul_eq_mul, sum_mul_single, hx', LinearMap.proj_apply]
+  · rw [← hdeg k, ← hidem k]
+    exact SetLike.mem_coe.2 (single_mem_leftModule (leftIdem_mul_leftIdem T (v k)))
+  · rintro rfl
+    exact ha (hv k)
+  · rw [sum_mul_single, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq, sub_self]
+    exact zero_mem _
+
+/-- The matrix `F` induces the differential of the complex of standard modules: for a summand `a` of
+lowest degree of the block of `k` and a name `l` of a degree that is smaller by one, the
+augmentation of the block of `l` sends the row `a` of `F` to the class of
+`w k a * moveElt (Y k) (Y l)`. -/
+def InducesMoves [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
+    (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ) (Y : κ → KLRWObject P)
+    (lo hi : κ → ℕ) (w : κ → T.ι → KLRWAlg θ P) (F : T.ι → T.ι → KLRWAlg θ P) : Prop :=
+  ∀ k l, (Y k).lastBlockLength = (Y l).lastBlockLength + 1 → ∀ a, lo k ≤ rank a → rank a < hi k →
+    T.deg a = (Y k).lastBlockLength →
+      ∑ b, F a b * w l b - w k a * moveElt θ (Y k) (Y l) ∈ standardIdeal θ (Y l)
+
+/-- The complex `T` is an iterated cone of resolutions of the standard modules of the states `Y k`,
+with general augmentations: it is divided into such resolutions
+(`KLRW.IsAugmentedDecomposition`), and its leading components induce the differential of the complex
+of standard modules. A cone `KLRW.IsNamedCone`, whose blocks have one summand `v k` of lowest degree
+with the module `A e_{Y k}`, satisfies this for the `w k` with the single entry `e_{Y k}` at `v k`
+(`KLRW.IsNamedCone.isAugmentedCone`). -/
+structure IsAugmentedCone [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
+    (T : IdempotentSumComplex (KLRWCat θ P)) (rank : T.ι → ℕ) (Y : κ → KLRWObject P)
+    (lo hi : κ → ℕ) (w : κ → T.ι → KLRWAlg θ P) : Prop
+    extends IsAugmentedDecomposition T rank Y lo hi w where
   /-- The leading components between two blocks induce the map between the standard modules. -/
-  sum_sub_mem : ∀ k l, (Y k).lastBlockLength = (Y l).lastBlockLength + 1 → ∀ a,
-    lo k ≤ rank a → rank a < hi k → T.deg a = (Y k).lastBlockLength →
-      ∑ b, leftComponent T a b * w l b - w k a * moveElt θ (Y k) (Y l) ∈ standardIdeal θ (Y l)
+  inducesMoves : InducesMoves T rank Y lo hi w (leftComponent T)
 
 /-! ## The classes in the standard modules -/
 
@@ -98,12 +164,13 @@ noncomputable def augmentedClasses {numRed : ℕ} {P : KLRWStructure Γ numRed} 
     ⟨Submodule.Quotient.mk (idemMorph θ i.1), Submodule.mem_span_singleton_self _⟩ ∘ₗ
       Fintype.linearCombination (KLRWAlg θ P) (w i)
 
-namespace IsAugmentedCone
-
-variable [LinearOrder V] {P : KLRWStructure Γ 2} {T : IdempotentSumComplex (KLRWCat θ P)}
+variable {P : KLRWStructure Γ 2} {T : IdempotentSumComplex (KLRWCat θ P)}
 variable {rank : T.ι → ℕ} {lo hi : BlockRep P → ℕ} {w : BlockRep P → T.ι → KLRWAlg θ P} {n m : ℕ}
-variable {i j : BlockRep P} {a : T.ι} {x y : T.ι → KLRWAlg θ P}
-variable (hT : IsAugmentedCone T rank (fun i : BlockRep P => i.1) lo hi w)
+variable {i j : BlockRep P} {a : T.ι} {x y z : T.ι → KLRWAlg θ P}
+
+namespace IsAugmentedDecomposition
+
+variable (hT : IsAugmentedDecomposition T rank (fun i : BlockRep P => i.1) lo hi w)
 include hT
 
 /-! ## The blocks of one degree -/
@@ -223,73 +290,123 @@ theorem isResolutionOn_level (n : ℕ) :
 
 section Step
 
-variable (hw : P.weight = 0)
+variable [LinearOrder V] (hw : P.weight = 0)
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 
+variable {F : T.ι → T.ι → KLRWAlg θ P}
+
 omit hT in
-/-- The difference of the two sums in `augmentedClasses_leftDOn`, by the summands of `T`. -/
-lemma sum_leftD_mul_sub (w : BlockRep P → T.ι → KLRWAlg θ P) (y : T.ι → KLRWAlg θ P)
-    (j : BlockRep P) :
-    ∑ b, leftD T y b * w j b - ∑ i, (∑ a, y a * w i a) * moveElt θ i.1 j.1 =
-      ∑ a, y a * (∑ b, leftComponent T a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1) := by
-  simp only [leftD_apply, Finset.sum_mul, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib,
-    mul_assoc]
+/-- The difference of the two sums in `augmentedClasses_eq_standardDifferential`, by the summands of
+`T`. -/
+lemma sum_mul_sub_eq_sum (F : T.ι → T.ι → KLRWAlg θ P) (w : BlockRep P → T.ι → KLRWAlg θ P)
+    (y : T.ι → KLRWAlg θ P) (j : BlockRep P) :
+    ∑ b, (∑ a, y a * F a b) * w j b - ∑ i, (∑ a, y a * w i a) * moveElt θ i.1 j.1 =
+      ∑ a, y a * (∑ b, F a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1) := by
+  simp only [Finset.sum_mul, mul_sub, Finset.mul_sum, Finset.sum_sub_distrib, mul_assoc]
   rw [Finset.sum_comm, Finset.sum_comm (γ := BlockRep P)]
 
-/-- One summand `a` of the blocks of degree at least `n + 1`: its leading components induce the
+/-- One summand `a` of the blocks of degree at least `n + 1`: its row in a matrix that induces the
 differential of the complex of standard modules. -/
-lemma sum_leftComponent_mul_sub_mem (hj : j.1.lastBlockLength = n) (hd : T.deg a = n + 1)
-    (ha : blockStart hi (n + 1) ≤ rank a) :
-    ∑ b, leftComponent T a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1 ∈ standardIdeal θ j.1 := by
+lemma sum_mul_sub_mem (hF : InducesMoves T rank (fun i : BlockRep P => i.1) lo hi w F)
+    (hj : j.1.lastBlockLength = n) (hd : T.deg a = n + 1) (ha : blockStart hi (n + 1) ≤ rank a) :
+    ∑ b, F a b * w j b - ∑ i, w i a * moveElt θ i.1 j.1 ∈ standardIdeal θ j.1 := by
   obtain ⟨i, h₁, h₂⟩ := hT.exists_mem a
   have h := (hT.blockStart_le_rank_iff h₁ h₂).1 ha
   have h' := (hT.isResolutionOn_block i).le_deg a h₁ h₂
   rw [Finset.sum_eq_single i (fun l _ hl => ?_) (by simp)]
-  · exact hT.sum_sub_mem i j (by omega) a h₁ h₂ (by omega)
+  · exact hF i j (by beta_reduce; omega) a h₁ h₂ (by beta_reduce; omega)
   · rw [hT.eq_zero l a fun h' => by have := hT.disjoint l i hl; omega, zero_mul]
 
-/-- The differential from the blocks of degree at least `n + 1` to the blocks of degree `n` induces
-the differential of the complex of standard modules on the classes. -/
-lemma augmentedClasses_leftDOn
-    (hy : y ∈ leftModuleOn T rank (blockStart hi (n + 1)) m (n + 1)) :
-    augmentedClasses w (leftDOn T rank (blockStart hi n) (blockStart hi (n + 1)) y) =
-      standardDifferential θ hw ht hu (augmentedClasses w y) := by
+/-- **The lowest components and the differential of the complex of standard modules.** Let `y` be a
+tuple of degree `n + 1` on the blocks of degree at least `n + 1`, and let `z` be a tuple of degree
+`n` with the same augmentations as the product of `y` with a matrix that induces the differential
+of the complex of standard modules. Then the classes of `z` are the differential of those of `y`. -/
+lemma augmentedClasses_eq_standardDifferential
+    (hF : InducesMoves T rank (fun i : BlockRep P => i.1) lo hi w F)
+    (hy : y ∈ leftModuleOn T rank (blockStart hi (n + 1)) m (n + 1)) (hz : z ∈ leftModule T n)
+    (h : ∀ j : BlockRep P, j.1.lastBlockLength = n →
+      ∑ b, z b * w j b = ∑ b, (∑ a, y a * F a b) * w j b) :
+    augmentedClasses w z = standardDifferential θ hw ht hu (augmentedClasses w y) := by
   refine funext fun j => ?_
   by_cases hj : j.1.lastBlockLength = n
   · refine Subtype.ext ((hT.coe_augmentedClasses _ j).trans (Eq.trans ?_
       (coe_standardDifferential hw ht hu (hT.coe_augmentedClasses y) j).symm))
-    rw [leftDOn_apply, hT.sum_rankProj_mul (hT.blockStart_le hj.ge) (le_blockStart hi (by omega)),
-      Submodule.Quotient.eq]
-    rw [sum_leftD_mul_sub]
+    rw [h j hj, Submodule.Quotient.eq, sum_mul_sub_eq_sum]
     refine sum_mem fun a _ => ?_
     by_cases ha : T.deg a = n + 1 ∧ blockStart hi (n + 1) ≤ rank a
-    · exact Ideal.mul_mem_left _ _ (hT.sum_leftComponent_mul_sub_mem hj ha.1 ha.2)
+    · exact Ideal.mul_mem_left _ _ (hT.sum_mul_sub_mem hF hj ha.1 ha.2)
     · rw [apply_eq_zero_of_mem_leftModuleOn_of_not_and hy fun h => ha ⟨h.2, h.1.1⟩, zero_mul]
       exact zero_mem _
-  · rw [hT.augmentedClasses_mem (leftDOn_mem_leftModuleOn hy.1).1 j hj,
+  · rw [hT.augmentedClasses_mem hz j hj,
       standardDifferential_mem_standardDegreePart hw ht hu (hT.augmentedClasses_mem hy.1) j hj]
 
-/-- **The boundaries of the cone.** The submodule generated by the tuples with class zero and the
-image of the leading components consists of the tuples whose classes are in the image of the part of
-degree `n + 1` under the differential of the complex of standard modules. -/
-lemma ker_augmentedClasses_sup_map_eq (hm : n + 2 ≤ m) :
+/-- **The boundaries of the cone.** Let `g` be a map from the tuples on the blocks of degree at
+least `n + 1` that induces the differential of the complex of standard modules on the classes. The
+submodule generated by the tuples with class zero and the image of `g` consists of the tuples whose
+classes are in the image of the part of degree `n + 1` under the differential. -/
+lemma ker_augmentedClasses_sup_map_eq (hm : n + 2 ≤ m)
+    {g : (T.ι → KLRWAlg θ P) →ₗ[KLRWAlg θ P] T.ι → KLRWAlg θ P}
+    (hg : ∀ y ∈ leftModuleOn T rank (blockStart hi (n + 1)) (blockStart hi m) (n + 1),
+      augmentedClasses w (g y) = standardDifferential θ hw ht hu (augmentedClasses w y)) :
     LinearMap.ker (augmentedClasses w) ⊔
-        (leftModuleOn T rank (blockStart hi (n + 1)) (blockStart hi m) (n + 1)).map
-          (leftDOn T rank (blockStart hi n) (blockStart hi (n + 1))) =
+        (leftModuleOn T rank (blockStart hi (n + 1)) (blockStart hi m) (n + 1)).map g =
       ((standardDegreePart θ P (n + 1)).map (standardDifferential θ hw ht hu)).comap
         (augmentedClasses w) := by
   refine le_antisymm (sup_le (fun x hx => ?_) ?_) ?_
   · rw [Submodule.mem_comap, LinearMap.mem_ker.1 hx]
     exact zero_mem _
   · rintro _ ⟨y, hy, rfl⟩
-    exact ⟨_, hT.augmentedClasses_mem hy.1, (hT.augmentedClasses_leftDOn hw ht hu hy).symm⟩
+    exact ⟨_, hT.augmentedClasses_mem hy.1, (hg y hy).symm⟩
   · rintro x ⟨z, hz, hzx⟩
     obtain ⟨y, hy, rfl⟩ := hT.exists_augmentedClasses_eq hz
     have hy' := leftModuleOn_mono le_rfl (blockStart_mono hi hm) hy
-    refine Submodule.mem_sup.2 ⟨x - leftDOn T rank (blockStart hi n) (blockStart hi (n + 1)) y, ?_,
-      _, Submodule.mem_map_of_mem hy', sub_add_cancel _ _⟩
-    rw [LinearMap.mem_ker, LinearMap.map_sub, hT.augmentedClasses_leftDOn hw ht hu hy', hzx,
-      sub_self]
+    refine Submodule.mem_sup.2 ⟨x - g y, ?_, _, Submodule.mem_map_of_mem hy', sub_add_cancel _ _⟩
+    rw [LinearMap.mem_ker, map_sub, hg y hy', hzx, sub_self]
+
+/-- **Injectivity in the lowest degree.** The differential of the complex of standard modules kills
+the classes of a tuple of degree `n + 1` if and only if they are in the image of the differential.
+This is the exactness of the complex of standard modules in degree `n + 1`. -/
+lemma standardDifferential_augmentedClasses_eq_zero_iff (hy : y ∈ leftModule T (n + 1)) :
+    standardDifferential θ hw ht hu (augmentedClasses w y) = 0 ↔
+      y ∈ ((standardDegreePart θ P (n + 2)).map (standardDifferential θ hw ht hu)).comap
+        (augmentedClasses w) := by
+  rw [map_standardDifferential_standardDegreePart_add_two hw ht hu]
+  exact ⟨fun h => ⟨hT.augmentedClasses_mem hy, h⟩, fun h => h.2⟩
+
+/-- **The start of the induction.** If `n` is larger than the number of black strands, there are no
+blocks of degree at least `n`, and they are trivially a resolution. -/
+lemma isResolutionOn_of_height_lt (hn : BasisSpan.height P.blackStrands < n) :
+    IsResolutionOn T rank (blockStart hi n) m n
+      (((standardDegreePart θ P (n + 1)).map (standardDifferential θ hw ht hu)).comap
+        (augmentedClasses w)) := by
+  refine (isResolutionOn_bot fun a h _ => (h.not_gt (hT.rank_lt hn a)).elim).congr fun x hx => ?_
+  obtain rfl := eq_zero_of_mem_leftModuleOn hx fun a h _ => (h.not_gt (hT.rank_lt hn a)).elim
+  exact iff_of_true (zero_mem _) (zero_mem _)
+
+end Step
+
+end IsAugmentedDecomposition
+
+/-! ## Soundness -/
+
+namespace IsAugmentedCone
+
+variable [LinearOrder V] (hT : IsAugmentedCone T rank (fun i : BlockRep P => i.1) lo hi w)
+variable (hw : P.weight = 0)
+variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+include hT
+
+/-- The differential from the blocks of degree at least `n + 1` to the blocks of degree `n` induces
+the differential of the complex of standard modules on the classes. -/
+lemma augmentedClasses_leftDOn
+    (hy : y ∈ leftModuleOn T rank (blockStart hi (n + 1)) m (n + 1)) :
+    augmentedClasses w (leftDOn T rank (blockStart hi n) (blockStart hi (n + 1)) y) =
+      standardDifferential θ hw ht hu (augmentedClasses w y) :=
+  hT.augmentedClasses_eq_standardDifferential hw ht hu hT.inducesMoves hy
+    (leftDOn_mem_leftModuleOn hy.1).1 fun j hj => by
+      rw [leftDOn_apply, hT.sum_rankProj_mul (hT.blockStart_le hj.ge)
+        (le_blockStart hi (by omega))]
+      simp only [leftD_apply]
 
 /-- **The blocks of degree at least `n` are a resolution.** Its boundaries of degree `n` are the
 tuples whose classes are in the image of the part of degree `n + 1` under the differential of the
@@ -300,19 +417,15 @@ theorem isResolutionOn (hn : n ≤ BasisSpan.height P.blackStrands + 1) :
       (((standardDegreePart θ P (n + 1)).map (standardDifferential θ hw ht hu)).comap
         (augmentedClasses w)) := by
   induction hn using Nat.decreasingInduction with
-  | self =>
-    have h0 a := not_le.2 (hT.rank_lt (Nat.lt_succ_self _) a)
-    refine (isResolutionOn_bot fun a h _ => (h0 a h).elim).congr fun x hx => ?_
-    obtain rfl := eq_zero_of_mem_leftModuleOn hx fun a h _ => (h0 a h).elim
-    exact iff_of_true (zero_mem _) (zero_mem _)
+  | self => exact hT.isResolutionOn_of_height_lt hw ht hu (Nat.lt_succ_self _)
   | of_succ n hn ih =>
+    have hg {y m} := hT.augmentedClasses_leftDOn hw ht hu (y := y) (m := m) (n := n)
     rw [← hT.ker_augmentedClasses_sup_map_eq hw ht hu
-      (m := BasisSpan.height P.blackStrands + 2) (by omega)]
+      (m := BasisSpan.height P.blackStrands + 2) (by omega) fun y hy => hg hy]
     refine .cone hT.isTriangular (blockStart_mono hi n.le_succ) (blockStart_mono hi (by omega))
-      (hT.isResolutionOn_level n) ih fun y hy h => ?_
-    rw [map_standardDifferential_standardDegreePart_add_two hw ht hu]
-    exact ⟨hT.augmentedClasses_mem hy.1,
-      (hT.augmentedClasses_leftDOn hw ht hu hy).symm.trans (LinearMap.mem_ker.1 h)⟩
+      (hT.isResolutionOn_level n) ih fun y hy h =>
+        (hT.standardDifferential_augmentedClasses_eq_zero_iff hw ht hu hy.1).1 ?_
+    rw [← hg hy, LinearMap.mem_ker.1 h]
 
 /-- The complex of all summands is a resolution. -/
 lemma isResolutionOn_zero :
@@ -337,8 +450,6 @@ theorem exists_leftD_eq_iff (hx : x ∈ leftModule T 0) :
   have h := (hT.isResolutionOn_zero hw ht hu).exists_leftD_eq_iff (hT.rank_lt (by omega)) x hx
   rw [map_standardDifferential_standardDegreePart_one hw hr ht hu] at h
   exact h.trans ⟨fun h => h.2, fun h => ⟨hT.augmentedClasses_mem hx, h⟩⟩
-
-end Step
 
 end IsAugmentedCone
 

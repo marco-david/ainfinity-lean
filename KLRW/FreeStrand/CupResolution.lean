@@ -174,7 +174,7 @@ theorem exists_isStandardCone_cupStates :
     (fun i : BlockRep P => i.2.2.isGluedMinuscule) (isCubeShape_cupStates θ)
     (fun _ _ => cupStart_add_le_or) (leftComponent_blankComplex θ)
   obtain ⟨c', hc', hcT, hC⟩ :=
-    ((isStandardDecomposition_cupStates θ).withLeftComponents hc).exists_isStandardCone hw hr ht hu
+    ((isStandardDecomposition_cupStates θ).withLeftComponents hc).exists_isStandardCone hw ht hu
       hT (fun i => i.isResolutionOn_standardIdeal hr ht hu hT
         ((isCubeShape_cupStates θ i).withLeftComponents hc) (hm i) rfl)
       fun i j hij a b h₁ h₂ h₃ h₄ =>

@@ -30,14 +30,15 @@ constructed (`KLRW.exists_rank_of_blocks`), so none has to be given.
 
 ## Main definitions
 
-* `KLRW.IsBlockCone T D emb`: the complex `T` has the diagonal blocks `D k` and the leading
-  components above.
+* `KLRW.IsBlockDecomposition T D emb`: the complex `T` has the diagonal blocks `D k`, and its
+  components between different blocks lower the length.
+* `KLRW.IsBlockCone T D emb`: moreover, `T` has the leading components above.
 
 ## Main statements
 
 * `KLRW.sum_comp_eq_zero_of_blocks`: `d ≫ d = 0` only has to be tested between different blocks.
-* `KLRW.IsBlockCone.isAugmentedCone`, `KLRW.IsBlockCone.exists_isAugmentedCone`: the conditions of
-  the cone theorem.
+* `KLRW.IsBlockDecomposition.isAugmentedDecomposition`, `KLRW.IsBlockCone.inducesMoves`,
+  `KLRW.IsBlockCone.exists_isAugmentedCone`: the conditions of the cone theorem.
 * `KLRW.IsBlockCone.exists_projectiveResolution`: **the resolution of the cup module**.
 * `KLRW.IsBlockCone.map_baseChange`: base change of a cone over given blocks.
 -/
@@ -126,17 +127,15 @@ theorem exists_rank_of_blocks {numRed : ℕ} {P : KLRWStructure Γ numRed}
 
 /-! ## The conditions -/
 
-variable [LinearOrder V] {P : KLRWStructure Γ 2} {κ : Type*}
+variable {P : KLRWStructure Γ 2} {κ : Type*}
 variable {T : IdempotentSumComplex (KLRWCat θ P)} {D : κ → AugmentedBlock θ P}
 variable {emb : ∀ k, (D k).complex.ι → T.ι}
 
-/-- The complex `T` is a cone over the augmented blocks `D k`: its summands are those of the `D k`,
+/-- The complex `T` is divided into the augmented blocks `D k`: its summands are those of the `D k`,
 by the maps `emb k`, with the degrees raised by the length of the last block of the state of `D k`;
-its diagonal blocks are the complexes of the `D k`; and its components of lowest degree between two
-blocks induce the maps `KLRW.moveElt` between the standard modules. It is not part of this
-definition that the `D k` are resolutions. All conditions are equations, so they survive base
-change. -/
-structure IsBlockCone (T : IdempotentSumComplex (KLRWCat θ P)) (D : κ → AugmentedBlock θ P)
+its diagonal blocks are the complexes of the `D k`; and its components between different blocks
+lower the length. -/
+structure IsBlockDecomposition (T : IdempotentSumComplex (KLRWCat θ P)) (D : κ → AugmentedBlock θ P)
     (emb : ∀ k, (D k).complex.ι → T.ι) : Prop where
   /-- The summands of `T` are the summands of the blocks. -/
   bijective : Function.Bijective fun p : Σ k, (D k).complex.ι => emb p.1 p.2
@@ -150,6 +149,14 @@ structure IsBlockCone (T : IdempotentSumComplex (KLRWCat θ P)) (D : κ → Augm
   leftComponent_emb_eq_zero : ∀ k l, k ≠ l →
     (D k).state.lastBlockLength ≤ (D l).state.lastBlockLength →
       ∀ i j, leftComponent T (emb k i) (emb l j) = 0
+
+/-- The complex `T` is a cone over the augmented blocks `D k`: it is divided into these blocks
+(`KLRW.IsBlockDecomposition`), and its components of lowest degree between two blocks induce the
+maps `KLRW.moveElt` between the standard modules. It is not part of this definition that the `D k`
+are resolutions. All conditions are equations, so they survive base change. -/
+structure IsBlockCone [LinearOrder V] (T : IdempotentSumComplex (KLRWCat θ P))
+    (D : κ → AugmentedBlock θ P) (emb : ∀ k, (D k).complex.ι → T.ι) : Prop
+    extends IsBlockDecomposition T D emb where
   /-- The components of lowest degree are `augmentation · moveElt · lift`, up to the boundary of a
   tuple `w`. This is an equation of rows, one for every summand `i` of degree zero. -/
   exists_leftComponent_emb_eq : ∀ k l,
@@ -159,9 +166,9 @@ structure IsBlockCone (T : IdempotentSumComplex (KLRWCat θ P)) (D : κ → Augm
           (D k).augmentation i * moveElt θ (D k).state (D l).state * (D l).lift j +
             ∑ j', w j' * leftComponent (D l).complex j' j
 
-namespace IsBlockCone
+namespace IsBlockDecomposition
 
-variable (hT : IsBlockCone T D emb)
+variable (hT : IsBlockDecomposition T D emb)
 include hT
 
 lemma injective (k : κ) : Function.Injective (emb k) :=
@@ -176,6 +183,25 @@ lemma extend_augmentation_mul_idemMorph (k : κ) (a : T.ι) :
   · obtain ⟨i, rfl⟩ := h
     rw [(hT.injective k).extend_apply, (D k).augmentation_mul_idemMorph]
   · rw [Function.extend_apply' _ _ _ h, Pi.zero_apply, zero_mul]
+
+/-- If the augmentation of `D k` absorbs the idempotents of the summands, so does its extension by
+zero. -/
+lemma leftIdem_mul_extend_augmentation {k : κ}
+    (h : ∀ i, leftIdem (D k).complex i * (D k).augmentation i = (D k).augmentation i) (a : T.ι) :
+    leftIdem T a * Function.extend (emb k) (D k).augmentation 0 a =
+      Function.extend (emb k) (D k).augmentation 0 a := by
+  by_cases h' : ∃ i, emb k i = a
+  · obtain ⟨i, rfl⟩ := h'
+    rw [(hT.injective k).extend_apply, hT.leftIdem_emb, h]
+  · rw [Function.extend_apply' _ _ _ h', Pi.zero_apply, mul_zero]
+
+/-- The augmentation of `D k` maps its lift to the class of the idempotent, also if both are
+extended by zero. -/
+lemma sum_extend_lift_sub_mem {k : κ} (hD : (D k).IsResolution) :
+    ∑ a, Function.extend (emb k) (D k).lift 0 a * Function.extend (emb k) (D k).augmentation 0 a -
+      idemMorph θ (D k).state ∈ (D k).ideal := by
+  simp only [sum_mul_extend (hT.injective k), (hT.injective k).extend_apply]
+  exact hD.sum_sub_mem
 
 /-! ## The conditions of the cone theorem -/
 
@@ -212,15 +238,15 @@ variable [DecidableRel Γ.Adj]
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 include hr ht hu
 
-/-- **The conditions of the cone theorem.** Let `T` be a cone over augmented blocks that are
-resolutions of standard modules, and let `rank` be a function for which the blocks are intervals, as
-in `KLRW.exists_rank_of_blocks`. Then `T` is an iterated cone of resolutions with augmentations. The
-augmentation of the block of `k` is that of `D k`, extended by zero. -/
-theorem isAugmentedCone (hY : ∀ k, (D k).state.IsBlockMinuscule)
+/-- **The conditions of the cone theorem, without the leading components.** Let `T` be divided into
+augmented blocks that are resolutions of standard modules, and let `rank` be a function for which
+the blocks are intervals, as in `KLRW.exists_rank_of_blocks`. Then `T` is divided into resolutions
+with augmentations. The augmentation of the block of `k` is that of `D k`, extended by zero. -/
+theorem isAugmentedDecomposition (hY : ∀ k, (D k).state.IsBlockMinuscule)
     (hB : ∀ k, (D k).glued = (D k).state.blackCrossings) (hD : ∀ k, (D k).IsResolution)
     (htri : IsTriangular T rank) (hdisj : ∀ k l, k ≠ l → hi k ≤ lo l ∨ hi l ≤ lo k)
     (hle : ∀ k l, (D k).state.lastBlockLength < (D l).state.lastBlockLength → hi k ≤ lo l) :
-    IsAugmentedCone T rank (fun k => (D k).state) lo hi
+    IsAugmentedDecomposition T rank (fun k => (D k).state) lo hi
       fun k => Function.extend (emb k) (D k).augmentation 0 where
   exists_mem a := by
     obtain ⟨⟨k, i⟩, rfl⟩ := hT.bijective.2 a
@@ -241,21 +267,13 @@ theorem isAugmentedCone (hY : ∀ k, (D k).state.IsBlockMinuscule)
     · exact Function.extend_apply' _ _ _ ha
   isResolutionOn_block k :=
     AugmentedBlock.ideal_eq_standardIdeal hr ht hu (hY k) (hB k) ▸ hT.isResolutionOn hmem (hD k)
-  exists_sub_mem k := by
-    refine ⟨_, hT.extend_lift_mem hmem k, ?_⟩
-    simp only [sum_mul_extend (hT.injective k), (hT.injective k).extend_apply]
-    exact AugmentedBlock.ideal_eq_standardIdeal hr ht hu (hY k) (hB k) ▸ (hD k).sum_sub_mem
-  sum_sub_mem k l hkl a ha ha' hd := by
-    obtain ⟨i, rfl⟩ := (hmem k a).1 ⟨ha, ha'⟩
-    obtain ⟨w, hw⟩ := hT.exists_leftComponent_emb_eq k l hkl i (by rw [hT.deg_emb] at hd; omega)
-    rw [sum_mul_extend (hT.injective l), (hT.injective k).extend_apply,
-      ← AugmentedBlock.ideal_eq_standardIdeal hr ht hu (hY l) (hB l)]
-    exact (hD l).sum_mul_sub_mem
-      (by rw [mul_assoc, mul_idemMorph_of_mem _ (moveElt_mem_klrwHom θ _ _)]) hw
+  exists_sub_mem k := ⟨_, hT.extend_lift_mem hmem k,
+    AugmentedBlock.ideal_eq_standardIdeal hr ht hu (hY k) (hB k) ▸
+      hT.sum_extend_lift_sub_mem (hD k)⟩
 
 end
 
-/-- The blocks of a cone over augmented blocks as the fibres of a map. -/
+/-- The blocks as the fibres of a map. -/
 lemma exists_eq_iff_mem_range :
     ∃ blk : T.ι → κ, ∀ k a, blk a = k ↔ a ∈ Set.range (emb k) := by
   refine ⟨fun a => ((Equiv.ofBijective _ hT.bijective).symm a).1, fun k a => ?_⟩
@@ -268,20 +286,57 @@ variable [DecidableRel Γ.Adj]
 variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
 include hr ht hu
 
-/-- **A cone over augmented blocks that are resolutions of standard modules** satisfies the
-conditions of the cone theorem, for a suitable rank function. -/
-theorem exists_isAugmentedCone [Finite κ] (hY : ∀ k, (D k).state.IsBlockMinuscule)
+/-- **A complex that is divided into augmented blocks that are resolutions of standard modules**
+satisfies the conditions of the cone theorem, without the leading components, for a suitable rank
+function. -/
+theorem exists_isAugmentedDecomposition [Finite κ] (hY : ∀ k, (D k).state.IsBlockMinuscule)
     (hB : ∀ k, (D k).glued = (D k).state.blackCrossings) (hD : ∀ k, (D k).IsResolution) :
-    ∃ (rank : T.ι → ℕ) (lo hi : κ → ℕ), IsAugmentedCone T rank (fun k => (D k).state) lo hi
-      fun k => Function.extend (emb k) (D k).augmentation 0 := by
+    ∃ (rank : T.ι → ℕ) (lo hi : κ → ℕ),
+      (∀ k a, (lo k ≤ rank a ∧ rank a < hi k) ↔ a ∈ Set.range (emb k)) ∧
+      IsAugmentedDecomposition T rank (fun k => (D k).state) lo hi
+        fun k => Function.extend (emb k) (D k).augmentation 0 := by
   obtain ⟨blk, hblk⟩ := hT.exists_eq_iff_mem_range
   obtain ⟨rank, lo, hi, htri, hmem, hdisj, hle⟩ := exists_rank_of_blocks (T := T) (blk := blk)
     (len := fun k => (D k).state.lastBlockLength) fun a b hab h => by
       obtain ⟨i, hi⟩ := (hblk _ a).1 rfl
       obtain ⟨j, hj⟩ := (hblk _ b).1 rfl
       simpa only [hi, hj] using hT.leftComponent_emb_eq_zero _ _ hab h i j
-  exact ⟨rank, lo, hi, hT.isAugmentedCone (fun k a => (hmem k a).trans (hblk k a)) hr ht hu hY hB hD
-    htri hdisj hle⟩
+  have hmem k a := (hmem k a).trans (hblk k a)
+  exact ⟨rank, lo, hi, hmem, hT.isAugmentedDecomposition hmem hr ht hu hY hB hD htri hdisj hle⟩
+
+end IsBlockDecomposition
+
+namespace IsBlockCone
+
+variable [LinearOrder V] (hT : IsBlockCone T D emb) [DecidableRel Γ.Adj]
+variable (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+include hT hr ht hu
+
+/-- **The leading components of a cone over augmented blocks** induce the differential of the
+complex of standard modules. -/
+theorem inducesMoves {rank : T.ι → ℕ} {lo hi : κ → ℕ}
+    (hmem : ∀ k a, (lo k ≤ rank a ∧ rank a < hi k) ↔ a ∈ Set.range (emb k))
+    (hY : ∀ k, (D k).state.IsBlockMinuscule)
+    (hB : ∀ k, (D k).glued = (D k).state.blackCrossings) (hD : ∀ k, (D k).IsResolution) :
+    InducesMoves T rank (fun k => (D k).state) lo hi
+      (fun k => Function.extend (emb k) (D k).augmentation 0) (leftComponent T) :=
+  fun k l hkl a ha ha' hd => by
+    beta_reduce at hkl hd ⊢
+    obtain ⟨i, rfl⟩ := (hmem k a).1 ⟨ha, ha'⟩
+    obtain ⟨w, hw⟩ := hT.exists_leftComponent_emb_eq k l hkl i (by rw [hT.deg_emb] at hd; omega)
+    rw [sum_mul_extend (hT.injective l), (hT.injective k).extend_apply,
+      ← AugmentedBlock.ideal_eq_standardIdeal hr ht hu (hY l) (hB l)]
+    exact (hD l).sum_mul_sub_mem
+      (by rw [mul_assoc, mul_idemMorph_of_mem _ (moveElt_mem_klrwHom θ _ _)]) hw
+
+/-- **A cone over augmented blocks that are resolutions of standard modules** satisfies the
+conditions of the cone theorem, for a suitable rank function. -/
+theorem exists_isAugmentedCone [Finite κ] (hY : ∀ k, (D k).state.IsBlockMinuscule)
+    (hB : ∀ k, (D k).glued = (D k).state.blackCrossings) (hD : ∀ k, (D k).IsResolution) :
+    ∃ (rank : T.ι → ℕ) (lo hi : κ → ℕ), IsAugmentedCone T rank (fun k => (D k).state) lo hi
+      fun k => Function.extend (emb k) (D k).augmentation 0 := by
+  obtain ⟨rank, lo, hi, hmem, h⟩ := hT.exists_isAugmentedDecomposition hr ht hu hY hB hD
+  exact ⟨rank, lo, hi, h, hT.inducesMoves hr ht hu hmem hY hB hD⟩
 
 /-- **The projective resolution of a cup module by a cone over given blocks.** Let `P` have two red
 strands and weight zero, and let the parameters be units. Let `T` be a cone over the augmented

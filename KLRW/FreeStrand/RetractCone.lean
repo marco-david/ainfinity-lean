@@ -178,7 +178,7 @@ theorem isAugmentedCone : IsAugmentedCone T rank Y lo hi fun k a => f k a (v k) 
     simp only [Submodule.mem_comap, LinearMap.proj_apply, Fintype.linearCombination_apply,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   exists_sub_mem := hT.exists_sub_mem hC
-  sum_sub_mem k l hkl a ha ha' hd := by
+  inducesMoves k l hkl a ha ha' hd := by
     rw [hT.sum_leftComponent_mul_inclusion k l hkl a ha ha' hd, add_sub_cancel_left]
     exact sum_mem fun c _ => Ideal.mul_mem_left _ _ (leftComponent_mem hC l c)
 

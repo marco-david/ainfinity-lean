@@ -146,6 +146,23 @@ lemma injective : Function.Injective v := fun i j h =>
 lemma leftIdem_eq (i : BlockRep P) : leftIdem T (v i) = idemMorph θ i.1 := by
   rw [leftIdem_eq_idemMorph (hD.idem_eq i), hD.obj_eq]
 
+open Classical in
+/-- The idempotent of `i` at the summand `v i` is a tuple on the block of `i`. -/
+lemma single_mem_leftModuleOn (i : BlockRep P) : Pi.single (v i) (idemMorph θ i.1) ∈
+    leftModuleOn T rank (lo i) (hi i) i.1.lastBlockLength := by
+  refine ⟨?_, fun a ha => Pi.single_eq_of_ne (by rintro rfl; exact ha (hD.rank_mem i)) _⟩
+  rw [← hD.deg_eq i, ← hD.leftIdem_eq i]
+  exact SetLike.mem_coe.2 (single_mem_leftModule (leftIdem_mul_leftIdem T (v i)))
+
+open Classical in
+/-- The idempotent of `i` at the summand `v i` absorbs the idempotents of the summands. -/
+lemma leftIdem_mul_single (i : BlockRep P) (a : T.ι) :
+    leftIdem T a * (Pi.single (v i) (idemMorph θ i.1) : T.ι → KLRWAlg θ P) a =
+      (Pi.single (v i) (idemMorph θ i.1) : T.ι → KLRWAlg θ P) a := by
+  by_cases ha : a = v i
+  · rw [ha, Pi.single_eq_same, hD.leftIdem_eq, (isIdempotentElem_idemMorph i.1).eq]
+  · rw [Pi.single_eq_of_ne ha, mul_zero]
+
 /-- A decomposition only depends on the summands, not on the differential. -/
 lemma withLeftComponents {c : T.ι → T.ι → KLRWAlg θ P} (hc : IsLeftDifferential T c) :
     IsStandardDecomposition (withLeftComponents T c hc) rank lo hi v :=

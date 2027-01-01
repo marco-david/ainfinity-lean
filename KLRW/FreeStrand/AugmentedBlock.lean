@@ -32,6 +32,7 @@ the idempotents of the complex on the right. The conditions on the other side ar
 * `KLRW.AugmentedBlock`, `KLRW.AugmentedBlock.ideal`: a complex with an augmentation, and the ideal
   `J` of its state.
 * `KLRW.AugmentedBlock.IsResolution`: the complex is a resolution of `A e_Y / J`.
+* `KLRW.AugmentedBlock.normalize`: the same augmentation, by elements that absorb the idempotents.
 * `KLRW.AugmentedBlock.baseChange`: the base change along a ring homomorphism.
 
 ## Main statements
@@ -188,6 +189,36 @@ theorem IsResolution.exists_row_eq_iff (hD : D.IsResolution) {x : D.complex.ι �
       rw [mul_sub, hc, sub_sub_sub_cancel_right, Finset.mul_sum, ← Finset.sum_sub_distrib] at h'
       simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, mul_assoc] using h'
   exact ⟨w, fun j _ => sub_eq_iff_eq_add'.1 (congrFun hw j).symm⟩
+
+/-! ## Normalized augmentations -/
+
+/-- The augmented block whose elements `augmentation a` are multiplied on the left by the
+idempotents of the summands. The augmentation is the same map on the tuples of degree zero
+(`KLRW.AugmentedBlock.sum_mul_normalize`), and its elements absorb these idempotents. -/
+noncomputable def normalize (D : AugmentedBlock θ P) : AugmentedBlock θ P where
+  __ := D
+  augmentation a := leftIdem D.complex a * D.augmentation a
+  augmentation_mul_idemMorph a := by rw [mul_assoc, D.augmentation_mul_idemMorph]
+  augmentation_eq_zero a ha := by rw [D.augmentation_eq_zero a ha, mul_zero]
+
+lemma normalize_augmentation (D : AugmentedBlock θ P) (a : D.complex.ι) :
+    D.normalize.augmentation a = leftIdem D.complex a * D.augmentation a := rfl
+
+lemma leftIdem_mul_normalize (D : AugmentedBlock θ P) (a : D.complex.ι) :
+    leftIdem D.complex a * D.normalize.augmentation a = D.normalize.augmentation a := by
+  rw [normalize_augmentation, ← mul_assoc, leftIdem_mul_leftIdem]
+
+lemma sum_mul_normalize (D : AugmentedBlock θ P) {x : D.complex.ι → KLRWAlg θ P}
+    (hx : x ∈ leftModule D.complex 0) :
+    ∑ a, x a * D.normalize.augmentation a = ∑ a, x a * D.augmentation a :=
+  Finset.sum_congr rfl fun a _ => by rw [normalize_augmentation, ← mul_assoc, hx.1 a]
+
+/-- The normalized augmented block is a resolution, if the augmented block is. -/
+lemma IsResolution.normalize (hD : D.IsResolution) : D.normalize.IsResolution where
+  exists_leftD_eq := hD.exists_leftD_eq
+  exists_leftD_eq_iff x hx := (hD.exists_leftD_eq_iff x hx).trans <| by
+    rw [← D.sum_mul_normalize hx]; rfl
+  sum_sub_mem := (D.sum_mul_normalize D.lift_mem).symm ▸ hD.sum_sub_mem
 
 /-! ## Retracts -/
 

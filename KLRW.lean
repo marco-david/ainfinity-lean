@@ -220,6 +220,7 @@ import KLRW.Exactness.ConeExtension
 import KLRW.Exactness.ConeResolution
 import KLRW.Exactness.DegreeZero
 import KLRW.Exactness.DiagonalCube
+import KLRW.Exactness.DirectSum
 import KLRW.Exactness.DirectSumResolution
 import KLRW.Exactness.ExactAt
 import KLRW.Exactness.ExactAtIff
@@ -286,10 +287,12 @@ import KLRW.ForMathlib.WeightedHomogeneous
 import KLRW.FreeStrand.AugmentedBlock
 import KLRW.FreeStrand.AugmentedBlockCone
 import KLRW.FreeStrand.AugmentedCone
+import KLRW.FreeStrand.AugmentedConeExistence
 import KLRW.FreeStrand.BindStrand
 import KLRW.FreeStrand.BindStrandExact
 import KLRW.FreeStrand.BindStrandInjective
 import KLRW.FreeStrand.BlockCone
+import KLRW.FreeStrand.BlockConeExistence
 import KLRW.FreeStrand.BlockVanishing
 import KLRW.FreeStrand.BoundDot
 import KLRW.FreeStrand.Cases

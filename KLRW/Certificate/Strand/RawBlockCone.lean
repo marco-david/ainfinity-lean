@@ -9,7 +9,7 @@ public import KLRW.Certificate.ReflectElt
 public import KLRW.Certificate.RetractConeSoundness
 public import KLRW.Certificate.Strand.BlockSum
 public import KLRW.Certificate.Strand.RawPairBlock
-public import KLRW.FreeStrand.BlockCone
+public import KLRW.FreeStrand.BlockConeExistence
 
 /-! # The test of a resolution whose blocks are built one strand at a time
 
@@ -23,6 +23,10 @@ The differential of the whole complex has to satisfy the equations of a complex,
 between two blocks whose last parts differ by one strand have to be
 `augmentation · moveElt · lift` in the lowest degree.
 
+If only the existence of a projective resolution with the given summands is wanted, the components
+between different blocks and the test of the whole complex are not needed
+(`RawBlockCone.exists_projectiveResolution_of_blocks`).
+
 ## Main definitions
 
 * `RawBlockCone P`: the blocks and the matrices between them.
@@ -34,6 +38,8 @@ between two blocks whose last parts differ by one strand have to be
 
 * `RawBlockCone.exists_projectiveResolution`: soundness. The complex is the complex of a projective
   resolution of the cup module.
+* `RawBlockCone.exists_projectiveResolution_of_blocks`: the cup module has a projective resolution
+  with the summands of the blocks, if the towers and the blocks pass their tests.
 -/
 
 @[expose] public section
@@ -296,8 +302,8 @@ theorem isBlockCone (hD : ∀ k : Fin c.blocks.length,
   obtain ⟨-, -, -, -, hm, hl⟩ := check_iff.1 h
   have hB' (k) := (RawBlock.checkShape_iff.1 (hB k)).1
   have hN := isNumbering_number hD
-  refine ⟨⟨fun p q hpq => hN.injective ?_, fun a => ?_⟩, fun k i => ?_, fun k i => ?_,
-    fun k i j => ?_, fun k l hkl hlen i j => ?_, fun k l hkl i hi => ⟨0, fun j _ => ?_⟩⟩
+  refine ⟨⟨⟨fun p q hpq => hN.injective ?_, fun a => ?_⟩, fun k i => ?_, fun k i => ?_,
+    fun k i j => ?_, fun k l hkl hlen i j => ?_⟩, fun k l hkl i hi => ⟨0, fun j _ => ?_⟩⟩
   · exact (hemb _ _).symm.trans ((congrArg t hpq).trans (hemb _ _))
   · obtain ⟨p, hp⟩ := hN.exists_eq (t a) (hT.numbering.lt a)
     exact ⟨p, hT.numbering.injective ((hemb _ _).trans hp)⟩
@@ -372,6 +378,53 @@ theorem exists_projectiveResolution (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, I
   have h₀ (l) (hl : (D l).state.lastBlockLength = 0) : l = ⟨k₀, hk₀⟩ :=
     eq_of_lastBlockLength_eq_zero (check_iff.1 h).1 hX₀ (hs l ▸ hl)
   exact hs ⟨k₀, hk₀⟩ ▸ hC.exists_projectiveResolution hr ht hu hY hG hR hw h₀
+
+omit [DecidableEq S] [DecidableRel Γ.Adj] [LinearOrder V] in
+/-- The numbered summands of the direct sum of the blocks are those of the raw certificate. -/
+lemma exists_getElem?_summands_sigma {c : RawBlockCone S P}
+    {D : Fin c.blocks.length → AugmentedBlock θ P} {e : ∀ k, (D k).complex.ι → ℕ}
+    (hD : ∀ k : Fin c.blocks.length, c.blocks[k].retract.block.Describes (D k) (e k))
+    (hs : ∀ k : Fin c.blocks.length, (D k).state = c.blocks[k].state)
+    (a : Σ k, (D k).complex.ι) :
+    ∃ s, c.cert.summands[c.number a.1 (e a.1 a.2)]? = some s ∧
+      (D a.1).state.lastBlockLength + (D a.1).complex.deg a.2 = s.hdeg ∧
+        leftIdem (D a.1).complex a.2 = s.idem.leftInterp θ P := by
+  obtain ⟨s, hs', hd, hi⟩ := exists_getElem?_summands hD a.1 a.2
+  exact ⟨s, hs', by rw [hd, hs], hi.symm⟩
+
+/-- **The projective resolution of a cup module from the blocks alone.** Let `P` have weight zero,
+and let the parameters be units. If the towers and the blocks pass their tests, the states of the
+blocks are a complete list of named states, and `X` is one of them and has an empty last part, then
+the cup module of `X` has a projective resolution whose summands are those of the blocks. Their
+degrees and idempotents are read off from the raw certificate, where the degrees are raised by the
+length of the last part of the state. No components between different blocks are given, and no
+equation between different blocks is tested. -/
+theorem exists_projectiveResolution_of_blocks {blocks : List (RawPairBlock P S)}
+    (hr : ∀ i, IsUnit (θ.r i)) (ht : ∀ d, IsUnit (θ.t d)) (hu : ∀ i, IsUnit (θ.u i))
+    (hw : P.weight = 0) (hT : ∀ b ∈ blocks, checkTower θ (P.redStrands 0) b.fst = true ∧
+      checkTower θ (P.redStrands 1) b.snd = true ∧ b.check θ = true)
+    (hN : checkNamedStates (blocks.map (·.state)) = true)
+    {X : KLRWObject P} (hX : X ∈ blocks.map (·.state)) (hX₀ : X.lastBlockLength = 0) :
+    ∃ (T : IdempotentSumComplex (KLRWCat θ P)) (t : T.ι → ℕ),
+      IsNumbering t (cert ⟨blocks, []⟩).summands.length ∧
+      (∀ a, ∃ s, (cert ⟨blocks, []⟩).summands[t a]? = some s ∧ T.deg a = s.hdeg ∧
+        leftIdem T a = s.idem.leftInterp θ P) ∧
+      ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ P) (Submodule.span (KLRWAlg θ P)
+          {(Submodule.Quotient.mk (idemMorph θ X) :
+            KLRWAlg θ P ⧸ (TwoSidedIdeal.span {violatedIdem θ P}).asIdeal)})),
+        R.complex = leftChainComplex T := by
+  obtain ⟨_, hb₀, rfl⟩ := List.mem_map.1 hX
+  obtain ⟨k₀, hk₀, rfl⟩ := List.getElem_of_mem hb₀
+  have hb (k : Fin blocks.length) := hT _ (List.getElem_mem k.2)
+  choose D e hD hs hG hR using fun k =>
+    RawPairBlock.exists_isResolution hr ht hu (hb k).1 (hb k).2.1 (hb k).2.2
+  have hY : IsNamedFamily fun k => (D k).state :=
+    (funext hs).symm ▸ isNamedFamily_state (c := ⟨blocks, []⟩) hN
+  have h₀ (l) (hl : (D l).state.lastBlockLength = 0) : l = ⟨k₀, hk₀⟩ :=
+    eq_of_lastBlockLength_eq_zero (c := ⟨blocks, []⟩) hN hX₀ (hs l ▸ hl)
+  obtain ⟨c, hc, -, -, hR⟩ := KLRW.exists_projectiveResolution_of_blocks hr ht hu hw D hY hG hR h₀
+  exact ⟨_, _, isNumbering_number (c := ⟨blocks, []⟩) hD,
+    exists_getElem?_summands_sigma (c := ⟨blocks, []⟩) hD hs, hs ⟨k₀, hk₀⟩ ▸ hR⟩
 
 end Soundness
 

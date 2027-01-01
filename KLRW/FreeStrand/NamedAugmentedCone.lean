@@ -30,7 +30,8 @@ The case of interest is a cone over *retracts* of cubes (`KLRW/FreeStrand/Retrac
 
 ## Main statements
 
-* `KLRW.IsAugmentedCone.withFarReps`: from named states to the chosen states of the far classes.
+* `KLRW.IsAugmentedDecomposition.withFarReps`, `KLRW.InducesMoves.withFarReps`,
+  `KLRW.IsAugmentedCone.withFarReps`: from named states to the chosen states of the far classes.
 * `KLRW.IsAugmentedCone.coe_namedCupAugmentation`,
   `KLRW.IsAugmentedCone.namedCupAugmentation_surjective`,
   `KLRW.IsAugmentedCone.ker_namedCupAugmentation`: the augmentation to the cup module.
@@ -128,12 +129,14 @@ noncomputable def namedCupAugmentation (k₀ : κ) :
 
 end Augmentation
 
-namespace IsAugmentedCone
+variable {w : κ → T.ι → KLRWAlg θ P}
 
-variable {w : κ → T.ι → KLRWAlg θ P} (hT : IsAugmentedCone T rank Y lo hi w)
+namespace IsAugmentedDecomposition
+
+variable (hT : IsAugmentedDecomposition T rank Y lo hi w)
 include hT
 
-omit [DecidableRel Γ.Adj] in
+omit [DecidableRel Γ.Adj] [LinearOrder V] in
 /-- The boundaries of a block do not change if the augmentation is followed by a far morphism. -/
 lemma isResolutionOn_mul_farMorph (k : κ) :
     IsResolutionOn T rank (lo k) (hi k) (Y k).farRep.lastBlockLength
@@ -148,7 +151,7 @@ lemma isResolutionOn_mul_farMorph (k : κ) :
   simpa only [Submodule.mem_comap, Fintype.linearCombination_apply, smul_eq_mul, mul_assoc]
     using h.symm
 
-omit [DecidableRel Γ.Adj] in
+omit [DecidableRel Γ.Adj] [LinearOrder V] in
 /-- The surjectivity of the augmentation is preserved by a far morphism. -/
 lemma exists_sub_mem_farRep (k : κ) :
     ∃ x ∈ leftModuleOn T rank (lo k) (hi k) (Y k).farRep.lastBlockLength,
@@ -164,23 +167,12 @@ lemma exists_sub_mem_farRep (k : κ) :
     farMorph_mul_farMorph_symm θ hf] at h'
   simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum, mul_assoc] using h'
 
-omit [DecidableRel Γ.Adj] in
-/-- The leading components of the cone, followed by far morphisms. -/
-lemma sum_sub_mem_farRep {k l : κ} (hkl : (Y k).lastBlockLength = (Y l).lastBlockLength + 1)
-    {a : T.ι} (h₁ : lo k ≤ rank a) (h₂ : rank a < hi k) (hd : T.deg a = (Y k).lastBlockLength) :
-    ∑ b, leftComponent T a b * (w l b * farMorph θ (Y l) (Y l).farRep) -
-        w k a * farMorph θ (Y k) (Y k).farRep * moveElt θ (Y k).farRep (Y l).farRep ∈
-      standardIdeal θ (Y l).farRep := by
-  have h := mul_farMorph_mem_standardIdeal (Y l).isFarReachable_farRep.symm
-    (hT.sum_sub_mem k l hkl a h₁ h₂ hd)
-  rw [mul_assoc (w k a), farMorph_mul_moveElt θ (Y k).isFarReachable_farRep.symm,
-    ← moveElt_mul_farMorph θ (Y k) (Y l).isFarReachable_farRep.symm]
-  simpa only [sub_mul, Finset.sum_mul, mul_assoc] using h
-
-/-- **The cone over the chosen states.** An iterated cone over named states is an iterated cone over
-the chosen states, with the augmentations followed by the far morphisms. -/
+omit [LinearOrder V] in
+/-- **The decomposition over the chosen states.** A decomposition into resolutions of the standard
+modules of named states is one for the chosen states, with the augmentations followed by the far
+morphisms. -/
 theorem withFarReps (hY : IsNamedFamily Y) :
-    IsAugmentedCone T rank (fun i : BlockRep P => i.1) (lo ∘ hY.repEquiv.symm)
+    IsAugmentedDecomposition T rank (fun i : BlockRep P => i.1) (lo ∘ hY.repEquiv.symm)
       (hi ∘ hY.repEquiv.symm) (farRepColumns hY w) := by
   constructor
   case isTriangular => exact hT.isTriangular
@@ -196,7 +188,34 @@ theorem withFarReps (hY : IsNamedFamily Y) :
   · exact hT.leftComponent_eq_zero
   · exact fun k a => by rw [mul_assoc, mul_idemMorph_of_mem _ (farMorph_mem_klrwHom θ _ _)]
   · exact fun k a h => by rw [hT.eq_zero k a h, zero_mul]
-  · exact fun k l hkl a => hT.sum_sub_mem_farRep hkl
+
+end IsAugmentedDecomposition
+
+/-- A matrix that induces the maps between the standard modules of named states induces those
+between the standard modules of the chosen states. -/
+theorem InducesMoves.withFarReps {F : T.ι → T.ι → KLRWAlg θ P}
+    (hF : InducesMoves T rank Y lo hi w F) (hY : IsNamedFamily Y) :
+    InducesMoves T rank (fun i : BlockRep P => i.1) (lo ∘ hY.repEquiv.symm)
+      (hi ∘ hY.repEquiv.symm) (farRepColumns hY w) F := by
+  simp only [InducesMoves, hY.repEquiv.surjective.forall, Function.comp_apply,
+    Equiv.symm_apply_apply, hY.coe_repEquiv, farRepColumns_repEquiv, lastBlockLength_farRep]
+  intro k l hkl a h₁ h₂ hd
+  have h := mul_farMorph_mem_standardIdeal (Y l).isFarReachable_farRep.symm (hF k l hkl a h₁ h₂ hd)
+  rw [mul_assoc (w k a), farMorph_mul_moveElt θ (Y k).isFarReachable_farRep.symm,
+    ← moveElt_mul_farMorph θ (Y k) (Y l).isFarReachable_farRep.symm]
+  simpa only [sub_mul, Finset.sum_mul, mul_assoc] using h
+
+namespace IsAugmentedCone
+
+variable (hT : IsAugmentedCone T rank Y lo hi w)
+include hT
+
+/-- **The cone over the chosen states.** An iterated cone over named states is an iterated cone over
+the chosen states, with the augmentations followed by the far morphisms. -/
+theorem withFarReps (hY : IsNamedFamily Y) :
+    IsAugmentedCone T rank (fun i : BlockRep P => i.1) (lo ∘ hY.repEquiv.symm)
+      (hi ∘ hY.repEquiv.symm) (farRepColumns hY w) :=
+  ⟨hT.toIsAugmentedDecomposition.withFarReps hY, hT.inducesMoves.withFarReps hY⟩
 
 /-! ## The projective resolution -/
 
@@ -289,14 +308,6 @@ include hT
 theorem isNamedFamily : IsNamedFamily Y :=
   ⟨hT.isBlockMinuscule, hT.eq_of_isFarReachable, hT.exists_isFarReachable⟩
 
-omit [DecidableRel Γ.Adj] [LinearOrder V] hT in
-open Classical in
-/-- The sum of the augmentation with a single entry. -/
-lemma sum_mul_single (k : κ) (x : T.ι → KLRWAlg θ P) : ∑ a, x a *
-    (Pi.single (v k) (idemMorph θ (Y k)) : T.ι → KLRWAlg θ P) a = x (v k) * idemMorph θ (Y k) := by
-  rw [Finset.sum_eq_single (v k) (fun a _ ha => by rw [Pi.single_eq_of_ne ha, mul_zero])
-    (by simp), Pi.single_eq_same]
-
 /-- The summand `v k` is the module `A e_{Y k}`. -/
 lemma leftIdem_eq (k : κ) : leftIdem T (v k) = idemMorph θ (Y k) := by
   rw [leftIdem_eq_idemMorph (hT.idem_eq k), hT.obj_eq]
@@ -306,30 +317,15 @@ open Classical in
 augmentation of the block of `k` has the single entry `e_{Y k}` at the summand `v k`. -/
 theorem isAugmentedCone :
     IsAugmentedCone T rank Y lo hi fun k => Pi.single (v k) (idemMorph θ (Y k)) := by
-  refine ⟨hT.exists_mem, hT.disjoint, hT.hi_le_lo, hT.isTriangular, hT.leftComponent_eq_zero,
-    fun k a => ?_, fun k a h => Pi.single_eq_of_ne ?_ _, fun k => ?_, fun k => ?_,
-    fun k l hkl a h₁ h₂ hd => ?_⟩
-  · by_cases ha : a = v k
-    · rw [ha, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq]
-    · rw [Pi.single_eq_of_ne ha, zero_mul]
-  · rintro rfl
-    exact h ⟨⟨(hT.rank_eq k).ge, (hT.rank_eq k).trans_lt (hT.lo_lt_hi k)⟩, hT.deg_eq k⟩
-  · refine (hT.isResolutionOn_block k).congr fun x hx => ?_
-    have hx' := hT.leftIdem_eq k ▸ hx.1.1 (v k)
-    rw [Submodule.mem_comap, Submodule.mem_comap, Fintype.linearCombination_apply]
-    simp only [smul_eq_mul, sum_mul_single, hx', LinearMap.proj_apply]
-  · refine ⟨Pi.single (v k) (idemMorph θ (Y k)), ⟨?_, fun a ha => Pi.single_eq_of_ne ?_ _⟩, ?_⟩
-    · rw [← hT.deg_eq k, ← hT.leftIdem_eq k]
-      exact single_leftIdem_mem_leftModule (v k)
-    · rintro rfl
-      exact ha ⟨(hT.rank_eq k).ge, (hT.rank_eq k).trans_lt (hT.lo_lt_hi k)⟩
-    · rw [sum_mul_single, Pi.single_eq_same, (isIdempotentElem_idemMorph (Y k)).eq, sub_self]
-      exact zero_mem _
-  · obtain rfl := hT.eq_of_deg_eq k a h₁ h₂ hd
-    rw [sum_mul_single, Pi.single_eq_same, ← hT.leftComponent_eq_moveElt k l hkl,
-      ← hT.leftIdem_eq l, ← hT.leftIdem_eq k, leftIdem_mul_leftComponent,
-      leftComponent_mul_leftIdem, sub_self]
-    exact zero_mem _
+  refine ⟨isAugmentedDecomposition_single
+    (fun k => ⟨(hT.rank_eq k).ge, (hT.rank_eq k).trans_lt (hT.lo_lt_hi k)⟩) hT.deg_eq hT.leftIdem_eq
+    hT.exists_mem hT.disjoint hT.hi_le_lo hT.isTriangular hT.leftComponent_eq_zero
+    hT.isResolutionOn_block, fun k l hkl a h₁ h₂ hd => ?_⟩
+  obtain rfl := hT.eq_of_deg_eq k a h₁ h₂ hd
+  rw [sum_mul_single, Pi.single_eq_same, ← hT.leftComponent_eq_moveElt k l hkl,
+    ← hT.leftIdem_eq l, ← hT.leftIdem_eq k, leftIdem_mul_leftComponent,
+    leftComponent_mul_leftIdem, sub_self]
+  exact zero_mem _
 
 end IsNamedCone
 

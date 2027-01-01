@@ -23,8 +23,11 @@ cup module of the state `R 2 3 1 2 R`. This is the test case for
 * `check_blocks`, `check_blockCone`: the tests of the blocks and of the whole complex.
 * `exists_projectiveResolution`: **the complex is the complex of a projective resolution of the cup
   module.** There is no witness of exactness.
+* `exists_projectiveResolution_of_blocks`: a projective resolution with the same 88 summands exists,
+  from `check_blocks` and the list of states alone. The matrices between different blocks and
+  `check_blockCone` are not used.
 
-The theorem does not say that the resolution is minimal.
+The theorems do not say that the resolutions are minimal.
 
 The file `Sl4Omega2Strand/blocks.json` is written by
 `python3 scripts/klrw_strand_blocks.py A 3 2 "W2 V2 V1 V3 V2 W2" --out
@@ -32,7 +35,8 @@ KLRW/Certificate/Cases/Sl4Omega2Strand/blocks.json`. The script is not trusted: 
 about the data that Lean read and checked.
 
 **The checks are compiled evaluations** (`native_decide`): the declarations `check_blocks`,
-`check_blockCone`, `cupState_mem`, `complex`, `exists_projectiveResolution` and the controls
+`check_blockCone`, `cupState_mem`, `checkNamedStates_blocks`, `complex`,
+`exists_projectiveResolution`, `exists_projectiveResolution_of_blocks` and the controls
 `check_blockCone_dropLast` and `check_blockCone_neg` depend on the axioms that `native_decide` adds
 for these evaluations, that is, on the correctness of the Lean compiler. The kernel cannot evaluate
 these checks: the straightening is defined by well-founded recursion.
@@ -91,6 +95,30 @@ theorem exists_projectiveResolution :
       R.complex = leftChainComplex complex :=
   RawBlockCone.exists_projectiveResolution (fun _ => isUnit_one) (fun _ => isUnit_one)
     (fun _ => isUnit_one) weight_structureA3 check_blocks check_blockCone cupState_mem
+    (by decide +kernel)
+
+/-- The states of the blocks are a complete list of named states. This is a compiled evaluation: it
+depends on an axiom that `native_decide` adds for it. -/
+theorem checkNamedStates_blocks : checkNamedStates (blockCone.blocks.map (·.state)) = true := by
+  native_decide
+
+/-- **A projective resolution from the blocks alone**: the cup module of the state `R 2 3 1 2 R` has
+a projective resolution whose 88 summands are those of the six blocks, with the degrees raised by
+the length of the last part of the state. The matrices between different blocks are not used. It
+depends on the `native_decide` axioms of `check_blocks`, `checkNamedStates_blocks` and
+`cupState_mem`. -/
+theorem exists_projectiveResolution_of_blocks :
+    ∃ (T : IdempotentSumComplex (KLRWCat θ₁ structureA3)) (t : T.ι → ℕ),
+      IsNumbering t (RawBlockCone.cert ⟨blockCone.blocks, []⟩).summands.length ∧
+      (∀ a, ∃ s, (RawBlockCone.cert ⟨blockCone.blocks, []⟩).summands[t a]? = some s ∧
+        T.deg a = s.hdeg ∧ leftIdem T a = s.idem.leftInterp θ₁ structureA3) ∧
+      ∃ R : ProjectiveResolution (ModuleCat.of (KLRWAlg θ₁ structureA3)
+          (Submodule.span (KLRWAlg θ₁ structureA3)
+            {(Submodule.Quotient.mk (idemMorph θ₁ cupState) : KLRWAlg θ₁ structureA3 ⧸
+              (TwoSidedIdeal.span {violatedIdem θ₁ structureA3}).asIdeal)})),
+        R.complex = leftChainComplex T :=
+  RawBlockCone.exists_projectiveResolution_of_blocks (fun _ => isUnit_one) (fun _ => isUnit_one)
+    (fun _ => isUnit_one) weight_structureA3 check_blocks checkNamedStates_blocks cupState_mem
     (by decide +kernel)
 
 /-! ## Negative controls -/
