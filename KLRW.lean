@@ -179,6 +179,17 @@ import KLRW.Certificate.SolverCommand
 import KLRW.Certificate.Soundness
 import KLRW.Certificate.StateOffset
 import KLRW.Certificate.StateReduction
+import KLRW.Certificate.Strand.BlockSum
+import KLRW.Certificate.Strand.GivenComplex
+import KLRW.Certificate.Strand.RawBlock
+import KLRW.Certificate.Strand.RawBlockCone
+import KLRW.Certificate.Strand.RawChainMap
+import KLRW.Certificate.Strand.RawPairBlock
+import KLRW.Certificate.Strand.RawPlacement
+import KLRW.Certificate.Strand.RawRetract
+import KLRW.Certificate.Strand.RawRetractCheck
+import KLRW.Certificate.Strand.RawStrandStep
+import KLRW.Certificate.Strand.RawTower
 import KLRW.Certificate.TypeA
 import KLRW.Certificate.TypeD
 import KLRW.Certificate.TypeE
@@ -372,6 +383,7 @@ import KLRW.Placement.ProductComplex
 import KLRW.Placement.StrandTower
 import KLRW.Placement.StrandTowerExample
 import KLRW.Placement.TensorProduct
+import KLRW.Placement.WordState
 import KLRW.PolynomialRep.CrossIdentities
 import KLRW.PolynomialRep.DividedDifference
 import KLRW.PolynomialRep.Expansion
