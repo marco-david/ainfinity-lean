@@ -13,11 +13,11 @@
 //! exist (`KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks`).
 //!
 //! This is the program for large cases; `scripts/klrw_strand_blocks.py` is the one for small
-//! cases, with the components between the modules.  The signs and the numbers of the summands before a
-//! retract are the same in both, those of Lean.  The retracts differ: here the coefficients are
-//! residues modulo a prime ([`modular`]), and a part that cancels is found by a test whether
-//! products are nilpotent, and not from a list of idempotents.  Nothing here is trusted: Lean checks the file,
-//! and [`check`] tests the same identities modulo the prime.
+//! cases, with the components between the modules.  The signs and the numbers of the summands
+//! before a retract are the same in both, those of Lean.  The retracts differ: here the
+//! coefficients are residues modulo a prime ([`modular`]), and a part that cancels is found by a
+//! test whether products are nilpotent, and not from a list of idempotents.  Nothing here is
+//! trusted: Lean checks the file, and [`check`] tests the same identities modulo the prime.
 
 pub mod block;
 pub mod cancel;

@@ -7,13 +7,13 @@
 //! differential is `r ; (d - d ; y ; d) ; r`.
 //!
 //! Such a `y` exists if and only if `x` is not in the radical.  It is found from the basis
-//! elements `w` of degree 0 back from `b` to `a`: if all products `x ; w` are nilpotent, then `x` is in the
-//! radical.  Indeed, nilpotent elements of a finite-dimensional algebra have trace 0 in every
-//! module, and a right ideal on which all traces vanish is nilpotent (in characteristic 0, or if the
-//! prime is larger than the dimensions).  If `x ; w` is not nilpotent, a polynomial in it is the
-//! idempotent `p`.  So at the end every component is in the radical.  This is an argument on paper
-//! for the complex modulo the prime: neither this program nor Lean tests that the complex is
-//! minimal.
+//! elements `w` of degree 0 back from `b` to `a`: if all products `x ; w` are nilpotent, then `x`
+//! is in the radical.  Indeed, nilpotent elements of a finite-dimensional algebra have trace 0 in
+//! every module, and a right ideal on which all traces vanish is nilpotent (in characteristic 0,
+//! or if the prime is larger than the dimensions).  If `x ; w` is not nilpotent, a polynomial in
+//! it is the idempotent `p`.  So at the end every component is in the radical.  This is an
+//! argument on paper for the complex modulo the prime: neither this program nor Lean tests that
+//! the complex is minimal.
 
 use super::block::{add_scaled, add_to, combination, one, Block, Calculus, Line};
 use super::modular::{fraction, inverse, times, Echelon, Vector};
