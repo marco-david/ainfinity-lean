@@ -5528,7 +5528,8 @@ generator keeps, for each strand, the number of dots and the number of strands t
 | `d · d = 0` with numbers, version (b) only | | 15 | 15 |
 
 All numbers are CPU-hours. *The weak points:* one cube is measured; the time for a pair is measured
-up to degree 7 and not for the products `f · g`, which are the largest part; the line on numbers
+up to degree 7 and not for the products `f · g`, which are the largest part (*since then* they are
+measured too, in the degrees 8 to 16, §11.33: 160 in place of 190 to 240); the line on numbers
 rests on a test with made-up rows. Not included: the comparison one strand at a time inside the
 blocks (a few CPU-hours), reading the data, and the generator (2.5 CPU-hours for `f` of the middle
 cube, and about the same for `g` [guess]).
@@ -5601,8 +5602,8 @@ On the same rows the new test is between 80 and 700 times faster than the presen
 row takes 0.4 s.
 
 **What this means for `E₆ ω₁`.** The column "packed terms" of the estimate in §11.31 now belongs to
-a proved test: about 200 CPU-hours [guess]. The other weak points stay: one cube is measured, and
-the products `f · g`, the largest part, are still not timed. Nothing is proved about `E₆ ω₁`.
+a proved test: about 200 CPU-hours [guess]. The other weak point stays: one cube is measured. The
+products `f · g` are timed in §11.33. Nothing is proved about `E₆ ω₁`.
 
 **Where it does not help** [computed]. On short words the two tests are close: equal on `sl₄ ω₂`,
 the new one 1.9 times faster on `D₄ ω₁`, and up to 2.7 times slower on tiny random rows, since the
@@ -5623,6 +5624,69 @@ scratch copy of the check and its soundness theorem compiles.
   graphs over five rings. No difference.
 * *Against the scratch program, only by the number of rejected rows:* six files with my mistakes,
   2285 rows, the same numbers.
+
+### 11.33 The products `f · g`, timed (2027-01-01)
+
+The estimate of §11.31 had no time for the products `f · g`, which are almost half of the pairs.
+They are now timed with the proved row test of §11.32. Marks as in §11.29. `K` is the product of the
+two small block complexes, which the strand variant gives as a resolution, `M` is the small complex
+of the whole cube, `f` goes from `M` to `K` and `g` from `K` to `M`, and the tests are `f · g = 1`,
+`f · d = d · f` and `g · d = d · g`. The cube is the middle cube of `E₆ ω₁` (8 + 8 strands, 106 562
+pieces, 16 degrees).
+
+**The result in short.**
+
+* **The products `f · g` are cheaper than assumed: 0.06 ms for a pair.** All 1412 random rows of the
+  three tests were accepted, with exact fractions and not modulo a prime [computed].
+* The last step of this cube takes about 6.5 CPU-hours, 1.8 of them for `f · g` [computed on
+  samples; for the degrees without data by the symmetry of the cube]. **All of `E₆ ω₁`: about 160
+  CPU-hours** [guess], between 110 and 280 if the cubes differ as in `sl₇ ω₃`.
+* **Almost all of the test `f · g = 1` seems to test something that is zero by its degree**
+  [computed on samples]. By this only 2.4 % of the pairs matter. If it were proved in Lean, the 160
+  would become about 115 [guess].
+
+**Times** [computed], compiled, on one core, without reading the data. The rows are random; the
+error is the standard error of the sample.
+
+| test | degrees | pairs in all rows | rows in the sample | for a pair | all rows |
+| --- | --- | --- | --- | --- | --- |
+| `f · g = 1` | 8 | 22 557 910 | 120 | 0.063 ± 0.009 ms | 0.39 h |
+| `f · g = 1` | 9 to 16 | 39 830 716 | 529 | 0.063 ± 0.005 ms | 0.69 h |
+| `f · d = d · f` | 8 to 16 | 49 097 143 | 579 | 0.096 ± 0.007 ms | 1.31 h |
+| `g · d = d · g` | 9 to 16 | 25 016 086 | 184 | 0.169 ± 0.026 ms | 1.18 h |
+
+The longest row of the samples takes 4.8 s. The other degrees are mirror images of these: `f · g` in
+degree `h` of `f · g` in degree `16 - h`, and `f · d` in degree `h` of `g · d` in degree `17 - h`.
+This gives 2.3·10⁸ pairs for the cube, and §11.31 had 2.26·10⁸ from `f` alone. The step from this
+cube to all 27 uses the 5.5·10⁹ pairs of §11.31 and is the weakest point of the estimate.
+
+**What the controls showed.** In each of 24 rows of `f · g` in degree 10 I made one mistake at a
+random place. 23 of these rows were still accepted. The test is not at fault: the present test of
+the library, which is proved separately, accepts the ten shortest of them as well. The reason: every
+piece of `M` is an indecomposable summand `A e_s` of one of 50 604 kinds. Maps of degree 0 between
+pieces of different kinds are zero in all samples below, and most entries of `f · g` are such maps,
+whatever `f` and `g` are.
+
+* *Tested directly:* for 734 random pairs of a term of `f` and a term of `g` with ends of different
+  kinds, the product between the idempotents `e_s` and `e_t` is zero. Between ends of the same kind
+  it is not zero in 129 of 229 cases.
+* *Share of the pairs:* in the degrees 8 to 16, 1 497 645 of 62 388 626 pairs end at the kind at
+  which they start, 2.4 %.
+* *Controls that mean something:* with the mistake in an entry that ends at the same kind, 112 of
+  168 rows are rejected; the other mistakes do not change the sum. At another kind it is 1 of 168;
+  there the changed entry no longer absorbs the idempotent `e_t`. In the rows of `g · d = d · g` in
+  degree 9, 51 of 60 mistakes are rejected.
+
+**What could be saved.** If Lean knew that maps of degree 0 between different kinds are zero, the
+test of `f · g = 1` could leave out the entries between different kinds. This is not proved here,
+neither in Lean nor on paper. A test for each pair of kinds may cost as much as it saves, since an
+entry of `f · g` has only between three and nine pairs of terms on average. What is needed is a
+general argument, for instance from the degrees of the basis elements. It would save about a quarter
+of the time, not more, so it is not the next step.
+
+**What is not done.** `g` is not computed in the degrees 0 to 7. `g` was first known only up to one
+factor for the whole cube, which is `-1` here. The programs are not in the repository. Nothing is
+proved about `E₆ ω₁`.
 
 ## Appendix: the scripts of this study
 
