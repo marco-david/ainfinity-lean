@@ -133,7 +133,10 @@ modules of their own: `klrw_weights.py` (minuscule weights and the multigrading)
 `klrw_cube.py` has the templates and the writer of its Lean case in `klrw_cube_case.py`, and
 `klrw_families.py` has its solver in `klrw_family_solver.py` and its measurements (the options
 without `--json-dir`) in `klrw_family_costs.py`. `klrw_cone.py` and `klrw_retract.py` build
-their maps one summand at a time with `klrw_lift.py`.
+their maps one summand at a time with `klrw_lift.py`. `klrw_strand_blocks.py` uses it too; it
+writes blocks that are built one strand at a time, for which there is no command: the case module
+reads the file with `KLRW.Certificate.blockConeOfString`, as in
+`KLRW/Certificate/Cases/Sl4Omega2Strand.lean`.
 The scripts that write Lean modules share `klrw_lean_module.py`: the header, the
 hashes of the data files, the tests of names and labels that come from the input, and a writer
 that tests all modules of a case before it writes one and that replaces or removes only files

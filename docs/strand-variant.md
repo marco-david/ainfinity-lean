@@ -7,11 +7,11 @@ was written by a subagent of the working session at the request "start both agen
 statements at the end were compiled against the commit `f58ffb1`, with the proofs left out.
 
 *Proved in Lean since then (state of 2027-01-01):* **Theorem 1** with everything that it uses
-(sections 2 to 5), and **Theorem 2** with the row criterion of 7.3 and the lemma on `d·d` of 7.2.
-These are the rows 1 to 11 of the table in section 10, where the names are listed. **Not proved in
-Lean:** Theorem 3, and that a program which tests raw data is sound (rows 12 and 13). So there is no
-case with data yet, apart from one small example. Theorem 1', which is not needed, is not proved in
-Lean either.
+(sections 2 to 5), **Theorem 2** with the row criterion of 7.3 and the lemma on `d·d` of 7.2,
+**Theorem 3**, and that a program which tests raw data is sound. These are all 13 rows of the table
+in section 10, where the names are listed. A case with data, `sl₄ ω₂`, is in the build. **Not proved
+in Lean:** Theorem 1', which is not needed. Nothing is proved about `E₆ ω₁` by this route: its data
+do not exist yet.
 
 *What the lead of the session checked.* The statements were compiled again. The proofs of Lemma AC,
 Lemma R, the step of the induction and Theorem 2 were followed line by line, with the library lemmas
@@ -38,7 +38,8 @@ identities between its entries only.
   is a projective resolution of the cup module. Most of this is in the library already:
   `KLRW.IsAugmentedCone` (`FreeStrand/AugmentedCone.lean`) allows a general augmentation. Only the
   way to its hypotheses is new.
-* **The components between the blocks need not be given** (Theorem 3) [paper]. If only the
+* **The components between the blocks need not be given** (Theorem 3) [paper, and proved in Lean].
+  If only the
   *existence* of a resolution with the given summands is claimed, there is no test at all between
   different blocks: components that pass all tests exist. If the components are part of the claim,
   `d·d = 0` has to be tested between different blocks, and only there.
@@ -336,7 +337,8 @@ glued, u_k, v_k)`.
 * (C5) The entries of `X` absorb the idempotents. (Part of the raw check of a certificate,
   `RawCertificate.check`.)
 
-**Theorem 2** (`IsBlockCone.isAugmentedCone`, `.exists_projectiveResolution`) [paper]. *If the
+**Theorem 2** (`IsBlockCone.exists_isAugmentedCone`, `.exists_projectiveResolution`) [paper, and
+proved in Lean]. *If the
 parameters are units, the tests hold, each `D_k` is a resolution, and only `Y_{k₀}` has `ℓ = 0`,
 then `T` is a projective resolution of the cup module of `Y_{k₀}`.*
 
@@ -364,7 +366,7 @@ with one summand. If one of the words is empty, the last retract is the identity
 * Between different blocks: (C4) must be tested if the explicit components are part of the claim. It
   does not follow from the rest (section 11, test 7: with `X_20 = 0` everything else holds, `d·d ≠
   0`).
-* **Theorem 3** (`exists_isBlockCone`) [paper, shorter proof]. *If the `D_k` are resolutions,
+* **Theorem 3** (`IsBlockDecomposition.exists_isBlockCone`) [paper, and proved in Lean]. *If the `D_k` are resolutions,
   components between the blocks that pass all tests exist, with `w = 0`.* So "there is a resolution
   of the cup module with exactly these summands" needs **no data and no test between the blocks**.
   *Proof.* As in `FreeStrand/StandardConeExistence.lean`: descending induction on `n`; the blocks
@@ -442,9 +444,8 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 * *Parameters.* Only the final resolution is rescaled:
   `IsAugmentedCone.exists_projectiveResolution_rescale` (`Certificate/RetractConeParams.lean`) takes
   `IsAugmentedCone`, which Theorem 2 gives. No rescaling of towers is needed.
-* *Not proved here:* soundness of a checker on raw data (that raw matrices interpret to the fields
-  of `IsStrandStep`, and that a raw product interprets to `BiPlacement.prod`); a homogeneous version
-  of Theorem 3; that a minimal `f`, `g` exist.
+* *Not proved here:* a homogeneous version of Theorem 3; that a minimal `f`, `g` exist. That a
+  checker on raw data is sound is proved in Lean since then (row 13 of section 10).
 
 ## 10. Plan for the formalization (sizes are guesses, in lines)
 
@@ -461,11 +462,11 @@ lies in the ideal, and is not in the left ideal of the entries of `d u`.
 | 9 | cone of a chain map; the two blocks of `Z` with the signs | 180 | **proved in Lean** |
 | 10 | Lemma S, `1 ⊗ f`, `1 ⊗ g`, step, base, glue | 330 | **proved in Lean** |
 | 11 | row criterion, `IsBlockCone` to `IsAugmentedCone`, `d·d` lemma, base change | 260 | **proved in Lean**, see below |
-| 12 | Theorem 3 | 200 | medium, copy of `StandardConeExistence.lean` |
-| 13 | checker and soundness on raw data | 600 to 900 | medium, pattern `RetractConeSoundness.lean` |
+| 12 | Theorem 3 | 200 | **proved in Lean**, see below |
+| 13 | checker and soundness on raw data | 600 to 900 | **proved in Lean**, see below |
 
 Order: 8 and 11 first (they do not need placing, and 11 can be tried on today's certificates), then
-1 to 7, 9, 10, 13; 12 when wanted. Open now: 12 and 13.
+1 to 7, 9, 10, 13; 12 when wanted. All rows are done.
 
 **Rows 1 to 5 in Lean** (2119 lines in ten files; the guess was 840). Of these, about 490 lines are
 not in the plan: placements from lists of strands, examples, degrees, general lemmas on
@@ -501,7 +502,7 @@ error in sections 2 and 3. Differences from section 12:
 | augmented block, (E), (B), (S) | `KLRW.AugmentedBlock`, `KLRW.AugmentedBlock.IsResolution` | `FreeStrand/AugmentedBlock.lean` |
 | Lemma R | `KLRW.AugmentedBlock.IsResolution.of_retract` | same file |
 | row criterion (7.3) | `KLRW.AugmentedBlock.IsResolution.exists_row_eq_iff` | same file |
-| (C1) to (C3), Theorem 2 | `KLRW.IsBlockCone`, `.isAugmentedCone`, `.exists_projectiveResolution` | `FreeStrand/BlockCone.lean` |
+| (C1) to (C3), Theorem 2 | `KLRW.IsBlockCone`, `.exists_isAugmentedCone`, `.exists_projectiveResolution` | `FreeStrand/BlockCone.lean` |
 | `d·d` only between blocks (7.2) | `KLRW.sum_comp_eq_zero_of_blocks` | same file |
 | base change, other parameters | `KLRW.IsBlockCone.map_baseChange`, `.exists_projectiveResolution_rescale` | same file, `Certificate/BlockConeParams.lean` |
 
@@ -561,6 +562,72 @@ section 5. Differences from sections 5 and 12:
 that binds one black strand to a red one, written out in `Placement/StrandTowerExample.lean`
 (`KLRW.Placement.Examples.stepR1`).
 
+**Row 12 in Lean** (725 lines in three new files; the guess was 200). The older proof for cubes,
+`KLRW.IsStandardDecomposition.exists_isStandardCone`, is now the special case where the augmentation
+has one entry, and lost 189 lines:
+
+| statement | declaration | file |
+| --- | --- | --- |
+| a complex divided into resolutions, without a condition between the blocks | `KLRW.IsAugmentedDecomposition`, `KLRW.IsBlockDecomposition` | `FreeStrand/AugmentedCone.lean`, `FreeStrand/BlockCone.lean` |
+| a matrix that induces the differential of the complex of standard modules | `KLRW.InducesMoves`, `KLRW.IsLeadingMatrix`, `KLRW.leadingMatrix` | `FreeStrand/AugmentedCone.lean`, `FreeStrand/AugmentedConeExistence.lean` |
+| one step of the induction | `KLRW.IsAugmentedDecomposition.exists_isLeftDifferential_succ` | `FreeStrand/AugmentedConeExistence.lean` |
+| the components exist, for the chosen states and for named states | `.exists_isLeftDifferential_of_isLeadingMatrix`, `.exists_isAugmentedCone` | same file, `FreeStrand/BlockConeExistence.lean` |
+| Theorem 3 | `KLRW.IsBlockDecomposition.exists_isBlockCone` | `FreeStrand/BlockConeExistence.lean` |
+| a resolution from a finite family of blocks | `KLRW.exists_projectiveResolution_of_blocks` | same file |
+| the same for data that pass their tests | `KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks` | `Certificate/Strand/RawBlockCone.lean` |
+
+What the theorem says: the components between the blocks exist, and those of lowest degree are
+`u_k m_kl v_l`, so `w = 0`. It does not compute the others, and it says nothing about their degrees.
+One point was missing on paper: `u_k m_kl v_l` has to absorb the idempotents on the left, so `u_k`
+must. The blocks of Theorem 1 have this property. Any other block gets it by multiplying `u_k` with
+the idempotents, which changes nothing else (`KLRW.AugmentedBlock.normalize`). So the final theorem
+has no extra hypothesis. Of the parameters, the existence of the components needs only `t` and `u`
+to be units; `r` is needed to know that a block resolves the standard module.
+
+**Row 13 in Lean** (3700 lines in 14 files, 151 of them for reading the file; the guess was 600 to
+900, for a checker that reuses more):
+
+| statement | declaration | file |
+| --- | --- | --- |
+| raw data and the complex that they describe | `KLRW.Certificate.IsGivenBy`, `KLRW.Certificate.RawBlock.Describes` | `Certificate/Strand/GivenComplex.lean`, `RawBlock.lean` |
+| raw windows and products of diagrams | `KLRW.Certificate.RawWindow.interp_elt`, `KLRW.Certificate.interp_concat` | `RawPlacement.lean` |
+| raw matrices as chain maps | `KLRW.Certificate.RawMatrix.isChainMap_of_check` | `RawChainMap.lean` |
+| test of a retract | `KLRW.Certificate.RawRetract.check`, `.exists_isRetract_of_check` | `RawRetractCheck.lean` |
+| test of one strand, of a tower | `KLRW.Certificate.RawStrandStep.check`, `KLRW.Certificate.checkTower`, `.exists_isStrandTower` | `RawStrandStep.lean`, `RawTower.lean` |
+| test of a block with two red strands | `KLRW.Certificate.RawPairBlock.check`, `.exists_isResolution` | `RawPairBlock.lean` |
+| test of the whole complex | `KLRW.Certificate.RawBlockCone.check`, `.exists_projectiveResolution` | `RawBlockCone.lean` |
+| rows by the faster test of plan §11.32 | `KLRW.Certificate.checkRowsEq`, `.leftEntry_eq_of_checkRowsEq` | `RowSum.lean` |
+
+So there are two theorems for data, both for all unit parameters:
+* *with the components between the blocks:* the complex of the file is the complex of a projective
+  resolution (`.exists_projectiveResolution`);
+* *with the blocks alone:* the cup module has a projective resolution with the summands of the file
+  (`.exists_projectiveResolution_of_blocks`). No matrix between blocks is read, and `d·d = 0` is not
+  tested.
+
+The data come from `scripts/klrw_strand_blocks.py`, a program for small cases. Lean does not trust
+it. Neither theorem says that the resolution is minimal.
+
+*Cases* [computed]. "Blocks" is the time for the tests of the blocks, "all" for these and the whole
+complex, each without compiling the library and with reading the file:
+
+| case | summands | blocks | all | in the build |
+| --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 12 | | accepted | no |
+| `sl₄ ω₂` | 88 | | 6 s | **yes**, both theorems, `Certificate/Cases/Sl4Omega2Strand.lean` |
+| `D₄ ω₁` | 430 | 8 s | 11 s | no |
+| `sl₅ ω₂` | 536 | 8 s | 12 s | no |
+
+* For `D₄ ω₁` I also let Lean prove the theorem with the blocks alone, from a file in which the
+  matrices between the blocks are deleted: 10 s in all. With the cone of cubes this case has 512
+  summands.
+* *Controls:* 63 files for `sl₄ ω₂` and 6 for `D₄ ω₁`, each with one mistake, are all rejected.
+* *At 10 strands the program is too slow.* Stopped after 25 minutes, it had 11 of the 15 blocks of
+  `sl₆ ω₂`, and for `D₅ ω₁` all 10 blocks, but not the matrices between them. The theorem with the
+  blocks alone does not need these. Lean has not read any of these blocks.
+* *For `E₆ ω₁`* the checker still looks up summands in lists, from the front. That is fine for some
+  hundred summands. For 10⁵ it needs tables or a file in parts.
+
 * **Risk 1** (settled): the homomorphism to a corner. The relations are stated with `Fin (P.numStrands - 1)`,
   and `P'` has another number of strands, so every relation needs a transport of positions. `id_sum`
   is the only one that is not local.
@@ -592,8 +659,8 @@ The file imports `KLRW.FreeStrand.CubeExistence`, `KLRW.FreeStrand.RetractCone` 
 KLRW`. Proofs that are missing are left out here; a statement without `:=` has no proof in Lean.
 Where a short proof is shown, Lean accepts it, but it uses statements without a proof. This text is
 not part of the library, and the names are proposals. The parts on placements, two windows, the
-product, Lemma AC, Lemma R and `IsBlockCone` are superseded by the library (section 10); they are
-kept because the other statements refer to them.
+product, Lemma AC, Lemma R, `IsBlockCone` and Theorem 3 are superseded by the library (section 10);
+they are kept because the other statements refer to them.
 
 ```lean
 universe u u'

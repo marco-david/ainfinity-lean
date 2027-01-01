@@ -4185,7 +4185,7 @@ then $x = x f g = (y g) d$.
 \end{proof}
 
 \begin{theorem}[Cones with general augmentations]
-\lean{KLRW.IsAugmentedCone, KLRW.augmentedClasses, KLRW.IsAugmentedCone.isResolutionOn,
+\lean{KLRW.IsAugmentedDecomposition, KLRW.IsAugmentedCone, KLRW.augmentedClasses, KLRW.IsAugmentedCone.isResolutionOn,
   KLRW.IsAugmentedCone.exists_leftD_eq, KLRW.IsAugmentedCone.exists_leftD_eq_iff,
   KLRW.IsNamedFamily, KLRW.IsNamedFamily.repEquiv, KLRW.IsAugmentedCone.withFarReps,
   KLRW.namedCupAugmentation, KLRW.IsAugmentedCone.namedCupAugmentation_surjective,
@@ -4451,8 +4451,8 @@ is zero.
 \end{proof}
 
 \begin{theorem}[A cone over given blocks]
-\lean{KLRW.IsBlockCone, KLRW.exists_rank_of_blocks, KLRW.IsBlockCone.isAugmentedCone,
-  KLRW.IsBlockCone.exists_isAugmentedCone, KLRW.IsBlockCone.exists_projectiveResolution,
+\lean{KLRW.IsBlockDecomposition, KLRW.IsBlockCone, KLRW.exists_rank_of_blocks,
+  KLRW.IsBlockDecomposition.isAugmentedDecomposition, KLRW.IsBlockCone.exists_isAugmentedCone, KLRW.IsBlockCone.exists_projectiveResolution,
   KLRW.IsBlockCone.exists_projectiveResolution_rescale, KLRW.IsBlockCone.map_baseChange,
   KLRW.isResolutionOn_of_injective, KLRW.sum_comp_eq_zero_of_blocks}
 \label{KLRW.IsBlockCone.exists_projectiveResolution}
@@ -4491,6 +4491,41 @@ the leading components induce the maps between the standard modules. Since the c
 different blocks lower the degree of the state, there is a rank function for which the
 differential is triangular and the blocks are intervals. So
 Theorem~\ref{KLRW.IsAugmentedCone.projectiveResolution} applies.
+\end{proof}
+
+\begin{theorem}[The blocks are enough]
+\lean{KLRW.IsLeadingMatrix, KLRW.leadingMatrix,
+  KLRW.IsAugmentedDecomposition.isLeadingMatrix,
+  KLRW.IsAugmentedDecomposition.exists_isLeftDifferential_of_isLeadingMatrix,
+  KLRW.IsAugmentedDecomposition.exists_isAugmentedCone,
+  KLRW.IsBlockDecomposition.exists_isBlockCone, KLRW.AugmentedBlock.normalize,
+  KLRW.exists_projectiveResolution_of_blocks}
+\label{KLRW.exists_projectiveResolution_of_blocks}
+\leanok
+\uses{KLRW.IsBlockCone.exists_projectiveResolution, KLRW.IsAugmentedCone.projectiveResolution,
+  KLRW.moveElt}
+Let $P$, the parameters, the finitely many named states $Y_k$ and the augmented blocks
+$D_k = (M_k, u_k, v_k)$ be as in Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution}, with
+every $D_k$ a resolution. Then the direct sum of the $M_k$, with the degrees raised by the degrees
+of the $Y_k$, has a differential with these properties: inside each block it is the one of $M_k$; its
+complex of projective left modules is a projective resolution of the cup module of $Y_{k_0}$; and
+for states $Y_k$ and $Y_l$ of consecutive degrees its component from a summand $a$ of lowest degree
+in the block of $k$ to a summand $b$ in the block of $l$ is $e_a\, u_k(a)\, m_{kl}\, v_l(b)$,
+where $e_a$ is the idempotent of $a$. The other components are not determined by the theorem.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Downward induction on $n$. Suppose that components are chosen such that the blocks of degree greater
+than $n$ form a resolution of the image of the complex of standard modules in degree $n$. The blocks
+of degree $n$ resolve the sum of the standard modules of degree $n$. The components of the theorem
+are a map from the summands of degree $n + 1$ to those of degree $n$ which induces the differential
+of the complex of standard modules, because $u_l$ sends $v_l$ to the class of the idempotent. So
+it lifts to a chain map from the first resolution to the second. Its cone resolves the cokernel of
+the differential into degree $n$, which is the image in degree $n - 1$, since the complex of standard
+modules is exact. For $n = 0$ the cokernel is the cup module. The lift does not change the
+components of lowest degree, so the third condition of
+Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution} holds with $w = 0$.
 \end{proof}
 
 \begin{proposition}[Cones over retracts are cones over blocks]
@@ -4688,7 +4723,44 @@ statement is the case where $D_1$ has no strands.
 
 With Theorem~\ref{KLRW.IsBlockCone.exists_projectiveResolution} this reduces a resolution of the cup
 module to identities between matrices: those of the steps, a leading component and $d^2 = 0$ for the
-whole complex. A program in Lean that tests these identities on data is not written.
+whole complex. By Theorem~\ref{KLRW.exists_projectiveResolution_of_blocks} those of the steps are
+enough, if the components between the blocks are not part of the claim. Lean tests these identities
+on data.
+
+\begin{theorem}[Blocks as data]
+\lean{KLRW.Certificate.RawStrandStep, KLRW.Certificate.checkTower,
+  KLRW.Certificate.exists_isStrandTower, KLRW.Certificate.RawPairBlock,
+  KLRW.Certificate.RawPairBlock.check, KLRW.Certificate.RawPairBlock.exists_isResolution,
+  KLRW.Certificate.RawBlockCone, KLRW.Certificate.RawBlockCone.check,
+  KLRW.Certificate.RawBlockCone.exists_projectiveResolution,
+  KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks,
+  KLRW.Certificate.Sl4Omega2Strand.exists_projectiveResolution,
+  KLRW.Certificate.Sl4Omega2Strand.exists_projectiveResolution_of_blocks}
+\label{KLRW.Certificate.RawBlockCone.exists_projectiveResolution}
+\leanok
+\uses{KLRW.AugmentedBlock.IsMinusculeResolution.prod,
+  KLRW.AugmentedBlock.IsResolution.of_retract, KLRW.IsBlockCone.exists_projectiveResolution,
+  KLRW.exists_projectiveResolution_of_blocks}
+Let $P$ have two red strands and weight zero, and let the parameters be units. Let a list of states
+be given, and for each state $R\,w_1\,R\,w_2$ the raw matrices of a tower for $w_1$ and for $w_2$ and
+of a retract of the product of the two towers. Suppose that the Boolean tests of the towers and of
+the retracts accept them, that the states are a complete list of named states, and that $X$ is the
+state of degree zero in the list. Then the cup module of $X$ has a projective resolution whose
+summands are those of the retracts. If matrices between the blocks are given too and pass the tests
+of the leading components and of $d^2 = 0$, the complex of all these matrices is the complex of such
+a resolution. For $\mathfrak{sl}_4$ with $\omega_2$ the tests accept a complex of $88$ summands.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The tests compare rows of products of matrices in the KLRW algebra. So the raw data describe towers
+and retracts, and the blocks are resolutions by
+Theorems~\ref{KLRW.AugmentedBlock.IsMinusculeResolution.prod}
+and~\ref{KLRW.AugmentedBlock.IsResolution.of_retract}. The two statements are then
+Theorems~\ref{KLRW.exists_projectiveResolution_of_blocks}
+and~\ref{KLRW.IsBlockCone.exists_projectiveResolution}. The tests for $\mathfrak{sl}_4$ are compiled
+evaluations.
+\end{proof}
 
 \subsection{The extensions of the cup module by itself}
 

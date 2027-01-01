@@ -5681,12 +5681,47 @@ whatever `f` and `g` are.
 test of `f · g = 1` could leave out the entries between different kinds. This is not proved here,
 neither in Lean nor on paper. A test for each pair of kinds may cost as much as it saves, since an
 entry of `f · g` has only between three and nine pairs of terms on average. What is needed is a
-general argument, for instance from the degrees of the basis elements. It would save about a quarter
-of the time, not more, so it is not the next step.
+general argument, for instance from the degrees of the basis elements. It would lower the estimate
+once, from about 160 to about 115 CPU-hours [guess]. No result depends on it: the tests can be run
+without it. So it can wait.
 
 **What is not done.** `g` is not computed in the degrees 0 to 7. `g` was first known only up to one
 factor for the whole cube, which is `-1` here. The programs are not in the repository. Nothing is
 proved about `E₆ ω₁`.
+
+### 11.34 The strand variant is complete in Lean; the blocks are enough (2027-01-01)
+
+The two rows of `docs/strand-variant.md`, §10, that were open are done. The tables of statements,
+names and files are there. Marks as in §11.29.
+
+* **The checker** [Lean]. A file with blocks that are built one strand at a time is read by Lean. If
+  its tests pass, the complex of the file is the complex of a projective resolution of the cup module
+  (`KLRW.Certificate.RawBlockCone.exists_projectiveResolution`). No exactness is tested, and there is
+  no cube. The rows are tested by the faster test of §11.32; this is its first use in a certificate.
+* **The blocks are enough** [Lean]. The matrices between different blocks need not be given, and
+  `d · d = 0` need not be tested between them: matrices that work exist
+  (`KLRW.exists_projectiveResolution_of_blocks`, and for data
+  `KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks`). The theorem names the
+  summands, their degrees and their idempotents, and it gives a formula for the components of lowest
+  degree. It does not give the others.
+* **Cases.** `sl₄ ω₂` is in the build with both theorems. `D₄ ω₁` (430 summands) was proved in a
+  scratch file from its eight blocks alone, in 10 seconds [computed].
+
+**What this means for `E₆ ω₁`.** Version (a) of §11.31, the certificate that claims a resolution
+with the given summands, is now a theorem, with all its hypotheses tested on data. It saves the last
+two rows of the estimate in §11.31, about 22 CPU-hours [guess], and, what matters more, 1.1·10⁸
+numbers in the data and the computation of the matrices between the blocks. What remains for this
+version:
+
+1. *The data.* For all 27 cubes the maps `f` and `g` and the towers of the single blocks. The
+   program in the repository, `scripts/klrw_strand_blocks.py`, is too slow already at 10 strands.
+   The programs of §11.31 and §11.33 computed `f` and a half of `g` for one cube; they are not in
+   the repository.
+2. *The checker at this size.* It looks up summands in lists, from the front, and it reads one file.
+   For 10⁵ summands in a block it needs tables, and the rows in parts.
+3. *The run.* About 160 CPU-hours [guess], between 110 and 280 (§11.33).
+
+Nothing is proved about `E₆ ω₁` by this route.
 
 ## Appendix: the scripts of this study
 
