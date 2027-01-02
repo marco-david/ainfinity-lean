@@ -44,7 +44,7 @@ fn multiply(
 
 /// The matrix with the idempotents of a block on the diagonal.
 fn diagonal(m: &Block) -> impl Fn(u32) -> Line + '_ {
-    |a| Line::from([(a, m.summands[a as usize].idem.clone())])
+    |a| Line::from([(a, m.object(a as usize).idem.clone())])
 }
 
 /// A column with the key 0 for the one target.
@@ -104,7 +104,7 @@ pub fn retract(calc: &Calculus, big: &Block, r: &Retract) -> Result<Cost, String
     let (d, d2) = (|a: u32| small.d[a as usize].clone(), |a: u32| big.d[a as usize].clone());
     let (f, g) = (|a: u32| r.f[a as usize].clone(), |a: u32| r.g[a as usize].clone());
     let mut cost = all_rows(calc, small.len(), |test, a| {
-        let st = &small.summands[a].state;
+        let st = &small.object(a).state;
         let (row, dm, own) = (&r.f[a], &small.d[a], e(unit(a)));
         test.zero("f ; 1 = f", a, st, &[(row, Some(&e2), 1), (row, None, -1)])?;
         test.zero("1 ; f = f", a, st, &[(&own, Some(&f), 1), (row, None, -1)])?;
@@ -115,7 +115,7 @@ pub fn retract(calc: &Calculus, big: &Block, r: &Retract) -> Result<Cost, String
         test.zero("u = f ; u", a, st, &[(row, Some(&column(&big.u)), 1), (&u, None, -1)])
     })?;
     cost += all_rows(calc, big.len(), |test, a| {
-        let st = &big.summands[a].state;
+        let st = &big.object(a).state;
         let (row, dk, own) = (&r.g[a], &big.d[a], e2(unit(a)));
         test.zero("g ; 1 = g", a, st, &[(row, Some(&e), 1), (row, None, -1)])?;
         test.zero("1 ; g = g", a, st, &[(&own, Some(&g), 1), (row, None, -1)])?;
@@ -136,7 +136,7 @@ pub fn chain_map(calc: &Calculus, left: &Block, right: &Block, f: &[Line]) -> Re
     let (e, e2) = (diagonal(left), diagonal(right));
     let (d, map) = (|a: u32| right.d[a as usize].clone(), |a: u32| f[a as usize].clone());
     all_rows(calc, left.len(), |test, a| {
-        let (st, row, own) = (&left.summands[a].state, &f[a], e(a as u32));
+        let (st, row, own) = (&left.object(a).state, &f[a], e(a as u32));
         test.zero("map ; 1 = map", a, st, &[(row, Some(&e2), 1), (row, None, -1)])?;
         test.zero("1 ; map = map", a, st, &[(&own, Some(&map), 1), (row, None, -1)])?;
         test.zero("map ; d = d ; map", a, st, &[(row, Some(&d), 1), (&left.d[a], Some(&map), -1)])

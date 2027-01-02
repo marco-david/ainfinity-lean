@@ -1,27 +1,25 @@
-//! Smaller retracts of a complex by cancellation.
+//! Minimal retracts of a complex by cancellation.
 //!
-//! Let `x` be a component of the differential from the summand `a` to the summand `b`, and let `y`
-//! be an element back with `p = x ; y` and `q = y ; x` idempotent and `y = y ; p`.  Then `x` is an
-//! isomorphism between the parts `p` of `a` and `q` of `b`, and these parts can be removed.  With
-//! `r = 1 - p - q`, the projections are `r ; (1 - d ; y)` and `(1 - y ; d) ; r`, and the new
-//! differential is `r ; (d - d ; y ; d) ; r`.
+//! The summands of the complex are split into their indecomposable pieces ([`super::kinds`]).
+//! Between two pieces of the same kind with the same shift a component of the differential is a
+//! number, and all other components are in the radical.  If the number `x` of the component from
+//! `a` to `b` is not 0, then both pieces can be removed, and the new differential is
+//! `d - d ; x⁻¹ ; d`, where the two `d` are the components to `b` and those from `a`.
 //!
-//! Such a `y` exists if and only if `x` is not in the radical.  It is found from the basis
-//! elements `w` of degree 0 back from `b` to `a`: if all products `x ; w` are nilpotent, then `x`
-//! is in the radical.  Indeed, nilpotent elements of a finite-dimensional algebra have trace 0 in
-//! every module, and a right ideal on which all traces vanish is nilpotent (in characteristic 0,
-//! or if the prime is larger than the dimensions).  If `x ; w` is not nilpotent, a polynomial in
-//! it is the idempotent `p`.  So at the end every component is in the radical.  This is an
-//! argument on paper for the complex modulo the prime: neither this program nor Lean tests that
-//! the complex is minimal.
+//! At the end no component is an isomorphism between two pieces.  So the result is minimal, for
+//! the complex modulo the prime: neither this program nor Lean tests that.
 
-use super::block::{add_scaled, add_to, combination, one, Block, Calculus, Line};
-use super::modular::{fraction, inverse, times, Echelon, Vector};
-use crate::basis::hom_basis;
-use crate::types::{Elt, Strand, Word};
+use super::block::{add_to, combination, Block, Calculus, Line, Object, Summand};
+use super::kinds::{multiple, Part, Pieces};
+use super::modular::{inverse, times};
+use super::thick::{center, Cosets};
+use crate::algebra::end_state;
+use crate::types::{Elt, Strand};
+use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
+use std::sync::Arc;
 
 /// A smaller block `small` with the chain maps `f` to the given block and `g` back, `f ; g = 1`,
 /// and the row `h` with `v ; f + h ; d = v'` for the lifts `v` of `small` and `v'` of the given
@@ -37,30 +35,26 @@ pub struct Retract {
     pub h: Line,
 }
 
-/// What a cancellation did.
+/// The numbers of pieces of a retract.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Counts {
-    /// The cancelled components between two whole summands.
-    pub whole: usize,
-    /// The other cancelled components: a proper part of a summand is removed.
-    pub parts: usize,
-    /// The components that were tested.
-    pub tested: usize,
+    /// The pieces of the given block.
+    pub pieces: usize,
+    /// The pairs of pieces that were cancelled.
+    pub cancelled: usize,
+    /// The different kinds of the new block.
+    pub kinds: usize,
 }
 
-/// The parts of two summands between which a component is an isomorphism.
-struct Iso {
-    p: Elt,
-    y: Elt,
-    q: Elt,
-}
-
-/// The working data: the differential by rows with the sources of its columns, `f` by rows and `g`
-/// by columns.
+/// The working data: the pieces, the differential by rows with the sources of its columns, the map
+/// `f` to the given block by rows and the map `g` from it by columns.
 struct Work<'a> {
     calc: &'a mut Calculus,
     big: &'a Block,
-    idems: Vec<Elt>,
+    kinds: &'a [Arc<Object>],
+    /// The pieces; the object of a summand is its kind.
+    pieces: Vec<Summand>,
+    gone: Vec<bool>,
     d: Vec<Line>,
     sources: Vec<BTreeSet<u32>>,
     f: Vec<Line>,
@@ -68,125 +62,89 @@ struct Work<'a> {
     u: Line,
     v: Line,
     h: Line,
-    /// The pairs of summands without elements of degree 0 back.
-    hopeless: FxHashSet<(u32, u32)>,
-    counts: Counts,
+    cancelled: usize,
 }
 
-/// The coefficients `e` such that, with `s = e[0] + e[1] z + ...`, the element `z ; s` is an
-/// idempotent and `z` is invertible on its part; `None` if `z` is nilpotent.  `powers` are
-/// `z, z ; z, ...` and are extended as far as necessary.
-fn fitting(calc: &mut Calculus, st: &[Strand], powers: &mut Vec<Elt>) -> Option<Vec<i64>> {
-    let mut rows: FxHashMap<Word, u32> = FxHashMap::default();
-    let mut vector = |x: &Elt| -> Vector {
-        let mut out = Vector::new();
-        for (w, c) in x {
-            let next = rows.len() as u32;
-            out.push((*rows.entry(w.clone()).or_insert(next), *c));
-        }
-        out
-    };
-    let mut system = Echelon::default();
-    let mut m = 1;
-    // the least m for which z^m depends on the lower powers
-    let relation = loop {
-        if powers[m - 1].is_empty() {
-            return None;
-        }
-        let column = vector(&powers[m - 1]);
-        if let Some(c) = system.solve(&column) {
-            break c;
-        }
-        system.push(m as u32, &column);
-        let next = calc.mul(st, &powers[m - 1], &powers[0]);
-        powers.push(next);
-        m += 1;
-    };
-    // z^m = sum c_j z^j, and a is the least j with c_j not 0
-    let mut c = vec![0; m + 1];
-    relation.into_iter().for_each(|(j, x)| c[j as usize] = x);
-    c[m] = -1;
-    let a = (1..m).find(|&j| c[j] != 0)?;
-    // t ; inv = 1 modulo r(t) = -(c_a + c_(a+1) t + ... + c_m t^(m-a))
-    let scale = -inverse(c[a]);
-    let inv: Vec<i64> = c[a + 1..].iter().map(|&x| times(x, scale)).collect();
-    let mut s = vec![1];
-    for _ in 0..a {
-        s = product(&s, &inv);
-        // reduce modulo r
-        while s.len() > m - a {
-            let top = s.pop().expect("longer than m - a");
-            let from = s.len() - (m - a);
-            for j in 0..m - a {
-                s[from + j] = times(1, s[from + j] + times(top, c[a + j]));
-            }
-        }
-    }
-    let mut out = vec![0; a - 1];
-    out.extend(s);
-    Some(out)
+/// The element `c * x`.
+fn scaled(x: &Elt, c: i64) -> Elt {
+    combination([(x, c)])
 }
 
-/// The product of two polynomials.
-fn product(x: &[i64], y: &[i64]) -> Vec<i64> {
-    let mut out = vec![0; x.len() + y.len() - 1];
-    for (i, a) in x.iter().enumerate() {
-        for (j, b) in y.iter().enumerate() {
-            out[i + j] = times(1, out[i + j] + times(*a, *b));
-        }
-    }
-    out
-}
-
-/// The size of an element, for the choice between several: integers are better than fractions.
-fn size(x: &Elt) -> (bool, usize) {
-    (x.iter().any(|(_, c)| fraction(*c).is_none_or(|f| f.1 != 1)), x.len())
-}
-
-impl Work<'_> {
-    /// The parts of `a` and `b` between which the component is an isomorphism, if there are any.
-    /// Of several possibilities the shortest.
-    fn iso(&mut self, a: u32, b: u32) -> Option<Iso> {
-        if self.hopeless.contains(&(a, b)) {
-            return None;
-        }
-        let big = self.big;
-        let (sa, sb) = (&big.summands[a as usize], &big.summands[b as usize]);
-        let words = hom_basis(&self.calc.grad, &sb.state, &sa.state, &(sb.shift - sa.shift));
-        if words.is_empty() {
-            self.hopeless.insert((a, b));
-            return None;
-        }
-        self.counts.tested += 1;
-        let calc = &mut *self.calc;
-        let x = &self.d[a as usize][&b];
-        let first = calc.first(&sa.state, x);
-        let mut best: Option<((bool, usize), Iso)> = None;
-        for w in words {
-            let y = calc.mul(&sb.state, &self.idems[b as usize], &Elt::from_terms(vec![(w, 1)]));
-            let y = calc.mul(&sb.state, &y, &self.idems[a as usize]);
-            if y.is_empty() {
-                continue;
-            }
-            let mut powers = vec![calc.after(&first, &y)];
-            let Some(s) = fitting(calc, &sa.state, &mut powers) else { continue };
-            let p = combination(powers.iter().zip(s.iter().copied()));
-            let unit = one();
-            let tail = std::iter::once(&unit).chain(&powers).zip(s);
-            let y = calc.mul(&sb.state, &y, &combination(tail));
-            let y = calc.mul(&sb.state, &y, &p);
-            let q = calc.mul(&sb.state, &y, x);
-            let (s, t) = (size(&y), size(&p));
-            let score = (s.0 || t.0, s.1 + t.1 + q.len());
-            if best.as_ref().is_none_or(|b| score < b.0) {
-                let done = score <= (false, 3);
-                best = Some((score, Iso { p, y, q }));
-                if done {
-                    break;
+impl<'a> Work<'a> {
+    fn new(
+        calc: &'a mut Calculus,
+        big: &'a Block,
+        Pieces { kinds, parts }: &'a Pieces,
+    ) -> Work<'a> {
+        let own = |a: usize| &parts[big.summands[a].object as usize];
+        let mut first = Vec::with_capacity(big.len());
+        let (mut pieces, mut f, mut g) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut u, mut v) = (Line::new(), Line::new());
+        for (a, s) in big.summands.iter().enumerate() {
+            first.push(pieces.len() as u32);
+            for p in own(a) {
+                let (i, state) = (pieces.len() as u32, &kinds[p.kind as usize].state);
+                let shift = calc.grad.class(&(calc.degree(state, &p.from) + s.shift));
+                pieces.push(Summand { object: p.kind, h: s.h, shift });
+                f.push(Line::from([(a as u32, p.from.clone())]));
+                g.push(Line::from([(a as u32, p.to.clone())]));
+                if let Some(x) = big.u.get(&(a as u32)) {
+                    add_to(&mut u, i, calc.mul(state, &p.from, x), 1);
+                }
+                if let Some(x) = big.v.get(&(a as u32)) {
+                    add_to(&mut v, i, calc.mul(&big.point, x, &p.to), 1);
                 }
             }
         }
-        best.map(|b| b.1)
+        // components of the differential between equal objects are often multiples of each other
+        let mut numbers: FxHashMap<(u32, u32, Elt), u32> = FxHashMap::default();
+        let mut list: Vec<(u32, u32, Elt)> = Vec::new();
+        let mut entries: Vec<Vec<(u32, u32, i64)>> = Vec::with_capacity(big.len());
+        for (a, row) in big.d.iter().enumerate() {
+            let entry = |(&b, x): (&u32, &Elt)| {
+                let c = x.terms()[0].1;
+                let object = |a: usize| big.summands[a].object;
+                let key = (object(a), object(b as usize), scaled(x, inverse(c)));
+                let i = *numbers.entry(key).or_insert_with_key(|key| {
+                    list.push(key.clone());
+                    list.len() as u32 - 1
+                });
+                (b, i, c)
+            };
+            entries.push(row.iter().map(entry).collect());
+        }
+        let products: Vec<Vec<(u32, u32, Elt)>> = list
+            .par_iter()
+            .map_init(
+                || calc.fresh(),
+                |calc, (a, b, x)| {
+                    let state = &big.objects[*a as usize].state;
+                    between(calc, state, kinds, &parts[*a as usize], x, &parts[*b as usize])
+                },
+            )
+            .collect();
+        let mut d = vec![Line::new(); pieces.len()];
+        for (a, row) in entries.into_iter().enumerate() {
+            for (b, i, c) in row {
+                for (p, q, x) in &products[i as usize] {
+                    let row = &mut d[(first[a] + p) as usize];
+                    row.insert(first[b as usize] + q, scaled(x, c));
+                }
+            }
+        }
+        let sources = super::block::transposed(&d, d.len());
+        let sources = sources.into_iter().map(|c| c.into_iter().collect()).collect();
+        let (gone, h, cancelled) = (vec![false; d.len()], Line::new(), 0);
+        Work { calc, big, kinds, pieces, gone, d, sources, f, g, u, v, h, cancelled }
+    }
+
+    /// The number of the component from `a` to `b`, if it can be one.
+    fn number(&self, a: u32, b: u32) -> Option<i64> {
+        if !same(&self.pieces, a, b) {
+            return None;
+        }
+        let e = &self.kinds[self.pieces[a as usize].object as usize].idem;
+        Some(multiple(self.d[a as usize].get(&b)?, e).expect("a multiple of the identity"))
     }
 
     /// Adds `c * z` to the component of the differential from `a` to `b`.
@@ -200,124 +158,69 @@ impl Work<'_> {
         }
     }
 
-    /// Replaces the idempotent of a summand, of which a part was removed, in the matrices that do
-    /// not absorb it: the components to the summand, or from it, if `source`.
-    fn cut(&mut self, a: u32, source: bool) {
-        let big = self.big;
-        let st = &big.summands[a as usize].state;
-        let e = self.idems[a as usize].clone();
-        if source {
-            let row = std::mem::take(&mut self.d[a as usize]);
-            let mut new = Line::new();
-            self.calc.mul_line(st, &e, &row, &mut new, 1);
-            for b in row.keys().filter(|b| !new.contains_key(b)) {
-                self.sources[*b as usize].remove(&a);
-            }
-            self.d[a as usize] = new;
-            let row = std::mem::take(&mut self.f[a as usize]);
-            self.calc.mul_line(st, &e, &row, &mut self.f[a as usize], 1);
-            if let Some(x) = self.u.remove(&a) {
-                let x = self.calc.mul(st, &e, &x);
-                add_to(&mut self.u, a, x, 1);
-            }
-        } else {
-            for c in std::mem::take(&mut self.sources[a as usize]) {
-                let x = self.d[c as usize].remove(&a).expect("a source has a component");
-                let x = self.calc.mul(&big.summands[c as usize].state, &x, &e);
-                if !x.is_empty() {
-                    self.d[c as usize].insert(a, x);
-                    self.sources[a as usize].insert(c);
-                }
-            }
-            for (c, x) in std::mem::take(&mut self.g[a as usize]) {
-                let x = self.calc.mul(&big.summands[c as usize].state, &x, &e);
-                add_to(&mut self.g[a as usize], c, x, 1);
-            }
-            if let Some(x) = self.v.remove(&a) {
-                let x = self.calc.mul(&big.point, &x, &e);
-                add_to(&mut self.v, a, x, 1);
-            }
+    /// Removes the pieces `a` and `b` with the number `x` of the component between them, and
+    /// returns the other components that changed.
+    fn cancel(&mut self, a: u32, b: u32, x: i64) -> Vec<(u32, u32)> {
+        self.cancelled += 1;
+        let x = times(inverse(x), -1);
+        // the changes of the rows of the pieces with a component to `b`
+        let take = |row: &mut Line| -> Vec<(u32, Elt)> {
+            std::mem::take(row).into_iter().map(|(c, y)| (c, scaled(&y, x))).collect()
+        };
+        let (d_a, f_a) = (take(&mut self.d[a as usize]), take(&mut self.f[a as usize]));
+        for (d, _) in &d_a {
+            self.sources[*d as usize].remove(&a);
         }
-    }
-
-    /// Removes the summand `a` from all matrices.
-    fn remove(&mut self, a: u32) {
-        for b in std::mem::take(&mut self.d[a as usize]).into_keys() {
-            self.sources[b as usize].remove(&a);
-        }
+        let d_a: Vec<(u32, Elt)> = d_a.into_iter().filter(|y| y.0 != b).collect();
         for c in std::mem::take(&mut self.sources[a as usize]) {
             self.d[c as usize].remove(&a);
         }
-        self.f[a as usize].clear();
         self.g[a as usize].clear();
         self.u.remove(&a);
+        self.u.remove(&b);
         self.v.remove(&a);
-    }
-
-    /// Removes the parts of `a` and `b`, and returns the other summands whose components changed.
-    fn cancel(&mut self, a: u32, b: u32, iso: Iso) -> Vec<(u32, u32)> {
-        let Iso { p, y, q } = iso;
-        let whole = [(a, &p), (b, &q)].map(|(c, x)| self.idems[c as usize] == *x);
-        if whole == [true, true] {
-            self.counts.whole += 1;
-        } else {
-            self.counts.parts += 1;
-        }
-        let big = self.big;
-        // the rows after the isomorphism, which the summands `c` with a component to `b` get
-        let sb = &big.summands[b as usize].state;
-        let (mut forth, mut f_a) = (Line::new(), Line::new());
-        let y_first = self.calc.first(sb, &y);
-        for (&d, w) in &self.d[a as usize] {
-            if !(whole[1] && d == b) {
-                add_to(&mut forth, d, self.calc.after(&y_first, w), 1);
+        let point = &self.big.point;
+        if let Some(w) = self.v.remove(&b) {
+            let w = self.calc.first(point, &w);
+            for (d, y) in &d_a {
+                add_to(&mut self.v, *d, self.calc.after(&w, y), 1);
             }
-        }
-        for (&d, w) in &self.f[a as usize] {
-            add_to(&mut f_a, d, self.calc.after(&y_first, w), 1);
-        }
-        if let Some(w) = self.v.get(&b).cloned() {
-            self.calc.mul_line(&big.point, &w, &f_a, &mut self.h, 1);
-            self.calc.mul_line(&big.point, &w, &forth, &mut self.v, -1);
+            for (d, y) in &f_a {
+                add_to(&mut self.h, *d, self.calc.after(&w, y), -1);
+            }
         }
         let mut changed = Vec::new();
-        for c in self.sources[b as usize].clone() {
-            if whole[0] && c == a {
-                continue;
+        for c in std::mem::take(&mut self.sources[b as usize]) {
+            let number = self.number(c, b);
+            let z = self.d[c as usize].remove(&b).expect("a source has a component");
+            let state = &self.kinds[self.pieces[c as usize].object as usize].state;
+            let z = self.calc.first(state, &z);
+            let product = |calc: &mut Calculus, y: &Elt| match number {
+                Some(n) => scaled(y, n),
+                None => calc.after(&z, y),
+            };
+            for (d, y) in &d_a {
+                let zy = product(self.calc, y);
+                self.add_d(c, *d, zy, 1);
+                changed.push((c, *d));
             }
-            let st = &big.summands[c as usize].state;
-            let z = self.calc.first(st, &self.d[c as usize][&b]);
-            for (&d, w) in &forth {
-                let zw = self.calc.after(&z, w);
-                self.add_d(c, d, zw, -1);
-                changed.push((c, d));
-            }
-            for (&d, w) in &f_a {
-                let zw = self.calc.after(&z, w);
-                add_to(&mut self.f[c as usize], d, zw, -1);
-            }
-        }
-        let g_b = std::mem::take(&mut self.g[b as usize]);
-        for (c, z) in &g_b {
-            let z = self.calc.first(&big.summands[*c as usize].state, z);
-            for (&d, w) in &forth {
-                let zw = self.calc.after(&z, w);
-                add_to(&mut self.g[d as usize], *c, zw, -1);
+            for (d, y) in &f_a {
+                let zy = product(self.calc, y);
+                add_to(&mut self.f[c as usize], *d, zy, 1);
             }
         }
-        // the entry of `g_b` itself was changed through `forth[b]`, which is `q`
-        for (c, z) in g_b {
-            add_to(&mut self.g[b as usize], c, z, 1);
-        }
-        for (c, x, whole) in [(a, p, whole[0]), (b, q, whole[1])] {
-            add_scaled(&mut self.idems[c as usize], x, -1);
-            if whole {
-                self.remove(c);
-            } else {
-                // the rows from `a` and the columns to `b` are already those of the smaller parts
-                self.cut(c, c == b);
+        for (c, z) in std::mem::take(&mut self.g[b as usize]) {
+            let z = self.calc.first(&self.big.object(c as usize).state, &z);
+            for (d, y) in &d_a {
+                add_to(&mut self.g[*d as usize], c, self.calc.after(&z, y), 1);
             }
         }
+        for c in std::mem::take(&mut self.d[b as usize]).into_keys() {
+            self.sources[c as usize].remove(&b);
+        }
+        self.f[b as usize].clear();
+        self.gone[a as usize] = true;
+        self.gone[b as usize] = true;
         changed
     }
 
@@ -326,12 +229,12 @@ impl Work<'_> {
         (self.sources[b as usize].len() - 1) * (self.d[a as usize].len() - 1)
     }
 
-    /// Cancels all components from the summands of degree `h`, the cheapest ones first.
+    /// Cancels all components from the pieces of degree `h`, the cheapest ones first.
     fn run(&mut self, h: u32) {
         let mut heap = BinaryHeap::new();
         let mut waiting: FxHashSet<(u32, u32)> = FxHashSet::default();
-        for a in (0..self.d.len() as u32).filter(|&a| self.big.summands[a as usize].h == h) {
-            for &b in self.d[a as usize].keys() {
+        for a in (0..self.d.len() as u32).filter(|&a| self.pieces[a as usize].h == h) {
+            for &b in self.d[a as usize].keys().filter(|&&b| same(&self.pieces, a, b)) {
                 heap.push(Reverse((self.cost(a, b), a, b)));
                 waiting.insert((a, b));
             }
@@ -347,17 +250,13 @@ impl Work<'_> {
                 continue;
             }
             waiting.remove(&(a, b));
-            if let Some(iso) = self.iso(a, b) {
-                for (c, d) in self.cancel(a, b, iso) {
-                    if self.d[c as usize].contains_key(&d)
-                        && !self.hopeless.contains(&(c, d))
-                        && waiting.insert((c, d))
-                    {
-                        heap.push(Reverse((self.cost(c, d), c, d)));
-                    }
-                }
-                if self.d[a as usize].contains_key(&b) && waiting.insert((a, b)) {
-                    heap.push(Reverse((self.cost(a, b), a, b)));
+            let Some(x) = self.number(a, b) else { continue };
+            for (c, d) in self.cancel(a, b, x) {
+                if same(&self.pieces, c, d)
+                    && self.d[c as usize].contains_key(&d)
+                    && waiting.insert((c, d))
+                {
+                    heap.push(Reverse((self.cost(c, d), c, d)));
                 }
             }
         }
@@ -365,56 +264,97 @@ impl Work<'_> {
 
     /// The retract after all cancellations.
     fn finish(self) -> (Retract, Counts) {
-        let kept: Vec<u32> =
-            (0..self.idems.len() as u32).filter(|&a| !self.idems[a as usize].is_empty()).collect();
-        let mut new = vec![u32::MAX; self.idems.len()];
-        kept.iter().enumerate().for_each(|(i, &a)| new[a as usize] = i as u32);
+        let kept: Vec<usize> = (0..self.pieces.len()).filter(|&a| !self.gone[a]).collect();
+        let mut new = vec![u32::MAX; self.pieces.len()];
+        kept.iter().enumerate().for_each(|(i, &a)| new[a] = i as u32);
         let rename = |l: Line| l.into_iter().map(|(b, x)| (new[b as usize], x)).collect::<Line>();
-        let mut g = vec![Line::new(); self.idems.len()];
+        let mut g = vec![Line::new(); self.big.len()];
         for (b, column) in self.g.into_iter().enumerate() {
             for (c, x) in column {
                 g[c as usize].insert(new[b], x);
             }
         }
+        // only the kinds that occur
+        let mut number = vec![u32::MAX; self.kinds.len()];
+        let mut objects = Vec::new();
+        let summands: Vec<Summand> = kept
+            .iter()
+            .map(|&a| {
+                let k = self.pieces[a].object as usize;
+                if number[k] == u32::MAX {
+                    number[k] = objects.len() as u32;
+                    objects.push(self.kinds[k].clone());
+                }
+                Summand { object: number[k], ..self.pieces[a] }
+            })
+            .collect();
+        let counts =
+            Counts { pieces: self.pieces.len(), cancelled: self.cancelled, kinds: objects.len() };
         let keep = |l: Vec<Line>| -> Vec<Line> {
-            l.into_iter().zip(&new).filter(|x| *x.1 != u32::MAX).map(|x| x.0).collect()
+            l.into_iter().zip(&self.gone).filter(|x| !x.1).map(|x| x.0).collect()
         };
-        let summands = kept.iter().map(|&a| {
-            let mut s = self.big.summands[a as usize].clone();
-            s.idem = self.idems[a as usize].clone();
-            s
-        });
         let small = Block {
             point: self.big.point.clone(),
-            summands: summands.collect(),
+            objects,
+            summands,
             d: keep(self.d).into_iter().map(rename).collect(),
             u: rename(self.u),
             v: rename(self.v),
         };
-        (Retract { small, f: keep(self.f), g, h: self.h }, self.counts)
+        (Retract { small, f: keep(self.f), g, h: self.h }, counts)
     }
 }
 
-/// The minimal retract of `big`.
-pub fn reduce(calc: &mut Calculus, big: &Block) -> (Retract, Counts) {
-    let idems: Vec<Elt> = big.summands.iter().map(|s| s.idem.clone()).collect();
-    let diagonal: Vec<Line> =
-        idems.iter().enumerate().map(|(a, e)| Line::from([(a as u32, e.clone())])).collect();
-    let sources = big.sources().into_iter().map(|c| c.into_iter().collect()).collect();
-    let mut work = Work {
-        calc,
-        big,
-        idems,
-        d: big.d.clone(),
-        sources,
-        f: diagonal.clone(),
-        g: diagonal,
-        u: big.u.clone(),
-        v: big.v.clone(),
-        h: Line::new(),
-        hopeless: FxHashSet::default(),
-        counts: Counts::default(),
-    };
+/// The products of the maps from the kinds to an object, `x`, and the maps to the kinds, that are
+/// not 0, with the numbers of the two parts.
+fn between(
+    calc: &mut Calculus,
+    state: &[Strand],
+    kinds: &[Arc<Object>],
+    first: &[Part],
+    x: &Elt,
+    second: &[Part],
+) -> Vec<(u32, u32, Elt)> {
+    let end = end_state(state, &x.terms()[0].0);
+    let degree = |calc: &Calculus, st: &[Strand], x: &Elt| calc.degree(st, x)[0] as i32;
+    let middle = degree(calc, state, x);
+    let mut out = Vec::new();
+    for (p, from) in first.iter().enumerate() {
+        let source = &kinds[from.kind as usize];
+        let start = middle + degree(calc, &source.state, &from.from) - center(&source.runs);
+        let may = |calc: &Calculus, to: &Part| {
+            let target = &kinds[to.kind as usize];
+            let degree = start + degree(calc, &end, &to.to) + center(&target.runs);
+            match degree {
+                0 => from.kind == to.kind,
+                _ => Cosets::new(calc, &source.runs, &target.runs).least() <= degree,
+            }
+        };
+        let list: Vec<usize> = (0..second.len()).filter(|&q| may(calc, &second[q])).collect();
+        if list.is_empty() {
+            continue;
+        }
+        let y = calc.mul(&source.state, &from.from, x);
+        let y = calc.first(&source.state, &y);
+        for q in list {
+            let yz = calc.after(&y, &second[q].to);
+            if !yz.is_empty() {
+                out.push((p as u32, q as u32, yz));
+            }
+        }
+    }
+    out
+}
+
+/// Whether two pieces have the same kind and the same shift.
+fn same(pieces: &[Summand], a: u32, b: u32) -> bool {
+    let (a, b) = (&pieces[a as usize], &pieces[b as usize]);
+    a.object == b.object && a.shift == b.shift
+}
+
+/// The minimal retract of `big`, with the pieces of its objects.
+pub fn reduce(calc: &mut Calculus, big: &Block, pieces: &Pieces) -> (Retract, Counts) {
+    let mut work = Work::new(calc, big, pieces);
     (1..=big.top()).for_each(|h| work.run(h));
     work.finish()
 }

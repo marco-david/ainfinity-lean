@@ -71,11 +71,11 @@ fn state(out: &mut dyn Write, st: &[Strand], one: bool) -> Written {
 fn retract(out: &mut dyn Write, r: &Retract, one: bool) -> Written {
     let m = &r.small;
     out.write_all(b"\"summands\":")?;
-    list(out, &m.summands, |out, s| {
-        write!(out, "[{},", s.h)?;
-        state(out, &s.state, one)?;
+    list(out, 0..m.len(), |out, a| {
+        write!(out, "[{},", m.summands[a].h)?;
+        state(out, &m.object(a).state, one)?;
         out.write_all(b",")?;
-        element(out, &s.idem)?;
+        element(out, &m.object(a).idem)?;
         out.write_all(b"]")
     })?;
     out.write_all(b",\"components\":")?;

@@ -2,11 +2,13 @@
 //! augmentation.
 
 use super::modular::{plus, times, PRIME};
+use super::thick::{expand, idempotent, Runs};
 use crate::algebra::{residue, Algebra, FirstFactor};
 use crate::grading::{Deg, Multigrading};
 use crate::types::{Elt, Op, State, Strand, Word};
 use crate::MinusculeWeight;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// A row or a column of a matrix: the entries that are not 0, by their index.
 pub type Line = BTreeMap<u32, Elt>;
@@ -55,13 +57,40 @@ pub struct Calculus {
     /// The multigrading.
     pub grad: Multigrading,
     wt: MinusculeWeight,
+    /// The degrees of the crossings, by the numbers of the strands.
+    links: [[i8; 2 * LABELS]; 2 * LABELS],
+}
+
+/// A bound for the numbers of the labels and of the red strands.
+const LABELS: usize = 16;
+
+/// The number of a strand.
+fn number(s: Strand) -> usize {
+    match s {
+        Strand::Black(c) => c as usize,
+        Strand::Red(m) => LABELS + m as usize,
+    }
 }
 
 impl Calculus {
     /// The arithmetic for two red strands with the given labels.
     pub fn new(wt: &MinusculeWeight, reds: [u8; 2]) -> Calculus {
         let alg = Algebra::new(&wt.diagram, &reds).modulo(PRIME);
-        Calculus { alg, grad: Multigrading::new(wt, &reds), wt: wt.clone() }
+        let grad = Multigrading::new(wt, &reds);
+        assert!(wt.diagram.rank < LABELS, "the rank is too large");
+        let black = (1..=wt.diagram.rank as u8).map(Strand::Black);
+        let all: Vec<Strand> = black.chain([0, 1].map(Strand::Red)).collect();
+        let mut links = [[0; 2 * LABELS]; 2 * LABELS];
+        for (&a, &b) in all.iter().flat_map(|a| all.iter().map(move |b| (a, b))) {
+            links[number(a)][number(b)] = grad.cross(a, b)[0] as i8;
+        }
+        Calculus { alg, grad, wt: wt.clone(), links }
+    }
+
+    /// The degree of the crossing of two strands: 0 if they do not interact.
+    #[inline]
+    pub fn link(&self, a: Strand, b: Strand) -> i32 {
+        self.links[number(a)][number(b)] as i32
     }
 
     /// A copy with its own working memory.
@@ -112,21 +141,51 @@ impl Calculus {
         }
     }
 
-    /// The degree of an element that is not 0.
+    /// The degree of an element that is not 0, up to monomials in the parameters.
     pub fn degree(&self, st: &[Strand], x: &Elt) -> Deg {
-        self.grad.ops(st, &x.terms()[0].0)
+        self.grad.class(&self.grad.ops(st, &x.terms()[0].0))
     }
 }
 
-/// A summand of a complex: the projective module of an idempotent of a state.
+/// The projective module of an idempotent of a state.
 #[derive(Clone)]
-pub struct Summand {
+pub struct Object {
+    /// The runs of the state, with which the idempotent `idem` is a part of that of the runs.
+    pub runs: Runs,
     /// The state.
     pub state: State,
-    /// The homological degree.
-    pub h: u32,
     /// The idempotent.
     pub idem: Elt,
+    /// Whether the idempotent is that of the runs.
+    pub whole: bool,
+}
+
+impl Object {
+    /// The object of the idempotent of some runs.
+    pub fn of_runs(calc: &mut Calculus, runs: Runs) -> Object {
+        let idem = idempotent(calc, &runs);
+        Object { state: expand(&runs), idem, whole: true, runs }
+    }
+
+    /// The object with further strands on the two sides.
+    pub fn place(&self, before: &[Strand], after: &[Strand]) -> Object {
+        let single = |s: &[Strand]| s.iter().map(|&s| (s, 1)).collect::<Runs>();
+        Object {
+            runs: [single(before), self.runs.clone(), single(after)].concat(),
+            state: [before, &self.state, after].concat(),
+            idem: moved(&self.idem, before.len()),
+            whole: self.whole,
+        }
+    }
+}
+
+/// A summand of a complex.
+#[derive(Clone, Copy)]
+pub struct Summand {
+    /// The number of the object.
+    pub object: u32,
+    /// The homological degree.
+    pub h: u32,
     /// The degree of an element from the summand to the state of the block.
     pub shift: Deg,
 }
@@ -137,6 +196,8 @@ pub struct Summand {
 pub struct Block {
     /// The state of the module that is resolved.
     pub point: State,
+    /// The objects of the summands.
+    pub objects: Vec<Arc<Object>>,
     /// The summands.
     pub summands: Vec<Summand>,
     /// The differential, by rows.
@@ -150,9 +211,22 @@ pub struct Block {
 impl Block {
     /// The block with the one summand `point`.
     pub fn single(point: State) -> Block {
-        let summand = Summand { state: point.clone(), h: 0, idem: one(), shift: Deg::ZERO };
+        let runs = point.iter().map(|&s| (s, 1)).collect();
+        let object = Object { runs, state: point.clone(), idem: one(), whole: true };
         let line = Line::from([(0, one())]);
-        Block { point, summands: vec![summand], d: vec![Line::new()], u: line.clone(), v: line }
+        Block {
+            point,
+            objects: vec![Arc::new(object)],
+            summands: vec![Summand { object: 0, h: 0, shift: Deg::ZERO }],
+            d: vec![Line::new()],
+            u: line.clone(),
+            v: line,
+        }
+    }
+
+    /// The object of a summand.
+    pub fn object(&self, a: usize) -> &Object {
+        &self.objects[self.summands[a].object as usize]
     }
 
     /// The number of summands.
@@ -172,16 +246,11 @@ impl Block {
 
     /// The block with the strands `before` and `after` added on the two sides of every state.
     pub fn place(&self, before: &[Strand], after: &[Strand]) -> Block {
-        let state = |st: &[Strand]| [before, st, after].concat();
         let line = |l: &Line| l.iter().map(|(&b, x)| (b, moved(x, before.len()))).collect();
-        let summand = |s: &Summand| Summand {
-            state: state(&s.state),
-            idem: moved(&s.idem, before.len()),
-            ..s.clone()
-        };
         Block {
-            point: state(&self.point),
-            summands: self.summands.iter().map(summand).collect(),
+            point: [before, &self.point, after].concat(),
+            objects: self.objects.iter().map(|x| Arc::new(x.place(before, after))).collect(),
+            summands: self.summands.clone(),
             d: self.d.iter().map(line).collect(),
             u: line(&self.u),
             v: line(&self.v),
@@ -191,12 +260,13 @@ impl Block {
     /// The cone of the chain map `f` from `left` to `self`, given by its rows.  The summands of
     /// `self` come first.
     pub fn cone(mut self, left: Block, f: &[Line]) -> Block {
-        let n = self.len() as u32;
+        let (n, objects) = (self.len() as u32, self.objects.len() as u32);
+        self.objects.extend(left.objects);
         for ((s, row), f) in left.summands.into_iter().zip(left.d).zip(f) {
             let sign = if s.h % 2 == 0 { 1 } else { -1 };
             let mut out: Line = row.into_iter().map(|(b, x)| (n + b, x)).collect();
             f.iter().for_each(|(&b, x)| add_to(&mut out, b, x.clone(), sign));
-            self.summands.push(Summand { h: s.h + 1, ..s });
+            self.summands.push(Summand { h: s.h + 1, object: objects + s.object, ..s });
             self.d.push(out);
         }
         self
@@ -207,9 +277,22 @@ impl Block {
     /// and the differential is `d ; 1 + (-1)^h 1 ; d`.
     pub fn product(calc: &mut Calculus, first: &Block, second: &Block) -> Block {
         let (by, n) = (first.point.len(), second.len() as u32);
-        let second = Block { point: second.point.clone(), ..second.place(&first.point, &[]) };
+        let second = second.place(&first.point, &[]);
+        let mut objects = Vec::with_capacity(first.objects.len() * second.objects.len());
+        for x in &first.objects {
+            for y in &second.objects {
+                let state = [&x.state[..], &y.state[by..]].concat();
+                objects.push(Arc::new(Object {
+                    runs: [&x.runs[..], &y.runs[by..]].concat(),
+                    idem: calc.mul(&state, &x.idem, &y.idem),
+                    state,
+                    whole: x.whole && y.whole,
+                }));
+            }
+        }
         let mut out = Block {
-            point: [&first.point[..], &second.point].concat(),
+            point: [&first.point[..], &second.point[by..]].concat(),
+            objects,
             summands: Vec::new(),
             d: Vec::new(),
             u: Line::new(),
@@ -218,25 +301,24 @@ impl Block {
         for (a, s) in first.summands.iter().enumerate() {
             let sign = if s.h % 2 == 0 { 1 } else { -1 };
             for (b, t) in second.summands.iter().enumerate() {
-                let state = [&s.state[..], &t.state[by..]].concat();
+                let object = s.object * second.objects.len() as u32 + t.object;
+                let state = &out.objects[object as usize].state;
                 let mut row = Line::new();
                 for (&a2, x) in &first.d[a] {
-                    row.insert(a2 * n + b as u32, calc.mul(&state, x, &t.idem));
+                    row.insert(a2 * n + b as u32, calc.mul(state, x, &second.object(b).idem));
                 }
                 for (&b2, y) in &second.d[b] {
-                    let y = calc.mul(&state, &s.idem, y);
+                    let y = calc.mul(state, &first.object(a).idem, y);
                     add_to(&mut row, a as u32 * n + b2, y, sign);
                 }
-                let idem = calc.mul(&state, &s.idem, &t.idem);
-                let (h, shift) = (s.h + t.h, s.shift + t.shift);
-                out.summands.push(Summand { state, h, idem, shift });
+                out.summands.push(Summand { object, h: s.h + t.h, shift: s.shift + t.shift });
                 out.d.push(row);
             }
         }
         for (&a, x) in &first.u {
             for (&b, y) in &second.u {
-                let st = &out.summands[(a * n + b) as usize].state;
-                out.u.insert(a * n + b, calc.mul(st, x, y));
+                let xy = calc.mul(&out.object((a * n + b) as usize).state, x, y);
+                out.u.insert(a * n + b, xy);
             }
         }
         for (&a, x) in &first.v {

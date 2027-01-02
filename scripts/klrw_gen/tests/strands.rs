@@ -4,6 +4,7 @@
 use klrw_gen::dynkin::cup_data;
 use klrw_gen::strands::block::{Block, Calculus};
 use klrw_gen::strands::cancel::reduce;
+use klrw_gen::strands::kinds::split;
 use klrw_gen::strands::{check, json, Options, Resolution};
 use klrw_gen::types::Strand;
 
@@ -15,22 +16,43 @@ fn resolution(typ: char, rank: usize, k: usize, state: &str) -> Resolution {
     Resolution::new(&wt, &seq, options, &|_| ()).unwrap()
 }
 
-/// The numbers of the summands of the blocks.
-fn sizes(r: &Resolution) -> Vec<usize> {
-    r.blocks.iter().map(|b| b.retract.small.len()).collect()
+/// The number of the summands of all blocks.
+fn size(r: &Resolution) -> usize {
+    r.blocks.iter().map(|b| b.retract.small.len()).sum()
 }
 
+/// The numbers of the indecomposable summands, which were first computed in another way: from the
+/// dimensions of the spaces of morphisms (`docs/plan-type-e.md`, 11.24).
 #[test]
-fn blocks_of_small_cases() {
-    let sl3 = resolution('A', 2, 1, "W1 V1 V2 W2");
-    assert_eq!(sizes(&sl3), [4, 4, 4]);
-    let sl4 = resolution('A', 3, 2, "W2 V2 V1 V3 V2 W2");
-    assert_eq!(sizes(&sl4).len(), 6);
-    assert_eq!(sizes(&sl4).iter().sum::<usize>(), 88);
-    let d4 = resolution('D', 4, 1, "W1 V1 V2 V3 V4 V2 V1 W1");
-    assert_eq!(d4.towers.len(), 2);
-    assert_eq!(sizes(&d4).len(), 8);
-    assert!(sizes(&d4).iter().all(|&n| n < 64));
+fn numbers_of_pieces() {
+    let cases = [
+        ('A', 2, 1, "W1 V1 V2 W2", 3, 12),
+        ('A', 3, 2, "W2 V2 V1 V3 V2 W2", 6, 100),
+        ('D', 4, 1, "W1 V1 V2 V3 V4 V2 V1 W1", 8, 554),
+        ('A', 4, 2, "W2 V2 V1 V3 V2 V4 V3 W3", 10, 692),
+        ('D', 5, 1, "W1 V1 V2 V3 V4 V5 V3 V2 V1 W1", 10, 2854),
+    ];
+    for (typ, rank, k, state, blocks, pieces) in cases {
+        let r = resolution(typ, rank, k, state);
+        assert_eq!((r.blocks.len(), size(&r)), (blocks, pieces), "{typ}{rank}, w{k}");
+    }
+}
+
+/// No component of the differential goes between equal summands with the same shift, so none has an
+/// isomorphism of two pieces as a part.
+#[test]
+fn blocks_are_minimal() {
+    let r = resolution('D', 4, 1, "W1 V1 V2 V3 V4 V2 V1 W1");
+    for block in r.blocks.iter().map(|b| &b.retract.small) {
+        for (a, row) in block.d.iter().enumerate() {
+            let s = &block.summands[a];
+            let equal = |b: u32| {
+                let t = &block.summands[b as usize];
+                (t.object, t.shift) == (s.object, s.shift)
+            };
+            assert!(!row.keys().any(|&b| equal(b)));
+        }
+    }
 }
 
 #[test]
@@ -66,9 +88,10 @@ fn wrong_retracts() {
     let (right, mut left) = (small.place(&[], &strand), small.place(&strand, &[]));
     let map = klrw_gen::strands::lift::step_map(&calc, &mut left, &right).unwrap();
     let big: Block = right.cone(left, &map);
+    let pieces = split(&mut calc, &big.objects).unwrap();
     for change in 0..4 {
-        let (mut retract, counts) = reduce(&mut calc, &big);
-        assert!(counts.parts + counts.whole > 0);
+        let (mut retract, counts) = reduce(&mut calc, &big, &pieces);
+        assert!(counts.cancelled > 0);
         check::retract(&calc, &big, &retract).unwrap();
         let line = match change {
             0 => retract.small.d.iter_mut().find(|l| !l.is_empty()).unwrap(),

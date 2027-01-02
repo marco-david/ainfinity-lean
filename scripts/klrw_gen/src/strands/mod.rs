@@ -6,33 +6,40 @@
 //! * for both words a [`Tower`] of blocks with one red strand.  A step adds the next strand `i`:
 //!   with the block `M` so far, the chain map from `i M` (the strand on the left) to `M i` (the
 //!   strand on the right) that lifts the diagram in which `i` moves from the left to the right
-//!   ([`lift`]), its cone, and the minimal retract of the cone ([`cancel`]), the next block;
+//!   ([`lift`]), its cone, and the minimal retract of the cone, the next block;
 //! * for every module the minimal retract of the product of its two blocks.
+//!
+//! For a minimal retract all summands are split into indecomposable pieces ([`kinds`]); then only
+//! numbers, the components between equal pieces, have to be cancelled ([`cancel`]).  So the
+//! summands of all blocks are indecomposable.
 //!
 //! The components of the differential between the modules are not computed: Lean proves that they
 //! exist (`KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks`).
 //!
 //! This is the program for large cases; `scripts/klrw_strand_blocks.py` is the one for small
 //! cases, with the components between the modules.  The signs and the numbers of the summands
-//! before a retract are the same in both, those of Lean.  The retracts differ: here the
-//! coefficients are residues modulo a prime ([`modular`]), and a part that cancels is found by a
-//! test whether products are nilpotent, and not from a list of idempotents.  Nothing here is
-//! trusted: Lean checks the file, and [`check`] tests the same identities modulo the prime.
+//! before a retract are the same in both, those of Lean.  The retracts differ: the Python program
+//! takes its idempotents from a list and does not split a summand that stays, and here the
+//! coefficients are residues modulo a prime ([`modular`]).  Nothing here is trusted: Lean checks
+//! the file, and [`check`] tests the same identities modulo the prime.
 
 pub mod block;
 pub mod cancel;
 pub mod check;
 pub mod json;
+pub mod kinds;
 pub mod lift;
 pub mod modular;
+pub mod thick;
 
 use crate::dynkin::{sequences, MinusculeWeight};
-use crate::types::{State, Strand};
-use block::{Block, Calculus, Line};
+use crate::types::Strand;
+use block::{Block, Calculus, Line, Object};
 use cancel::{reduce, Counts, Retract};
 use check::Cost;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// A step of a tower.
@@ -92,17 +99,17 @@ fn report(
     let made = start.elapsed().as_secs_f64();
     let small = &r.small;
     let mut line = format!(
-        "{} summands from {}, cancelled {} whole and {} in part, {} tested",
+        "{} summands of {} kinds from {}, {} pieces, {} pairs cancelled",
         small.len(),
+        counts.kinds,
         big.len(),
-        counts.whole,
-        counts.parts,
-        counts.tested
+        counts.pieces,
+        counts.cancelled
     );
     let terms = |m: &[Line]| m.iter().flat_map(|l| l.values()).map(|x| x.len()).sum::<usize>();
     line += &format!("; terms of d {}, f {}, g {}", terms(&small.d), terms(&r.f), terms(&r.g));
     let all = [&small.d, &r.f, &r.g].into_iter().flatten().flat_map(|l| l.values());
-    let all = all.chain(small.summands.iter().map(|s| &s.idem)).chain(r.h.values());
+    let all = all.chain(small.objects.iter().map(|x| &x.idem)).chain(r.h.values());
     match check::denominators(all).ok_or("a number is not a small fraction")? {
         (1, most) => line += &format!(", integers up to {most}"),
         (d, most) => line += &format!(", denominators {d}, numerators up to {most}"),
@@ -139,9 +146,14 @@ impl Tower {
                 check::chain_map(calc, &left, &right, &map).map_err(error)?;
             }
             let big = right.cone(left, &map);
-            let (retract, counts) = reduce(&mut own, &big);
+            let pieces = kinds::split(&mut own, &big.objects).map_err(error)?;
+            let split = clock.elapsed().as_secs_f64() - lifted;
+            let (retract, counts) = reduce(&mut own, &big, &pieces);
             let line = report(calc, &big, &retract, counts, options.check, clock).map_err(error)?;
-            log(format!("tower {name}, step {}: map {lifted:.2} s, {line}", n + 1));
+            log(format!(
+                "tower {name}, step {}: map {lifted:.2} s, split {split:.2} s, {line}",
+                n + 1
+            ));
             out.steps.push(Step { letter, map, retract });
         }
         Ok(out)
@@ -209,13 +221,16 @@ impl Resolution {
                     let [first, second] = parts.map(|(t, n)| towers[t].block(n));
                     let second = second_red(second);
                     let big = Block::product(calc, first, &second);
-                    let (retract, counts) = reduce(calc, &big);
                     let name =
                         w.each_ref().map(|w| w.iter().map(u8::to_string).collect::<String>());
                     let name = format!("block R {} R {}", name[0], name[1]);
+                    let pieces =
+                        kinds::split(calc, &big.objects).map_err(|e| format!("{name}: {e}"))?;
+                    let split = clock.elapsed().as_secs_f64();
+                    let (retract, counts) = reduce(calc, &big, &pieces);
                     let line = report(calc, &big, &retract, counts, options.check, clock)
                         .map_err(|e| format!("{name}: {e}"))?;
-                    log(format!("{name}: {line}"));
+                    log(format!("{name}: split {split:.2} s, {line}"));
                     Ok(PairBlock { parts, retract })
                 },
             )
@@ -226,10 +241,16 @@ impl Resolution {
 
 /// The block with the red strand named as the second one.
 fn second_red(m: &Block) -> Block {
-    let name = |s: &Strand| if s.is_red() { Strand::Red(1) } else { *s };
-    let state = |st: &State| st.iter().map(name).collect();
-    let mut out = m.clone();
-    out.point = state(&m.point);
-    out.summands.iter_mut().for_each(|s| s.state = state(&s.state));
-    out
+    let name = |s: Strand| if s.is_red() { Strand::Red(1) } else { s };
+    let object = |x: &Object| Object {
+        runs: x.runs.iter().map(|&(s, m)| (name(s), m)).collect(),
+        state: x.state.iter().map(|&s| name(s)).collect(),
+        idem: x.idem.clone(),
+        whole: x.whole,
+    };
+    Block {
+        point: m.point.iter().map(|&s| name(s)).collect(),
+        objects: m.objects.iter().map(|x| Arc::new(object(x))).collect(),
+        ..m.clone()
+    }
 }

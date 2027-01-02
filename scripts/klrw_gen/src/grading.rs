@@ -237,6 +237,20 @@ impl Multigrading {
         deg[0] as i32 + 2 * sum(1..n + 1) - 2 * sum(n + 1..2 * n + 1) - sum(2 * n + 1..self.size)
     }
 
+    /// A representative of the degree up to Laurent monomials in the parameters: two degrees have
+    /// the same one exactly when their difference satisfies [`Multigrading::monomial_exists`].
+    pub fn class(&self, deg: &Deg) -> Deg {
+        let mut out = Deg::ZERO;
+        out[0] = deg[0];
+        let mut sum = self.defect(deg) - deg[0] as i32;
+        for i in 2 * self.rank + 1..self.size {
+            out[i] = deg[i] & 1;
+            sum += out[i] as i32;
+        }
+        out[1] = (sum / 2) as i16;
+        out
+    }
+
     /// Whether the entries for the edges and for the red strands are even in `a - b`.
     pub(crate) fn even_difference(&self, a: &Deg, b: &Deg) -> bool {
         (2 * self.rank + 1..self.size).all(|i| (a[i] ^ b[i]) & 1 == 0)
@@ -276,5 +290,12 @@ mod tests {
         assert!(grad.monomial_exists(&Deg::from_slice(&[0, 0, 0, 0, -1, 0, 0, 2])));
         assert!(!grad.monomial_exists(&Deg::from_slice(&[0, 1])));
         assert!(!grad.monomial_exists(&Deg::from_slice(&[0, 0, 0, 0, 0, 0, 0, 1, 1])));
+        // the class of a degree
+        let degrees = [&[0, 1, 0, 0, 1][..], &[0, 1], &[2, 0, 1, 0, 0, 0, 1, 3, 1], &[2, 1, 0, 0]];
+        for (a, b) in degrees.iter().flat_map(|a| degrees.iter().map(move |b| (a, b))) {
+            let (a, b) = (Deg::from_slice(a), Deg::from_slice(b));
+            assert_eq!(grad.class(&a) == grad.class(&b), grad.monomial_exists(&(a - b)));
+            assert!(grad.monomial_exists(&(a - grad.class(&a))));
+        }
     }
 }
