@@ -30,8 +30,9 @@ use crate::grading::Deg;
 use crate::types::{Elt, Strand, Word};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
 use std::sync::Arc;
 
 /// A map between an object `x` with the idempotent `e` and a kind.
@@ -97,40 +98,25 @@ impl Coordinates {
     }
 }
 
-/// A basis of the morphisms from `x` to `y` of a normalized degree, and with `exact` only those of
-/// this multidegree, up to monomials in the parameters.
+/// A basis of the morphisms from `x` to `y` of a multidegree, up to monomials in the parameters,
+/// with the normalized degree `degree`.
 pub fn morphisms(
     calc: &mut Calculus,
     x: &Object,
     y: &Object,
     cosets: &Cosets,
     degree: i32,
-    exact: Option<&Deg>,
+    exact: &Deg,
 ) -> Vec<Elt> {
-    let maps = morphisms_with_words(calc, x, y, cosets, degree, exact);
-    maps.into_iter().map(|m| m.1.map).collect()
-}
-
-/// The morphisms of [`morphisms`] with words `w`: the morphism is `x ; w ; y`, and the short form is
-/// `x ; w`.
-fn morphisms_with_words(
-    calc: &mut Calculus,
-    x: &Object,
-    y: &Object,
-    cosets: &Cosets,
-    degree: i32,
-    exact: Option<&Deg>,
-) -> Vec<(Word, Map)> {
     let mut words = cosets.words(degree);
-    if let Some(d) = exact {
-        let d = calc.grad.class(d);
-        words.retain(|w| calc.grad.class(&calc.grad.ops(&x.state, w)) == d);
-    }
+    let d = calc.grad.class(exact);
+    words.retain(|w| calc.grad.class(&calc.grad.ops(&x.state, w)) == d);
     if words.is_empty() {
         return Vec::new();
     }
     // the words are a basis if both objects are given by runs
-    let most = match x.whole && y.whole {
+    let whole = x.whole && y.whole;
+    let most = match whole {
         true => words.len(),
         false => x.class.dimensions(calc, &y.class, degree..=degree)[0] as usize,
     };
@@ -141,16 +127,18 @@ fn morphisms_with_words(
         if out.len() == most {
             break;
         }
-        let short = calc.after(&first, &Elt::from_terms(vec![(w.clone(), 1)]));
-        let map = if y.whole { short.clone() } else { calc.mul(&x.state, &short, &y.idem) };
-        if !(x.whole && y.whole) {
+        let mut map = calc.after(&first, &Elt::from_terms(vec![(w, 1)]));
+        if !y.whole {
+            map = calc.mul(&x.state, &map, &y.idem);
+        }
+        if !whole {
             let rank = system.rank();
             system.push(rank as u32, &coordinates.of(&map));
             if system.rank() == rank {
                 continue;
             }
         }
-        out.push((w, Map { map, short }));
+        out.push(map);
     }
     out
 }
@@ -209,74 +197,160 @@ struct Rest {
     tried: usize,
 }
 
+/// The words that give maps between two objects, one of which is a kind.
+struct Candidates<'a> {
+    ends: [&'a Object; 2],
+    /// Which of the two objects is the kind.
+    kind: usize,
+    words: Vec<Word>,
+    /// The maps that were needed so far, with their degrees; `None` inside if a map is 0.
+    maps: Vec<Option<Option<(Map, Deg)>>>,
+    /// For every map the numbers by which the pairs found so far are subtracted.
+    steps: Vec<SmallVec<[i64; 4]>>,
+}
+
+impl<'a> Candidates<'a> {
+    /// The words of a normalized degree, the short ones first.
+    fn new(ends: [&'a Object; 2], kind: usize, cosets: &Cosets, degree: i32) -> Candidates<'a> {
+        let mut words = cosets.words(degree);
+        words.sort_by(|a, b| (a.len(), a).cmp(&(b.len(), b)));
+        let n = words.len();
+        Candidates { ends, kind, words, maps: vec![None; n], steps: vec![SmallVec::new(); n] }
+    }
+
+    /// Computes the map number `i`, and returns whether it is not 0.  The short form has only the
+    /// idempotent of the kind.
+    fn compute(&mut self, calc: &mut Calculus, i: usize) -> bool {
+        if self.maps[i].is_none() {
+            let [x, y] = self.ends;
+            let word = Elt::from_terms(vec![(self.words[i].clone(), 1)]);
+            let after = |calc: &mut Calculus, map: Elt| match y.whole {
+                true => map,
+                false => calc.mul(&x.state, &map, &y.idem),
+            };
+            let (map, short) = if self.kind == 0 {
+                let short = calc.mul(&x.state, &x.idem, &word);
+                (after(calc, short.clone()), short)
+            } else {
+                let short = after(calc, word);
+                (calc.mul(&x.state, &x.idem, &short), short)
+            };
+            let degree = (!map.is_empty()).then(|| calc.degree(&x.state, &map));
+            self.maps[i] = Some(degree.map(|d| (Map { map, short }, d)));
+        }
+        matches!(self.maps[i], Some(Some(_)))
+    }
+
+    fn map(&self, i: usize) -> &(Map, Deg) {
+        self.maps[i].as_ref().and_then(|m| m.as_ref()).expect("the map was computed")
+    }
+}
+
+/// The products of the maps from a kind to an object with the maps back.  They are multiples of the
+/// identity of the kind, so they form a matrix of numbers.  Its rank is the number of occurrences
+/// of the kind, and its entries are computed only until there are enough pivots.
+struct Pairing<'a> {
+    kind: &'a Object,
+    from: Candidates<'a>,
+    to: Candidates<'a>,
+    numbers: FxHashMap<(usize, usize), i64>,
+    /// The pivots: the numbers of the two maps, and the entry after the steps before.
+    pivots: Vec<(usize, usize, i64)>,
+}
+
+impl Pairing<'_> {
+    /// The product of the map number `i` from the kind with the map number `j` to it.
+    fn number(&mut self, calc: &mut Calculus, i: usize, j: usize) -> Result<i64, String> {
+        if let Some(&c) = self.numbers.get(&(i, j)) {
+            return Ok(c);
+        }
+        let (kind, (y, e), (z, f)) = (self.kind, self.from.map(i), self.to.map(j));
+        let product = if calc.grad.class(&(*e + *f)) != Deg::ZERO {
+            Elt::new()
+        } else if y.map.len() * z.short.len() <= y.short.len() * z.map.len() {
+            calc.mul(&kind.state, &y.map, &z.short)
+        } else {
+            calc.mul(&kind.state, &y.short, &z.map)
+        };
+        let c = multiple(&product, &kind.idem);
+        let c = c.ok_or("a kind has further endomorphisms of degree 0")?;
+        self.numbers.insert((i, j), c);
+        Ok(c)
+    }
+
+    /// The entry of the matrix after the first `n` steps of the elimination.
+    fn reduced(
+        &mut self,
+        calc: &mut Calculus,
+        i: usize,
+        j: usize,
+        n: usize,
+    ) -> Result<i64, String> {
+        let c = self.number(calc, i, j)?;
+        let steps = self.from.steps[i][..n].iter().zip(&self.to.steps[j]);
+        Ok(steps.fold(c, |s, (a, b)| plus(s, times(*a, -*b))))
+    }
+
+    /// The next pivot.  Maps with short words come first, until there is an entry 1 or -1.
+    fn pivot(&mut self, calc: &mut Calculus) -> Result<Option<(usize, usize, i64)>, String> {
+        let (m, n) = (self.from.words.len(), self.to.words.len());
+        let mut best: Option<(usize, usize, i64)> = None;
+        let sums = if m == 0 || n == 0 { 0..0 } else { 0..m + n - 1 };
+        for (i, j) in
+            sums.flat_map(|s| ((s + 1).saturating_sub(n)..m.min(s + 1)).map(move |i| (i, s - i)))
+        {
+            let used = self.pivots.iter().any(|p| p.0 == i || p.1 == j);
+            if used || !self.to.compute(calc, j) || !self.from.compute(calc, i) {
+                continue;
+            }
+            for l in self.from.steps[i].len()..self.pivots.len() {
+                let (_, b, c) = self.pivots[l];
+                let step = times(self.reduced(calc, i, b, l)?, inverse(c));
+                self.from.steps[i].push(step);
+            }
+            for l in self.to.steps[j].len()..self.pivots.len() {
+                let step = self.reduced(calc, self.pivots[l].0, j, l)?;
+                self.to.steps[j].push(step);
+            }
+            let c = self.reduced(calc, i, j, self.pivots.len())?;
+            if c != 0 && best.is_none_or(|b| c.abs() < b.2.abs()) {
+                best = Some((i, j, c));
+            }
+            if c.abs() == 1 {
+                break;
+            }
+        }
+        Ok(best)
+    }
+}
+
 /// The occurrences of the kind `k` in `x` with the normalized degree `d`: pairs of maps, dual to
-/// each other.
+/// each other.  There are at most `most`.
 fn pairs(
     calc: &mut Calculus,
     x: &Object,
     (k, kind): (u32, &Object),
     (there, back): (&Cosets, &Cosets),
     d: i32,
+    most: usize,
 ) -> Result<Vec<Part>, String> {
-    let (mut to, mut from) = (Vec::new(), Vec::new());
-    // the maps of negative degree first: there are few, and often none
-    for first in [d <= 0, d > 0] {
-        if first {
-            to = morphisms_with_words(calc, x, kind, there, d, None);
-        } else {
-            from = morphisms_with_words(calc, kind, x, back, -d, None);
+    let to = Candidates::new([x, kind], 1, there, d);
+    let from = Candidates::new([kind, x], 0, back, -d);
+    let (numbers, pivots) = (FxHashMap::default(), Vec::new());
+    let mut pairing = Pairing { kind, from, to, numbers, pivots };
+    let mut out: Vec<Part> = Vec::new();
+    while out.len() < most {
+        let Some((i, j, c)) = pairing.pivot(calc)? else { break };
+        let (mut y, mut z) = (pairing.from.map(i).0.clone(), pairing.to.map(j).0.clone());
+        for (l, pair) in out.iter().enumerate() {
+            y.add_scaled(&pair.from, times(-1, pairing.from.steps[i][l]));
+            z.add_scaled(&pair.to, times(-1, pairing.to.steps[j][l]));
         }
-        if to.is_empty() && from.is_empty() {
-            return Ok(Vec::new());
-        }
-    }
-    let degrees: Vec<Deg> = to.iter().map(|(_, z)| calc.degree(&x.state, &z.map)).collect();
-    let shorten = |(w, Map { map, .. }): (Word, Map)| {
-        let word = Elt::from_terms(vec![(w, 1)]);
-        let short = if kind.whole { word } else { calc.mul(&x.state, &word, &kind.idem) };
-        Map { map, short }
-    };
-    let mut to: Vec<Map> = to.into_iter().map(shorten).collect();
-    let mut from: Vec<Map> = from.into_iter().map(|m| m.1).collect();
-    // the matrix of the numbers `from ; to`
-    let mut matrix: Vec<Vec<i64>> = Vec::with_capacity(from.len());
-    for Map { map, .. } in &from {
-        let degree = calc.grad.class(&-calc.degree(&kind.state, map));
-        let y = calc.first(&kind.state, map);
-        let mut row = vec![0; to.len()];
-        for (j, z) in to.iter().enumerate().filter(|(j, _)| degrees[*j] == degree) {
-            let c = multiple(&calc.after(&y, &z.short), &kind.idem);
-            row[j] = c.ok_or("a kind has further endomorphisms of degree 0")?;
-        }
-        matrix.push(row);
-    }
-    let mut out = Vec::new();
-    loop {
-        // a unit of the integers if possible, then short maps
-        let entries = (0..from.len()).flat_map(|i| (0..to.len()).map(move |j| (i, j)));
-        let best = entries
-            .filter(|&(i, j)| matrix[i][j] != 0)
-            .min_by_key(|&(i, j)| (matrix[i][j].abs(), from[i].map.len() + to[j].map.len(), i, j));
-        let Some((i, j)) = best else { return Ok(out) };
-        let scale = inverse(matrix[i][j]);
-        let (pivot, column): (Vec<i64>, Vec<i64>) =
-            (matrix[i].clone(), matrix.iter().map(|row| row[j]).collect());
-        let (y, mut z) = (from[i].clone(), to[j].clone());
-        z.scale(scale);
-        for (a, &c) in column.iter().enumerate().filter(|(a, c)| *a != i && **c != 0) {
-            let c = times(c, -scale);
-            from[a].add_scaled(&y, c);
-            for (b, &p) in pivot.iter().enumerate() {
-                matrix[a][b] = plus(matrix[a][b], times(c, p));
-            }
-        }
-        for (b, &p) in pivot.iter().enumerate().filter(|(b, p)| *b != j && **p != 0) {
-            to[b].add_scaled(&z, times(p, -1));
-        }
-        matrix[i].iter_mut().for_each(|c| *c = 0);
-        matrix.iter_mut().for_each(|row| row[j] = 0);
+        z.scale(inverse(c));
+        pairing.pivots.push((i, j, c));
         out.push(Part { kind: k, to: z, from: y });
     }
+    Ok(out)
 }
 
 impl Kinds {
@@ -288,51 +362,54 @@ impl Kinds {
         out
     }
 
-    /// Splits off the kind `k`.  With the degree `d` it also occurs with the degree `-d`; so it
-    /// does not occur if it has morphisms of smaller degree than `x` to some runs, and for `d > 0`
-    /// only if it was found for `-d`.
+    /// Splits off all occurrences of the given kinds.  A kind that occurs with the degree `d` also
+    /// occurs with `-d`, so it does not occur if it has morphisms of smaller degree than `x` to
+    /// some runs.
+    ///
+    /// The lowest degrees come first.  If all kinds in `x` are given, then the number of morphisms
+    /// of degree `d` from what is left to a kind is the number of its occurrences: all other pieces
+    /// have morphisms of larger degrees only.
     fn split_off(
         &self,
         calc: &mut Calculus,
         x: &Object,
-        k: usize,
+        kinds: impl Iterator<Item = usize>,
         rest: &mut Rest,
     ) -> Result<(), String> {
-        if self.signatures[k].iter().zip(&rest.signature).any(|(a, b)| a < b) {
-            return Ok(());
-        }
-        let kind = &self.list[k];
-        let there = Cosets::new(calc, &x.runs, &kind.runs);
-        let most = -there.least();
-        if most < 0 {
-            return Ok(());
-        }
-        // between runs the maps themselves are known at once
-        let numbers = match kind.whole {
-            true => vec![1; most as usize + 1],
-            false => rest.class.dimensions(calc, &kind.class, -most..=0),
-        };
-        if numbers.iter().all(|&n| n == 0) {
-            return Ok(());
-        }
-        let back = Cosets::new(calc, &kind.runs, &x.runs);
-        let before = rest.parts.len();
-        for d in (-most..=most).step_by(2) {
-            let possible = match d <= 0 {
-                true => numbers[(most + d) as usize] != 0,
-                false => rest.parts[before..].iter().any(|p| p.0 == -d),
-            };
-            if !possible {
+        let mut waiting: BTreeMap<i32, Vec<(usize, Cosets)>> = BTreeMap::new();
+        for k in kinds {
+            if self.signatures[k].iter().zip(&rest.signature).any(|(a, b)| a < b) {
                 continue;
             }
-            for mut part in pairs(calc, x, (k as u32, kind), (&there, &back), d)? {
-                self.correct(calc, x, d, &mut part, rest);
-                rest.size -= rest.class.share(calc, &kind.class, d);
-                rest.class.subtract(&kind.class, d);
-                if rest.size < 0 {
-                    return Err("an object has too many pieces".into());
+            let there = Cosets::new(calc, &x.runs, &self.list[k].runs);
+            if there.least() <= 0 {
+                waiting.entry(there.least()).or_default().push((k, there));
+            }
+        }
+        while let Some((d, list)) = waiting.pop_first().filter(|_| rest.size != 0) {
+            for (k, there) in list {
+                let kind = &self.list[k];
+                let most = rest.class.dimensions(calc, &kind.class, d..=d)[0] as usize;
+                if most > 0 {
+                    let back = Cosets::new(calc, &kind.runs, &x.runs);
+                    let mut count = most;
+                    for d in [d, -d].into_iter().take(if d == 0 { 1 } else { 2 }) {
+                        let found = pairs(calc, x, (k as u32, kind), (&there, &back), d, count)?;
+                        count = found.len();
+                        for mut part in found {
+                            self.correct(calc, x, d, &mut part, rest);
+                            rest.size -= rest.class.share(calc, &kind.class, d);
+                            rest.class.subtract(&kind.class, d);
+                            if rest.size < 0 {
+                                return Err("an object has too many pieces".into());
+                            }
+                            rest.parts.push((d, part));
+                        }
+                    }
                 }
-                rest.parts.push((d, part));
+                if d + 2 <= 0 {
+                    waiting.entry(d + 2).or_default().push((k, there));
+                }
             }
         }
         Ok(())
@@ -344,13 +421,17 @@ impl Kinds {
         let own = state(part.kind);
         let (to, from) = (part.to.short.clone(), calc.first(own, &part.from.map));
         let mut change = [false; 2];
-        // all other products have a negative degree
+        let runs = |k: u32| &self.list[k as usize].runs;
+        // all other products have a degree that is too small
+        let zero = |calc: &Calculus, k: u32, l: u32, degree: i32| {
+            degree < 0 || Cosets::new(calc, runs(k), runs(l)).least() > degree
+        };
         for (e, p) in &rest.parts {
-            if *e < d {
+            if *e < d && !zero(calc, p.kind, part.kind, d - e) {
                 let c = calc.mul(state(p.kind), &p.from.map, &to);
                 change[0] |= !c.is_empty();
                 add_scaled(&mut part.to.short, calc.mul(&x.state, &p.to.short, &c), -1);
-            } else if *e > d {
+            } else if *e > d && !zero(calc, part.kind, p.kind, e - d) {
                 let c = calc.after(&from, &p.to.short);
                 change[1] |= !c.is_empty();
                 add_scaled(&mut part.from.short, calc.mul(own, &c, &p.from.short), -1);
@@ -368,11 +449,8 @@ impl Kinds {
 
     /// Splits off all kinds that were not tried.
     fn split_all(&self, calc: &mut Calculus, x: &Object, rest: &mut Rest) -> Result<(), String> {
-        while rest.tried < self.list.len() && rest.size != 0 {
-            self.split_off(calc, x, rest.tried, rest)?;
-            rest.tried += 1;
-        }
-        Ok(())
+        let before = std::mem::replace(&mut rest.tried, self.list.len());
+        self.split_off(calc, x, before..self.list.len(), rest)
     }
 
     /// Adds the kind of arranged runs, unless it is isomorphic to a kind of the list.
@@ -382,7 +460,7 @@ impl Kinds {
         let bucket = self.buckets.entry(signature).or_default().clone();
         for k in bucket {
             let mut rest = Rest::new(calc, 0, signature, &x);
-            self.split_off(calc, &x, k as usize, &mut rest)?;
+            self.split_off(calc, &x, std::iter::once(k as usize), &mut rest)?;
             if let Some((_, part)) = rest.parts.pop() {
                 if rest.size != 0 {
                     return Err("a kind has a proper part".into());

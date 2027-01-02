@@ -75,13 +75,14 @@ impl Class {
         self.map(|runs| runs.iter().map(|&(s, m)| (name(s), m)).collect())
     }
 
-    /// For every given degree the number of elements of a basis of the morphisms to `y` with at most
-    /// this normalized degree.
+    /// For every given degree the number of elements of a basis of the morphisms to `y` with at
+    /// most this normalized degree.
     fn numbers(&self, calc: &Calculus, y: &Class, degrees: RangeInclusive<i32>) -> Vec<i64> {
         let mut out = vec![0; degrees.clone().count()];
         for (r, a) in &self.0 {
             for (s, b) in &y.0 {
-                // from `r` with the shift `d` to `s` with the shift `e` the degree changes by `e - d`
+                // from `r` with the shift `d` to `s` with the shift `e` the degree changes by
+                // `e - d`
                 let shifts =
                     || a.iter().flat_map(|(d, x)| b.iter().map(move |(e, y)| (e - d, x * y)));
                 let most = shifts().map(|p| p.0).max().expect("there are no empty sums");

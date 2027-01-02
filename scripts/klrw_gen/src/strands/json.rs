@@ -112,8 +112,8 @@ fn block(out: &mut dyn Write, b: &PairBlock) -> Written {
 }
 
 /// Writes the towers and blocks, without components between the blocks.  An error if a coefficient
-/// is not a small fraction.  If all are integers, Lean can read the file over `ℤ`, and otherwise over
-/// a ring such as `intAway 2`, the fractions whose denominators are powers of 2.
+/// is not a small fraction.  If all are integers, Lean can read the file over `ℤ`, and otherwise
+/// over a ring such as `intAway 2`, the fractions whose denominators are powers of 2.
 pub fn write(out: &mut dyn Write, case: &str, r: &Resolution) -> Written {
     write!(out, "{{\"source\":\"scripts/klrw_gen strands\",\"case\":{case:?},\"towers\":")?;
     list(out, &r.towers, |out, t| list(out, &t.steps, step))?;

@@ -59,7 +59,7 @@ impl RowSystem<'_> {
                 let degree = self.degree - to.shift;
                 let normal = degree[0] as i32 + center(&y.runs) - center(&object.runs);
                 let cosets = Cosets::new(calc, &object.runs, &y.runs);
-                morphisms(calc, object, y, &cosets, normal, Some(&degree))
+                morphisms(calc, object, y, &cosets, normal, &degree)
             });
             for x in basis.iter() {
                 let dots = x.terms()[0].0.iter().filter(|o| o.is_dot()).count();

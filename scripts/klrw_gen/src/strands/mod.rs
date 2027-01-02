@@ -9,9 +9,10 @@
 //!   ([`lift`]), its cone, and the minimal retract of the cone, the next block;
 //! * for every module the minimal retract of the product of its two blocks.
 //!
-//! For a minimal retract all summands are split into indecomposable pieces ([`kinds`]); then only
-//! numbers, the components between equal pieces, have to be cancelled ([`cancel`]).  So the
-//! summands of all blocks are indecomposable.
+//! For a minimal retract all summands are split into indecomposable pieces ([`kinds`]).  Then only
+//! numbers, the components between equal pieces, have to be cancelled, in small matrices
+//! ([`contract`]), and they determine the retract ([`cancel`]).  So the summands of all blocks are
+//! indecomposable.
 //!
 //! The components of the differential between the modules are not computed: Lean proves that they
 //! exist (`KLRW.Certificate.RawBlockCone.exists_projectiveResolution_of_blocks`).
@@ -27,6 +28,7 @@ pub mod block;
 pub mod cancel;
 pub mod check;
 pub mod class;
+pub mod contract;
 pub mod json;
 pub mod kinds;
 pub mod lift;
