@@ -248,7 +248,7 @@ fn second_red(m: &Block) -> Block {
         state: x.state.iter().map(|&s| name(s)).collect(),
         idem: x.idem.clone(),
         whole: x.whole,
-        class: x.class.as_ref().map(|c| c.renamed(name)),
+        class: x.class.renamed(name),
     };
     Block {
         point: m.point.iter().map(|&s| name(s)).collect(),

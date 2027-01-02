@@ -9,7 +9,7 @@
 //! At the end no component is an isomorphism between two pieces.  So the result is minimal, for
 //! the complex modulo the prime: neither this program nor Lean tests that.
 
-use super::block::{add_to, combination, Block, Calculus, Line, Object, Summand};
+use super::block::{add_to, combination, is_one, one, Block, Calculus, Line, Object, Summand};
 use super::kinds::{multiple, Part, Pieces};
 use super::modular::{inverse, times};
 use super::thick::{center, Cosets};
@@ -46,14 +46,16 @@ pub struct Counts {
     pub kinds: usize,
 }
 
-/// The working data: the pieces, the differential by rows with the sources of its columns, the map
-/// `f` to the given block by rows and the map `g` from it by columns.
+/// The working data: the pieces, the differential by rows with the sources of its columns, and the
+/// maps between the new block and the sum of all pieces: `f` by rows, `g` by columns, and `h`.
 struct Work<'a> {
     calc: &'a mut Calculus,
     big: &'a Block,
     kinds: &'a [Arc<Object>],
     /// The pieces; the object of a summand is its kind.
     pieces: Vec<Summand>,
+    /// The summands of the given block that contain the pieces, with the maps.
+    origin: Vec<(u32, &'a Part)>,
     gone: Vec<bool>,
     d: Vec<Line>,
     sources: Vec<BTreeSet<u32>>,
@@ -78,21 +80,20 @@ impl<'a> Work<'a> {
     ) -> Work<'a> {
         let own = |a: usize| &parts[big.summands[a].object as usize];
         let mut first = Vec::with_capacity(big.len());
-        let (mut pieces, mut f, mut g) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut pieces, mut origin) = (Vec::new(), Vec::new());
         let (mut u, mut v) = (Line::new(), Line::new());
         for (a, s) in big.summands.iter().enumerate() {
             first.push(pieces.len() as u32);
             for p in own(a) {
                 let (i, state) = (pieces.len() as u32, &kinds[p.kind as usize].state);
-                let shift = calc.grad.class(&(calc.degree(state, &p.from) + s.shift));
+                let shift = calc.grad.class(&(calc.degree(state, &p.from.map) + s.shift));
                 pieces.push(Summand { object: p.kind, h: s.h, shift });
-                f.push(Line::from([(a as u32, p.from.clone())]));
-                g.push(Line::from([(a as u32, p.to.clone())]));
+                origin.push((a as u32, p));
                 if let Some(x) = big.u.get(&(a as u32)) {
-                    add_to(&mut u, i, calc.mul(state, &p.from, x), 1);
+                    add_to(&mut u, i, calc.mul(state, &p.from.short, x), 1);
                 }
                 if let Some(x) = big.v.get(&(a as u32)) {
-                    add_to(&mut v, i, calc.mul(&big.point, x, &p.to), 1);
+                    add_to(&mut v, i, calc.mul(&big.point, x, &p.to.short), 1);
                 }
             }
         }
@@ -134,8 +135,9 @@ impl<'a> Work<'a> {
         }
         let sources = super::block::transposed(&d, d.len());
         let sources = sources.into_iter().map(|c| c.into_iter().collect()).collect();
-        let (gone, h, cancelled) = (vec![false; d.len()], Line::new(), 0);
-        Work { calc, big, kinds, pieces, gone, d, sources, f, g, u, v, h, cancelled }
+        let f: Vec<Line> = (0..d.len() as u32).map(|i| Line::from([(i, one())])).collect();
+        let (gone, g, h, cancelled) = (vec![false; d.len()], f.clone(), Line::new(), 0);
+        Work { calc, big, kinds, pieces, origin, gone, d, sources, f, g, u, v, h, cancelled }
     }
 
     /// The number of the component from `a` to `b`, if it can be one.
@@ -210,7 +212,8 @@ impl<'a> Work<'a> {
             }
         }
         for (c, z) in std::mem::take(&mut self.g[b as usize]) {
-            let z = self.calc.first(&self.big.object(c as usize).state, &z);
+            let state = &self.kinds[self.pieces[c as usize].object as usize].state;
+            let z = self.calc.first(state, &z);
             for (d, y) in &d_a {
                 add_to(&mut self.g[*d as usize], c, self.calc.after(&z, y), 1);
             }
@@ -262,18 +265,65 @@ impl<'a> Work<'a> {
         }
     }
 
+    /// The maps `f`, `g` and `h` for the given block, where `new` numbers the pieces `kept`.
+    fn maps(&self, kept: &[usize], new: &[u32]) -> (Vec<Line>, Vec<Line>, Line) {
+        let Work { calc, big, kinds, pieces, origin, .. } = self;
+        let state = |i: usize| &kinds[pieces[i].object as usize].state;
+        // the row to the given block for a row from `st` to the pieces
+        let row = |calc: &mut Calculus, st: &[Strand], line: &Line| {
+            let (mut out, mut short) = (Line::new(), Line::new());
+            for (&i, y) in line {
+                let (a, Part { from, .. }) = origin[i as usize];
+                match is_one(y) {
+                    true => add_to(&mut out, a, from.map.clone(), 1),
+                    false => add_to(&mut short, a, calc.mul(st, y, &from.short), 1),
+                }
+            }
+            for (a, y) in short {
+                add_to(&mut out, a, calc.mul(st, &y, &big.object(a as usize).idem), 1);
+            }
+            out
+        };
+        // the column from the given block for a column from the pieces
+        let column = |calc: &mut Calculus, line: &Line| {
+            let (mut out, mut short) = (Line::new(), Line::new());
+            for (&i, y) in line {
+                let (a, Part { to, .. }) = origin[i as usize];
+                let st = &big.object(a as usize).state;
+                match is_one(y) {
+                    true => add_to(&mut out, a, to.map.clone(), 1),
+                    false => add_to(&mut short, a, calc.mul(st, &to.short, y), 1),
+                }
+            }
+            for (a, y) in short {
+                let x = big.object(a as usize);
+                add_to(&mut out, a, calc.mul(&x.state, &x.idem, &y), 1);
+            }
+            out
+        };
+        let (f, columns): (Vec<Line>, Vec<Line>) = kept
+            .par_iter()
+            .map_init(
+                || calc.fresh(),
+                |calc, &i| (row(calc, state(i), &self.f[i]), column(calc, &self.g[i])),
+            )
+            .unzip();
+        let mut g = vec![Line::new(); big.len()];
+        for (&i, column) in kept.iter().zip(columns) {
+            for (a, x) in column {
+                g[a as usize].insert(new[i], x);
+            }
+        }
+        (f, g, row(&mut calc.fresh(), &big.point, &self.h))
+    }
+
     /// The retract after all cancellations.
     fn finish(self) -> (Retract, Counts) {
         let kept: Vec<usize> = (0..self.pieces.len()).filter(|&a| !self.gone[a]).collect();
         let mut new = vec![u32::MAX; self.pieces.len()];
         kept.iter().enumerate().for_each(|(i, &a)| new[a] = i as u32);
         let rename = |l: Line| l.into_iter().map(|(b, x)| (new[b as usize], x)).collect::<Line>();
-        let mut g = vec![Line::new(); self.big.len()];
-        for (b, column) in self.g.into_iter().enumerate() {
-            for (c, x) in column {
-                g[c as usize].insert(new[b], x);
-            }
-        }
+        let (f, g, h) = self.maps(&kept, &new);
         // only the kinds that occur
         let mut number = vec![u32::MAX; self.kinds.len()];
         let mut objects = Vec::new();
@@ -301,7 +351,7 @@ impl<'a> Work<'a> {
             u: rename(self.u),
             v: rename(self.v),
         };
-        (Retract { small, f: keep(self.f), g, h: self.h }, counts)
+        (Retract { small, f, g, h }, counts)
     }
 }
 
@@ -319,12 +369,14 @@ fn between(
     let degree = |calc: &Calculus, st: &[Strand], x: &Elt| calc.degree(st, x)[0] as i32;
     let middle = degree(calc, state, x);
     let mut out = Vec::new();
+    // the products of `x` with the second maps
+    let mut right: Vec<Option<Elt>> = vec![None; second.len()];
     for (p, from) in first.iter().enumerate() {
         let source = &kinds[from.kind as usize];
-        let start = middle + degree(calc, &source.state, &from.from) - center(&source.runs);
+        let start = middle + degree(calc, &source.state, &from.from.map) - center(&source.runs);
         let may = |calc: &Calculus, to: &Part| {
             let target = &kinds[to.kind as usize];
-            let degree = start + degree(calc, &end, &to.to) + center(&target.runs);
+            let degree = start + degree(calc, &end, &to.to.map) + center(&target.runs);
             match degree {
                 0 => from.kind == to.kind,
                 _ => Cosets::new(calc, &source.runs, &target.runs).least() <= degree,
@@ -334,12 +386,18 @@ fn between(
         if list.is_empty() {
             continue;
         }
-        let y = calc.mul(&source.state, &from.from, x);
-        let y = calc.first(&source.state, &y);
+        let y = &from.from.short;
+        let yx = calc.mul(&source.state, y, x);
+        let (first_y, first_yx) = (calc.first(&source.state, y), calc.first(&source.state, &yx));
         for q in list {
-            let yz = calc.after(&y, &second[q].to);
-            if !yz.is_empty() {
-                out.push((p as u32, q as u32, yz));
+            let z = &second[q].to.short;
+            let xz = right[q].get_or_insert_with(|| calc.mul(state, x, z));
+            let yxz = match yx.len() * z.len() <= y.len() * xz.len() {
+                true => calc.after(&first_yx, z),
+                false => calc.after(&first_y, xz),
+            };
+            if !yxz.is_empty() {
+                out.push((p as u32, q as u32, yxz));
             }
         }
     }

@@ -159,15 +159,15 @@ pub struct Object {
     pub idem: Elt,
     /// Whether the idempotent is that of the runs.
     pub whole: bool,
-    /// The object as a sum of runs, if it is known.
-    pub class: Option<Class>,
+    /// The object as a sum of runs.
+    pub class: Class,
 }
 
 impl Object {
     /// The object of the idempotent of some runs.
     pub fn of_runs(calc: &mut Calculus, runs: Runs) -> Object {
         let idem = idempotent(calc, &runs);
-        let class = Some(Class::of_runs(runs.clone()));
+        let class = Class::of_runs(runs.clone());
         Object { state: expand(&runs), idem, whole: true, class, runs }
     }
 
@@ -177,7 +177,7 @@ impl Object {
         let place = |runs: &Runs| [single(before), runs.clone(), single(after)].concat();
         Object {
             runs: place(&self.runs),
-            class: self.class.as_ref().map(|c| c.map(place)),
+            class: self.class.map(place),
             state: [before, &self.state, after].concat(),
             idem: moved(&self.idem, before.len()),
             whole: self.whole,
@@ -218,7 +218,7 @@ impl Block {
     /// The block with the one summand `point`.
     pub fn single(point: State) -> Block {
         let runs: Runs = point.iter().map(|&s| (s, 1)).collect();
-        let class = Some(Class::of_runs(runs.clone()));
+        let class = Class::of_runs(runs.clone());
         let object = Object { runs, state: point.clone(), idem: one(), whole: true, class };
         let line = Line::from([(0, one())]);
         Block {
@@ -294,7 +294,7 @@ impl Block {
                     idem: calc.mul(&state, &x.idem, &y.idem),
                     state,
                     whole: x.whole && y.whole,
-                    class: x.class.as_ref().zip(y.class.as_ref()).map(|(x, y)| x.product(y, by)),
+                    class: x.class.product(&y.class, by),
                 }));
             }
         }
