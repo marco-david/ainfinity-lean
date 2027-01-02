@@ -624,7 +624,8 @@ complex, each without compiling the library and with reading the file:
 * *Controls:* 63 files for `sl₄ ω₂` and 6 for `D₄ ω₁`, each with one mistake, are all rejected.
 * *At 10 strands that program is too slow.* Since then `klrw_gen strands` computes the blocks alone in
   a compiled program. From its files Lean accepts `D₅ ω₁` and `sl₆ ω₂` in about 70 s each, by the
-  theorem with the blocks alone (`docs/plan-type-e.md`, §11.35).
+  theorem with the blocks alone (`docs/plan-type-e.md`, §11.35). With summands split into
+  indecomposable pieces it takes 12 minutes for `D₅ ω₅`, which has 12 strands (§11.37).
 * *For `E₆ ω₁`* the checker still looks up summands in lists, from the front. That is fine for some
   hundred summands. For 10⁵ it needs tables or a file in parts.
 

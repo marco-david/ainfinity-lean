@@ -5781,7 +5781,7 @@ them many times.
 
 So the generator is not ready for `E₆ ω₁`. The next step would be to split the summands into pieces
 during the construction. That makes the idempotents smaller, the cancellation simpler and the file
-about four times smaller [guess, from `D₅ ω₅`].
+about four times smaller [guess, from `D₅ ω₅`]. *Since then:* this is done, §11.37.
 
 ### 11.36 Maps of degree 0 between different kinds (2027-01-01)
 
@@ -5868,6 +5868,92 @@ once for each pair of kinds that occurs, in a faster form. No certificate uses i
 needs no theorem on kinds [idea, not implemented]: order the summands; if the entries of `f · g - 1`
 on the diagonal and on one side of it are zero, `f · g` is invertible, and that is enough for a
 retract after a change of `g`. This leaves out up to half of the entries.
+
+### 11.37 The generator with indecomposable pieces (2027-01-02)
+
+`klrw_gen strands` now splits every summand into indecomposable pieces while it builds the blocks, as
+proposed at the end of §11.35. The command and the format of the file are the same, and nothing
+changed in Lean. Marks as in §11.29.
+
+* **A case with 14 strands is done:** `sl₇ ω₃`, 35 blocks with 191 770 summands, in 7 minutes on
+  two cores [computed]. Before, its towers had not finished after 36 minutes.
+* **The numbers of summands are the expected ones in all nine cases** [computed]. They are equal to
+  the numbers of §11.24, which come from graded dimensions and not from a complex.
+* **Lean has less to multiply:** 2.1 million pairs of terms for `D₅ ω₅` in place of 10.1 million
+  [computed].
+* **`D₅ ω₅` is checked by Lean in 12 minutes instead of 41** [Lean, in a scratch file, with
+  `native_decide`]: the blocks give a projective resolution of the cup module. `D₅ ω₁` takes 44
+  seconds instead of 66. `sl₆ ω₂` takes as long as before.
+* **`E₆ ω₁` is not done: 14 of its 18 strands.** The two long towers were built up to 14 strands, each
+  with 17 716 summands of 6531 kinds; these are the expected numbers [computed]. This took 26 minutes
+  on four cores, and up to 13 strands it takes less than one. The time grows too fast for the other
+  four strands. What to change is at the end of this section.
+
+| case | strands | blocks | summands | before (§11.35) | generator | size of the file | Lean |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sl₃ ω₁` | 4 | 3 | 12 | 12 | 0.00 s | 3 kB | |
+| `sl₄ ω₂` | 6 | 6 | 100 | 88 | 0.01 s | 21 kB | accepted, 6 s |
+| `D₄ ω₁` | 8 | 8 | 554 | 418 | 0.06 s | 0.2 MB | |
+| `sl₅ ω₂` | 8 | 10 | 692 | 525 | 0.07 s | 0.2 MB | |
+| `D₅ ω₁` | 10 | 10 | 2854 | 1842 | 0.5 s | 1.2 MB | accepted, 44 s |
+| `sl₆ ω₂` | 10 | 15 | 4273 | 2775 | 0.7 s | 1.6 MB | accepted, 70 s |
+| `sl₆ ω₃` | 11 | 20 | 12 366 | 6608 | 5.5 s | 6.7 MB | |
+| `D₅ ω₅` | 12 | 16 | 20 108 | 8873 | 17 s | 14 MB | accepted, 12 min |
+| `sl₇ ω₃` | 14 | 35 | 191 770 | – | 15 CPU-min | 233 MB | not tried |
+
+The times of the generator are on one core and include its own test of all identities modulo the
+prime. All coefficients are integers, at most 3.
+
+**Method.** A *kind* is an indecomposable summand up to isomorphisms and shifts (§11.24).
+
+1. *Most kinds are states with divided powers.* For two such states the program finds the least
+   degree of a diagram between them from the double cosets of the runs of equal strands, without
+   listing all diagrams. A state is a kind if the identity is its only diagram of normalized degree
+   `≤ 0`. Candidates arise when a strand moves to another run of its label.
+2. *Splitting off a kind.* By §11.36 there are no maps of negative degree between two kinds, and in
+   degree 0 only the multiples of the identity of a kind. So the products of the maps from a kind
+   to a summand with the maps back are numbers, and the rank of this matrix is the number of copies
+   of the kind in the summand.
+3. *What is left* after all known kinds are split off is a new kind if it has only one endomorphism
+   of degree `≤ 0`, up to multiples. The number is found without computing with diagrams: what is left
+   is a formal sum of states with integer coefficients, the numbers for two states come from the
+   double cosets, and the number for two sums is bilinear. If several unknown kinds are left, the
+   program splits other states, the smallest first, until one of them contains only one unknown
+   kind. This was needed for `E₆`. If no state helps, the program stops with an error; this did not
+   happen.
+4. *Cancelling.* Between equal pieces with the same shift the differential is a number. If it is not
+   0, both pieces go. This replaces the test for nilpotent products of §11.35. The program works with
+   the maps between pieces, and multiplies with the long maps between pieces and states once, at the
+   end.
+
+The statement of §11.36 is proved only in part. The program does not rely on it: where it uses it, it
+tests the consequence, and a failure stops it. Lean tests the identities of the file and needs no
+statement about kinds. So neither says that the summands are indecomposable, or that the
+resolution is minimal.
+
+**Denominators.** For `E₆ ω₁` the number 2 has to be inverted (§11.21). A coefficient that is not an
+integer is now written as a pair, and Lean can read such a file over `ℤ[1/2]` (`intAway 2`). I tested
+this with a file for `sl₄ ω₂` in which one summand is rescaled by `1/2`: Lean accepts it over `ℤ[1/2]`,
+cannot read it over `ℤ`, and rejects a copy with a wrong fraction [computed].
+
+*Controls.* Lean accepts the files of the present program for `D₅ ω₁`, `sl₆ ω₂` and `D₅ ω₅`. It rejects
+30 files with one mistake each, 15 for `D₅ ω₁` and 15 for `sl₆ ω₂`, made as in §11.35. The Rust tests
+compare the numbers of summands of five cases.
+
+**What stops `E₆ ω₁`.** At 14 strands between a quarter and a third of the time goes into splitting
+off the kinds. Most of the rest goes into multiplying the differential with the maps to and from the
+pieces, and into the cancelling, which runs on one core for each tower. In between, the differential
+has about 1.9 million terms; after the cancelling it has 210 000. The whole case needs 27 blocks with
+18 strands and 2 744 870 summands (§11.24).
+
+**A way around it** [measured, not built]. After the cancelling, a component of the differential is a
+number times one fixed map. I wrote the components in the basis of the maps between two kinds that
+the program uses, for `sl₆ ω₃`, `D₅ ω₅` and the towers of `E₆ ω₁` up to 14 strands. In all 293 093
+components of the sample there was only one basis element, and nearly always the basis has no second
+one in this degree. So a program could compute each of these maps and each product of two of them
+once, and then find the differential by solving linear equations between numbers, as test 1 of §11.27
+did in the degrees 0 to 3. Not worked out yet: how to find the maps that compare a block with the
+two copies of the block before, which Lean needs (§11.30).
 
 ## Appendix: the scripts of this study
 
