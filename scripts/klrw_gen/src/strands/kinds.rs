@@ -17,7 +17,7 @@
 //! * what is left of an object after all known kinds are split off is a new kind if its
 //!   endomorphisms pass the same test.  It is then given by the remaining idempotent of `x`;
 //! * if only objects are left that are sums of several unknown kinds, then an endomorphism of
-//!   degree 0 that is neither nilpotent nor invertible gives a smaller idempotent ([`fitting`]).
+//!   degree 0 with two different eigenvalues gives a smaller idempotent ([`eigenpart`]).
 //!
 //! Every use of the assumption is tested, modulo the prime: that the products are multiples of the
 //! identity, and that what is left is a kind.  A failure gives an error.
@@ -383,7 +383,7 @@ fn smaller(calc: &mut Calculus, x: &Object, e: &Elt) -> Option<Elt> {
         for w in &words {
             let y = calc.mul(&x.state, &p, &Elt::from_terms(vec![(w.clone(), 1)]));
             let y = calc.mul(&x.state, &y, &p);
-            let Some(q) = fitting(calc, &x.state, &y).filter(|q| *q != p) else { continue };
+            let Some(q) = eigenpart(calc, &x.state, &p, &y) else { continue };
             let mut other = p.clone();
             add_scaled(&mut other, q.clone(), -1);
             for q in [q, other] {
@@ -398,41 +398,61 @@ fn smaller(calc: &mut Calculus, x: &Object, e: &Elt) -> Option<Elt> {
     None
 }
 
-/// The idempotent, a polynomial in `z`, on whose part `z` is invertible and such that `z` is
-/// nilpotent on the rest; `None` if `z` is nilpotent.
-fn fitting(calc: &mut Calculus, st: &[Strand], z: &Elt) -> Option<Elt> {
-    let mut coordinates = Coordinates::default();
-    let mut system = Echelon::default();
-    let mut powers = vec![z.clone()];
-    // z^m = sum c_j z^j with j < m
-    let relation = loop {
-        let last = powers.last().filter(|x| !x.is_empty())?;
-        let column = coordinates.of(last);
-        if let Some(c) = system.solve(&column) {
-            break c;
+/// The quotient of a polynomial by `x - a`, and its value at `a`.  The coefficient of `x ^ j` is the
+/// one with the number `j`.
+fn divide(polynomial: &[i64], a: i64) -> (Vec<i64>, i64) {
+    let mut quotient = vec![0; polynomial.len() - 1];
+    let mut value = 0;
+    for (j, &c) in polynomial.iter().enumerate().rev() {
+        value = plus(times(value, a), c);
+        if j > 0 {
+            quotient[j - 1] = value;
         }
-        system.push(powers.len() as u32, &column);
-        let next = calc.mul(st, last, z);
-        powers.push(next);
-    };
-    let m = powers.len();
-    // the least j with c_j not 0; then z^j = z^j ; t with t = (z^(m-j) - ...) / c_j
-    let &(j, c) = relation.iter().min()?;
-    let scale = inverse(c);
-    let power = |k: usize| &powers[k - 1];
-    let terms = relation.iter().filter(|r| r.0 != j);
-    let terms = terms.map(|&(k, c)| (power((k - j) as usize), times(-c, scale)));
-    let t = combination(terms.chain([(power(m - j as usize), scale)]));
-    // `t` is the idempotent plus a nilpotent element; 3 t^2 - 2 t^3 removes the latter
-    let mut t = t;
-    loop {
-        let square = calc.mul(st, &t, &t);
-        if square == t {
-            return Some(t);
-        }
-        let cube = calc.mul(st, &square, &t);
-        t = combination([(&square, 3), (&cube, -2)]);
     }
+    (quotient, value)
+}
+
+/// An idempotent in `e` that is a polynomial in the endomorphism `z` of `e`: the projection to the
+/// part where `z - a` is nilpotent, for the first small fraction `a` for which this is not 0 and
+/// not all of `e`.
+fn eigenpart(calc: &mut Calculus, st: &[Strand], e: &Elt, z: &Elt) -> Option<Elt> {
+    let (mut system, mut coordinates) = (Echelon::default(), Coordinates::default());
+    let mut powers = vec![e.clone()];
+    let minimal = loop {
+        let (m, last) = (powers.len() - 1, &powers[powers.len() - 1]);
+        let column = coordinates.of(last);
+        if let Some(relation) = system.solve(&column) {
+            let mut out = vec![0; m + 1];
+            out[m] = 1;
+            relation.iter().for_each(|&(j, c)| out[j as usize] = -c);
+            break out;
+        }
+        system.push(m as u32, &column);
+        powers.push(calc.mul(st, last, z));
+    };
+    let numbers = (1..=4).flat_map(|d| (0..=8).flat_map(move |n| [(n, d), (-n, d)]));
+    for a in numbers.map(|(n, d)| times(n, inverse(d))) {
+        let (mut rest, mut next) = (minimal.clone(), divide(&minimal, a));
+        while next.1 == 0 {
+            rest = next.0;
+            next = divide(&rest, a);
+        }
+        if rest.len() == 1 || rest.len() == minimal.len() {
+            continue;
+        }
+        let scale = inverse(next.1);
+        let mut t = combination(powers.iter().zip(&rest).map(|(x, &c)| (x, times(c, scale))));
+        // `t` is the projection plus a nilpotent element; 3 t^2 - 2 t^3 removes the latter
+        loop {
+            let square = calc.mul(st, &t, &t);
+            if square == t {
+                return Some(t);
+            }
+            let cube = calc.mul(st, &square, &t);
+            t = combination([(&square, 3), (&cube, -2)]);
+        }
+    }
+    None
 }
 
 /// The element `c * x`.
@@ -505,11 +525,26 @@ pub fn split(calc: &mut Calculus, objects: &[Arc<Object>]) -> Result<Pieces, Str
             parts[rest.object] = own.into_iter().map(|p| p.1).collect();
         }
         waiting.retain(|rest| !rest.left.is_empty());
-        if let Some(rest) = waiting.first().filter(|_| !new) {
-            let x = &objects[rest.object];
-            let part = smaller(calc, x, &rest.left);
-            kinds.add_part(x, part.ok_or("an object has a piece that was not found")?);
+        if !waiting.is_empty() && !new {
+            let part = waiting.iter().find_map(|rest| {
+                let x = &objects[rest.object];
+                Some((x, smaller(calc, x, &rest.left)?))
+            });
+            let (x, part) = part.ok_or("an object has a piece that was not found")?;
+            kinds.add_part(x, part);
         }
     }
     Ok(Pieces { kinds: kinds.list, parts })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn division_of_polynomials() {
+        // (x - 2) (x^2 + 3) = x^3 - 2 x^2 + 3 x - 6
+        assert_eq!(divide(&[-6, 3, -2, 1], 2), (vec![3, 0, 1], 0));
+        assert_eq!(divide(&[3, 0, 1], 2), (vec![2, 1], 7));
+    }
 }

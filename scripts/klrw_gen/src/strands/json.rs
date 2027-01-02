@@ -26,13 +26,17 @@ fn list<T>(
 }
 
 /// The terms `[coefficient, generators]`: `k` is a crossing, `-(k + 1)` a dot, and the generator
-/// that is applied last comes first.
+/// that is applied last comes first.  A coefficient is an integer `n` or a fraction `[n, d]`.
 fn element(out: &mut dyn Write, x: &Elt) -> Written {
     list(out, x, |out, (word, c)| {
-        let Some((n, 1)) = fraction(*c) else {
-            return Err(Error::new(ErrorKind::InvalidData, "a coefficient is not an integer"));
-        };
-        write!(out, "[{n},")?;
+        match fraction(*c) {
+            Some((n, 1)) => write!(out, "[{n},")?,
+            Some((n, d)) => write!(out, "[[{n},{d}],")?,
+            None => {
+                let text = "a coefficient is not a small fraction";
+                return Err(Error::new(ErrorKind::InvalidData, text));
+            }
+        }
         list(out, word.iter().rev(), |out, op| match op.kind() {
             OpKind::Cross(k) => write!(out, "{k}"),
             OpKind::Dot(k) => write!(out, "-{}", k + 1),
@@ -108,11 +112,31 @@ fn block(out: &mut dyn Write, b: &PairBlock) -> Written {
 }
 
 /// Writes the towers and blocks, without components between the blocks.  An error if a coefficient
-/// is not an integer.
+/// is not a small fraction.  If all are integers, Lean can read the file over `ℤ`, and otherwise over
+/// a ring such as `intAway 2`, the fractions whose denominators are powers of 2.
 pub fn write(out: &mut dyn Write, case: &str, r: &Resolution) -> Written {
     write!(out, "{{\"source\":\"scripts/klrw_gen strands\",\"case\":{case:?},\"towers\":")?;
     list(out, &r.towers, |out, t| list(out, &t.steps, step))?;
     out.write_all(b",\"blocks\":")?;
     list(out, &r.blocks, block)?;
     out.write_all(b",\"maps\":[]}\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::modular::{inverse, times};
+    use super::*;
+    use crate::types::Op;
+
+    #[test]
+    fn integers_and_fractions() {
+        let half = Elt::from_terms(vec![
+            (std::iter::once(Op::cross(1)).collect(), times(-3, inverse(2))),
+            (std::iter::once(Op::dot(0)).collect(), -4),
+        ]);
+        let mut out = Vec::new();
+        element(&mut out, &half).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(["[[[-3,2],[1]],[-4,[-1]]]", "[[-4,[-1]],[[-3,2],[1]]]"].contains(&&text[..]));
+    }
 }
