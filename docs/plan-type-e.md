@@ -5884,10 +5884,10 @@ changed in Lean. Marks as in §11.29.
 * **`D₅ ω₅` is checked by Lean in 12 minutes instead of 41** [Lean, in a scratch file, with
   `native_decide`]: the blocks give a projective resolution of the cup module. `D₅ ω₁` takes 44
   seconds instead of 66. `sl₆ ω₂` takes as long as before.
-* **`E₆ ω₁` is not done: 14 of its 18 strands.** The two long towers were built up to 14 strands, each
-  with 17 716 summands of 6531 kinds; these are the expected numbers [computed]. This took 26 minutes
-  on four cores, and up to 13 strands it takes less than one. The time grows too fast for the other
-  four strands. What to change is at the end of this section.
+* **`E₆ ω₁` is not done: 14 of its 16 black strands.** The case has 18 strands, 16 black ones and two
+  red ones. The two long towers add one black strand at a time. They were built up to 14 black
+  strands, each with 17 716 summands of 6531 kinds; these are the expected numbers [computed]. This
+  took 26 minutes on four cores, and up to 13 strands it takes less than one. §11.38 is faster.
 
 | case | strands | blocks | summands | before (§11.35) | generator | size of the file | Lean |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -5922,9 +5922,8 @@ prime. All coefficients are integers, at most 3.
    kind. This was needed for `E₆`. If no state helps, the program stops with an error; this did not
    happen.
 4. *Cancelling.* Between equal pieces with the same shift the differential is a number. If it is not
-   0, both pieces go. This replaces the test for nilpotent products of §11.35. The program works with
-   the maps between pieces, and multiplies with the long maps between pieces and states once, at the
-   end.
+   0, both pieces go. This replaces the test for nilpotent products of §11.35. At first the program
+   did this for one pair after the other; now it solves small systems of equations (§11.38).
 
 The statement of §11.36 is proved only in part. The program does not rely on it: where it uses it, it
 tests the consequence, and a failure stops it. Lean tests the identities of the file and needs no
@@ -5940,20 +5939,62 @@ cannot read it over `ℤ`, and rejects a copy with a wrong fraction [computed].
 30 files with one mistake each, 15 for `D₅ ω₁` and 15 for `sl₆ ω₂`, made as in §11.35. The Rust tests
 compare the numbers of summands of five cases.
 
-**What stops `E₆ ω₁`.** At 14 strands between a quarter and a third of the time goes into splitting
-off the kinds. Most of the rest goes into multiplying the differential with the maps to and from the
-pieces, and into the cancelling, which runs on one core for each tower. In between, the differential
-has about 1.9 million terms; after the cancelling it has 210 000. The whole case needs 27 blocks with
-18 strands and 2 744 870 summands (§11.24).
+**What stopped `E₆ ω₁` with this version.** At 14 strands between a quarter and a third of the time
+goes into splitting off the kinds. Most of the rest goes into multiplying the differential with the
+maps to and from the pieces, and into the cancelling, which runs on one core for each tower. In
+between, the differential has about 1.9 million terms; after the cancelling it has 210 000. The
+whole case needs 27 blocks with 18 strands and 2 744 870 summands (§11.24).
 
-**A way around it** [measured, not built]. After the cancelling, a component of the differential is a
-number times one fixed map. I wrote the components in the basis of the maps between two kinds that
-the program uses, for `sl₆ ω₃`, `D₅ ω₅` and the towers of `E₆ ω₁` up to 14 strands. In all 293 093
-components of the sample there was only one basis element, and nearly always the basis has no second
-one in this degree. So a program could compute each of these maps and each product of two of them
-once, and then find the differential by solving linear equations between numbers, as test 1 of §11.27
-did in the degrees 0 to 3. Not worked out yet: how to find the maps that compare a block with the
-two copies of the block before, which Lean needs (§11.30).
+**A way around it** [measured; built since then, §11.38]. After the cancelling, a component of the
+differential is a number times one fixed map. I wrote the components in the basis of the maps
+between two kinds that the program uses, for `sl₆ ω₃`, `D₅ ω₅` and the towers of `E₆ ω₁` up to 14
+strands. In all 293 093 components of the sample there was only one basis element, and nearly always
+the basis has no second one in this degree. So it should be possible to find the differential by
+solving linear equations between numbers, as test 1 of §11.27 did in the degrees 0 to 3.
+
+### 11.38 The minimal retract from numbers (2027-01-02)
+
+The question at the end of §11.37 was whether the differential of a block can be found by solving
+linear equations between numbers. **Yes: it works in the eight cases tried, and `klrw_gen strands`
+now does it.** The command and the format of the file are the same, and nothing changed in Lean. Marks as in
+§11.29.
+
+* **The test.** In eight cases, from `sl₃ ω₁` to `D₅ ω₅`, the numbers of summands are the expected
+  ones, and all identities of the file hold modulo the prime [computed].
+* **Lean accepts the files** of the new program for `D₅ ω₁`, `sl₆ ω₂` and `D₅ ω₅` [Lean, in scratch
+  files, with `native_decide`].
+* **The two long towers of `E₆ ω₁`** reach 14 of the 16 black strands in 5 minutes instead of 26, with
+  the same numbers of summands and kinds [computed; other programs ran at the same time].
+
+**How it works.** Take a block: a complex whose summands are split into pieces, as in §11.37.
+
+1. *Two parts of the differential.* A component between two pieces has a degree `≥ 0`. If the degree is
+   0, then the two pieces are equal with equal shifts, and the component is a number (§11.36). So the
+   differential is `d + e`: `d` is a matrix of numbers, and all components of `e` have a positive
+   degree. The part of degree 0 of `(d + e)² = 0` says `d² = 0`.
+2. *Small matrices.* `d` connects only pieces of the same kind with the same shift. So it falls apart
+   into small matrices, one for each kind and shift. Gauss elimination in each of them gives the
+   pieces that stay, and matrices of numbers `i` (from the pieces that stay to all pieces), `p` (back)
+   and `h` (from all pieces to all pieces) with `i ; p = 1` and `1 - p ; i = d ; h + h ; d`.
+3. *The maps for Lean.* The chain maps between the new block and the given one are the solutions of
+
+   `f = i - f ; e ; h` and `g = p - h ; e ; g`,
+
+   and the new differential is `f ; e ; p` [literature: the perturbation lemma for contractions; the
+   program tests the identities with `--check`, and Lean tests them in any case].
+4. *The equations can be solved one after the other.* Give every piece a level: the degree of its maps
+   to the state of the block, minus its homological degree. `h` lowers the level by one, and `e` does
+   not raise it. So `f` and `g` are found level by level, and only a part of `e` is needed.
+5. *If the new block is linear*, which means that all pieces that stay have the level 0, then the new
+   differential is `i ; e₁ ; p`, with `e₁` the part of `e` of degree 1. This was so in every case.
+
+Before, the program cancelled one pair of pieces after the other, and every cancellation changed
+many other components. Now the long maps are multiplied once.
+
+**Splitting off the kinds** is faster too. The degrees now come in increasing order. Then the number of
+maps of degree `d` from what is left of an object to a kind is a bound for the number of its copies.
+The program stops as soon as it has that many pairs of maps, and it computes only the maps and
+products that it needs for them.
 
 ## Appendix: the scripts of this study
 
