@@ -5955,16 +5955,29 @@ solving linear equations between numbers, as test 1 of §11.27 did in the degree
 ### 11.38 The minimal retract from numbers (2027-01-02)
 
 The question at the end of §11.37 was whether the differential of a block can be found by solving
-linear equations between numbers. **Yes: it works in the eight cases tried, and `klrw_gen strands`
-now does it.** The command and the format of the file are the same, and nothing changed in Lean. Marks as in
-§11.29.
+linear equations between numbers. **Yes: it works in the nine cases tried, and `klrw_gen strands`
+now does it.** The command and the format of the file are the same, and nothing changed in Lean.
+Marks as in §11.29.
 
-* **The test.** In eight cases, from `sl₃ ω₁` to `D₅ ω₅`, the numbers of summands are the expected
+* **The test.** In the nine cases of the table in §11.37 the numbers of summands are the expected
   ones, and all identities of the file hold modulo the prime [computed].
 * **Lean accepts the files** of the new program for `D₅ ω₁`, `sl₆ ω₂` and `D₅ ω₅` [Lean, in scratch
   files, with `native_decide`].
-* **The two long towers of `E₆ ω₁`** reach 14 of the 16 black strands in 5 minutes instead of 26, with
-  the same numbers of summands and kinds [computed; other programs ran at the same time].
+* **The gain grows with the number of strands** [computed]:
+
+| run | before (§11.37) | now |
+| --- | --- | --- |
+| `sl₆ ω₂`, one core, with the test | 0.9 s | 0.9 s |
+| `sl₆ ω₃`, one core, with the test | 6.9 s | 6.2 s |
+| `D₅ ω₅`, one core, with the test | 19 s | 15 s |
+| `sl₇ ω₃`, with the test | 15 CPU-min | 10.6 CPU-min (2.7 min on four cores) |
+| `E₆ ω₁`, towers up to 14 black strands, four cores | 26 min | 3.7 min |
+
+* **The two long towers of `E₆ ω₁` now reach 15 of the 16 black strands**, in about half an hour,
+  while another program was running. Each has 36 312 summands of 10 958 kinds [computed; for 15
+  strands not compared with another count]. The step to 16 was not tried.
+* **`E₆ ω₁` is still not done.** I tried one of its 27 blocks with all 18 strands and stopped it after
+  1.5 hours; see the end of this section.
 
 **How it works.** Take a block: a complex whose summands are split into pieces, as in §11.37.
 
@@ -5995,6 +6008,25 @@ many other components. Now the long maps are multiplied once.
 maps of degree `d` from what is left of an object to a kind is a bound for the number of its copies.
 The program stops as soon as it has that many pairs of maps, and it computes only the maps and
 products that it needs for them.
+
+**What `E₆ ω₁` would cost.** The block that I tried has 8 black strands on each side.
+
+* It starts with 48 400 summands that have to be split into pieces. The first pass over them took
+  4.1 CPU-hours and found 944 000 pieces; the program used at most 2.7 GB of memory [computed].
+* 19 947 of the summands also contain pieces of 2227 kinds that were not known before. They need a
+  second pass. In it the program did 2424 summands in 1.3 CPU-hours, and then I stopped it. At this
+  speed the second pass takes 11 CPU-hours [guess].
+* So this block needs about 15 CPU-hours for the splitting alone. The steps after it were not
+  reached. If the other blocks are not larger, then all 27 need up to 400 CPU-hours [guess]. Another
+  block that I looked at starts with 45 312 summands. The blocks do not depend on each other, so a
+  cluster can do them at the same time.
+* The file would have about 4 GB or more: 2 744 870 summands, with 1.3 kB for each as in `sl₇ ω₃`
+  [guess]. For the check in Lean the guess is still the 160 CPU-hours of §11.33.
+
+In the second pass most of the time goes into changing the maps of a new piece such that the products
+with the pieces found before are 0. Only 72 624 to 112 959 pieces stay in a block (§11.24), so about
+nine of ten pieces are split off and then cancelled. A faster program should avoid this work [idea,
+not worked out].
 
 ## Appendix: the scripts of this study
 
