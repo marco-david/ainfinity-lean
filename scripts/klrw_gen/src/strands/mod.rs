@@ -26,6 +26,7 @@
 pub mod block;
 pub mod cancel;
 pub mod check;
+pub mod class;
 pub mod json;
 pub mod kinds;
 pub mod lift;
@@ -247,6 +248,7 @@ fn second_red(m: &Block) -> Block {
         state: x.state.iter().map(|&s| name(s)).collect(),
         idem: x.idem.clone(),
         whole: x.whole,
+        class: x.class.as_ref().map(|c| c.renamed(name)),
     };
     Block {
         point: m.point.iter().map(|&s| name(s)).collect(),

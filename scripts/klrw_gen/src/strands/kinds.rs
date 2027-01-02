@@ -14,21 +14,26 @@
 //! * an object given by runs is a kind if the double cosets show that the identity is its only
 //!   endomorphism of degree at most 0.  Candidates arise from the runs of `x` by moving one
 //!   strand to another run of its label, several times;
-//! * what is left of an object after all known kinds are split off is a new kind if its
-//!   endomorphisms pass the same test.  It is then given by the remaining idempotent of `x`;
-//! * if only objects are left that are sums of several unknown kinds, then an endomorphism of
-//!   degree 0 with two different eigenvalues gives a smaller idempotent ([`eigenpart`]).
+//! * what is left of an object after all known kinds are split off is a new kind if the number of
+//!   its endomorphisms of degree at most 0 is 1 ([`Class`]).  It is then given by the remaining
+//!   idempotent of `x`.  If only sums of several unknown kinds are left, then other runs are tried
+//!   in the same way ([`Search`]);
+//! * if this does not help, then an endomorphism of degree 0 with two different eigenvalues gives
+//!   a smaller idempotent ([`eigenpart`]).
 //!
 //! Every use of the assumption is tested, modulo the prime: that the products are multiples of the
 //! identity, and that what is left is a kind.  A failure gives an error.
 
 use super::block::{add_scaled, combination, Calculus, Object};
+use super::class::Class;
 use super::modular::{inverse, plus, times, Echelon, Vector};
 use super::thick::{arranged, exchange, expand, joins, merged, Cosets, Runs};
 use crate::grading::Deg;
 use crate::types::{Elt, Strand, Word};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 use std::sync::Arc;
 
 /// A kind in an object `x`.
@@ -74,6 +79,19 @@ pub fn morphisms(
     degree: i32,
     exact: Option<&Deg>,
 ) -> Vec<Elt> {
+    let maps = morphisms_with_words(calc, x, y, cosets, degree, exact);
+    maps.into_iter().map(|m| m.1).collect()
+}
+
+/// The morphisms of [`morphisms`] with words `w`: the morphism is `x ; w ; y`.
+fn morphisms_with_words(
+    calc: &mut Calculus,
+    x: &Object,
+    y: &Object,
+    cosets: &Cosets,
+    degree: i32,
+    exact: Option<&Deg>,
+) -> Vec<(Word, Elt)> {
     let mut words = cosets.words(degree);
     if let Some(d) = exact {
         let d = calc.grad.class(d);
@@ -82,11 +100,20 @@ pub fn morphisms(
     if words.is_empty() {
         return Vec::new();
     }
+    // the words are a basis if both objects are given by runs; otherwise the number of elements of
+    // a basis is known if the objects are known as sums of runs
+    let most = match (&x.class, &y.class) {
+        (Some(a), Some(b)) if !(x.whole && y.whole) => a.morphisms(calc, b, degree) as usize,
+        _ => words.len(),
+    };
     let first = calc.first(&x.state, &x.idem);
     let (mut system, mut coordinates) = (Echelon::default(), Coordinates::default());
-    let mut out = Vec::with_capacity(words.len());
+    let mut out = Vec::with_capacity(most);
     for w in words {
-        let mut z = calc.after(&first, &Elt::from_terms(vec![(w, 1)]));
+        if out.len() == most {
+            break;
+        }
+        let mut z = calc.after(&first, &Elt::from_terms(vec![(w.clone(), 1)]));
         if !y.whole {
             z = calc.mul(&x.state, &z, &y.idem);
         }
@@ -97,7 +124,7 @@ pub fn morphisms(
                 continue;
             }
         }
-        out.push(z);
+        out.push((w, z));
     }
     out
 }
@@ -151,8 +178,12 @@ struct Rest {
     parts: Vec<(i32, Part)>,
     /// The idempotent of what is left.
     left: Elt,
+    /// What is left as a sum of runs, if it is known.
+    class: Option<Class>,
     /// The number of kinds that were tried.
     tried: usize,
+    /// Whether what is left is known not to be a kind.
+    several: bool,
 }
 
 /// The occurrences of the kind `k` in `x` with the normalized degree `d`: pairs of maps, dual to
@@ -168,7 +199,7 @@ fn pairs(
     // the maps of negative degree first: there are few, and often none
     for first in [d <= 0, d > 0] {
         if first {
-            to = morphisms(calc, x, kind, there, d, None);
+            to = morphisms_with_words(calc, x, kind, there, d, None);
         } else {
             from = morphisms(calc, kind, x, back, -d, None);
         }
@@ -176,14 +207,22 @@ fn pairs(
             return Ok(Vec::new());
         }
     }
-    let degrees: Vec<Deg> = to.iter().map(|z| calc.degree(&x.state, z)).collect();
+    let degrees: Vec<Deg> = to.iter().map(|(_, z)| calc.degree(&x.state, z)).collect();
+    // `from` ends with the idempotent of `x`, so the words of `to` give the same products
+    let short = |(w, z): &(Word, Elt)| match (x.whole, kind.whole) {
+        (true, _) => z.clone(),
+        (_, true) => Elt::from_terms(vec![(w.clone(), 1)]),
+        _ => calc.mul(&x.state, &Elt::from_terms(vec![(w.clone(), 1)]), &kind.idem),
+    };
+    let short: Vec<Elt> = to.iter().map(short).collect();
+    let mut to: Vec<Elt> = to.into_iter().map(|m| m.1).collect();
     // the matrix of the numbers `from ; to`
     let mut matrix: Vec<Vec<i64>> = Vec::with_capacity(from.len());
     for y in &from {
         let degree = calc.grad.class(&-calc.degree(&kind.state, y));
         let y = calc.first(&kind.state, y);
         let mut row = vec![0; to.len()];
-        for (j, z) in to.iter().enumerate().filter(|(j, _)| degrees[*j] == degree) {
+        for (j, z) in short.iter().enumerate().filter(|(j, _)| degrees[*j] == degree) {
             let c = multiple(&calc.after(&y, z), &kind.idem);
             row[j] = c.ok_or("a kind has further endomorphisms of degree 0")?;
         }
@@ -242,6 +281,11 @@ impl Kinds {
             return Ok(());
         }
         let kind = &self.list[k];
+        if let (false, Some(left), Some(class)) = (kind.whole, &rest.class, &kind.class) {
+            if !left.may_contain(calc, class) {
+                return Ok(());
+            }
+        }
         let there = Cosets::new(calc, &x.runs, &kind.runs);
         let most = -there.least();
         if most < 0 {
@@ -253,6 +297,11 @@ impl Kinds {
                 self.correct(calc, x, d, &mut part, rest);
                 let gone = calc.mul(&x.state, &part.to, &part.from);
                 add_scaled(&mut rest.left, gone, -1);
+                match (&mut rest.class, &kind.class) {
+                    (Some(own), Some(class)) => own.subtract(class, d),
+                    (own, _) => *own = None,
+                }
+                rest.several = false;
                 rest.parts.push((d, part));
             }
         }
@@ -291,7 +340,7 @@ impl Kinds {
         let signature = self.signature(calc, runs);
         let bucket = self.buckets.entry(signature).or_default().clone();
         for k in bucket {
-            let mut rest = Rest::new(0, signature, &x);
+            let mut rest = Rest::new(calc, 0, signature, &x);
             self.split_off(calc, &x, k as usize, &mut rest)?;
             if let Some((_, part)) = rest.parts.pop() {
                 if !rest.left.is_empty() {
@@ -311,9 +360,9 @@ impl Kinds {
     }
 
     /// Adds the kind of a part of `x`.
-    fn add_part(&mut self, x: &Object, idem: Elt) {
+    fn add_part(&mut self, x: &Object, idem: Elt, class: Option<Class>) {
         self.signatures.push(None);
-        self.list.push(Arc::new(Object { idem, whole: false, ..x.clone() }));
+        self.list.push(Arc::new(Object { idem, whole: false, class, ..x.clone() }));
     }
 
     /// The kind of an object, if it is given by runs that are a kind.
@@ -329,8 +378,28 @@ impl Kinds {
 }
 
 impl Rest {
-    fn new(object: usize, signature: Signature, x: &Object) -> Rest {
-        Rest { object, signature, parts: Vec::new(), left: x.idem.clone(), tried: 0 }
+    fn new(calc: &Calculus, object: usize, signature: Signature, x: &Object) -> Rest {
+        let class = x.class.as_ref().map(|c| c.arranged(calc));
+        let (parts, left) = (Vec::new(), x.idem.clone());
+        Rest { object, signature, parts, left, class, tried: 0, several: false }
+    }
+
+    /// Whether the kind with the sum `k` may occur in what is left.
+    fn may_contain(&self, calc: &Calculus, k: &Class) -> bool {
+        self.class.as_ref().is_none_or(|left| left.may_contain(calc, k))
+    }
+
+    /// Whether what is left of `x` is a kind.
+    fn is_kind(&mut self, calc: &mut Calculus, x: &Object) -> bool {
+        if self.left.is_empty() || self.several {
+            return false;
+        }
+        let kind = match &self.class {
+            Some(class) => class.is_kind(calc),
+            None => is_kind_part(calc, x, &self.left, &self.left),
+        };
+        self.several = !kind;
+        kind
     }
 }
 
@@ -348,6 +417,39 @@ fn candidates(calc: &Calculus, objects: &[Arc<Object>]) -> Vec<Runs> {
     }
     list.retain(|runs| is_kind(calc, runs));
     list
+}
+
+/// The search for runs that contain only one unknown kind, near to the runs of some objects.
+#[derive(Default)]
+struct Search {
+    seen: FxHashSet<Runs>,
+    /// The runs that were found and not used, with the number of endomorphisms of degree at most 0:
+    /// the smallest first.
+    found: BinaryHeap<Reverse<(i64, Runs)>>,
+    /// Runs that contain unknown kinds.
+    objects: Vec<Arc<Object>>,
+    waiting: Vec<Rest>,
+}
+
+impl Search {
+    /// Adds the runs of an object.
+    fn add(&mut self, calc: &Calculus, runs: Runs) {
+        if self.seen.insert(runs.clone()) {
+            let numbers = Cosets::new(calc, &runs, &runs).numbers(0);
+            self.found.push(Reverse((numbers[numbers.len() - 1], runs)));
+        }
+    }
+
+    /// The next runs that are not kinds.
+    fn next(&mut self, calc: &Calculus) -> Option<Runs> {
+        loop {
+            let Reverse((size, runs)) = self.found.pop()?;
+            joins(calc, &runs).into_iter().for_each(|new| self.add(calc, new));
+            if size > 1 {
+                return Some(runs);
+            }
+        }
+    }
 }
 
 /// Whether the part `p` of the idempotent `e` of `x` is a kind: whether there are no morphisms of
@@ -478,18 +580,23 @@ impl Kinds {
     }
 
     /// Splits off all known kinds from some objects, and adds what is left of an object if it is a
-    /// kind.  Returns whether there is a new kind.
+    /// kind; with `only` just those that may occur in what is left of these objects.  Returns
+    /// whether there is a new kind.
     fn extend(
         &mut self,
         calc: &mut Calculus,
         objects: &[Arc<Object>],
         waiting: &mut [Rest],
+        only: Option<&[Rest]>,
     ) -> Result<bool, String> {
         let kinds = &*self;
         let split = |calc: &mut Calculus, rest: &mut Rest| {
             let x = &objects[rest.object];
             kinds.split_all(calc, x, rest)?;
-            Ok(!rest.left.is_empty() && is_kind_part(calc, x, &rest.left, &rest.left))
+            let wanted = |class: &Class| {
+                only.is_none_or(|list| list.iter().any(|r| r.may_contain(calc, class)))
+            };
+            Ok(rest.class.as_ref().is_none_or(wanted) && rest.is_kind(calc, x))
         };
         let new: Result<Vec<bool>, String> =
             waiting.par_iter_mut().map_init(|| calc.fresh(), split).collect();
@@ -499,11 +606,43 @@ impl Kinds {
             let x = &objects[rest.object];
             self.split_all(calc, x, rest)?;
             if !rest.left.is_empty() {
-                self.add_part(x, rest.left.clone());
+                self.add_part(x, rest.left.clone(), rest.class.clone());
                 self.split_all(calc, x, rest)?;
             }
         }
         Ok(self.list.len() > before)
+    }
+
+    /// Adds kinds that occur in the waiting objects and are all that is left of some other runs.
+    /// Returns whether there are any.
+    fn search(
+        &mut self,
+        calc: &mut Calculus,
+        objects: &[Arc<Object>],
+        waiting: &[Rest],
+        search: &mut Search,
+    ) -> Result<bool, String> {
+        for rest in waiting {
+            search.add(calc, merged(calc, &objects[rest.object].runs));
+        }
+        loop {
+            let before = self.list.len();
+            self.extend(calc, &search.objects, &mut search.waiting, Some(waiting))?;
+            search.waiting.retain(|rest| !rest.left.is_empty());
+            if self.list.len() > before {
+                return Ok(true);
+            }
+            let new: Vec<Runs> = std::iter::from_fn(|| search.next(calc)).take(64).collect();
+            if new.is_empty() {
+                return Ok(false);
+            }
+            for runs in new {
+                let x = Object::of_runs(calc, runs);
+                let signature = self.signature(calc, &x.runs);
+                search.waiting.push(Rest::new(calc, search.objects.len(), signature, &x));
+                search.objects.push(Arc::new(x));
+            }
+        }
     }
 }
 
@@ -511,27 +650,27 @@ impl Kinds {
 pub fn split(calc: &mut Calculus, objects: &[Arc<Object>]) -> Result<Pieces, String> {
     let mut kinds = Kinds::of_runs(calc, objects)?;
     let mut parts: Vec<Vec<Part>> = vec![Vec::new(); objects.len()];
-    let mut waiting: Vec<Rest> = Vec::new();
+    let (mut waiting, mut search): (Vec<Rest>, Search) = Default::default();
     for (i, x) in objects.iter().enumerate() {
         match kinds.as_kind(calc, x) {
             Some(part) => parts[i].push(part),
-            None => waiting.push(Rest::new(i, kinds.signature(calc, &x.runs), x)),
+            None => waiting.push(Rest::new(calc, i, kinds.signature(calc, &x.runs), x)),
         }
     }
     while !waiting.is_empty() {
-        let new = kinds.extend(calc, objects, &mut waiting)?;
+        let new = kinds.extend(calc, objects, &mut waiting, None)?;
         for rest in waiting.iter_mut().filter(|r| r.left.is_empty()) {
             let own = std::mem::take(&mut rest.parts);
             parts[rest.object] = own.into_iter().map(|p| p.1).collect();
         }
         waiting.retain(|rest| !rest.left.is_empty());
-        if !waiting.is_empty() && !new {
+        if !waiting.is_empty() && !new && !kinds.search(calc, objects, &waiting, &mut search)? {
             let part = waiting.iter().find_map(|rest| {
                 let x = &objects[rest.object];
                 Some((x, smaller(calc, x, &rest.left)?))
             });
             let (x, part) = part.ok_or("an object has a piece that was not found")?;
-            kinds.add_part(x, part);
+            kinds.add_part(x, part, None);
         }
     }
     Ok(Pieces { kinds: kinds.list, parts })

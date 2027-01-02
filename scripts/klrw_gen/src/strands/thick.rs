@@ -232,6 +232,53 @@ impl Cosets {
         out
     }
 
+    /// The numbers of the elements of a basis of the morphisms with at most the normalized degree
+    /// `least`, `least + 2`, ..., up to `most`.
+    pub fn numbers(&self, most: i32) -> Vec<i64> {
+        if most < self.least() {
+            return Vec::new();
+        }
+        let n = (most - self.least()) as usize / 2 + 1;
+        let times = |a: &[i64], b: &[i64]| -> Vec<i64> {
+            (0..n).map(|d| (0..=d).map(|i| a[i] * b[d - i]).sum()).collect()
+        };
+        let one: Vec<i64> = (0..n).map(|d| i64::from(d == 0)).collect();
+        // for every choice the numbers of symmetric dots, and of all that belongs to labels that
+        // come later and hang on this one, by half of the degree above the least one
+        let dots = |x: &Choice| {
+            let mut out = one.clone();
+            for j in x.parts.iter().flat_map(|p| 1..=p.1 as usize) {
+                (j..n).for_each(|d| out[d] += out[d - j]);
+            }
+            out
+        };
+        let mut all: Vec<Vec<Vec<i64>>> =
+            self.labels.iter().map(|l| l.choices.iter().map(dots).collect()).collect();
+        let mut out = one.clone();
+        for (l, label) in self.labels.iter().enumerate().rev() {
+            let own = std::mem::take(&mut all[l]);
+            let sum = |row: Option<&[i32]>| {
+                let least = label.least(row);
+                let mut out = vec![0; n];
+                for (i, (x, numbers)) in label.choices.iter().zip(&own).enumerate() {
+                    let above = (x.least + row.map_or(0, |r| r[i]) - least) as usize / 2;
+                    (above..n).for_each(|d| out[d] += numbers[d - above]);
+                }
+                out
+            };
+            match &label.parent {
+                None => out = times(&out, &sum(None)),
+                Some((k, degrees)) => {
+                    for (x, row) in all[*k].iter_mut().zip(degrees.chunks(own.len())) {
+                        *x = times(x, &sum(Some(row)));
+                    }
+                }
+            }
+        }
+        (1..n).for_each(|d| out[d] += out[d - 1]);
+        out
+    }
+
     /// The words `w` for which the elements `e ; w`, with `e` the idempotent of the source, are a
     /// basis of the morphisms of the normalized degree `degree`.
     pub fn words(&self, degree: i32) -> Vec<Word> {

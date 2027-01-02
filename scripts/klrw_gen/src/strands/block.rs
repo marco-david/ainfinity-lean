@@ -1,6 +1,7 @@
 //! The arithmetic of matrices over the KLRW algebra, and complexes of summands with an
 //! augmentation.
 
+use super::class::Class;
 use super::modular::{plus, times, PRIME};
 use super::thick::{expand, idempotent, Runs};
 use crate::algebra::{residue, Algebra, FirstFactor};
@@ -158,20 +159,25 @@ pub struct Object {
     pub idem: Elt,
     /// Whether the idempotent is that of the runs.
     pub whole: bool,
+    /// The object as a sum of runs, if it is known.
+    pub class: Option<Class>,
 }
 
 impl Object {
     /// The object of the idempotent of some runs.
     pub fn of_runs(calc: &mut Calculus, runs: Runs) -> Object {
         let idem = idempotent(calc, &runs);
-        Object { state: expand(&runs), idem, whole: true, runs }
+        let class = Some(Class::of_runs(runs.clone()));
+        Object { state: expand(&runs), idem, whole: true, class, runs }
     }
 
     /// The object with further strands on the two sides.
     pub fn place(&self, before: &[Strand], after: &[Strand]) -> Object {
         let single = |s: &[Strand]| s.iter().map(|&s| (s, 1)).collect::<Runs>();
+        let place = |runs: &Runs| [single(before), runs.clone(), single(after)].concat();
         Object {
-            runs: [single(before), self.runs.clone(), single(after)].concat(),
+            runs: place(&self.runs),
+            class: self.class.as_ref().map(|c| c.map(place)),
             state: [before, &self.state, after].concat(),
             idem: moved(&self.idem, before.len()),
             whole: self.whole,
@@ -211,8 +217,9 @@ pub struct Block {
 impl Block {
     /// The block with the one summand `point`.
     pub fn single(point: State) -> Block {
-        let runs = point.iter().map(|&s| (s, 1)).collect();
-        let object = Object { runs, state: point.clone(), idem: one(), whole: true };
+        let runs: Runs = point.iter().map(|&s| (s, 1)).collect();
+        let class = Some(Class::of_runs(runs.clone()));
+        let object = Object { runs, state: point.clone(), idem: one(), whole: true, class };
         let line = Line::from([(0, one())]);
         Block {
             point,
@@ -287,6 +294,7 @@ impl Block {
                     idem: calc.mul(&state, &x.idem, &y.idem),
                     state,
                     whole: x.whole && y.whole,
+                    class: x.class.as_ref().zip(y.class.as_ref()).map(|(x, y)| x.product(y, by)),
                 }));
             }
         }
